@@ -619,6 +619,7 @@ function updateCapability() {
     $('capabilityTitle').textContent = '浏览器运行不可用';
     $('capabilityText').textContent = state.browserUnavailableReason;
   }
+  // Same project URL in a top-level tab, where the Service Worker can isolate.
   if (source()==='reference' && $('referenceExample').value==='uiflow-cloud') {
     $('capabilityTitle').textContent=selectedLane==='service'?'官方 UIFlow2 · 原生服务运行':'云端配对需要原生设备服务';
     $('capabilityText').textContent=selectedLane==='service'
@@ -1800,7 +1801,7 @@ async function init() {
       if (isolation.reloading) return;
     } catch (cause) {
       state.browserUnavailableReason = cause.code === 'coi_isolation_failed' && window.parent !== window
-        ? '嵌入页面未能启用固件所需的共享内存。请在新标签页直接打开模拟器。'
+        ? '此嵌入页面未能启用固件所需的共享内存，可能是浏览器不支持嵌入隔离。请在新标签页直接打开模拟器。'
         : `${cause.message} 仍可浏览模型或连接 HTTPS 仿真服务。`;
     }
     renderBrowserHistory();
