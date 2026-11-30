@@ -66,7 +66,8 @@ def main_loader_verified(record) -> bool:
     if type(probe.get("file_bytes")) is not int or probe["file_bytes"] != len(CANARY_BYTES):
         return False
     owner = probe.get("owner_before_id")
-    if type(owner) is not int or owner <= 0 or type(probe.get("owner_after_id")) is not int or probe["owner_after_id"] != owner:
+    # MicroPython may represent an object address as a signed integer.
+    if type(owner) is not int or owner == 0 or type(probe.get("owner_after_id")) is not int or probe["owner_after_id"] != owner:
         return False
     actual = probe.get("actual_identity")
     if not isinstance(actual, dict) or actual.get("if_main") is not True:
@@ -76,7 +77,7 @@ def main_loader_verified(record) -> bool:
     }.items()):
         return False
     module_id = actual.get("main_id")
-    return (type(module_id) is int and module_id > 0 and module_id != owner
+    return (type(module_id) is int and module_id != 0 and module_id != owner
             and all(type(actual.get(key)) is int and actual[key] == module_id for key in ("sys_main_id", "import_main_id")))
 
 
@@ -170,7 +171,7 @@ def probe_main_loader(console, *, timeout: float, cancelled, on_synchronized=Non
     except (UnicodeError, ValueError, TypeError, KeyError) as error:
         raise UIFlowRuntimeError("program_main_loader_probe_failed", "guest did not return one valid canary receipt") from error
     owner = observed.get("owner_before_id")
-    if observed.get("owner_restored") is not True or observed.get("cleanup_complete") is not True or observed.get("restore_error") is not None or type(owner) is not int or owner <= 0 or type(observed.get("owner_after_id")) is not int or observed["owner_after_id"] != owner:
+    if observed.get("owner_restored") is not True or observed.get("cleanup_complete") is not True or observed.get("restore_error") is not None or type(owner) is not int or owner == 0 or type(observed.get("owner_after_id")) is not int or observed["owner_after_id"] != owner:
         raise UIFlowRuntimeError("program_main_loader_restore_failed", "canary did not confirm REPL owner and fixture cleanup")
     error = observed.get("error")
     if error is not None and (not isinstance(error, dict) or error.get("type") not in {"ImportError", "ValueError"}):

@@ -7,6 +7,9 @@ Core2、CoreS3、Cardputer、Cardputer-ADV、Dial、StickC Plus SE、Atom Lite�
 Tab5 支持原生 esp32sim 的 GT911/ILI9881C
 与 ST7123，在经同固件对照验收的 UIFlow2 v2.5.4 和 Maker Fighter 1.4
 面板组合上选择新默认。其他 Tab5 固件及需要旧版音频等能力的请求沿用 esp-emu。
+Tab5 v2.5.4 可经原生 Device Service 的 USB Serial/JTAG REPL 运行
+Python 源码。GT911 触摸和应用重绘已用原版应用分区验证。
+[验证台账](validation-ledger.md#2026-11-30-tab5-uiflow2-v254-实时编程)
 35 款 ESP32 目录设备提供原生 `runtime=esp32sim` 板型。其余双后端设备的普通会话保留
 原有后端选择。原生服务提供[双租约无线配对](device-service-api.md#paired-esp32sim-radios)，
 受支持的来宾断电会结束租约并保留最终帧。浏览器工作台在 CoreS3、Cardputer-ADV 和 Cardputer K132
