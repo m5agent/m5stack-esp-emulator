@@ -14,7 +14,7 @@ import threading
 import time
 
 from device_service_errors import ServiceError
-from device_service_softap_peer import STICKS3_PROVISION_PROFILE
+from device_service_softap_peer import PROFILE as CARDPUTER_SOFTAP_PROFILE, STICKS3_PROVISION_PROFILE
 from device_service_network import parse_network_policy
 from device_service_input import action_seconds, control_name
 from device_service_encoder import (
@@ -33,6 +33,7 @@ P4_ROM_NAME = "esp32p4_rev0_rom.elf"
 P4_REV3_ROM_NAME = "esp32p4_rev300_rom.elf"
 C6_ROM_NAME = "esp32c6_rev0_rom.elf"
 MAX_PCM_BYTES = 16 * 1024 * 1024
+CARDPUTER_SOFTAP_DEVICE = "cardputer-adv"
 DUAL_KMETER_BOARD = "m5stack-cores3+dual-kmeter"
 DUAL_KMETER_PATH = "/board/dual-kmeter"
 
@@ -331,7 +332,7 @@ def spawn_command(installation, board, fd, flash, *, sd=None, cam=None, mic=None
         "--service-fd", str(fd),
     ]
     uses_fixture = network and (
-        network["profile"] in {REVIEW_STA_PROFILE, STICKS3_PROVISION_PROFILE} or hci_port is not None
+        network["profile"] in {REVIEW_STA_PROFILE, STICKS3_PROVISION_PROFILE, CARDPUTER_SOFTAP_PROFILE} or hci_port is not None
     )
     if fixture_fd is not None:
         if (not uses_fixture
@@ -341,6 +342,10 @@ def spawn_command(installation, board, fd, flash, *, sd=None, cam=None, mic=None
             if board.name != "m5stack-sticks3" or portal_mac is None:
                 raise ValueError("esp32sim provisioning requires the StickS3 portal station")
             command += ["--wifi-sta", f"ssid=StickS3-Setup,mac={portal_mac}"]
+        if network["profile"] == CARDPUTER_SOFTAP_PROFILE:
+            if board != BOARDS[CARDPUTER_SOFTAP_DEVICE] or portal_mac is None:
+                raise ValueError("esp32sim Cardputer SoftAP requires a virtual station")
+            command += ["--wifi-sta", f"ssid=fixture-ap-test,mac={portal_mac}"]
         if hci_port is not None:
             if board.name != "m5stack-papercolor":
                 raise ValueError("esp32sim UART1 H4 bridge requires PaperColor")

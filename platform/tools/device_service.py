@@ -86,6 +86,7 @@ from device_service_tab5_dsi import (  # noqa: E402
     tab5_dsi_runtime,
 )
 from device_service_input import (  # noqa: E402
+    CLICK_SECONDS,
     NAVIGATION_KEYS,
     SEMANTIC_INPUT_KINDS,
     action_seconds,
@@ -137,6 +138,7 @@ from device_service_softap_peer import (  # noqa: E402
     PORTAL_QOM_PROPERTY as SOFTAP_PORTAL_QOM_PROPERTY,
     PROVISION_ACL_OPERATION,
     PROVISION_SSID,
+    PROFILE as CARDPUTER_SOFTAP_PROFILE,
     PROFILE_BOARDS as SOFTAP_PROFILE_BOARDS,
     QOM_PROPERTY as SOFTAP_QOM_PROPERTY,
     STATION_QOM_PROPERTY as SOFTAP_STATION_QOM_PROPERTY,
@@ -526,6 +528,10 @@ UNIX_WIFI_PEER_OPERATIONS = {
     REVIEW_STA_PROFILE: "network.sta.review",
 }
 UNIX_WIFI_PEER_PROFILES = frozenset(UNIX_WIFI_PEER_OPERATIONS)
+ESP32SIM_LEGACY_NETWORK_PROFILES = frozenset({
+    STICKS3_PROVISION_PROFILE, PAPERCOLOR_UNIFIED_PROFILE, CARDPUTER_SOFTAP_PROFILE,
+})
+ESP32SIM_CAPTURE_PROFILES = ESP32SIM_LEGACY_NETWORK_PROFILES | {REVIEW_STA_PROFILE}
 UNIFIED_HTTP_PORTS = {
     GENERIC_WIFI_PROFILE: 18192,
     CORE2_WIFI_PROFILE: 18192,
@@ -3949,9 +3955,7 @@ class DeviceSession:
             self._close_http_fixture()
             self._terminate_hci_probe()
             if (self.runtime in QEMU_RADIO_RUNTIMES
-                    or self.network_config.get("profile") in {
-                        REVIEW_STA_PROFILE, STICKS3_PROVISION_PROFILE, PAPERCOLOR_UNIFIED_PROFILE,
-                    }):
+                    or self.network_config.get("profile") in ESP32SIM_CAPTURE_PROFILES):
                 self._finalize_network_capture()
             if not self.service.storage_policy.retain_session_flash:
                 self._release_virtual_flash()
@@ -4089,9 +4093,9 @@ class DeviceSession:
         return evidence
 
     def _build_network_evidence(self) -> dict:
-        native_fixture = self.runtime == esp32sim.RUNTIME and self.network_config.get("profile") in {
-            STICKS3_PROVISION_PROFILE, PAPERCOLOR_UNIFIED_PROFILE,
-        }
+        native_fixture = self.runtime == esp32sim.RUNTIME and (
+            self.network_config.get("profile") in ESP32SIM_LEGACY_NETWORK_PROFILES
+        )
         if self.runtime not in QEMU_RADIO_RUNTIMES and not native_fixture:
             raise ServiceError(
                 "network_evidence_not_supported",
@@ -5068,7 +5072,9 @@ class DeviceSession:
                 evidence[key] = (receipt if receipt.get("status") == "ready"
                                  else {"schema_version": 1, "status": "unavailable", "port": STA_STREAM_PORTS[key]})
         evidence["packet_capture"] = self._network_capture_evidence()
-        if self.runtime == QEMU_WIFI_RUNTIME or self.network_config.get("profile") == STICKS3_PROVISION_PROFILE:
+        if self.runtime == QEMU_WIFI_RUNTIME or self.network_config.get("profile") in {
+            STICKS3_PROVISION_PROFILE, CARDPUTER_SOFTAP_PROFILE,
+        }:
             evidence["native_data_plane"] = native_sta_data_plane(evidence["packet_capture"])
         if self.network_config.get("profile") == REVIEW_STA_PROFILE:
             self._review_sta_evidence(evidence)
@@ -5078,6 +5084,7 @@ class DeviceSession:
             peer = self._softap_receipt()
             evidence["softap_fixture"] = peer
             evidence["kind"] = (
+                "m5stack-esp32sim-open-softap-proof" if self.runtime == esp32sim.RUNTIME and not provisioning else
                 "m5stack-esp32sim-sticks3-provisioning" if self.runtime == esp32sim.RUNTIME else
                 "m5stack-qemu-stopwatch-provisioning" if stopwatch else
                 "m5stack-qemu-s3-watch-wpa2-proof" if self.network_config["profile"] == S3_WATCH_PROFILE else
@@ -7358,7 +7365,8 @@ class DeviceSession:
             self.serial0, stderr, console_bytes, native_s3=(
                 self.spec.service_kind == "qemu" and self.spec.backend == "qemu-esp32s3"
                 and self.runtime in QEMU_QMP_RUNTIMES
-            ), core_dump_chip_id=core_dump_chip_id,
+            ), esp32sim_core2=self.runtime == esp32sim.RUNTIME and self.spec.id == "core2",
+            core_dump_chip_id=core_dump_chip_id,
             capture_task_core=capture_task_core,
             decode_flash_dump=decode_flash if core_dump_chip_id == ESP32S3_CHIP_ID else None,
         )
@@ -9687,9 +9695,8 @@ class DeviceSession:
                     files[name] = path.read_bytes()
             manifest["network"] = self.network_evidence()
         elif (self.runtime in QEMU_RADIO_RUNTIMES
-              or ("network" in include and serial_read_allowed and self.network_config.get("profile") in {
-                  REVIEW_STA_PROFILE, STICKS3_PROVISION_PROFILE, PAPERCOLOR_UNIFIED_PROFILE,
-              })):
+              or ("network" in include and serial_read_allowed
+                  and self.network_config.get("profile") in ESP32SIM_CAPTURE_PROFILES)):
             network_payload = self.network_evidence()
             files["network/evidence.json"] = (
                 json.dumps(network_payload, ensure_ascii=False, indent=2) + "\n"
@@ -10183,9 +10190,7 @@ class DeviceSession:
                     pass
             self._terminate_runtime()
             if (self.runtime in QEMU_RADIO_RUNTIMES
-                    or self.network_config.get("profile") in {
-                        REVIEW_STA_PROFILE, STICKS3_PROVISION_PROFILE, PAPERCOLOR_UNIFIED_PROFILE,
-                    }):
+                    or self.network_config.get("profile") in ESP32SIM_CAPTURE_PROFILES):
                 self._finalize_network_capture()
                 self.network_result = self.network_evidence()
             if self.runtime == "network":
@@ -11489,6 +11494,12 @@ class Esp32SimDeviceSession(DeviceSession):
                     portal_mac, fixture_mac,
                     lambda receipt: atomic_write_json(self.softap_fixture_receipt, receipt),
                 )
+            elif self.network_config.get("profile") == CARDPUTER_SOFTAP_PROFILE:
+                fixture_mac = qemu_station_mac(self.id)
+                portal_mac = qemu_station_mac(f"softap-peer:{self.id}")
+                self._unix_wifi_peer = SoftAPPeer(
+                    portal_mac, lambda receipt: atomic_write_json(self.softap_fixture_receipt, receipt),
+                )
             elif self.network_config.get("profile") in {REVIEW_STA_PROFILE, PAPERCOLOR_UNIFIED_PROFILE}:
                 if self.network_config["profile"] == PAPERCOLOR_UNIFIED_PROFILE:
                     self._launch_hci_probe()
@@ -11603,7 +11614,7 @@ class Esp32SimDeviceSession(DeviceSession):
     def network_evidence(self):
         if not self.network_config:
             return {"status": "DISABLED", "runtime": esp32sim.RUNTIME}
-        if self.network_config["profile"] in {STICKS3_PROVISION_PROFILE, PAPERCOLOR_UNIFIED_PROFILE}:
+        if self.network_config["profile"] in ESP32SIM_LEGACY_NETWORK_PROFILES:
             return super().network_evidence()
         if self.network_config["profile"] == REVIEW_STA_PROFILE:
             evidence = {"session_id": self.id, "device_id": self.spec.id, "runtime": esp32sim.RUNTIME,
@@ -11745,12 +11756,33 @@ class Esp32SimDeviceSession(DeviceSession):
         return result
 
     def validate_input(self, payload):
+        if self.spec.id == "stopwatch" and isinstance(payload, dict) and (
+            payload.get("kind") == "chord"
+            or (payload.get("kind") == "button" and payload.get("action") == "double_click")
+        ):
+            command = normalize_semantic_input(self, payload, native=True)
+            command.pop("qcodes")
+            command["op"] = "button-edges"
+            return command
         op, args, settle = esp32sim.input_command(self.spec.id, payload, board=self.board)
         return {"kind": payload["kind"], "op": op, "args": args, "settle_seconds": settle}
 
     def inject(self, payload):
         acl = self._require_runtime_permission("input.write")
         command = self.validate_input(payload)
+        if command["op"] == "button-edges":
+            names = command["names"]
+            edges = self._input_edges(command["target"], "control", names)
+            presses = 2 if command["action"] == "double_click" else 1
+            timing = {"clock": "host", "completion": "events_sent",
+                      "hold_seconds": command["seconds"], "presses": presses}
+            with self._lock:
+                self._send_input_edges(edges, command["seconds"], presses=presses)
+                self._check_cancelled()
+                self._record_event("input", **command, timing=timing, runtime_acl_policy_id=acl)
+            self._stop_event.wait(command["settle_seconds"])
+            return {**self.snapshot(), "input": command, "action": command["action"],
+                    "accepted": True, "timing": timing}
         controller = None
         with self._lock:
             self._check_cancelled()
@@ -11812,21 +11844,35 @@ class Esp32SimDeviceSession(DeviceSession):
         field = "key" if target == "keyboard" else "control"
         duration = action_seconds(step, "seconds", 0.45)
         settle = action_seconds(step, "settle_seconds", 0.3, minimum=0)
+        edges = self._input_edges(target, field, keys)
+        with self._lock:
+            self._send_input_edges(edges, duration)
+            self._record_event("input", kind="chord", keys=keys, target=target, seconds=duration)
+        self._stop_event.wait(settle)
+        return {"input": {"kind": "chord", "keys": keys, "target": target}, "action": "hold"}
+
+    def _input_edges(self, target, field, names):
         edges = [
             [esp32sim.input_command(self.spec.id, {"kind": target, field: key, "action": action},
                                     board=self.board)[:2] for action in ("down", "up")]
-            for key in keys
+            for key in names
         ]
         presses = [press for press, _ in edges]
         if len(set(presses)) != len(presses):
             raise ServiceError("invalid_input", "chord keys must resolve to distinct physical controls", 400)
         if sum(op == "touch" for op, _ in presses) > 1:
             raise ServiceError("unsupported_input", "touch buttons share a single touch contact", 409)
-        with self._lock:
-            self._check_cancelled()
-            control = self.control
-            if self.state != "running" or control is None:
-                raise ServiceError("session_not_running", "esp32sim is not running", 409)
+        return edges
+
+    def _send_input_edges(self, edges, duration, *, presses=1):
+        self._check_cancelled()
+        control = self.control
+        if self.state != "running" or control is None:
+            raise ServiceError("session_not_running", "esp32sim is not running", 409)
+        for index in range(presses):
+            if index:
+                self._stop_event.wait(CLICK_SECONDS)
+                self._check_cancelled()
             releases = []
             release_failed = False
             try:
@@ -11841,12 +11887,9 @@ class Esp32SimDeviceSession(DeviceSession):
                     except ServiceError:
                         release_failed = True
                 if release_failed:
-                    self._record_event("review_sta_chord_release_failed")
+                    self._record_event("input_release_failed")
             if release_failed:
-                raise ServiceError("runtime_input_rejected", "esp32sim chord release was not acknowledged", 409)
-            self._record_event("input", kind="chord", keys=keys, target=target, seconds=duration)
-        self._stop_event.wait(settle)
-        return {"input": {"kind": "chord", "keys": keys, "target": target}, "action": "hold"}
+                raise ServiceError("runtime_input_rejected", "esp32sim input release was not acknowledged", 409)
 
     def _tab5_tap_receipt(self, x, y):
         deadline = time.monotonic() + 3
@@ -13055,6 +13098,9 @@ class DeviceService:
                                  "backend_ready": native_ready,
                                  "board": board.name,
                                  "frame_size": list(board.size) if board.size else None,
+                                 **({"fixed_softap_profile": CARDPUTER_SOFTAP_PROFILE}
+                                    if spec.id == esp32sim.CARDPUTER_SOFTAP_DEVICE
+                                    and "sticks3-provisioning" in native_features else {}),
                                  **({"service_features": native_features} if native_features else {}),
                                  "variants": list(esp32sim.TAB5_PANELS if board.is_tab5 else
                                                   esp32sim.BOARD_VARIANTS.get(spec.id, {})),
@@ -14113,7 +14159,7 @@ class DeviceService:
             runtime != QEMU_WIFI_RUNTIME and isinstance(requested_network, dict)
             and isinstance(requested_network.get("profile"), str)
             and requested_network["profile"] in UNIX_WIFI_PEER_PROFILES
-            and not (use_esp32sim and requested_network["profile"] in {REVIEW_STA_PROFILE, STICKS3_PROVISION_PROFILE})
+            and not (use_esp32sim and requested_network["profile"] in ESP32SIM_CAPTURE_PROFILES)
         ):
             raise ServiceError("invalid_network", "native Wi-Fi fixture requires runtime=qemu-wifi", 400)
         if (
@@ -14149,6 +14195,15 @@ class DeviceService:
                 network_config = {**legacy, **portable, "profile": PAPERCOLOR_UNIFIED_PROFILE}
                 if payload.get("ready_marker") is None:
                     payload = {**payload, "ready_marker": UNIFIED_READY_MARKERS[PAPERCOLOR_UNIFIED_PROFILE]}
+            elif requested_profile == CARDPUTER_SOFTAP_PROFILE:
+                if spec.id != esp32sim.CARDPUTER_SOFTAP_DEVICE or (
+                    "sticks3-provisioning" not in native_identity.get("service_features", ())
+                ):
+                    raise ServiceError("not_supported_on_runtime", "Cardputer SoftAP requires a pinned esp32sim runtime", 409)
+                if identity_request is not None:
+                    raise ServiceError("invalid_network", "the SoftAP fixture generates session identity", 400)
+                network_config = parse_qemu_wifi_execution(spec, requested_network)
+                network_config.update(mode="restricted", ssid="isolated-transport", psk="", nic="esp32sim-virtual-station")
             elif requested_profile == STICKS3_PROVISION_PROFILE:
                 if spec.id != "sticks3" or "sticks3-provisioning" not in native_identity.get("service_features", ()):
                     raise ServiceError("not_supported_on_runtime", "StickS3 provisioning requires a pinned esp32sim runtime", 409)
@@ -14165,8 +14220,9 @@ class DeviceService:
                                           and "review-sta" in native_identity.get("service_features", ())),
                 )
             profile = network_config.get("profile")
-            if profile in {REVIEW_STA_PROFILE, STICKS3_PROVISION_PROFILE, PAPERCOLOR_UNIFIED_PROFILE}:
-                operation = UNIX_WIFI_PEER_OPERATIONS[REVIEW_STA_PROFILE if profile == PAPERCOLOR_UNIFIED_PROFILE else profile]
+            if profile in ESP32SIM_CAPTURE_PROFILES:
+                acl_profile = REVIEW_STA_PROFILE if profile == PAPERCOLOR_UNIFIED_PROFILE else profile
+                operation = UNIX_WIFI_PEER_OPERATIONS[acl_profile]
                 try:
                     self.runtime_acl.check(spec.id, operation)
                 except RuntimeACLError as error:
