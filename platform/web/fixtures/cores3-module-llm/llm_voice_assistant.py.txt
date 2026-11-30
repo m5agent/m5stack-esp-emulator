@@ -1,0 +1,85 @@
+import os, sys, io
+import M5
+from M5 import *
+from module import LlmModule
+import time
+
+
+
+label0 = None
+label4 = None
+label1 = None
+label5 = None
+label2 = None
+label3 = None
+llm_0 = None
+
+
+asr_data = None
+asr_is_finish = None
+asr_index = None
+llm_data = None
+llm_is_finish = None
+llm_index = None
+
+
+def llm_0_asr_data_input_event(data, finish, index):
+  global label0, label4, label1, label5, label2, label3, llm_0, asr_data, asr_is_finish, asr_index, llm_data, llm_is_finish, llm_index
+  asr_data = data
+  asr_is_finish = finish
+  asr_index = index
+  label3.setText(str(asr_data))
+
+
+def llm_0_llm_data_input_event(data, finish, index):
+  global label0, label4, label1, label5, label2, label3, llm_0, asr_data, asr_is_finish, asr_index, llm_data, llm_is_finish, llm_index
+  llm_data = data
+  llm_is_finish = finish
+  llm_index = index
+  label5.setText(str(llm_data))
+
+
+def setup():
+  global label0, label4, label1, label5, label2, label3, llm_0, asr_data, asr_is_finish, asr_index, llm_data, llm_is_finish, llm_index
+
+  M5.begin()
+  Widgets.setRotation(0)
+  Widgets.fillScreen(0x222222)
+  label0 = Widgets.Label("State", 10, 11, 1.0, 0xffffff, 0x222222, Widgets.FONTS.Montserrat18)
+  label4 = Widgets.Label("LLM output data:", 10, 130, 1.0, 0xffffff, 0x222222, Widgets.FONTS.Montserrat18)
+  label1 = Widgets.Label("~", 10, 40, 1.0, 0xffffff, 0x222222, Widgets.FONTS.Montserrat18)
+  label5 = Widgets.Label("~", 10, 160, 1.0, 0xffffff, 0x222222, Widgets.FONTS.Montserrat18)
+  label2 = Widgets.Label("ASR input data:", 10, 70, 1.0, 0xffffff, 0x222222, Widgets.FONTS.Montserrat18)
+  label3 = Widgets.Label("~", 10, 100, 1.0, 0xffffff, 0x222222, Widgets.FONTS.Montserrat18)
+
+  llm_0 = LlmModule(2, tx=17, rx=18)
+  llm_0.set_voice_assistant_on_asr_data_input_callback(llm_0_asr_data_input_event)
+  llm_0.set_voice_assistant_on_llm_data_input_callback(llm_0_llm_data_input_event)
+  label1.setText(str('Wait ModuleLLM connection..'))
+  while not (llm_0.check_connection()):
+    time.sleep(1)
+  label1.setText(str('Reset ModuleLLM..'))
+  llm_0.sys_reset(True)
+  label1.setText(str('Begin voice assistant preset..'))
+  if not (llm_0.begin_voice_assistant('HI JIMMY', 'You are a helpful assistant.', language='en_US')):
+    label1.setText(str('Failed!'))
+  else:
+    label1.setText(str('OK'))
+
+
+def loop():
+  global label0, label4, label1, label5, label2, label3, llm_0, asr_data, asr_is_finish, asr_index, llm_data, llm_is_finish, llm_index
+  llm_0.update()
+
+
+if __name__ == '__main__':
+  try:
+    setup()
+    while True:
+      loop()
+  except (Exception, KeyboardInterrupt) as e:
+    try:
+      from utility import print_error_msg
+      print_error_msg(e)
+    except ImportError:
+      print("please update to latest firmware")

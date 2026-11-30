@@ -5,6 +5,9 @@ import {openQemuPeerPair,newQemuPeerCode} from './public-qemu-peer-pair.js';
 import {GNSS_EXAMPLE_ID,supportsQemuGnssWorkbench} from './public-qemu-gnss-example.js';
 import {TCP_SERVER_EXAMPLE_ID,NETWORK_STATION_PREP,networkFixtureSource,usesExampleStation} from './public-network-fixtures.js';
 import {QRCODE_MODULE_ID,QRCODE_MODULE_BOARD,QRCODE_MODULE_FIRMWARE,qrcodeModuleExample} from './public-qrcode-module.js';
+import {FINGERPRINT2_ID,fingerprint2Example} from './public-fingerprint2-examples.js';
+import {MINI_SCALES_ID,miniScalesExample} from './public-mini-scales.js';
+import {MODULE_LLM_EXAMPLE_ID,moduleLlmExample} from './public-module-llm-example.js';
 import {envBoard,envExample} from './public-env-examples.js';
 import {facesModuleExample} from './public-faces-module.js';
 import {MODBUS_RTU_FIRMWARE,modbusRtuExample} from './public-modbus-rtu.js';
@@ -143,7 +146,7 @@ function availableDualKmeterSource(profile, workbench) {
   return dualKmeterExampleSource(getQemuBrowserProfile('cores3',state.qemuProfiles),workbench,state.config.browser_dual_kmeter_example);
 }
 function coreS3AttachmentExample(id) {
-  return envExample(id) || facesModuleExample(id) || qrcodeModuleExample(id);
+  return moduleLlmExample(id) || fingerprint2Example(id) || miniScalesExample(id) || envExample(id) || facesModuleExample(id) || qrcodeModuleExample(id);
 }
 function availableCoreS3AttachmentSource(profile, workbench, id) {
   const example=coreS3AttachmentExample(id);
@@ -398,6 +401,35 @@ function updateBrowserUnitExample(run) {
     $(id).disabled=facesDisabled;
     $(id).setAttribute('aria-pressed',String(!!(faces&&run.facesButtons?.[button])));
   }
+  const fingerprint=live&&kind===FINGERPRINT2_ID;
+  const fingerprintReady=fingerprint&&controller.status==='running'&&!run.fingerprintPending;
+  $('browserFingerprintPanel').hidden=!fingerprint;
+  $('browserFingerprintA').disabled=$('browserFingerprintB').disabled=$('browserFingerprintRelease').disabled=!fingerprintReady;
+  $('browserFingerprintStatus').textContent=fingerprint?run.fingerprintStatus||'':'';
+  const scale=live&&kind===MINI_SCALES_ID;
+  const adc=$('browserMiniScalesAdc');
+  $('browserMiniScalesPanel').hidden=!scale;
+  $('browserMiniScalesApply').disabled=!scale||controller.status!=='running'||!!run?.miniScalesPending;
+  $('browserMiniScalesStatus').textContent=scale?run.miniScalesStatus||'':'';
+  if(scale&&adc.dataset.sessionId!==controller.sessionId){
+    adc.dataset.sessionId=controller.sessionId;
+    adc.value=adc.defaultValue;
+  }
+  const moduleLlm=live&&kind===MODULE_LLM_EXAMPLE_ID;
+  const moduleLlmAsr=$('browserModuleLlmAsr');
+  if(moduleLlm&&moduleLlmAsr.dataset.sessionId!==controller.sessionId){
+    const reply=$('browserModuleLlmReply');
+    moduleLlmAsr.dataset.sessionId=controller.sessionId;
+    moduleLlmAsr.value=moduleLlmAsr.defaultValue;
+    reply.value=reply.defaultValue;
+    run.moduleLlmAttached=false;
+    run.moduleLlmStatus='';
+  }
+  const moduleLlmReady=moduleLlm&&controller.status==='running'&&!run.moduleLlmPending;
+  $('browserModuleLlmPanel').hidden=!moduleLlm;
+  $('browserModuleLlmAttach').disabled=!moduleLlmReady||!!run.moduleLlmAttached;
+  $('browserModuleLlmDetach').disabled=$('browserModuleLlmSend').disabled=!moduleLlmReady||!run.moduleLlmAttached;
+  $('browserModuleLlmStatus').textContent=moduleLlm?run.moduleLlmStatus||'':'';
   const env=live&&envBoard(kind);
   const envInput=$('browserEnvTemperature');
   $('browserEnvPanel').hidden=!env;
@@ -408,7 +440,7 @@ function updateBrowserUnitExample(run) {
     $('browserEnvHumidity').value=$('browserEnvHumidity').defaultValue;
   }
   $('browserEnvStatus').textContent=env?run.envStatus||'':'';
-  panel.hidden=!live||qrcode||!!faces||!!env||!!modbusRtuExample(kind)||usb;
+  panel.hidden=!live||qrcode||!!faces||!!env||!!modbusRtuExample(kind)||usb||scale||fingerprint||moduleLlm;
   panel.dataset.kind=live?kind:'';
   $('browserExampleDistanceControl').hidden=!live||kind!=='ultrasonic-i2c';
   input.disabled=!reading||controller.status!=='running'||!!run?.unitDistancePending;
@@ -927,7 +959,10 @@ function renderDetails() {
     : ref?.modbusSource
     ? '加载并运行官方例程。主站连接虚拟从站，从站可接收虚拟主站的读写请求。'
     : ref?.moduleSource
-    ? (envBoard(ref.moduleSource.attachment)?'启动后载入并运行官方例程，再调整温度和湿度。'
+    ? (ref.moduleSource.attachment===MODULE_LLM_EXAMPLE_ID?'运行原语音助手例程后挂接模块，再发送模拟结果。'
+      :ref.moduleSource.attachment===FINGERPRINT2_ID?'运行官方例程后使用来宾屏幕选择操作，在提示时放置或移开合成样本。'
+      :ref.moduleSource.attachment===MINI_SCALES_ID?'启动后载入并运行官方例程，再调整模拟 ADC 读数。'
+      :envBoard(ref.moduleSource.attachment)?'启动后载入并运行官方例程，再调整温度和湿度。'
       :ref.moduleSource.attachment?'启动后载入并运行官方例程，再使用 FACES 模块控件。'
       :'启动后载入并运行官方例程，再向模块呈现扫码结果。连续和脉冲模式使用电源键触发。')
     : ref?.gnssExample
@@ -2242,6 +2277,22 @@ async function sendFacesInput(button) {
 $('browserFacesSend').addEventListener('click',()=>void sendFacesInput());
 $('browserFacesUp').addEventListener('click',()=>void sendFacesInput('up'));
 $('browserFacesDown').addEventListener('click',()=>void sendFacesInput('down'));
+$('browserMiniScalesApply').addEventListener('click',async()=>{
+  const run=state.run;
+  if(!active(run)||$('browserMiniScalesApply').disabled)return;
+  const adc=$('browserMiniScalesAdc').valueAsNumber;
+  run.miniScalesPending=true;
+  updateBrowserUnitExample(run);
+  try{
+    const {accepted}=await run.controller.input({type:'mini-scales-adc',adc});
+    run.miniScalesStatus=accepted?'ADC 读数已更新。':'Mini Scales 未接收读数。';
+  }catch(cause){
+    run.miniScalesStatus=cause.message;
+  }finally{
+    run.miniScalesPending=false;
+    if(active(run))updateBrowserUnitExample(run);
+  }
+});
 $('browserEnvApply').addEventListener('click',async()=>{
   const run=state.run;
   if(!active(run)||$('browserEnvApply').disabled)return;
@@ -2260,6 +2311,49 @@ $('browserEnvApply').addEventListener('click',async()=>{
     if(active(run))updateBrowserUnitExample(run);
   }
 });
+for(const [id,action] of [['browserFingerprintA','sample-a'],['browserFingerprintB','sample-b'],['browserFingerprintRelease','release']]){
+  $(id).addEventListener('click',async()=>{
+    const run=state.run;
+    if(!active(run)||$(id).disabled)return;
+    run.fingerprintPending=true;
+    updateBrowserUnitExample(run);
+    try{
+      const {accepted}=await run.controller.input({type:'fingerprint2-input',action});
+      run.fingerprintStatus=accepted?$(id).textContent:'输入未送达。';
+    }catch(cause){
+      run.fingerprintStatus=cause.message;
+    }finally{
+      run.fingerprintPending=false;
+      if(active(run))updateBrowserUnitExample(run);
+    }
+  });
+}
+for (const [id,action] of [
+  ['browserModuleLlmAttach','attach'],['browserModuleLlmDetach','detach'],['browserModuleLlmSend','utterance'],
+]) {
+  $(id).addEventListener('click',async()=>{
+    const run=state.run;
+    if(!active(run)||$(id).disabled)return;
+    run.moduleLlmPending=true;
+    updateBrowserUnitExample(run);
+    try{
+      const event={type:'module-llm',action};
+      if(action==='utterance'){
+        event.asr=$('browserModuleLlmAsr').value;
+        event.llm=$('browserModuleLlmReply').value;
+      }
+      await run.controller.input(event);
+      if(action==='attach')run.moduleLlmAttached=true;
+      if(action==='detach')run.moduleLlmAttached=false;
+      run.moduleLlmStatus=action==='attach'?'模块已挂接。':action==='detach'?'模块已移除。':'模拟结果已送入 UART。';
+    }catch(cause){
+      run.moduleLlmStatus=cause.message;
+    }finally{
+      run.moduleLlmPending=false;
+      if(active(run))updateBrowserUnitExample(run);
+    }
+  });
+}
 $('loadWorkbenchExampleBtn').addEventListener('click',loadWorkbenchExample);
 for (const [id,action] of [['browserModbusRtuRead','read-holding'],['browserModbusRtuWrite','write-single']]) {
   $(id).addEventListener('click',async()=>{

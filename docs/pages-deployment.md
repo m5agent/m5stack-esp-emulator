@@ -472,6 +472,25 @@ Cardputer-ADV 使用 `device=cardputer-adv`，组合镜像 SHA-256 为
 esp32sim 通过运行时清单中的 `m5stack-cores3+ultrasonic-i2c` 及
 `m5stack-cores3+relay` 构造同一来宾的附件。
 
+### CoreS3 Fingerprint2 例程
+
+在 CoreS3 工作台选择 Fingerprint2 基础、模板传输或图像传输例程。
+加载并运行官方源码后，使用来宾屏幕操作和工作台的合成样本 A、B。
+两种样本供模拟器验证识别和不匹配路径。模板经来宾 LittleFS 和 UART2 传输，
+图像由原例程从 UART2 接收后绘制。
+
+### CoreS3 Mini Scales 例程
+
+选择 Mini Scales 或 Mini Scales 校准，启动后载入并运行官方例程。用模拟 ADC
+控件改变读数。校准例程按客体屏幕提示更改负载并点击屏幕按钮。来宾在 Port A 通过
+I²C 读出数据并写入校准增益。
+
+### CoreS3 Module LLM 语音助手
+
+在 CoreS3 工作台选择 Module LLM 语音助手，载入并运行官方 Blockly 工程生成的
+完整 Python。来宾画面显示等待后，点击挂接模块。就绪后输入要呈现给来宾的
+模拟 ASR 文本和 LLM 回复，再发送。来宾通过 Port C UART2 接收结果并更新画面。
+
 ### CoreS3 Modbus RTU 例程
 
 在 CoreS3 浏览器工作台选择 Modbus RTU Master 或 Slave，启动后载入并运行官方例程。
