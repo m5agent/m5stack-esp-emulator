@@ -154,7 +154,9 @@ try {
       const url = new URL(site);
       url.search = new URLSearchParams({device:deviceId,mode:'browser',autostart:'0'});
       if (!useDefault) url.searchParams.set('engine','esp32sim');
-      await page.goto(url.href);
+      await page.goto(url.href,{waitUntil:'domcontentloaded'});
+      await page.waitForFunction(id => document.querySelector('#deviceMount')?.dataset.deviceId === id,
+        deviceId,{timeout:90000});
       let rotate;
       if (id === 'dial-encoder' || id === 'stickt2') {
         // Exercise the real model-to-workbench rotary event path independently of
@@ -383,6 +385,12 @@ try {
     } catch (error) {
       row.status = 'FAIL';
       row.failure = error.message;
+      row.workbench = await page.evaluate(() => ({
+        device:document.querySelector('#deviceMount')?.dataset.deviceId ?? null,
+        engine:document.querySelector('#browserEngine')?.value ?? null,
+        referenceHidden:document.querySelector('#referenceExampleFields')?.hidden ?? null,
+        status:document.querySelector('#runtimeStatus')?.dataset.status ?? null,
+      })).catch(() => null);
     } finally {
       if (await page.locator('#stopBtn').isVisible()) {
         await page.locator('#stopBtn').click().catch(() => {});
