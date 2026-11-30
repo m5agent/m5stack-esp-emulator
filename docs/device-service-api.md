@@ -153,6 +153,19 @@ the guest UART model. Cloud startup and managed Preview continue to select
 their QEMU lanes. Binary `main.mpy` admission still requires a session-local
 guest loader proof.
 
+An esp32sim CoreS3 session with the `module-llm` capability accepts
+`kind="module-llm"` inputs. Use `action="attach"` to connect the virtual
+module to UART2 and `action="detach"` to remove it. After the guest sets up
+the voice assistant, send `action="utterance"` with `asr` and `llm` strings
+for deterministic callback data. The fixture JSON is limited to 512 bytes.
+This models the StackFlow serial exchange and uses caller-provided text.
+
+The Cardputer-ADV GPIO44 readback is available on supporting runtimes at
+`/machine/board/ir-envelope` through `qom-snapshot`. It retains the latest
+192 LEDC envelope transitions with virtual timestamps, carrier frequency and
+normalized duty. Up to four completed single-block RMT transmissions include
+the virtual timestamps, symbol data and controller settings.
+
 Tab5 live programming selects esp32sim and uses the guest's existing USB
 Serial/JTAG REPL. The API still accepts `program_transport="uart-repl"`.
 Use `base_firmware_id` and `expected_base_sha256` to pin an uploaded UIFlow2

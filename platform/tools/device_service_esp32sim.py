@@ -390,6 +390,14 @@ def input_command(device, payload, *, board=None):
     action = action.lower()
     settle = action_seconds(payload, "settle_seconds", 0.3, minimum=0)
     board = board or BOARDS[device]
+    if kind == "module-llm" and device == "cores3":
+        if action in {"attach", "detach"}:
+            return "module-llm", (action,), settle
+        if action == "utterance" and all(isinstance(payload.get(field), str) for field in ("asr", "llm")):
+            fixture = json.dumps({field: payload[field] for field in ("asr", "llm")}, ensure_ascii=True).encode()
+            if len(fixture) <= 512:
+                return "module-llm", (action, fixture.hex()), settle
+        raise ServiceError("invalid_input", "Module LLM requires attach, detach or a bounded ASR/LLM text fixture", 400)
     if kind in {"touch", "longpress"} and board.touch:
         width, height = board.size
         x = bounded_int(payload.get("x"), "x", width - 1)

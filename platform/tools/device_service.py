@@ -11719,6 +11719,8 @@ class Esp32SimDeviceSession(DeviceSession):
                 raise ServiceError("session_not_running", "esp32sim is not running", 409)
             if command["op"] == "drag" and not self._supports_service_feature("touch-drag"):
                 return self._unsupported()
+            if command["op"] == "module-llm" and not self._supports_service_feature("module-llm"):
+                return self._unsupported()
             if (command["op"] == "ir-nec" and self.spec.id == "stackchan"
                     and not self._supports_service_feature("stackchan-ir-rx")):
                 return self._unsupported()
