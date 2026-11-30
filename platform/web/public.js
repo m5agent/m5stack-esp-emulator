@@ -3,7 +3,7 @@ import {renderUIFlowCloudStatus} from './uiflow-cloud-status.js';
 import {composeUIFlowWorkbenchFirmware,loadUIFlowWorkbenchProfiles,getUIFlowWorkbenchExample,getUIFlowWorkbenchFirmware} from './public-uiflow-firmware.js';
 import {openQemuPeerPair,newQemuPeerCode} from './public-qemu-peer-pair.js';
 import {GNSS_EXAMPLE_ID,supportsQemuGnssWorkbench} from './public-qemu-gnss-example.js';
-import {TCP_SERVER_EXAMPLE_ID,NETWORK_STATION_PREP,networkFixtureSource,usesExampleStation} from './public-network-fixtures.js';
+import {TCP_SERVER_EXAMPLE_ID,MODBUS_TCP_SERVER_EXAMPLE_ID,NETWORK_STATION_PREP,networkFixtureSource,usesExampleStation} from './public-network-fixtures.js';
 import {QRCODE_MODULE_ID,QRCODE_MODULE_BOARD,QRCODE_MODULE_FIRMWARE,qrcodeModuleExample} from './public-qrcode-module.js';
 import {FINGERPRINT2_ID,fingerprint2Example} from './public-fingerprint2-examples.js';
 import {MINI_SCALES_ID,miniScalesExample} from './public-mini-scales.js';
@@ -625,10 +625,16 @@ function updatePythonControls(currentStatus=state.run?.controller?.status || sta
   const resource=run?.preparingResource, network=run?.preparingNetwork;
   const pythonBusy=!!run?.python?.busy,busy=pythonBusy||!!run?.serialSending||!!run?.loadingExample||!!resource||!!network;
   const replace=pythonBusy&&run.python.canReplace===true&&run.pythonPhase==='running';
-  const tcpPeer=active(run)&&run.kind==='browser'&&receipt?.networkFixture===TCP_SERVER_EXAMPLE_ID;
+  const fixtureId=receipt?.networkFixture;
+  const modbusTcp=fixtureId===MODBUS_TCP_SERVER_EXAMPLE_ID;
+  const tcpPeer=active(run)&&run.kind==='browser'&&(fixtureId===TCP_SERVER_EXAMPLE_ID||modbusTcp);
   const tcpInput=$('browserTcpPeerText');
+  const peerReady=tcpPeer&&pythonBusy&&run.pythonPhase==='running'&&!run.tcpPeerPending;
   $('browserTcpPeerPanel').hidden=!tcpPeer;
-  $('browserTcpPeerSend').disabled=!tcpPeer||!pythonBusy||run.pythonPhase!=='running'||!!run.tcpPeerPending;
+  $('browserTcpPeerTextLabel').hidden=tcpInput.hidden=$('browserTcpPeerSend').hidden=modbusTcp;
+  $('browserTcpPeerSend').disabled=!peerReady||modbusTcp;
+  $('browserModbusTcpRead').hidden=$('browserModbusTcpWrite').hidden=!modbusTcp;
+  $('browserModbusTcpRead').disabled=$('browserModbusTcpWrite').disabled=!peerReady||!modbusTcp;
   $('browserTcpPeerStatus').textContent=tcpPeer?run.tcpPeerStatus||'':'';
   if(tcpPeer&&tcpInput.dataset.sessionId!==run.controller.sessionId){
     tcpInput.dataset.sessionId=run.controller.sessionId;
@@ -2402,13 +2408,15 @@ for(const [id,action] of [
     }
   });
 }
-$('browserTcpPeerSend').addEventListener('click',async()=>{
+for (const [id,payload] of [
+  ['browserTcpPeerSend',null],['browserModbusTcpRead','read-holding'],['browserModbusTcpWrite','write-single'],
+]) $(id).addEventListener('click',async()=>{
   const run=state.run;
-  if(!active(run)||$('browserTcpPeerSend').disabled)return;
+  if(!active(run)||$(id).disabled)return;
   run.tcpPeerPending=true;
   updatePythonControls();
   try{
-    const {accepted}=await run.controller.input({type:'review-server-send',payload:$('browserTcpPeerText').value});
+    const {accepted}=await run.controller.input({type:'review-server-send',payload:payload??$('browserTcpPeerText').value});
     run.tcpPeerStatus=accepted?'数据已进入虚拟客户端的发送队列。':'上一条消息尚未完成。';
   }catch(cause){
     run.tcpPeerStatus=cause.message;

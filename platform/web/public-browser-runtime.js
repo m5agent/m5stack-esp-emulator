@@ -13,14 +13,14 @@ import { MINI_SCALES_ID, MINI_SCALES_BOARD } from './public-mini-scales.js';
 import { MODULE_LLM_EXAMPLE_BOARD, MODULE_LLM_EXAMPLE_ID } from './public-module-llm-example.js';
 import { envBoard } from './public-env-examples.js';
 import { facesModuleExample } from './public-faces-module.js';
-import { WLAN_AP_EXAMPLE_ID, TCP_SERVER_EXAMPLE_ID, ARDUINO_RTC_EXAMPLE_ID, ARDUINO_RTC_FIRMWARE,
+import { WLAN_AP_EXAMPLE_ID, TCP_SERVER_EXAMPLE_ID, MODBUS_TCP_SERVER_EXAMPLE_ID, ARDUINO_RTC_EXAMPLE_ID, ARDUINO_RTC_FIRMWARE,
   ARDUINO_RTC_WIFI, networkFixtureSource, usesExampleStation } from './public-network-fixtures.js';
 import { QRCODE_MODULE_ID, QRCODE_MODULE_BOARD, QRCODE_MODULE_FIRMWARE } from './public-qrcode-module.js';
 import { USB_HID_FIRMWARE, usbHidExample } from './public-usb-hid-examples.js';
 import { MODBUS_RTU_FIRMWARE, modbusRtuExample } from './public-modbus-rtu.js';
 import admittedBoards from './esp32sim-browser-boards.json' with {type:'json'};
 
-export const ESP32SIM_SOURCE_COMMIT = 'c8d1c5f648b43c1c049cfe2ea1fbe43b4df981a7';
+export const ESP32SIM_SOURCE_COMMIT = 'f80b3d6622e49d95da48a98a068a38768d5a4dbf';
 export const ESP32SIM_LEGACY_COMMIT = '3cd3db3b7202e9fc559328c7247c11134c0437f9';
 export const ESP32SIM_DUAL_KMETER_BOARD = 'm5stack-cores3+dual-kmeter';
 const CAP_RADIO_KIND = Object.freeze({cc1101:'02',lora1262:'01',lora868:'01'});
@@ -523,6 +523,7 @@ export class PublicBrowserRuntime {
       }
       if (networkFixture===WLAN_AP_EXAMPLE_ID) worker.postMessage({op:'wifi-station',spec:'ssid=M5CoreS3AP'});
       if (networkFixture===TCP_SERVER_EXAMPLE_ID) worker.postMessage({op:'review-server'});
+      else if (networkFixture===MODBUS_TCP_SERVER_EXAMPLE_ID) worker.postMessage({op:'review-server',mode:'modbus'});
       else if (usesExampleStation(networkFixture)) worker.postMessage({op:'review-tcp',mode:networkFixture});
       if (arduinoRtc) worker.postMessage({op:'wifi',spec:ARDUINO_RTC_WIFI});
       if (profile.camera) await this.queueInput({t:'camera-pattern',enabled:1});
@@ -728,8 +729,12 @@ export class PublicBrowserRuntime {
       return {accepted:reply.ok === true};
     } else if (event?.type === 'review-server-send') {
       const {payload} = event;
-      requireValue(this.receipt.networkFixture===TCP_SERVER_EXAMPLE_ID && typeof payload==='string' && /^[ -~]{1,64}$/.test(payload),
-        'invalid_tcp_peer_payload', '请输入 1 到 64 个可打印 ASCII 字符。');
+      const fixture=this.receipt.networkFixture;
+      const valid=fixture===MODBUS_TCP_SERVER_EXAMPLE_ID
+        ? ['read-holding','write-single'].includes(payload)
+        : fixture===TCP_SERVER_EXAMPLE_ID && typeof payload==='string' && /^[ -~]{1,64}$/.test(payload);
+      requireValue(valid, 'invalid_tcp_peer_payload', fixture===MODBUS_TCP_SERVER_EXAMPLE_ID
+        ? '请选择 Modbus TCP 读写操作。' : '请输入 1 到 64 个可打印 ASCII 字符。');
       const reply=await this.ask('review-server-send',{op:'review-server-send',payload});
       return {accepted:reply.ok===true};
     } else if (event?.type === 'qrcode-module-result') {

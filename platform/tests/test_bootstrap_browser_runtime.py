@@ -39,7 +39,7 @@ class BrowserBootstrapTests(unittest.TestCase):
         self.assertEqual(source["commit"], bootstrap.SOURCE_COMMIT)
         self.assertEqual(source["license"], "MIT")
         self.assertEqual(set(source["files"]), {
-            "worker.js", "jit.mjs", "pacing.mjs", "experiments.mjs", "review-mqtt.mjs", "LICENSE",
+            "worker.js", "jit.mjs", "pacing.mjs", "experiments.mjs", "review-mqtt.mjs", "review-modbus-tcp.mjs", "LICENSE",
         })
         for name, row in source["files"].items():
             data = (directory / name).read_bytes()
@@ -47,7 +47,8 @@ class BrowserBootstrapTests(unittest.TestCase):
             self.assertEqual(len(data), row["bytes"])
         worker = (directory / "worker.js").read_text()
         self.assertIn("WebAssembly.instantiate", worker)
-        for code in (worker, (directory / "review-mqtt.mjs").read_text()):
+        for code in (worker, (directory / "review-mqtt.mjs").read_text(),
+                     (directory / "review-modbus-tcp.mjs").read_text()):
             self.assertNotIn("fetch(", code)
             self.assertNotIn("new WebSocket", code)
 

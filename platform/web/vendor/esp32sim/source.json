@@ -2,14 +2,14 @@
   "schema_version": 1,
   "repository": "https://github.com/m5agent/esp32sim",
   "upstream": "https://github.com/mikroverk/esp32sim",
-  "commit": "c8d1c5f648b43c1c049cfe2ea1fbe43b4df981a7",
+  "commit": "f80b3d6622e49d95da48a98a068a38768d5a4dbf",
   "license": "MIT",
   "scope": "WASM worker, pacing and block JIT glue only; no firmware or ROM",
   "files": {
     "worker.js": {
       "source_path": "web/wasm/worker.js",
-      "sha256": "f9105573516be8339fd6eac71ded2f6323dc983ca357533b4a2e0b16b3a80171",
-      "bytes": 21438
+      "sha256": "6a145c459d492530292465b9a59f94846daf18469c8c88e8a736c8e71014b664",
+      "bytes": 23341
     },
     "jit.mjs": {
       "source_path": "web/wasm/jit.mjs",
@@ -35,6 +35,11 @@
       "source_path": "web/wasm/review-mqtt.mjs",
       "sha256": "d7e6e984318c7833d25c9d0531ba290590a0add0e611821cfd37e7ade7247ba3",
       "bytes": 3154
+    },
+    "review-modbus-tcp.mjs": {
+      "source_path": "web/wasm/review-modbus-tcp.mjs",
+      "sha256": "1e3bbf557f274ee6f754b2d4954f3563d1a0392fd1a4a988a9f03427dee08298",
+      "bytes": 3711
     }
   }
 }
