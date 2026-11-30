@@ -256,7 +256,11 @@ jobs:
           node platform/tests/test_public_esp32sim_guest.mjs || embedding_status=$?
           boards_status=0
           M5_BROWSER_EVIDENCE=.work/public-esp32sim-board-guests node platform/tests/test_public_esp32sim_board_guest.mjs || boards_status=$?
-          test "$embedding_status" = 0 && test "$boards_status" = 0
+          stopwatch_status=0
+          xcrun swiftc platform/tests/stopwatch_stock_ocr.swift -o .work/stopwatch-stock-ocr
+          M5_STOPWATCH_OCR="$PWD/.work/stopwatch-stock-ocr" M5_BROWSER_EVIDENCE=.work/public-esp32sim-stopwatch \
+            node platform/tests/test_public_esp32sim_stopwatch_guest.mjs || stopwatch_status=$?
+          test "$embedding_status" = 0 && test "$boards_status" = 0 && test "$stopwatch_status" = 0
       - name: Verify Canvas observation positive and negative controls
         if: ${{ !cancelled() && steps.export.outcome == 'success' }}
         env:
@@ -287,6 +291,7 @@ jobs:
           M5_QEMU_GATE_REQUIRE_ALL: "1"
           M5_ESP32SIM_ACCEPTANCE_EVIDENCE: .work/public-esp32sim-acceptance/jit.json
           M5_ESP32SIM_BOARD_EVIDENCE: .work/public-esp32sim-board-guests/report.json
+          M5_ESP32SIM_STOPWATCH_EVIDENCE: .work/public-esp32sim-stopwatch/report.json
           # Local opt-in 2 is functional-only; CI stays serial and explicit.
           M5_QEMU_GATE_WORKERS: "1"
           M5_QEMU_GATE_PHASE: all
@@ -304,6 +309,7 @@ jobs:
             .work/public-qemu-pixel-observer-host-browser
             .work/public-esp32sim-acceptance
             .work/public-esp32sim-board-guests
+            .work/public-esp32sim-stopwatch
             .work/qemu-browser-runtime/reuse-provenance.json
             .work/qemu-c61-runtime/reuse-provenance.json
           if-no-files-found: ignore

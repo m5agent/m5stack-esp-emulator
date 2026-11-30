@@ -167,7 +167,7 @@ python3 platform/tools/serve.py --browser-site .work/browser-site \
 QEMU-WASM 已冻结并保留为兼容内核，混合导出继续提供 LittleFS。
 工作流用固定 Arduino 与 UIFlow2 镜像验证 CoreS3、Cardputer-ADV 和
 Cardputer 的 esp32sim 工作台。Cardputer K132、StickS3、Core2、StamPLC 与两版
-Atom Matrix 默认选择 esp32sim。CoreS3 和 Cardputer-ADV 的固定工作台
+Atom Matrix 默认选择 esp32sim。StopWatch 也默认使用 esp32sim 的解释器。CoreS3 和 Cardputer-ADV 的固定工作台
 支持 esp32sim 网页 MicroPython 编程。QEMU-WASM 的工作台可在运行选项中选择。
 
 工作流只接受手动触发。部署要求 `main`、显式 `publish=true`、构建和每个
@@ -176,7 +176,14 @@ Atom Matrix 默认选择 esp32sim。CoreS3 和 Cardputer-ADV 的固定工作台
 固定来宾用例，CoreS3 使用 Arduino 屏幕、触摸和原版 UIFlow2，用例绑定同一导出、
 WASM、测试源码与固件。ADV 的 11 键须逐键完成按下、释放和状态像素读回，且
 Stop 后实际 Worker 必须消失。K132 原版来宾以离线主页和菜单的像素标记确认
-GPIO0 按下前的就绪和按下后的重绘。
+GPIO0 按下前的就绪和按下后的重绘。StopWatch 必须通过固定触摸用例、固定
+MicroPython 编辑器与两版原始 UIFlow2（v2.5.3、v2.5.5）。原版画面以
+`OFFLINE` 和 `DEVELOP` 确认启动，按 A 打开设置页，再触摸亮度行验证数值变化。
+编辑器填色比较只检查物理可见的 466 × 466 圆形区域。聚合门禁通过
+`M5_ESP32SIM_STOPWATCH_EVIDENCE` 读取本次导出的报告。准备路径可在 macOS
+上用 `xcrun swiftc platform/tests/stopwatch_stock_ocr.swift -o .work/stopwatch-stock-ocr`
+编译识别工具，将其路径赋给 `M5_STOPWATCH_OCR` 后运行
+[test_public_esp32sim_stopwatch_guest.mjs](../platform/tests/test_public_esp32sim_stopwatch_guest.mjs)。
 
 默认使用 QEMU-WASM 的板型继续以该内核的完整编辑器、普通输入和固定示例阻断发布。
 StackChan 的三区体感触摸也纳入门禁。默认使用 esp32sim 的双内核板型仍执行
