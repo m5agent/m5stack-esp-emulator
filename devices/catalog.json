@@ -403,6 +403,7 @@
         ],
         "esp32sim": {
           "board": "m5stack-basic-v27",
+          "default": true,
           "flash_bytes": 16777216,
           "psram_bytes": 0,
           "frame_size": [
@@ -947,6 +948,7 @@
         ],
         "esp32sim": {
           "board": "m5stack-atom-echos3r",
+          "default": true,
           "flash_bytes": 8388608,
           "psram_bytes": 8388608
         }
@@ -1052,6 +1054,7 @@
         ],
         "esp32sim": {
           "board": "m5stack-atoms3-lite",
+          "default": true,
           "flash_bytes": 8388608,
           "psram_bytes": 0
         }
@@ -1159,6 +1162,7 @@
         ],
         "esp32sim": {
           "board": "m5stack-atoms3r-cam",
+          "default": true,
           "flash_bytes": 8388608,
           "psram_bytes": 8388608
         }
@@ -1210,6 +1214,7 @@
         ],
         "esp32sim": {
           "board": "m5stack-atoms3r-m12",
+          "default": true,
           "flash_bytes": 8388608,
           "psram_bytes": 8388608
         }
@@ -1254,6 +1259,7 @@
         ],
         "esp32sim": {
           "board": "m5stack-atoms3u",
+          "default": true,
           "flash_bytes": 8388608,
           "psram_bytes": 0
         }

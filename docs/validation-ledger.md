@@ -14,6 +14,17 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-12-01：esp32sim 原生默认逐板对照
+
+Virtual-device validation。fork `4f6d17de` 和服务 `1adf251d` 的影子环境使用相同
+固件与输入复验。五款 Atom S3 和 Basic v2.7 的原版对照、旧版夹具、watcher 及适用
+复审任务达到各自基线。AtomS3 Lite 原 Arduino 示例保留为负对照；加入
+`Serial.begin(115200)` 的独立夹具在原生 USB 串口取得按键边沿并通过启动复审。
+CAM 与 M12 的 HTTP 视频流仍为 `SIM_PARTIAL`。Tab5 原版音乐播放区域在两次
+esp32sim 复审均未验证，QEMU 一次验证，故复审 runtime-map 保持关闭。
+PaperColor 的 PM1 定时器、麦克风及 Arduino microSD 用完整匹配夹具后在
+S3-D、原基线与集成版均通过。托管 #238 保存复审仍为 `E_NETWORK_PARTIAL`。
+
 ## 2026-11-30：esp32sim 审核取证对照
 
 Virtual-device validation。影子 Reviewer 开启 runtime-map，与独立 Device
