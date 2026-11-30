@@ -11,6 +11,8 @@ import {SERVOS8_ID,servos8Example} from './public-8servos-examples.js';
 import {portAUnitExample} from './public-port-a-examples.js';
 import {HALL_EFFECT_ID,SSR_GPIO_ATTACHMENT,gpioUnitExample} from './public-gpio-unit-examples.js';
 import {usbModuleExample} from './public-usb-module-examples.js';
+import {portBUnitExample} from './public-port-b-examples.js';
+import {pwmUnitExample} from './public-pwm-unit-examples.js';
 import {dofBoard,dofExample} from './public-dof-examples.js';
 import {moduleRadioExample,moduleRadioAttachment} from './public-module-radio-examples.js';
 import {RUI3_MODULE_ID,rui3ModuleExample} from './public-rui3-module-example.js';
@@ -155,7 +157,7 @@ function availableDualKmeterSource(profile, workbench) {
   return dualKmeterExampleSource(getQemuBrowserProfile('cores3',state.qemuProfiles),workbench,state.config.browser_dual_kmeter_example);
 }
 function documentedAttachmentExample(id) {
-  return portAUnitExample(id) || moduleRadioExample(id) || usbModuleExample(id) || dofExample(id) || audioModuleExample(id) || gpioUnitExample(id) || rui3ModuleExample(id) || capGpsExample(id) || moduleLlmExample(id) || fingerprint2Example(id) || miniScalesExample(id) || servos8Example(id) || envExample(id) || facesModuleExample(id) || qrcodeModuleExample(id);
+  return portAUnitExample(id) || moduleRadioExample(id) || usbModuleExample(id) || pwmUnitExample(id) || portBUnitExample(id) || dofExample(id) || audioModuleExample(id) || gpioUnitExample(id) || rui3ModuleExample(id) || capGpsExample(id) || moduleLlmExample(id) || fingerprint2Example(id) || miniScalesExample(id) || servos8Example(id) || envExample(id) || facesModuleExample(id) || qrcodeModuleExample(id);
 }
 function availableAttachmentSource(profile, workbench, id) {
   const example=documentedAttachmentExample(id);
@@ -444,6 +446,33 @@ function updateBrowserUnitExample(run) {
     ? `GPIO 输入 ${moduleState['gpio-in']} · 输出 ${moduleState['gpio-out']}`
     : moduleState.configured?'USB 设备已就绪':moduleState.connected?'等待来宾配置 USB 设备':'USB 设备未连接';
   $('browserUsbModuleStatus').textContent=usbModule?run.usbModuleStatus||'':'';
+  const portB=live&&portBUnitExample(kind);
+  const portBState=portB&&reading?.kind===kind?reading:null;
+  const key=portB&&kind==='key-unit';
+  const fader=portB&&kind==='fader-unit';
+  const portBReady=portB&&controller.status==='running'&&!run.portBPending;
+  $('browserPortBUnitPanel').hidden=!portB;
+  $('browserPortBKey').hidden=!key;
+  $('browserPortBFader').hidden=!fader;
+  $('browserPortBKeyPress').disabled=!portBReady||!key||portBState?.pressed===true;
+  $('browserPortBKeyRelease').disabled=!portBReady||!key||portBState?.pressed!==true;
+  $('browserPortBAdcApply').disabled=!portBReady||!fader;
+  const led=portBState?.leds?.[0];
+  const keyColor=led?.length===3?led.map(value=>value.toString(16).padStart(2,'0')).join(''):'';
+  $('browserPortBUnitState').textContent=!portBState?''
+    :key?`GPIO8 · ${portBState.pressed?'已按下':'已松开'}${keyColor ? ` · RGB #${keyColor}` : ''}`
+    :fader?`ADC ${portBState['adc-raw']} / 4095`
+    :`GPIO9 · ${portBState['output-high']?'高电平':'低电平'} · 上次脉冲 ${((portBState['last-high-us']??0)/1000).toFixed(1)} ms`;
+  $('browserPortBUnitStatus').textContent=portB?run.portBStatus||'':'';
+  const pwm=live&&pwmUnitExample(kind);
+  $('browserPwmUnitPanel').hidden=!pwm;
+  const activePwm=pwm&&reading?.kind===kind?reading:null;
+  const frequency=activePwm?.['frequency-hz'] ?? activePwm?.['last-frequency-hz'];
+  const high=activePwm?.['high-time-us'] ?? activePwm?.['last-high-time-us'];
+  const burst=activePwm?.['last-burst-ms'];
+  $('browserPwmUnitState').textContent=pwm&&frequency!=null
+    ? `GPIO ${pwm.pin} · ${frequency.toFixed(1)} Hz · ${high.toFixed(1)} μs${burst!=null?` · ${burst.toFixed(1)} ms`:''}`
+    : pwm?'等待 PWM 信号':'';
   const dof=live&&!!dofBoard(kind);
   $('browserDofPanel').hidden=!dof;
   $('browserDofA').disabled=$('browserDofB').disabled=!dof||controller.status!=='running'||!!run?.dofPending;
@@ -506,7 +535,7 @@ function updateBrowserUnitExample(run) {
     $('browserEnvHumidity').value=$('browserEnvHumidity').defaultValue;
   }
   $('browserEnvStatus').textContent=env?run.envStatus||'':'';
-  panel.hidden=!live||qrcode||!!faces||!!env||!!modbusRtuExample(kind)||usb||scale||fingerprint||moduleLlm||usbModule||dof||portAUnit||kind===AUDIO_MODULE_ID||!!moduleRadioAttachment(kind);
+  panel.hidden=!live||qrcode||!!faces||!!env||!!modbusRtuExample(kind)||usb||scale||fingerprint||moduleLlm||usbModule||pwm||portB||dof||portAUnit||kind===AUDIO_MODULE_ID||!!moduleRadioAttachment(kind);
   panel.dataset.kind=live?kind:'';
   $('browserExampleDistanceControl').hidden=!live||kind!=='ultrasonic-i2c';
   input.disabled=!reading||controller.status!=='running'||!!run?.unitDistancePending;
@@ -1043,6 +1072,8 @@ function renderDetails() {
       :ref.moduleSource.attachment===HALL_EFFECT_ID?'运行官方例程后，放置或移开模拟磁铁，查看来宾画面的颜色变化。'
       :ref.moduleSource.attachment===SSR_GPIO_ATTACHMENT?'运行官方例程后，在工作台查看 Port B 的 GPIO 输出。'
       :usbModuleExample(ref.moduleSource.attachment)?'运行例程后，设置 GPIO 输入或连接虚拟 USB 设备。'
+      :portBUnitExample(ref.moduleSource.attachment)?'运行例程后操作可用的 Port B 输入，查看来宾读数或输出。'
+      :pwmUnitExample(ref.moduleSource.attachment)?'运行官方例程后操作来宾触屏，查看 Unit 引脚的 PWM 输出。'
       :dofBoard(ref.moduleSource.attachment)?'运行官方例程后选择采样 A 或 B，查看来宾的传感器读数。'
       :moduleRadioAttachment(ref.moduleSource.attachment)?'在两个标签页运行同一模块的发送端与接收端，使用相同配对码连接。'
       :portAUnitExample(ref.moduleSource.attachment)?'运行官方例程后调整附件输入，查看来宾画面。'
@@ -2397,6 +2428,23 @@ for (const [id,action,value] of [
     } catch(cause) { run.usbModuleStatus=cause.message; }
     finally {
       run.usbModulePending=false;
+      if(active(run))updateBrowserUnitExample(run);
+    }
+  });
+}
+for (const [id,action] of [['browserPortBKeyPress','press'],['browserPortBKeyRelease','release'],['browserPortBAdcApply',null]]) {
+  $(id).addEventListener('click',async()=>{
+    const run=state.run;
+    if(!active(run)||$(id).disabled)return;
+    run.portBPending=true;
+    updateBrowserUnitExample(run);
+    try {
+      const event=action?{type:'port-b-key',action}:{type:'port-b-adc',raw:$('browserPortBAdc').valueAsNumber};
+      const {accepted}=await run.controller.input(event);
+      run.portBStatus=accepted?'已设置输入':'无法设置输入';
+    } catch(cause) { run.portBStatus=cause.message; }
+    finally {
+      run.portBPending=false;
       if(active(run))updateBrowserUnitExample(run);
     }
   });
