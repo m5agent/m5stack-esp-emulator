@@ -21,6 +21,7 @@ class Esp32SimTests(unittest.TestCase):
         service.specs = load_device_specs()
         service.tab5_dsi_board_overrides = {}
         service.tab5_dsi_board = None
+        service.tab5_dsi_emulator = ""
         with patch.object(runtime.Installation, "ready", return_value=True):
             self.assertEqual(service.get_device("tab5")["program_features"]["runtimes"], ["esp32sim"])
             service._legacy_review_catalog = True
@@ -34,8 +35,8 @@ class Esp32SimTests(unittest.TestCase):
             "atoms3", "atoms3r", "nanoc6", "nesso-n1", "paperdiy", "papermono", "papers3", "stamplc",
             "stickc", "stickc-plus", "stickc-plus2", "stickc-plus-se",
             "atom-echos3r", "atoms3-lite", "atoms3r-cam", "atoms3r-m12", "atoms3u", "basic-v27",
+            "papercolor", "stackchan", "tab5",
         })
-        self.assertEqual(selected["tab5"], "qemu")
         self.assertEqual(selected["stopwatch"], "qemu")
         self.assertEqual(set(runtime.BOARDS), set(selected) - {"cardputer-zero"})
         self.assertEqual(runtime.BOARD_VARIANTS["basic-v27"]["flash-4mb"].flash, 4 << 20)
@@ -438,7 +439,7 @@ class Esp32SimTests(unittest.TestCase):
                 path.write_bytes(bytes(0x2000) + header)
                 self.assertEqual(runtime.p4_rom_name(path), expected)
 
-    def test_tab5_default_requires_same_firmware_panel_assets_and_request(self):
+    def test_tab5_default_respects_pinned_panels_legacy_inputs_and_assets(self):
         service = DeviceService.__new__(DeviceService)
         service.specs = load_device_specs()
         service.tab5_dsi_board = "gt911-ili9881c"
@@ -451,8 +452,31 @@ class Esp32SimTests(unittest.TestCase):
             self.assertEqual(service._esp32sim_board("tab5", digest).name, "m5stack-tab5-st7123")
             self.assertEqual(service._default_tab5_runtime(digest, {}), "esp32sim")
             self.assertEqual(service._default_tab5_runtime(digest, {"speaker_capture": True}), "qemu")
+            other = "0" * 64
+            self.assertEqual(service._default_tab5_runtime(other, {}), "esp32sim")
+            self.assertEqual(service._default_tab5_runtime(other, {"nvs": {"partition_label": "nvs"}}), "qemu")
         with patch.object(runtime.Installation, "ready", return_value=False):
             self.assertEqual(service._default_tab5_runtime(digest, {}), "qemu")
+
+    def test_tab5_receipt_waits_for_the_guest_release_after_three_seconds(self):
+        session = Esp32SimDeviceSession.__new__(Esp32SimDeviceSession)
+        guest_wall_seconds = 0.0
+
+        def wait(delay):
+            nonlocal guest_wall_seconds
+            guest_wall_seconds += delay
+
+        def read_state(*_):
+            return {"value": {"controller": "gt911", "x": 474, "y": 270,
+                              "press_seen": True, "release_seen": guest_wall_seconds >= 4}}
+
+        session.control = SimpleNamespace(request=read_state)
+        session._stop_event = SimpleNamespace(wait=wait)
+        session._check_cancelled = Mock()
+        clock = SimpleNamespace(monotonic=lambda: guest_wall_seconds)
+        with patch("device_service.time", clock):
+            receipt = session._tab5_tap_receipt(474, 270)
+        self.assertEqual(receipt["controller_reports"], {"reports": 2, "acknowledged": 2})
 
     def test_requested_frame_is_bound_to_its_reply_id(self):
         parent, peer = socket.socketpair()

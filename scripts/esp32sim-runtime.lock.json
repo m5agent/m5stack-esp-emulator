@@ -1,7 +1,7 @@
 {
   "repository": "https://github.com/m5agent/esp32sim.git",
-  "ref": "refs/tags/m5-milestone-backend-complete-20261201",
-  "commit": "4f6d17deff0c635f9b07bdc2c718221bcde8a0d9",
+  "ref": "refs/tags/m5-milestone-255-usb-module-20261201",
+  "commit": "95b970d526e7335188c3ea237819f7c7e1bcb089",
   "roms": {
     "esp32s3_rev0_rom.elf": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
     "esp32p4_rev0_rom.elf": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
@@ -35,7 +35,7 @@
       "sha256": "73fba21169b8a518b7cc9f46681446f8a1e1b769a9084301d7501a2347b487c2"
     }
   },
-  "service_patch_sha256": "01389ae4db3e6f6c437dd21d7be5a5dfcce85be41bd9069c392a119166f6b6fa",
+  "service_patch_sha256": "85000d8fbe016fb4d808bfacf077c1ed9805367ab2a6e64101a7a3337a3ff5c6",
   "service_features": [
     "state-snapshot",
     "flash-snapshot",

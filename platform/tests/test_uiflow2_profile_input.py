@@ -1,6 +1,7 @@
 """Check real QMP key order and elapsed fixture time without a guest."""
 import importlib.util
 from pathlib import Path
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -68,7 +69,6 @@ class ProfileInputTests(unittest.TestCase):
 class InputStepTests(unittest.TestCase):
     def setUp(self):
         import tempfile
-        from types import SimpleNamespace
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.serial = Path(self.tmp.name) / 'serial.log'
@@ -81,8 +81,8 @@ class InputStepTests(unittest.TestCase):
         return [json.loads(line) for line in self.evidence.read_text().splitlines()]
 
     def run_steps(self, steps, **options):
-        with patch.object(RUNNER.time, 'sleep', side_effect=self.fake.sleep), \
-                patch.object(RUNNER.time, 'monotonic', side_effect=lambda: self.fake.now):
+        clock = SimpleNamespace(sleep=self.fake.sleep, monotonic=lambda: self.fake.now)
+        with patch.object(RUNNER, 'time', clock):
             RUNNER.run_input_steps(self.fake, steps, self.serial, self.proc,
                                    (320, 240), 0, self.evidence, **options)
 
@@ -178,7 +178,6 @@ class InputStepTests(unittest.TestCase):
     def test_main_preserves_qom_pre_frame_legacy_step_post_frame_order(self):
         import contextlib
         import io
-        from types import SimpleNamespace
         trace = []
         process = SimpleNamespace(poll=lambda: None,
                                   terminate=lambda: trace.append('terminate'),
