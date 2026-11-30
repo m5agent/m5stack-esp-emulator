@@ -114,6 +114,11 @@ Flash 容量选择 4 MiB 或 16 MiB。图像、板型与具体操作的实测边
 摄像头板展示来宾实际采集的虚拟测试图案。支持麦克风输入的板型可在
 客体运行后上传不超过 2 MiB 的单声道或双声道 PCM16 WAV，由板级 I²S
 接收端取样。扬声器播放由单独的音频选项控制。
+AtomS3R-CAM 和 M12 的逐板复验可用 `build_uiflow_source_image` 将各自
+`tests/uiflow2/atoms3r_*_console_test/` 的 `boot.py` 和 `main.py` 写入
+8 MiB 镜像。原版 v2.5.4 基底 SHA-256 为
+`1b29cc3d838834b3a4713130010815f952cff58619001c76183dd0b0a588f2c1`。
+将通过摘要核对的镜像放在 `M5_BROWSER_MATRIX_FIRMWARE` 下对应板型的 `matrix.bin`。
 
 ## 本机 Device Service 的浏览器运行
 

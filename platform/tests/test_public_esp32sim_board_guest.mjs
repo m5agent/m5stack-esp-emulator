@@ -19,8 +19,10 @@ const docs = {
 const matrix = {
   'nesso-n1': {sha256:'d8812d81b3035d8a057c8c1f496e3d62ef1f20a8892908c18ec0338cb1d4a6de',ready:'NESSO_N1_LOOP'},
   atoms3u: {sha256:'2adc6d68254780d28dcf4a6ddfc111a8bf4647281eb6373aed06b3bb6325ecab',ready:'ATOMS3U_RGB 0x204060'},
-  'atoms3r-cam': {sha256:'faacd5b1ca9508fe5c3c5ba9e092012c94f9c6bb226419844b6dbfd7e5eb4b6c',ready:'CAM_STATUS ok'},
-  'atoms3r-m12': {sha256:'a5c0819cc6f8eb7ce556ed409aa30cffb8a6ce1d51b804fec053cde5bda29f97',ready:'M12_STATUS ok'},
+  'atoms3r-cam': {sha256:'faacd5b1ca9508fe5c3c5ba9e092012c94f9c6bb226419844b6dbfd7e5eb4b6c',
+    rebuiltSha256:'73c6a377e28f64a1c0b402e41cdebd41f8ee1336f0333e8a26d2b74fb63e85f1',ready:'CAM_STATUS ok'},
+  'atoms3r-m12': {sha256:'a5c0819cc6f8eb7ce556ed409aa30cffb8a6ce1d51b804fec053cde5bda29f97',
+    rebuiltSha256:'623e0ca86a3c1eba2e729adae59b49f48728bc01bb484bd0e4dc1041ea2e1490',ready:'M12_STATUS ok'},
   'atom-echos3r': {sha256:'962f1cd68e6d4f2fe6c305b78628cb544df500ee6a43676d93064cf6d82ffbe9',ready:'VOICES3R_AUDIO_WINDOW_DONE'},
   atomu: {sha256:'e7660eb6cb96440bfb9b76019332b5182c8e5cc9814a856d280dac79af469dbf',ready:'ATOMU_PROBE_READY'},
   'atom-echo': {sha256:'49cb74acfcce9526adf62aa08facb96a082bedeae53ad363010271a6a2629713',ready:'ATOMECHO_PROBE_READY'},
@@ -174,8 +176,9 @@ try {
       }
       const external = docs[id] || matrix[id];
       if (external) {
-        assert.equal(sha(await readFile(external.file)),external.sha256);
-        row.inputSha256 = external.sha256;
+        row.inputSha256 = sha(await readFile(external.file));
+        assert([external.sha256,external.rebuiltSha256].includes(row.inputSha256),
+          `${id} fixture SHA-256 mismatch: ${row.inputSha256}`);
         await page.locator('[name=firmwareSource][value=local]').evaluate(input => input.click());
         await page.locator('#firmwareFile').setInputFiles(external.file);
       } else {
@@ -200,6 +203,14 @@ try {
         await uart('Slave init_config received from host');
         await uart('Resp_MSGId for req\\[0x116\\] is \\[0x216\\]');
         row.hostedTransport = {slaveVersion:'2.0.13',request:'0x116',response:'0x216'};
+        // The transport can be ready before the stock launcher draws its ADC row.
+        await page.waitForFunction(() => {
+          const canvas = document.querySelector('#rawFrameCanvas');
+          if (canvas.width !== 720 || canvas.height !== 1280) return false;
+          const context = canvas.getContext('2d');
+          return [[10,10,156],[100,100,230],[83,755,49],[140,750,74],[400,750,255]]
+            .every(([x,y,red]) => context.getImageData(x,y,1,1).data[0] === red);
+        },null,{timeout});
       }
       if (matrix[id]) await uart(matrix[id].ready);
       else if (!docs[id]) await uart('M5_BROWSER_PROBE .+"kind": "ready"');
