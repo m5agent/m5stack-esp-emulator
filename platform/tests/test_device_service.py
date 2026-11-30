@@ -4747,6 +4747,7 @@ class DeviceServiceUnitTests(unittest.TestCase):
                     "flashing",
                     "booting",
                     "running",
+                    "stopping",
                 }
             ):
                 time.sleep(0.02)

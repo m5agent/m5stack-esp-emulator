@@ -21,6 +21,7 @@ class Esp32SimTests(unittest.TestCase):
         service.specs = load_device_specs()
         service.tab5_dsi_board_overrides = {}
         service.tab5_dsi_board = None
+        service.tab5_dsi_emulator = ""
         with patch.object(runtime.Installation, "ready", return_value=True):
             self.assertEqual(service.get_device("tab5")["program_features"]["runtimes"], ["esp32sim"])
             service._legacy_review_catalog = True
@@ -34,6 +35,7 @@ class Esp32SimTests(unittest.TestCase):
             "atoms3", "atoms3r", "nanoc6", "nesso-n1", "paperdiy", "papermono", "papers3", "stamplc",
             "stickc", "stickc-plus", "stickc-plus2", "stickc-plus-se",
             "atom-echos3r", "atoms3-lite", "atoms3r-cam", "atoms3r-m12", "atoms3u", "basic-v27",
+            "papercolor", "stackchan",
         })
         self.assertEqual(selected["tab5"], "qemu")
         self.assertEqual(selected["stopwatch"], "qemu")

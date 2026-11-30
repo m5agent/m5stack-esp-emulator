@@ -3,7 +3,7 @@
 Core2, CoreS3, Cardputer, Cardputer-ADV, Dial, StickC Plus SE, Atom Lite, Atom
 Matrix, Atom Matrix v1.1, AtomU, Atom Echo, AtomS3, AtomS3R, Atom EchoS3R,
 AtomS3U, AtomS3 Lite, AtomS3R-CAM, AtomS3R-M12, Basic v2.7, NanoC6, Nesso N1,
-PaperDIY, PaperMono, PaperS3, StamPLC, StickC, StickC Plus and StickC Plus2 select `esp32sim` when you omit
+PaperColor, PaperDIY, PaperMono, PaperS3, StackChan, StamPLC, StickC, StickC Plus and StickC Plus2 select `esp32sim` when you omit
 `runtime` from an ordinary lease.
 Use `"runtime":"qemu"` to select the frozen native QEMU path. Tab5 also
 accepts `"runtime":"esp32sim"`. Its qualified firmware and panel pairs select
@@ -52,7 +52,7 @@ qualification in the [validation ledger](validation-ledger.md#2026-11-27板载�
 
 | Request | Remaining qualification or runtime requirement |
 | --- | --- |
-| Board-state fixtures | Legacy QOM writes reach the modeled peripherals. The paired StopWatch PM1 and StackChan body-touch paths pass. The full StackChan fixture still has magnetometer and power telemetry differences. |
+| Board-state fixtures | Legacy QOM writes reach the modeled peripherals. The paired StopWatch PM1 and StackChan body-touch paths pass. The StackChan fixture validates the Bosch AUX raw sample and the AXP2101 and INA226 readings through the guest drivers. |
 | PaperDIY | Both native display and the original UIFlow2 button fixture passed twice. The saved SD-write review is partial on both runtimes. Explicit QEMU remains available. |
 | PaperMono | The original board and SDMMC fixture pass on both backends. The recovered FAT seed reaches 23,248 bytes read in the rebuilt documentation probe. The same firmware reads zero bytes with no card. |
 | PaperS3 and StamPLC | PaperS3 passed the matched display and touch fixture, watcher replay and saved display review. StamPLC passed the cycle-zero LM75 injection through its original UIFlow2 I²C fixture and the display watcher and reviewer. |
@@ -62,16 +62,14 @@ qualification in the [validation ledger](validation-ledger.md#2026-11-27板载�
 
 ### Remaining ordinary QEMU defaults
 
-The native bootstrap pins `m5-milestone-backend-complete-20261201` at
-`4f6d17deff0c635f9b07bdc2c718221bcde8a0d9`. Headless qualification uses serial,
+The native bootstrap pins `m5-milestone-255-usb-module-20261201` at
+`95b970d526e7335188c3ea237819f7c7e1bcb089`. Headless qualification uses serial,
 GPIO, LEDs, RMT and audio through the typed API as applicable to the board.
 Watcher endpoints include serial, events, device state, QOM and Flash snapshots
 and diffs, and the evidence ZIP.
 
 | Device | Remaining qualification or runtime requirement |
 | --- | --- |
-| PaperColor | The saved unified Wi-Fi/BLE fixture still needs a changing framebuffer on esp32sim. The original power-key, SPI SD and four corrected Arduino batch cases pass independently. |
-| StackChan | The servo parser completes the eight-pose motion fixture. The full `stackchan-peripherals` case still has the guest magnetometer vector and AXP2101/INA226 power assertions to clear. |
 | StickS3 | Paired speaker capture has passed. The managed fixture `sticks3-open-softap-provisioning` requires `runtime="qemu-wifi"`. |
 | StopWatch | Portable Demo Plus reaches `Got IP`. The saved managed STA review remains `SIM_PARTIAL / E_NETWORK_PARTIAL`, and the full paired PM1 fixture remains partial on esp32sim. |
 | Tab5 | Qualified firmware and panel pairs still select esp32sim. The saved UserDemo Music Test playback tap failed its frame-region assertion in both esp32sim trials. QEMU verified it once in two trials. |

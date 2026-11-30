@@ -40,6 +40,24 @@ CAM and M12 report camera initialization
 separately from the unverified HTTP stream and remain partial. The existing
 observation window and crash checks still gate all results.
 
+## PaperColor and StackChan startup
+
+Apply `reviewer-native-startup.diff` on the same staging checkout after
+`reviewer-device-profiles.diff` and `reviewer-job-parity.diff`.
+
+```sh
+git apply --check "$profiles/reviewer-native-startup.diff"
+git apply "$profiles/reviewer-native-startup.diff"
+python3 -m unittest discover -s tests
+```
+
+Merge the two device entries in `reviewer-native-startup.json` into the resident
+runtime map after the Device Service rollout qualifies. Keep the existing
+qualified Atom startup entries and the flag enabled. These additions apply to
+ordinary saved startup jobs with no explicit network or peripheral plan. Each
+startup job reached `SIM_VERIFIED` in two trials on each backend with submission
+disabled. [Paired qualification](https://github.com/m5agent/agent-work-logs/blob/a3a1e192794e3e7e795a7c58c500e6cdaf01bce1/records/m5stack-esp-emulator/2026-12-01-native-papercolor-stackchan-defaults/report.md)
+
 ## AtomS3 Lite Arduino example
 
 Apply `atoms3-lite-button-serial.diff` in a staging checkout of the firmware

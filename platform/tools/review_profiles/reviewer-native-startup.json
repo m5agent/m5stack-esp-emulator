@@ -1,0 +1,8 @@
+{
+  "papercolor": {
+    "startup": "esp32sim"
+  },
+  "stackchan": {
+    "startup": "esp32sim"
+  }
+}

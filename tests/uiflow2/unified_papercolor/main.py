@@ -35,43 +35,55 @@ def emit(*parts):
 
 def draw():
     display = M5.Display
-    display.fillScreen(display.COLOR.WHITE)
-    display.drawRect(6, 6, 387, 587, display.COLOR.BLACK)
-    display.setTextColor(display.COLOR.BLACK)
-    display.setTextSize(3)
-    display.setCursor(24, 36)
-    display.print("PaperColor unified")
-    draw_progress()
-    display.fillRect(24, 520, 352, 44, display.COLOR.BLACK)
-    display.setTextColor(display.COLOR.WHITE, display.COLOR.BLACK)
-    display.setCursor(160, 532)
-    display.print("PRESS A")
+    display.startWrite()
+    try:
+        display.fillScreen(display.COLOR.WHITE)
+        display.drawRect(6, 6, 387, 587, display.COLOR.BLACK)
+        display.setTextColor(display.COLOR.BLACK)
+        display.setTextSize(3)
+        display.setCursor(24, 36)
+        display.print("PaperColor unified")
+        draw_progress()
+        display.fillRect(24, 520, 352, 44, display.COLOR.BLACK)
+        display.setTextColor(display.COLOR.WHITE, display.COLOR.BLACK)
+        display.setCursor(160, 532)
+        display.print("PRESS A")
+    finally:
+        display.endWrite()
 
 
 def draw_progress():
     display = M5.Display
-    display.fillRect(24, 100, 352, 240, display.COLOR.WHITE)
-    display.setTextColor(display.COLOR.BLACK, display.COLOR.WHITE)
-    display.setTextSize(2)
-    display.setCursor(24, 110)
-    display.print("WiFi:%s BLE:%s" % (state["wifi"], state["ble"]))
-    display.setCursor(24, 150)
-    display.print("HTTP:%s" % state["http"])
-    display.setCursor(24, 190)
-    display.print("SPK:%s key:%d" % (state["speaker"], state["key"]))
-    display.setCursor(24, 230)
-    display.print("BAT %d%% %dmV C:%d" % state["power"])
-    display.setCursor(24, 270)
-    display.print("SHT %.2fC %.2f%%" % state["sht40"])
+    display.startWrite()
+    try:
+        display.fillRect(24, 100, 352, 240, display.COLOR.WHITE)
+        display.setTextColor(display.COLOR.BLACK, display.COLOR.WHITE)
+        display.setTextSize(2)
+        display.setCursor(24, 110)
+        display.print("WiFi:%s BLE:%s" % (state["wifi"], state["ble"]))
+        display.setCursor(24, 150)
+        display.print("HTTP:%s" % state["http"])
+        display.setCursor(24, 190)
+        display.print("SPK:%s key:%d" % (state["speaker"], state["key"]))
+        display.setCursor(24, 230)
+        display.print("BAT %d%% %dmV C:%d" % state["power"])
+        display.setCursor(24, 270)
+        display.print("SHT %.2fC %.2f%%" % state["sht40"])
+    finally:
+        display.endWrite()
 
 
 def draw_key_state():
     display = M5.Display
-    display.fillRect(24, 190, 352, 38, display.COLOR.WHITE)
-    display.setTextColor(display.COLOR.BLACK, display.COLOR.WHITE)
-    display.setTextSize(2)
-    display.setCursor(24, 190)
-    display.print("SPK:%s key:%d" % (state["speaker"], state["key"]))
+    display.startWrite()
+    try:
+        display.fillRect(24, 190, 352, 38, display.COLOR.WHITE)
+        display.setTextColor(display.COLOR.BLACK, display.COLOR.WHITE)
+        display.setTextSize(2)
+        display.setCursor(24, 190)
+        display.print("SPK:%s key:%d" % (state["speaker"], state["key"]))
+    finally:
+        display.endWrite()
 
 
 def probe_http():
@@ -104,8 +116,9 @@ def main():
 
     from hardware import UART
 
-    # GPIO43 is the e-paper DC pin on PaperColor.
-    log_uart = UART(0, baudrate=115200, tx=44, rx=45)
+    # The probe leaves Grove free for UART0. GPIO43/44 belong to the display,
+    # and GPIO45 enables the audio codec rail.
+    log_uart = UART(0, baudrate=115200, tx=4, rx=5)
     emit("UNIFIED_PAPERCOLOR_MAIN")
     M5.begin()
     M5.Display.setRotation(0)

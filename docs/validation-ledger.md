@@ -14,6 +14,18 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-12-01 PaperColor 与 StackChan 默认运行时
+
+原生 esp32sim `95b970d526e7335188c3ea237819f7c7e1bcb089` 的隔离
+Device Service 上，PaperColor 复跑组合 Wi-Fi、HTTP、BLE 和按键后的
+电子纸刷新。探针把 UART0 移到未使用的 Grove 引脚，并合并一次绘制的
+画面操作。StackChan 原 guest 读回 BMI270 AUX 的 Bosch 磁力计数据、
+AXP2101 和 INA226 并输出完整外设通过标记。两板的默认会话 watcher
+各两次通过，保存的 startup 审查在两条运行时路径上各两次
+`SIM_VERIFIED`。审查提交已禁用。验证类型为 virtual-device；
+实机未运行。
+[成对固件、串口、画面和会话清理证据](https://github.com/m5agent/agent-work-logs/blob/a3a1e192794e3e7e795a7c58c500e6cdaf01bce1/records/m5stack-esp-emulator/2026-12-01-native-papercolor-stackchan-defaults/report.md)
+
 ## 2026-12-01：经典 Atom、AtomS3R、StickC Plus2 与 Cardputer K132 浏览器门禁
 
 Virtual-device validation。esp32sim fork
