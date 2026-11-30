@@ -1,5 +1,7 @@
 export const WLAN_AP_EXAMPLE_ID = 'wlan-ap';
 export const TCP_CLIENT_EXAMPLE_ID = 'tcp-client';
+export const MODBUS_TCP_CLIENT_EXAMPLE_ID = 'modbus-tcp-client';
+export const MODBUS_TCP_SERVER_EXAMPLE_ID = 'modbus-tcp-server';
 export const TCP_SERVER_EXAMPLE_ID = 'tcp-server';
 export const MQTT_BASIC_EXAMPLE_ID = 'mqtt-basic';
 export const ARDUINO_RTC_EXAMPLE_ID = 'arduino-rtc';
@@ -7,6 +9,10 @@ export const ARDUINO_RTC_FIRMWARE = 'cf450835c9b8d88f815272158040afee79f0d88cf32
 export const ARDUINO_RTC_WIFI = 'ssid=***********,psk=***********,epoch=1764000000';
 const officialSource = 'https://raw.githubusercontent.com/m5stack/uiflow-micropython/a61a29409f09f1f4bebae05e15c4bd6dcc4956b6/examples/';
 const examples = new Map([
+  [MODBUS_TCP_CLIENT_EXAMPLE_ID,{name:'Modbus TCP Client', url:officialSource+'software/modbus/cores3_tcp_client_example.py',
+    bytes:6672,sha256:'679b48013916c439d80f7624915748116eb7f47d4b21fcfed9fa48e5cfb2cb14'}],
+  [MODBUS_TCP_SERVER_EXAMPLE_ID,{name:'Modbus TCP Server', url:officialSource+'software/modbus/cores3_tcp_server_example.py',
+    bytes:10845,sha256:'829a122d7025eac7a71e1f301d188e5da2ba4141d5e5f951e0b9408091f29d32'}],
   [WLAN_AP_EXAMPLE_ID,{name:'WLAN AP',url:officialSource+'system/wlan_ap/wlan_ap_cores3_example.py',
     bytes:1538,sha256:'3222b079c9f8239a284d993ad3bb8ef9a3ca826f7ec7791aaa0b1c2ba40e5853'}],
   [TCP_CLIENT_EXAMPLE_ID,{name:'TCP Client',url:officialSource+'software/tcp/cores3_tcp_client_example.py',
@@ -18,7 +24,8 @@ const examples = new Map([
 ]);
 export function networkFixtureSource(id) { return examples.get(id) || null; }
 export function usesExampleStation(id) {
-  return id===TCP_CLIENT_EXAMPLE_ID || id===TCP_SERVER_EXAMPLE_ID || id===MQTT_BASIC_EXAMPLE_ID;
+  return [TCP_CLIENT_EXAMPLE_ID, TCP_SERVER_EXAMPLE_ID, MQTT_BASIC_EXAMPLE_ID,
+    MODBUS_TCP_CLIENT_EXAMPLE_ID, MODBUS_TCP_SERVER_EXAMPLE_ID].includes(id);
 }
 
 export const NETWORK_STATION_PREP = `def _m5_fixture_connect():

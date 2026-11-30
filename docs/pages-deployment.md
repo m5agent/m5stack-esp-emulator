@@ -491,6 +491,12 @@ I²C 读出数据并写入校准增益。
 完整 Python。来宾画面显示等待后，点击挂接模块。就绪后输入要呈现给来宾的
 模拟 ASR 文本和 LLM 回复，再发送。来宾通过 Port C UART2 接收结果并更新画面。
 
+### CoreS3 Modbus TCP 例程
+
+在 CoreS3 工作台选择 Modbus TCP Client 或 Server，再载入并运行官方例程。
+Client 通过会话内的虚拟服务器读写寄存器。Server 预设的读取和写入按钮使用同会话的
+虚拟客户端。来宾界面显示实际收到的功能码和寄存器数据。
+
 ### CoreS3 Modbus RTU 例程
 
 在 CoreS3 浏览器工作台选择 Modbus RTU Master 或 Slave，启动后载入并运行官方例程。
