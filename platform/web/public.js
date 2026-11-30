@@ -8,6 +8,8 @@ import {MODBUS_TCP_SERVER_EXAMPLE_ID,NETWORK_STATION_PREP,networkFixtureSource,u
 import {QRCODE_MODULE_ID,QRCODE_MODULE_BOARD,QRCODE_MODULE_FIRMWARE,qrcodeModuleExample} from './public-qrcode-module.js';
 import {FINGERPRINT2_ID,fingerprint2Example} from './public-fingerprint2-examples.js';
 import {SERVOS8_ID,servos8Example} from './public-8servos-examples.js';
+import {HALL_EFFECT_ID,SSR_GPIO_ATTACHMENT,gpioUnitExample} from './public-gpio-unit-examples.js';
+import {RUI3_MODULE_ID,rui3ModuleExample} from './public-rui3-module-example.js';
 import {MINI_SCALES_ID,miniScalesExample} from './public-mini-scales.js';
 import {MODULE_LLM_EXAMPLE_ID,moduleLlmExample} from './public-module-llm-example.js';
 import {envBoard,envExample} from './public-env-examples.js';
@@ -148,7 +150,7 @@ function availableDualKmeterSource(profile, workbench) {
   return dualKmeterExampleSource(getQemuBrowserProfile('cores3',state.qemuProfiles),workbench,state.config.browser_dual_kmeter_example);
 }
 function documentedAttachmentExample(id) {
-  return capGpsExample(id) || moduleLlmExample(id) || fingerprint2Example(id) || miniScalesExample(id) || servos8Example(id) || envExample(id) || facesModuleExample(id) || qrcodeModuleExample(id);
+  return gpioUnitExample(id) || rui3ModuleExample(id) || capGpsExample(id) || moduleLlmExample(id) || fingerprint2Example(id) || miniScalesExample(id) || servos8Example(id) || envExample(id) || facesModuleExample(id) || qrcodeModuleExample(id);
 }
 function availableAttachmentSource(profile, workbench, id) {
   const example=documentedAttachmentExample(id);
@@ -416,6 +418,20 @@ function updateBrowserUnitExample(run) {
     const color=servoState.rgb[0].map(n=>n.toString(16).padStart(2,'0')).join('');
     $('browser8ServosState').textContent=`通道 3 · ${servoState.angle[3]}°｜通道 7 · ${servoState.angle[7]}°｜RGB 通道 0 · #${color}`;
   } else $('browser8ServosState').textContent='';
+  const hall=live&&kind===HALL_EFFECT_ID;
+  $('browserHallPanel').hidden=!hall;
+  $('browserHallPresent').disabled=$('browserHallRemove').disabled=!hall||controller.status!=='running'||!!run?.hallPending;
+  $('browserHallStatus').textContent=hall?run.hallStatus||'':'';
+  const rui3=live&&kind===RUI3_MODULE_ID;
+  const rui3Listening=rui3&&reading?.kind===RUI3_MODULE_ID&&reading.listening;
+  const payload=$('browserRui3Payload');
+  $('browserRui3Panel').hidden=!rui3;
+  $('browserRui3Send').disabled=!rui3Listening||controller.status!=='running'||!!run?.rui3Pending;
+  $('browserRui3State').textContent=rui3?run.rui3Status||(rui3Listening?'正在监听。':'等待客体开始监听。'):'';
+  if(rui3&&payload.dataset.sessionId!==controller.sessionId){
+    payload.dataset.sessionId=controller.sessionId;
+    payload.value='';
+  }
   const scale=live&&kind===MINI_SCALES_ID;
   const adc=$('browserMiniScalesAdc');
   $('browserMiniScalesPanel').hidden=!scale;
@@ -980,6 +996,9 @@ function renderDetails() {
       :ref.moduleSource.attachment===MODULE_LLM_EXAMPLE_ID?'运行原语音助手例程后挂接模块，再发送模拟结果。'
       :ref.moduleSource.attachment===FINGERPRINT2_ID?'运行官方例程后使用来宾屏幕选择操作，在提示时放置或移开合成样本。'
       :ref.moduleSource.attachment===SERVOS8_ID?'运行官方例程后，在工作台查看 I²C 控制的舵机角度或 RGB 颜色。'
+      :ref.moduleSource.attachment===HALL_EFFECT_ID?'运行官方例程后，放置或移开模拟磁铁，查看来宾画面的颜色变化。'
+      :ref.moduleSource.attachment===SSR_GPIO_ATTACHMENT?'运行官方例程后，在工作台查看 Port B 的 GPIO 输出。'
+      :ref.moduleSource.attachment===RUI3_MODULE_ID?'运行官方例程并触摸来宾屏幕。模块开始监听后，发送一条模拟消息。'
       :ref.moduleSource.attachment===MINI_SCALES_ID?'启动后载入并运行官方例程，再调整模拟 ADC 读数。'
       :envBoard(ref.moduleSource.attachment)?'启动后载入并运行官方例程，再调整温度和湿度。'
       :ref.moduleSource.attachment?'启动后载入并运行官方例程，再使用 FACES 模块控件。'
@@ -2296,6 +2315,39 @@ async function sendFacesInput(button) {
 $('browserFacesSend').addEventListener('click',()=>void sendFacesInput());
 $('browserFacesUp').addEventListener('click',()=>void sendFacesInput('up'));
 $('browserFacesDown').addEventListener('click',()=>void sendFacesInput('down'));
+for(const [id,action] of [['browserHallPresent','present'],['browserHallRemove','remove']]){
+  $(id).addEventListener('click',async()=>{
+    const run=state.run;
+    if(!active(run)||$(id).disabled)return;
+    run.hallPending=true;
+    updateBrowserUnitExample(run);
+    try{
+      const {accepted}=await run.controller.input({type:'hall-magnet',action});
+      run.hallStatus=accepted?(action==='present'?'已放置模拟磁铁。':'已移开模拟磁铁。'):'磁感应附件未收到输入。';
+    }catch(cause){
+      run.hallStatus=cause.message;
+    }finally{
+      run.hallPending=false;
+      if(active(run))updateBrowserUnitExample(run);
+    }
+  });
+}
+$('browserRui3Send').addEventListener('click',async()=>{
+  const run=state.run;
+  if(!active(run)||$('browserRui3Send').disabled)return;
+  const payload=$('browserRui3Payload').value;
+  run.rui3Pending=true;
+  updateBrowserUnitExample(run);
+  try{
+    const {accepted}=await run.controller.input({type:'rui3-payload',payload});
+    run.rui3Status=accepted?'消息已送入虚拟模块。':'接收窗口已关闭，下次监听时可重新发送。';
+  }catch(cause){
+    run.rui3Status=cause.message;
+  }finally{
+    run.rui3Pending=false;
+    if(active(run))updateBrowserUnitExample(run);
+  }
+});
 $('browserMiniScalesApply').addEventListener('click',async()=>{
   const run=state.run;
   if(!active(run)||$('browserMiniScalesApply').disabled)return;
