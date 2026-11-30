@@ -211,6 +211,7 @@ jobs:
           M5_ADV_UIFLOW_FIRMWARE: .work/esp32sim-cardputer-adv-stock.bin
           M5_CARDPUTER_STOCK_FIRMWARE: .work/esp32sim-cardputer-stock.bin
           M5_BROWSER_USE_DEFAULT: "1"
+          M5_TAB5_STOCK_RELEASE_GATE: "1"
           PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
           FIRMWARE_ARCHIVE: https://media.githubusercontent.com/media/m5agent/m5stack-firmware-archive/829cfe6bc14cbdff40b1f4980a5e1ea4f130f66c/devices
         run: |
