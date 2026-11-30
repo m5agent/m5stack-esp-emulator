@@ -12,8 +12,8 @@ live Run requests execute programs in that running device; they do not repeat
 firmware initialization.
 
 UIFlow2 live programming can use `program_mode="uiflow-live"` at session
-creation on admitted S3 reference devices (CoreS3, AtomS3R, StickS3, StopWatch
-and Cardputer-ADV). It initializes the guest UART REPL
+creation on admitted reference devices, including AtomS3 and StickC Plus2 on
+both QEMU and esp32sim. It initializes the guest UART REPL
 route once, then `POST /sessions/{id}/program` interrupts and executes each new complete
 Python source checkpoint or complete file package inside that same guest, without reflashing
 or resetting the VM. `GET /sessions/{id}/program` returns execution and immutable
@@ -36,11 +36,14 @@ identity checks. A late response never replaces the local source draft.
 ### Native esp32sim sessions
 
 Core2, CoreS3, Cardputer, Cardputer-ADV, Dial, StickC Plus SE, Atom Lite, Atom
-Matrix, Atom Matrix v1.1, AtomU and Atom Echo default to `runtime="esp32sim"`.
+Matrix, Atom Matrix v1.1, AtomU, Atom Echo, AtomS3, AtomS3R, NanoC6, Nesso N1,
+PaperDIY, PaperMono, PaperS3, StamPLC, StickC, StickC Plus and StickC Plus2 default to `runtime="esp32sim"`.
 Choose `runtime="qemu"` to run the corresponding native QEMU path.
 When the request omits both `runtime` and `runtime_variant`, a QEMU-backed
 device uses QEMU for legacy `runtime_env`, persistent `device_identity`, Unit,
-NVS or filesystem fixtures.
+NVS or filesystem fixtures. An explicit esp32sim filesystem request requires
+a runtime advertising `flash-snapshot` and uses the session-local image and
+stopped Flash readback.
 Tab5 accepts `runtime="esp32sim"` for GT911/ILI9881C and ST7123.
 Its qualified firmware and panel pairs default to esp32sim when pinned assets
 are ready and the request uses the basic app session path. Other Tab5 sessions
@@ -3100,6 +3103,10 @@ or encrypted firmware, read-only targets, conflicting managed UIFlow
 bootstraps and unsupported lanes. When restoring a clean radio boot
 attempt, it reapplies the same fixture before NVS or Wi-Fi overrides.
 Rebooting the same running session retains guest writes in its own flash.
+
+On a QEMU-backed board, explicit `runtime="esp32sim"` can apply the same
+fixture when that runtime advertises `flash-snapshot`. Omitted runtime
+continues to select the QEMU filesystem-fixture route.
 
 The session and evidence `storage.filesystem` receipt binds the original
 firmware, target partition and fixture SHA-256, offset/size, geometry and

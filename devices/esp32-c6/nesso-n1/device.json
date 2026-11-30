@@ -69,6 +69,7 @@
     },
     "esp32sim": {
       "board": "arduino-nesso-n1",
+      "default": true,
       "flash_bytes": 16777216,
       "psram_bytes": 0,
       "frame_size": [

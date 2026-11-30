@@ -1,8 +1,8 @@
 diff --git a/esp-soc/src/board.rs b/esp-soc/src/board.rs
-index 97e6cbcd..7d65c2a9 100644
+index a8881ccb..fbf2deff 100644
 --- a/esp-soc/src/board.rs
 +++ b/esp-soc/src/board.rs
-@@ -227,6 +227,8 @@ pub trait BoardModel {
+@@ -230,6 +230,8 @@ pub trait BoardModel {
      /// parse time so an unknown verb stays a script error.
      fn board_command(&mut self, _cycle: VirtualCycle, _verb: &str, _args: &[&str]) -> bool { false }
      fn accepts_command(&self, _verb: &str) -> bool { false }
@@ -12,7 +12,7 @@ index 97e6cbcd..7d65c2a9 100644
      fn soc_powered(&self) -> Option<bool> { None }
      /// Observe software pad routing without requesting instruction-sized GPIO timing.
 diff --git a/esp-soc/src/machine.rs b/esp-soc/src/machine.rs
-index a10fc0f0..eb618344 100644
+index 9b00418d..f6ab1283 100644
 --- a/esp-soc/src/machine.rs
 +++ b/esp-soc/src/machine.rs
 @@ -16,6 +16,7 @@ mod service;
@@ -92,10 +92,10 @@ index a10fc0f0..eb618344 100644
                  ScriptAction::Uart(n, text) => self.bus.uart_input(n, text.as_bytes()),
                  ScriptAction::Stop => { self.max_cycles = 0; stopped = true; }
 diff --git a/esp-soc/src/machine/service.rs b/esp-soc/src/machine/service.rs
-index 3cc7c7a6..1a420f1b 100644
+index d7b80d06..e871e921 100644
 --- a/esp-soc/src/machine/service.rs
 +++ b/esp-soc/src/machine/service.rs
-@@ -133,6 +133,15 @@ impl<S: Soc> Machine<S> {
+@@ -136,6 +136,15 @@ impl<S: Soc> Machine<S> {
          ];
          if let Some(net) = self.service_network_state() { nodes.push(("/soc/wifi".into(), net)); }
          if let Some(sd) = self.service_sd_state() { nodes.push(("/board/sd".into(), sd)); }
@@ -112,10 +112,10 @@ index 3cc7c7a6..1a420f1b 100644
          for (name, leds, updates) in board.led_grids() {
              nodes.push((format!("/board/leds/{name}"), led_state(leds, updates)));
 diff --git a/esp-soc/src/machine/web.rs b/esp-soc/src/machine/web.rs
-index 3fc0d355..9f54e0a5 100644
+index b685679a..f572a9ae 100644
 --- a/esp-soc/src/machine/web.rs
 +++ b/esp-soc/src/machine/web.rs
-@@ -105,6 +105,19 @@ impl<S: Soc> Machine<S> {
+@@ -109,6 +109,19 @@ impl<S: Soc> Machine<S> {
          w.send_text(&format!("{{\"t\":\"stat\",\"time\":{:.2},\"insns\":{},\"frames\":{},\"display_rotation\":{},\"behind\":{:.2},\"resyncs\":{},\"speed\":{},\"cam\":{},\"gpio_in\":\"{:x}\"}}", self.seconds(), self.insns(), board.display_frames(), board.display_rotation(), self.rt.behind, self.rt.resyncs, self.rt.speed.map_or_else(|| "null".to_string(), |s| format!("{:.3}", s)), self.bus.camera_frames(), self.bus.gpio_input()));
      }
  
@@ -135,23 +135,7 @@ index 3fc0d355..9f54e0a5 100644
      pub(super) fn poll_camera_input(&mut self) {
          if let Some(input) = &self.camera_input {
              let picture = input.lock().unwrap().take();
-@@ -158,14 +171,7 @@ impl<S: Soc> Machine<S> {
-                 "knob" => {
-                     // Bound each browser message to about one second of encoder motion.
-                     let d = field("d").and_then(|x| x.parse::<i32>().ok()).unwrap_or(1).clamp(-64, 64);
--                    let Some((clk, dt)) = self.bus.board_ref().encoder() else { continue };
--                    let step = S::CPU_HZ / 500;   // 2 ms per phase
--                    let mut tc = (self.bus.cycles() + step).max(self.script.knob_next);   // queue detents back to back, never overlapping
--                    for _ in 0..d.unsigned_abs() { for (pn, l) in Self::quadrature(clk, dt, d > 0) { self.script.events.push((tc, ScriptAction::Gpio(pn, l))); tc += step; } tc += step * 4; }
--                    self.script.knob_next = tc;
--                    // Keep already consumed events before the cursor; pending events at the
--                    // current horizon have not necessarily run when input arrives at run entry.
--                    self.script.events[self.script.pos..].sort_by_key(|e| e.0);
-+                    self.schedule_encoder(d, S::CPU_HZ / 500);
-                 }
-                 // a line with its newline, or `key`: bytes exactly as typed (a terminal on the console)
-                 "serial" | "key" => {
-@@ -211,6 +217,30 @@ impl<S: Soc> Machine<S> {
+@@ -257,6 +270,30 @@ impl<S: Soc> Machine<S> {
          let args: Vec<_> = args.split_ascii_whitespace().collect();
          let op = field("op").unwrap_or_default();
          let ok = match (op.as_str(), args.as_slice()) {
@@ -182,7 +166,7 @@ index 3fc0d355..9f54e0a5 100644
              ("hello", []) => {
                  let board = self.bus.board_ref().name();
                  w.send_text(&format!(r#"{{"t":"service","id":{id},"ok":true,"board":"{board}","protocol":1}}"#));
-@@ -246,6 +276,22 @@ impl<S: Soc> Machine<S> {
+@@ -296,6 +333,22 @@ impl<S: Soc> Machine<S> {
                      true
                  } else { false }
              }
@@ -205,7 +189,7 @@ index 3fc0d355..9f54e0a5 100644
              ("gpio", [level]) if matches!(*level, "0" | "1") => {
                  if let Some(pin) = self.bus.board_ref().named_pin("g0") {
                      self.bus.gpio_set_input(pin, *level == "1");
-@@ -261,12 +307,35 @@ impl<S: Soc> Machine<S> {
+@@ -311,12 +364,35 @@ impl<S: Soc> Machine<S> {
              ("usb-report", bytes) if matches!(bytes.len(), 3 | 8) => self.bus.board_command(&op, &args),
              ("pwrkey" | "battery" | "imu" | "als" | "key" | "key-edge" |
               "contact" | "usb-hid" | "usb-unplug", _) => self.bus.board_command(&op, &args),
@@ -242,7 +226,7 @@ index 3fc0d355..9f54e0a5 100644
          let until = self.bus.cycles().saturating_add(u64::from(hold_ms) * (S::CPU_HZ / 1000));
          self.script.events.push((until, action));
 diff --git a/esp32s3/src/board/cores3.rs b/esp32s3/src/board/cores3.rs
-index 47f44ee6..d243e12a 100644
+index 11cbb7d4..1fbdc6bb 100644
 --- a/esp32s3/src/board/cores3.rs
 +++ b/esp32s3/src/board/cores3.rs
 @@ -243,6 +243,7 @@ impl BoardModel for Cores3 {
@@ -254,12 +238,12 @@ index 47f44ee6..d243e12a 100644
      fn uart_tx(&mut self, cycle: u64, route: esp_soc::uart::UartRoute, byte: u8) {
          if let Some(base) = &mut self.stackchan { base.uart_tx(cycle, route, byte); }
 diff --git a/esp32s3/src/board/stackchan.rs b/esp32s3/src/board/stackchan.rs
-index 3084c9af..1f11eb04 100644
+index 9aeb5236..1381237b 100644
 --- a/esp32s3/src/board/stackchan.rs
 +++ b/esp32s3/src/board/stackchan.rs
-@@ -252,7 +252,7 @@ impl StackChan {
-         }
-         true
+@@ -288,7 +288,7 @@ impl StackChan {
+         let packets = self.servo.reads + self.servo.writes;
+         (packets != 0 && self.hw.borrow().base.power()).then(|| (self.angles(), packets))
      }
 -    fn angles(&self) -> [f64; 2] {
 +    pub(super) fn angles(&self) -> [f64; 2] {

@@ -11623,6 +11623,8 @@ class Esp32SimDeviceSession(DeviceSession):
         return super().flash_diff(before, after)
 
     def frame_metrics(self, *, analyze=True, force_persist=False):
+        if self.board.size is None and not self.spec.has_display:
+            return super().frame_metrics(analyze=analyze, force_persist=force_persist)
         with self._lock:
             if (self.state not in {"booting", "running"} or self.control is None
                     or self.stop_reason == "guest_poweroff"):
@@ -11668,6 +11670,9 @@ class Esp32SimDeviceSession(DeviceSession):
             if self.state != "running" or self.control is None:
                 raise ServiceError("session_not_running", "esp32sim is not running", 409)
             if command["op"] == "drag" and not self._supports_service_feature("touch-drag"):
+                return self._unsupported()
+            if (command["op"] == "ir-nec" and self.spec.id == "stackchan"
+                    and not self._supports_service_feature("stackchan-ir-rx")):
                 return self._unsupported()
             if command["op"] == "encoder" and self._supports_service_feature("dial-encoder-state"):
                 before = self._encoder_state()
@@ -14109,10 +14114,11 @@ class DeviceService:
             payload = {**payload, "nvs": {"partition_label": "nvs", "image_artifact_id": fixture["artifact_id"]}}
         filesystem_config = {}
         if filesystem_request:
-            if spec.service_kind != "qemu" or runtime not in QEMU_QMP_RUNTIMES:
+            native_filesystem_readback = use_esp32sim and "flash-snapshot" in native_identity.get("service_features", ())
+            if spec.service_kind != "qemu" or not (runtime in QEMU_QMP_RUNTIMES or native_filesystem_readback):
                 raise ServiceError(
                     "filesystem_fixture_not_supported",
-                    "filesystem fixtures require a native QEMU session with session-isolated flash",
+                    "filesystem fixtures require session-isolated flash with retained readback",
                     409,
                 )
             if filesystem_request["partition_label"] == "vfs" and (is_uiflow_source or program_mode):

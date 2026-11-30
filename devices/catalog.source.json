@@ -676,6 +676,7 @@
         },
         "esp32sim": {
           "board": "m5stack-papermono",
+          "default": true,
           "flash_bytes": 16777216,
           "psram_bytes": 8388608,
           "frame_size": [
@@ -989,6 +990,7 @@
         ],
         "esp32sim": {
           "board": "m5stack-stickc-plus2",
+          "default": true,
           "flash_bytes": 8388608,
           "psram_bytes": 2097152,
           "frame_size": [
@@ -1158,6 +1160,7 @@
         },
         "esp32sim": {
           "board": "m5stack-nanoc6",
+          "default": true,
           "flash_bytes": 4194304,
           "psram_bytes": 0,
           "variants": {
@@ -1456,6 +1459,7 @@
         ],
         "esp32sim": {
           "board": "m5stack-atoms3",
+          "default": true,
           "flash_bytes": 8388608,
           "psram_bytes": 0,
           "frame_size": [
@@ -1542,6 +1546,7 @@
         },
         "esp32sim": {
           "board": "m5stack-atoms3r",
+          "default": true,
           "flash_bytes": 8388608,
           "psram_bytes": 8388608,
           "frame_size": [
@@ -1637,6 +1642,7 @@
         },
         "esp32sim": {
           "board": "arduino-nesso-n1",
+          "default": true,
           "flash_bytes": 16777216,
           "psram_bytes": 0,
           "frame_size": [
@@ -1731,6 +1737,7 @@
         },
         "esp32sim": {
           "board": "m5stack-stamplc",
+          "default": true,
           "flash_bytes": 8388608,
           "psram_bytes": 0,
           "frame_size": [
@@ -2300,6 +2307,7 @@
         ],
         "esp32sim": {
           "board": "m5stack-stickc",
+          "default": true,
           "flash_bytes": 4194304,
           "psram_bytes": 0,
           "frame_size": [
@@ -2400,6 +2408,7 @@
         },
         "esp32sim": {
           "board": "m5stack-stickc-plus",
+          "default": true,
           "flash_bytes": 4194304,
           "psram_bytes": 0,
           "frame_size": [
@@ -3200,6 +3209,7 @@
         ],
         "esp32sim": {
           "board": "m5stack-papers3",
+          "default": true,
           "flash_bytes": 16777216,
           "psram_bytes": 8388608,
           "frame_size": [
@@ -3301,6 +3311,7 @@
         ],
         "esp32sim": {
           "board": "m5stack-paperdiy",
+          "default": true,
           "flash_bytes": 16777216,
           "psram_bytes": 8388608,
           "frame_size": [

@@ -85,6 +85,7 @@
     ],
     "esp32sim": {
       "board": "m5stack-stickc-plus2",
+      "default": true,
       "flash_bytes": 8388608,
       "psram_bytes": 2097152,
       "frame_size": [

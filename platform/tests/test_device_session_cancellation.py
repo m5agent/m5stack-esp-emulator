@@ -825,7 +825,7 @@ class DeviceSessionCancellationTests(unittest.TestCase):
         session = self._session(initial_state="stopping")
         service = self._admission_service(session)
         with self.assertRaises(ServiceError) as caught:
-            service.create_session({"device_id": session.spec.id})
+            service.create_session({"device_id": session.spec.id, "runtime": "qemu"})
         self.assertEqual(caught.exception.code, "capacity_exhausted")
         self.assertEqual(caught.exception.status, 429)
         self.assertEqual(list(service._sessions), [session.id])
@@ -835,7 +835,7 @@ class DeviceSessionCancellationTests(unittest.TestCase):
         session = self._session(initial_state="stopping")
         service = self._admission_service(session, max_sessions=2)
         with self.assertRaises(ServiceError) as caught:
-            service.create_session({"device_id": session.spec.id})
+            service.create_session({"device_id": session.spec.id, "runtime": "qemu"})
         self.assertEqual(caught.exception.code, "device_capacity_exhausted")
         self.assertEqual(caught.exception.status, 429)
         self.assertEqual(list(service._sessions), [session.id])
@@ -1000,7 +1000,7 @@ class DeviceSessionCancellationTests(unittest.TestCase):
 
         def create():
             try:
-                service.create_session({"device_id": session.spec.id})
+                service.create_session({"device_id": session.spec.id, "runtime": "qemu"})
             except BaseException as error:
                 errors.append(error)
             finally:

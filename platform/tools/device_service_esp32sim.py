@@ -88,7 +88,7 @@ CAMERA_DEVICES = frozenset({"cores3", "stackchan", "atoms3r-cam", "atoms3r-m12"}
 CAMERA_SEQUENCE_DEVICES = frozenset({"atoms3r-cam", "atoms3r-m12"})
 GROVE_TMP105_DEVICES = frozenset({"atom-echo", "basic-v27"})
 ATOM_IO_DEVICES = frozenset({"atom-echo", "atomu", "atom-lite", "atom-matrix", "atom-matrix-v11"})
-UART_REPL_DEVICES = ATOM_IO_DEVICES | {"cores3", "core2"}
+UART_REPL_DEVICES = ATOM_IO_DEVICES | {"atoms3", "cores3", "core2", "stickc-plus2"}
 S3_ATOM_IO_PINS = {
     "atoms3-lite": 41, "atoms3u": 41, "atom-echos3r": 41,
     "atoms3r-cam": 41, "atoms3r-m12": 41,
@@ -512,7 +512,7 @@ def input_command(device, payload, *, board=None):
                     or any(c not in "0123456789abcdefABCDEF" for c in uid)):
                 raise ServiceError("invalid_input", "Provide a hexadecimal tag UID or null", 400)
             return op, (uid.lower(),), settle
-    if kind == "ir-nec" and device == "sticks3":
+    if kind == "ir-nec" and device in {"sticks3", "stackchan"}:
         address = bounded_int(payload.get("address"), "address", 65535)
         command = bounded_int(payload.get("command"), "command", 255)
         return kind, (f"{address:04x}", f"{command:02x}"), settle

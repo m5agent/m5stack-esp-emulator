@@ -33,6 +33,7 @@
     ],
     "esp32sim": {
       "board": "m5stack-papers3",
+      "default": true,
       "flash_bytes": 16777216,
       "psram_bytes": 8388608,
       "frame_size": [

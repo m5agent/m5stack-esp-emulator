@@ -4258,7 +4258,8 @@ components:
       enum: [esp32sim, qemu, esp-emu, network, qemu-wifi, qemu-ble, qemu-unified]
       description: >
         Core2, CoreS3, Cardputer, Cardputer-ADV, Dial, StickC Plus SE, Atom Lite,
-        Atom Matrix, Atom Matrix v1.1, AtomU and Atom Echo default to esp32sim
+        Atom Matrix, Atom Matrix v1.1, AtomU, Atom Echo, AtomS3, AtomS3R, NanoC6, Nesso N1,
+        PaperDIY, PaperMono, PaperS3, StamPLC, StickC, StickC Plus and StickC Plus2 default to esp32sim,
         with explicit qemu selection.
         Tab5 accepts esp32sim for GT911/ILI9881C and ST7123. Tab5's esp-emu
         alias selects the legacy native lane and is returned as qemu.
@@ -5629,9 +5630,9 @@ components:
           type: string
           enum: [uiflow-live]
           description: >
-            Initialize the admitted cores3/atoms3r/sticks3/stopwatch/cardputer-adv cached UIFlow2
-            base once (cached reference by default) with a guest UART REPL bootstrap, then opt into
-            program_transport=uart-repl. Admitted on qemu and on CoreS3 esp32sim. Omit
+            Initialize the admitted UIFlow2 base once (cached reference by default) with
+            a guest UART REPL bootstrap, then opt into program_transport=uart-repl.
+            AtomS3 and StickC Plus2 admit both qemu and esp32sim. Omit
             firmware_id and uiflow_source_sha256; explicit bases use base_firmware_id
             plus expected_base_sha256 and retain manifest requirements. Initialization
             uses the existing source composer and isolated virtual Flash. Subsequent
@@ -5817,7 +5818,9 @@ components:
             - $ref: "#/components/schemas/RuntimeName"
           description: >-
             Defaults to esp32sim on Core2, CoreS3, Cardputer, Cardputer-ADV, Dial,
-            StickC Plus SE, Atom Lite, Atom Matrix, Atom Matrix v1.1, AtomU and Atom Echo.
+            StickC Plus SE, Atom Lite, Atom Matrix, Atom Matrix v1.1, AtomU,
+            Atom Echo, AtomS3, AtomS3R, NanoC6, Nesso N1, PaperDIY, PaperMono,
+            PaperS3, StamPLC, StickC, StickC Plus and StickC Plus2.
             If runtime and runtime_variant are omitted, a QEMU-backed device
             uses QEMU for legacy runtime_env, device_identity, units, nvs and
             storage.filesystem fixtures. Tab5 defaults to qemu except for
@@ -5855,8 +5858,11 @@ components:
       minProperties: 1
       description: >
         Attach SD media, an internal filesystem partition fixture, or both
-        to an independent native QEMU guest. Internal filesystem fixtures
-        come from the admitted firmware's own ESP data partition table.
+        to an isolated guest. Internal filesystem fixtures come from the
+        admitted firmware's ESP data partition table. On a QEMU-backed board,
+        an explicit esp32sim request supports these fixtures when the runtime
+        advertises flash-snapshot. Omitting runtime preserves the QEMU
+        filesystem-fixture route.
         To attach a content-addressed raw SD-card image, use a device profile with
         a modeled SPI or SDMMC interface. The artifact is copied into the
         session directory and hashed again before QEMU starts. Core2, CoreS3,
@@ -7332,6 +7338,7 @@ components:
               pattern: '^(?:[0-9A-Fa-f]{8}|[0-9A-Fa-f]{14})$'
         - type: object
           required: [kind, address, command]
+          description: Modeled IR receiver input on StickS3 and on StackChan runtimes advertising stackchan-ir-rx.
           properties:
             kind: {const: ir-nec}
             address: {type: integer, minimum: 0, maximum: 65535}
