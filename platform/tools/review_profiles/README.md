@@ -34,7 +34,9 @@ for the QEMU trials and `esp32sim` for the native trials.
 
 The native button readiness check requires the exact firmware SHA, the
 matching running session, an accepted GPIO41 tap and fresh, ordered guest
-press and release messages. CAM and M12 report camera initialization
+press and release messages. The same receipt verifies a claimed BtnA
+action. Explicit additional inputs must still produce their own evidence.
+CAM and M12 report camera initialization
 separately from the unverified HTTP stream and remain partial. The existing
 observation window and crash checks still gate all results.
 
