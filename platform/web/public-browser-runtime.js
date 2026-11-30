@@ -12,6 +12,7 @@ import { capGpsExample } from './public-cap-gps-examples.js';
 import { gnssFixtureSentences } from './public-qemu-gnss-example.js';
 import { HALL_EFFECT_ID, gpioUnitBoard } from './public-gpio-unit-examples.js';
 import { dofBoard } from './public-dof-examples.js';
+import { moduleRadioAttachment } from './public-module-radio-examples.js';
 import { RUI3_MODULE_ID, RUI3_MODULE_BOARD } from './public-rui3-module-example.js';
 import { FINGERPRINT2_BOARD, FINGERPRINT2_ID } from './public-fingerprint2-examples.js';
 import { SERVOS8_ID, SERVOS8_BOARD } from './public-8servos-examples.js';
@@ -27,7 +28,7 @@ import { USB_HID_FIRMWARE, usbHidExample } from './public-usb-hid-examples.js';
 import { MODBUS_RTU_FIRMWARE, modbusRtuExample } from './public-modbus-rtu.js';
 import admittedBoards from './esp32sim-browser-boards.json' with {type:'json'};
 
-export const ESP32SIM_SOURCE_COMMIT = 'ffa8e7615228a5c4d41ed4a8b7f1f06df27f8e4b';
+export const ESP32SIM_SOURCE_COMMIT = 'e6744317f9ed015f25e213128c5edccef90886ea';
 export const ESP32SIM_LEGACY_COMMIT = '3cd3db3b7202e9fc559328c7247c11134c0437f9';
 export const ESP32SIM_DUAL_KMETER_BOARD = 'm5stack-cores3+dual-kmeter';
 const CAP_RADIO_KIND = Object.freeze({cc1101:'02',lora1262:'01',lora868:'01'});
@@ -412,6 +413,7 @@ export class PublicBrowserRuntime {
       const gps = capGpsExample(unitExample);
       const gpioUnit = gpioUnitBoard(unitExample);
       const dof = dofBoard(unitExample);
+      const moduleRadio = moduleRadioAttachment(unitExample);
       const usb = usbHidExample(unitExample);
       const rtu = modbusRtuExample(unitExample);
       const env = envBoard(unitExample);
@@ -426,6 +428,11 @@ export class PublicBrowserRuntime {
           && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
           'browser_attachment_mismatch', 'DoF 或 BMM350 Unit 需使用匹配的 CoreS3 编程固件和浏览器内核。');
         Object.assign(profile,{board:dof,unitExample});
+      } else if (moduleRadio) {
+        requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(moduleRadio.board)
+          && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
+          'browser_attachment_mismatch', '无线模块需使用匹配的 CoreS3 编程固件和浏览器内核。');
+        Object.assign(profile,{board:moduleRadio.board,unitExample,capRadioProtocol:moduleRadio.protocol});
       } else if (gpioUnit) {
         requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(gpioUnit)
           && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
