@@ -757,7 +757,9 @@ class Control:
 
     def __init__(self, sock, on_text, on_audio, on_stereo=None):
         self.socket = sock
-        self.socket.settimeout(5)
+        # A busy host can leave a guest unscheduled for several seconds.
+        # Keep the stream open through a bounded scheduling gap.
+        self.socket.settimeout(15)
         self.on_text = on_text
         self.on_audio = on_audio
         self.on_stereo = on_stereo

@@ -1,0 +1,76 @@
+diff --git a/service/app.py b/service/app.py
+index 57a235f..f4f9333 100644
+--- a/service/app.py
++++ b/service/app.py
+@@ -2975,7 +2975,8 @@ class Reviewer:
+                                   (timeout, last.get("state") or "unknown"), last, timed_out=True)
+
+     def observe_session(self, sid: str, features: Dict[str, Any], evidence: Path, *,
+-                        tab5_firmware_sha256: Optional[str] = None
++                        tab5_firmware_sha256: Optional[str] = None,
++                        runtime: Optional[str] = None
+                         ) -> tuple[Dict[str, Any], bytes, str, Dict[str, Any]]:
+         """Sample a running board for the minimum wall-clock observation window."""
+         observation: Dict[str, Any] = {
+@@ -2991,6 +2992,8 @@ class Reviewer:
+         frame = b""
+         session: Dict[str, Any] = {}
+         endpoint = "/sessions/%s" % sid
++        # The native control stream can span a brief host scheduling gap.
++        request_timeout = 18 if runtime == "esp32sim" else 5
+         captures = evidence / "observation"
+         captures.mkdir(parents=True, exist_ok=True)
+
+@@ -3022,7 +3025,7 @@ class Reviewer:
+             if not (features.get("screenshot") or features.get("serial")):
+                 raise RuntimeError("device advertises neither framebuffer nor serial evidence")
+             while True:
+-                session = self.sim.json(endpoint, timeout=5)
++                session = self.sim.json(endpoint, timeout=request_timeout)
+                 if session.get("state") != "running":
+                     raise RuntimeError("session state is %s" % (session.get("state") or "unknown"))
+                 if first_running is None:
+@@ -3030,7 +3033,7 @@ class Reviewer:
+                 sample: Dict[str, Any] = {"state": "running"}
+                 if features.get("serial"):
+                     serial = self.sim.json(
+-                        "%s/serial?offset=%d&limit=65536" % (endpoint, serial_offset), timeout=5,
++                        "%s/serial?offset=%d&limit=65536" % (endpoint, serial_offset), timeout=request_timeout,
+                     )
+                     chunk, next_offset = serial.get("data"), serial.get("next_offset")
+                     if not isinstance(chunk, str) or type(next_offset) is not int or next_offset < serial_offset:
+@@ -3055,7 +3058,7 @@ class Reviewer:
+                     candidate = None
+                     tab5, dsi = dsi_identity(session)
+                     try:
+-                        candidate = self.sim.binary(endpoint + "/frame.png", timeout=5)
++                        candidate = self.sim.binary(endpoint + "/frame.png", timeout=request_timeout)
+                     except urllib.error.HTTPError as exc:
+                         error = tab5_frame_review.read_frame_conflict(exc) if exc.code == 409 else {}
+                         status = error.get("capture_status")
+@@ -3118,7 +3121,7 @@ class Reviewer:
+                 samples.append({**sample, "captured_at": utcnow(), "elapsed_seconds": elapsed})
+                 if elapsed >= MIN_VIRTUAL_OBSERVATION_SECONDS:
+                     # Confirm the guest stayed live while collecting the final sample.
+-                    session = self.sim.json(endpoint, timeout=5)
++                    session = self.sim.json(endpoint, timeout=request_timeout)
+                     if session.get("state") != "running":
+                         raise RuntimeError("session ended while collecting the final observation sample")
+                     if observation.get("tab5_dsi_capture"):
+@@ -4361,7 +4364,7 @@ class Reviewer:
+                 if ready_markers:
+                     ready["serial_markers"] = ready_markers
+                 pre_input_observe_seconds = (
+-                    12
++                    (30 if execution.get("runtime") == "esp32sim" else 12)
+                     if features.get("screenshot")
+                     and features.get("input")
+                     and not ready_markers
+@@ -4681,6 +4684,7 @@ class Reviewer:
+                     })
+                     observation, observed_frame, observed_serial, observed_session = self.observe_session(
+                         sid, features, evidence, tab5_firmware_sha256=fw["sha256"] if profile == "tab5" else None,
++                        runtime=execution.get("runtime"),
+                     )
+                     tab5_dsi_capture = observation.get("tab5_dsi_capture") or {}
+                     tab5_frame_unconfirmed = bool(
