@@ -7,10 +7,10 @@ import { getUIFlowWorkbenchFirmware } from './public-uiflow-firmware.js';
 import { loadQemuSdExample } from './public-qemu-sd-media.js';
 import { loadVerifiedRuntimeAsset } from './public-verified-assets.js';
 import { workbenchResources } from './public-workbench-resources.js';
-import { DUAL_KMETER_EXAMPLE_ID, DUAL_KMETER_FIRMWARE_SHA256 } from './public-qemu-unit-examples.js';
+import { DUAL_KMETER_EXAMPLE_ID, DUAL_KMETER_FIRMWARE_SHA256, documentedCoreS3Unit } from './public-qemu-unit-examples.js';
 import admittedBoards from './esp32sim-browser-boards.json' with {type:'json'};
 
-export const ESP32SIM_SOURCE_COMMIT = '95c38ee42a52d3523b1e11aae1b9506383a16d39';
+export const ESP32SIM_SOURCE_COMMIT = '589abbe50d634b9bd2920b777b5775b1a488e11f';
 export const ESP32SIM_LEGACY_COMMIT = '3cd3db3b7202e9fc559328c7247c11134c0437f9';
 export const ESP32SIM_DUAL_KMETER_BOARD = 'm5stack-cores3+dual-kmeter';
 const CURRENT_PROFILES = new Map(admittedBoards.map(profile => [profile.deviceId,profile]));
@@ -168,7 +168,7 @@ export class PublicBrowserRuntime {
         try { data = JSON.parse(message.text); } catch { this.onSerial(String(message.text)); }
         if (data?.t === 'serial') this.receiveSerial(data);
         else if (data?.t === 'emu') this.onSerial(`[emulator] ${data.msg}\n`);
-        else if (['mic-input','module-llm','ir-envelope','dual-kmeter-temperature'].includes(data?.t)) {
+        else if (['mic-input','module-llm','ir-envelope','dual-kmeter-temperature','ultrasonic-distance'].includes(data?.t)) {
           const pending = this.pending.get(data.t);
           if (pending) {
             this.pending.delete(data.t);
@@ -198,12 +198,32 @@ export class PublicBrowserRuntime {
             this.onServo(this.servo);
           }
         }
+        else if (data?.t === 'unit-example-state' && data.unit === this.profile.unitExample) {
+          const value = data.value;
+          const count = n => Number.isSafeInteger(n) && n >= 0;
+          if (data.unit === 'relay' && typeof value?.['output-level'] === 'boolean' && count(value['output-transitions'])) {
+            this.lastUnitExampleState = {kind:data.unit,level:value['output-level'],transitions:value['output-transitions']};
+          } else if (data.unit === 'ultrasonic-i2c' && Number.isInteger(value?.['distance-mm'])
+            && value['distance-mm'] >= 20 && value['distance-mm'] <= 4500
+            && [value.transactions,value['read-bytes'],value['written-bytes']].every(count)) {
+            this.lastUnitExampleState = {kind:data.unit,distanceMm:value['distance-mm'],transactions:value.transactions,
+              bytesRead:value['read-bytes'],bytesWritten:value['written-bytes']};
+          }
+          this.onState(this.observe());
+        }
         else if (data?.t === 'stat') {
           this.stats = {...this.stats,...data};
           const rotation = data.display_rotation;
           const portrait = this.profile.deviceId === 'cardputer-adv' && (rotation === -90 || rotation === 90);
           this.display = {orientation:portrait ? 'portrait' : 'landscape',deviceRotationDeg:portrait ? rotation : 0};
           this.onState(this.observe());
+          if (this.status === 'running' && ['relay','ultrasonic-i2c'].includes(this.profile.unitExample)) {
+            const now = performance.now();
+            if (now >= this.nextUnitObservationAt) {
+              this.nextUnitObservationAt = now + 250;
+              this.worker?.postMessage({op:'text',data:JSON.stringify({t:'unit-example-state',unit:this.profile.unitExample})});
+            }
+          }
         }
       }
       if (message.log !== undefined) this.onSerial(`[emulator] ${message.log}\n`);
@@ -303,6 +323,7 @@ export class PublicBrowserRuntime {
     this.sessionId = crypto.randomUUID(); this.workbench = null; this.readySerialTail = '';
     this.readyMarkerObserved = false; this.guestStarted = false;
     this.display = null; this.lastFrame = null; this.servo = null;
+    this.lastUnitExampleState = null; this.nextUnitObservationAt = 0;
     this.advKeys = new Map(); this.advFnKeys = new Set();
     this.saved = {device:profile.deviceId,firmware:firmware.slice(0),sidecarArchive,unitExample};
     this.controller = new AbortController();
@@ -318,9 +339,15 @@ export class PublicBrowserRuntime {
       this.audioPlayer = audio?.player;
       const tab5 = profile.chip === 'esp32p4';
       const input = new Uint8Array(firmware);
+      const firmwareInputSha256 = sha256Bytes(input);
+      const documentedUnit = profile.deviceId === 'cores3' && documentedCoreS3Unit(firmwareInputSha256);
+      if (documentedUnit && this.availableProfiles?.includes(`m5stack-cores3+${documentedUnit}`)) {
+        profile.board = `m5stack-cores3+${documentedUnit}`;
+        profile.unitExample = documentedUnit;
+      }
       if (unitExample !== undefined) {
         requireValue(unitExample === DUAL_KMETER_EXAMPLE_ID && profile.deviceId === 'cores3' &&
-          this.availableProfiles?.includes(ESP32SIM_DUAL_KMETER_BOARD) && sha256Bytes(input) === DUAL_KMETER_FIRMWARE_SHA256,
+          this.availableProfiles?.includes(ESP32SIM_DUAL_KMETER_BOARD) && firmwareInputSha256 === DUAL_KMETER_FIRMWARE_SHA256,
           'browser_attachment_mismatch', 'Dual Kmeter 需使用匹配的 CoreS3 编程固件和浏览器内核。');
         profile.board = ESP32SIM_DUAL_KMETER_BOARD;
         profile.unitExample = unitExample;
@@ -356,7 +383,7 @@ export class PublicBrowserRuntime {
       const flash = new Uint8Array(profile.flashMb * 1024 * 1024);
       flash.fill(0xff);
       flash.set(input);
-      const firmwareInputSha256 = sha256Bytes(input), firmwareRuntimeSha256 = sha256Bytes(flash);
+      const firmwareRuntimeSha256 = sha256Bytes(flash);
       const sd = !legacy && await loadQemuSdExample(this.sdExamples, profile.deviceId, firmwareInputSha256,
         {root:this.root,signal:this.controller.signal,loadAsset:loadVerifiedRuntimeAsset,fetchImpl:this.fetchImpl});
       active();
@@ -531,6 +558,14 @@ export class PublicBrowserRuntime {
       const reply = await this.ask('module-llm',{op:'text',data:JSON.stringify(message)});
       requireValue(reply.ok === true, 'module_llm_unavailable', 'Module LLM 未就绪。');
       return {accepted:true,delivery:'uart-peer'};
+    } else if (event?.type === 'example-distance') {
+      const {millimeters} = event;
+      requireValue(this.profile.unitExample === 'ultrasonic-i2c' && Number.isInteger(millimeters)
+        && millimeters >= 20 && millimeters <= 4500, 'invalid_distance', '请为 Ultrasonic-I2C 输入 20 到 4500 mm。');
+      const type = 'ultrasonic-distance';
+      const reply = await this.ask(type,{op:'text',data:JSON.stringify({t:type,millimeters})});
+      requireValue(reply.ok === true, 'invalid_distance', 'Ultrasonic-I2C 未接收距离。');
+      return {accepted:true,delivery:'i2c-source'};
     } else if (event?.type === 'example-temperature') {
       const {temperatureCentiC} = event;
       requireValue(this.profile.unitExample === DUAL_KMETER_EXAMPLE_ID && Number.isInteger(temperatureCentiC)

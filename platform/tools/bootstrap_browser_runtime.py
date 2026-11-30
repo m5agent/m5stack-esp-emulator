@@ -21,10 +21,11 @@ import urllib.request
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE_URL = "https://github.com/m5agent/esp32sim.git"
-SOURCE_COMMIT = "95c38ee42a52d3523b1e11aae1b9506383a16d39"
+SOURCE_COMMIT = "589abbe50d634b9bd2920b777b5775b1a488e11f"
 BOARD_PROFILES = json.loads((ROOT / "platform/web/esp32sim-browser-boards.json").read_text())
 SOURCE_PROFILES = [
     "m5stack-cores3", "m5stack-cores3+dual-kmeter",
+    "m5stack-cores3+ultrasonic-i2c", "m5stack-cores3+relay",
     "m5stack-cardputer-adv", "m5stack-cardputer", *(row["board"] for row in BOARD_PROFILES),
 ]
 SOURCE_PROFILES.extend(row["rev3Board"] for row in BOARD_PROFILES if "rev3Board" in row)

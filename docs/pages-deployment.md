@@ -447,6 +447,8 @@ Cardputer-ADV 使用 `device=cardputer-adv`，组合镜像 SHA-256 为
 超声波的 Port A 滑块可调整模拟距离，原例程经 I²C 读取并更新屏幕；每次新建会话从
 1000 mm 开始。继电器通过客体屏幕切换，工作台同步显示 Port B 的虚拟 GPIO 电平。
 支持的固件摘要随工作台的 `public-qemu-unit-examples.js` 提供。
+esp32sim 通过运行时清单中的 `m5stack-cores3+ultrasonic-i2c` 及
+`m5stack-cores3+relay` 构造同一来宾的附件。
 
 ### CoreS3 Dual Kmeter 例程
 
