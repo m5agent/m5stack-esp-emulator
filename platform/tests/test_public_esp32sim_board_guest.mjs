@@ -6,6 +6,8 @@ import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 import {getBrowserProfile} from '../web/public-browser-runtime.js';
+import {readTab5Sidecar,TAB5_SIDECAR_URL} from '../web/public-tab5-sidecar.js';
+import {TAB5_C6_ARCHIVE_SHA256,TAB5_STOCK_FIXTURES} from './public_tab5_fixtures.mjs';
 
 const site = process.env.M5_BROWSER_SITE;
 if (!site) throw new Error('Set M5_BROWSER_SITE to the exported workbench URL.');
@@ -13,7 +15,6 @@ const out = process.env.M5_BROWSER_EVIDENCE || '.work/esp32sim-board-guests';
 const docs = {
   dial: {file:process.env.M5_DIAL_TOUCH_FIRMWARE,sha256:'8a7136d47e9f569684ccd85e190f031535008cb990b33cd6baa2825ef07a9022'},
   nanoc6: {file:process.env.M5_NANOC6_BUTTON_FIRMWARE,sha256:'d1246ce3912d47bcb92ffc525aac853eea44754fd281ae5eac51893f70f4d8d5'},
-  tab5: {file:process.env.M5_TAB5_STOCK_FIRMWARE,sha256:'787d5e3c282bc3d200be941a48d7b7ff24acdbe0d9e682a2cfc14796b392feec'},
   'dial-encoder': {file:process.env.M5_DIAL_ENCODER_FIRMWARE,sha256:'932f968f47e4df6d86f2173f0a3309dc2c4b3f6d9a268eabcbadbe800e9f9475'},
 };
 const matrix = {
@@ -47,7 +48,9 @@ const keys = {
 const fixed = [...Object.keys(keys).filter(id => id !== 'nanoc6'), 'stopwatch','stackchan','papermono','papers3','core2','cardputer-adv'];
 const requested = process.argv.slice(2);
 const useDefault = process.env.M5_BROWSER_USE_DEFAULT === '1';
-for (const id of requested) assert(fixed.includes(id) || id === 'stackchan-servo' || docs[id]?.file || matrix[id]?.file,
+const tab5Fixtures = new Map(TAB5_STOCK_FIXTURES.map(fixture => [fixture.id,fixture]));
+for (const id of requested) assert(fixed.includes(id) || id === 'stackchan-servo'
+  || tab5Fixtures.has(id) || docs[id]?.file || matrix[id]?.file,
   `No fixture supplied for ${id}`);
 
 const sha = data => createHash('sha256').update(data).digest('hex');
@@ -63,11 +66,34 @@ const cases = requested.length ? requested : fixed.filter(id => {
   const profile = getBrowserProfile(id,runtime.profiles);
   return profile && !profile.preferQemu;
 });
+if (!requested.length && process.env.M5_TAB5_STOCK_RELEASE_GATE === '1') {
+  assert(getBrowserProfile('tab5',runtime.profiles),'The release export must admit Tab5');
+  cases.push(...tab5Fixtures.keys());
+}
 assert(cases.length,'No esp32sim guest cases selected');
 const manifestSha256 = sha(await fetchAsset('public-site-manifest.json'));
 const scriptSha256 = sha(await readFile(fileURLToPath(import.meta.url)));
 assert.equal(sha(await fetchAsset(`platform/runtime/esp32sim/${runtime.wasm.path}`)),runtime.wasm.sha256);
 await mkdir(out,{recursive:true});
+async function tab5Input(name,path,url,expectedSha256) {
+  let bytes;
+  if (path) {
+    bytes = await readFile(path);
+  } else {
+    const response = await fetch(url,{signal:AbortSignal.timeout(120000)});
+    assert(response.ok,`HTTP ${response.status} for ${url}`);
+    bytes = Buffer.from(await response.arrayBuffer());
+  }
+  assert.equal(sha(bytes),expectedSha256,`${name} SHA-256 mismatch`);
+  if (!path) {
+    const inputs = '.work/esp32sim-tab5-inputs';
+    await mkdir(inputs,{recursive:true});
+    path = join(inputs,name);
+    await writeFile(path,bytes);
+  }
+  return {path,bytes};
+}
+let tab5Sidecar;
 const browser = await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
   args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const cdp = await browser.newBrowserCDPSession();
@@ -76,7 +102,8 @@ const targets = async () => (await cdp.send('Target.getTargets')).targetInfos
 const report = {kind:'browser virtual-device validation',browser:browser.version(),manifestSha256,scriptSha256,runtime,cases:[]};
 try {
   for (const id of cases) {
-    const deviceId = {'stackchan-body':'stackchan','stackchan-servo':'stackchan','core2-mic':'core2','voices3r-mic':'atom-echos3r','dial-encoder':'dial',
+    const tab5 = tab5Fixtures.get(id);
+    const deviceId = tab5 ? 'tab5' : {'stackchan-body':'stackchan','stackchan-servo':'stackchan','core2-mic':'core2','voices3r-mic':'atom-echos3r','dial-encoder':'dial',
       'basic-v27-16mb':'basic-v27','classic-psram-2mb':'stickc-plus2','classic-psram-8mb':'core2'}[id] || id;
     const profile = getBrowserProfile(deviceId,runtime.profiles);
     assert(profile, `${id} is outside this export`);
@@ -87,8 +114,9 @@ try {
     row.romSha256 = rom.sha256;
     report.cases.push(row);
     page.on('pageerror',error => row.errors.push(error.message));
-    await page.addInitScript(() => {
+    await page.addInitScript(observeC6Loads => {
       const observed = window.observedGuest = {frames:0,camera:0,audioSamples:0,nonzeroAudio:false,serial:'',logs:[],leds:[],input:[]};
+      if (observeC6Loads) observed.c6Loads = {};
       window.Worker = class extends Worker {
         constructor(url,options) {
           super(url,options);
@@ -119,10 +147,16 @@ try {
         postMessage(message,transfer) {
           if (message.op === 'create') observed.create = message;
           if (message.op === 'text') observed.input.push(JSON.parse(message.data));
+          if (observeC6Loads && message.op === 'load' && [256,261].includes(message.kind)) {
+            crypto.subtle.digest('SHA-256',message.data.slice(0)).then(digest => {
+              observed.c6Loads[message.kind] = Array.from(new Uint8Array(digest),
+                byte => byte.toString(16).padStart(2,'0')).join('');
+            });
+          }
           return super.postMessage(message,transfer);
         }
       };
-    });
+    },Boolean(tab5));
     const canvasImage = () => page.locator('#rawFrameCanvas').evaluate(canvas => canvas.toDataURL());
     const timeout = id === 'papercolor' ? 240000 : 90000;
     const uart = pattern => page.waitForFunction(source => new RegExp(source).test(observedGuest.serial),pattern,{timeout});
@@ -151,7 +185,7 @@ try {
       try { await hold(); } finally { await page.keyboard.up(key); }
     };
     try {
-      const external = docs[id] || matrix[id];
+      const external = tab5 || docs[id] || matrix[id];
       const url = new URL(site);
       url.search = new URLSearchParams({device:deviceId,mode:'browser',autostart:'0'});
       if (!useDefault) url.searchParams.set('engine','esp32sim');
@@ -186,14 +220,25 @@ try {
             .input('rotate',{deltaDeg,source:'pointer'}),degrees);
         };
       }
-      if (external) {
+      if (tab5) {
+        const {path,bytes} = await tab5Input(`${tab5.example}.bin`,process.env[tab5.env],tab5.url,tab5.firmwareSHA256);
+        row.inputSha256 = tab5.firmwareSHA256;
+        assert.equal(bytes.readUInt16LE(0x2000+15),0,'Stock Tab5 fixture must select rev 0');
+        await page.locator('[name=firmwareSource][value=local]').evaluate(input => input.click());
+        await page.locator('#firmwareFile').setInputFiles(path);
+        tab5Sidecar ??= tab5Input('tab5-c6.zip',process.env.M5_TAB5_C6_SIDECAR,TAB5_SIDECAR_URL,TAB5_C6_ARCHIVE_SHA256);
+        const sidecar = await tab5Sidecar;
+        const verified = await readTab5Sidecar(Uint8Array.from(sidecar.bytes).buffer);
+        row.sidecar = {archiveSha256:verified.archiveSHA256,flashSha256:verified.flashSHA256,
+          romSha256:runtime.extra_roms.esp32c6.sha256};
+        await page.locator('#browserSidecarFile').setInputFiles(sidecar.path);
+      } else if (external) {
         row.inputSha256 = sha(await readFile(external.file));
         assert([external.sha256,external.rebuiltSha256].includes(row.inputSha256),
           `${id} fixture SHA-256 mismatch: ${row.inputSha256}`);
         await page.locator('[name=firmwareSource][value=local]').evaluate(input => input.click());
         await page.locator('#firmwareFile').setInputFiles(external.file);
       }
-      if (id === 'tab5') await page.locator('#browserSidecarFile').setInputFiles(process.env.M5_TAB5_C6_SIDECAR);
       const starting = Date.now();
       await page.locator('#startBtn').click({timeout:90000});
       await status('running');
@@ -204,7 +249,11 @@ try {
       assert.equal(await page.locator('#firmwareInputSha256').textContent(),row.inputSha256);
       row.runtimeFlashSha256 = await page.locator('#firmwareRuntimeSha256').textContent();
       assert.match(row.runtimeFlashSha256,/^[a-f0-9]{64}$/);
-      if (id === 'tab5') {
+      if (tab5) {
+        assert.equal(await page.evaluate(() => observedGuest.create.board),'m5stack-tab5+c6');
+        await page.waitForFunction(() => Object.keys(observedGuest.c6Loads).length === 2,null,{timeout:10000});
+        assert.deepEqual(await page.evaluate(() => observedGuest.c6Loads),
+          {256:row.sidecar.romSha256,261:row.sidecar.flashSha256});
         await uart('ESP-Hosted-MCU Slave FW version :: 2\\.0\\.13');
         await uart('Slave init_config received from host');
         await uart('Resp_MSGId for req\\[0x116\\] is \\[0x216\\]');
@@ -219,7 +268,7 @@ try {
         },null,{timeout});
       }
       if (matrix[id]) await uart(matrix[id].ready);
-      else if (!docs[id]) await uart('M5_BROWSER_PROBE .+"kind": "ready"');
+      else if (!external) await uart('M5_BROWSER_PROBE .+"kind": "ready"');
       row.readyMs = Date.now() - starting;
       const observeDisplay = profile.display && !memoryProbe && !['stackchan-body','stackchan-servo','core2-mic'].includes(id);
       if (observeDisplay) {
@@ -279,13 +328,19 @@ try {
         } else {
           await press('Space',() => uart('VOICES3R_BROWSER_MIC_SAMPLES [1-9][0-9]+ [1-9][0-9]+'));
         }
-      } else if (id === 'tab5') {
+      } else if (tab5) {
         const adcIndicator = () => page.locator('#rawFrameCanvas').evaluate(canvas =>
           canvas.getContext('2d').getImageData(140,750,1,1).data[0]);
-        assert(await adcIndicator() < 150,'ADC must be unselected before the tap');
-        await clickTouch(83,755,() => page.waitForTimeout(1800));
+        const before = await adcIndicator();
+        assert(before < 150,'ADC must be unselected before the tap');
+        const start = await page.evaluate(() => observedGuest.guestTime);
+        await clickTouch(83,755,() => page.waitForFunction(time => observedGuest.guestTime >= time + 0.5,
+          start,{timeout:15000}));
         await page.waitForFunction(() => document.querySelector('#rawFrameCanvas')
           .getContext('2d').getImageData(140,750,1,1).data[0] > 240,null,{timeout:15000});
+        await page.waitForFunction(() => [1,0].every(down => observedGuest.input.some(
+          event => event.t === 'touch' && event.x === 83 && event.y === 755 && event.down === down)));
+        row.touch = {x:83,y:755,before,after:await adcIndicator()};
       } else if (id === 'nanoc6') {
         await press('Space',() => uart('Button A was pressed'));
         await uart('Button A was released');

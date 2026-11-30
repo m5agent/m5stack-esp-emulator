@@ -106,6 +106,14 @@ SHA-256，按副处理器分区写入该会话的 Flash 并装入 C6 ROM。C6 �
 应用均留在会话内存。720 × 1280 的原始面板保留在平面触屏，3D 使用
 1280 × 720 纹理并逆变换触控坐标。
 
+发布门禁在 esp32sim 默认内核上运行原版 Tab5 UIFlow2 v2.5.3 和 v2.5.4。
+两套固件均选择 P4 rev 0。每套用例验证 Worker 实际收到的 C6 固件和 ROM、
+ESP-Hosted 初始化及 RPC、原版启动器的 720 × 1280 画面、ADC 行的触控重绘，
+以及 Stop 后 Worker 退出。单独复跑时向逐板测试传入 `tab5 tab5-v254`，
+可使用测试锁定的下载或提供 `M5_TAB5_STOCK_FIRMWARE`、
+`M5_TAB5_V254_STOCK_FIRMWARE` 和 `M5_TAB5_C6_SIDECAR`。rev 3 的
+ESP-Hosted 传输由独立的板级诊断验证。
+
 经典 ESP32 浏览器内核运行 Core2 的 8 MiB PSRAM 与 StickC Plus2 的
 2 MiB PSRAM，沿用原生串行内存和 HIMEM 映射。Basic v2.7 由引导程序
 Flash 容量选择 4 MiB 或 16 MiB。图像、板型与具体操作的实测边界见

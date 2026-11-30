@@ -12,6 +12,7 @@ import {validateUIFlowWorkbenchRegistry} from '../web/public-uiflow-firmware.js'
 import {getBrowserProfile} from '../web/public-browser-runtime.js';
 import {PUBLIC_QEMU_BUTTON_CASES} from './public_qemu_button_cases.mjs';
 import {STOPWATCH_STOCK_FIXTURES} from './public_stopwatch_fixtures.mjs';
+import {TAB5_C6_ARCHIVE_SHA256,TAB5_STOCK_FIXTURES} from './public_tab5_fixtures.mjs';
 
 const repo=resolve(dirname(fileURLToPath(import.meta.url)),'../..');
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
@@ -142,7 +143,8 @@ export function planPublicQemuGate({manifest,config,registry,runtime,c61Runtime,
     'Every exported public board needs its own default workbench identity');
   for(const profile of registry.profiles)assert.ok(PUBLIC_QEMU_BUTTON_CASES[profile.deviceId]?.length,
     `No public button observer case for ${profile.deviceId}`);
-  for(const id of devices)assert.ok(publicIds.includes(id),`Unadmitted gate device: ${id}`);
+  const tab5=getBrowserProfile('tab5',config.browser_esp32sim_profiles||[]);
+  for(const id of devices)assert.ok(publicIds.includes(id)||(id==='tab5'&&tab5),`Unadmitted gate device: ${id}`);
   const publicationEligible=phase==='all'&&devices.length===0;
   assert.ok(!requireAll||publicationEligible,'Publication requires every phase and every public board');
   if(requireAll){
@@ -150,6 +152,7 @@ export function planPublicQemuGate({manifest,config,registry,runtime,c61Runtime,
     assert.ok(available.includes('m5stack-cores3')&&available.includes('m5stack-cardputer-adv'),
       'Publication requires the mixed export with the esp32sim runtime');
     assert.ok(publicIds.includes('corematrix'),'Publication requires the CoreMatrix C61 runtime');
+    assert.ok(tab5&&!tab5.preferQemu,'Publication requires the esp32sim Tab5 runtime');
   }
   if(publicationEligible)assert.equal(config.browser_wallclock_example,true,
     'Publication retains the independent CoreS3 SDK fixed example');
@@ -182,6 +185,11 @@ export function planPublicQemuGate({manifest,config,registry,runtime,c61Runtime,
       cases.push({lane:'esp32sim',device:'stopwatch',example:'uiflow-editor',firmwareSHA256,script});
     }
   }
+  if(tab5&&!tab5.preferQemu&&['all','fixed'].includes(phase)&&(!devices.length||devices.includes('tab5'))){
+    for(const {id,example,firmwareSHA256} of TAB5_STOCK_FIXTURES)
+      cases.push({lane:'esp32sim',device:'tab5',example,firmwareSHA256,fixtureId:id,
+        script:'test_public_esp32sim_board_guest.mjs'});
+  }
   const qemuStart=cases.length;
   // Adjacent editor/button results keep per-board progress reviewable.
   for(const profile of profiles){
@@ -206,13 +214,24 @@ function checkEsp32simCase(item,evidence,{runtime,manifestHash,scriptHash}){
   assert.equal(evidence.manifestSha256,manifestHash,'esp32sim receipt belongs to another export');
   assert.equal(evidence.scriptSha256,scriptHash,'esp32sim receipt belongs to another test script');
   assert.deepEqual(evidence.runtime,runtime,'esp32sim receipt belongs to another runtime');
-  const result=item.example==='probe'
-    ? evidence.cases.find(row=>row.id===item.device)
+  const boardFixtureId=item.fixtureId||(item.example==='probe'?item.device:null);
+  const result=boardFixtureId
+    ? evidence.cases.find(row=>row.id===boardFixtureId)
     : evidence.cases.find(row=>row.device===item.device&&row.example===item.example);
   assert.ok(result,`Missing esp32sim guest receipt for ${item.device}/${item.example}`);
-  if(item.example==='probe'){
+  if(boardFixtureId){
     assert.equal(result.status,'PASS',result.failure);
-    assert.equal(result.runtimeFlashSha256,item.firmwareSHA256);
+    if(item.device==='tab5'){
+      assert.equal(result.inputSha256,item.firmwareSHA256);
+      assert.equal(result.observed.create.board,'m5stack-tab5+c6');
+      assert.deepEqual(result.observed.dimensions,[720,1280]);
+      assert.equal(result.sidecar.archiveSha256,TAB5_C6_ARCHIVE_SHA256);
+      assert.equal(result.observed.c6Loads[256],runtime.extra_roms.esp32c6.sha256);
+      assert.match(result.sidecar.flashSha256,/^[a-f0-9]{64}$/);
+      assert.equal(result.observed.c6Loads[261],result.sidecar.flashSha256);
+      assert.deepEqual(result.hostedTransport,{slaveVersion:'2.0.13',request:'0x116',response:'0x216'});
+      assert.ok(result.touch.before<150&&result.touch.after>240,'Tab5 launcher must redraw after touch');
+    }else assert.equal(result.runtimeFlashSha256,item.firmwareSHA256);
     assert.equal(result.workersBefore?.length,1);
     assert.equal(result.workersAfter?.length,0);
     if(item.keyboardCases)assert.equal(result.keyboardCases,item.keyboardCases);
