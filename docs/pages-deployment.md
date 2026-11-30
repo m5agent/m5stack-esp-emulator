@@ -487,6 +487,12 @@ esp32sim 通过运行时清单中的 `m5stack-cores3+ultrasonic-i2c` 及
 的上、下按钮点击一次按下，再次点击释放。按键经模块的 M-Bus I²C 送到来宾，
 键盘和手柄通过 GPIO10 提示来宾读取。每次启动独立挂接所选模块。
 
+### CoreS3 ENV 例程
+
+选择 ENV I/II/III、ENV III 折线图、ENV Pro 或 ENV Pro 温度计后启动 CoreS3
+工作台。载入官方源码并运行。温度与湿度字段更新 Port A 的虚拟 I²C 传感器采样值。
+原例程从来宾驱动读取实际寄存器数据，输出串口数值或更新屏幕上的读数和图表。
+
 ### CoreS3 Dual Kmeter 例程
 
 在 CoreS3 浏览器工作台将启动环境设为「CoreS3 Dual Kmeter · UIFlow2 v2.5.3」。

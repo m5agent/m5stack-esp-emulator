@@ -147,6 +147,14 @@
             <button class="secondary-button" id="browserGnssPositionB" type="button" disabled>地点 B</button>
             <output id="browserGnssState" aria-live="polite"></output>
           </div>
+          <div id="browserEnvPanel" class="console-content" hidden>
+            <label for="browserEnvTemperature">温度 (°C)</label>
+            <input id="browserEnvTemperature" class="public-field" type="number" min="0" max="60" step="0.01" value="25.5" />
+            <label for="browserEnvHumidity">相对湿度 (%)</label>
+            <input id="browserEnvHumidity" class="public-field" type="number" min="0" max="100" step="0.01" value="48.5" />
+            <button id="browserEnvApply" class="secondary-button" type="button" disabled>应用采样值</button>
+            <output id="browserEnvStatus" aria-live="polite"></output>
+          </div>
           <div id="browserFacesModulePanel" class="console-content" hidden>
             <div id="browserFacesText">
               <label for="browserFacesKey">FACES 按键</label>
@@ -231,6 +239,10 @@ print("Hello, UIFlow!")
                 <option value="uiflow" selected>本地 MicroPython 编程</option>
                 <option value="cores3-display" hidden>CoreS3 绘图 · UIFlow2 v2.5.5</option>
                 <option value="cores3-dual-kmeter" hidden>CoreS3 Dual Kmeter · UIFlow2 v2.5.3</option>
+                <option value="env-family" hidden>CoreS3 ENV I/II/III</option>
+                <option value="env-chart" hidden>CoreS3 ENV III 折线图</option>
+                <option value="env-pro" hidden>CoreS3 ENV Pro</option>
+                <option value="env-pro-bar" hidden>CoreS3 ENV Pro 温度计</option>
                 <option value="faces-calculator" hidden>CoreS3 FACES Calculator3</option>
                 <option value="faces-keyboard" hidden>CoreS3 FACES Keyboard3</option>
                 <option value="faces-gamepad" hidden>CoreS3 FACES Gamepad3</option>

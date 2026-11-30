@@ -8,6 +8,7 @@ import { loadQemuSdExample } from './public-qemu-sd-media.js';
 import { loadVerifiedRuntimeAsset } from './public-verified-assets.js';
 import { workbenchResources } from './public-workbench-resources.js';
 import { DUAL_KMETER_EXAMPLE_ID, DUAL_KMETER_FIRMWARE_SHA256, documentedCoreS3Unit } from './public-qemu-unit-examples.js';
+import { envBoard } from './public-env-examples.js';
 import { facesModuleExample } from './public-faces-module.js';
 import { QRCODE_MODULE_ID, QRCODE_MODULE_BOARD, QRCODE_MODULE_FIRMWARE } from './public-qrcode-module.js';
 import admittedBoards from './esp32sim-browser-boards.json' with {type:'json'};
@@ -180,7 +181,7 @@ export class PublicBrowserRuntime {
         try { data = JSON.parse(message.text); } catch { this.onSerial(String(message.text)); }
         if (data?.t === 'serial') this.receiveSerial(data);
         else if (data?.t === 'emu') this.onSerial(`[emulator] ${data.msg}\n`);
-        else if (['mic-input','module-llm','ir-envelope','dual-kmeter-temperature','ultrasonic-distance','cap-radio-state','cap-radio-frame','qrcode-module-result','faces-input'].includes(data?.t)) {
+        else if (['mic-input','module-llm','ir-envelope','dual-kmeter-temperature','ultrasonic-distance','cap-radio-state','cap-radio-frame','qrcode-module-result','faces-input','env-sample'].includes(data?.t)) {
           const pending = this.pending.get(data.t);
           if (pending) {
             this.pending.delete(data.t);
@@ -368,8 +369,15 @@ export class PublicBrowserRuntime {
         profile.board = `m5stack-cores3+${documentedUnit}`;
         profile.unitExample = documentedUnit;
       }
+      const env = envBoard(unitExample);
       const faces = facesModuleExample(unitExample);
-      if (faces) {
+      if (env) {
+        requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(env)
+          && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
+          'browser_attachment_mismatch', 'ENV 模块需使用匹配的 CoreS3 编程固件和浏览器内核。');
+        profile.board = env;
+        profile.unitExample = unitExample;
+      } else if (faces) {
         requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(faces.board)
           && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
           'browser_attachment_mismatch', 'FACES 模块需使用匹配的 CoreS3 编程固件和浏览器内核。');
@@ -611,6 +619,15 @@ export class PublicBrowserRuntime {
       const t = 'cap-radio-frame';
       const reply = await this.ask(t,{op:'text',data:JSON.stringify({t,frameHex:event.frameHex})});
       return {accepted:reply.ok === true,delivery:'radio-packet'};
+    } else if (event?.type === 'env-sample') {
+      const {temperature,humidity} = event;
+      requireValue(this.status === 'running' && envBoard(this.profile.unitExample)
+        && Number.isInteger(temperature) && temperature >= 0 && temperature <= 6000
+        && Number.isInteger(humidity) && humidity >= 0 && humidity <= 10000,
+        'invalid_env_sample', '请输入 0 到 60 °C 和 0 到 100% RH。');
+      const t = event.type;
+      const reply = await this.ask(t,{op:'text',data:JSON.stringify({t,temperature,humidity})});
+      return {accepted:reply.ok === true,delivery:'i2c-source'};
     } else if (event?.type === 'faces-input') {
       const {action,value,state} = event;
       const faces = facesModuleExample(this.profile.unitExample);

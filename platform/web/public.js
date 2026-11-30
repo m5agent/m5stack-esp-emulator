@@ -4,6 +4,7 @@ import {composeUIFlowWorkbenchFirmware,loadUIFlowWorkbenchProfiles,getUIFlowWork
 import {openQemuPeerPair,newQemuPeerCode} from './public-qemu-peer-pair.js';
 import {GNSS_EXAMPLE_ID,supportsQemuGnssWorkbench} from './public-qemu-gnss-example.js';
 import {QRCODE_MODULE_ID,QRCODE_MODULE_BOARD,QRCODE_MODULE_FIRMWARE,qrcodeModuleExample} from './public-qrcode-module.js';
+import {envBoard,envExample} from './public-env-examples.js';
 import {facesModuleExample} from './public-faces-module.js';
 import {PublicMicroPythonRunner} from './public-micropython.js';
 import {importWorkbenchResource} from './public-workbench-resources.js';
@@ -138,11 +139,11 @@ function availableDualKmeterSource(profile, workbench) {
   if (!state.config.browser_esp32sim_profiles?.includes(ESP32SIM_DUAL_KMETER_BOARD) || !state.qemuProfiles) return null;
   return dualKmeterExampleSource(getQemuBrowserProfile('cores3',state.qemuProfiles),workbench,state.config.browser_dual_kmeter_example);
 }
-function coreS3ModuleExample(id) {
-  return facesModuleExample(id) || qrcodeModuleExample(id);
+function coreS3AttachmentExample(id) {
+  return envExample(id) || facesModuleExample(id) || qrcodeModuleExample(id);
 }
-function availableCoreS3ModuleSource(profile, workbench, id) {
-  const example=coreS3ModuleExample(id);
+function availableCoreS3AttachmentSource(profile, workbench, id) {
+  const example=coreS3AttachmentExample(id);
   return example && profile?.deviceId==='cores3' && workbench?.firmwareSHA256===QRCODE_MODULE_FIRMWARE
     && state.config.browser_runtime_engine==='esp32sim' && state.config.browser_esp32sim_profiles?.includes(example.board||QRCODE_MODULE_BOARD)
     ? example : null;
@@ -159,8 +160,8 @@ function reference(device = state.selected) {
     return startup ? {name:`${device.name} · 官方 UIFlow2 · 云端配对`,nativeCloud:true,sha256:startup.reference_sha256} : null;
   }
   const workbench=state.workbenchProfiles?.profiles.find(row=>row.deviceId===device?.id);
-  if (coreS3ModuleExample($('referenceExample').value)) {
-    const moduleSource=availableCoreS3ModuleSource(profile,workbench,$('referenceExample').value);
+  if (coreS3AttachmentExample($('referenceExample').value)) {
+    const moduleSource=availableCoreS3AttachmentSource(profile,workbench,$('referenceExample').value);
     return moduleSource ? {name:`CoreS3 ${moduleSource.name||'QRCode Module'} · UIFlow2 v2.5.3`,composedWorkbench:true,
       moduleSource,sha256:workbench.firmwareSHA256} : null;
   }
@@ -228,7 +229,7 @@ function lane(device = state.selected) {
     &&browserProfile(device?.id)&&!selectedAttachments().length?'browser':null;
   if(source()==='reference'&&$('referenceExample').value===DUAL_KMETER_EXAMPLE_ID&&mode!=='model')
     return mode!=='service'&&reference(device)?.dualKmeterSource&&!selectedAttachments().length?'browser':null;
-  if(source()==='reference'&&coreS3ModuleExample($('referenceExample').value)&&mode!=='model')
+  if(source()==='reference'&&coreS3AttachmentExample($('referenceExample').value)&&mode!=='model')
     return mode!=='service'&&reference(device)?.moduleSource&&!selectedAttachments().length?'browser':null;
   if(source()==='reference'&&$('referenceExample').value===GNSS_EXAMPLE_ID&&mode!=='model')
     return mode!=='service'&&reference(device)?.gnssExample&&!selectedAttachments().length?'browser':null;
@@ -338,7 +339,17 @@ function updateBrowserUnitExample(run) {
     $(id).disabled=facesDisabled;
     $(id).setAttribute('aria-pressed',String(!!(faces&&run.facesButtons?.[button])));
   }
-  panel.hidden=!live||qrcode||!!faces;
+  const env=live&&envBoard(kind);
+  const envInput=$('browserEnvTemperature');
+  $('browserEnvPanel').hidden=!env;
+  $('browserEnvApply').disabled=!env||controller.status!=='running'||!!run?.envPending;
+  if(env&&envInput.dataset.sessionId!==controller.sessionId){
+    envInput.dataset.sessionId=controller.sessionId;
+    envInput.value=envInput.defaultValue;
+    $('browserEnvHumidity').value=$('browserEnvHumidity').defaultValue;
+  }
+  $('browserEnvStatus').textContent=env?run.envStatus||'':'';
+  panel.hidden=!live||qrcode||!!faces||!!env;
   panel.dataset.kind=live?kind:'';
   $('browserExampleDistanceControl').hidden=!live||kind!=='ultrasonic-i2c';
   input.disabled=!reading||controller.status!=='running'||!!run?.unitDistancePending;
@@ -807,8 +818,8 @@ function renderDetails() {
   $('referenceExample').querySelector('[value="uiflow"]').textContent =
     profile && workbench || lane(device) === 'service' ? '本地 MicroPython 编程' : '原版 UIFlow2';
   for(const option of $('referenceExample').options)option.hidden=option.value==='uiflow-cloud'
-    ? !serviceCloudStartup() : coreS3ModuleExample(option.value)
-      ? !availableCoreS3ModuleSource(profile,workbench,option.value) : option.value===DUAL_KMETER_EXAMPLE_ID
+    ? !serviceCloudStartup() : coreS3AttachmentExample(option.value)
+      ? !availableCoreS3AttachmentSource(profile,workbench,option.value) : option.value===DUAL_KMETER_EXAMPLE_ID
       ? !availableDualKmeterSource(profile,workbench) : option.value===drawingExampleId
       ? !profile||!drawingExample(device?.id) : option.value===GNSS_EXAMPLE_ID
         ? !profile||!supportsQemuGnssWorkbench(workbench) : cc1101Roles.has(option.value)
@@ -824,7 +835,9 @@ function renderDetails() {
     : ref?.dualKmeterSource
     ? '启动后载入并运行官方例程，再调整模拟温度观察屏幕读数。'
     : ref?.moduleSource
-    ? (ref.moduleSource.attachment?'启动后载入并运行官方例程，再使用 FACES 模块控件。':'启动后载入并运行官方例程，再向模块呈现扫码结果。连续和脉冲模式使用电源键触发。')
+    ? (envBoard(ref.moduleSource.attachment)?'启动后载入并运行官方例程，再调整温度和湿度。'
+      :ref.moduleSource.attachment?'启动后载入并运行官方例程，再使用 FACES 模块控件。'
+      :'启动后载入并运行官方例程，再向模块呈现扫码结果。连续和脉冲模式使用电源键触发。')
     : ref?.gnssExample
     ? '载入并运行官方 LoRa1262 或 LoRa868 GPS 例程后，点击地点 A 或 B 模拟定位。'
     : ref?.cc1101Role
@@ -2129,6 +2142,24 @@ async function sendFacesInput(button) {
 $('browserFacesSend').addEventListener('click',()=>void sendFacesInput());
 $('browserFacesUp').addEventListener('click',()=>void sendFacesInput('up'));
 $('browserFacesDown').addEventListener('click',()=>void sendFacesInput('down'));
+$('browserEnvApply').addEventListener('click',async()=>{
+  const run=state.run;
+  if(!active(run)||$('browserEnvApply').disabled)return;
+  const temperature=$('browserEnvTemperature').valueAsNumber;
+  const humidity=$('browserEnvHumidity').valueAsNumber;
+  run.envPending=true;
+  updateBrowserUnitExample(run);
+  try {
+    const {accepted}=await run.controller.input({type:'env-sample',
+      temperature:Math.round(temperature*100),humidity:Math.round(humidity*100)});
+    run.envStatus=accepted?'采样值已更新。':'ENV 传感器未接收采样值。';
+  } catch(cause) {
+    run.envStatus=cause.message;
+  } finally {
+    run.envPending=false;
+    if(active(run))updateBrowserUnitExample(run);
+  }
+});
 $('loadWorkbenchExampleBtn').addEventListener('click',loadWorkbenchExample);
 $('browserCc1101NewCode').addEventListener('click',()=>{
   $('browserCc1101Code').value=newQemuPeerCode();
