@@ -132,7 +132,7 @@
       }
     },
     "execution": "browser-wasm",
-    "preferQemu": true,
+    "preferQemu": false,
     "referenceVersion": "v2.5.3",
     "referenceSha256": "ef5e81b6da17ba04a0356b3bde782e9f0f8f93b217701a4414a52a8d8d8532c0",
     "probeSha256": "7300ee10e6dbb0e45af8b322d50e09176331cbf916f06ae52ff7be46f60999cc",

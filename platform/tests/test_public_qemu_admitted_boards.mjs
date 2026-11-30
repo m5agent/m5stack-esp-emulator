@@ -11,6 +11,7 @@ import {validateQemuBrowserProfiles, ATOM_MATRIX_WORKBENCH_FLASH_SHA256,
 import {validateUIFlowWorkbenchRegistry} from '../web/public-uiflow-firmware.js';
 import {getBrowserProfile} from '../web/public-browser-runtime.js';
 import {PUBLIC_QEMU_BUTTON_CASES} from './public_qemu_button_cases.mjs';
+import {STOPWATCH_STOCK_FIXTURES} from './public_stopwatch_fixtures.mjs';
 
 const repo=resolve(dirname(fileURLToPath(import.meta.url)),'../..');
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
@@ -172,6 +173,15 @@ export function planPublicQemuGate({manifest,config,registry,runtime,c61Runtime,
         ...(device==='cardputer-adv'?{keyboardCases:qemuProfile.fixture.keyboardOracle.cases.length}:{})});
     }
   }
+  if(defaults.has('stopwatch')){
+    const script='test_public_esp32sim_stopwatch_guest.mjs';
+    if(['all','fixed'].includes(phase))for(const {example,firmwareSHA256} of STOPWATCH_STOCK_FIXTURES)
+      cases.push({lane:'esp32sim',device:'stopwatch',example,firmwareSHA256,script});
+    if(['all','uiflow','editor'].includes(phase)){
+      const {firmwareSHA256}=workbenchRegistry.profiles.find(row=>row.deviceId==='stopwatch');
+      cases.push({lane:'esp32sim',device:'stopwatch',example:'uiflow-editor',firmwareSHA256,script});
+    }
+  }
   const qemuStart=cases.length;
   // Adjacent editor/button results keep per-board progress reviewable.
   for(const profile of profiles){
@@ -252,6 +262,7 @@ async function run(){
       const inputs=[
         ['test_public_esp32sim_guest.mjs',process.env.M5_ESP32SIM_ACCEPTANCE_EVIDENCE],
         ['test_public_esp32sim_board_guest.mjs',process.env.M5_ESP32SIM_BOARD_EVIDENCE],
+        ['test_public_esp32sim_stopwatch_guest.mjs',process.env.M5_ESP32SIM_STOPWATCH_EVIDENCE],
       ];
       for(const [script,path] of inputs){
         try{

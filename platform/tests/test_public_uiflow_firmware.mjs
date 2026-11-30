@@ -364,13 +364,18 @@ const keyboardCount=publicRegistry.profiles.some(row=>row.deviceId==='cardputer-
 assert.equal(plan.publication_eligible,true);assert.equal(plan.cases.length,publicCount*3+1+bodyCount+keyboardCount);
 assert.throws(()=>planPublicQemuGate({...gateInputs,requireAll:true}),/mixed export/);
 const mixed=planPublicQemuGate({...gateInputs,requireAll:true,config:{...gateInputs.config,browser_esp32sim_profiles:[
-  'm5stack-cores3','m5stack-cardputer-adv','m5stack-atom-matrix','m5stack-stackchan',
+  'm5stack-cores3','m5stack-cardputer-adv','m5stack-atom-matrix','m5stack-stackchan','m5stack-stopwatch',
 ]}});
 assert.equal(mixed.cases.filter(row=>row.lane==='esp32sim'&&row.device==='cores3').length,3);
 assert.equal(mixed.cases.find(row=>row.lane==='esp32sim'&&row.device==='cardputer-adv').keyboardCases,11);
 assert.ok(mixed.cases.filter(row=>row.device==='cores3'&&row.lane!=='esp32sim').every(row=>row.diagnostic));
 assert.ok(mixed.cases.filter(row=>row.device==='stackchan').every(row=>!row.diagnostic&&row.lane!=='esp32sim'));
 assert.ok(!mixed.cases.find(row=>row.device==='corematrix'&&row.lane==='fixed').diagnostic);
+const stopwatch=mixed.cases.filter(row=>row.device==='stopwatch');
+assert.deepEqual(stopwatch.filter(row=>!row.diagnostic).map(row=>[row.lane,row.example]),[
+  ['esp32sim','probe'],['esp32sim','stock-v2.5.3'],['esp32sim','stock-v2.5.5'],['esp32sim','uiflow-editor'],
+]);
+assert.deepEqual(stopwatch.filter(row=>row.diagnostic).map(row=>row.lane),['uiflow-editor','uiflow-buttons','fixed']);
 assert.deepEqual(plan.cases.slice(0,9).map(row=>[row.lane,row.device]),[
   ['uiflow-editor','atom-matrix'],['uiflow-buttons','atom-matrix'],
   ['uiflow-editor','stickc-plus'],['uiflow-buttons','stickc-plus'],
