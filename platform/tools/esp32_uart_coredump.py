@@ -15,6 +15,7 @@ ESP32_CHIP_ID = 0
 ESP32S3_CHIP_ID = 0x0009
 ESP32C6_CHIP_ID = 0x000D
 ESP32_ELF_CRC32 = 0x0102
+ESP32_ELF_SHA256_PANIC_DETAILS = 0x0104
 ESP32S3_ELF_CRC32 = (ESP32S3_CHIP_ID << 16) | ESP32_ELF_CRC32
 ESP32S3_ELF_SHA256 = (ESP32S3_CHIP_ID << 16) | 0x0103
 ESP32C6_ELF_CRC32 = (ESP32C6_CHIP_ID << 16) | ESP32_ELF_CRC32
@@ -60,8 +61,8 @@ CHIP_FORMATS = {
 }
 
 
-def _payload(dump: bytes, version: int, trailer_size: int) -> memoryview:
-    if len(dump) < 24 + 52 + trailer_size or struct.unpack_from("<II", dump) != (len(dump), version):
+def _payload(dump: bytes, version: int, trailer_size: int, *, header_size: int = 24) -> memoryview:
+    if len(dump) < header_size + 52 + trailer_size or struct.unpack_from("<II", dump) != (len(dump), version):
         raise ValueError("unsupported ESP32 ELF dump version or declared length")
     return memoryview(dump)[:-trailer_size]
 
@@ -75,12 +76,12 @@ def verify_container(dump: bytes, *, version: int = ESP32_ELF_CRC32) -> tuple[in
     return checksum, bytes(payload[24:])
 
 
-def _verify_sha256(dump: bytes, version: int) -> tuple[str, bytes]:
-    payload = _payload(dump, version, 32)
+def _verify_sha256(dump: bytes, version: int, *, header_size: int = 24) -> tuple[str, bytes]:
+    payload = _payload(dump, version, 32, header_size=header_size)
     checksum = hashlib.sha256(payload).digest()
     if checksum != dump[-32:]:
         raise ValueError("UART dump SHA-256 mismatch")
-    return checksum.hex(), bytes(payload[24:])
+    return checksum.hex(), bytes(payload[header_size:])
 
 
 def _core_segments(elf: bytes, machine: int) -> list[tuple[int, int, int, int, int]]:
@@ -144,6 +145,20 @@ def app_note_digest(
     if not re.fullmatch(rb"[0-9a-f]{8,64}", digest):
         raise ValueError("invalid ELF note digest")
     return digest.decode("ascii")
+
+
+def esp32_uart_panic_details(dump: bytes, elf_prefix: str) -> str:
+    """Read the ESP-IDF panic-details note from a checked ESP32 UART dump."""
+    version = ESP32_ELF_SHA256_PANIC_DETAILS
+    # ESP-IDF 6.1 core_dump_header_t holds length, version and chip revision.
+    _, elf = _verify_sha256(dump, version, header_size=12)
+    notes = list(core_notes(elf))
+    digest = app_note_digest(notes, version=version)
+    details = [data for kind, data in notes if kind == (b"ESP_PANIC_DETAILS\0", 679)]
+    if (not (digest.startswith(elf_prefix) or elf_prefix.startswith(digest))
+            or len(details) != 1 or not 1 <= len(details[0]) <= 400):
+        raise ValueError("UART dump lacks matching panic details")
+    return details[0].rstrip(b"\0").decode("ascii")
 
 
 def task_contexts(

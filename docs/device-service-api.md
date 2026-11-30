@@ -128,7 +128,10 @@ accepted. Timed releases happen in guest time. The input kinds are:
 Use `action="hold"` and `seconds` for timed button or keyboard holds. CoreS3
 accepts a P6 PPM or BMP camera fixture through `camera_image_artifact_id`.
 Each board accepts a 16 kHz mono signed 16-bit
-`microphone_wav_artifact_id` at creation. `speaker_capture=true` retains
+`microphone_wav_artifact_id` at creation. When the pinned runtime advertises
+`tab5-tdm-microphone`, Tab5 also accepts a 48 kHz, four-channel signed 16-bit
+PCM WAV of up to 10 seconds. The channels follow the ES7210 TDM wire-slot order
+and reach the guest through I2S RX DMA. `speaker_capture=true` retains
 bounded mono s16le output through `GET /sessions/{id}/audio.pcm`; use
 `format=metrics` to read the captured sample rate and signal metrics.
 
@@ -2292,6 +2295,11 @@ network field is `capture_pcap:true`. The peer joins `fixture-ap-test`, obtains
 its lease through the guest DHCP server, resolves the guest by ARP, and reads
 the fixed `/proof` response from port 80. The service uses one per-session
 UNIX socketpair and creates no IP listener or host networking backend for it.
+Cardputer ADV also accepts the same profile on `runtime=esp32sim` when
+`runtimes.esp32sim.fixed_softap_profile` advertises it. This backend runs
+a virtual station attached to the same guest controller through a session-owned
+UNIX socketpair. The restricted relay uses no host IP backend. Stop with
+`purge=0` before reading the finalized pcap and peer receipt.
 Guest SSID, addressing, path and response belong to the controlled fixture.
 Protected APs, caller-selected peers, arbitrary firmware portals and RF are
 outside this fixture's scope.
@@ -3978,7 +3986,13 @@ captured bytes and stderr supplied no recognized event.
 
 `panic` preserves the most recent guest panic line, reported core and reason.
 `cpus` records the core-tagged registers and backtraces the guest printed.
-An abort call-site address belongs to `panic.abort_call_site_pc`. Stderr
+An abort call-site address belongs to `panic.abort_call_site_pc`. On Core2
+with `runtime=esp32sim`, if concurrent UART writes damage the abort opening
+line, the service can recover the core and call site from the SHA-256-checked
+ESP-IDF UART core dump. This receipt preserves the raw opening line, requires
+the matching guest ELF prefix and a complete console backtrace before the dump,
+and records `panic.source: uart_core_dump_panic_details`. The guest's observed
+reset reports remain separate. Stderr
 backend hart/PC warnings belong to `backend_observations`. Boot banners and
 reset reports remain in `boot`, including watchdog resets without a panic.
 A task watchdog warning alone is recorded under `task_watchdog_reports`.
@@ -4265,6 +4279,23 @@ establish RF behavior, WPA3, enterprise authentication, TLS to real services or
 an untrusted-firmware sandbox. Control-firmware results are in
 [tests/network/review_sta_controls](../tests/network/review_sta_controls/README.md).
 
+### Native StickS3 provisioning and PaperColor unified profiles
+
+A pinned esp32sim runtime with `sticks3-provisioning` accepts the StickS3
+`sticks3-open-softap-provisioning` profile. The virtual station joins the
+guest portal and submits the fixed fixture credentials. The same guest then
+connects to the simulated uplink AP. Both phases use a per-session Unix
+socketpair and the `network.softap.provision` ACL. The final network verdict
+uses the two DHCP leases, portal HTTP responses and closed packet capture.
+Call `GET /sessions/{id}/network` after stopping to read that verdict.
+
+A pinned runtime with `papercolor-unified` accepts
+`uiflow2-papercolor-unified` for the HCI-UART PaperColor probe firmware. Its
+HTTP peer runs over the isolated Wi-Fi fixture socket. Its BLE controller
+connects to the guest's UART1 H4 through a local Bumble peer. The native
+profile uses a fixed fixture configuration and rejects custom host policy and
+DNS overrides.
+
 ### Wait for a network session
 
 ```bash
@@ -4526,7 +4557,11 @@ and returns `timing.completion:"queued"`.
   Cardputer and to `button` elsewhere. Chords use physical key names. Core2
   touch buttons share a single contact and cannot form a simultaneous
   chord. These host-timed controls are separate from the legacy virtual
-  key queue. Avoid overlapping queued and direct input on the same key.
+  key queue. Avoid overlapping queued and direct input on the same key. StopWatch
+  on esp32sim dispatches physical A/B chords and double clicks through its
+  existing GPIO mappings using host-timed edges. The chord presses both
+  controls before waiting and releases them in reverse order. The timing
+  receipt describes dispatch. Check guest evidence for the application action.
 - Dial `encoder` accepts a signed nonzero integer between -128 and 128 and
   changes the native quadrature controller's detent target. A second
   request while movement is pending returns HTTP 409 `input_busy`. A

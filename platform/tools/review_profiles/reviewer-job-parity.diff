@@ -1,0 +1,266 @@
+diff --git a/service/README.md b/service/README.md
+index fbd4a9ca979b1f51db662dde3ed6bc47ee3e5746..4acfb19d6ee93e9a6fd650fc6be16f96c875a616 100644
+--- a/service/README.md
++++ b/service/README.md
+@@ -447,6 +447,16 @@ Linux worker 必须具备私有网络命名空间、nftables 和转发能力。
+ }
+ ```
+
++Pronunciation fixture v2 uses the same original firmware and keyboard plan with
++a reproducible 64 MiB FAT32 seed. Set
++`cardputerdict_pronunciation.fixture_version` to `"v2"` and set
++`storage.sd_image_artifact_id` to
++`6b412922ae6359ea88126b5e6d26d34d25c5e003bc5a189c1e869bbc581a482a`.
++The seed contains one StarDict `hello` entry and starts with an empty audio
++cache. Requests without a version retain the v1 seed contract. This version
++keeps the existing isolated Linux egress, capture, cache, and PCM requirements.
++
++
+ Reviewer 在同一来宾中按实际键位设置 Wi-Fi，查到 `hello` 后触发
+ Fn+P。停机后核对隔离清理、校时请求和回复、TLS 数据、SD 缓存及
+ API 和 ZIP 中的 PCM。详情字段为 `cardputerdict_pronunciation`。
+diff --git a/service/app.py b/service/app.py
+index ee47974e7900f9535973fd9d4fcc153744924516..9bbfd0fbfb47aaff15ea2264a02c4ae8e25d2760 100644
+--- a/service/app.py
++++ b/service/app.py
+@@ -3507,6 +3507,8 @@ class Reviewer:
+         session_failure: Optional[dict] = None
+
+         def record_pronunciation(result):
++            result = {**result, "fixture_version": pronunciation.get("fixture_version", "v1"),
++                      "seed_sha256": pronunciation_review.fixture_seed(pronunciation)}
+             (evidence / pronunciation_review.EVIDENCE_FILE).write_text(
+                 json.dumps(result, ensure_ascii=False, indent=2) + "\n",
+             )
+@@ -3847,7 +3849,14 @@ class Reviewer:
+                                    "设备服务尚未公布该设备的原生隔离热点夹具。",
+                                    "E_NATIVE_SOFTAP_UNAVAILABLE", evidence)
+                     return
+-                execution.update(runtime=NATIVE_WIFI_RUNTIME, profile=softap_profile,
++                configured = self.config.get("esp32sim_review_runtime_map") or {}
++                native = (execution["device"].get("runtimes") or {}).get("esp32sim") or {}
++                use_native = (self.config.get("esp32sim_review_enabled") is True
++                              and not validation.get("pre_network_steps")
++                              and (configured.get(profile) or {}).get("native_softap_fixture") == "esp32sim"
++                              and native.get("fixed_softap_profile") == softap_profile
++                              and native.get("backend_ready") is True)
++                execution.update(runtime="esp32sim" if use_native else NATIVE_WIFI_RUNTIME, profile=softap_profile,
+                                  network={"profile": softap_profile, "capture_pcap": True}, whole_device=True)
+                 execution.pop("native_sta", None)
+             if unit_options:
+@@ -4119,7 +4128,7 @@ class Reviewer:
+             if execution.get("runtime") in {"qemu", "esp32sim"}:
+                 session_payload["runtime"] = execution["runtime"]
+             if execution.get("runtime") in {QEMU_UNIFIED_RUNTIME, NATIVE_WIFI_RUNTIME} or (
+-                execution.get("runtime") == "esp32sim" and (sticks3_provisioning_requested or review_sta_planned)
++                execution.get("runtime") == "esp32sim" and (sticks3_provisioning_requested or review_sta_planned or fixed_softap_requested)
+             ):
+                 session_payload.update({
+                     "runtime": execution.get("runtime"),
+@@ -4956,6 +4965,7 @@ class Reviewer:
+                         pronunciation_result = pronunciation_review.evidence(
+                             expect, network_result, pronunciation_network, stopped, sid, network_setup,
+                             bundle, media, pcm, pronunciation_firmware,
++                            seed=pronunciation_review.fixture_seed(pronunciation),
+                         )
+                         if network_result is not None:
+                             (evidence / "network.json").write_text(
+@@ -5060,7 +5070,7 @@ class Reviewer:
+
+             network_is_same_guest = (
+                 (execution.get("runtime") in {QEMU_UNIFIED_RUNTIME, NATIVE_WIFI_RUNTIME}
+-                 or (execution.get("runtime") == "esp32sim" and (sticks3_provisioning_requested or review_sta_planned)))
++                 or (execution.get("runtime") == "esp32sim" and (sticks3_provisioning_requested or review_sta_planned or fixed_softap_requested)))
+                 and same_guest_network(network_result, sid, execution.get("profile"))
+             )
+             network_status = (network_result or {}).get("status") or "NOT RUN"
+@@ -5084,6 +5094,7 @@ class Reviewer:
+                 fixed_softap_result = native_softap_review.evidence(
+                     network_result, stopped, sid, fw["sha256"], profile, execution["profile"],
+                     network_setup["status"] if network_setup_steps else None, fixed_softap_bundle,
++                    runtime=execution["runtime"],
+                 )
+                 (evidence / "native-softap.json").write_text(
+                     json.dumps(fixed_softap_result, ensure_ascii=False, indent=2) + "\n"
+diff --git a/service/cardputerdict_pronunciation_review.py b/service/cardputerdict_pronunciation_review.py
+index 2f6a45c13b2620106fb3a8459736b0058afee1bc..56c9d88bdb82baf04d0db6638df4375e328c74c1 100644
+--- a/service/cardputerdict_pronunciation_review.py
++++ b/service/cardputerdict_pronunciation_review.py
+@@ -31,6 +31,8 @@ DEVICE = "cardputer"
+ ORIGINAL_SHA256 = "346240b38be5bfbeaf8180f7b885a5d844c700a665dcab90d9cc62ce4b386b7e"
+ FLASH_SHA256 = "dd5ae9b2d1af6dce97adfd27d55a2097fff9920cee5f7e2771c67e05011b2929"
+ SEED_SHA256 = "f68f5ea7d3a3e3b38ead3a2bdb3327eae356c73ac97e190e73e7ff69189f3b62"
++SEED_V2_SHA256 = "6b412922ae6359ea88126b5e6d26d34d25c5e003bc5a189c1e869bbc581a482a"
++FIXTURE_SEEDS = {"v1": SEED_SHA256, "v2": SEED_V2_SHA256}
+ NTP_HOST = "ntp.aliyun.com"
+ VOICE_HOST = "dict.youdao.com"
+ WIFI = "dictlab"
+@@ -76,11 +78,18 @@ RECORD_MAX = 1024 * 1024
+ SPEAKER_PATH = "audio/speaker.pcm"
+
+
++def fixture_seed(option):
++    version = option.get("fixture_version", "v1")
++    return FIXTURE_SEEDS.get(version) if isinstance(version, str) else None
++
++
+ def validate(validation):
+     option = validation[OPTION]
++    seed = fixture_seed(option) if isinstance(option, dict) else None
+     if (set(validation) != {OPTION, "storage"} or not isinstance(option, dict)
+-            or set(option) != {"expect"} or option["expect"] not in ("playback", "blocked")
+-            or validation.get("storage") != {"sd_image_artifact_id": SEED_SHA256}):
++            or set(option) - {"expect", "fixture_version"}
++            or option.get("expect") not in ("playback", "blocked") or seed is None
++            or validation.get("storage") != {"sd_image_artifact_id": seed}):
+         raise ValueError("CardputerDict 发音复审要求固定 SD 夹具、playback 或 blocked，且不能混用其他验证配置")
+
+
+@@ -223,8 +232,8 @@ def _policy_complete(network, expected):
+     )
+
+
+-def _media_cache(media, sid):
+-    if (media["session_id"] != sid or media["source_artifact_id"] != SEED_SHA256
++def _media_cache(media, sid, seed=SEED_SHA256):
++    if (media["session_id"] != sid or media["source_artifact_id"] != seed
+             or media["errors"] or len(media["filesystems"]) != 1):
+         raise ValueError("SD evidence is not bound to the test seed")
+     volume = media["filesystems"][0]
+@@ -260,7 +269,8 @@ def _speaker(archive, manifest, pcm):
+     }
+
+
+-def evidence(expect, network, policy, stopped, sid, setup, bundle, media, pcm, firmware=CARDPUTER):
++def evidence(expect, network, policy, stopped, sid, setup, bundle, media, pcm, firmware=CARDPUTER,
++             *, seed=SEED_SHA256):
+     result = pending(expect, "setup", "keyboard_sequence_incomplete", firmware)
+     if not _valid_setup(setup, firmware):
+         if isinstance(setup, dict) and setup.get("reason") == "dictionary_page_not_ready":
+@@ -288,7 +298,7 @@ def evidence(expect, network, policy, stopped, sid, setup, bundle, media, pcm, f
+                     }.items())):
+                 return result | {"reason": "capture_identity_mismatch"}
+             speaker = _speaker(archive, manifest, pcm)
+-        cache = _media_cache(media, sid)
++        cache = _media_cache(media, sid, seed)
+         rows = network["packet_capture"]["dhcp"]["transactions"]
+         guest_addresses = {
+             str(ip) for row in rows if row["server_id"] == "10.0.2.2" and "ACK" in row["message_sequence"]
+diff --git a/service/native_softap_review.py b/service/native_softap_review.py
+index db1052d3ecd7d2db4832c0277c5b6d7a353616c9..3f238f91c0ba7f70c9c83c2403660645c43a5eb8 100644
+--- a/service/native_softap_review.py
++++ b/service/native_softap_review.py
+@@ -42,7 +42,7 @@ def _read_json(bundle, name):
+         return json.loads(stream.read(MAX_METADATA_BYTES + 1))
+
+
+-def _zip_matches(bundle, capture_sha, firmware, sid, device_id, profile, peer):
++def _zip_matches(bundle, capture_sha, firmware, sid, device_id, profile, peer, runtime):
+     try:
+         with ZipFile(BytesIO(bundle)) as archive:
+             manifest = _read_json(archive, "manifest.json")
+@@ -52,7 +52,7 @@ def _zip_matches(bundle, capture_sha, firmware, sid, device_id, profile, peer):
+                     or native_sta_transport(network, sid, profile=profile).get("capture_sha256") != capture_sha):
+                 return False
+             if any(session[key] != expected for key, expected in (
+-                ("session_id", sid), ("device_id", device_id), ("runtime", NATIVE_WIFI_RUNTIME),
++                ("session_id", sid), ("device_id", device_id), ("runtime", runtime),
+                 ("firmware_sha256", firmware), ("state", "stopped"),
+             )):
+                 return False
+@@ -63,7 +63,7 @@ def _zip_matches(bundle, capture_sha, firmware, sid, device_id, profile, peer):
+         return False
+
+
+-def evidence(network, stopped, sid, firmware, device_id, profile, setup_status, bundle):
++def evidence(network, stopped, sid, firmware, device_id, profile, setup_status, bundle, *, runtime=NATIVE_WIFI_RUNTIME):
+     result = {"status": "PARTIAL", "scope": SCOPE, "profile": profile,
+               "same_guest": same_guest_network(network, sid, profile), "checks": {}}
+     if setup_status not in {"PASS", None}:
+@@ -72,7 +72,7 @@ def evidence(network, stopped, sid, firmware, device_id, profile, setup_status,
+             or stopped.get("flash_retained") is not False):
+         return {**result, "phase": "cleanup", "reason": "native_softap_stop_unconfirmed"}
+     if (not result["same_guest"] or stopped.get("session_id") != sid
+-            or stopped.get("firmware_sha256") != firmware):
++            or stopped.get("firmware_sha256") != firmware or stopped.get("runtime") != runtime):
+         return {**result, "phase": "capture", "reason": "native_softap_identity_unconfirmed"}
+     isolation, peer = network.get("isolation"), network.get("softap_fixture")
+     if (not isinstance(isolation, dict) or isolation.get("mode") != "unix-socketpair"
+@@ -95,7 +95,7 @@ def evidence(network, stopped, sid, firmware, device_id, profile, setup_status,
+         return {**result, "phase": "capture", "reason": transport.get("reason", "fixed_tcp_or_dhcp_not_observed")}
+     if network.get("status") != "PASS":
+         return {**result, "phase": "capture", "reason": "fixed_softap_receipt_incomplete"}
+-    if not _zip_matches(bundle, capture_sha, firmware, sid, device_id, profile, peer):
++    if not _zip_matches(bundle, capture_sha, firmware, sid, device_id, profile, peer, runtime):
+         return {**result, "phase": "capture", "reason": "finalized_network_bundle_mismatch"}
+     return {**result, "status": "PASS", "phase": "complete",
+             "http_body_sha256": HTTP_BODY_SHA256, "http_request_sha256": HTTP_REQUEST_SHA256,
+diff --git a/service/runtime_failure.py b/service/runtime_failure.py
+index 797d7881821c1df051f37acfff53dce917bf4141..3f93209cb9dd481ceadb141b4287ba7c8212bdd8 100644
+--- a/service/runtime_failure.py
++++ b/service/runtime_failure.py
+@@ -104,7 +104,7 @@ def guest_failure(device_id: str, runtime: str, firmware_sha256: str, crash: dic
+     if (kind is None and review_code == "E_SIM_WATCHDOG_RESET" and device_id == "tab5" and runtime == "qemu"
+             and crash.get("kind") == "watchdog_reset" and isinstance(crash.get("tab5_watchdog_reset"), dict)):
+         kind = "watchdog_reset"
+-    if runtime in NATIVE_RUNTIMES and kind in ("panic", "watchdog", "watchdog_reset"):
++    if (runtime in NATIVE_RUNTIMES or runtime == "esp32sim") and kind in ("panic", "watchdog", "watchdog_reset"):
+         record = failure_record("guest_failure_observed", phase, source,
+                                 kind, device_id=device_id, runtime=runtime)
+         record["guest"] = {
+diff --git a/tests/test_cardputerdict_pronunciation_review.py b/tests/test_cardputerdict_pronunciation_review.py
+index f25760e26e8a57bf42cc0f896bef4dbb8c4312e5..ea406d1b95e7d5f8a7980bb055390714a3771781 100644
+--- a/tests/test_cardputerdict_pronunciation_review.py
++++ b/tests/test_cardputerdict_pronunciation_review.py
+@@ -31,6 +31,23 @@ class CardputerDictReviewTests(unittest.TestCase):
+             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                 app.validate_review_options(invalid, saved_snapshot=True)
+
++    def test_fixture_versions_bind_the_expected_seed_at_admission_and_readback(self):
++        options = {review.OPTION: {"expect": "playback", "fixture_version": "v2"},
++                   "storage": {"sd_image_artifact_id": review.SEED_V2_SHA256}}
++        self.assertEqual(app.validate_review_options(options, saved_snapshot=True), options)
++        with self.assertRaises(ValueError):
++            app.validate_review_options(options | {
++                "storage": {"sd_image_artifact_id": review.SEED_SHA256},
++            }, saved_snapshot=True)
++        with self.assertRaises(ValueError):
++            app.validate_review_options(options | {
++                review.OPTION: {"expect": "playback", "fixture_version": []},
++            }, saved_snapshot=True)
++        original = {"session_id": "fixture-session", "source_artifact_id": review.SEED_SHA256,
++                    "errors": [], "filesystems": []}
++        with self.assertRaisesRegex(ValueError, "test seed"):
++            review._media_cache(original, "fixture-session", review.SEED_V2_SHA256)
++
+     def test_worker_bindings_do_not_admit_private_or_user_supplied_names(self):
+         allowed = review.network_options(ADDRESSES, "playback")
+         blocked = review.network_options(ADDRESSES, "blocked")
+diff --git a/tests/test_native_softap_review.py b/tests/test_native_softap_review.py
+index e0536711d0d00dbca5942ec1cdceccc26eb2b5ad..9ec2b7361705a2ab8930c2522ef650c129ed1a4c 100644
+--- a/tests/test_native_softap_review.py
++++ b/tests/test_native_softap_review.py
+@@ -52,6 +52,23 @@ class NativeSoftAPTests(unittest.TestCase):
+             DEVICE, PROFILE, setup, bundle if bundle is not None else self.bundle(),
+         )
+
++    def test_esp32sim_profile_binds_the_stopped_session_and_archive_runtime(self):
++        device = "cardputer-adv"
++        profile = softap.PROFILES[device]
++        stopped = {**self.session, "device_id": device, "runtime": "esp32sim"}
++        network = {**self.network, "profile": profile}
++        for session, zip_session, expected in (
++            (stopped, stopped, "PASS"),
++            (stopped | {"runtime": "qemu-wifi"}, stopped, "PARTIAL"),
++            (stopped, stopped | {"runtime": "qemu-wifi"}, "PARTIAL"),
++        ):
++            with self.subTest(session=session["runtime"], manifest=zip_session["runtime"]):
++                result = softap.evidence(
++                    network, session, SID, FIRMWARE, device, profile, None,
++                    self.bundle(session=zip_session, network=network), runtime="esp32sim",
++                )
++                self.assertEqual(result["status"], expected)
++
+     def test_only_explicit_saved_snapshot_can_request_the_fixed_fixture(self):
+         validation = {"native_softap_fixture": True}
+         self.assertIs(validate_review_options(validation, saved_snapshot=True), validation)
