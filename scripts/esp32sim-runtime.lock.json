@@ -1,7 +1,7 @@
 {
   "repository": "https://github.com/m5agent/esp32sim.git",
-  "ref": "refs/tags/m5-milestone-final-defaults-20261130",
-  "commit": "71762d48bfd61c434f902db980e6d42261ca30b4",
+  "ref": "refs/tags/m5-milestone-backend-complete-20261130",
+  "commit": "4f6d17deff0c635f9b07bdc2c718221bcde8a0d9",
   "roms": {
     "esp32s3_rev0_rom.elf": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
     "esp32p4_rev0_rom.elf": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
@@ -35,7 +35,7 @@
       "sha256": "73fba21169b8a518b7cc9f46681446f8a1e1b769a9084301d7501a2347b487c2"
     }
   },
-  "service_patch_sha256": "6984cedd6b90f834015c63e0444500decef00d148ccfa56db3667f524e6836b6",
+  "service_patch_sha256": "01389ae4db3e6f6c437dd21d7be5a5dfcce85be41bd9069c392a119166f6b6fa",
   "service_features": [
     "state-snapshot",
     "flash-snapshot",
