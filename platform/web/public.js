@@ -3,7 +3,7 @@ import {renderUIFlowCloudStatus} from './uiflow-cloud-status.js';
 import {composeUIFlowWorkbenchFirmware,loadUIFlowWorkbenchProfiles,getUIFlowWorkbenchExample,getUIFlowWorkbenchFirmware} from './public-uiflow-firmware.js';
 import {openQemuPeerPair,newQemuPeerCode} from './public-qemu-peer-pair.js';
 import {GNSS_EXAMPLE_ID,supportsQemuGnssWorkbench} from './public-qemu-gnss-example.js';
-import {TCP_SERVER_EXAMPLE_ID,MODBUS_TCP_SERVER_EXAMPLE_ID,NETWORK_STATION_PREP,networkFixtureSource,usesExampleStation} from './public-network-fixtures.js';
+import {MODBUS_TCP_SERVER_EXAMPLE_ID,NETWORK_STATION_PREP,networkFixtureSource,usesExampleStation,usesTextTcpPeer} from './public-network-fixtures.js';
 import {QRCODE_MODULE_ID,QRCODE_MODULE_BOARD,QRCODE_MODULE_FIRMWARE,qrcodeModuleExample} from './public-qrcode-module.js';
 import {FINGERPRINT2_ID,fingerprint2Example} from './public-fingerprint2-examples.js';
 import {MINI_SCALES_ID,miniScalesExample} from './public-mini-scales.js';
@@ -627,7 +627,7 @@ function updatePythonControls(currentStatus=state.run?.controller?.status || sta
   const replace=pythonBusy&&run.python.canReplace===true&&run.pythonPhase==='running';
   const fixtureId=receipt?.networkFixture;
   const modbusTcp=fixtureId===MODBUS_TCP_SERVER_EXAMPLE_ID;
-  const tcpPeer=active(run)&&run.kind==='browser'&&(fixtureId===TCP_SERVER_EXAMPLE_ID||modbusTcp);
+  const tcpPeer=active(run)&&run.kind==='browser'&&(usesTextTcpPeer(fixtureId)||modbusTcp);
   const tcpInput=$('browserTcpPeerText');
   const peerReady=tcpPeer&&pythonBusy&&run.pythonPhase==='running'&&!run.tcpPeerPending;
   $('browserTcpPeerPanel').hidden=!tcpPeer;

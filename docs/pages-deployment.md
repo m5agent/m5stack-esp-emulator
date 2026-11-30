@@ -491,6 +491,14 @@ I²C 读出数据并写入校准增益。
 完整 Python。来宾画面显示等待后，点击挂接模块。就绪后输入要呈现给来宾的
 模拟 ASR 文本和 LLM 回复，再发送。来宾通过 Port C UART2 接收结果并更新画面。
 
+### CoreS3 EasySocket 例程
+
+在 CoreS3 工作台选择 EasySocket TCP Client 或 Server，载入官方例程。
+Client 在本次会话的虚拟网络连接 TCP 对端。原 Client 例程将画面设为纵向，
+而发送按钮使用横向布局坐标。若需发送数据，在编辑器中将
+`Widgets.setRotation(0)` 改为 `Widgets.setRotation(1)`，再运行。
+Server 可接收工作台的文本输入，来宾串口和屏幕显示收到的内容。
+
 ### CoreS3 Modbus TCP 例程
 
 在 CoreS3 工作台选择 Modbus TCP Client 或 Server，再载入并运行官方例程。
