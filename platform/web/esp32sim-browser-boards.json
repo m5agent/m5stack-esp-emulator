@@ -91,6 +91,7 @@
     },
     "panel": "st7789",
     "inputs": {
+      "powerKey": true,
       "touch": false,
       "buttons": {
         "a": 11,
@@ -121,6 +122,7 @@
     },
     "panel": "sh8601",
     "inputs": {
+      "powerKey": true,
       "touch": true,
       "buttons": {
         "a": 2,
@@ -153,6 +155,7 @@
     },
     "panel": "ili9342c",
     "inputs": {
+      "powerKey": true,
       "touch": true,
       "buttons": {},
       "capacitiveTouch": true
@@ -185,7 +188,7 @@
       }
     },
     "execution": "browser-wasm",
-    "preferQemu": true,
+    "preferQemu": false,
     "referenceVersion": "v2.5.4",
     "referenceSha256": "35a4f99833d334c93986806b9403f81172e9068e3b63ef5a8ef2d20cf281eb18",
     "probeSha256": "c89a5d10aa2e7250f42edf264237119d8d5befef5036901313a91c7c53bf1b9e",
@@ -206,6 +209,7 @@
     },
     "panel": "ssd1677",
     "inputs": {
+      "powerKey": true,
       "touch": true,
       "buttons": {
         "key1": 2,
@@ -220,6 +224,7 @@
     "referenceSha256": "f3da049b65b5a3899d3484594e3bede92a0928e5217fa260925951a777447b05",
     "probeSha256": "2b7311756055a6b508da9d4717b023149e3d2d1634ae54712aa1786486002f70",
     "limitations": [
+      "PM1 \u7535\u6e90\u952e\u4ecd\u4f7f\u7528 QEMU-WASM\uff0c\u7b49\u5f85 esp32sim \u6765\u5bbe\u9a8c\u8bc1\u3002",
       "\u89e6\u6478\u56fa\u5b9a\u793a\u4f8b\u4f7f\u7528\u5b98\u65b9\u539f\u59cb\u5750\u6807\u3002\u7535\u5b50\u7eb8\u5237\u65b0\u8fc7\u7a0b\u4e0e\u7070\u9636\u5c1a\u672a\u5168\u9762\u5bf9\u7167\u3002"
     ]
   },
@@ -240,7 +245,7 @@
       "buttons": {}
     },
     "execution": "browser-wasm",
-    "preferQemu": true,
+    "preferQemu": false,
     "referenceVersion": "v2.5.4",
     "referenceSha256": "87567896973fa61c281fdf3f0e2031f280de1df8d59ac0942302de288096a1fb",
     "probeSha256": "9b72f589d99ecc7289eecb45d79d6bf2743e3a1517e6c6bda30dd0f3e3d34234",
@@ -415,6 +420,7 @@
     },
     "panel": "spectra6",
     "inputs": {
+      "powerKey": true,
       "touch": false,
       "buttons": {
         "key1": 10,
@@ -429,7 +435,10 @@
     "preferQemu": true,
     "referenceVersion": "v2.5.3",
     "referenceSha256": "166dbd7cfccda4ade1b2284774176955776d24a6fb08434b7ef1d8fca5897816",
-    "probeSha256": "2ecc41a9ab58c8c8e83d4bea25012460c0e3aaf5a5ebdb339e4590a0a30821bc"
+    "probeSha256": "2ecc41a9ab58c8c8e83d4bea25012460c0e3aaf5a5ebdb339e4590a0a30821bc",
+    "limitations": [
+      "PM1 \u7535\u6e90\u952e\u4ecd\u4f7f\u7528 QEMU-WASM\uff0c\u7b49\u5f85 esp32sim \u6765\u5bbe\u9a8c\u8bc1\u3002"
+    ]
   },
   {
     "deviceId": "core2",

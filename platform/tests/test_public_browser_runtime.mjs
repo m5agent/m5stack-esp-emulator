@@ -129,6 +129,23 @@ assert.equal(c3.receipt.normalization.runtimeBytes,16*1024*1024);
 c3.stop();
 assert.deepEqual(pcm,[audio,'closed']);
 
+for (const [device,id] of [
+  ['stackchan','power'],['sticks3','btnPWR'],['stopwatch','power'],['papermono','p'],['papercolor','power'],
+]) {
+  const profile = getBrowserProfile(device);
+  assert.equal(profile.inputs.powerKey,true);
+  const profiles = [profile.board];
+  const fixture = new WorkerFixture();
+  const simulator = new PublicBrowserRuntime(options({availableProfiles:profiles,workerFactory:()=>fixture,
+    fetchImpl:async()=>new Response(JSON.stringify({...currentManifest,profiles}))}));
+  await simulator.start({device,firmware:firmware()});
+  const sent = fixture.calls.length;
+  await simulator.input({type:'button',id,down:true});
+  await simulator.input({type:'button',id,down:false});
+  assert.deepEqual(fixture.calls.slice(sent).map(call=>JSON.parse(call.data)),[{t:'power-key'}]);
+  simulator.stop();
+}
+
 const advWorker = new WorkerFixture(), adv = new PublicBrowserRuntime(newLane(advWorker));
 await adv.start({device:'cardputer-adv',firmware:firmware()});
 await assert.rejects(adv.input({type:'touch',x:1,y:1,down:true}),{code:'unsupported_control'});
