@@ -113,7 +113,7 @@ const ADV_BOARD_LABELS = new Map(CARDPUTER_ADV_KEYS.map(key => [key.qcode, key.l
 const ADV_BOARD_ALIASES = new Map(Object.entries({
   esc:{name:'`',fn:true}, grave_accent:{name:'`'}, compose:{name:'fn'}, ret:{name:'enter'},
   shift_r:{name:'shift'}, ctrl_r:{name:'ctrl'}, meta_r:{name:'opt'}, alt_r:{name:'alt'},
-  delete:{name:'backspace'}, up:{name:';',fn:true}, down:{name:'.',fn:true},
+  delete:{name:'backspace',fn:true}, up:{name:';',fn:true}, down:{name:'.',fn:true},
   left:{name:',',fn:true}, right:{name:'/',fn:true}, backslash:{name:'\\'},
 }));
 

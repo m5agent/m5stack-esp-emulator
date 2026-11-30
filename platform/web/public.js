@@ -420,6 +420,10 @@ function status(status, detail, session = state.run?.controller?.current) {
   $('stopBtn').textContent = state.stopUnconfirmed ? '重试停止' : state.run?.owned===false ? '停止查看' : '停止';
 }
 const pythonPhases={connecting:'正在连接 MicroPython…',uploading:'正在传输代码…',running:'代码正在运行',complete:'运行完成',error:'代码执行出现异常',interrupted:'已中断',failed:'运行未完成',noRepl:'当前固件未响应网页 MicroPython REPL 握手'};
+function browserEditor(controller) {
+  if (controller instanceof PublicQemuRuntime) return controller.profile?.inputs.uart;
+  return controller instanceof PublicBrowserRuntime && !!controller.receipt?.uiflowWorkbench;
+}
 function pythonUnavailableReason() {
   const device=state.selected;
   if (state.run?.cloudStartup || state.run?.controller?.current?.uiflow_startup?.mode==='cloud')
@@ -431,7 +435,6 @@ function pythonUnavailableReason() {
     return '当前浏览器仅提供此型号的模型预览，不能运行网页代码';
   if(state.browserUnavailableReason||state.config.browser_board_execution!==true)return '本站浏览器运行暂不可用，可浏览模型或连接仿真服务';
   if(!browserProfile(device?.id))return '此型号尚未取得浏览器运行准入，网页编程不可用';
-  if(state.config.browser_runtime_engine!=='qemu-wasm')return '当前运行内核不提供网页 MicroPython 编程';
   return '启动浏览器中的本地 MicroPython 编程环境后即可运行';
 }
 function updateStageFirmwareNotice(currentStatus, uiflowReady) {
@@ -455,7 +458,7 @@ function updatePythonControls(currentStatus=state.run?.controller?.status || sta
   const browserUsb=active(run)&&run.controller instanceof PublicQemuRuntime&&run.controller.receipt?.usbSerialJtag;
   if (browserUsb) showSerialView(run.controller.serialView());
   else if (!active(run) || run.kind !== 'service' || !run.controller.current) $('serialChannel').disabled = true;
-  const supported=active(run)&&(run.controller instanceof PublicQemuRuntime&&run.controller.profile?.inputs.uart || native&&(run.python.ready||run.python.busy));
+  const supported=active(run)&&(run.kind==='browser' ? browserEditor(run.controller) : native&&(run.python.ready||run.python.busy));
   const receipt=run?.controller?.receipt;
   const programming=!!receipt?.uiflowWorkbench&&receipt.deviceId===state.selected?.id
     &&!!getUIFlowWorkbenchFirmware(state.workbenchProfiles,receipt.deviceId,receipt.firmwareSha256);
@@ -516,7 +519,7 @@ async function loadWorkbenchExample() {
 }
 async function runPython() {
   const run=state.run;
-  if(!active(run)||(!(run.controller instanceof PublicQemuRuntime)&&!run.python))return;
+  if(!active(run)||$('pythonRunBtn').disabled||(!run.python&&!browserEditor(run.controller)))return;
   run.python ||= new PublicMicroPythonRunner(run.controller);
   if(run.preparingVirtualMic||run.python.busy&&!(run.python.canReplace===true&&run.pythonPhase==='running')||run.serialSending||run.loadingExample)return;
   const click=run.pythonClick=(run.pythonClick||0)+1,current=()=>active(run)&&run.pythonClick===click;
@@ -716,9 +719,9 @@ function renderDetails() {
     $('deviceDetails').append(node('p', '', text));
   const ref = reference();
   $('referenceExampleFields').hidden = !serviceCloudStartup() && !serviceProgrammingDevice()
-    && !esp32simProbeProfile(device.id,profile) && (!profile || !qemu || !workbench);
+    && !esp32simProbeProfile(device.id,profile) && (!profile || !workbench);
   $('referenceExample').querySelector('[value="uiflow"]').textContent =
-    qemu || lane(device) === 'service' ? '本地 MicroPython 编程' : '原版 UIFlow2';
+    profile && workbench || lane(device) === 'service' ? '本地 MicroPython 编程' : '原版 UIFlow2';
   for(const option of $('referenceExample').options)option.hidden=option.value==='uiflow-cloud'
     ? !serviceCloudStartup() : option.value===DUAL_KMETER_EXAMPLE_ID
       ? !dualKmeterExampleSource(profile,workbench,state.config.browser_dual_kmeter_example) : option.value===drawingExampleId
@@ -1026,7 +1029,7 @@ async function firmware(signal, runGeneration) {
       $('firmwareSha').value.trim() || (selectedSource === 'reference' ? ref?.sha256 : null),
     );
   if (selectedSource === 'reference' && ref?.composedWorkbench) {
-    const result=await composeUIFlowWorkbenchFirmware({profile:browserProfile(state.selected.id),registry:state.workbenchProfiles,root,signal,exampleId:ref.exampleId,
+    const result=await composeUIFlowWorkbenchFirmware({deviceId:state.selected.id,registry:state.workbenchProfiles,root,signal,exampleId:ref.exampleId,
       onProgress:progress=>{if(runGeneration===state.runGeneration)message('runProgress',progress.phase==='compose'?'正在准备 UIFlow 编程环境…':'正在校验 UIFlow 固件…');}});
     if(expected&&expected!==result.sha256)throw new Error('UIFlow 固件 SHA-256 与预期不一致。');
     return {bytes:result.bytes,sha256:result.sha256,name:result.fileName,size:result.bytes.byteLength,provenance:result.provenance};
@@ -1323,6 +1326,7 @@ async function startRun(audio) {
         onUnitExampleState: () => {if(active(run))updateBrowserUnitExample(run);},
         onState: (value) => {
           if (active(run)) {
+            const statusChanged = $('runtimeStatus').dataset.status !== value.status;
             applyBrowserPresentation(value);
             if (value.boot || run.controller instanceof PublicBrowserRuntime && value.runtime) updateFirmwareIdentity(value.runtime);
             if(value.boot) {
@@ -1331,6 +1335,7 @@ async function startRun(audio) {
               if (playback === 'unavailable') message('browserAudioStatus','当前浏览器未能启动音频输出。');
             }
             status(value.status);
+            if (statusChanged && run.controller instanceof PublicBrowserRuntime) updateCapability();
             if (value.status==='stopped'||value.status==='error') clearBrowserOutputs(run.controller.profile);
             if (['running', 'paused', 'error', 'stopped'].includes(value.status)) setBrowserModelsPaused(false);
           }
@@ -1750,6 +1755,10 @@ async function init() {
     });
   }
   state.config = config;
+  if (config.browser_runtime_engine === 'esp32sim' && config.browser_esp32sim_workbench === true) {
+    try { state.workbenchProfiles = await loadUIFlowWorkbenchProfiles({root}); }
+    catch { /* Stock and uploaded firmware can run without programming profiles. */ }
+  }
   if (config.browser_runtime_engine === 'qemu-wasm') {
     try {
       [state.qemuProfiles,state.workbenchProfiles]=await Promise.all([state.qemuProfiles || loadQemuBrowserProfiles({root}),loadUIFlowWorkbenchProfiles({root})]);
@@ -1825,12 +1834,22 @@ async function init() {
   renderUnits();
   if (launch.device) {
     await selectDevice(launch.device.id);
-    if (launch.sha256===DEMO_FIRMWARE.firmwareSHA256) $('referenceExample').value='stock-div8';
+    const programming = !launch.firmware && getUIFlowWorkbenchFirmware(state.workbenchProfiles, launch.device.id, launch.sha256);
+    if (programming) {
+      state.referenceExplicit = true;
+      $('referenceExample').value = programming.exampleId || 'uiflow';
+    } else if (launch.sha256===DEMO_FIRMWARE.firmwareSHA256) $('referenceExample').value='stock-div8';
     else if (launch.sha256===WALLCLOCK_DEMO_FIRMWARE.firmwareSHA256) $('referenceExample').value='wallclock-candidate';
     else if(state.qemuProfiles?.profiles.some(row=>row.deviceId===launch.device.id&&row.fixture?.firmwareSHA256===launch.sha256))$('referenceExample').value='probe';
-    else if(!launch.firmware&&launch.sha256&&launch.sha256===drawingExample(launch.device.id)?.firmwareSHA256)$('referenceExample').value=drawingExampleId;
     if(launch.sha256)$('firmwareSha').value=launch.sha256;
     renderDetails();updateCapability();
+    if (window.parent !== window) {
+      const standalone = new URL(buildShareUrl({deviceId:launch.device.id, firmware:launch.firmware,
+        sha256:launch.sha256, mode:launch.mode, autostart:launch.autostart}, location.href));
+      if (['esp32sim','qemu-wasm'].includes(params.get('engine'))) standalone.searchParams.set('engine',params.get('engine'));
+      $('openStandalone').href = standalone.href;
+      $('openStandalone').hidden = false;
+    }
   }
   else {
     $('stageTitle').textContent = '请选择设备';
@@ -1986,7 +2005,7 @@ $('serialForm').addEventListener('submit', async (event) => {
   try {
     if(run.python?.busy)throw new Error('代码运行期间请使用中断按钮。');
     run.serialSending=true;updatePythonControls();
-    if(controller instanceof PublicQemuRuntime){
+    if(browserEditor(controller)){
       owner=controller.acquireUart();
       const encoded=new TextEncoder().encode(text+'\r\n');
       for(let i=0;i<encoded.length;i+=1024){
@@ -1994,7 +2013,7 @@ $('serialForm').addEventListener('submit', async (event) => {
           throw new DOMException('串口所属设备已改变。','AbortError');
         await controller.writeUart(encoded.subarray(i,i+1024),owner);
       }
-    }else await controller.input({type: 'uart', text: text + '\n'});
+    }
     if (active(run)) $('serialInput').value = '';
   } catch (cause) {
     if(active(run))error(cause);

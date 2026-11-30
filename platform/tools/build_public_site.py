@@ -571,6 +571,7 @@ def build_site(root: Path, output: Path, *, base_path: str = "/", service_url: s
             "browser_runtime_engine": "esp32sim" if esp32sim_present else "qemu-wasm" if qemu_runtime else None,
             "browser_esp32sim_profiles": [profile for profiles in esp32sim_profiles.values() for profile in profiles],
             "browser_qemu_available": bool(qemu_runtime),
+            "browser_esp32sim_workbench": bool(esp32sim_present and littlefs_runtime),
             "browser_runtime_build": esp32sim_build if esp32sim_present else runtime_manifest["build"]["kind"] if runtime_manifest else None,
             "browser_candidate_profiles": list(qemu_candidate_profiles),
             "publication_eligible": not bool(qemu_candidate_profiles or qemu_cores3_audio or esp32sim_diagnostic),
