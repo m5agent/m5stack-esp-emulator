@@ -472,6 +472,12 @@ Cardputer-ADV 使用 `device=cardputer-adv`，组合镜像 SHA-256 为
 esp32sim 通过运行时清单中的 `m5stack-cores3+ultrasonic-i2c` 及
 `m5stack-cores3+relay` 构造同一来宾的附件。
 
+### CoreS3 Unit 8Servos 例程
+
+选择 8Servos 舵机或 RGB 例程，再载入并运行官方源码。官方例程的来宾 LCD
+显示 8Servos Unit。工作台显示 Port A 的 I²C 寄存器读数。舵机例程交替写入
+通道 3、7 的 45° 和 150°，RGB 例程轮流写入通道 0 的三种颜色。
+
 ### CoreS3 Fingerprint2 例程
 
 在 CoreS3 工作台选择 Fingerprint2 基础、模板传输或图像传输例程。

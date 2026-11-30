@@ -9,6 +9,7 @@ import { loadVerifiedRuntimeAsset } from './public-verified-assets.js';
 import { workbenchResources } from './public-workbench-resources.js';
 import { DUAL_KMETER_EXAMPLE_ID, DUAL_KMETER_FIRMWARE_SHA256, documentedCoreS3Unit } from './public-qemu-unit-examples.js';
 import { FINGERPRINT2_BOARD, FINGERPRINT2_ID } from './public-fingerprint2-examples.js';
+import { SERVOS8_ID, SERVOS8_BOARD } from './public-8servos-examples.js';
 import { MINI_SCALES_ID, MINI_SCALES_BOARD } from './public-mini-scales.js';
 import { MODULE_LLM_EXAMPLE_BOARD, MODULE_LLM_EXAMPLE_ID } from './public-module-llm-example.js';
 import { envBoard } from './public-env-examples.js';
@@ -228,6 +229,13 @@ export class PublicBrowserRuntime {
             && [value.transactions,value['read-bytes'],value['written-bytes']].every(count)) {
             this.lastUnitExampleState = {kind:data.unit,distanceMm:value['distance-mm'],transactions:value.transactions,
               bytesRead:value['read-bytes'],bytesWritten:value['written-bytes']};
+          } else if (data.unit === SERVOS8_ID) {
+            const bytes = (values, length) => Array.isArray(values) && values.length === length
+              && values.every(n => Number.isInteger(n) && n >= 0 && n <= 255);
+            if (bytes(value?.angle, 8) && Array.isArray(value.rgb) && value.rgb.length === 8
+              && value.rgb.every(color => bytes(color, 3))) {
+              this.lastUnitExampleState = {kind:data.unit, angle:value.angle, rgb:value.rgb};
+            }
           }
           this.onState(this.observe());
         }
@@ -237,7 +245,7 @@ export class PublicBrowserRuntime {
           const portrait = this.profile.deviceId === 'cardputer-adv' && (rotation === -90 || rotation === 90);
           this.display = {orientation:portrait ? 'portrait' : 'landscape',deviceRotationDeg:portrait ? rotation : 0};
           this.onState(this.observe());
-          if (this.status === 'running' && ['relay','ultrasonic-i2c'].includes(this.profile.unitExample)) {
+          if (this.status === 'running' && ['relay','ultrasonic-i2c',SERVOS8_ID].includes(this.profile.unitExample)) {
             const now = performance.now();
             if (now >= this.nextUnitObservationAt) {
               this.nextUnitObservationAt = now + 250;
@@ -404,6 +412,12 @@ export class PublicBrowserRuntime {
           && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
           'browser_attachment_mismatch', 'Fingerprint2 需使用匹配的 CoreS3 编程固件和浏览器内核。');
         profile.board = FINGERPRINT2_BOARD;
+        profile.unitExample = unitExample;
+      } else if (unitExample === SERVOS8_ID) {
+        requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(SERVOS8_BOARD)
+          && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
+          'browser_attachment_mismatch', '8Servos 需使用匹配的 CoreS3 编程固件和浏览器内核。');
+        profile.board = SERVOS8_BOARD;
         profile.unitExample = unitExample;
       } else if (unitExample === MINI_SCALES_ID) {
         requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(MINI_SCALES_BOARD)
