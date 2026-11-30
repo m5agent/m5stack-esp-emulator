@@ -14,6 +14,23 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-11-30：esp32sim 审核取证对照
+
+Virtual-device validation。影子 Reviewer 开启 runtime-map，与独立 Device
+Service 执行相同固件及输入。基线使用 Service `88501ebbb` 和 fork
+`447a0dcb659ac2d591ce11b29d32111ded30d3f2`，修正后的输入、热点和崩溃复验
+使用 Service `67246c70` 测试树。同一 StopWatch
+`0b207ba2…d720a` 的 A 双击与 A+B 均送达 GPIO 并出现画面变化，应用状态
+断言仍为 PARTIAL。ADV `bfe1a52f…e5` 固定热点的 DHCP、ARP、HTTP 和停机
+抓包匹配，固件无显示帧。Core2 `2c5d18ad…5841` 的 core 1 abort、五个回溯
+帧与初始 `POWERON_RESET` 被同会话记录，Reviewer 分类为
+`E_SIM_APP_CRASH`。
+
+内置 SPIFFS 文件由两个后端在停止后读回，完整审核仍为 `E_NO_FRAME`。
+ADV SPI SD `eb5c7bdf…0b37` 在 register 修正后通过来宾 remount 和停止后的
+FAT 文件读回，按键触发写入仍待验证。CardputerDict v2 的 FAT32 种子准入
+通过，原版发音在 Linux namespace 准入前停止。真机和常驻部署为 NOT RUN。
+
 ## 2026-11-30：esp32sim 浏览器工作台 UART 与文档例程
 
 Virtual-device validation。本地导出使用 fork
