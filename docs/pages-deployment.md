@@ -167,8 +167,8 @@ python3 platform/tools/serve.py --browser-site .work/browser-site \
 QEMU-WASM 已冻结并保留为兼容内核，混合导出继续提供 LittleFS。
 工作流用固定 Arduino 与 UIFlow2 镜像验证 CoreS3、Cardputer-ADV 和
 Cardputer 的 esp32sim 工作台。Cardputer K132、StickS3、Core2、StamPLC 与两版
-Atom Matrix 默认选择 esp32sim。需要网页 MicroPython 编程时，在运行选项
-选择 QEMU-WASM。
+Atom Matrix 默认选择 esp32sim。CoreS3 和 Cardputer-ADV 的固定工作台
+支持 esp32sim 网页 MicroPython 编程。QEMU-WASM 的工作台可在运行选项中选择。
 
 工作流只接受手动触发。部署要求 `main`、显式 `publish=true`、构建和每个
 门禁阻断用例的真实客体验收成功。当前[聚合门禁](../platform/tests/test_public_qemu_admitted_boards.mjs)
