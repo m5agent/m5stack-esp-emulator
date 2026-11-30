@@ -485,7 +485,7 @@ StopWatch、StamPLC、StackChan、PaperColor、PaperMono 和 Cardputer-ADV
 | CoreS3 | `tests/browser-qemu/cores3_lvgl_pir/`；候选另用 `tests/browser-qemu/cores3_lvgl_wallclock/candidate_lvgl_loop.py` | LVGL、屏幕触摸正反例与 PIR；stock-reference 与 wallclock-candidate 分别取证 |
 | Core2 | `tests/browser-qemu/board_display/main.py` + `core2_boot.py` | 保留固件 console，原 `M5.Touch`；不能继承 S3 UART boot |
 | AtomS3R、StickS3 | `tests/browser-qemu/board_display/main.py` + `boot.py` | 各板原 `M5.BtnA`、完整 8×8 红到绿标记及按下/松开 |
-| StopWatch | `tests/browser-qemu/board_display/stopwatch_main.py` | 原 `M5.Touch`、圆屏内 `(120,88,8,8)` 标记；分别核对 SDK 468×468 与 QEMU 可见 466×466 |
+| StopWatch | `tests/browser-qemu/board_display/stopwatch_main.py` | 原 `M5.Touch`、圆屏内 `(120,88,8,8)` 标记；分别核对 SDK 468×468 与 466×466 帧，颜色只比较圆形可见区域 |
 | StamPLC | `tests/browser-qemu/board_display/main.py` | rotation 1、240×135 和原 `M5.BtnA` |
 | StackChan | `tests/browser-qemu/board_display/main_stackchan.py` | rotation 1、320×240；前台原 `M5.Touch` 与独立 UART 舵机线程，不继承 Si12T 顶部电极结论 |
 | PaperColor | `tests/browser-qemu/board_display/papercolor_main.py` | 400×600、Spectra 6 原 EPD QUALITY 驱动与前面板 `M5.BtnA` |
