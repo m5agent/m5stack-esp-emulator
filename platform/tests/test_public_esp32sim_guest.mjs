@@ -76,7 +76,11 @@ await new Promise(resolve=>parent.listen(0,'127.0.0.1',resolve));
               if(data.pace)probe.pace=data.pace;
               if(data.text?.includes('"t":"stat"')) {
                 const stat=JSON.parse(data.text);
-                if (stat.gpio_in) (probe.g0 ??= new Set()).add(Number(BigInt(`0x${stat.gpio_in}`) & 1n));
+                if (stat.gpio_in) {
+                  probe.gpio0 = {level:Number(BigInt(`0x${stat.gpio_in}`) & 1n),guestTime:stat.time};
+                  (probe.g0 ??= new Set()).add(probe.gpio0.level);
+                  probe.onGpio0?.(probe.gpio0);
+                }
                 if (stat.display_rotation) probe.rotation = stat.display_rotation;
               }
               if(data.text && !data.text.includes('"t":"stat"') && probe.messages.length < 500)probe.messages.push(data.text);
@@ -232,7 +236,35 @@ await new Promise(resolve=>parent.listen(0,'127.0.0.1',resolve));
           },null,{timeout:90000});
           const before = await frameToken();
           await frame.locator('#deviceMount canvas').first().focus();
-          await page.keyboard.press('F12',{delay:450});
+          await frame.waitForFunction(() => probe.gpio0?.level === 1,null,{timeout:15000});
+          // Stock UIFlow2 dispatches BtnA.wasClicked(). Release on an observed
+          // guest-time sample through the same workbench keyboard handler.
+          row.gpio0 = await frame.evaluate(() => new Promise((resolve,reject) => {
+            const target = document.activeElement;
+            const dispatch = type => target.dispatchEvent(new KeyboardEvent(type,
+              {key:'F12',code:'F12',bubbles:true,cancelable:true}));
+            const edges = {idle:probe.gpio0};
+            const timer = setTimeout(() => {
+              delete probe.onGpio0;
+              dispatch('keyup');
+              reject(new Error('K132 GPIO0 click did not complete'));
+            },15000);
+            probe.onGpio0 = state => {
+              if (!edges.down && state.level === 0) edges.down = state;
+              if (edges.down && !edges.releaseRequested && state.level === 0 && state.guestTime >= edges.down.guestTime + 0.12) {
+                edges.releaseRequested = state;
+                dispatch('keyup');
+              }
+              if (edges.releaseRequested && state.level === 1) {
+                clearTimeout(timer);
+                delete probe.onGpio0;
+                resolve({...edges,released:state});
+              }
+            };
+            dispatch('keydown');
+          }));
+          const heldSeconds = row.gpio0.released.guestTime-row.gpio0.down.guestTime;
+          assert(heldSeconds >= 0.1 && heldSeconds < 0.5,'K132 GPIO0 must register a short click');
           await frame.waitForFunction(() => {
             const canvas = document.querySelector('#rawFrameCanvas');
             const [r,g,b] = canvas.getContext('2d').getImageData(95,51,1,1).data;
