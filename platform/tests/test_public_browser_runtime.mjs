@@ -52,7 +52,8 @@ class WorkerFixture {
       const result = message.op==='init' ? (this.replyInit ? {ready:true}:null)
         :message.op==='create'?{created:true}:message.op==='load'?{loaded:message.kind,ok:true}
         :message.op==='start'?{started:this.boot}:message.op==='stop'?{stopped:0}
-        :message.op==='resume'?{resumed:true}:message.op==='text'?{inputQueued:message.inputId,time:9}:null;
+        :message.op==='resume'?{resumed:true}:message.op==='text'?{inputQueued:message.inputId,time:9}
+        :message.op==='bin'&&new Uint8Array(message.data)[0]===6?{text:'{"t":"mic-input","ok":true}'}:null;
       if(result)this.emit(result);
     });
   }
@@ -143,6 +144,15 @@ for (const [device,id] of [
   await simulator.input({type:'button',id,down:true});
   await simulator.input({type:'button',id,down:false});
   assert.deepEqual(fixture.calls.slice(sent).map(call=>JSON.parse(call.data)),[{t:'power-key'}]);
+  if (device==='papercolor') {
+    const wav = new Uint8Array(46);
+    wav.set([82,73,70,70]);
+    await assert.rejects(simulator.input({type:'mic-wav',bytes:new ArrayBuffer(43)}),{code:'invalid_input'});
+    assert.deepEqual(await simulator.input({type:'mic-wav',bytes:wav.buffer}),{accepted:true,delivery:'i2s-source'});
+    const packet = fixture.calls.at(-1);
+    assert.equal(packet.op,'bin');
+    assert.deepEqual(new Uint8Array(packet.data),new Uint8Array([6,...wav]));
+  }
   simulator.stop();
 }
 

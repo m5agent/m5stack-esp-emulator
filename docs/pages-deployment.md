@@ -176,8 +176,8 @@ QEMU-WASM 已冻结并保留为兼容内核，混合导出继续提供 LittleFS�
 工作流用固定 Arduino 与 UIFlow2 镜像验证 CoreS3、Cardputer-ADV 和
 Cardputer 的 esp32sim 工作台。Cardputer K132、StickS3、Core2、StamPLC 与两版
 Atom Matrix 默认选择 esp32sim。StopWatch 默认使用 esp32sim 的解释器。
-StackChan 默认使用带 SCSCL 帧解析修复的 esp32sim 构建。PaperDIY 与 PaperS3
-默认使用 esp32sim。PaperMono 和 PaperColor 的 PM1 电源键仍使用 QEMU-WASM。CoreS3、
+StackChan 默认使用带 SCSCL 帧解析修复的 esp32sim 构建。PaperDIY、PaperS3、
+PaperMono 与 PaperColor 默认使用 esp32sim。CoreS3、
 Cardputer-ADV 与 StackChan 支持 esp32sim 网页 MicroPython 编程。
 QEMU-WASM 的工作台可在运行选项中选择。
 
@@ -200,9 +200,11 @@ MicroPython 编辑器与两版原始 UIFlow2（v2.5.3、v2.5.5）。原版画面
 StackChan 的 esp32sim 阻断用例校验固定画面和触屏、连续八个舵机姿势及
 双轴 UART 回读、MicroPython Run/Interrupt、PMIC 按键和三区 Si12T 体感触摸。
 PMIC 和 Si12T 用例均在来宾原版驱动中验证键盘和模型指针输入。
-PaperDIY 和 PaperS3 的 esp32sim 阻断用例验证固定示例、组合镜像的完整编辑器、
-原生电子纸画面白色→黑色→白色刷新，以及 A/B 按键或 GT911 触屏的按下和释放。
-PaperS3 额外通过 I2C RTC 写入、读回和走时检查。准备路径运行
+Paper 系列的 esp32sim 阻断用例验证固定示例、组合镜像的完整编辑器、原生电子纸刷新
+和按键或触屏的按下与释放。PaperColor 刷新用例验证 Spectra 6 的白色→黑色→红色。
+PaperMono 与 PaperColor 验证原版 BtnPWR 的 PM1 按下事件和释放后的空闲状态。
+PaperS3、PaperMono 与 PaperColor 各有 I2C RTC 写入、读回与走时检查。PaperColor
+使用浏览器的 PCM16 WAV 输入和模拟 I2S 麦克风，录制后通过模拟扬声器回放。准备路径运行
 [test_public_esp32sim_paper_guest.mjs](../platform/tests/test_public_esp32sim_paper_guest.mjs)
 并将同一导出的报告路径传给 `M5_ESP32SIM_PAPER_EVIDENCE`。公开导出未为 Paper
 系列装载 SD 镜像。屏幕检查记录虚拟 framebuffer，不包含实体面板刷新时序。

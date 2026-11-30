@@ -196,7 +196,7 @@ export function planPublicQemuGate({manifest,config,registry,runtime,c61Runtime,
     if(['all','uiflow','buttons'].includes(phase))for(const example of ['uiflow-buttons','body-touch'])
       cases.push({lane:'esp32sim',device,example,firmwareSHA256,script});
   }
-  for(const device of ['paperdiy','papers3']){
+  for(const device of ['paperdiy','papers3','papermono','papercolor']){
     if(!defaults.has(device))continue;
     const script='test_public_esp32sim_paper_guest.mjs';
     const {firmwareSHA256}=workbenchRegistry.profiles.find(row=>row.deviceId===device);
@@ -204,7 +204,7 @@ export function planPublicQemuGate({manifest,config,registry,runtime,c61Runtime,
       cases.push({lane:'esp32sim',device,example:'uiflow-editor',firmwareSHA256,script});
     if(['all','uiflow','buttons'].includes(phase))
       cases.push({lane:'esp32sim',device,example:'uiflow-buttons',firmwareSHA256,script});
-    if(device==='papers3'&&['all','uiflow'].includes(phase))
+    if(device!=='paperdiy'&&['all','uiflow'].includes(phase))
       cases.push({lane:'esp32sim',device,example:'rtc',firmwareSHA256,script});
   }
   if(tab5&&!tab5.preferQemu&&['all','fixed'].includes(phase)&&(!devices.length||devices.includes('tab5'))){
@@ -270,13 +270,23 @@ function checkEsp32simCase(item,evidence,{runtime,manifestHash,scriptHash}){
       if(item.example==='uiflow-editor'){
         assert.equal(result.interrupted,true);
         assert.equal(result.rerun,'PAPER_RERUN');
-        assert.deepEqual(result.refresh.map(frame=>frame.color),[0xffffff,0,0xffffff]);
+        assert.deepEqual(result.refresh.map(frame=>frame.color),[0xffffff,0,item.device==='papercolor'?0xff0000:0xffffff]);
         assert.ok(result.refresh.every(frame=>/^[a-f0-9]{64}$/.test(frame.sha256)));
       }else if(item.example==='uiflow-buttons'){
         const expected=PUBLIC_QEMU_BUTTON_CASES[item.device].map(spec=>spec.id);
         assert.deepEqual(result.inputs.map(row=>row.id),expected);
-        assert.ok(result.inputs.every(row=>row.press.pressed===true&&row.release.pressed===false));
-      }else assert.equal(result.rtcOutput,'PAPER_RTC (2026, 10, 22, 6, 7, 8)');
+        for(const {id,press,release} of result.inputs){
+          if(id==='power'){
+            assert.equal(press.kind,'event');
+            assert.ok(['wasPressed','wasClicked','wasHold'].includes(press.method));
+            assert.equal(release.states.power,false);
+          }else{
+            assert.equal(press.pressed,true);
+            assert.equal(release.pressed,false);
+          }
+        }
+      }else assert.equal(result.rtcOutput,item.device==='papers3'
+        ? 'PAPER_RTC (2026, 10, 22, 6, 7, 8)' : 'PAPER_RTC (2026, 10, 22, 7, 8, 9)');
     }
     if(item.device==='stackchan'){
       if(item.example==='uiflow-editor'){

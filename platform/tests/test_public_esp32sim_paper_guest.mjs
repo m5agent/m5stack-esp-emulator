@@ -5,11 +5,15 @@ import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {chromium} from 'playwright';
 import {getBrowserProfile} from '../web/public-browser-runtime.js';
-import {PUBLIC_QEMU_BUTTON_CASES} from './public_qemu_button_cases.mjs';
+import {PM1_BUTTON_OBSERVER_SETUP,PUBLIC_QEMU_BUTTON_CASES} from './public_qemu_button_cases.mjs';
 
 const site = new URL(process.env.M5_BROWSER_SITE);
 const out = process.env.M5_BROWSER_EVIDENCE || '.work/public-esp32sim-paper';
 const timeout = 90000;
+const buttonKeys = {
+  papermono: {key1:'ArrowUp',key2:'ArrowDown'},
+  papercolor: {key1:'a',key2:'b',key3:'c'},
+};
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 async function asset(path) {
   const response = await fetch(new URL(path,site),{signal:AbortSignal.timeout(timeout)});
@@ -66,9 +70,9 @@ async function editor(page) {
 }
 async function refresh(page,device,display) {
   const checks=[];
-  const colors = [0xFFFFFF,0x000000,0xFFFFFF];
-  for (const [index,color] of colors.entries()) {
-    const expected = color ? [255,255,255] : [0,0,0];
+  const white = [0xFFFFFF,[255,255,255]], black = [0x000000,[0,0,0]];
+  const last = device==='papercolor' ? [0xFF0000,[191,0,0]] : white;
+  for (const [index,[color,expected]] of [white,black,last].entries()) {
     const text=await runText(page,`import M5\nd=M5.Display\nd.setRotation(0)\nd.fillScreen(${color})\nprint("PAPER_FRAME", d.isEPD(), d.width(), d.height())`,'PAPER_FRAME True ');
     const still=await page.waitForFunction(({height,width,expected})=>{
       const canvas=document.querySelector('#rawFrameCanvas');
@@ -114,17 +118,32 @@ async function inputs(page,device,display) {
   const specs = PUBLIC_QEMU_BUTTON_CASES[device];
   const nonce = randomUUID();
   const bindings = JSON.stringify(specs.map(item=>[item.id,item.owner]));
+  const setup = PM1_BUTTON_OBSERVER_SETUP[device];
   await page.locator('#pythonSource').fill(`RUN_NONCE="${nonce}"
 BUTTON_SPECS=${bindings}
-BUTTON_PM1_SETUP=None
+BUTTON_PM1_SETUP=${setup ? JSON.stringify(setup) : 'None'}
 ${observer}`);
   await run(page).click({timeout});
   const inputs = [];
   try {
     let previous = await guestRow(page,nonce,0,{kind:'ready'},45000);
     for (const spec of specs) {
+      if (spec.mode==='pmic-event') {
+        // The pre-input heartbeat establishes the idle guest PM1 path.
+        const idle = await guestRow(page,nonce,previous.seq,{kind:'heartbeat'});
+        assert.equal(idle.states.power,false);
+        await page.locator('#deviceMount canvas').first().focus();
+        await page.keyboard.press('p');
+        const press = await guestRow(page,nonce,idle.seq,{kind:'event',button:spec.id});
+        assert(['wasPressed','wasClicked','wasHold'].includes(press.method));
+        previous = await guestRow(page,nonce,press.seq,{kind:'heartbeat'});
+        assert.equal(previous.states.power,false);
+        inputs.push({id:spec.id,press,release:previous});
+        continue;
+      }
       const expected = {kind:'state',button:spec.id};
       const touch = spec.mode === 'touch-edges';
+      const key = buttonKeys[device]?.[spec.id] || spec.id;
       if (touch) {
         const raw = page.locator('#rawFrameCanvas');
         if (!await raw.isVisible()) await page.locator('#nativeScreenBtn').click();
@@ -135,7 +154,7 @@ ${observer}`);
         await page.mouse.down();
       } else {
         await page.locator('#deviceMount canvas').first().focus();
-        await page.keyboard.down(spec.id);
+        await page.keyboard.down(key);
       }
       let press;
       try {
@@ -146,7 +165,7 @@ ${observer}`);
         }
       } finally {
         if (touch) await page.mouse.up();
-        else await page.keyboard.up(spec.id);
+        else await page.keyboard.up(key);
       }
       previous = await guestRow(page,nonce,press.seq,{...expected,pressed:false});
       inputs.push({id:spec.id,press,release:previous});
@@ -157,12 +176,17 @@ ${observer}`);
   return {inputs,observerSha256:digest(observer)};
 }
 
-async function rtc(page) {
+const clocks = {
+  papers3:{pins:[42,41],probe:'check_pcf8563',readback:'PAPER_RTC (2026, 10, 22, 6, 7, 8)'},
+  papermono:{pins:[48,47],probe:'check_rx8130',readback:'PAPER_RTC (2026, 10, 22, 7, 8, 9)'},
+  papercolor:{pins:[2,3],probe:'check_rx8130',readback:'PAPER_RTC (2026, 10, 22, 7, 8, 9)'},
+};
+async function rtc(page,{pins:[scl,sda],probe,readback}) {
   const text = await runText(page,`from machine import I2C, Pin
 ${rtcProbe}
-i2c=I2C(1,scl=Pin(42),sda=Pin(41),freq=100000)
-print("PAPER_RTC", check_pcf8563(i2c))`,'PAPER_RTC');
-  assert.equal(text,'PAPER_RTC (2026, 10, 22, 6, 7, 8)');
+i2c=I2C(1,scl=Pin(${scl}),sda=Pin(${sda}),freq=100000)
+print("PAPER_RTC", ${probe}(i2c))`,'PAPER_RTC');
+  assert.equal(text,readback);
   return {rtcOutput:text,observerSha256:digest(rtcProbe)};
 }
 
@@ -174,7 +198,7 @@ async function board(device) {
     ['uiflow-editor',async page=>({...await editor(page),refresh:await refresh(page,device,profile.display)})],
     ['uiflow-buttons',page=>inputs(page,device,profile.display)],
   ];
-  if (device==='papers3') tests.push(['rtc',rtc]);
+  if (clocks[device]) tests.push(['rtc',page=>rtc(page,clocks[device])]);
   const rows = tests.map(([example])=>({device,example,firmwareSha256:firmwareSHA256,result:'FAIL'}));
   report.cases.push(...rows);
   const page = await browser.newPage({viewport:{width:1350,height:1000}});
@@ -221,7 +245,7 @@ async function board(device) {
 }
 
 try {
-  for (const device of ['paperdiy','papers3']) await board(device);
+  for (const device of ['paperdiy','papers3','papermono','papercolor']) await board(device);
 } finally { await browser.close(); }
 for (const {device,example,result,failure} of report.cases) console.log(device,example,result,failure||'');
 if (report.cases.some(row=>row.result!=='PASS')) process.exitCode=1;

@@ -1,9 +1,10 @@
 # esp32sim browser execution glue
 
 The four ES modules and MIT license in this directory are exact copies from the
-[M5Stack esp32sim fork](https://github.com/m5agent/esp32sim/tree/7993285e7b82884b1d3f1bc75da2ff2962bc743f).
+[M5Stack esp32sim fork](https://github.com/m5agent/esp32sim/tree/4f6d17deff0c635f9b07bdc2c718221bcde8a0d9).
 The browser runtime uses the
-[StackChan servo framing milestone](https://github.com/m5agent/esp32sim/tree/m5-milestone-stackchan-servo-20261130).
+[backend completion milestone](https://github.com/m5agent/esp32sim/tree/m5-milestone-backend-complete-20261201).
+It includes PaperMono and PaperColor timed PM1 input and PaperColor SPI SD.
 The SCSCL model uses the protocol header, packet length and checksum to frame
 StackChan's UART messages across guest scheduling gaps.
 The CoreS3 fixture profiles use per-session Port A
@@ -21,8 +22,8 @@ console bytes and speaker PCM.
 
 `legacy/` preserves the exact previously reviewed sources from
 [esp-online-tester](https://github.com/zhuzhe1983/esp-online-tester/tree/3cd3db3b7202e9fc559328c7247c11134c0437f9)
-for PaperS3 and StopWatch. The milestone fork lacks the PaperS3 board. Keeping
-both legacy boards on their original pin also preserves StopWatch's interpreter
+for the original PaperS3 and StopWatch preview. The browser milestone ships
+updated profiles for both boards and preserves StopWatch's interpreter
 configuration for the V0.5 IMU example. Each `source.json` records the source
 paths, byte counts and SHA-256 values of its modules and license.
 
