@@ -166,10 +166,10 @@ export class PublicBrowserRuntime {
         try { data = JSON.parse(message.text); } catch { this.onSerial(String(message.text)); }
         if (data?.t === 'serial') this.receiveSerial(data);
         else if (data?.t === 'emu') this.onSerial(`[emulator] ${data.msg}\n`);
-        else if (data?.t === 'mic-input') {
-          const pending = this.pending.get('mic-input');
+        else if (['mic-input','module-llm','ir-envelope'].includes(data?.t)) {
+          const pending = this.pending.get(data.t);
           if (pending) {
-            this.pending.delete('mic-input');
+            this.pending.delete(data.t);
             clearTimeout(pending.timer);
             pending.resolve(data);
           }
@@ -493,12 +493,33 @@ export class PublicBrowserRuntime {
       const reply = await this.ask('mic-input',{op:'bin',data:packet.buffer},[packet.buffer]);
       requireValue(reply.ok === true, 'invalid_mic_input', reply.message || '麦克风输入失败。');
       return {accepted:true,delivery:'i2s-source'};
+    } else if (event?.type === 'module-llm') {
+      requireValue(this.profile.deviceId === 'cores3' && !this.profile.legacy,
+        'unsupported_control', '该设备没有 Module LLM 串口附件。');
+      const {action, asr, llm} = event;
+      requireValue(['attach','detach','utterance'].includes(action), 'invalid_input', 'Module LLM 操作无效。');
+      message = {t:'module-llm',action};
+      if (action === 'utterance') {
+        requireValue(typeof asr === 'string' && typeof llm === 'string', 'invalid_input', '请输入 ASR 和 LLM 文本。');
+        const bytes = new TextEncoder().encode(JSON.stringify({asr,llm}));
+        requireValue(bytes.length <= 512, 'invalid_input', 'Module LLM 输入过长。');
+        message.fixture = Array.from(bytes, byte => byte.toString(16).padStart(2,'0')).join('');
+      }
+      const reply = await this.ask('module-llm',{op:'text',data:JSON.stringify(message)});
+      requireValue(reply.ok === true, 'module_llm_unavailable', 'Module LLM 未就绪。');
+      return {accepted:true,delivery:'uart-peer'};
     } else if (event?.type === 'uart') {
       requireValue(!this.uartOwner, 'uart_busy', '串口正由另一项操作使用，请等待其完成。');
       requireValue(typeof event.text === 'string' && new TextEncoder().encode(event.text).length <= 128, 'invalid_input', '串口输入每次最多 128 字节。');
       message = {t:'key',src:event.channel === 'usb' ? 'usb' : 'uart0',data:event.text};
     } else throw new BrowserRuntimeError('unsupported_control', '浏览器板型尚不支持此输入。');
     return this.queueInput(message);
+  }
+  async irEnvelope() {
+    requireValue(this.worker && this.status === 'running' && this.profile.deviceId === 'cardputer-adv' && !this.profile.legacy,
+      'unsupported_control', '该设备没有 GPIO44 红外包络记录。');
+    const reply = await this.ask('ir-envelope',{op:'text',data:JSON.stringify({t:'ir-envelope'})});
+    return reply.value;
   }
   async queueInput(message) {
     const inputId = ++this.inputSequence;

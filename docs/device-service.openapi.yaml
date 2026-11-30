@@ -3174,6 +3174,9 @@ paths:
             counts after the guest consumes the final release.
             esp32sim returns the input kind, board operation, argument list,
             and settle_seconds. A timed release uses guest time.
+            CoreS3 sessions with the module-llm capability accept the
+            module-llm input kind with attach, detach or utterance actions.
+            Utterance takes asr and llm strings for the attached peer.
           content:
             application/json:
               schema:
