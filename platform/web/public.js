@@ -3,7 +3,7 @@ import {renderUIFlowCloudStatus} from './uiflow-cloud-status.js';
 import {composeUIFlowWorkbenchFirmware,loadUIFlowWorkbenchProfiles,getUIFlowWorkbenchExample,getUIFlowWorkbenchFirmware} from './public-uiflow-firmware.js';
 import {openQemuPeerPair,newQemuPeerCode} from './public-qemu-peer-pair.js';
 import {GNSS_EXAMPLE_ID,supportsQemuGnssWorkbench} from './public-qemu-gnss-example.js';
-import {NETWORK_STATION_PREP,networkFixtureSource,usesExampleStation} from './public-network-fixtures.js';
+import {TCP_SERVER_EXAMPLE_ID,NETWORK_STATION_PREP,networkFixtureSource,usesExampleStation} from './public-network-fixtures.js';
 import {QRCODE_MODULE_ID,QRCODE_MODULE_BOARD,QRCODE_MODULE_FIRMWARE,qrcodeModuleExample} from './public-qrcode-module.js';
 import {envBoard,envExample} from './public-env-examples.js';
 import {facesModuleExample} from './public-faces-module.js';
@@ -593,6 +593,15 @@ function updatePythonControls(currentStatus=state.run?.controller?.status || sta
   const resource=run?.preparingResource, network=run?.preparingNetwork;
   const pythonBusy=!!run?.python?.busy,busy=pythonBusy||!!run?.serialSending||!!run?.loadingExample||!!resource||!!network;
   const replace=pythonBusy&&run.python.canReplace===true&&run.pythonPhase==='running';
+  const tcpPeer=active(run)&&run.kind==='browser'&&receipt?.networkFixture===TCP_SERVER_EXAMPLE_ID;
+  const tcpInput=$('browserTcpPeerText');
+  $('browserTcpPeerPanel').hidden=!tcpPeer;
+  $('browserTcpPeerSend').disabled=!tcpPeer||!pythonBusy||run.pythonPhase!=='running'||!!run.tcpPeerPending;
+  $('browserTcpPeerStatus').textContent=tcpPeer?run.tcpPeerStatus||'':'';
+  if(tcpPeer&&tcpInput.dataset.sessionId!==run.controller.sessionId){
+    tcpInput.dataset.sessionId=run.controller.sessionId;
+    tcpInput.value='';
+  }
   $('pythonRunBtn').disabled=!supported||currentStatus!=='running'||busy&&!replace;
   const exampleButton=$('loadWorkbenchExampleBtn');
   const radio=browserRadio(run);
@@ -2299,6 +2308,21 @@ for(const [id,action] of [
     }
   });
 }
+$('browserTcpPeerSend').addEventListener('click',async()=>{
+  const run=state.run;
+  if(!active(run)||$('browserTcpPeerSend').disabled)return;
+  run.tcpPeerPending=true;
+  updatePythonControls();
+  try{
+    const {accepted}=await run.controller.input({type:'review-server-send',payload:$('browserTcpPeerText').value});
+    run.tcpPeerStatus=accepted?'数据已进入虚拟客户端的发送队列。':'上一条消息尚未完成。';
+  }catch(cause){
+    run.tcpPeerStatus=cause.message;
+  }finally{
+    run.tcpPeerPending=false;
+    if(active(run))updatePythonControls();
+  }
+});
 $('browserCc1101NewCode').addEventListener('click',()=>{
   $('browserCc1101Code').value=newQemuPeerCode();
   $('browserCc1101Code').select();

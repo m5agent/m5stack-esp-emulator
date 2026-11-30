@@ -8,8 +8,8 @@
   "files": {
     "worker.js": {
       "source_path": "web/wasm/worker.js",
-      "sha256": "6188ab49194947fdd302251722d3fdcb95d711346e34b1396caa17999637e2f9",
-      "bytes": 18222
+      "sha256": "19c93ceb38901f422d41620b37976fe77815814c7bc1ce3c8762e9907653369d",
+      "bytes": 21050
     },
     "jit.mjs": {
       "source_path": "web/wasm/jit.mjs",

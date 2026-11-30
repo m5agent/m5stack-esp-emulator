@@ -10,7 +10,7 @@ import { workbenchResources } from './public-workbench-resources.js';
 import { DUAL_KMETER_EXAMPLE_ID, DUAL_KMETER_FIRMWARE_SHA256, documentedCoreS3Unit } from './public-qemu-unit-examples.js';
 import { envBoard } from './public-env-examples.js';
 import { facesModuleExample } from './public-faces-module.js';
-import { WLAN_AP_EXAMPLE_ID, ARDUINO_RTC_EXAMPLE_ID, ARDUINO_RTC_FIRMWARE,
+import { WLAN_AP_EXAMPLE_ID, TCP_SERVER_EXAMPLE_ID, ARDUINO_RTC_EXAMPLE_ID, ARDUINO_RTC_FIRMWARE,
   ARDUINO_RTC_WIFI, networkFixtureSource, usesExampleStation } from './public-network-fixtures.js';
 import { QRCODE_MODULE_ID, QRCODE_MODULE_BOARD, QRCODE_MODULE_FIRMWARE } from './public-qrcode-module.js';
 import { USB_HID_FIRMWARE, usbHidExample } from './public-usb-hid-examples.js';
@@ -185,7 +185,7 @@ export class PublicBrowserRuntime {
         try { data = JSON.parse(message.text); } catch { this.onSerial(String(message.text)); }
         if (data?.t === 'serial') this.receiveSerial(data);
         else if (data?.t === 'emu') this.onSerial(`[emulator] ${data.msg}\n`);
-        else if (['mic-input','module-llm','ir-envelope','dual-kmeter-temperature','ultrasonic-distance','cap-radio-state','cap-radio-frame','qrcode-module-result','faces-input','env-sample','rtu-peer','cardkb-key','usb-hid-host'].includes(data?.t)) {
+        else if (['mic-input','module-llm','ir-envelope','dual-kmeter-temperature','ultrasonic-distance','cap-radio-state','cap-radio-frame','qrcode-module-result','faces-input','env-sample','rtu-peer','cardkb-key','usb-hid-host','review-server-send'].includes(data?.t)) {
           const pending = this.pending.get(data.t);
           if (pending) {
             this.pending.delete(data.t);
@@ -502,7 +502,8 @@ export class PublicBrowserRuntime {
         this.worker.postMessage({op:'stub',spec:'c6:0x4208084c=0'});
       }
       if (networkFixture===WLAN_AP_EXAMPLE_ID) worker.postMessage({op:'wifi-station',spec:'ssid=M5CoreS3AP'});
-      if (usesExampleStation(networkFixture)) worker.postMessage({op:'review-tcp',mode:networkFixture});
+      if (networkFixture===TCP_SERVER_EXAMPLE_ID) worker.postMessage({op:'review-server'});
+      else if (usesExampleStation(networkFixture)) worker.postMessage({op:'review-tcp',mode:networkFixture});
       if (arduinoRtc) worker.postMessage({op:'wifi',spec:ARDUINO_RTC_WIFI});
       if (profile.camera) await this.queueInput({t:'camera-pattern',enabled:1});
       requireValue((await this.ask('started', {op:'start',appDirect:false})).started, 'browser_boot_failed', '客体启动失败，请查看串口。'); active();
@@ -689,6 +690,12 @@ export class PublicBrowserRuntime {
       const t = 'cardkb-key';
       const reply = await this.ask(t,{op:'text',data:JSON.stringify({t,key})});
       return {accepted:reply.ok === true};
+    } else if (event?.type === 'review-server-send') {
+      const {payload} = event;
+      requireValue(this.receipt.networkFixture===TCP_SERVER_EXAMPLE_ID && typeof payload==='string' && /^[ -~]{1,64}$/.test(payload),
+        'invalid_tcp_peer_payload', '请输入 1 到 64 个可打印 ASCII 字符。');
+      const reply=await this.ask('review-server-send',{op:'review-server-send',payload});
+      return {accepted:reply.ok===true};
     } else if (event?.type === 'qrcode-module-result') {
       const {payload} = event;
       requireValue(this.profile.unitExample === QRCODE_MODULE_ID && typeof payload === 'string' && /^[ -~]{1,64}$/.test(payload),

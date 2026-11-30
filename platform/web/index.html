@@ -188,6 +188,12 @@
             <button id="browserCardKbSend" class="secondary-button" type="button" hidden disabled>发送按键</button>
             <output id="browserUsbHidStatus" aria-live="polite"></output>
           </div>
+          <div id="browserTcpPeerPanel" class="console-content" hidden>
+            <label for="browserTcpPeerText">虚拟 TCP 客户端</label>
+            <input id="browserTcpPeerText" class="public-field" type="text" maxlength="64" autocomplete="off" />
+            <button id="browserTcpPeerSend" class="secondary-button" type="button" disabled>发送</button>
+            <output id="browserTcpPeerStatus" aria-live="polite"></output>
+          </div>
           <div id="browserCc1101Panel" class="console-content" hidden>
             <span><span id="browserRadioCapName">CC1101 Cap</span> · <strong id="browserCc1101Role"></strong></span>
             <p class="field-help">在同一工作台的另一标签页启动另一角色，两边输入相同配对码再连接。</p>
@@ -260,6 +266,7 @@ print("Hello, UIFlow!")
                 <option value="faces-keyboard" hidden>CoreS3 FACES Keyboard3</option>
                 <option value="faces-gamepad" hidden>CoreS3 FACES Gamepad3</option>
                 <option value="tcp-client" hidden>CoreS3 TCP Client</option>
+                <option value="tcp-server" hidden>CoreS3 TCP Server</option>
                 <option value="mqtt-basic" hidden>CoreS3 MQTT Client</option>
                 <option value="wlan-ap" hidden>CoreS3 WLAN AP</option>
                 <option value="qrcode-module-auto" hidden>CoreS3 QRCode Module · 自动</option>

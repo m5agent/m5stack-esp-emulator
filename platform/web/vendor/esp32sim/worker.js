@@ -32,19 +32,25 @@ let reviewTcp = null;
 function reviewEvent(kind,id,arg=0,bytes=emptyBytes) {
   return withBytes(bytes,(pointer,size)=>wasm.esp32sim_nat_event(emu,kind,id,arg,pointer,size));
 }
-function drainReviewTcp() {
-  if (!reviewTcp) return;
+function* reviewRecords() {
   const count = wasm.esp32sim_nat_take(emu), pointer = wasm.esp32sim_nat_ptr(emu);
   const raw = mem().slice(pointer,pointer+count);
   const data = new DataView(raw.buffer);
-  const flows = reviewTcp.flows;
-  const endpoint = reviewEndpoints[reviewTcp.mode];
   for(let at=0;at+12<=raw.length;) {
     const op=data.getUint8(at), port=data.getUint16(at+2,true), id=data.getUint32(at+4,true);
     const size=data.getUint32(at+8,true), start=at+12;
     if(size>raw.length-start) throw new Error('invalid restricted network record');
     const bytes=raw.subarray(start,start+size);
     at=start+Math.ceil(size/4)*4;
+    yield {op,port,id,bytes,size};
+  }
+}
+
+function drainReviewTcp() {
+  if (!reviewTcp) return;
+  const flows = reviewTcp.flows;
+  const endpoint = reviewEndpoints[reviewTcp.mode];
+  for(const {op,port,id,bytes,size} of reviewRecords()){
     if(op===1){
       if(port!==endpoint.port||size!==4||flows.size>=8||!endpoint.address.every((part,i)=>part===bytes[i])){
         reviewTcp.denied++;
@@ -106,6 +112,58 @@ function drainReviewTcp() {
   }
 }
 
+let reviewServer = null;
+function reviewServerSend(payload) {
+  if (!reviewServer || reviewServer.pending || typeof payload !== 'string' || !/^[ -~]{1,64}$/.test(payload))
+    return false;
+  if (reviewServer.flow === 0) {
+    // The verified local DHCP station in the current emulator. No host
+    // socket, listener or DNS route is created by this forwarding call.
+    reviewServer.flow = wasm.esp32sim_nat_tcp_forward(emu,0x0a00020f,8001,4096);
+    if (reviewServer.flow === 0) return false;
+  }
+  const bytes = enc.encode(payload);
+  if (reviewEvent(3,reviewServer.flow,0,bytes) !== bytes.length) return false;
+  reviewServer.pending = payload;
+  reviewServer.partial = '';
+  return true;
+}
+
+function drainReviewServer() {
+  for(const {op,id,bytes,size} of reviewRecords()){
+    if(op===1){
+      reviewServer.denied++;
+      reviewEvent(2,id,3);
+    }else if(op===2&&id===reviewServer.flow){
+      const text=reviewServer.partial+dec.decode(bytes);
+      if(reviewServer.pending?.startsWith(text)){
+        if(text===reviewServer.pending){
+          reviewServer.echoes++;
+          reviewServer.last=text;
+          reviewServer.pending=null;
+          reviewServer.partial='';
+        }else reviewServer.partial=text;
+        reviewEvent(6,id,size);
+      }else{
+        reviewServer.denied++;
+        reviewServer.flow=0;
+        reviewServer.pending=null;
+        reviewEvent(5,id);
+      }
+    }else if(op===3&&id===reviewServer.flow){
+      reviewEvent(4,id);
+    }else if(op===4&&id===reviewServer.flow){
+      reviewServer.flow=0;
+      reviewServer.pending=null;
+    }else if(op===5||op===6){
+      reviewServer.denied++;
+    }else if(op===8){
+      reviewServer.denied++;
+      reviewEvent(9,id,3);
+    }
+  }
+}
+
 function drain() {
   const n = wasm.esp32sim_out_take(emu);
   for (let i = 0; i < n; i++) {
@@ -145,7 +203,7 @@ function loop(generation = turnGeneration) {
     if (inputTraceIds.length) postMessage({ touchTrace: { stage: 'run-exit', ids: inputTraceIds, atMs: traceNow(), cycles: cur } });
     pacing.observe(cur - previous, performance.now() - before);
     drain();
-    drainReviewTcp();
+    if (reviewServer) drainReviewServer(); else drainReviewTcp();
     if (rc !== 0) { running = false; postMessage({ stopped: rc }); return; }
     if (performance.now() - now >= turnMs) break;                       // let messages flow, come back
   }
@@ -223,6 +281,7 @@ onmessage = async (ev) => {
       if (emu !== 0) wasm.esp32sim_set_jit(emu, m.jit === false ? 0 : 1);
       setupError = null;
       reviewTcp = null;
+      reviewServer = null;
       experiments = m.experiments === undefined ? [] : m.experiments;
       smoothDisplay = m.smoothDisplay === true;
       imuMotion = m.imuMotion | 0;
@@ -240,6 +299,24 @@ onmessage = async (ev) => {
         drain();
       }
     }
+    else if (m.op === 'review-server') {
+      if(!wasm.esp32sim_nat_tcp_forward || withBytes(enc.encode('ssid=M5ExampleNet'),(p,n)=>wasm.esp32sim_wifi(emu,p,n))!==0
+          || wasm.esp32sim_nat_relay(emu,3)!==0) {
+        setupError ||= 'restricted TCP server fixture is unavailable';
+      }else {
+        reviewTcp=null;
+        reviewServer={flow:0,pending:null,partial:'',last:null,echoes:0,denied:0};
+      }
+    }
+    else if (m.op === 'review-server-send') {
+      const ok=reviewServerSend(m.payload);
+      postMessage({text:JSON.stringify({t:'review-server-send',ok})});
+    }
+    else if (m.op === 'review-server-state') {
+      const value=reviewServer&&{pending:reviewServer.pending!==null,echoes:reviewServer.echoes,
+        denied:reviewServer.denied,last:reviewServer.last};
+      postMessage({text:JSON.stringify({t:'review-server-state',value})});
+    }
     else if (m.op === 'wifi') {
       if (withBytes(enc.encode(m.spec), (p, n) => wasm.esp32sim_wifi(emu, p, n)) !== 0) setupError ||= 'invalid WiFi configuration (see console)';
       // the Network panel: the station's frames as type-5 messages (a module without the export has none)
@@ -251,6 +328,7 @@ onmessage = async (ev) => {
           || wasm.esp32sim_nat_relay(emu,3) !== 0) {
         setupError ||= 'restricted TCP fixture is unavailable';
       } else {
+        reviewServer=null;
         reviewTcp={mode,flows:new Map(),connects:0,exchanges:0,handshakes:0,subscriptions:0,denied:0,last:null};
       }
     }
