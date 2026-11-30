@@ -44,13 +44,14 @@ export const ESP32SIM_SOURCE_COMMIT = 'd1c930adffaa8d94d03856eb0276df17da668002'
 export const ESP32SIM_LEGACY_COMMIT = '3cd3db3b7202e9fc559328c7247c11134c0437f9';
 export const ESP32SIM_DUAL_KMETER_BOARD = 'm5stack-cores3+dual-kmeter';
 const CAP_RADIO_KIND = Object.freeze({cc1101:'02',lora1262:'01',lora868:'01',sx1276:'03'});
+const PAIRED_RADIO_KIND = Object.freeze({...CAP_RADIO_KIND,'e220-433':'03'});
 export const ESP32SIM_CAP_RADIO_MAX_BYTES = 266;
 export function esp32simCapRadioBoard(protocol) {
   return protocol!=='sx1276' && Object.hasOwn(CAP_RADIO_KIND,protocol) ? `m5stack-cardputer-adv+${protocol}` : null;
 }
 export function validEsp32simCapRadioFrame(frame, protocol) {
-  return Object.hasOwn(CAP_RADIO_KIND,protocol) && typeof frame === 'string'
-    && frame.startsWith(CAP_RADIO_KIND[protocol]) && /^(?:[0-9a-f]{2}){11,266}$/.test(frame);
+  return Object.hasOwn(PAIRED_RADIO_KIND,protocol) && typeof frame === 'string'
+    && frame.startsWith(PAIRED_RADIO_KIND[protocol]) && /^(?:[0-9a-f]{2}){11,266}$/.test(frame);
 }
 
 const CURRENT_PROFILES = new Map(admittedBoards.map(profile => [profile.deviceId,profile]));
