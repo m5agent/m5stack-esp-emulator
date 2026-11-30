@@ -21,7 +21,7 @@ import urllib.request
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE_URL = "https://github.com/m5agent/esp32sim.git"
-SOURCE_COMMIT = "e6744317f9ed015f25e213128c5edccef90886ea"
+SOURCE_COMMIT = "1ac7582c61c415aeaf07222e78878df7aadebffb"
 BOARD_PROFILES = json.loads((ROOT / "platform/web/esp32sim-browser-boards.json").read_text())
 SOURCE_PROFILES = [
     "m5stack-cores3", "m5stack-cores3+dual-kmeter",
@@ -30,7 +30,7 @@ SOURCE_PROFILES = [
     "m5stack-cores3+dof6", "m5stack-cores3+dof9", "m5stack-cores3+dof10", "m5stack-cores3+bmm350",
     "m5stack-cores3+cc1101", "m5stack-cores3+lora868-v12", "m5stack-cores3+lora1262",
     "m5stack-cores3+env-iii", "m5stack-cores3+env-pro",
-    "m5stack-cores3+audio-module",
+    "m5stack-cores3+audio-module", "m5stack-cores3+byteswitch", "m5stack-cores3+step16",
     "m5stack-cores3+faces-calculator", "m5stack-cores3+faces-keyboard", "m5stack-cores3+faces-gamepad",
     "m5stack-cores3+acssr-rtu", "m5stack-cores3+modbus-rtu-master", "m5stack-cores3+modbus-rtu-slave",
     "m5stack-cores3+cardkb",
