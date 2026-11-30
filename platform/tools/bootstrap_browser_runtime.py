@@ -29,6 +29,7 @@ SOURCE_PROFILES = [
     "m5stack-cores3+mini-scales", "m5stack-cores3+fingerprint2", "m5stack-cores3+8servos", "m5stack-cores3+rui3-module", "m5stack-cores3+hall-effect",
     "m5stack-cores3+dof6", "m5stack-cores3+dof9", "m5stack-cores3+dof10", "m5stack-cores3+bmm350",
     "m5stack-cores3+cc1101", "m5stack-cores3+lora868-v12", "m5stack-cores3+lora1262",
+    "m5stack-cores3+usb-module-gpio", "m5stack-cores3+usb-module-mouse",
     "m5stack-cores3+env-iii", "m5stack-cores3+env-pro",
     "m5stack-cores3+audio-module", "m5stack-cores3+byteswitch", "m5stack-cores3+step16", "m5stack-cores3+ncir2",
     "m5stack-cores3+faces-calculator", "m5stack-cores3+faces-keyboard", "m5stack-cores3+faces-gamepad",

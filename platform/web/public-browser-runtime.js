@@ -12,6 +12,7 @@ import { capGpsExample } from './public-cap-gps-examples.js';
 import { gnssFixtureSentences } from './public-qemu-gnss-example.js';
 import { portAUnitExample } from './public-port-a-examples.js';
 import { HALL_EFFECT_ID, gpioUnitBoard } from './public-gpio-unit-examples.js';
+import { isUsbModuleInput, usbModuleExample } from './public-usb-module-examples.js';
 import { dofBoard } from './public-dof-examples.js';
 import { moduleRadioAttachment } from './public-module-radio-examples.js';
 import { RUI3_MODULE_ID, RUI3_MODULE_BOARD } from './public-rui3-module-example.js';
@@ -198,7 +199,7 @@ export class PublicBrowserRuntime {
         try { data = JSON.parse(message.text); } catch { this.onSerial(String(message.text)); }
         if (data?.t === 'serial') this.receiveSerial(data);
         else if (data?.t === 'emu') this.onSerial(`[emulator] ${data.msg}\n`);
-        else if (['mic-input','module-llm','ir-envelope','dual-kmeter-temperature','ultrasonic-distance','cap-radio-state','cap-radio-frame','cap-gps','qrcode-module-result','faces-input','env-sample','mini-scales-adc','fingerprint2-input','hall-magnet','rui3-payload','dof-sample','unit-example-value','rtu-peer','cardkb-key','usb-hid-host','review-server-send'].includes(data?.t)) {
+        else if (['mic-input','module-llm','ir-envelope','dual-kmeter-temperature','ultrasonic-distance','cap-radio-state','cap-radio-frame','cap-gps','qrcode-module-result','faces-input','env-sample','mini-scales-adc','fingerprint2-input','hall-magnet','rui3-payload','dof-sample','usb-module-input','unit-example-value','rtu-peer','cardkb-key','usb-hid-host','review-server-send'].includes(data?.t)) {
           const pending = this.pending.get(data.t);
           if (pending) {
             this.pending.delete(data.t);
@@ -246,6 +247,12 @@ export class PublicBrowserRuntime {
               this.lastUnitExampleState = {kind:data.unit, angle:value.angle, rgb:value.rgb};
             }
           }
+          if (usbModuleExample(data.unit)
+            && typeof value?.connected === 'boolean' && typeof value.configured === 'boolean'
+            && [value['gpio-in'],value['gpio-out']].every(n => count(n) && n <= 255)
+            && [value['spi-bytes'],value['usb-transfers'],value['hid-reports']].every(count)) {
+            this.lastUnitExampleState = {kind:data.unit, ...value};
+          }
           if (data.unit === RUI3_MODULE_ID && typeof value?.listening === 'boolean') {
             this.lastUnitExampleState = {kind:data.unit, listening:value.listening};
           }
@@ -257,7 +264,8 @@ export class PublicBrowserRuntime {
           const portrait = this.profile.deviceId === 'cardputer-adv' && (rotation === -90 || rotation === 90);
           this.display = {orientation:portrait ? 'portrait' : 'landscape',deviceRotationDeg:portrait ? rotation : 0};
           this.onState(this.observe());
-          if (this.status === 'running' && ['relay','ultrasonic-i2c',SERVOS8_ID,RUI3_MODULE_ID].includes(this.profile.unitExample)) {
+          if (this.status === 'running' && (['relay','ultrasonic-i2c',SERVOS8_ID,RUI3_MODULE_ID].includes(this.profile.unitExample)
+              || usbModuleExample(this.profile.unitExample))) {
             const now = performance.now();
             if (now >= this.nextUnitObservationAt) {
               this.nextUnitObservationAt = now + 250;
@@ -415,6 +423,7 @@ export class PublicBrowserRuntime {
       const gps = capGpsExample(unitExample);
       const gpioUnit = gpioUnitBoard(unitExample);
       const dof = dofBoard(unitExample);
+      const usbModule = usbModuleExample(unitExample);
       const moduleRadio = moduleRadioAttachment(unitExample);
       const portAUnit = portAUnitExample(unitExample);
       const usb = usbHidExample(unitExample);
@@ -431,6 +440,11 @@ export class PublicBrowserRuntime {
           && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
           'browser_attachment_mismatch', 'DoF 或 BMM350 Unit 需使用匹配的 CoreS3 编程固件和浏览器内核。');
         Object.assign(profile,{board:dof,unitExample});
+      } else if (usbModule) {
+        requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(usbModule.board)
+          && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
+          'browser_attachment_mismatch', 'USB Module 需使用匹配的 CoreS3 编程固件和浏览器内核。');
+        Object.assign(profile,{board:usbModule.board,unitExample});
       } else if (moduleRadio) {
         requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(moduleRadio.board)
           && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
@@ -763,6 +777,12 @@ export class PublicBrowserRuntime {
       const t = event.type;
       const reply = await this.ask(t,{op:'text',data:JSON.stringify({t,action})});
       return {accepted:reply.ok === true,delivery:'uart-peer'};
+    } else if (event?.type === 'usb-module-input') {
+      const {type:t,action,value} = event;
+      requireValue(this.status === 'running' && isUsbModuleInput(this.profile.unitExample,action,value),
+        'invalid_usb_module_input', '请选择当前 USB Module 例程支持的输入。');
+      const reply = await this.ask(t,{op:'text',data:JSON.stringify({t,action,value})});
+      return {accepted:reply.ok === true};
     } else if (event?.type === 'dof-sample') {
       const {sample} = event;
       requireValue(this.status === 'running' && dofBoard(this.profile.unitExample) && ['a','b'].includes(sample),
