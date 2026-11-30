@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "resources": [
+    {
+      "id": "cores3-speaker-poweron",
+      "deviceId": "cores3",
+      "firmwareSha256": "b9fe8334023c1b1f95e7c51b3a63724e621a6789812083848ed3ea7eaa332d49",
+      "exampleSha256": "ec7f07036410d52e87ad801dc36b861802d28daa2d05bb320326a399fc1f7273",
+      "sourcePackage": "m5stack/uiflow-micropython@a61a29409f09f1f4bebae05e15c4bd6dcc4956b6:examples/hardware/speaker",
+      "url": "https://raw.githubusercontent.com/m5stack/uiflow-micropython/a61a29409f09f1f4bebae05e15c4bd6dcc4956b6/examples/hardware/speaker/poweron_2_5s.wav",
+      "bytes": 441538,
+      "sha256": "07f0d5ad0bac7bdca38388c52e6daf9042811c7a5cd5c36f1c383be4b236f14c",
+      "guestPath": "/flash/res/audio/poweron_2_5s.wav",
+      "distribution": "fetch-only"
+    }
+  ]
+}
