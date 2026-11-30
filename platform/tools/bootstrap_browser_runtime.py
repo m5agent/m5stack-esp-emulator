@@ -26,7 +26,7 @@ BOARD_PROFILES = json.loads((ROOT / "platform/web/esp32sim-browser-boards.json")
 SOURCE_PROFILES = [
     "m5stack-cores3", "m5stack-cores3+dual-kmeter",
     "m5stack-cores3+ultrasonic-i2c", "m5stack-cores3+relay", "m5stack-cores3+qrcode-module",
-    "m5stack-cores3+mini-scales", "m5stack-cores3+fingerprint2", "m5stack-cores3+8servos",
+    "m5stack-cores3+mini-scales", "m5stack-cores3+fingerprint2", "m5stack-cores3+8servos", "m5stack-cores3+rui3-module",
     "m5stack-cores3+env-iii", "m5stack-cores3+env-pro",
     "m5stack-cores3+faces-calculator", "m5stack-cores3+faces-keyboard", "m5stack-cores3+faces-gamepad",
     "m5stack-cores3+acssr-rtu", "m5stack-cores3+modbus-rtu-master", "m5stack-cores3+modbus-rtu-slave",

@@ -484,6 +484,11 @@ esp32sim 通过运行时清单中的 `m5stack-cores3+ultrasonic-i2c` 及
 官方例程。点击地点 A 或 B，固定 NMEA 定位数据通过 CAP 的 UART2 接收路径
 送入来宾。屏幕显示例程解析出的经度、纬度与时间。
 
+### CoreS3 LoRaWAN 868 RUI3 模块例程
+
+载入并运行官方点对点接收例程。触摸来宾屏幕后，例程开启接收窗口。
+用工作台发送文本，来宾通过 M-Bus UART2 接收模块帧并在屏幕显示十六进制载荷。
+
 ### CoreS3 Fingerprint2 例程
 
 在 CoreS3 工作台选择 Fingerprint2 基础、模板传输或图像传输例程。

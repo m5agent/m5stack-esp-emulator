@@ -21,6 +21,7 @@ import * as fingerprint2 from '../web/public-fingerprint2-examples.js';
 import * as miniScales from '../web/public-mini-scales.js';
 import * as servos8 from '../web/public-8servos-examples.js';
 import * as capGps from '../web/public-cap-gps-examples.js';
+import * as rui3Module from '../web/public-rui3-module-example.js';
 import * as moduleLlm from '../web/public-module-llm-example.js';
 import * as envExamples from '../web/public-env-examples.js';
 import * as facesModule from '../web/public-faces-module.js';
@@ -99,7 +100,7 @@ async function entry({search='',pageUrl=pageRoot,siteServiceUrl='',isolationErro
     throw new Error('Unexpected fetch '+url);
   };
   const dependencies=Object.fromEntries(required.map(name=>[name,()=>{throw new Error(`Unexpected execution boundary ${name}`);} ]));
-  Object.assign(dependencies,config,firmware,demoFirmware,uiflowFirmware,cloudStatus,qemuProfiles,qemuFrame,qemuServo,qemuPeerPair,qemuUnitExamples,qrcodeModule,facesModule,envExamples,moduleLlm,miniScales,servos8,capGps,fingerprint2,modbusRtu,networkFixtures,usbHidExamples,{
+  Object.assign(dependencies,config,firmware,demoFirmware,uiflowFirmware,cloudStatus,qemuProfiles,qemuFrame,qemuServo,qemuPeerPair,qemuUnitExamples,qrcodeModule,facesModule,envExamples,moduleLlm,miniScales,servos8,capGps,rui3Module,fingerprint2,modbusRtu,networkFixtures,usbHidExamples,{
     siteRoot:()=>new URL(pageUrl),
     ensurePublicIsolation:async()=>{events.push('isolation');if(isolationError)throw isolationError;return isolation;},
     PublicMicroPythonRunner,deviceIdentityCapability,GNSS_EXAMPLE_ID,supportsQemuGnssWorkbench,

@@ -10,6 +10,7 @@ import { workbenchResources } from './public-workbench-resources.js';
 import { DUAL_KMETER_EXAMPLE_ID, DUAL_KMETER_FIRMWARE_SHA256, documentedCoreS3Unit } from './public-qemu-unit-examples.js';
 import { capGpsExample } from './public-cap-gps-examples.js';
 import { gnssFixtureSentences } from './public-qemu-gnss-example.js';
+import { RUI3_MODULE_ID, RUI3_MODULE_BOARD } from './public-rui3-module-example.js';
 import { FINGERPRINT2_BOARD, FINGERPRINT2_ID } from './public-fingerprint2-examples.js';
 import { SERVOS8_ID, SERVOS8_BOARD } from './public-8servos-examples.js';
 import { MINI_SCALES_ID, MINI_SCALES_BOARD } from './public-mini-scales.js';
@@ -191,7 +192,7 @@ export class PublicBrowserRuntime {
         try { data = JSON.parse(message.text); } catch { this.onSerial(String(message.text)); }
         if (data?.t === 'serial') this.receiveSerial(data);
         else if (data?.t === 'emu') this.onSerial(`[emulator] ${data.msg}\n`);
-        else if (['mic-input','module-llm','ir-envelope','dual-kmeter-temperature','ultrasonic-distance','cap-radio-state','cap-radio-frame','cap-gps','qrcode-module-result','faces-input','env-sample','mini-scales-adc','fingerprint2-input','rtu-peer','cardkb-key','usb-hid-host','review-server-send'].includes(data?.t)) {
+        else if (['mic-input','module-llm','ir-envelope','dual-kmeter-temperature','ultrasonic-distance','cap-radio-state','cap-radio-frame','cap-gps','qrcode-module-result','faces-input','env-sample','mini-scales-adc','fingerprint2-input','rui3-payload','rtu-peer','cardkb-key','usb-hid-host','review-server-send'].includes(data?.t)) {
           const pending = this.pending.get(data.t);
           if (pending) {
             this.pending.delete(data.t);
@@ -239,6 +240,9 @@ export class PublicBrowserRuntime {
               this.lastUnitExampleState = {kind:data.unit, angle:value.angle, rgb:value.rgb};
             }
           }
+          if (data.unit === RUI3_MODULE_ID && typeof value?.listening === 'boolean') {
+            this.lastUnitExampleState = {kind:data.unit, listening:value.listening};
+          }
           this.onState(this.observe());
         }
         else if (data?.t === 'stat') {
@@ -247,7 +251,7 @@ export class PublicBrowserRuntime {
           const portrait = this.profile.deviceId === 'cardputer-adv' && (rotation === -90 || rotation === 90);
           this.display = {orientation:portrait ? 'portrait' : 'landscape',deviceRotationDeg:portrait ? rotation : 0};
           this.onState(this.observe());
-          if (this.status === 'running' && ['relay','ultrasonic-i2c',SERVOS8_ID].includes(this.profile.unitExample)) {
+          if (this.status === 'running' && ['relay','ultrasonic-i2c',SERVOS8_ID,RUI3_MODULE_ID].includes(this.profile.unitExample)) {
             const now = performance.now();
             if (now >= this.nextUnitObservationAt) {
               this.nextUnitObservationAt = now + 250;
@@ -423,6 +427,12 @@ export class PublicBrowserRuntime {
           && firmwareInputSha256 === MODBUS_RTU_FIRMWARE,
           'browser_attachment_mismatch', 'Modbus RTU 需使用匹配的 CoreS3 编程固件和浏览器内核。');
         profile.board = rtu.board;
+        profile.unitExample = unitExample;
+      } else if (unitExample === RUI3_MODULE_ID) {
+        requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(RUI3_MODULE_BOARD)
+          && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
+          'browser_attachment_mismatch', 'RUI3 模块需使用匹配的 CoreS3 编程固件和浏览器内核。');
+        profile.board = RUI3_MODULE_BOARD;
         profile.unitExample = unitExample;
       } else if (unitExample === FINGERPRINT2_ID) {
         requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(FINGERPRINT2_BOARD)
@@ -711,6 +721,14 @@ export class PublicBrowserRuntime {
       const t = event.type;
       const reply = await this.ask(t,{op:'text',data:JSON.stringify({t,action})});
       return {accepted:reply.ok === true,delivery:'uart-peer'};
+    } else if (event?.type === 'rui3-payload') {
+      const {payload} = event;
+      requireValue(this.status === 'running' && this.profile.unitExample === RUI3_MODULE_ID
+        && typeof payload === 'string' && /^[ -~]{1,64}$/.test(payload),
+        'invalid_rui3_payload', '请输入 1 到 64 个可打印 ASCII 字符。');
+      const t = 'rui3-payload';
+      const reply = await this.ask(t,{op:'text',data:JSON.stringify({t,payload})});
+      return {accepted:reply.ok === true};
     } else if (event?.type === 'mini-scales-adc') {
       const {adc} = event;
       requireValue(this.status === 'running' && this.profile.unitExample === MINI_SCALES_ID
