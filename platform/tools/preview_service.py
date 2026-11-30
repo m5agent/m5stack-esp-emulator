@@ -17,7 +17,7 @@ import time
 from device_service import ServiceError, _is_sha256, _require_live_package_entrypoint, _validate_checkpoint_bytecode
 from program_packages import ProgramPackageError
 from preview_store import PreviewStore, PreviewStoreError, LOCAL_OWNER
-from uiflow_runtime import LIVE_PROGRAM_DEVICES, UIFlowRuntimeError
+from uiflow_runtime import QEMU_LIVE_PROGRAM_DEVICES, UIFlowRuntimeError
 from uiflow_package_runtime import validate_mpy
 from unit_runtime import UnitRegistry, UnitError
 from uiflow_main_loader import main_loader_verified
@@ -145,7 +145,7 @@ class PreviewService:
         device_id, runtime, ttl = payload.get("device_id"), payload.get("runtime", "qemu"), payload.get("ttl_seconds", 300)
         if not isinstance(device_id, str) or not isinstance(runtime, str):
             raise ServiceError("invalid_preview_request", "device_id and runtime must be strings", 400)
-        if device_id not in LIVE_PROGRAM_DEVICES or runtime != "qemu":
+        if device_id not in QEMU_LIVE_PROGRAM_DEVICES or runtime != "qemu":
             raise ServiceError("unsupported_preview_target", "an admitted UIFlow QEMU reference device is required", 409)
         if type(ttl) is not int or not 30 <= ttl <= 3600:
             raise ServiceError("invalid_preview_request", "ttl_seconds must be an integer between 30 and 3600", 400)

@@ -152,6 +152,11 @@ the guest UART model. Cloud startup and managed Preview continue to select
 their QEMU lanes. Binary `main.mpy` admission still requires a session-local
 guest loader proof.
 
+Tab5 live programming selects esp32sim and uses the guest's existing USB
+Serial/JTAG REPL. The API still accepts `program_transport="uart-repl"`.
+Use `base_firmware_id` and `expected_base_sha256` to pin an uploaded UIFlow2
+base. The one-time filesystem bootstrap preserves the application partition.
+
 Fetch the evidence ZIP before stopping with `purge=0`. It records serial,
 fresh framebuffer, the input timeline and `runtime/identity.json`, including
 the source commit, binary and ROM SHA-256, and board name. Request `audio` and

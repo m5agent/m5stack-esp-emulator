@@ -16,6 +16,16 @@ from device_service_specs import load_device_specs
 
 
 class Esp32SimTests(unittest.TestCase):
+    def test_tab5_advertises_programming_only_on_esp32sim(self):
+        service = DeviceService.__new__(DeviceService)
+        service.specs = load_device_specs()
+        service.tab5_dsi_board_overrides = {}
+        service.tab5_dsi_board = None
+        with patch.object(runtime.Installation, "ready", return_value=True):
+            self.assertEqual(service.get_device("tab5")["program_features"]["runtimes"], ["esp32sim"])
+            service._legacy_review_catalog = True
+            self.assertEqual(service.get_device("tab5")["program_modes"], [])
+
     def test_catalog_selects_native_runtime_only_for_the_migrated_boards(self):
         selected = {name: spec.default_runtime for name, spec in load_device_specs().items()}
         self.assertEqual({name for name, value in selected.items() if value == "esp32sim"}, {

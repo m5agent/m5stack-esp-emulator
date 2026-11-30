@@ -169,7 +169,7 @@ class UIFlowServiceAdmissionTests(ServiceFixture, unittest.TestCase):
                 self.assert_error_without_publish(code, payload)
 
     def test_supported_device_gate_is_distinct_from_unknown_device(self):
-        for device_id in ("tab5",):
+        for device_id in ("nanoc6",):
             with self.subTest(device=device_id):
                 self.assert_error_without_publish("unsupported_uiflow_device", {
                     "device_id": device_id, "files": CALLER_FILES,

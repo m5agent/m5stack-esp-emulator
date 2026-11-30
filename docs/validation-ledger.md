@@ -4850,3 +4850,23 @@ strict derive 为 NOT RUN；等待 120 秒不是网络加载耗时，没有普�
 设备观察，first 是新 browser/guest/module、非冷网络，像素更新不是完整应用或
 物理 FPS，较长 frame/render/state 间隔完整保留。完整 SHA、原件绑定和复现见
 [交付证据](evidence/2026-11-03-performance-pages-release/README.md)。
+
+## 2026-11-30 Tab5 UIFlow2 v2.5.4 实时编程
+
+**Virtual-device validation.** [#188](https://github.com/m5agent/m5stack-esp-emulator/issues/188)
+原版 `94b6b43c02a95cfac1e7c70a6166ad669f308d0d16389c272de5ca7c2d45ef37`
+经尾补 FF 和 VFS 引导合成为
+`4a1a262b7722299eb954a5cb651e4f5d7079377b0dfb2b02324e863006710d1c`。
+应用分区保持原字节。esp32sim `4cbb3e94091442386cea09aa2f1287725c1b995e` 的
+P4 运行物为 `5010d7a39ba25306fbea7443ced7a0dfa73f968584bc84d93d30fadf0cfefc1f`，
+板型为 GT911/ILI9881C。通过 Device Service `/program` 下发原
+[Tab5 UI 测试](../tests/uiflow2/tab5_ui_test/main.py)。GT911 收到原始坐标 `(199,640)`，
+来宾打印 `TAB5_TOUCH 640 520 1` 及 `TAB5_DRAW_AFTER_TOUCH 1`，
+720×1280 面板像素发生变化。取证 ZIP 校验通过，租约以 `purge=0` 结束。
+原版字节码入口探针恢复了 REPL 所有者，`main.mpy` 运行语义仍为 unsupported。
+
+旧镜像 `4bd7dd79d3847ca8cc299cd619227dd96de4e4b21bee87c76d790e2ec5f88e65`
+独立通过 esp-emu 0.50.0 与绑定 ELF 的原 GDB 路径。派生镜像
+`04a809b78b1bf8718ed68f501e6c6e5caa7a250484c102d69cf4fbb76a76068f`
+取得 1280×720、`(640,520)`→`(199,640)`、7900 个变化颜色通道和原三条串口标记。
+该旧基线的 VFS 无法由通用实时编程组合器挂载。

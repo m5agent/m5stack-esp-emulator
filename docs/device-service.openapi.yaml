@@ -5632,7 +5632,8 @@ components:
           description: >
             Initialize the admitted UIFlow2 base once (cached reference by default) with
             a guest UART REPL bootstrap, then opt into program_transport=uart-repl.
-            AtomS3 and StickC Plus2 admit both qemu and esp32sim. Omit
+            AtomS3 and StickC Plus2 admit both qemu and esp32sim. Tab5 selects
+            esp32sim and uses its native USB Serial/JTAG console. Omit
             firmware_id and uiflow_source_sha256; explicit bases use base_firmware_id
             plus expected_base_sha256 and retain manifest requirements. Initialization
             uses the existing source composer and isolated virtual Flash. Subsequent
@@ -5672,9 +5673,9 @@ components:
           description: >
             Opt into a bidirectional guest UART console. Admitted only for runtime
             qemu on cores3, atoms3r, sticks3, stopwatch or cardputer-adv, or esp32sim
-            on cores3, using reference or
-            composed UIFlow2 firmware. This setting does not install a guest REPL
-            route; an appropriate boot.py/native UART REPL remains required.
+            on admitted devices including CoreS3 and Tab5, using reference or
+            composed UIFlow2 firmware. Tab5 uses USB Serial/JTAG. The guest must
+            already provide a REPL on the selected console.
             Actual same-guest firmware execution must be verified per profile.
         uiflow_source_sha256:
           type: string

@@ -168,6 +168,14 @@ class MainLoaderTests(unittest.TestCase):
                 self.probe(ReplyREPL(lambda observed: observed.update({field: value})))
             self.assertEqual(caught.exception.code, code)
 
+    def test_probe_accepts_signed_micropython_object_ids(self):
+        def signed(observed):
+            observed.update(owner_before_id=-932778488, owner_after_id=-932778488)
+            observed["actual_identity"].update(main_id=-928028560, sys_main_id=-928028560,
+                                               import_main_id=-928028560)
+
+        self.assertEqual(self.probe(ReplyREPL(signed))["status"], "verified")
+
     def test_malformed_or_missing_receipt_cannot_report_capability(self):
         for output in (b"", b"ordinary output", b"\xff", "not bytes", 42):
             with self.subTest(output=output), self.assertRaises(UIFlowRuntimeError) as caught:

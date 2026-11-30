@@ -88,7 +88,7 @@ CAMERA_DEVICES = frozenset({"cores3", "stackchan", "atoms3r-cam", "atoms3r-m12"}
 CAMERA_SEQUENCE_DEVICES = frozenset({"atoms3r-cam", "atoms3r-m12"})
 GROVE_TMP105_DEVICES = frozenset({"atom-echo", "basic-v27"})
 ATOM_IO_DEVICES = frozenset({"atom-echo", "atomu", "atom-lite", "atom-matrix", "atom-matrix-v11"})
-UART_REPL_DEVICES = ATOM_IO_DEVICES | {"atoms3", "cores3", "core2", "stickc-plus2"}
+REPL_DEVICES = ATOM_IO_DEVICES | {"atoms3", "cores3", "core2", "stickc-plus2", "tab5"}
 S3_ATOM_IO_PINS = {
     "atoms3-lite": 41, "atoms3u": 41, "atom-echos3r": 41,
     "atoms3r-cam": 41, "atoms3r-m12": 41,

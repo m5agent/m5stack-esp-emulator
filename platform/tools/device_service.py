@@ -253,7 +253,7 @@ from frame_cache import CaptureResult, FrameCache, FrameGenerationChanged  # noq
 from observation_store import ObservationStore  # noqa: E402
 from peripheral_inventory import read_device_components  # noqa: E402
 from uiflow_runtime import (  # noqa: E402
-    ExecutionStateScanner, LIVE_PROGRAM_DEVICES, LIVE_READY_MARKER,
+    ExecutionStateScanner, LIVE_PROGRAM_DEVICES, LIVE_READY_MARKER, QEMU_LIVE_PROGRAM_DEVICES,
     UIFlowRuntimeError, live_bootstrap_files, run_mpy, run_source, synchronize_raw_repl,
 )
 from firmware_analysis import (  # noqa: E402
@@ -2279,11 +2279,11 @@ class FirmwareStore:
         declared_table = target.get("partition_table") or {}
         if not isinstance(declared_table, dict) or declared_table.get("offset") != table["offset"] or declared_table.get("partitions") != table["partitions"]:
             raise ServiceError("uiflow_base_integrity_error", "base manifest partition layout differs from actual bytes", 409)
-        boot_image = analyze_esp_image(base, 0)
+        boot_image = find_flash_bootloader(base, expected_chip_id(spec.soc))
         bootloader_absent = not boot_image["valid"] and spec.id == "core2"
-        if not boot_image["valid"] and not bootloader_absent:
+        if (not boot_image["valid"] and not bootloader_absent) or bootloader_offset_error(boot_image):
             raise ServiceError("uiflow_base_not_admitted", "base bootloader image is invalid", 409)
-        images = [] if bootloader_absent else [(boot_image, 0x8000)]
+        images = [] if bootloader_absent else [(boot_image, table["offset"])]
         families = []
         for part in table["partitions"]:
             if part["type"] != 0 or not any(byte != 0xff for byte in base[part["offset"]:part["offset"] + 32]):
@@ -2347,7 +2347,7 @@ class FirmwareStore:
             if device_id not in LIVE_PROGRAM_DEVICES:
                 raise ServiceError(
                     "unsupported_uiflow_device",
-                    "UIFlow source intake requires an admitted UIFlow2 QEMU device",
+                    "UIFlow source intake requires an admitted UIFlow2 device",
                     409,
                 )
             base_manifest = base_provenance = None
@@ -11350,17 +11350,17 @@ class Esp32SimDeviceSession(DeviceSession):
             with (self.dir / USB_SERIAL_JTAG_LOG_NAME).open("ab") as stream:
                 stream.write(data)
         if self._console_peer is not None:
-            if not usb:
+            if usb == self.board.is_tab5:
                 self._console_peer.sendall(data)
         else:
             with self.serial0.open("ab") as stream:
                 stream.write(data)
 
     @staticmethod
-    def _relay_console(peer, control):
+    def _relay_console(peer, control, source):
         try:
             while data := peer.recv(4096):
-                control.send({"t": "bytes", "src": "uart0", "hex": data.hex()})
+                control.send({"t": "bytes", "src": source, "hex": data.hex()})
         except (OSError, ServiceError):
             pass
 
@@ -11469,8 +11469,9 @@ class Esp32SimDeviceSession(DeviceSession):
             # longer a live Flash readback and must never be returned as one.
             self._release_virtual_flash()
             if self._console_peer is not None:
-                threading.Thread(target=self._relay_console, args=(self._console_peer, self.control),
-                                 name="esp32sim-uart0", daemon=True).start()
+                source = "usb" if self.board.is_tab5 else "uart0"
+                threading.Thread(target=self._relay_console, args=(self._console_peer, self.control, source),
+                                 name=f"esp32sim-{source}", daemon=True).start()
                 self._record_event("program_console_connected", transport="uart-repl")
             self._check_cancelled()
         finally:
@@ -12881,6 +12882,9 @@ class DeviceService:
         review_network = review_sta_capability(spec, backend_ready=backend_ready)
         if review_network["review_sta"]:
             native_network = {**native_network, "review_sta": review_network["review_sta"]}
+        program_runtimes = ["qemu"] if spec.id in QEMU_LIVE_PROGRAM_DEVICES else []
+        if native_ready and not review_catalog and spec.id in esp32sim.REPL_DEVICES:
+            program_runtimes.append(esp32sim.RUNTIME)
         return {
             "device_id": spec.id,
             "name": spec.name,
@@ -12923,16 +12927,15 @@ class DeviceService:
             "firmware_families": ["uiflow2", "generic-flash"],
             "uiflow_startup": cloud_startup_capability(spec),
             "device_identity": device_identity_capability(spec),
-            "program_modes": ["uiflow-live"] if spec.id in LIVE_PROGRAM_DEVICES else [],
-            "program_source_kinds": ["uiflow2-python", "uiflow2-package"] if spec.id in LIVE_PROGRAM_DEVICES else [],
+            "program_modes": ["uiflow-live"] if program_runtimes else [],
+            "program_source_kinds": ["uiflow2-python", "uiflow2-package"] if program_runtimes else [],
             "program_features": {
-                "runtimes": ["qemu", esp32sim.RUNTIME] if (native_ready and not review_catalog
-                    and spec.id in esp32sim.UART_REPL_DEVICES) else ["qemu"],
+                "runtimes": program_runtimes,
                 "entrypoints": ["main.py"],
                 "mpy_dependencies": "bytecode-only", "mpy_entrypoint": False,
                 "native_mpy": False, "main_namespace": "fresh-exec-globals",
                 "cleanup_mode": "interrupt-only",
-            } if spec.id in LIVE_PROGRAM_DEVICES else {},
+            } if program_runtimes else {},
             "coverage": {
                 "peripheral_status": spec.peripheral_status,
                 "complete": spec.peripheral_status == "simulated",
@@ -13689,12 +13692,14 @@ class DeviceService:
         if spec is None:
             raise ServiceError("unknown_device", f"unknown device: {device_id}", 404)
         runtime = payload.get("runtime", QEMU_WIFI_RUNTIME if uiflow_startup else spec.default_runtime)
+        if "runtime" not in payload and device_id == "tab5" and program_mode == "uiflow-live":
+            runtime = esp32sim.RUNTIME
         if ("runtime" not in payload and runtime == esp32sim.RUNTIME
                 and spec.supported and "runtime_variant" not in payload):
             storage = payload.get("storage")
             if (any(payload.get(field) for field in ("runtime_env", "device_identity", "units", "nvs"))
                     or isinstance(storage, dict) and "filesystem" in storage
-                    or program_mode == "uiflow-live" and device_id not in esp32sim.UART_REPL_DEVICES):
+                    or program_mode == "uiflow-live" and device_id not in esp32sim.REPL_DEVICES):
                 runtime = "qemu"
         if ("runtime" not in payload and "runtime_variant" not in payload and not uiflow_startup
                 and isinstance(payload.get("network"), dict)):
@@ -13727,7 +13732,8 @@ class DeviceService:
             native_board = variants[variant]
         identity_request = parse_device_identity(payload, device_id=device_id, cloud=bool(uiflow_startup))
         monitor_config = parse_sticks3_wifi_monitor(payload)
-        repl_runtime = runtime == "qemu" or use_esp32sim and device_id in esp32sim.UART_REPL_DEVICES
+        repl_runtime = (runtime == "qemu" and device_id in QEMU_LIVE_PROGRAM_DEVICES
+                        or use_esp32sim and device_id in esp32sim.REPL_DEVICES)
         if program_mode:
             if device_id not in LIVE_PROGRAM_DEVICES or not repl_runtime:
                 raise ServiceError("unsupported_program_mode", "uiflow-live requires an admitted UIFlow2 runtime and device", 409)
