@@ -478,6 +478,12 @@ esp32sim 通过运行时清单中的 `m5stack-cores3+ultrasonic-i2c` 及
 显示 8Servos Unit。工作台显示 Port A 的 I²C 寄存器读数。舵机例程交替写入
 通道 3、7 的 45° 和 150°，RGB 例程轮流写入通道 0 的三种颜色。
 
+### Cardputer-ADV LoRa CAP 定位例程
+
+使用 esp32sim 时选择 LoRa1262 Cap 定位或 LoRa868 Cap 定位，载入并运行
+官方例程。点击地点 A 或 B，固定 NMEA 定位数据通过 CAP 的 UART2 接收路径
+送入来宾。屏幕显示例程解析出的经度、纬度与时间。
+
 ### CoreS3 Fingerprint2 例程
 
 在 CoreS3 工作台选择 Fingerprint2 基础、模板传输或图像传输例程。

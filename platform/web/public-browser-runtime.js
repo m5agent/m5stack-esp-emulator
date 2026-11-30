@@ -8,6 +8,8 @@ import { loadQemuSdExample } from './public-qemu-sd-media.js';
 import { loadVerifiedRuntimeAsset } from './public-verified-assets.js';
 import { workbenchResources } from './public-workbench-resources.js';
 import { DUAL_KMETER_EXAMPLE_ID, DUAL_KMETER_FIRMWARE_SHA256, documentedCoreS3Unit } from './public-qemu-unit-examples.js';
+import { capGpsExample } from './public-cap-gps-examples.js';
+import { gnssFixtureSentences } from './public-qemu-gnss-example.js';
 import { FINGERPRINT2_BOARD, FINGERPRINT2_ID } from './public-fingerprint2-examples.js';
 import { SERVOS8_ID, SERVOS8_BOARD } from './public-8servos-examples.js';
 import { MINI_SCALES_ID, MINI_SCALES_BOARD } from './public-mini-scales.js';
@@ -189,7 +191,7 @@ export class PublicBrowserRuntime {
         try { data = JSON.parse(message.text); } catch { this.onSerial(String(message.text)); }
         if (data?.t === 'serial') this.receiveSerial(data);
         else if (data?.t === 'emu') this.onSerial(`[emulator] ${data.msg}\n`);
-        else if (['mic-input','module-llm','ir-envelope','dual-kmeter-temperature','ultrasonic-distance','cap-radio-state','cap-radio-frame','qrcode-module-result','faces-input','env-sample','mini-scales-adc','fingerprint2-input','rtu-peer','cardkb-key','usb-hid-host','review-server-send'].includes(data?.t)) {
+        else if (['mic-input','module-llm','ir-envelope','dual-kmeter-temperature','ultrasonic-distance','cap-radio-state','cap-radio-frame','cap-gps','qrcode-module-result','faces-input','env-sample','mini-scales-adc','fingerprint2-input','rtu-peer','cardkb-key','usb-hid-host','review-server-send'].includes(data?.t)) {
           const pending = this.pending.get(data.t);
           if (pending) {
             this.pending.delete(data.t);
@@ -335,6 +337,15 @@ export class PublicBrowserRuntime {
     return result;
   }
 
+  async applyGnssFix(fix) {
+    requireValue(this.status === 'running' && capGpsExample(this.profile.unitExample),
+      'unsupported_control', '当前会话未挂接 CAP 定位附件。');
+    const sentence = gnssFixtureSentences(fix).at(-1);
+    const reply = await this.ask('cap-gps',{op:'text',data:JSON.stringify({t:'cap-gps',sentence:sentence.trimEnd()})});
+    requireValue(reply.ok === true, 'cap_gps_rejected', '定位附件未接收输入，请稍后重试。');
+    return {bytesQueued:sentence.length};
+  }
+
   async readCapRadioPeerState() {
     requireValue(this.status === 'running' && this.profile.capRadioProtocol,
       'unsupported_control', '无线附件未在当前运行中启用。');
@@ -391,11 +402,17 @@ export class PublicBrowserRuntime {
         profile.board = `m5stack-cores3+${documentedUnit}`;
         profile.unitExample = documentedUnit;
       }
+      const gps = capGpsExample(unitExample);
       const usb = usbHidExample(unitExample);
       const rtu = modbusRtuExample(unitExample);
       const env = envBoard(unitExample);
       const faces = facesModuleExample(unitExample);
-      if (usb) {
+      if (gps) {
+        requireValue(profile.deviceId === gps.deviceId && this.availableProfiles?.includes(gps.board)
+          && firmwareInputSha256 === gps.firmware,
+          'browser_attachment_mismatch', 'CAP 定位需使用匹配的 Cardputer-ADV 编程固件和浏览器内核。');
+        Object.assign(profile,{board:gps.board,unitExample,gnssExample:unitExample});
+      } else if (usb) {
         requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(usb.board)
           && firmwareInputSha256 === USB_HID_FIRMWARE,
           'browser_attachment_mismatch', 'USB HID 需使用匹配的 CoreS3 编程固件和浏览器内核。');

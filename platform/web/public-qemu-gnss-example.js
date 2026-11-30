@@ -34,8 +34,12 @@ export function bindQemuGnssExample(profile, exampleId, inputSha256) {
   return bound;
 }
 
+export function gnssFixtureSentences(fix) {
+  if (typeof fix !== 'string' || !Object.hasOwn(fixtures,fix)) throw new Error('Unknown GNSS example position');
+  return [...fixtures[fix]];
+}
+
 export function qemuGnssFixBytes(profile, fix) {
   validateQemuGnssExample(profile);
-  if (typeof fix !== 'string' || !Object.hasOwn(fixtures,fix)) throw new Error('Unknown GNSS example position');
-  return new TextEncoder().encode(fixtures[fix].join('').repeat(3));
+  return new TextEncoder().encode(gnssFixtureSentences(fix).join('').repeat(3));
 }
