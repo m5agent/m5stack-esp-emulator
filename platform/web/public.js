@@ -786,7 +786,8 @@ async function runPython() {
 }
 function browserAudioExample() {
   const profile = browserProfile(state.selected?.id);
-  if ((profile?.referenceSha256 || profile?.speaker) && lane() === 'browser') return 'speaker';
+  const moduleAudio = source()==='reference'&&reference()?.moduleSource?.attachment===AUDIO_MODULE_ID;
+  if ((moduleAudio || profile?.referenceSha256 || profile?.speaker) && lane() === 'browser') return 'speaker';
   if (state.config.browser_cores3_audio !== true || state.selected?.id !== 'cores3' || lane() !== 'browser') return null;
   if (source() === 'reference' && $('referenceExample').value === 'uiflow' && reference()?.sha256 === CORES3_MIC_FIRMWARE_SHA) return 'mic';
   if (source() === 'local' && state.config.browser_sd_examples?.some(row =>
