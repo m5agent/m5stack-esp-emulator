@@ -1,5 +1,5 @@
 diff --git a/service/app.py b/service/app.py
-index 8478854..f43aff9 100644
+index 8478854..ee47974 100644
 --- a/service/app.py
 +++ b/service/app.py
 @@ -210,6 +210,30 @@ DEVICE_MAP = {
@@ -33,6 +33,15 @@ index 8478854..f43aff9 100644
  UNSUPPORTED_DEVICE_REASONS = {
      "PAPER": "原版 M5Paper 是 ESP32 classic，当前模拟器只有 PaperMono（ESP32-S3）档案，不能混用",
      "M5STACK_PAPER": "原版 M5Paper 是 ESP32 classic，当前模拟器只有 PaperMono（ESP32-S3）档案，不能混用",
+@@ -902,7 +926,7 @@ def review_claims(content: Dict[str, Any], input_keys: Optional[List[str]] = Non
+     )
+     if (button_required and not (required_buttons or keyboard_keys or semantic_inputs)
+             and (not input_keys or ab_navigation_required)):
+-        required_buttons.update(("a", "b"))
++        required_buttons.update(("a",) if device_profile in ATOM_BUTTON_STARTUP else ("a", "b"))
+     probe_keys = list(dict.fromkeys([*(input_keys or []), *keyboard_keys]))
+     network_required = network_claim_present(text)
+     return {
 @@ -1671,6 +1695,17 @@ class Reviewer:
                      SimApi(config["sim_base_url"], config.get("sim_token", "")))
          self.agent = DshRunner(config.get("dsh_command", "dsh"), config)
@@ -71,13 +80,13 @@ index 8478854..f43aff9 100644
 +        channel = next((row for row in session.get("serial_channels", ())
 +                        if row.get("channel") == "console"), None)
 +        cursor = (channel or {}).get("bytes")
-+        receipt = {"status": "PARTIAL", "scope": "gpio41_button", "markers": list(markers)}
++        action = {"kind": "key", "key": "a", "action": "tap", "hold_seconds": 0.35}
++        receipt = {"status": "PARTIAL", "scope": "gpio41_button", "markers": list(markers),
++                   "input": action}
 +        if type(cursor) is not int or cursor < 0:
 +            return {**receipt, "reason": "serial_cursor_unavailable"}
 +        try:
-+            tap = self.sim.json(endpoint + "/input", "POST", {
-+                "kind": "key", "key": "a", "action": "tap", "hold_seconds": 0.35,
-+            }, timeout=10)
++            tap = self.sim.json(endpoint + "/input", "POST", action, timeout=10)
 +            if tap.get("accepted") is not True:
 +                return {**receipt, "reason": "button_not_accepted"}
 +            receipt.update(input_accepted=True, serial_offset_before=cursor)
@@ -208,7 +217,7 @@ index 8478854..f43aff9 100644
              qsnap_before: Dict[str, Any] = {}
              qsnap_after: Dict[str, Any] = {}
              qdiff: Dict[str, Any] = {}
-@@ -4604,6 +4709,26 @@ class Reviewer:
+@@ -4604,6 +4709,34 @@ class Reviewer:
                          "input_http_status": terminal_result.get("input_http_status"),
                      }
                      observation["terminal_power_off_after_window"] = interaction["terminal_power_off"]["status"]
@@ -221,6 +230,14 @@ index 8478854..f43aff9 100644
 +                    button = ATOM_BUTTON_STARTUP.get(profile)
 +                    if button and button[0] == actual and features.get("input"):
 +                        atom_readiness = self.atom_button_startup(sid, session, button[1:])
++                        if atom_readiness["status"] == "PASS":
++                            results = [{
++                                "name": "key_a", "input": atom_readiness["input"],
++                                "accepted": atom_readiness["input_accepted"],
++                                "semantic_assertion": atom_readiness,
++                            }]
++                            interaction.update(results=results, **self.interaction_summary(results, claims))
++                            observation["input_probe_timing"] = "after_window"
 +                    elif ATOM_CAMERA_STARTUP.get(profile) == actual:
 +                        # Initialization is observable, but the camera app is
 +                        # a Wi-Fi video server. Its HTTP stream is a separate gate.
@@ -235,7 +252,7 @@ index 8478854..f43aff9 100644
                  if observation_complete:
                      try:
                          final_session = self.sim.json("/sessions/%s" % sid, timeout=5)
-@@ -4926,7 +5051,8 @@ class Reviewer:
+@@ -4926,7 +5059,8 @@ class Reviewer:
                      self.store.event(jid, "network", "network lane failed: %s" % network_exc, network_result)
 
              network_is_same_guest = (
@@ -245,7 +262,7 @@ index 8478854..f43aff9 100644
                  and same_guest_network(network_result, sid, execution.get("profile"))
              )
              network_status = (network_result or {}).get("status") or "NOT RUN"
-@@ -5025,7 +5151,9 @@ class Reviewer:
+@@ -5025,7 +5159,9 @@ class Reviewer:
                      and ready_after_execution
                      and frame.startswith(b"\x89PNG\r\n\x1a\n")
                  )
@@ -256,7 +273,7 @@ index 8478854..f43aff9 100644
              ) else "PARTIAL"
              encoder_actions = dial_encoder_review.summarize(interaction.get("results", []), validation, encoder_requested)
              encoder_issue = dial_encoder_review.issue(encoder_actions)
-@@ -5141,7 +5269,8 @@ class Reviewer:
+@@ -5141,7 +5277,8 @@ class Reviewer:
                      },
                      "boot_and_ui": {
                          "status": boot_status,
@@ -266,7 +283,7 @@ index 8478854..f43aff9 100644
                          "initial_ready": initial_ready,
                          "input_unlocked_frame": input_unlocked_frame,
                          "ready_reason": (
-@@ -5451,8 +5580,12 @@ class Reviewer:
+@@ -5451,8 +5588,12 @@ class Reviewer:
                      reasons.append("内容字段仍需人工确认：%s" % content_manual_reason)
                      error_code = "E_CONTENT_MANUAL"
                  if boot_status != "PASS":
@@ -282,14 +299,14 @@ index 8478854..f43aff9 100644
                      if network_setup_steps and network_setup["status"] != "PASS":
 diff --git a/tests/test_atom_headless_readiness.py b/tests/test_atom_headless_readiness.py
 new file mode 100644
-index 0000000..c3495b0
+index 0000000..f0717df
 --- /dev/null
 +++ b/tests/test_atom_headless_readiness.py
-@@ -0,0 +1,44 @@
+@@ -0,0 +1,55 @@
 +import unittest
 +from unittest.mock import Mock, patch
 +
-+from service.app import Reviewer
++from service.app import Reviewer, review_claims
 +
 +
 +class AtomHeadlessReadinessTests(unittest.TestCase):
@@ -330,3 +347,14 @@ index 0000000..c3495b0
 +        self.assertIsNone(self.reviewer.review_device("ATOMS3LITE"))
 +        self.reviewer.config["esp32sim_review_enabled"] = True
 +        self.assertEqual(self.reviewer.review_device("ATOMS3LITE"), "atoms3-lite")
++
++    def test_generic_button_claim_on_single_button_atom(self):
++        generic = {"firmware_name": "AtomS3 Lite button"}
++        claims = review_claims(generic, device_profile="atoms3-lite")
++        self.assertEqual(claims["required_buttons"], ["a"])
++        report = self.probe("Pressed\nReleased\n")
++        action = {"name": "key_a", "accepted": True, "semantic_assertion": report}
++        self.assertEqual(self.reviewer.interaction_summary([action], claims)["status"], "PASS")
++        explicit_b = review_claims({"firmware_name": "Press B"}, device_profile="atoms3-lite")
++        self.assertEqual(explicit_b["required_buttons"], ["b"])
++        self.assertEqual(self.reviewer.interaction_summary([action], explicit_b)["status"], "PARTIAL")
