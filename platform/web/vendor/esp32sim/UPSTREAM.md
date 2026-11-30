@@ -1,7 +1,7 @@
 # esp32sim browser execution glue
 
 The ES modules and MIT license in this directory come from the
-[M5Stack esp32sim fork](https://github.com/m5agent/esp32sim/tree/f80b3d6622e49d95da48a98a068a38768d5a4dbf).
+[M5Stack esp32sim fork](https://github.com/m5agent/esp32sim/tree/42f16d931d5cbc4c5afc88ab0440befd89ceb981).
 The browser runtime extends the
 [backend completion milestone](https://github.com/m5agent/esp32sim/tree/m5-milestone-backend-complete-20261201).
 It includes PaperMono and PaperColor timed PM1 input and PaperColor SPI SD.
@@ -10,7 +10,8 @@ StackChan's UART messages across guest scheduling gaps.
 The CoreS3 fixture profiles use per-session Port A
 Ultrasonic-I²C and Port B Relay models. The Dual Kmeter preset uses the optional
 I²C board profile `m5stack-cores3+dual-kmeter`. Cardputer-ADV's CAP profiles
-connect the modeled radios through a same-origin browser pair.
+connect the modeled radios through a same-origin browser pair. LoRa1262 and
+LoRa868 CAP GNSS fixes use the modeled UART2 receive path.
 The optional CoreS3 QRCode Module profile combines a PI4IOE5V6408 expander
 with a baud-timed M14 UART endpoint for its four documented scan modes.
 The browser pin extends `m5-milestone-service-parity-20261127` with classic
@@ -23,7 +24,7 @@ dispatches input through the board model. The Worker publishes panel RGB565,
 console bytes and speaker PCM.
 
 The optional CoreS3 profiles add FACES, ENV, CardKB, Modbus RTU,
-Fingerprint2 and Mini Scales.
+Fingerprint2, Mini Scales, Unit 8Servos and ACSSR Modbus RTU.
 The Worker routes the documented browser network cases through in-memory peers.
 
 `legacy/` preserves the exact previously reviewed sources from

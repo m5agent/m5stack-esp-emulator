@@ -3,12 +3,18 @@ export const TCP_CLIENT_EXAMPLE_ID = 'tcp-client';
 export const MODBUS_TCP_CLIENT_EXAMPLE_ID = 'modbus-tcp-client';
 export const MODBUS_TCP_SERVER_EXAMPLE_ID = 'modbus-tcp-server';
 export const TCP_SERVER_EXAMPLE_ID = 'tcp-server';
+export const EASY_TCP_SERVER_EXAMPLE_ID = 'easy-tcp-server';
+const EASY_TCP_CLIENT_EXAMPLE_ID = 'easy-tcp-client';
 export const MQTT_BASIC_EXAMPLE_ID = 'mqtt-basic';
 export const ARDUINO_RTC_EXAMPLE_ID = 'arduino-rtc';
 export const ARDUINO_RTC_FIRMWARE = 'cf450835c9b8d88f815272158040afee79f0d88cf32b1f46add9bd783b8ab00d';
 export const ARDUINO_RTC_WIFI = 'ssid=***********,psk=***********,epoch=1764000000';
 const officialSource = 'https://raw.githubusercontent.com/m5stack/uiflow-micropython/a61a29409f09f1f4bebae05e15c4bd6dcc4956b6/examples/';
 const examples = new Map([
+  [EASY_TCP_CLIENT_EXAMPLE_ID,{name:'EasySocket TCP Client',url:officialSource+'software/easysocket/tcp_client/cores3_simple_client_example.py',
+    bytes:12316,sha256:'84c03bc63992fb368113ce32b94f4e0236f39032f9c07942018c6bdcb80b3ece'}],
+  [EASY_TCP_SERVER_EXAMPLE_ID,{name:'EasySocket TCP Server',url:officialSource+'software/easysocket/tcp_server/cores3_simple_server_example.py',
+    bytes:6223,sha256:'ea6bf202a796f783c342bf2fb2912fd641db034d4db0eaeaa8d265c01d1aa273'}],
   [MODBUS_TCP_CLIENT_EXAMPLE_ID,{name:'Modbus TCP Client', url:officialSource+'software/modbus/cores3_tcp_client_example.py',
     bytes:6672,sha256:'679b48013916c439d80f7624915748116eb7f47d4b21fcfed9fa48e5cfb2cb14'}],
   [MODBUS_TCP_SERVER_EXAMPLE_ID,{name:'Modbus TCP Server', url:officialSource+'software/modbus/cores3_tcp_server_example.py',
@@ -23,9 +29,12 @@ const examples = new Map([
     bytes:4600,sha256:'0242384b10d48a2aa5fcc8a863945f4a4b71c3f90a7be482e12b91bcba91afc2'}],
 ]);
 export function networkFixtureSource(id) { return examples.get(id) || null; }
+export function usesTextTcpPeer(id) {
+  return id===TCP_SERVER_EXAMPLE_ID || id===EASY_TCP_SERVER_EXAMPLE_ID;
+}
 export function usesExampleStation(id) {
   return [TCP_CLIENT_EXAMPLE_ID, TCP_SERVER_EXAMPLE_ID, MQTT_BASIC_EXAMPLE_ID,
-    MODBUS_TCP_CLIENT_EXAMPLE_ID, MODBUS_TCP_SERVER_EXAMPLE_ID].includes(id);
+    MODBUS_TCP_CLIENT_EXAMPLE_ID, MODBUS_TCP_SERVER_EXAMPLE_ID, EASY_TCP_CLIENT_EXAMPLE_ID, EASY_TCP_SERVER_EXAMPLE_ID].includes(id);
 }
 
 export const NETWORK_STATION_PREP = `def _m5_fixture_connect():

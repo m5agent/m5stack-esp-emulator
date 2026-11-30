@@ -27,6 +27,7 @@ const imports = { env: { ...blockJit.imports, host_log: (p, n) => postMessage({ 
 const reviewEndpoints = {
   'tcp-client': {address:[192,168,8,236],port:8001},
   'modbus-tcp-client': {address:[192,168,52,60],port:5000},
+  'easy-tcp-client': {address:[192,168,8,196],port:8000},
   'mqtt-basic': {address:[192,0,2,20],port:1883,name:'broker.emqx.io'},
 };
 const emptyBytes = new Uint8Array();
@@ -98,14 +99,16 @@ function drainReviewTcp() {
         continue;
       }
       const payload=dec.decode(bytes);
-      if(!/^[0-9]{1,12}$/.test(payload)){
+      const sink=reviewTcp.mode==='easy-tcp-client';
+      const valid=sink?/^[ -~]{1,64}$/.test(payload):/^[0-9]{1,12}$/.test(payload);
+      if(!valid){
         reviewTcp.denied++;
         flows.delete(id);
         reviewEvent(5,id);
         continue;
       }
       const response=enc.encode('fixture:'+payload);
-      if(reviewEvent(3,id,0,response)!==response.length){
+      if(!sink&&reviewEvent(3,id,0,response)!==response.length){
         flows.delete(id);
         reviewEvent(5,id);
         continue;
@@ -130,6 +133,7 @@ function drainReviewTcp() {
   }
 }
 
+const reviewServerPorts = {echo:8001,modbus:5000,'easy-tcp':8000};
 let reviewServer = null;
 function reviewServerSend(payload) {
   if(!reviewServer || reviewServer.pending!==null) return false;
@@ -140,13 +144,13 @@ function reviewServerSend(payload) {
   if(!bytes) return false;
   if(reviewServer.flow===0){
     // The local DHCP station in this emulator. The forward is in memory.
-    reviewServer.flow=wasm.esp32sim_nat_tcp_forward(emu,0x0a00020f,modbus?5000:8001,4096);
+    reviewServer.flow=wasm.esp32sim_nat_tcp_forward(emu,0x0a00020f,reviewServerPorts[reviewServer.mode],4096);
     if(reviewServer.flow===0) return false;
     reviewServer.stream.pending=emptyBytes;
   }
   if(reviewEvent(3,reviewServer.flow,0,bytes)!==bytes.length) return false;
   reviewServer.transaction=tx;
-  reviewServer.pending=modbus?{tx,request:bytes.subarray(7)}:payload;
+  reviewServer.pending=modbus?{tx,request:bytes.subarray(7)}:reviewServer.mode==='easy-tcp'?null:payload;
   reviewServer.partial='';
   return true;
 }
@@ -167,6 +171,7 @@ function reviewServerReply(bytes) {
     }
     return true;
   }
+  if(reviewServer.mode==='easy-tcp')return false;
   const text=reviewServer.partial+dec.decode(bytes);
   if(!reviewServer.pending?.startsWith(text))return false;
   if(text===reviewServer.pending){
@@ -345,7 +350,7 @@ onmessage = async (ev) => {
     }
     else if (m.op === 'review-server') {
       const mode=m.mode||'echo';
-      if(!['echo','modbus'].includes(mode)||!wasm.esp32sim_nat_tcp_forward || withBytes(enc.encode('ssid=M5ExampleNet'),(p,n)=>wasm.esp32sim_wifi(emu,p,n))!==0
+      if(!Object.hasOwn(reviewServerPorts,mode)||!wasm.esp32sim_nat_tcp_forward || withBytes(enc.encode('ssid=M5ExampleNet'),(p,n)=>wasm.esp32sim_wifi(emu,p,n))!==0
           || wasm.esp32sim_nat_relay(emu,3)!==0) {
         setupError ||= 'restricted TCP server fixture is unavailable';
       }else {

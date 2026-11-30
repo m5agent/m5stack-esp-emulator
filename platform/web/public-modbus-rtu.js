@@ -2,6 +2,11 @@ export const MODBUS_RTU_FIRMWARE = 'b9fe8334023c1b1f95e7c51b3a63724e621a67898120
 
 const officialSource = 'https://raw.githubusercontent.com/m5stack/uiflow-micropython/a61a29409f09f1f4bebae05e15c4bd6dcc4956b6/examples/software/modbus/';
 const examples = new Map([
+  ['acssr-rtu', {
+    name: 'ACSSR Modbus RTU', board: 'm5stack-cores3+acssr-rtu',
+    url: 'https://raw.githubusercontent.com/m5stack/uiflow-micropython/a61a29409f09f1f4bebae05e15c4bd6dcc4956b6/examples/unit/acssr/cores3_acssr_modbus_example.py',
+    bytes: 3495, sha256: '90d4e03ba112d420a6961a34fd5a97f417c7d3e688c939beddc724aef9052f5e',
+  }],
   ['modbus-rtu-master', {
     name: 'Modbus RTU Master', board: 'm5stack-cores3+modbus-rtu-master',
     url: officialSource+'cores3_rtu_master_example.py', bytes: 6976,

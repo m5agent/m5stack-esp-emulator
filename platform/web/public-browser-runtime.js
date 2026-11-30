@@ -8,19 +8,22 @@ import { loadQemuSdExample } from './public-qemu-sd-media.js';
 import { loadVerifiedRuntimeAsset } from './public-verified-assets.js';
 import { workbenchResources } from './public-workbench-resources.js';
 import { DUAL_KMETER_EXAMPLE_ID, DUAL_KMETER_FIRMWARE_SHA256, documentedCoreS3Unit } from './public-qemu-unit-examples.js';
+import { capGpsExample } from './public-cap-gps-examples.js';
+import { gnssFixtureSentences } from './public-qemu-gnss-example.js';
 import { FINGERPRINT2_BOARD, FINGERPRINT2_ID } from './public-fingerprint2-examples.js';
+import { SERVOS8_ID, SERVOS8_BOARD } from './public-8servos-examples.js';
 import { MINI_SCALES_ID, MINI_SCALES_BOARD } from './public-mini-scales.js';
 import { MODULE_LLM_EXAMPLE_BOARD, MODULE_LLM_EXAMPLE_ID } from './public-module-llm-example.js';
 import { envBoard } from './public-env-examples.js';
 import { facesModuleExample } from './public-faces-module.js';
-import { WLAN_AP_EXAMPLE_ID, TCP_SERVER_EXAMPLE_ID, MODBUS_TCP_SERVER_EXAMPLE_ID, ARDUINO_RTC_EXAMPLE_ID, ARDUINO_RTC_FIRMWARE,
-  ARDUINO_RTC_WIFI, networkFixtureSource, usesExampleStation } from './public-network-fixtures.js';
+import { WLAN_AP_EXAMPLE_ID, TCP_SERVER_EXAMPLE_ID, MODBUS_TCP_SERVER_EXAMPLE_ID, EASY_TCP_SERVER_EXAMPLE_ID, ARDUINO_RTC_EXAMPLE_ID, ARDUINO_RTC_FIRMWARE,
+  ARDUINO_RTC_WIFI, networkFixtureSource, usesExampleStation, usesTextTcpPeer } from './public-network-fixtures.js';
 import { QRCODE_MODULE_ID, QRCODE_MODULE_BOARD, QRCODE_MODULE_FIRMWARE } from './public-qrcode-module.js';
 import { USB_HID_FIRMWARE, usbHidExample } from './public-usb-hid-examples.js';
 import { MODBUS_RTU_FIRMWARE, modbusRtuExample } from './public-modbus-rtu.js';
 import admittedBoards from './esp32sim-browser-boards.json' with {type:'json'};
 
-export const ESP32SIM_SOURCE_COMMIT = 'f80b3d6622e49d95da48a98a068a38768d5a4dbf';
+export const ESP32SIM_SOURCE_COMMIT = '42f16d931d5cbc4c5afc88ab0440befd89ceb981';
 export const ESP32SIM_LEGACY_COMMIT = '3cd3db3b7202e9fc559328c7247c11134c0437f9';
 export const ESP32SIM_DUAL_KMETER_BOARD = 'm5stack-cores3+dual-kmeter';
 const CAP_RADIO_KIND = Object.freeze({cc1101:'02',lora1262:'01',lora868:'01'});
@@ -188,7 +191,7 @@ export class PublicBrowserRuntime {
         try { data = JSON.parse(message.text); } catch { this.onSerial(String(message.text)); }
         if (data?.t === 'serial') this.receiveSerial(data);
         else if (data?.t === 'emu') this.onSerial(`[emulator] ${data.msg}\n`);
-        else if (['mic-input','module-llm','ir-envelope','dual-kmeter-temperature','ultrasonic-distance','cap-radio-state','cap-radio-frame','qrcode-module-result','faces-input','env-sample','mini-scales-adc','fingerprint2-input','rtu-peer','cardkb-key','usb-hid-host','review-server-send'].includes(data?.t)) {
+        else if (['mic-input','module-llm','ir-envelope','dual-kmeter-temperature','ultrasonic-distance','cap-radio-state','cap-radio-frame','cap-gps','qrcode-module-result','faces-input','env-sample','mini-scales-adc','fingerprint2-input','rtu-peer','cardkb-key','usb-hid-host','review-server-send'].includes(data?.t)) {
           const pending = this.pending.get(data.t);
           if (pending) {
             this.pending.delete(data.t);
@@ -228,6 +231,13 @@ export class PublicBrowserRuntime {
             && [value.transactions,value['read-bytes'],value['written-bytes']].every(count)) {
             this.lastUnitExampleState = {kind:data.unit,distanceMm:value['distance-mm'],transactions:value.transactions,
               bytesRead:value['read-bytes'],bytesWritten:value['written-bytes']};
+          } else if (data.unit === SERVOS8_ID) {
+            const bytes = (values, length) => Array.isArray(values) && values.length === length
+              && values.every(n => Number.isInteger(n) && n >= 0 && n <= 255);
+            if (bytes(value?.angle, 8) && Array.isArray(value.rgb) && value.rgb.length === 8
+              && value.rgb.every(color => bytes(color, 3))) {
+              this.lastUnitExampleState = {kind:data.unit, angle:value.angle, rgb:value.rgb};
+            }
           }
           this.onState(this.observe());
         }
@@ -237,7 +247,7 @@ export class PublicBrowserRuntime {
           const portrait = this.profile.deviceId === 'cardputer-adv' && (rotation === -90 || rotation === 90);
           this.display = {orientation:portrait ? 'portrait' : 'landscape',deviceRotationDeg:portrait ? rotation : 0};
           this.onState(this.observe());
-          if (this.status === 'running' && ['relay','ultrasonic-i2c'].includes(this.profile.unitExample)) {
+          if (this.status === 'running' && ['relay','ultrasonic-i2c',SERVOS8_ID].includes(this.profile.unitExample)) {
             const now = performance.now();
             if (now >= this.nextUnitObservationAt) {
               this.nextUnitObservationAt = now + 250;
@@ -327,6 +337,15 @@ export class PublicBrowserRuntime {
     return result;
   }
 
+  async applyGnssFix(fix) {
+    requireValue(this.status === 'running' && capGpsExample(this.profile.unitExample),
+      'unsupported_control', '当前会话未挂接 CAP 定位附件。');
+    const sentence = gnssFixtureSentences(fix).at(-1);
+    const reply = await this.ask('cap-gps',{op:'text',data:JSON.stringify({t:'cap-gps',sentence:sentence.trimEnd()})});
+    requireValue(reply.ok === true, 'cap_gps_rejected', '定位附件未接收输入，请稍后重试。');
+    return {bytesQueued:sentence.length};
+  }
+
   async readCapRadioPeerState() {
     requireValue(this.status === 'running' && this.profile.capRadioProtocol,
       'unsupported_control', '无线附件未在当前运行中启用。');
@@ -383,11 +402,17 @@ export class PublicBrowserRuntime {
         profile.board = `m5stack-cores3+${documentedUnit}`;
         profile.unitExample = documentedUnit;
       }
+      const gps = capGpsExample(unitExample);
       const usb = usbHidExample(unitExample);
       const rtu = modbusRtuExample(unitExample);
       const env = envBoard(unitExample);
       const faces = facesModuleExample(unitExample);
-      if (usb) {
+      if (gps) {
+        requireValue(profile.deviceId === gps.deviceId && this.availableProfiles?.includes(gps.board)
+          && firmwareInputSha256 === gps.firmware,
+          'browser_attachment_mismatch', 'CAP 定位需使用匹配的 Cardputer-ADV 编程固件和浏览器内核。');
+        Object.assign(profile,{board:gps.board,unitExample,gnssExample:unitExample});
+      } else if (usb) {
         requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(usb.board)
           && firmwareInputSha256 === USB_HID_FIRMWARE,
           'browser_attachment_mismatch', 'USB HID 需使用匹配的 CoreS3 编程固件和浏览器内核。');
@@ -404,6 +429,12 @@ export class PublicBrowserRuntime {
           && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
           'browser_attachment_mismatch', 'Fingerprint2 需使用匹配的 CoreS3 编程固件和浏览器内核。');
         profile.board = FINGERPRINT2_BOARD;
+        profile.unitExample = unitExample;
+      } else if (unitExample === SERVOS8_ID) {
+        requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(SERVOS8_BOARD)
+          && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
+          'browser_attachment_mismatch', '8Servos 需使用匹配的 CoreS3 编程固件和浏览器内核。');
+        profile.board = SERVOS8_BOARD;
         profile.unitExample = unitExample;
       } else if (unitExample === MINI_SCALES_ID) {
         requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(MINI_SCALES_BOARD)
@@ -523,6 +554,7 @@ export class PublicBrowserRuntime {
       }
       if (networkFixture===WLAN_AP_EXAMPLE_ID) worker.postMessage({op:'wifi-station',spec:'ssid=M5CoreS3AP'});
       if (networkFixture===TCP_SERVER_EXAMPLE_ID) worker.postMessage({op:'review-server'});
+      else if (networkFixture===EASY_TCP_SERVER_EXAMPLE_ID) worker.postMessage({op:'review-server',mode:'easy-tcp'});
       else if (networkFixture===MODBUS_TCP_SERVER_EXAMPLE_ID) worker.postMessage({op:'review-server',mode:'modbus'});
       else if (usesExampleStation(networkFixture)) worker.postMessage({op:'review-tcp',mode:networkFixture});
       if (arduinoRtc) worker.postMessage({op:'wifi',spec:ARDUINO_RTC_WIFI});
@@ -732,7 +764,7 @@ export class PublicBrowserRuntime {
       const fixture=this.receipt.networkFixture;
       const valid=fixture===MODBUS_TCP_SERVER_EXAMPLE_ID
         ? ['read-holding','write-single'].includes(payload)
-        : fixture===TCP_SERVER_EXAMPLE_ID && typeof payload==='string' && /^[ -~]{1,64}$/.test(payload);
+        : usesTextTcpPeer(fixture) && typeof payload==='string' && /^[ -~]{1,64}$/.test(payload);
       requireValue(valid, 'invalid_tcp_peer_payload', fixture===MODBUS_TCP_SERVER_EXAMPLE_ID
         ? '请选择 Modbus TCP 读写操作。' : '请输入 1 到 64 个可打印 ASCII 字符。');
       const reply=await this.ask('review-server-send',{op:'review-server-send',payload});

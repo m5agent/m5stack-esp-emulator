@@ -153,6 +153,10 @@
             <button id="browserFingerprintRelease" class="text-button" type="button" disabled>移开样本</button>
             <output id="browserFingerprintStatus" aria-live="polite"></output>
           </div>
+          <section id="browser8ServosPanel" hidden>
+            <h4>8Servos 输出</h4>
+            <p id="browser8ServosState"></p>
+          </section>
           <div id="browserMiniScalesPanel" class="console-content" hidden>
             <label for="browserMiniScalesAdc">Mini Scales 模拟 ADC 读数</label>
             <input id="browserMiniScalesAdc" class="public-field" type="number" min="0" max="16777215" step="1" value="100000" />
@@ -287,6 +291,8 @@ print("Hello, UIFlow!")
                 <option value="fingerprint2-basic" hidden>CoreS3 Fingerprint2 · 基础</option>
                 <option value="fingerprint2-template" hidden>CoreS3 Fingerprint2 · 模板传输</option>
                 <option value="fingerprint2-image" hidden>CoreS3 Fingerprint2 · 图像传输</option>
+                <option value="8servos-angle" hidden>CoreS3 8Servos 舵机</option>
+                <option value="8servos-rgb" hidden>CoreS3 8Servos RGB</option>
                 <option value="mini-scales" hidden>CoreS3 Mini Scales</option>
                 <option value="mini-scales-calibrate" hidden>CoreS3 Mini Scales 校准</option>
                 <option value="module-llm" hidden>CoreS3 Module LLM 语音助手</option>
@@ -295,6 +301,8 @@ print("Hello, UIFlow!")
                 <option value="faces-calculator" hidden>CoreS3 FACES Calculator3</option>
                 <option value="faces-keyboard" hidden>CoreS3 FACES Keyboard3</option>
                 <option value="faces-gamepad" hidden>CoreS3 FACES Gamepad3</option>
+                <option value="easy-tcp-client" hidden>CoreS3 EasySocket TCP Client</option>
+                <option value="easy-tcp-server" hidden>CoreS3 EasySocket TCP Server</option>
                 <option value="modbus-tcp-client" hidden>CoreS3 Modbus TCP Client</option>
                 <option value="modbus-tcp-server" hidden>CoreS3 Modbus TCP Server</option>
                 <option value="tcp-client" hidden>CoreS3 TCP Client</option>
@@ -305,10 +313,13 @@ print("Hello, UIFlow!")
                 <option value="qrcode-module-continuous" hidden>CoreS3 QRCode Module · 连续</option>
                 <option value="qrcode-module-motion-sensing" hidden>CoreS3 QRCode Module · 移动感应</option>
                 <option value="qrcode-module-pulse" hidden>CoreS3 QRCode Module · 脉冲</option>
+                <option value="acssr-rtu" hidden>CoreS3 ACSSR Modbus RTU</option>
                 <option value="modbus-rtu-master" hidden>CoreS3 Modbus RTU Master</option>
                 <option value="modbus-rtu-slave" hidden>CoreS3 Modbus RTU Slave</option>
                 <option value="usb-hid-keyboard" hidden>CoreS3 USB Keyboard</option>
                 <option value="usb-hid-mouse" hidden>CoreS3 USB Mouse</option>
+                <option value="lora1262-cap-gps" hidden>Cardputer-ADV LoRa1262 Cap 定位</option>
+                <option value="lora868-cap-gps" hidden>Cardputer-ADV LoRa868 Cap 定位</option>
                 <option value="cardputer-adv-cap-gnss" hidden>LoRa Cap 定位 · UIFlow2 v2.5.3</option>
                 <option value="cc1101-rf-tx" hidden>CC1101 Cap 发送端 · UIFlow2 v2.5.3</option>
                 <option value="cc1101-rf-rx" hidden>CC1101 Cap 接收端 · UIFlow2 v2.5.3</option>

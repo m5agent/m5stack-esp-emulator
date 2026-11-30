@@ -472,6 +472,18 @@ Cardputer-ADV 使用 `device=cardputer-adv`，组合镜像 SHA-256 为
 esp32sim 通过运行时清单中的 `m5stack-cores3+ultrasonic-i2c` 及
 `m5stack-cores3+relay` 构造同一来宾的附件。
 
+### CoreS3 Unit 8Servos 例程
+
+选择 8Servos 舵机或 RGB 例程，再载入并运行官方源码。官方例程的来宾 LCD
+显示 8Servos Unit。工作台显示 Port A 的 I²C 寄存器读数。舵机例程交替写入
+通道 3、7 的 45° 和 150°，RGB 例程轮流写入通道 0 的三种颜色。
+
+### Cardputer-ADV LoRa CAP 定位例程
+
+使用 esp32sim 时选择 LoRa1262 Cap 定位或 LoRa868 Cap 定位，载入并运行
+官方例程。点击地点 A 或 B，固定 NMEA 定位数据通过 CAP 的 UART2 接收路径
+送入来宾。屏幕显示例程解析出的经度、纬度与时间。
+
 ### CoreS3 Fingerprint2 例程
 
 在 CoreS3 工作台选择 Fingerprint2 基础、模板传输或图像传输例程。
@@ -491,11 +503,24 @@ I²C 读出数据并写入校准增益。
 完整 Python。来宾画面显示等待后，点击挂接模块。就绪后输入要呈现给来宾的
 模拟 ASR 文本和 LLM 回复，再发送。来宾通过 Port C UART2 接收结果并更新画面。
 
+### CoreS3 EasySocket 例程
+
+在 CoreS3 工作台选择 EasySocket TCP Client 或 Server，载入官方例程。
+Client 在本次会话的虚拟网络连接 TCP 对端。原 Client 例程将画面设为纵向，
+而发送按钮使用横向布局坐标。若需发送数据，在编辑器中将
+`Widgets.setRotation(0)` 改为 `Widgets.setRotation(1)`，再运行。
+Server 可接收工作台的文本输入，来宾串口和屏幕显示收到的内容。
+
 ### CoreS3 Modbus TCP 例程
 
 在 CoreS3 工作台选择 Modbus TCP Client 或 Server，再载入并运行官方例程。
 Client 通过会话内的虚拟服务器读写寄存器。Server 预设的读取和写入按钮使用同会话的
 虚拟客户端。来宾界面显示实际收到的功能码和寄存器数据。
+
+### CoreS3 ACSSR Modbus RTU 例程
+
+选择 ACSSR Modbus RTU，载入并运行官方例程。来宾通过 Port C 的 UART2 与
+虚拟 ISO485 对端通信。触摸来宾屏幕开关，观察实际线圈状态在 On 和 Off 之间切换。
 
 ### CoreS3 Modbus RTU 例程
 

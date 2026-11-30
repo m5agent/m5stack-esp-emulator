@@ -2,10 +2,12 @@ import {renderSerialChannelSelect} from './serial-channel-state.js';
 import {renderUIFlowCloudStatus} from './uiflow-cloud-status.js';
 import {composeUIFlowWorkbenchFirmware,loadUIFlowWorkbenchProfiles,getUIFlowWorkbenchExample,getUIFlowWorkbenchFirmware} from './public-uiflow-firmware.js';
 import {openQemuPeerPair,newQemuPeerCode} from './public-qemu-peer-pair.js';
+import {capGpsExample} from './public-cap-gps-examples.js';
 import {GNSS_EXAMPLE_ID,supportsQemuGnssWorkbench} from './public-qemu-gnss-example.js';
-import {TCP_SERVER_EXAMPLE_ID,MODBUS_TCP_SERVER_EXAMPLE_ID,NETWORK_STATION_PREP,networkFixtureSource,usesExampleStation} from './public-network-fixtures.js';
+import {MODBUS_TCP_SERVER_EXAMPLE_ID,NETWORK_STATION_PREP,networkFixtureSource,usesExampleStation,usesTextTcpPeer} from './public-network-fixtures.js';
 import {QRCODE_MODULE_ID,QRCODE_MODULE_BOARD,QRCODE_MODULE_FIRMWARE,qrcodeModuleExample} from './public-qrcode-module.js';
 import {FINGERPRINT2_ID,fingerprint2Example} from './public-fingerprint2-examples.js';
+import {SERVOS8_ID,servos8Example} from './public-8servos-examples.js';
 import {MINI_SCALES_ID,miniScalesExample} from './public-mini-scales.js';
 import {MODULE_LLM_EXAMPLE_ID,moduleLlmExample} from './public-module-llm-example.js';
 import {envBoard,envExample} from './public-env-examples.js';
@@ -145,12 +147,13 @@ function availableDualKmeterSource(profile, workbench) {
   if (!state.config.browser_esp32sim_profiles?.includes(ESP32SIM_DUAL_KMETER_BOARD) || !state.qemuProfiles) return null;
   return dualKmeterExampleSource(getQemuBrowserProfile('cores3',state.qemuProfiles),workbench,state.config.browser_dual_kmeter_example);
 }
-function coreS3AttachmentExample(id) {
-  return moduleLlmExample(id) || fingerprint2Example(id) || miniScalesExample(id) || envExample(id) || facesModuleExample(id) || qrcodeModuleExample(id);
+function documentedAttachmentExample(id) {
+  return capGpsExample(id) || moduleLlmExample(id) || fingerprint2Example(id) || miniScalesExample(id) || servos8Example(id) || envExample(id) || facesModuleExample(id) || qrcodeModuleExample(id);
 }
-function availableCoreS3AttachmentSource(profile, workbench, id) {
-  const example=coreS3AttachmentExample(id);
-  return example && profile?.deviceId==='cores3' && workbench?.firmwareSHA256===QRCODE_MODULE_FIRMWARE
+function availableAttachmentSource(profile, workbench, id) {
+  const example=documentedAttachmentExample(id);
+  return example && profile?.deviceId===(example.deviceId||'cores3')
+    && workbench?.firmwareSHA256===(example.firmware||QRCODE_MODULE_FIRMWARE)
     && state.config.browser_runtime_engine==='esp32sim' && state.config.browser_esp32sim_profiles?.includes(example.board||QRCODE_MODULE_BOARD)
     ? example : null;
 }
@@ -197,9 +200,9 @@ function reference(device = state.selected) {
     return modbusSource ? {name:`CoreS3 ${modbusSource.name} · UIFlow2 v2.5.3`,composedWorkbench:true,
       modbusId,modbusSource,sha256:workbench.firmwareSHA256} : null;
   }
-  if (coreS3AttachmentExample($('referenceExample').value)) {
-    const moduleSource=availableCoreS3AttachmentSource(profile,workbench,$('referenceExample').value);
-    return moduleSource ? {name:`CoreS3 ${moduleSource.name||'QRCode Module'} · UIFlow2 v2.5.3`,composedWorkbench:true,
+  if (documentedAttachmentExample($('referenceExample').value)) {
+    const moduleSource=availableAttachmentSource(profile,workbench,$('referenceExample').value);
+    return moduleSource ? {name:`${moduleSource.deviceId ? device.name : 'CoreS3'} ${moduleSource.name||'QRCode Module'} · UIFlow2 v2.5.3`,composedWorkbench:true,
       moduleSource,sha256:workbench.firmwareSHA256} : null;
   }
   if ($('referenceExample').value===DUAL_KMETER_EXAMPLE_ID) {
@@ -268,7 +271,7 @@ function lane(device = state.selected) {
     return mode!=='service'&&reference(device)?.dualKmeterSource&&!selectedAttachments().length?'browser':null;
   if(source()==='reference'&&networkFixtureSource($('referenceExample').value)&&mode!=='model')
     return mode!=='service'&&reference(device)?.networkFixture&&!selectedAttachments().length?'browser':null;
-  if(source()==='reference'&&coreS3AttachmentExample($('referenceExample').value)&&mode!=='model')
+  if(source()==='reference'&&documentedAttachmentExample($('referenceExample').value)&&mode!=='model')
     return mode!=='service'&&reference(device)?.moduleSource&&!selectedAttachments().length?'browser':null;
   if(source()==='reference'&&modbusRtuExample($('referenceExample').value)&&mode!=='model')
     return mode!=='service'&&reference(device)?.modbusSource&&!selectedAttachments().length?'browser':null;
@@ -406,6 +409,13 @@ function updateBrowserUnitExample(run) {
   $('browserFingerprintPanel').hidden=!fingerprint;
   $('browserFingerprintA').disabled=$('browserFingerprintB').disabled=$('browserFingerprintRelease').disabled=!fingerprintReady;
   $('browserFingerprintStatus').textContent=fingerprint?run.fingerprintStatus||'':'';
+  const servos=live&&kind===SERVOS8_ID;
+  $('browser8ServosPanel').hidden=!servos;
+  const servoState=servos?reading:null;
+  if(servoState?.kind===SERVOS8_ID){
+    const color=servoState.rgb[0].map(n=>n.toString(16).padStart(2,'0')).join('');
+    $('browser8ServosState').textContent=`通道 3 · ${servoState.angle[3]}°｜通道 7 · ${servoState.angle[7]}°｜RGB 通道 0 · #${color}`;
+  } else $('browser8ServosState').textContent='';
   const scale=live&&kind===MINI_SCALES_ID;
   const adc=$('browserMiniScalesAdc');
   $('browserMiniScalesPanel').hidden=!scale;
@@ -464,7 +474,7 @@ function updateBrowserUnitExample(run) {
   if(output.textContent!==text)output.textContent=text;
 }
 function updateBrowserGnssExample(run) {
-  const controller=active(run)&&run.controller instanceof PublicQemuRuntime?run.controller:null;
+  const controller=active(run)&&run.kind==='browser'?run.controller:null;
   const live=controller?.profile?.gnssExample&&['booting','running','paused'].includes(controller.status);
   const locked=!live||controller.status!=='running'||Boolean(run.gnssPending);
   $('browserGnssPanel').hidden=!live;
@@ -627,7 +637,7 @@ function updatePythonControls(currentStatus=state.run?.controller?.status || sta
   const replace=pythonBusy&&run.python.canReplace===true&&run.pythonPhase==='running';
   const fixtureId=receipt?.networkFixture;
   const modbusTcp=fixtureId===MODBUS_TCP_SERVER_EXAMPLE_ID;
-  const tcpPeer=active(run)&&run.kind==='browser'&&(fixtureId===TCP_SERVER_EXAMPLE_ID||modbusTcp);
+  const tcpPeer=active(run)&&run.kind==='browser'&&(usesTextTcpPeer(fixtureId)||modbusTcp);
   const tcpInput=$('browserTcpPeerText');
   const peerReady=tcpPeer&&pythonBusy&&run.pythonPhase==='running'&&!run.tcpPeerPending;
   $('browserTcpPeerPanel').hidden=!tcpPeer;
@@ -942,8 +952,8 @@ function renderDetails() {
     ? !serviceCloudStartup() : usbHidExample(option.value)
       ? !availableUsbHidSource(profile,workbench,option.value) : networkFixtureSource(option.value)
       ? profile?.deviceId!=='cores3'||workbench?.firmwareSHA256!==QRCODE_MODULE_FIRMWARE||state.config.browser_runtime_engine!=='esp32sim' : modbusRtuExample(option.value)
-      ? !availableModbusRtuSource(profile,workbench,option.value) : coreS3AttachmentExample(option.value)
-      ? !availableCoreS3AttachmentSource(profile,workbench,option.value) : option.value===DUAL_KMETER_EXAMPLE_ID
+      ? !availableModbusRtuSource(profile,workbench,option.value) : documentedAttachmentExample(option.value)
+      ? !availableAttachmentSource(profile,workbench,option.value) : option.value===DUAL_KMETER_EXAMPLE_ID
       ? !availableDualKmeterSource(profile,workbench) : option.value===drawingExampleId
       ? !profile||!drawingExample(device?.id) : option.value===GNSS_EXAMPLE_ID
         ? !profile||!supportsQemuGnssWorkbench(workbench) : cc1101Roles.has(option.value)
@@ -963,10 +973,13 @@ function renderDetails() {
     : ref?.networkFixture
     ? (usesExampleStation(ref.networkFixture)?'运行例程前，工作台会连接本次会话的虚拟网络。':'启动后载入并运行官方例程。虚拟客户端会连接来宾的热点。')
     : ref?.modbusSource
-    ? '加载并运行官方例程。主站连接虚拟从站，从站可接收虚拟主站的读写请求。'
+    ? (ref.modbusId==='acssr-rtu'?'运行官方例程后，触摸来宾屏幕上的开关。'
+      :'加载并运行官方例程。主站连接虚拟从站，从站可接收虚拟主站的读写请求。')
     : ref?.moduleSource
-    ? (ref.moduleSource.attachment===MODULE_LLM_EXAMPLE_ID?'运行原语音助手例程后挂接模块，再发送模拟结果。'
+    ? (capGpsExample(ref.moduleSource.attachment)?'运行官方例程后，点击地点 A 或 B，查看来宾屏幕的坐标和时间。'
+      :ref.moduleSource.attachment===MODULE_LLM_EXAMPLE_ID?'运行原语音助手例程后挂接模块，再发送模拟结果。'
       :ref.moduleSource.attachment===FINGERPRINT2_ID?'运行官方例程后使用来宾屏幕选择操作，在提示时放置或移开合成样本。'
+      :ref.moduleSource.attachment===SERVOS8_ID?'运行官方例程后，在工作台查看 I²C 控制的舵机角度或 RGB 颜色。'
       :ref.moduleSource.attachment===MINI_SCALES_ID?'启动后载入并运行官方例程，再调整模拟 ADC 读数。'
       :envBoard(ref.moduleSource.attachment)?'启动后载入并运行官方例程，再调整温度和湿度。'
       :ref.moduleSource.attachment?'启动后载入并运行官方例程，再使用 FACES 模块控件。'
@@ -2547,7 +2560,9 @@ for (const [id,fix,label] of [['browserGnssPositionA','position-a','地点 A'],[
     updateBrowserGnssExample(run);
     try {
       const result=await run.controller.applyGnssFix(fix);
-      run.gnssMessage=`${label} · UART2 已读取 ${result.bytesConsumed} 字节`;
+      run.gnssMessage=result.bytesQueued===undefined
+        ? `${label} · UART2 已读取 ${result.bytesConsumed} 字节`
+        : `${label} · 已向 UART2 排队 ${result.bytesQueued} 字节`;
     } catch(cause) {
       run.gnssMessage='';
       if(active(run))error(cause);
