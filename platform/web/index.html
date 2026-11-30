@@ -147,6 +147,12 @@
             <button class="secondary-button" id="browserGnssPositionB" type="button" disabled>地点 B</button>
             <output id="browserGnssState" aria-live="polite"></output>
           </div>
+          <div id="browserMiniScalesPanel" class="console-content" hidden>
+            <label for="browserMiniScalesAdc">Mini Scales 模拟 ADC 读数</label>
+            <input id="browserMiniScalesAdc" class="public-field" type="number" min="0" max="16777215" step="1" value="100000" />
+            <button id="browserMiniScalesApply" class="secondary-button" type="button" disabled>应用读数</button>
+            <output id="browserMiniScalesStatus" aria-live="polite"></output>
+          </div>
           <div id="browserEnvPanel" class="console-content" hidden>
             <label for="browserEnvTemperature">温度 (°C)</label>
             <input id="browserEnvTemperature" class="public-field" type="number" min="0" max="60" step="0.01" value="25.5" />
@@ -260,6 +266,8 @@ print("Hello, UIFlow!")
                 <option value="uiflow" selected>本地 MicroPython 编程</option>
                 <option value="cores3-display" hidden>CoreS3 绘图 · UIFlow2 v2.5.5</option>
                 <option value="cores3-dual-kmeter" hidden>CoreS3 Dual Kmeter · UIFlow2 v2.5.3</option>
+                <option value="mini-scales" hidden>CoreS3 Mini Scales</option>
+                <option value="mini-scales-calibrate" hidden>CoreS3 Mini Scales 校准</option>
                 <option value="env-chart" hidden>CoreS3 ENV III 折线图</option>
                 <option value="env-pro-bar" hidden>CoreS3 ENV Pro 温度计</option>
                 <option value="faces-calculator" hidden>CoreS3 FACES Calculator3</option>

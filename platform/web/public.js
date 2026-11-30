@@ -5,6 +5,7 @@ import {openQemuPeerPair,newQemuPeerCode} from './public-qemu-peer-pair.js';
 import {GNSS_EXAMPLE_ID,supportsQemuGnssWorkbench} from './public-qemu-gnss-example.js';
 import {TCP_SERVER_EXAMPLE_ID,NETWORK_STATION_PREP,networkFixtureSource,usesExampleStation} from './public-network-fixtures.js';
 import {QRCODE_MODULE_ID,QRCODE_MODULE_BOARD,QRCODE_MODULE_FIRMWARE,qrcodeModuleExample} from './public-qrcode-module.js';
+import {MINI_SCALES_ID,miniScalesExample} from './public-mini-scales.js';
 import {envBoard,envExample} from './public-env-examples.js';
 import {facesModuleExample} from './public-faces-module.js';
 import {MODBUS_RTU_FIRMWARE,modbusRtuExample} from './public-modbus-rtu.js';
@@ -143,7 +144,7 @@ function availableDualKmeterSource(profile, workbench) {
   return dualKmeterExampleSource(getQemuBrowserProfile('cores3',state.qemuProfiles),workbench,state.config.browser_dual_kmeter_example);
 }
 function coreS3AttachmentExample(id) {
-  return envExample(id) || facesModuleExample(id) || qrcodeModuleExample(id);
+  return miniScalesExample(id) || envExample(id) || facesModuleExample(id) || qrcodeModuleExample(id);
 }
 function availableCoreS3AttachmentSource(profile, workbench, id) {
   const example=coreS3AttachmentExample(id);
@@ -398,6 +399,15 @@ function updateBrowserUnitExample(run) {
     $(id).disabled=facesDisabled;
     $(id).setAttribute('aria-pressed',String(!!(faces&&run.facesButtons?.[button])));
   }
+  const scale=live&&kind===MINI_SCALES_ID;
+  const adc=$('browserMiniScalesAdc');
+  $('browserMiniScalesPanel').hidden=!scale;
+  $('browserMiniScalesApply').disabled=!scale||controller.status!=='running'||!!run?.miniScalesPending;
+  $('browserMiniScalesStatus').textContent=scale?run.miniScalesStatus||'':'';
+  if(scale&&adc.dataset.sessionId!==controller.sessionId){
+    adc.dataset.sessionId=controller.sessionId;
+    adc.value=adc.defaultValue;
+  }
   const env=live&&envBoard(kind);
   const envInput=$('browserEnvTemperature');
   $('browserEnvPanel').hidden=!env;
@@ -408,7 +418,7 @@ function updateBrowserUnitExample(run) {
     $('browserEnvHumidity').value=$('browserEnvHumidity').defaultValue;
   }
   $('browserEnvStatus').textContent=env?run.envStatus||'':'';
-  panel.hidden=!live||qrcode||!!faces||!!env||!!modbusRtuExample(kind)||usb;
+  panel.hidden=!live||qrcode||!!faces||!!env||!!modbusRtuExample(kind)||usb||scale;
   panel.dataset.kind=live?kind:'';
   $('browserExampleDistanceControl').hidden=!live||kind!=='ultrasonic-i2c';
   input.disabled=!reading||controller.status!=='running'||!!run?.unitDistancePending;
@@ -927,7 +937,8 @@ function renderDetails() {
     : ref?.modbusSource
     ? '加载并运行官方例程。主站连接虚拟从站，从站可接收虚拟主站的读写请求。'
     : ref?.moduleSource
-    ? (envBoard(ref.moduleSource.attachment)?'启动后载入并运行官方例程，再调整温度和湿度。'
+    ? (ref.moduleSource.attachment===MINI_SCALES_ID?'启动后载入并运行官方例程，再调整模拟 ADC 读数。'
+      :envBoard(ref.moduleSource.attachment)?'启动后载入并运行官方例程，再调整温度和湿度。'
       :ref.moduleSource.attachment?'启动后载入并运行官方例程，再使用 FACES 模块控件。'
       :'启动后载入并运行官方例程，再向模块呈现扫码结果。连续和脉冲模式使用电源键触发。')
     : ref?.gnssExample
@@ -2242,6 +2253,22 @@ async function sendFacesInput(button) {
 $('browserFacesSend').addEventListener('click',()=>void sendFacesInput());
 $('browserFacesUp').addEventListener('click',()=>void sendFacesInput('up'));
 $('browserFacesDown').addEventListener('click',()=>void sendFacesInput('down'));
+$('browserMiniScalesApply').addEventListener('click',async()=>{
+  const run=state.run;
+  if(!active(run)||$('browserMiniScalesApply').disabled)return;
+  const adc=$('browserMiniScalesAdc').valueAsNumber;
+  run.miniScalesPending=true;
+  updateBrowserUnitExample(run);
+  try{
+    const {accepted}=await run.controller.input({type:'mini-scales-adc',adc});
+    run.miniScalesStatus=accepted?'ADC 读数已更新。':'Mini Scales 未接收读数。';
+  }catch(cause){
+    run.miniScalesStatus=cause.message;
+  }finally{
+    run.miniScalesPending=false;
+    if(active(run))updateBrowserUnitExample(run);
+  }
+});
 $('browserEnvApply').addEventListener('click',async()=>{
   const run=state.run;
   if(!active(run)||$('browserEnvApply').disabled)return;

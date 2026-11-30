@@ -472,6 +472,12 @@ Cardputer-ADV 使用 `device=cardputer-adv`，组合镜像 SHA-256 为
 esp32sim 通过运行时清单中的 `m5stack-cores3+ultrasonic-i2c` 及
 `m5stack-cores3+relay` 构造同一来宾的附件。
 
+### CoreS3 Mini Scales 例程
+
+选择 Mini Scales 或 Mini Scales 校准，启动后载入并运行官方例程。用模拟 ADC
+控件改变读数。校准例程按客体屏幕提示更改负载并点击屏幕按钮。来宾在 Port A 通过
+I²C 读出数据并写入校准增益。
+
 ### CoreS3 Modbus RTU 例程
 
 在 CoreS3 浏览器工作台选择 Modbus RTU Master 或 Slave，启动后载入并运行官方例程。

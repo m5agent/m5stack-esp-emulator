@@ -8,6 +8,7 @@ import { loadQemuSdExample } from './public-qemu-sd-media.js';
 import { loadVerifiedRuntimeAsset } from './public-verified-assets.js';
 import { workbenchResources } from './public-workbench-resources.js';
 import { DUAL_KMETER_EXAMPLE_ID, DUAL_KMETER_FIRMWARE_SHA256, documentedCoreS3Unit } from './public-qemu-unit-examples.js';
+import { MINI_SCALES_ID, MINI_SCALES_BOARD } from './public-mini-scales.js';
 import { envBoard } from './public-env-examples.js';
 import { facesModuleExample } from './public-faces-module.js';
 import { WLAN_AP_EXAMPLE_ID, TCP_SERVER_EXAMPLE_ID, ARDUINO_RTC_EXAMPLE_ID, ARDUINO_RTC_FIRMWARE,
@@ -185,7 +186,7 @@ export class PublicBrowserRuntime {
         try { data = JSON.parse(message.text); } catch { this.onSerial(String(message.text)); }
         if (data?.t === 'serial') this.receiveSerial(data);
         else if (data?.t === 'emu') this.onSerial(`[emulator] ${data.msg}\n`);
-        else if (['mic-input','module-llm','ir-envelope','dual-kmeter-temperature','ultrasonic-distance','cap-radio-state','cap-radio-frame','qrcode-module-result','faces-input','env-sample','rtu-peer','cardkb-key','usb-hid-host','review-server-send'].includes(data?.t)) {
+        else if (['mic-input','module-llm','ir-envelope','dual-kmeter-temperature','ultrasonic-distance','cap-radio-state','cap-radio-frame','qrcode-module-result','faces-input','env-sample','mini-scales-adc','rtu-peer','cardkb-key','usb-hid-host','review-server-send'].includes(data?.t)) {
           const pending = this.pending.get(data.t);
           if (pending) {
             this.pending.delete(data.t);
@@ -395,6 +396,12 @@ export class PublicBrowserRuntime {
           && firmwareInputSha256 === MODBUS_RTU_FIRMWARE,
           'browser_attachment_mismatch', 'Modbus RTU 需使用匹配的 CoreS3 编程固件和浏览器内核。');
         profile.board = rtu.board;
+        profile.unitExample = unitExample;
+      } else if (unitExample === MINI_SCALES_ID) {
+        requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(MINI_SCALES_BOARD)
+          && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
+          'browser_attachment_mismatch', 'Mini Scales 需使用匹配的 CoreS3 编程固件和浏览器内核。');
+        profile.board = MINI_SCALES_BOARD;
         profile.unitExample = unitExample;
       } else if (env) {
         requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(env)
@@ -650,6 +657,14 @@ export class PublicBrowserRuntime {
       const t = 'cap-radio-frame';
       const reply = await this.ask(t,{op:'text',data:JSON.stringify({t,frameHex:event.frameHex})});
       return {accepted:reply.ok === true,delivery:'radio-packet'};
+    } else if (event?.type === 'mini-scales-adc') {
+      const {adc} = event;
+      requireValue(this.status === 'running' && this.profile.unitExample === MINI_SCALES_ID
+        && Number.isInteger(adc) && adc >= 0 && adc <= 0xffffff,
+        'invalid_mini_scales_adc', '请输入 0 到 16777215 之间的整数。');
+      const t = event.type;
+      const reply = await this.ask(t,{op:'text',data:JSON.stringify({t,adc})});
+      return {accepted:reply.ok === true,delivery:'i2c-source'};
     } else if (event?.type === 'env-sample') {
       const {temperature,humidity} = event;
       requireValue(this.status === 'running' && envBoard(this.profile.unitExample)
