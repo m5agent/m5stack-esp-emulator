@@ -72,6 +72,58 @@ class Esp32SimTests(unittest.TestCase):
              "--sd-rw", "/session/sd", "--cam-image", "/asset/cam", "--mic-wav", "/asset/mic"],
         )
 
+    def test_cardputer_adv_fixed_softap_uses_only_the_private_fixture_socket(self):
+        service = DeviceService.__new__(DeviceService)
+        service.specs = load_device_specs()
+        with patch.object(runtime.Installation, "ready", return_value=True):
+            advance = service.get_device("cardputer-adv")["runtimes"]["esp32sim"]
+            self.assertEqual(advance["fixed_softap_profile"], runtime.CARDPUTER_SOFTAP_PROFILE)
+            original = service.get_device("cardputer")["runtimes"]["esp32sim"]
+            self.assertNotIn("fixed_softap_profile", original)
+        installation = runtime.Installation(Path("/asset/esp32sim"), Path("/asset/rom"), Path("/asset/manifest"))
+        network = {"profile": runtime.CARDPUTER_SOFTAP_PROFILE, "mode": "restricted",
+                   "ssid": "isolated-transport", "psk": ""}
+        options = dict(network=network, fixture_fd=13, fixture_mac="02:00:00:00:00:01",
+                       portal_mac="02:00:00:00:00:02")
+        board = runtime.BOARDS["cardputer-adv"]
+        command = runtime.spawn_command(installation, board, 12, Path("/session/flash"), **options)
+        self.assertEqual(command[command.index("--net") + 1], "restricted")
+        self.assertEqual(command[command.index("--wifi-fixture-fd") + 1], "13")
+        self.assertEqual(command[command.index("--wifi-sta") + 1], "ssid=fixture-ap-test,mac=02:00:00:00:00:02")
+        self.assertNotIn("--hostfwd", command)
+        with self.assertRaises(ValueError):
+            runtime.spawn_command(installation, board, 12, Path("/session/flash"), network=network)
+
+    def test_stopwatch_semantic_inputs_drive_the_mapped_edges(self):
+        session = Esp32SimDeviceSession.__new__(Esp32SimDeviceSession)
+        session.spec = load_device_specs()["stopwatch"]
+        session.board = runtime.BOARDS["stopwatch"]
+        session.runtime = "esp32sim"
+        session.state = "running"
+        session.control = Mock()
+        session._lock = threading.Lock()
+        session._stop_event = Mock()
+        session._check_cancelled = Mock()
+        session._require_runtime_permission = Mock()
+        session._record_event = Mock()
+        session.snapshot = Mock(return_value={})
+        cases = [
+            ({"kind": "button", "control": "a", "action": "double_click"},
+             [("a", 0), ("a", 1)] * 2, [0.12, 0.12, 0.12, 0], 2),
+            ({"kind": "chord", "target": "button", "keys": ["a", "b"], "seconds": 1},
+             [("a", 0), ("b", 0), ("b", 1), ("a", 1)], [1, 0], 1),
+        ]
+        for payload, edges, waits, presses in cases:
+            with self.subTest(payload=payload):
+                session.control.reset_mock()
+                session._stop_event.reset_mock()
+                result = session.inject({**payload, "settle_seconds": 0})
+                self.assertTrue(result["accepted"])
+                self.assertEqual(result["timing"]["presses"], presses)
+                self.assertEqual([call.args for call in session.control.request.call_args_list],
+                                 [("button", (name, level, 0)) for name, level in edges])
+                self.assertEqual([call.args[0] for call in session._stop_event.wait.call_args_list], waits)
+
     def test_dual_kmeter_variant_preserves_control_board_and_bounds_fixture(self):
         board = runtime.BOARD_VARIANTS["cores3"]["dual-kmeter"]
         installation = runtime.Installation(Path("/asset/esp32sim"), Path("/asset/rom"), Path("/asset/manifest"))

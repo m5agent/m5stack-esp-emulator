@@ -4137,6 +4137,9 @@ components:
             properties:
               backend_ready: {type: boolean}
               board: {type: string}
+              fixed_softap_profile:
+                const: cardputer-open-softap-fixture
+                description: Fixed Cardputer ADV virtual-station fixture on esp32sim.
               frame_size:
                 type: [array, "null"]
                 minItems: 2
@@ -6081,10 +6084,12 @@ components:
         sticks3-native-hid requires runtime=qemu-ble, device_id=sticks3,
         the original AirMouseS3 v1.0 merged image, and a QEMU build with the
         S3 native VHCI bridge. It accepts only profile and attempts.
-        cardputer-open-softap-fixture requires runtime=qemu-wifi, Cardputer or
-        Cardputer ADV, and the native open-softap-peer property. The only
-        optional field is capture_pcap=true. A configured runtime ACL must
-        grant network.softap.probe. sticks3-open-softap-fixture uses the same
+        On runtime=qemu-wifi, cardputer-open-softap-fixture requires Cardputer
+        or Cardputer ADV and the native open-softap-peer property. The only
+        optional field is capture_pcap=true. Cardputer ADV also accepts it
+        with runtime=esp32sim when runtimes.esp32sim.fixed_softap_profile
+        advertises the isolated virtual station fixture. A configured
+        runtime ACL must grant network.softap.probe. sticks3-open-softap-fixture uses the same
         transport and ACL for the StickS3 button-gated open fixture.
         sticks3-open-softap-portal also requires open-softap-sticks3-portal
         and uses that same transport and ACL to read the fixed StickS3-Setup
@@ -7133,7 +7138,10 @@ components:
           additionalProperties: true
         panic:
           type: [object, "null"]
-          description: Latest recognized guest panic with its raw opening line and reported ELF prefix.
+          description: >-
+            Latest recognized guest panic with its raw opening line and reported ELF prefix.
+            For an interleaved Core2 esp32sim abort, source uart_core_dump_panic_details
+            identifies the checksum- and ELF-prefix-checked UART note used for the core and call site.
           additionalProperties: true
         panic_count:
           type: integer

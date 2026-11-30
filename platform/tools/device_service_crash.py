@@ -11,7 +11,7 @@ import re
 import struct
 
 from device_service_errors import ServiceError
-from esp32_uart_coredump import decode_task_contexts
+from esp32_uart_coredump import decode_task_contexts, esp32_uart_panic_details
 from firmware_analysis import (
     PARTITION_TABLE_OFFSET, PARTITION_TABLE_SIZE, analyze_esp_image, find_app_descriptor, parse_partition_table,
 )
@@ -223,14 +223,16 @@ def _s3_iwdt_stage0_observation(stderr: str) -> dict | None:
 
 def crash_console_observations(
     path: Path, stderr: str, captured: bytes | None = None, *, native_s3: bool = False,
-    core_dump_chip_id: int | None = None, capture_task_core: Callable[[bytes], None] | None = None,
+    esp32sim_core2: bool = False, core_dump_chip_id: int | None = None,
+    capture_task_core: Callable[[bytes], None] | None = None,
     decode_flash_dump: Callable[[str], dict] | None = None,
 ) -> tuple[dict, dict]:
     """Use one bounded tail and, if useful, the fixed console prefix."""
     if captured is not None:
         return _crash_console_snapshot(
             len(captured), lambda offset, size: captured[offset:offset + size], stderr,
-            native_s3=native_s3, core_dump_chip_id=core_dump_chip_id, capture_task_core=capture_task_core,
+            native_s3=native_s3, esp32sim_core2=esp32sim_core2,
+            core_dump_chip_id=core_dump_chip_id, capture_task_core=capture_task_core,
             decode_flash_dump=decode_flash_dump,
         )
     try:
@@ -242,8 +244,8 @@ def crash_console_observations(
                 return stream.read(length)
 
             return _crash_console_snapshot(
-                size, read, stderr, native_s3=native_s3, core_dump_chip_id=core_dump_chip_id,
-                capture_task_core=capture_task_core, decode_flash_dump=decode_flash_dump,
+                size, read, stderr, native_s3=native_s3, esp32sim_core2=esp32sim_core2,
+                core_dump_chip_id=core_dump_chip_id, capture_task_core=capture_task_core, decode_flash_dump=decode_flash_dump,
             )
     except OSError:
         return {"status": "unavailable", "bytes": 0}, serial_crash_observations("", stderr, native_s3=native_s3)
@@ -251,13 +253,15 @@ def crash_console_observations(
 
 def _crash_console_snapshot(
     size: int, read: Callable[[int, int], bytes], stderr: str, *, native_s3: bool,
-    core_dump_chip_id: int | None, capture_task_core: Callable[[bytes], None] | None,
+    esp32sim_core2: bool, core_dump_chip_id: int | None, capture_task_core: Callable[[bytes], None] | None,
     decode_flash_dump: Callable[[str], dict] | None,
 ) -> tuple[dict, dict]:
     offset = max(0, size - CRASH_OUTPUT_LIMIT)
     tail = read(offset, size - offset)
     source, console = _output_sample(tail, offset, truncated=offset > 0)
     observed = serial_crash_observations(console, stderr, native_s3=native_s3)
+    if esp32sim_core2 and observed["panic"] is None and observed["core_dump"]["status"] == "uart_reported_complete":
+        _recover_esp32sim_abort(console, observed)
     if core_dump_chip_id is not None and observed["core_dump"]["status"] == "uart_reported_complete":
         observed["core_dump"]["decoding"] = _decode_uart_task_contexts(
             console, observed["panic"], core_dump_chip_id, capture_task_core=capture_task_core,
@@ -498,6 +502,41 @@ def uart_dump_after_panic(console: str, panic: dict) -> tuple[bytes, str]:
     if not payload or any(not line or len(line) > 128 for line in payload):
         raise ValueError("invalid UART Base64 dump lines")
     return b"".join(base64.b64decode(line, validate=True) for line in payload), prefix
+
+
+def _recover_esp32sim_abort(console: str, observed: dict) -> None:
+    # A second core can interleave its UART bytes with the abort header.
+    # Keep the raw line and recover the PC and core from the checked dump.
+    openings = [line.strip() for line in console.splitlines()
+                if line.lstrip().startswith("abort() was called ")]
+    if len(openings) != 1:
+        return
+    tail = _lines_after_panic(console, {"line": openings[0]})
+    prefix_lines = []
+    for line in tail:
+        if DUMP_START.fullmatch(line):
+            break
+        prefix_lines.append(line)
+    hashes = [match[1].lower() for line in prefix_lines if (match := ELF_HASH.match(line))]
+    traces = [BACKTRACE.findall(line) for line in prefix_lines if line.startswith("Backtrace:")]
+    if len(hashes) != 1 or len(traces) != 1 or not traces[0]:
+        return
+    panic = {"line": openings[0], "elf_sha256_prefix": hashes[0]}
+    try:
+        dump, prefix = uart_dump_after_panic(console, panic)
+        details = ABORT.fullmatch(esp32_uart_panic_details(dump, prefix))
+    except ValueError:
+        return
+    if details is None:
+        return
+    core = int(details[2])
+    panic.update(kind="panic", reason="abort", line=openings[0][:400], core=core,
+                 abort_call_site_pc=details[1].lower(),
+                 core_unassigned_backtrace=[], source="uart_core_dump_panic_details")
+    observed.update(panic=panic, panic_count=1, cpus=[{
+        "core": core,
+        "backtrace": [{"pc": pc.lower(), "sp": sp.lower()} for pc, sp in traces[0][:64]],
+    }])
 
 
 def _decode_flash_after_panic(console: str, panic: dict | None, decode: Callable[[str], dict]) -> dict:

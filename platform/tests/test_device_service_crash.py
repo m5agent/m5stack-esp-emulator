@@ -1,9 +1,11 @@
 """Guard postmortem attribution independently of any cached runtime assets."""
 
+import base64
 import hashlib
 import io
 import json
 from pathlib import Path
+import struct
 import tempfile
 import unittest
 
@@ -106,6 +108,66 @@ class CpuPcSampleTests(unittest.TestCase):
             with self.subTest(size=len(report)), self.assertRaises(ServiceError) as failure:
                 self.sample(report)
             self.assertEqual(failure.exception.code, "cpu_pc_unavailable")
+
+
+class Esp32simAbortReceiptTests(unittest.TestCase):
+    @staticmethod
+    def console(*, digest="4604b212f", damage_checksum=False):
+        def note(name, kind, payload):
+            name_padding = b"\0" * (-len(name) % 4)
+            data_padding = b"\0" * (-len(payload) % 4)
+            return (struct.pack("<III", len(name), len(payload), kind)
+                    + name + name_padding + payload + data_padding)
+
+        version = 0x0104
+        notes = note(b"ESP_CORE_DUMP_INFO\0", 8266, struct.pack("<I", version)
+                     + digest.encode().ljust(64, b"\0"))
+        notes += note(b"ESP_PANIC_DETAILS\0", 679, b"abort() was called at PC 0x400d77dc on core 1")
+        elf = bytearray(52)
+        elf[:7] = b"\x7fELF\x01\x01\x01"
+        struct.pack_into("<HH", elf, 16, 4, 94)
+        struct.pack_into("<I", elf, 28, len(elf))
+        struct.pack_into("<HH", elf, 42, 32, 1)
+        segment = struct.pack("<8I", 4, len(elf) + 32, 0, 0, len(notes), len(notes), 0, 4)
+        body = elf + segment + notes
+        payload = struct.pack("<III", 12 + len(body) + 32, version, 300) + body
+        checksum = bytes(32) if damage_checksum else hashlib.sha256(payload).digest()
+        dump = payload + checksum
+        lines = [base64.b64encode(dump[i:i + 48]) for i in range(0, len(dump), 48)]
+        return b"\n".join([
+            b"rst:0x1 (POWERON_RESET)",
+            b"abort() was called aI (t4 3P3C) interleaved",
+            b"Backtrace: 0x40085d9d:0x3ffb6b80 0x400d77dc:0x3ffb6c30",
+            b"ELF file SHA256: 4604b212f",
+            b"================= CORE DUMP START =================",
+            *lines, b"================= CORE DUMP END =================",
+            b"CPU halted.", b"",
+        ])
+
+    def test_recovers_abort_without_rewriting_the_serial_line(self):
+        _, result = crash_console_observations(
+            Path("unused"), "", self.console(), esp32sim_core2=True,
+        )
+        panic = result["panic"]
+        self.assertEqual((panic["kind"], panic["core"], panic["abort_call_site_pc"]),
+                         ("panic", 1, "0x400d77dc"))
+        self.assertEqual(panic["source"], "uart_core_dump_panic_details")
+        self.assertTrue(panic["line"].endswith("interleaved"))
+        self.assertEqual(result["cpus"][0]["backtrace"][1], {"pc": "0x400d77dc", "sp": "0x3ffb6c30"})
+        self.assertEqual(result["boot"]["reset_reports"], [{"code": "0x1", "reason": "POWERON_RESET"}])
+
+    def test_rejects_other_runtime_unbound_and_incomplete_dumps(self):
+        for data, enabled in (
+            (self.console(), False),
+            (self.console(damage_checksum=True), True),
+            (self.console(digest="abcdef987"), True),
+            (self.console().replace(b"CORE DUMP END", b"incomplete"), True),
+            (self.console().replace(b"ELF file SHA256:", b"Rebooting...\nELF file SHA256:"), True),
+        ):
+            with self.subTest(enabled=enabled, data_sha256=hashlib.sha256(data).hexdigest()):
+                _, result = crash_console_observations(Path("unused"), "", data, esp32sim_core2=enabled)
+                self.assertIsNone(result["panic"])
+                self.assertEqual(result["cpus"], [])
 
 
 class CrashDiagnosticsTests(unittest.TestCase):
