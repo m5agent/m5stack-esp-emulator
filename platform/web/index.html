@@ -156,6 +156,11 @@
           <section id="browser8ServosPanel" hidden>
             <h4>8Servos 输出</h4>
             <p id="browser8ServosState"></p>
+          <section id="browserHallPanel" hidden>
+            <button id="browserHallPresent" type="button" class="secondary-button">放置模拟磁铁</button>
+            <button id="browserHallRemove" type="button" class="secondary-button">移开模拟磁铁</button>
+            <p id="browserHallStatus" role="status"></p>
+          </section>
           <section id="browserRui3Panel" hidden>
             <label for="browserRui3Payload">发送给 RUI3 模块的消息</label>
             <input id="browserRui3Payload" type="text" maxlength="64" />
@@ -298,6 +303,8 @@ print("Hello, UIFlow!")
                 <option value="fingerprint2-image" hidden>CoreS3 Fingerprint2 · 图像传输</option>
                 <option value="8servos-angle" hidden>CoreS3 8Servos 舵机</option>
                 <option value="8servos-rgb" hidden>CoreS3 8Servos RGB</option>
+                <option value="hall-effect" hidden>CoreS3 Hall Effect Unit</option>
+                <option value="ssr-unit" hidden>CoreS3 SSR Unit</option>
                 <option value="rui3-module" hidden>CoreS3 LoRaWAN 868 RUI3 Module</option>
                 <option value="mini-scales" hidden>CoreS3 Mini Scales</option>
                 <option value="mini-scales-calibrate" hidden>CoreS3 Mini Scales 校准</option>

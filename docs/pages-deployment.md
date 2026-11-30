@@ -484,6 +484,12 @@ esp32sim 通过运行时清单中的 `m5stack-cores3+ultrasonic-i2c` 及
 官方例程。点击地点 A 或 B，固定 NMEA 定位数据通过 CAP 的 UART2 接收路径
 送入来宾。屏幕显示例程解析出的经度、纬度与时间。
 
+### CoreS3 Hall Effect 与 SSR Unit 例程
+
+运行 Hall Effect Unit 原例程，放置和移开模拟磁铁。来宾通过 Port B GPIO8
+接收输入，方块颜色随输入改变。SSR Unit 原例程周期切换 GPIO9，
+工作台显示虚拟组件检测到的输出电平和跳变次数。
+
 ### CoreS3 LoRaWAN 868 RUI3 模块例程
 
 载入并运行官方点对点接收例程。触摸来宾屏幕后，例程开启接收窗口。
