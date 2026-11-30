@@ -216,7 +216,7 @@ export class PublicBrowserRuntime {
             if (this.sequence === 1) this.onState(this.observe());
           } else if (bytes[0] === 2) {
             this.audioPlayer?.push(message.bin);
-          } else if (bytes[0] === 4 && this.profile.camera) {
+          } else if (bytes[0] === 4 && (this.profile.camera || this.profile.inputs?.camera)) {
             const width = bytes[1] | bytes[2] << 8, height = bytes[3] | bytes[4] << 8;
             requireValue(width === 320 && height === 240 && bytes.length === 5 + width * height * 3,
               'invalid_camera_frame', '运行时返回了无效的相机预览。');
