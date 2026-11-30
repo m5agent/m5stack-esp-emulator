@@ -64,3 +64,45 @@ The qualification fixture SHA-256 is
 The reviewer uses this exact digest for its automatic button check. The
 standard QEMU AtomS3 Lite session exposes UART0. The corrected fixture
 prints on USB Serial/JTAG, which the esp32sim session captures.
+
+## Reviewer job parity
+
+On the same staging checkout, apply `reviewer-job-parity.diff` after
+`reviewer-device-profiles.diff`.
+
+```sh
+git apply --check "$profiles/reviewer-job-parity.diff"
+git apply "$profiles/reviewer-job-parity.diff"
+python3 -m unittest discover -s tests
+```
+
+For the Cardputer ADV fixed SoftAP comparison, set the shadow runtime map
+entry `cardputer-adv.native_softap_fixture` to `esp32sim`. The Device
+Service must advertise `runtimes.esp32sim.fixed_softap_profile`.
+Saved jobs with explicit network setup steps use their QEMU path.
+The reviewer binds the stopped lease and finalized capture to the
+selected backend.
+
+The pronunciation v2 seed uses one StarDict `hello` entry and an empty audio
+cache. Build it in a Python 3.12 virtual environment.
+
+```sh
+python3 -m pip install -r "$profiles/pronunciation-v2-requirements.txt"
+PYTHONPATH="$profiles/.." python3 "$profiles/build_pronunciation_seed.py" pronunciation-v2.img
+```
+
+The builder prints SHA-256
+`6b412922ae6359ea88126b5e6d26d34d25c5e003bc5a189c1e869bbc581a482a`.
+Upload the image to the shadow Device Service and request a saved snapshot
+with these validation fields.
+
+```json
+{
+  "cardputerdict_pronunciation": {"expect": "playback", "fixture_version": "v2"},
+  "storage": {"sd_image_artifact_id": "6b412922ae6359ea88126b5e6d26d34d25c5e003bc5a189c1e869bbc581a482a"}
+}
+```
+
+The version binds both the admission artifact and the stopped FAT readback.
+Requests without a version use the original v1 seed. Both versions require
+the existing Linux namespace policy for the pinned HTTPS path.
