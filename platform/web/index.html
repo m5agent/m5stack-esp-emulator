@@ -147,6 +147,18 @@
             <button class="secondary-button" id="browserGnssPositionB" type="button" disabled>地点 B</button>
             <output id="browserGnssState" aria-live="polite"></output>
           </div>
+          <div id="browserFacesModulePanel" class="console-content" hidden>
+            <div id="browserFacesText">
+              <label for="browserFacesKey">FACES 按键</label>
+              <input id="browserFacesKey" class="public-field" type="text" maxlength="1" autocomplete="off" />
+              <button id="browserFacesSend" class="secondary-button" type="button" disabled>发送按键</button>
+            </div>
+            <div id="browserFacesGamepad" hidden>
+              <button id="browserFacesUp" class="secondary-button" type="button" aria-pressed="false">上</button>
+              <button id="browserFacesDown" class="secondary-button" type="button" aria-pressed="false">下</button>
+            </div>
+            <output id="browserFacesStatus" aria-live="polite"></output>
+          </div>
           <div id="browserQrCodeModulePanel" class="console-content" hidden>
             <label for="browserQrCodePayload">QRCode Module 扫码文本</label>
             <input id="browserQrCodePayload" class="public-field" type="text" maxlength="64" autocomplete="off" />
@@ -219,6 +231,9 @@ print("Hello, UIFlow!")
                 <option value="uiflow" selected>本地 MicroPython 编程</option>
                 <option value="cores3-display" hidden>CoreS3 绘图 · UIFlow2 v2.5.5</option>
                 <option value="cores3-dual-kmeter" hidden>CoreS3 Dual Kmeter · UIFlow2 v2.5.3</option>
+                <option value="faces-calculator" hidden>CoreS3 FACES Calculator3</option>
+                <option value="faces-keyboard" hidden>CoreS3 FACES Keyboard3</option>
+                <option value="faces-gamepad" hidden>CoreS3 FACES Gamepad3</option>
                 <option value="qrcode-module-auto" hidden>CoreS3 QRCode Module · 自动</option>
                 <option value="qrcode-module-continuous" hidden>CoreS3 QRCode Module · 连续</option>
                 <option value="qrcode-module-motion-sensing" hidden>CoreS3 QRCode Module · 移动感应</option>

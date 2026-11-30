@@ -480,6 +480,13 @@ esp32sim 通过运行时清单中的 `m5stack-cores3+ultrasonic-i2c` 及
 交付，原例程更新来宾显示。模块的电源与触发由 M-Bus I²C 扩展器控制。每个工作台
 会话独立构造附件。
 
+### CoreS3 FACES III 例程
+
+选择 FACES Calculator3、Keyboard3 或 Gamepad3 后启动 CoreS3 工作台。载入官方
+例程并运行。Calculator3 和 Keyboard3 接受单个可打印 ASCII 字符。Gamepad3
+的上、下按钮点击一次按下，再次点击释放。按键经模块的 M-Bus I²C 送到来宾，
+键盘和手柄通过 GPIO10 提示来宾读取。每次启动独立挂接所选模块。
+
 ### CoreS3 Dual Kmeter 例程
 
 在 CoreS3 浏览器工作台将启动环境设为「CoreS3 Dual Kmeter · UIFlow2 v2.5.3」。
