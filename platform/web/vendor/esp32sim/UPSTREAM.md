@@ -1,7 +1,10 @@
 # esp32sim browser execution glue
 
 The four ES modules and MIT license in this directory are exact copies from the
-[M5Stack esp32sim fork](https://github.com/m5agent/esp32sim/tree/c2329ebeb1f0a258eedecbab0dac7390aa31987f).
+[M5Stack esp32sim fork](https://github.com/m5agent/esp32sim/tree/4cbb3e94091442386cea09aa2f1287725c1b995e).
+The browser runtime uses the
+[defaults and browser milestone](https://github.com/m5agent/esp32sim/releases/tag/m5-milestone-defaults-browser-20261130)
+shared with Device Service.
 The browser pin extends `m5-milestone-service-parity-20261127` with classic
 ESP32 PSRAM sizes, board eFuse parity, Tab5 revision selection, and board
 input and media transport. The browser API descends from the CoreS3 and Cardputer-ADV milestone
