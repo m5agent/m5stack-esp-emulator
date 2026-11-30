@@ -477,6 +477,12 @@ v2.5.3」。启动后导入并运行 LoRa1262 或 LoRa868 的官方 GPS Python �
 工作台按原始例程摘要从同一官方源码版本获取对应 PNG 或 JPEG，
 校验后装配到来宾的 `/flash/res/img/`。
 
+### CoreS3 相机输入
+
+在 esp32sim 工作台运行 CoreS3 后，可为 Camera Display、QR Code Scanner
+或人脸检测例程选择本地 PNG 或 JPEG。工作台将图像缩放到 320 × 240，
+并送入当前来宾的虚拟相机。二维码与人脸例程使用照片中实际可识读的图案。
+
 ### 逐板 fixture 与输入门禁
 
 StopWatch、StamPLC、StackChan、PaperColor、PaperMono 和 Cardputer-ADV

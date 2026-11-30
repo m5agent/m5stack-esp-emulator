@@ -23,7 +23,7 @@ const CHIP_LAYOUT = {
 const ADV_REFERENCE_LIMIT = 'ADV 的 UIFlow2 v2.5.3 支持离线首页。浏览器运行尚未开放联网与云端绑定。';
 const PROFILES = {
   cores3: {deviceId:'cores3',board:'m5stack-cores3',chip:'esp32s3',flashMb:16,psramMb:8,jit:true,
-    display:{width:320,height:240}, inputs:{touch:true,microphone:true}, execution:'browser-wasm',
+    display:{width:320,height:240}, inputs:{touch:true,microphone:true,camera:true}, execution:'browser-wasm',
     referenceSha256:'1324f12d3ddd5392f47a9eff537f9ce0b01a8e6e36d829b6bd22cdf82d2c1264',
     limitations:['浏览器内运行，支持屏幕、触摸与电源键；外接 Unit 和联网功能未启用。']},
   'cardputer-adv': {deviceId:'cardputer-adv',board:'m5stack-cardputer-adv',chip:'esp32s3',flashMb:8,psramMb:0,jit:true,
@@ -216,7 +216,7 @@ export class PublicBrowserRuntime {
             if (this.sequence === 1) this.onState(this.observe());
           } else if (bytes[0] === 2) {
             this.audioPlayer?.push(message.bin);
-          } else if (bytes[0] === 4 && this.profile.camera) {
+          } else if (bytes[0] === 4 && (this.profile.camera || this.profile.inputs?.camera)) {
             const width = bytes[1] | bytes[2] << 8, height = bytes[3] | bytes[4] << 8;
             requireValue(width === 320 && height === 240 && bytes.length === 5 + width * height * 3,
               'invalid_camera_frame', '运行时返回了无效的相机预览。');
@@ -482,6 +482,19 @@ export class PublicBrowserRuntime {
       requireValue(this.profile.inputs?.encoder, 'unsupported_control', '该设备没有旋转编码器。');
       requireValue(Number.isInteger(event.delta) && Math.abs(event.delta) >= 1 && Math.abs(event.delta) <= 64, 'invalid_input', '编码器步数无效。');
       message = {t:'knob',d:event.delta};
+    } else if (event?.type === 'camera-picture') {
+      requireValue(this.profile.inputs?.camera, 'unsupported_control', '该设备没有浏览器相机输入。');
+      const {width, height, rgba} = event;
+      requireValue(width === 320 && height === 240 && rgba instanceof Uint8ClampedArray && rgba.length === width * height * 4,
+        'invalid_input', '相机输入必须为 320 × 240 像素。');
+      const packet = new Uint8Array(5 + rgba.length);
+      packet[0] = 3;
+      const header = new DataView(packet.buffer);
+      header.setUint16(1,width,true);
+      header.setUint16(3,height,true);
+      packet.set(rgba,5);
+      this.worker.postMessage({op:'bin',data:packet.buffer},[packet.buffer]);
+      return {accepted:true,delivery:'queued'};
     } else if (event?.type === 'mic-wav') {
       requireValue(this.status === 'running' && this.profile.inputs?.microphone,
         'unsupported_control', '该设备没有可用的浏览器麦克风输入。');
