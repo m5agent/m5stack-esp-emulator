@@ -369,7 +369,13 @@ const mixed=planPublicQemuGate({...gateInputs,requireAll:true,config:{...gateInp
 assert.equal(mixed.cases.filter(row=>row.lane==='esp32sim'&&row.device==='cores3').length,3);
 assert.equal(mixed.cases.find(row=>row.lane==='esp32sim'&&row.device==='cardputer-adv').keyboardCases,11);
 assert.ok(mixed.cases.filter(row=>row.device==='cores3'&&row.lane!=='esp32sim').every(row=>row.diagnostic));
-assert.ok(mixed.cases.filter(row=>row.device==='stackchan').every(row=>!row.diagnostic&&row.lane!=='esp32sim'));
+const stackchan=mixed.cases.filter(row=>row.device==='stackchan');
+assert.deepEqual(stackchan.filter(row=>!row.diagnostic).map(row=>[row.lane,row.example]),[
+  ['esp32sim','probe'],['esp32sim','continuous-servo'],['esp32sim','uiflow-editor'],
+  ['esp32sim','uiflow-buttons'],['esp32sim','body-touch'],
+]);
+assert.deepEqual(stackchan.filter(row=>row.diagnostic).map(row=>row.lane),
+  ['uiflow-editor','uiflow-buttons','stackchan-body-touch','fixed']);
 assert.ok(!mixed.cases.find(row=>row.device==='corematrix'&&row.lane==='fixed').diagnostic);
 const stopwatch=mixed.cases.filter(row=>row.device==='stopwatch');
 assert.deepEqual(stopwatch.filter(row=>!row.diagnostic).map(row=>[row.lane,row.example]),[

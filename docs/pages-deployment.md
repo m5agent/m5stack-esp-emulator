@@ -175,8 +175,10 @@ python3 platform/tools/serve.py --browser-site .work/browser-site \
 QEMU-WASM 已冻结并保留为兼容内核，混合导出继续提供 LittleFS。
 工作流用固定 Arduino 与 UIFlow2 镜像验证 CoreS3、Cardputer-ADV 和
 Cardputer 的 esp32sim 工作台。Cardputer K132、StickS3、Core2、StamPLC 与两版
-Atom Matrix 默认选择 esp32sim。StopWatch 也默认使用 esp32sim 的解释器。CoreS3 和 Cardputer-ADV 的固定工作台
-支持 esp32sim 网页 MicroPython 编程。QEMU-WASM 的工作台可在运行选项中选择。
+Atom Matrix 默认选择 esp32sim。StopWatch 默认使用 esp32sim 的解释器。
+StackChan 默认使用带 SCSCL 帧解析修复的 esp32sim 构建。CoreS3、
+Cardputer-ADV 与 StackChan 支持 esp32sim 网页 MicroPython 编程。
+QEMU-WASM 的工作台可在运行选项中选择。
 
 工作流只接受手动触发。部署要求 `main`、显式 `publish=true`、构建和每个
 门禁阻断用例的真实客体验收成功。当前[聚合门禁](../platform/tests/test_public_qemu_admitted_boards.mjs)
@@ -194,7 +196,10 @@ MicroPython 编辑器与两版原始 UIFlow2（v2.5.3、v2.5.5）。原版画面
 [test_public_esp32sim_stopwatch_guest.mjs](../platform/tests/test_public_esp32sim_stopwatch_guest.mjs)。
 
 默认使用 QEMU-WASM 的板型继续以该内核的完整编辑器、普通输入和固定示例阻断发布。
-StackChan 的三区体感触摸也纳入门禁。默认使用 esp32sim 的双内核板型仍执行
+StackChan 的 esp32sim 阻断用例校验固定画面和触屏、连续八个舵机姿势及
+双轴 UART 回读、MicroPython Run/Interrupt、PMIC 按键和三区 Si12T 体感触摸。
+PMIC 和 Si12T 用例均在来宾原版驱动中验证键盘和模型指针输入。
+默认使用 esp32sim 的双内核板型仍执行
 原有 QEMU-WASM 用例，包括 CoreS3 两个固定示例和 ADV IRQ 键盘，结果作为诊断记录。
 独立的用例在前序失败后继续执行，报告保留首次阻断失败，并分别统计阻断与诊断用例。
 精确用例由源码规划器与[工作台验收说明](../tests/browser-qemu/uiflow_workbench/README.md)维护。

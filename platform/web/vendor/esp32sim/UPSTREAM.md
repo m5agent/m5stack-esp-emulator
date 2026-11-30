@@ -1,9 +1,11 @@
 # esp32sim browser execution glue
 
 The four ES modules and MIT license in this directory are exact copies from the
-[M5Stack esp32sim fork](https://github.com/m5agent/esp32sim/tree/d426316db1d8fee9ddbc859d2b39c3877e567235).
+[M5Stack esp32sim fork](https://github.com/m5agent/esp32sim/tree/7993285e7b82884b1d3f1bc75da2ff2962bc743f).
 The browser runtime uses the
-[browser Units and CAP radio milestone](https://github.com/m5agent/esp32sim/tree/m5-milestone-browser-units-radio-20261130).
+[StackChan servo framing milestone](https://github.com/m5agent/esp32sim/tree/m5-milestone-stackchan-servo-20261130).
+The SCSCL model uses the protocol header, packet length and checksum to frame
+StackChan's UART messages across guest scheduling gaps.
 The CoreS3 fixture profiles use per-session Port A
 Ultrasonic-I²C and Port B Relay models. The Dual Kmeter preset uses the optional
 I²C board profile `m5stack-cores3+dual-kmeter`. Cardputer-ADV's CAP profiles
