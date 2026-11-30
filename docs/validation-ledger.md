@@ -521,6 +521,16 @@ CoreS3 显式 QEMU 触摸和 StopWatch 冻结 QEMU UART 程序路径另行验收
 原版 StopWatch 空白画面尝试仍保留。详见
 [Device Service API](device-service-api.md#native-esp32sim-sessions) 的运行边界。
 
+## 2026-11-26：文档跨站 iframe 隔离
+
+项目 Service Worker 增加 `Document-Isolation-Policy: isolate-and-require-corp`。
+Chrome 158 本机导出 `8864e12e…1e41`、WASM `8067a6b8…2c1e` 中，未带隔离头的
+`localhost` 父页嵌入 `127.0.0.1` 工作台后，父页仍未隔离，iframe 获得共享内存。
+CoreS3 `b9fe8334…2d49` 与 Cardputer-Adv `b6255f6a…52bd` 完整编辑器、CoreS3
+原始 `78961297…bd3f` 触摸/PIR/共享链接重开、ADV 112 键 IRQ 和两款公开按键均
+PASS，正常退出并回收 Worker。无该策略的负对照保持未隔离并给出新标签页入口。
+正式文档站与非 Chromium 浏览器为 `NOT RUN`。[证据](evidence/2026-11-26-docs-embed-isolation/README.md)
+
 ## 2026-11-25：CoreS3 / Cardputer-Adv 文档 WASM
 
 正式文档页嵌入公开模拟器后，Chrome 158 的父子页都没有共享内存。隔离同源
