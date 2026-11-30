@@ -9,7 +9,7 @@ import {assetUrl, siteRoot, resolveDevice, parseLaunchConfig, buildShareUrl, nor
 import {downloadFirmware, normalizeFirmwareSha256, DEFAULT_MAX_FIRMWARE_BYTES, sha256Buffer} from './public-firmware.js';
 import {loadVerifiedRuntimeAsset} from './public-verified-assets.js';
 import {PublicDeviceService, deviceIdentityCapability} from './public-service.js';
-import {PublicBrowserRuntime, getBrowserProfile, getBrowserReference, ESP32SIM_DUAL_KMETER_BOARD} from './public-browser-runtime.js';
+import {PublicBrowserRuntime, getBrowserProfile, getBrowserReference, ESP32SIM_DUAL_KMETER_BOARD, ESP32SIM_CAP_RADIO_MAX_BYTES, esp32simCapRadioBoard, validEsp32simCapRadioFrame} from './public-browser-runtime.js';
 import {PublicQemuRuntime, browserQemuHistory} from './public-qemu-runtime.js';
 import {DUAL_KMETER_EXAMPLE_ID,dualKmeterExampleSource} from './public-qemu-unit-examples.js';
 import {CORES3_MIC_FIRMWARE_SHA,CORES3_WAV_SHA,CORES3_WAV_SD_SHA} from './public-qemu-audio.js';
@@ -89,8 +89,13 @@ function sx1262Source(id) {
   return row?.path===`platform/runtime/qemu-probe/fixture/${name}`
     && /^[0-9a-f]{64}$/.test(row.sha256) && Number.isInteger(row.bytes) && row.bytes>0 && row.bytes<=8192 ? row : null;
 }
+function radioExampleAvailable(profile,protocol) {
+  return typeof BroadcastChannel==='function'&&profile?.deviceId==='cardputer-adv'
+    && (state.config.browser_runtime_engine==='qemu-wasm' ||
+        state.config.browser_esp32sim_profiles?.includes(esp32simCapRadioBoard(protocol)));
+}
 function sx1262Available(profile,workbench,id) {
-  return state.config.browser_runtime_engine==='qemu-wasm'&&typeof BroadcastChannel==='function'&&profile?.deviceId==='cardputer-adv'
+  return radioExampleAvailable(profile,sx1262Examples.get(id)?.protocol)
     && supportsQemuSx1262Workbench(workbench)&&sx1262Source(id);
 }
 function cc1101Source(role) {
@@ -100,7 +105,7 @@ function cc1101Source(role) {
     && /^[0-9a-f]{64}$/.test(row.sha256) && Number.isInteger(row.bytes) && row.bytes>0 && row.bytes<=8192 ? row : null;
 }
 function cc1101Available(profile,workbench,role) {
-  return state.config.browser_runtime_engine==='qemu-wasm'&&typeof BroadcastChannel==='function'&&profile?.deviceId==='cardputer-adv'
+  return radioExampleAvailable(profile,'cc1101')
     && supportsQemuCc1101Workbench(workbench)&&cc1101Source(role);
 }
 function message(id, text = '') {
@@ -361,6 +366,7 @@ function connectBrowserRadioPair(){
   const radio=browserRadio(run);
   if(!active(run)||run.radioPair||!radio||controller.status!=='running')return;
   const isCc1101=radio.protocol==='cc1101';
+  const isEsp32sim=controller instanceof PublicBrowserRuntime;
   const pair={epoch:controller.consoleEpoch};
   run.radioPair=pair;
   const labels={waiting:'等待另一标签页…',paired:'已配对',disconnected:'配对已断开',
@@ -368,9 +374,12 @@ function connectBrowserRadioPair(){
     'receiver-rejected':'接收端暂未就绪。'};
   try{
     pair.connection=openQemuPeerPair({
-      protocol:radio.protocol,role:radio.role,code:$('browserCc1101Code').value,scope:root.pathname,
+      protocol:isEsp32sim?`esp32sim-${radio.protocol}`:radio.protocol,
+      role:radio.role,code:$('browserCc1101Code').value,scope:root.pathname,
+      ...(isEsp32sim?{maxFrameBytes:ESP32SIM_CAP_RADIO_MAX_BYTES}:{}),
       canUse:()=>active(run)&&run.radioPair===pair&&controller.status==='running'&&controller.consoleEpoch===pair.epoch,
       readState:async()=>{
+        if(isEsp32sim)return controller.readCapRadioPeerState();
         if(isCc1101){
           const model=await controller.readCc1101PeerState();
           return radio.role==='rx' ? {epoch:model.reset_epoch,armed:model.rx_armed} :
@@ -380,9 +389,10 @@ function connectBrowserRadioPair(){
         return radio.role==='rx' ? {epoch:model.reset_edges,armed:qemuSx1262ReceiveArmed(model)} :
           {epoch:model.reset_edges,sequence:model.tx_sequence,frameHex:model.tx_hex};
       },
-      validateFrame:isCc1101?validCc1101PeerFrame:validSx1262PeerPacket,
-      receiveFrame:frameHex=>controller.input(isCc1101?{type:'cc1101-peer-frame',frameHex}:
-        {type:'sx1262-peer-packet',packetHex:frameHex}),
+      validateFrame:isEsp32sim?frameHex=>validEsp32simCapRadioFrame(frameHex,radio.protocol):
+        isCc1101?validCc1101PeerFrame:validSx1262PeerPacket,
+      receiveFrame:frameHex=>controller.input(isEsp32sim?{type:'cap-radio-frame',frameHex}:
+        isCc1101?{type:'cc1101-peer-frame',frameHex}:{type:'sx1262-peer-packet',packetHex:frameHex}),
       onStatus:({state:phase,accepted})=>{
         if(!active(run)||run.radioPair!==pair)return;
         if(['disconnected','timeout','unavailable'].includes(phase))run.radioPair=null;

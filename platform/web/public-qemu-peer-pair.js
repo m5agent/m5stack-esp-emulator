@@ -7,7 +7,7 @@ export const newQemuPeerCode=()=>crypto.randomUUID().replaceAll('-','');
 export function openQemuPeerPair({
   protocol,role,code,scope,readState,validateFrame,receiveFrame,onStatus=()=>{},canUse=()=>true,
   openChannel=name=>new BroadcastChannel(name),createToken=newQemuPeerCode,
-  pollMs=250,ackMs=6000,
+  pollMs=250,ackMs=6000,maxFrameBytes=256,
 }){
   code=typeof code==='string'?code.trim().toLowerCase():'';
   if(!roleNames.has(role)||!token(code)||typeof scope!=='string'||!scope.startsWith('/')
@@ -18,7 +18,7 @@ export function openQemuPeerPair({
   let peer,ready,pending,queued,timer,closed=false,confirmed=false,reading=false,receiving=false,seenTx,lastReady=0,accepted=0;
 
   function validFrame(frame){
-    return typeof frame==='string'&&/^(?:[0-9a-f]{2}){1,256}$/.test(frame)&&validateFrame(frame);
+    return typeof frame==='string'&&frame.length<=2*maxFrameBytes&&/^(?:[0-9a-f]{2})+$/.test(frame)&&validateFrame(frame);
   }
   async function snapshot(){
     const value=await readState();

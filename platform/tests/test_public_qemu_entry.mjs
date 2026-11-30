@@ -11,6 +11,7 @@ import * as uiflowFirmware from '../web/public-uiflow-firmware.js';
 import * as cloudStatus from '../web/uiflow-cloud-status.js';
 import {deviceIdentityCapability} from '../web/public-service.js';
 import {PublicMicroPythonRunner} from '../web/public-micropython.js';
+import {PublicBrowserRuntime, ESP32SIM_CAP_RADIO_MAX_BYTES, esp32simCapRadioBoard, validEsp32simCapRadioFrame} from '../web/public-browser-runtime.js';
 import * as qemuProfiles from '../web/public-qemu-profiles.js';
 import * as qemuFrame from '../web/public-qemu-frame.js';
 import * as qemuServo from '../web/public-qemu-servo.js';
@@ -91,6 +92,7 @@ async function entry({search='',pageUrl=pageRoot,siteServiceUrl='',isolationErro
     siteRoot:()=>new URL(pageUrl),
     ensurePublicIsolation:async()=>{events.push('isolation');if(isolationError)throw isolationError;return isolation;},
     PublicMicroPythonRunner,deviceIdentityCapability,GNSS_EXAMPLE_ID,supportsQemuGnssWorkbench,
+    PublicBrowserRuntime,ESP32SIM_CAP_RADIO_MAX_BYTES,esp32simCapRadioBoard,validEsp32simCapRadioFrame,
     PublicSessionController:class {
       constructor(options){this.options=options;this.frameReady=false;}
       async start(request){nativeStarts.push(request);this.current={session_id:'cloud-host-contract',device_id:request.deviceId,state:'running',uiflow_startup:request.uiflowStartup};this.options.onState({status:'running',session:this.current,frameReady:false});return this.current;}

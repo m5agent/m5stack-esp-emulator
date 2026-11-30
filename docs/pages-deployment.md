@@ -447,6 +447,8 @@ Cardputer-ADV 使用 `device=cardputer-adv`，组合镜像 SHA-256 为
 超声波的 Port A 滑块可调整模拟距离，原例程经 I²C 读取并更新屏幕；每次新建会话从
 1000 mm 开始。继电器通过客体屏幕切换，工作台同步显示 Port B 的虚拟 GPIO 电平。
 支持的固件摘要随工作台的 `public-qemu-unit-examples.js` 提供。
+esp32sim 通过运行时清单中的 `m5stack-cores3+ultrasonic-i2c` 及
+`m5stack-cores3+relay` 构造同一来宾的附件。
 
 ### CoreS3 Dual Kmeter 例程
 
@@ -465,7 +467,8 @@ v2.5.3」。启动后导入并运行 LoRa1262 或 LoRa868 的官方 GPS Python �
 
 ### Cardputer-Adv Cap 收发例程
 
-在同一浏览器打开两个工作台标签页。两边选择同一个 Cap 的发送端和接收端，
+esp32sim 从包含对应 Cardputer-ADV CAP 板型的运行时清单启用配对。
+在同一浏览器打开同源的两个工作台标签页，两边选择同一个 Cap 的发送端和接收端。
 启动后点击各自的「载入官方例程」。先运行接收端，生成配对码并在两个标签页连接，
 再运行发送端。LoRa1262 和 LoRa868 用设备键盘输入文字后按 Enter；CC1101
 的发送例程会自行发送。收端画面显示实际从虚拟芯片 FIFO 读取的内容。

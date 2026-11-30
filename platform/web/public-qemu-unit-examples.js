@@ -37,6 +37,10 @@ function hasFields(value, fields) {
     && Object.keys(value).length === fields.length && fields.every(field => Object.hasOwn(value, field));
 }
 
+export function documentedCoreS3Unit(firmwareInputSHA256) {
+  return Object.keys(examples).find(kind => examples[kind].firmwareInputSHA256 === firmwareInputSHA256) || null;
+}
+
 /** Bind a private run profile after the caller computes the validated upload hash. */
 export function resolveQemuUnitExample(profile, firmwareInputSHA256, requestedExample) {
   if (requestedExample !== undefined) {
@@ -52,9 +56,9 @@ export function resolveQemuUnitExample(profile, firmwareInputSHA256, requestedEx
     return profile;
   }
   if (!coreS3(profile)) return profile;
-  const match = Object.entries(examples).find(([, example]) => example.firmwareInputSHA256 === firmwareInputSHA256);
-  if (!match) return profile;
-  const [unitExample, {attachment}] = match;
+  const unitExample = documentedCoreS3Unit(firmwareInputSHA256);
+  if (!unitExample) return profile;
+  const {attachment} = examples[unitExample];
   return validateQemuUnitExampleProfile({...profile,unitExample,unitExampleFirmwareInputSHA256:firmwareInputSHA256,
     inputs:{...profile.inputs,pir:null},units:{schema_version:1,attachments:[structuredClone(attachment)]}});
 }
