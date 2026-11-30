@@ -318,16 +318,20 @@ def parse_review_sta(value: dict, *, nic: str) -> dict:
     }
 
 
-def capability(spec, *, backend_ready: bool) -> dict:
+def capability(spec, *, backend_ready: bool, esp32sim_ready: bool = False) -> dict:
     """Stable, review-facing network capability for one device (#238)."""
-    nic = board_nic(spec) if backend_ready and spec.supported else None
+    qemu_nic = board_nic(spec) if backend_ready and spec.supported else None
+    native = esp32sim_ready and qemu_nic is None
+    nic = "esp32sim-virtual-ap" if native else qemu_nic
     base = {"schema_version": 1, "external_dependencies": EXTERNAL_DEPENDENCIES}
     if nic is None:
         reason = ("backend_unavailable" if spec.supported and not backend_ready and spec.id in BOARDS
                   else "no_review_sta_model")
         return {**base, "network": "unsupported", "review_sta": None, "reason": reason}
     return {**base, "network": "supported", "review_sta": {
-        "runtime": "qemu-wifi", "profile": PROFILE, "nic": nic,
+        "runtime": "esp32sim" if native else "qemu-wifi",
+        "runtimes": [runtime for runtime, ready in (("esp32sim", esp32sim_ready), ("qemu-wifi", qemu_nic)) if ready],
+        "profile": PROFILE, "nic": nic,
         "network_isolation": ISOLATION, "host_egress": "deny",
         "requires_linux_namespace": False, "pcap": True,
         "security": list(SECURITIES), "fixtures": list(FIXTURE_KINDS),

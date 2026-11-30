@@ -19,6 +19,9 @@ targets=(
   "sticks3-setup-b esp32s3 8MB setup 12"
   "stopwatch-setup-b esp32s3 16MB setup 1"
   "paperdiy-setup-b esp32s3 16MB setup 3"
+  "classic-4mb-good esp32 4MB good"
+  "c6-4mb-good esp32c6 4MB good"
+  "c6-16mb-good esp32c6 16MB good"
   "classic-8mb-good esp32 8MB good"
   "classic-8mb-wrong esp32 8MB wrong"
   "classic-8mb-offline esp32 8MB offline"
@@ -39,7 +42,7 @@ for row in "${targets[@]}"; do
   [[ -n "${gpio:-}" ]] && args+=(-D "REVIEW_SETUP_GPIO=$gpio")
   IDF_TARGET=$chip "$python" "$IDF_PATH/tools/idf.py" -C "$here" -B "$build" "${args[@]}" build >"$out/$label.log" 2>&1 \
     || { echo "BUILD FAIL $label (see $out/$label.log)"; exit 1; }
-  if [[ $chip == esp32s3 ]]; then bootloader=0; freq=80m; else bootloader=0x1000; freq=40m; fi
+  if [[ $chip == esp32 ]]; then bootloader=0x1000; freq=40m; else bootloader=0; freq=80m; fi
   "$python" -m esptool --chip "$chip" merge_bin -o "$out/review-ctrl-$label.bin" --fill-flash-size "$size" \
     --flash_mode dio --flash_size "$size" --flash_freq "$freq" \
     "$bootloader" "$build/bootloader/bootloader.bin" \

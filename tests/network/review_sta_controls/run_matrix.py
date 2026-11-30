@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run review-sta control firmware through a dedicated Device Service (#238).
 
-Each case uploads one control image, creates a qemu-wifi review-sta session,
+Each case uploads one control image, creates a review-sta session,
 waits for the window to close, fetches /network and the evidence ZIP, then
 stops with purge=0. Only bounded summaries are written; ZIPs stay in --out.
 """
@@ -81,7 +81,7 @@ class Api:
         return payload if binary else json.loads(payload or b"{}")
 
 
-def run_case(api: Api, case: dict, out: Path, timeout: float) -> dict:
+def run_case(api: Api, case: dict, out: Path, timeout: float, runtime: str = "qemu-wifi") -> dict:
     image = Path(case["image"]).read_bytes()
     sha = hashlib.sha256(image).hexdigest()
     artifact = api.call("POST", "/api/v1/artifacts", raw=image,
@@ -89,12 +89,16 @@ def run_case(api: Api, case: dict, out: Path, timeout: float) -> dict:
     firmware = api.call("POST", "/api/v1/firmware", {
         "device_id": case["device"], "kind": "merged", "artifact_id": artifact["artifact_id"]})
     session = api.call("POST", "/api/v1/sessions", {
-        "device_id": case["device"], "firmware_id": firmware["firmware_id"], "runtime": "qemu-wifi",
+        "device_id": case["device"], "firmware_id": firmware["firmware_id"], "runtime": runtime,
         "network": network_for(case["mode"], timeout), "ttl_seconds": int(timeout) + 240,
     })
     sid = session["session_id"]
     summary = {"device": case["device"], "mode": case["mode"], "firmware_sha256": sha,
                "expected_status": EXPECTED[case["mode"]], "session_id": sid}
+    summary["requested_runtime"] = runtime
+    summary["runtime"] = session.get("runtime")
+    if summary["runtime"] == "esp32sim" and case["mode"] == "setup-skip":
+        summary["expected_status"] = "NOT_USED"
     try:
         deadline = time.time() + timeout + 180
         network = {}
@@ -116,11 +120,12 @@ def run_case(api: Api, case: dict, out: Path, timeout: float) -> dict:
         except RuntimeError as error:
             frame = {"error": str(error)[:200]}
         serial = api.call("GET", f"/api/v1/sessions/{sid}/serial?limit=65536").get("data", "")
-        zip_bytes = api.call("GET", f"/api/v1/sessions/{sid}/evidence", binary=True, timeout=300)
+        zip_bytes = api.call("GET", f"/api/v1/sessions/{sid}/evidence?include=network,frames,serial", binary=True, timeout=300)
         zip_path = out / f"{case['device']}-{case['mode']}-{sid}.zip"
         zip_path.write_bytes(zip_bytes)
         summary.update({
             "status": network.get("status"), "data_plane": network.get("data_plane"),
+            "runtime_identity": network.get("runtime_identity"),
             "failure_codes": network.get("failure_codes"),
             "assertions": [{k: a.get(k) for k in ("type", "status", "code", "path", "port", "name", "topic")
                             if a.get(k) is not None} for a in network.get("assertions", [])],
@@ -131,7 +136,7 @@ def run_case(api: Api, case: dict, out: Path, timeout: float) -> dict:
             "pcap_sha256": network.get("pcap_sha256"), "fixture_log_sha256": network.get("fixture_log_sha256"),
             "firmware_wifi_stack": network.get("firmware_wifi_stack"),
             "frame": frame,
-            "serial_review_lines": [line for line in serial.splitlines() if "REVIEW_CTRL" in line][-12:],
+            "serial_review_lines": [line for line in serial.splitlines() if "REVIEW_CTRL" in line][-32:],
             "evidence_zip": {"bytes": len(zip_bytes), "sha256": hashlib.sha256(zip_bytes).hexdigest()},
         })
     finally:
@@ -146,7 +151,23 @@ def run_case(api: Api, case: dict, out: Path, timeout: float) -> dict:
     if summary.get("status") != final.get("status"):
         summary["status_changed_at_stop"] = [summary.get("status"), final.get("status")]
     summary["status"] = final.get("status")
-    summary["result"] = "PASS" if summary.get("status") == summary["expected_status"] else "FAIL"
+    checks = {
+        "verdict": summary.get("status") == summary["expected_status"],
+        "pcap_isolation": (summary["final"].get("pcap_isolation") or {}).get("status") == "PASS",
+        "cleanup": summary["stop"].get("state") == "stopped" and summary["final"]["isolation_cleanup"] is True,
+    }
+    if case["mode"] in ("good", "setup"):
+        checks["guest_result"] = any("REVIEW_CTRL RESULT PASS" in line for line in summary.get("serial_review_lines", []))
+    if case["mode"] == "bad":
+        checks["auth_rejected"] = "wifi_auth_failed" in (summary["final"].get("failure_codes") or [])
+    if case["mode"] == "setup":
+        steps = summary.get("setup") or []
+        checks["same_guest_input"] = (
+            [step.get("status") for step in steps] == ["PASS", "PASS"]
+            and any("REVIEW_CTRL SETUP_HOLD" in line for line in summary.get("serial_review_lines", []))
+        )
+    summary["checks"] = checks
+    summary["result"] = "PASS" if all(checks.values()) else "FAIL"
     return summary
 
 
@@ -158,6 +179,7 @@ def main() -> int:
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--timeout", type=float, default=75)
     parser.add_argument("--only", default="")
+    parser.add_argument("--runtime", choices=("qemu-wifi", "esp32sim"), default="qemu-wifi")
     args = parser.parse_args()
     api = Api(args.base, args.token_file.read_text().strip())
     args.out.mkdir(parents=True, exist_ok=True)
@@ -169,7 +191,7 @@ def main() -> int:
     for case in cases:
         started = time.time()
         try:
-            row = run_case(api, case, args.out, args.timeout)
+            row = run_case(api, case, args.out, args.timeout, args.runtime)
         except Exception as error:  # record and continue; a later PASS does not erase this
             row = {"device": case["device"], "mode": case["mode"], "result": "ERROR", "error": str(error)[:600]}
         row["wall_seconds"] = round(time.time() - started, 1)

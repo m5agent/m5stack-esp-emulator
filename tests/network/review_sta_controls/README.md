@@ -1,7 +1,7 @@
 # review-sta control firmware
 
 These ESP-IDF v5.5.4 images are the per-board controls for the `review-sta`
-qemu-wifi profile ([#238](https://github.com/m5agent/m5stack-esp-emulator/issues/238)).
+profile on QEMU and esp32sim ([#238](https://github.com/m5agent/m5stack-esp-emulator/issues/238)).
 They use the stock Wi-Fi driver and lwIP. The fixed fixture endpoints are in
 [`main/review_contract.h`](main/review_contract.h); change the Device Service
 fixture and this header together.
@@ -47,6 +47,8 @@ close the connection.
 | `sticks3-setup-b` | ESP32-S3 | 8 MiB | setup | GPIO12 |
 | `stopwatch-setup-b` | ESP32-S3 | 16 MiB | setup | GPIO1 |
 | `paperdiy-setup-b` | ESP32-S3 | 16 MiB | setup | GPIO3 |
+| `classic-4mb-good` | ESP32 | 4 MiB | good | |
+| `c6-{4mb,16mb}-good` | ESP32-C6 | 4 or 16 MiB | good | |
 | `classic-8mb-{good,wrong,offline}` | ESP32 | 8 MiB | StickC Plus2 | |
 | `classic-16mb-{good,wrong,offline}` | ESP32 | 16 MiB | Core2 | |
 | `stickcplus2-setup-b` | ESP32 | 8 MiB | setup | GPIO39 |
@@ -83,15 +85,16 @@ Start a dedicated Device Service on an agent-owned port with its own
 ```sh
 python3 tests/network/review_sta_controls/run_matrix.py \
   --base http://127.0.0.1:<port> --token-file <token-file> \
-  --cases <cases.json> --out <ignored-dir> --timeout 45
+  --cases <cases.json> --out <ignored-dir> --timeout 45 --runtime esp32sim
 ```
 
-Each case imports the image, creates a `qemu-wifi` `review-sta` session,
+Each case imports the image, creates a `review-sta` session on the selected runtime,
 waits for the observation window, reads `/network`, frame, serial and the
 evidence ZIP, stops with `purge=0` and re-reads `/network` for the finalized
 pcap isolation. `setup` sends the board's `b` button hold after the
 `REVIEW_CTRL SETUP_WAIT` marker; `setup-skip` uses the same image without the
-input and must end `PARTIAL`. `results.json` holds bounded summaries; ZIPs stay
+input. The expected result is `PARTIAL` on the QEMU control and `NOT_USED`
+on esp32sim when the station sends no AP management frame. `results.json` holds bounded summaries; ZIPs stay
 in the output directory.
 
 This is virtual-device validation tooling. It does not cover physical RF,

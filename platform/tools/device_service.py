@@ -86,6 +86,7 @@ from device_service_tab5_dsi import (  # noqa: E402
     tab5_dsi_runtime,
 )
 from device_service_input import (  # noqa: E402
+    NAVIGATION_KEYS,
     SEMANTIC_INPUT_KINDS,
     action_seconds,
     normalize_semantic_input,
@@ -3947,7 +3948,8 @@ class DeviceSession:
             self._reattached_process = False
             self._close_http_fixture()
             self._terminate_hci_probe()
-            if self.runtime in QEMU_RADIO_RUNTIMES:
+            if (self.runtime in QEMU_RADIO_RUNTIMES
+                    or self.network_config.get("profile") == REVIEW_STA_PROFILE):
                 self._finalize_network_capture()
             if not self.service.storage_policy.retain_session_flash:
                 self._release_virtual_flash()
@@ -4839,6 +4841,8 @@ class DeviceSession:
                 if step.get("until"):
                     result["until"] = step["until"]
                 step = {k: v for k, v in step.items() if k != "until"}
+                if self.runtime == esp32sim.RUNTIME:
+                    result["serial_offset_before"] = self._review_setup_serial_offset()
                 try:
                     if step["kind"] == "wait":
                         marker = step.get("serial_marker")
@@ -4848,7 +4852,7 @@ class DeviceSession:
                         else:
                             self._stop_event.wait(step["seconds"])
                     else:
-                        receipt = self.inject(step)
+                        receipt = self._inject_review_setup(step)
                         result.update(input=receipt.get("input"), action=receipt.get("action"))
                     result["status"] = "PASS"
                 except SessionCancelled:
@@ -4857,6 +4861,14 @@ class DeviceSession:
                     result.update(status="FAIL", code=error.code, error=error.message)
                 except Exception as error:  # one bad step must not end the window silently
                     result.update(status="FAIL", code="setup_input_error", error=str(error)[:200])
+                if self.runtime == esp32sim.RUNTIME:
+                    result["serial_offset_after"] = self._review_setup_serial_offset()
+                    if self.board.size is not None:
+                        try:
+                            frame = self.frame_metrics(analyze=False)
+                            result["frame_sha256"] = hashlib.sha256(frame["png"]).hexdigest()
+                        except ServiceError as error:
+                            result["frame_status"] = error.code
                 window["setup"].append(result)
                 if isinstance(peer, ReviewStaPeer):
                     peer.event("setup_input", step=index,
@@ -4891,6 +4903,15 @@ class DeviceSession:
                 except Exception as error:  # evidence must not crash the session thread
                     self._record_event("review_sta_window_error", error=str(error))
 
+    def _inject_review_setup(self, step: dict) -> dict:
+        return self.inject(step)
+
+    def _review_setup_serial_offset(self) -> int:
+        try:
+            return self.serial0.stat().st_size
+        except FileNotFoundError:
+            return 0
+
     def _review_sta_firmware_stack(self) -> bool | None:
         cached = getattr(self, "_review_sta_stack", "unset")
         if cached != "unset":
@@ -4921,6 +4942,7 @@ class DeviceSession:
             capture=self._network_capture_evidence(), window_closed=window_closed,
             firmware_wifi_stack=self._review_sta_firmware_stack(),
             wifi_initialized=self._review_sta_driver_initialized(),
+            esp32sim_ap=self.runtime == esp32sim.RUNTIME,
         )
 
     def _review_sta_driver_initialized(self) -> bool | None:
@@ -4951,6 +4973,8 @@ class DeviceSession:
         peer = self._read_wifi_peer_receipt(self.review_sta_receipt)
         capture = evidence.get("packet_capture") or {}
         evidence.update(verdict)
+        # The pinned reviewer recognizes this evidence schema identifier.
+        # The `runtime` field identifies the process that ran the guest.
         evidence["kind"] = "m5stack-qemu-review-sta"
         evidence["profile"] = REVIEW_STA_PROFILE
         evidence["isolation"] = {
@@ -9479,7 +9503,8 @@ class DeviceSession:
                     files["runtime/controller-report.json"] = json.dumps(report, indent=2).encode()
                 except ServiceError as error:
                     manifest["telemetry"] = {"status": "NOT_AVAILABLE", "reason": error.code}
-            if "network" in include and self.network_pcap.is_file() and serial_read_allowed:
+            if ("network" in include and self.network_pcap.is_file() and serial_read_allowed
+                    and self.network_config.get("profile") != REVIEW_STA_PROFILE):
                 files["network/capture.pcap"] = self.network_pcap.read_bytes()
                 manifest["network"] = self.network_evidence()
             if "audio" in include and audio_read_allowed and self.speaker_pcm.is_file():
@@ -9653,7 +9678,8 @@ class DeviceSession:
                 if path.is_file():
                     files[name] = path.read_bytes()
             manifest["network"] = self.network_evidence()
-        elif self.runtime in QEMU_RADIO_RUNTIMES:
+        elif (self.runtime in QEMU_RADIO_RUNTIMES
+              or self.network_config.get("profile") == REVIEW_STA_PROFILE and "network" in include and serial_read_allowed):
             network_payload = self.network_evidence()
             files["network/evidence.json"] = (
                 json.dumps(network_payload, ensure_ascii=False, indent=2) + "\n"
@@ -10146,7 +10172,8 @@ class DeviceSession:
                 except (OSError, RuntimeError):
                     pass
             self._terminate_runtime()
-            if self.runtime in QEMU_RADIO_RUNTIMES:
+            if (self.runtime in QEMU_RADIO_RUNTIMES
+                    or self.network_config.get("profile") == REVIEW_STA_PROFILE):
                 self._finalize_network_capture()
                 self.network_result = self.network_evidence()
             if self.runtime == "network":
@@ -11431,6 +11458,15 @@ class Esp32SimDeviceSession(DeviceSession):
                 except BaseException:
                     console_socket.close()
                     raise
+            fixture_mac = None
+            if self.network_config.get("profile") == REVIEW_STA_PROFILE:
+                fixture_mac = qemu_station_mac(self.id)
+                self._unix_wifi_peer = ReviewStaPeer(
+                    fixture_mac, self.network_config,
+                    lambda receipt: atomic_write_json(self.review_sta_receipt, receipt),
+                )
+            peer = self._unix_wifi_peer
+            inherited = (child.fileno(),) + ((peer.child.fileno(),) if peer else ())
             command = esp32sim.spawn_command(
                 installation, self.board, child.fileno(), self.virtual_flash,
                 sd=self.sd_card_image if self.storage_info else None,
@@ -11442,6 +11478,7 @@ class Esp32SimDeviceSession(DeviceSession):
                 sd_initially_ejected=self.storage_config.get("sd_initially_ejected", False),
                 grove_tmp105=grove_tmp105,
                 stereo_capture=stereo_capture,
+                fixture_fd=peer.child.fileno() if peer else None, fixture_mac=fixture_mac,
             )
             medium = self._radio_slot.medium if self._radio_slot else None
             if self._radio_slot:
@@ -11449,13 +11486,16 @@ class Esp32SimDeviceSession(DeviceSession):
             with self.stdout_path.open("wb") as stdout, self.stderr_path.open("wb") as stderr:
                 self._check_cancelled()
                 self._proc = subprocess.Popen(
-                    command, cwd=ROOT, stderr=stderr, pass_fds=(child.fileno(),),
+                    command, cwd=ROOT, stderr=stderr, pass_fds=inherited,
                     stdin=subprocess.PIPE if medium else subprocess.DEVNULL,
                     stdout=subprocess.PIPE if medium else stdout,
                 )
             child.close()
             self.pid = self._proc.pid
             self.process_start_token = inspect_process(self.pid)["start_token"]
+            if peer:
+                peer.child.close()
+                peer.start()
             self.control = esp32sim.Control(
                 controller, self._receive_text, self._receive_audio,
                 on_stereo=self._receive_stereo if stereo_capture else None,
@@ -11526,6 +11566,13 @@ class Esp32SimDeviceSession(DeviceSession):
     def network_evidence(self):
         if not self.network_config:
             return {"status": "DISABLED", "runtime": esp32sim.RUNTIME}
+        if self.network_config["profile"] == REVIEW_STA_PROFILE:
+            evidence = {"session_id": self.id, "device_id": self.spec.id, "runtime": esp32sim.RUNTIME,
+                        "runtime_identity": (self.flash_info or {}).get("runtime_identity"),
+                        "firmware_sha256": self.firmware_sha, "same_guest": True,
+                        "packet_capture": self._network_capture_evidence()}
+            self._review_sta_evidence(evidence)
+            return evidence
         return {
             "status": "CONFIGURED", "runtime": esp32sim.RUNTIME,
             "profile": self.network_config["profile"], "policy": self.network_config["policy"],
@@ -11703,6 +11750,62 @@ class Esp32SimDeviceSession(DeviceSession):
         if controller is not None:
             return {**self.snapshot(), "input": command, "accepted": True, **controller}
         return {**self.snapshot(), "input": command, "accepted": True}
+
+    def _inject_review_setup(self, step: dict) -> dict:
+        key = step.get("key")
+        nav = NAVIGATION_KEYS.get(key.lower()) if isinstance(key, str) else None
+        if (nav and step["kind"] in {"key", "keyboard"} and self.spec.id in {"cardputer", "cardputer-adv"}
+                and step.get("action", "tap") in {"tap", "click", "hold"}):
+            duration = step.get("seconds", 1) if step.get("action") == "hold" else 0.12
+            step = {"kind": "chord", "target": "keyboard", "keys": ["fn", nav],
+                    "settle_seconds": step.get("settle_seconds", 0.3), "seconds": duration}
+        if step["kind"] != "chord":
+            return self.inject(step)
+        self._require_runtime_permission("input.write")
+        keys = step.get("keys")
+        if not isinstance(keys, list) or not 2 <= len(keys) <= 4:
+            raise ServiceError("invalid_input", "chord keys must be an array of 2 to 4 names", 400)
+        target = step.get("target", "keyboard" if self.spec.id in {"cardputer", "cardputer-adv"} else "button")
+        if target not in {"keyboard", "button"}:
+            raise ServiceError("invalid_input", "chord target must be button or keyboard", 400)
+        field = "key" if target == "keyboard" else "control"
+        duration = action_seconds(step, "seconds", 0.45)
+        settle = action_seconds(step, "settle_seconds", 0.3, minimum=0)
+        edges = [
+            [esp32sim.input_command(self.spec.id, {"kind": target, field: key, "action": action},
+                                    board=self.board)[:2] for action in ("down", "up")]
+            for key in keys
+        ]
+        presses = [press for press, _ in edges]
+        if len(set(presses)) != len(presses):
+            raise ServiceError("invalid_input", "chord keys must resolve to distinct physical controls", 400)
+        if sum(op == "touch" for op, _ in presses) > 1:
+            raise ServiceError("unsupported_input", "touch buttons share a single touch contact", 409)
+        with self._lock:
+            self._check_cancelled()
+            control = self.control
+            if self.state != "running" or control is None:
+                raise ServiceError("session_not_running", "esp32sim is not running", 409)
+            releases = []
+            release_failed = False
+            try:
+                for press, release in edges:
+                    releases.append(release)
+                    control.request(*press)
+                self._stop_event.wait(duration)
+            finally:
+                for release in reversed(releases):
+                    try:
+                        control.request(*release)
+                    except ServiceError:
+                        release_failed = True
+                if release_failed:
+                    self._record_event("review_sta_chord_release_failed")
+            if release_failed:
+                raise ServiceError("runtime_input_rejected", "esp32sim chord release was not acknowledged", 409)
+            self._record_event("input", kind="chord", keys=keys, target=target, seconds=duration)
+        self._stop_event.wait(settle)
+        return {"input": {"kind": "chord", "keys": keys, "target": target}, "action": "hold"}
 
     def _tab5_tap_receipt(self, x, y):
         deadline = time.monotonic() + 3
@@ -12879,7 +12982,7 @@ class DeviceService:
         missing = spec.esp32sim_installation.missing(board) if native_runtime else spec.missing_backend_files
         machine = spec.missing_backend_machine if not backend_ready and not native_runtime else None
         native_network = native_sta_capability(spec, backend_ready=backend_ready)
-        review_network = review_sta_capability(spec, backend_ready=backend_ready)
+        review_network = self._review_sta_capability(spec, backend_ready=backend_ready)
         if review_network["review_sta"]:
             native_network = {**native_network, "review_sta": review_network["review_sta"]}
         program_runtimes = ["qemu"] if spec.id in QEMU_LIVE_PROGRAM_DEVICES else []
@@ -13000,12 +13103,13 @@ class DeviceService:
         return self._public_device(self._device_spec(device_id))
 
     def _apply_review_sta_presets(self, spec: DeviceSpec, payload: dict, network_config: dict,
-                                  firmware_path: Path) -> dict:
+                                  firmware_path: Path, *, native: bool = False) -> dict:
         """Expand review-sta presets into ordinary session storage/NVS fixtures."""
         preset = network_config.get("preset") or {}
         applied: dict = {}
         if preset.get("sd_card") == "blank" and payload.get("storage") is None:
-            if not spec.has_sd_card:
+            has_sd = spec.id in esp32sim.SD_DEVICES if native else spec.has_sd_card
+            if not has_sd:
                 applied["sd_card"] = "not_modeled"
             else:
                 blank = self._review_sta_blank_sd()
@@ -13047,10 +13151,20 @@ class DeviceService:
         self._review_sta_blank_sd_artifact = artifact
         return artifact
 
+    def _review_sta_native_ready(self, spec: DeviceSpec) -> bool:
+        board = esp32sim.BOARDS.get(spec.id)
+        features = json.loads(esp32sim.LOCK.read_text()).get("service_features", ())
+        return bool(board and not board.is_tab5 and "review-sta" in features
+                    and spec.esp32sim_installation.ready(board))
+
+    def _review_sta_capability(self, spec: DeviceSpec, *, backend_ready: bool) -> dict:
+        return review_sta_capability(spec, backend_ready=backend_ready,
+                                     esp32sim_ready=self._review_sta_native_ready(spec))
+
     def get_network_capabilities(self, device_id: str) -> dict:
         spec = self._device_spec(device_id)
         return {"device_id": spec.id,
-                **review_sta_capability(spec, backend_ready=spec.backend_ready)}
+                **self._review_sta_capability(spec, backend_ready=spec.backend_ready)}
 
     def get_device_capabilities(self, device_id: str) -> dict:
         spec = self._device_spec(device_id)
@@ -13076,7 +13190,7 @@ class DeviceService:
             local_status = "unavailable"
         ready = local_status == "ready"
         native_network = native_sta_capability(spec, backend_ready=ready)
-        review_network = review_sta_capability(spec, backend_ready=ready)
+        review_network = self._review_sta_capability(spec, backend_ready=spec.backend_ready)
         if review_network["review_sta"]:
             native_network = {**native_network, "review_sta": review_network["review_sta"]}
 
@@ -13944,6 +14058,7 @@ class DeviceService:
             runtime != QEMU_WIFI_RUNTIME and isinstance(requested_network, dict)
             and isinstance(requested_network.get("profile"), str)
             and requested_network["profile"] in UNIX_WIFI_PEER_PROFILES
+            and not (use_esp32sim and requested_network["profile"] == REVIEW_STA_PROFILE)
         ):
             raise ServiceError("invalid_network", "native Wi-Fi fixture requires runtime=qemu-wifi", 400)
         if (
@@ -13961,7 +14076,17 @@ class DeviceService:
                 requested_network,
                 restricted_supported=restricted_supported,
                 softap_supported=restricted_supported and spec.id in {"nanoc6", "nesso-n1"},
+                review_sta_supported=(not native_board.is_tab5
+                                      and "review-sta" in native_identity.get("service_features", ())),
             )
+            if network_config.get("profile") == REVIEW_STA_PROFILE:
+                try:
+                    self.runtime_acl.check(spec.id, UNIX_WIFI_PEER_OPERATIONS[REVIEW_STA_PROFILE])
+                except RuntimeACLError as error:
+                    raise ServiceError(
+                        error.code, str(error), error.status,
+                        operation=error.operation, reason=error.reason, policy_id=error.policy_id,
+                    ) from error
         elif runtime == "network":
             network_config = parse_network_execution(
                 spec,
@@ -14047,8 +14172,6 @@ class DeviceService:
                 self.artifacts.get(str(elf_artifact_id))
                 if elf_artifact_id not in source_artifacts:
                     source_artifacts.append(str(elf_artifact_id))
-        if (network_config or {}).get("profile") == REVIEW_STA_PROFILE:
-            payload = self._apply_review_sta_presets(spec, payload, network_config, firmware_path)
         if use_esp32sim and device_id == "tab5" and "runtime_variant" not in payload:
             native_board = self._esp32sim_board(device_id, firmware_sha)
         if use_esp32sim and native_board.flash != spec.flash_size:
@@ -14058,6 +14181,9 @@ class DeviceService:
                 firmware_sha = firmware_source["artifact_id"]
                 firmware_path = self.artifacts.path(firmware_sha)
             spec = replace(spec, flash_size=native_board.flash)
+        if (network_config or {}).get("profile") == REVIEW_STA_PROFILE:
+            payload = self._apply_review_sta_presets(spec, payload, network_config, firmware_path,
+                                                     native=use_esp32sim)
         storage_payload = payload.get("storage")
         filesystem_request = {}
         if isinstance(storage_payload, dict) and "filesystem" in storage_payload:
@@ -14161,10 +14287,9 @@ class DeviceService:
                 source_artifacts.append(artifact_id)
         nvs_config = parse_nvs_execution(payload.get("nvs"))
         if nvs_config:
-            if (
-                spec.service_kind != "qemu"
-                or runtime not in QEMU_QMP_RUNTIMES
-            ):
+            saved_station = ((network_config or {}).get("preset_applied") or {}).get("saved_station")
+            native_generated_preset = use_esp32sim and isinstance(saved_station, dict)
+            if not native_generated_preset and (spec.service_kind != "qemu" or runtime not in QEMU_QMP_RUNTIMES):
                 raise ServiceError(
                     "nvs_not_supported",
                     (
