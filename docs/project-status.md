@@ -1,20 +1,20 @@
 # 项目当前状态
 
-日期：`2026-11-27`
+日期：`2026-11-30`
 
-Core2、CoreS3、Cardputer、Cardputer-ADV、Dial、StickC Plus SE、Atom Lite、Atom Matrix、Atom Matrix v1.1、AtomU、Atom Echo、M5Stick 与 StickT2 的普通 Device Service 会话在源码中默认使用原生 `esp32sim`。
+Core2、CoreS3、Cardputer、Cardputer-ADV、Dial、StickC Plus SE、Atom Lite、Atom Matrix、Atom Matrix v1.1、AtomU、Atom Echo、M5Stick、StickT2、AtomS3、AtomS3R、NanoC6、Nesso N1、PaperDIY、PaperMono、PaperS3、StamPLC、StickC、StickC Plus 与 StickC Plus2 的普通 Device Service 会话在源码中默认使用原生 `esp32sim`。
 显式 `runtime=qemu` 和旧版身份、Unit、运行时环境、NVS 与文件系统夹具使用 QEMU 路径。
 Tab5 支持原生 esp32sim 的 GT911/ILI9881C
 与 ST7123，在经同固件对照验收的 UIFlow2 v2.5.4 和 Maker Fighter 1.4
 面板组合上选择新默认。其他 Tab5 固件及需要旧版音频等能力的请求沿用 esp-emu。
-35 款 ESP32 目录设备提供原生 `runtime=esp32sim` 板型。其余双后端设备保留
-原生默认选择。原生服务提供[双租约无线配对](device-service-api.md#paired-esp32sim-radios)，
+35 款 ESP32 目录设备提供原生 `runtime=esp32sim` 板型。其余双后端设备的普通会话保留
+原有后端选择。原生服务提供[双租约无线配对](device-service-api.md#paired-esp32sim-radios)，
 受支持的来宾断电会结束租约并保留最终帧。浏览器工作台在 CoreS3、Cardputer-ADV 和 Cardputer K132
 之外提供 S3、经典 ESP32、C6 和 Tab5 的逐板 esp32sim WASM 配置。
 Cardputer K132、StickS3、Core2、StamPLC 和两版 Atom Matrix 的[双内核来宾对照](validation-ledger.md#2026-11-27esp32sim-wasm-第二轮)
 输出一致且 esp32sim 更快，默认选择 esp32sim。网页 MicroPython 编程使用 QEMU-WASM。
 [Device Service 候选取证](validation-ledger.md#2026-11-27esp32sim-device-service-控制候选验证)记录来宾 Flash、状态快照、SD 热插拔与 restricted STA。安装、输入、媒体、网络和证据边界见[后端迁移指南](esp32sim-migration.md)及
-[验证台账](validation-ledger.md#2026-11-27esp32sim-三板原生与浏览器回归)。
+[板载状态与受限 Wi-Fi 候选验证](validation-ledger.md#2026-11-27板载状态兼容候选)。
 
 本页维护当前能力和风险。[项目待办](project-backlog.md)保留未完成需求，
 [验证台账](validation-ledger.md)保存原版固件、运行时、操作和结果的精确身份。

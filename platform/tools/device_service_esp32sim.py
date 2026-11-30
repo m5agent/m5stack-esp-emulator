@@ -82,13 +82,73 @@ TAB5_PANELS = {
 }
 SD_DEVICES = frozenset({
     "cores3", "stackchan", "cardputer", "cardputer-adv", "tab5", "basic-v27",
-    "core2", "paperdiy", "papers3", "papercolor", "stamplc",
+    "core2", "paperdiy", "papermono", "papers3", "papercolor", "stamplc",
 })
 CAMERA_DEVICES = frozenset({"cores3", "stackchan", "atoms3r-cam", "atoms3r-m12"})
 CAMERA_SEQUENCE_DEVICES = frozenset({"atoms3r-cam", "atoms3r-m12"})
 GROVE_TMP105_DEVICES = frozenset({"atom-echo", "basic-v27"})
 ATOM_IO_DEVICES = frozenset({"atom-echo", "atomu", "atom-lite", "atom-matrix", "atom-matrix-v11"})
-UART_REPL_DEVICES = ATOM_IO_DEVICES | {"cores3", "core2"}
+UART_REPL_DEVICES = ATOM_IO_DEVICES | {"atoms3", "cores3", "core2", "stickc-plus2"}
+S3_ATOM_IO_PINS = {
+    "atoms3-lite": 41, "atoms3u": 41, "atom-echos3r": 41,
+    "atoms3r-cam": 41, "atoms3r-m12": 41,
+}
+# Paths are scoped by the catalog's per-device probes. For example, /board/imu
+# is an MPU6886 on StickC and a BMI270 on StickS3.
+LEGACY_STATE_PATHS = {
+    "/machine/aw9523": "aw9523",
+    "/machine/aw9523-59": "aw9523",
+    "/machine/axp2101": "pmic",
+    "/machine/bmi270": "imu",
+    "/machine/bmm150": "magnetometer",
+    "/machine/es8311": "es8311",
+    "/machine/et047tc1": "panel/controller",
+    "/machine/gc0308": "gc0308",
+    "/machine/ina226": "ina226",
+    "/machine/ina226-40": "ina226",
+    "/machine/ip2315": "charger",
+    "/machine/ip5306": "ip5306",
+    "/machine/lm75-48": "lm75",
+    "/machine/lp5562": "lp5562",
+    "/machine/ltr553": "ltr553",
+    "/machine/m5-lcd-cam": "camera",
+    "/machine/m5ioe1": "ioe1",
+    "/machine/m5pm1": "pmic",
+    "/machine/mpu6886": "imu",
+    "/machine/ov3660": "ov3660",
+    "/machine/pcf8563": "rtc",
+    "/machine/pi4ioe-43": "pi4ioe",
+    "/machine/rx8130": "rtc",
+    "/machine/rx8130-32": "rtc",
+    "/machine/si12t": "si12t",
+    "/machine/sht40": "sht40",
+}
+BOARD_STATE_DEVICES = frozenset({
+    *S3_ATOM_IO_PINS, "atoms3", "atoms3r", "basic-v27", "papercolor", "paperdiy",
+    "papermono", "papers3", "stackchan", "stamplc", "stickc", "stickc-plus",
+    "stickc-plus2", "sticks3", "stopwatch",
+})
+NATIVE_BOARD_STATE_PATHS = {
+    "nanoc6": {"rgb": "/machine/board/rgb", "ir": "/machine/board/ir",
+               "button": "/machine/soc/gpio/9"},
+    "nesso-n1": {name: f"/machine/board/{path}" for name, path in (
+        ("pi4ioe-43", "pi4ioe-43"), ("pi4ioe-44", "pi4ioe-44"),
+        ("bq27220", "bq27220"), ("aw32001", "aw32001"), ("bmi270", "imu"),
+    )},
+    "tab5": {name: f"/machine/board/{path}" for name, path in (
+        ("pi4ioe-43", "pi4ioe-43"), ("pi4ioe-44", "pi4ioe-44"),
+        ("ina226", "ina226"), ("rx8130", "rtc"), ("bmi270", "imu"), ("panel", "panel/controller"),
+    )},
+}
+
+
+def supports_device_state(device, features):
+    return (device == "stackchan"
+            or device == "dial" and "dial-encoder-state" in features
+            or device in ATOM_IO_DEVICES and "state-snapshot" in features
+            or device in NATIVE_BOARD_STATE_PATHS and "expanded-board-state" in features
+            or device in BOARD_STATE_DEVICES and "board-device-state" in features)
+
 # Normalized Flash digests with same-firmware HTTP session comparison.
 # Keep unspecified images and legacy-only feature requests on esp-emu.
 TAB5_DEFAULT_FIRMWARE = {
@@ -205,19 +265,24 @@ def validate_memory(board, data, psram):
         raise ServiceError("firmware_flash_mismatch", "Firmware flash layout exceeds the esp32sim board capacity", 422)
 
 
-def parse_network(value, *, restricted_supported=False):
+def parse_network(value, *, restricted_supported=False, softap_supported=False):
     if value is None:
         return {}
     if not isinstance(value, dict) or set(value) - {"profile", "ssid", "psk", "policy", "mode"}:
         raise ServiceError("invalid_network", "esp32sim accepts profile, ssid, psk, policy and mode", 400)
-    if value.get("profile", "esp32sim-sta") != "esp32sim-sta":
-        raise ServiceError("not_supported_on_runtime", "esp32sim supports the esp32sim-sta profile", 409)
+    profile = value.get("profile", "esp32sim-sta")
+    if profile == "esp32sim-softap":
+        if not softap_supported or value.get("mode") != "restricted" or "policy" in value:
+            raise ServiceError("not_supported_on_runtime", "esp32sim-softap requires a supported board, restricted mode and no host policy", 409)
+    elif profile != "esp32sim-sta":
+        raise ServiceError("not_supported_on_runtime", "Unsupported esp32sim network profile", 409)
     request_policy = value.get("policy")
     mode = value.get("mode", "nat")
     if mode == "restricted":
         if not restricted_supported or "policy" in value:
             raise ServiceError("not_supported_on_runtime", "Restricted esp32sim mode requires a pinned runtime and no host policy", 409)
-        policy_evidence = {"isolation": "emulator", "egress": "deny-all", "dns": "emulated"}
+        dns = "guest" if profile == "esp32sim-softap" else "emulated"
+        policy_evidence = {"isolation": "emulator", "egress": "deny-all", "dns": dns}
     elif mode == "nat":
         policy = parse_network_policy(request_policy)
         if (not isinstance(request_policy, dict)
@@ -235,11 +300,12 @@ def parse_network(value, *, restricted_supported=False):
                 or (text and not text.isprintable())
                 or (name == "ssid" or text) and not minimum <= len(text) <= maximum):
             raise ServiceError("invalid_network", f"Invalid esp32sim Wi-Fi {name}", 400)
-    return {"profile": "esp32sim-sta", "ssid": ssid, "psk": psk, "mode": mode, "policy": policy_evidence}
+    return {"profile": profile, "ssid": ssid, "psk": psk, "mode": mode, "policy": policy_evidence}
 
 
 def spawn_command(installation, board, fd, flash, *, sd=None, cam=None, mic=None, network=None,
-                  pcap=None, flash_readback=None, sd_initially_ejected=False, grove_tmp105=False):
+                  pcap=None, flash_readback=None, sd_initially_ejected=False, grove_tmp105=False,
+                  stereo_capture=False):
     rom = installation.rom.with_name(p4_rom_name(flash)) if board.is_tab5 else installation.board_rom(board)
     command = [
         str(installation.binary_for(board)), "--board", board.name, "--rom", str(rom),
@@ -266,6 +332,8 @@ def spawn_command(installation, board, fd, flash, *, sd=None, cam=None, mic=None
             command += [flag, str(path)]
     if flash_readback is not None:
         command += ["--service-flash-out", str(flash_readback)]
+    if stereo_capture:
+        command += ["--service-stereo"]
     if sd_initially_ejected:
         command += ["--sd-ejected"]
     if grove_tmp105:
@@ -274,7 +342,10 @@ def spawn_command(installation, board, fd, flash, *, sd=None, cam=None, mic=None
         settings = f"ssid={network['ssid']}"
         if network["psk"]:
             settings += f",psk={network['psk']}"
-        command += ["--wifi", settings, "--net", network.get("mode", "nat")]
+        if network.get("profile") == "esp32sim-softap":
+            command += ["--wifi-sta", settings]
+        else:
+            command += ["--wifi", settings, "--net", network.get("mode", "nat")]
         if pcap is not None:
             command += ["--pcap", str(pcap)]
     return command
@@ -348,6 +419,10 @@ def input_command(device, payload, *, board=None):
     if kind in {"key", "keyboard", "button"}:
         field = "control" if kind == "button" else "key"
         name = control_name(payload.get(field), field)
+        if kind == "key" and name in {"p", "3"} and device in {
+            "cores3", "papercolor", "papermono", "stackchan", "sticks3", "stopwatch",
+        }:
+            name = "power"
         core2_button_x = {"a": 63, "b": 160, "c": 258}.get(name) if device == "core2" else None
         if core2_button_x is not None and kind != "keyboard":
             # The FT6336 touch strip extends past the 240-row framebuffer.
@@ -380,7 +455,7 @@ def input_command(device, payload, *, board=None):
         if kind in {"button", "key"}:
             if device in {"cores3", "stackchan"} and name == "power":
                 return "pwrkey", (hold,), settle
-            if device in {"sticks3", "stopwatch"} and name in {"power", "pwr"}:
+            if device in {"papercolor", "papermono", "sticks3", "stopwatch"} and name in {"power", "pwr"}:
                 if action == "hold":
                     raise ServiceError("not_supported_on_runtime", "This PM1 model exposes a power-key pulse", 409)
                 return "pwrkey", (), settle
@@ -437,7 +512,7 @@ def input_command(device, payload, *, board=None):
                     or any(c not in "0123456789abcdefABCDEF" for c in uid)):
                 raise ServiceError("invalid_input", "Provide a hexadecimal tag UID or null", 400)
             return op, (uid.lower(),), settle
-    if kind == "ir-nec" and device == "sticks3":
+    if kind == "ir-nec" and device in {"sticks3", "stackchan"}:
         address = bounded_int(payload.get("address"), "address", 65535)
         command = bounded_int(payload.get("command"), "command", 255)
         return kind, (f"{address:04x}", f"{command:02x}"), settle
@@ -467,6 +542,8 @@ def input_command(device, payload, *, board=None):
 
 
 def gpio_button(device, name):
+    if device == "stackchan":
+        return {"a": "a", "left": "a", "1": "a", "b": "b", "right": "b", "2": "b"}.get(name)
     if device in {"atom-lite", "atom-matrix", "atom-matrix-v11", "atomu", "atom-echo"}:
         return "a" if name in {"a", "user", "button", "btn", "btn1"} else None
     if device.startswith("atoms3") or device == "atom-echos3r":
@@ -580,20 +657,43 @@ def state_properties(tree, path):
     return fields, direct
 
 
-def atom_io_state(tree):
+def atom_io_state(tree, pin=39, *, with_leds=True):
+    high = tree.get(f"/machine/soc/gpio/{pin}", {}).get("level")
+    if type(high) is not bool:
+        return None
+    values = {"pressed": not high, "input-level": high}
+    if not with_leds:
+        return values
     leds = tree.get("/machine/board/leds", {})
     rgb, updates = leds.get("rgb"), leds.get("updates")
-    high = tree.get("/machine/soc/gpio/39", {}).get("level")
     if (not isinstance(rgb, list) or len(rgb) not in {1, 25}
-            or type(updates) is not int or updates < 0 or type(high) is not bool):
+            or type(updates) is not int or updates < 0):
         return None
     if any(not isinstance(pixel, list) or len(pixel) != 3
            or any(type(value) is not int or not 0 <= value <= 255 for value in pixel)
            for pixel in rgb):
         return None
     packed = [int.from_bytes(bytes(pixel), "big") for pixel in rgb]
-    return {"led-rgb": packed[0] if len(packed) == 1 else packed, "led-frames": updates,
-            "pressed": not high, "input-level": high}
+    return {**values, "led-rgb": packed[0] if len(packed) == 1 else packed, "led-frames": updates}
+
+
+def legacy_device_state(tree, probes):
+    components, errors = {}, {}
+    for name, probe in probes.items():
+        path = probe["path"]
+        node = LEGACY_STATE_PATHS.get(path)
+        if path == "/machine/rmt0":
+            fields = tree.get("/machine/soc/rmt/0", {})
+        else:
+            fields = tree.get(f"/machine/board/{node}" if node else path, {})
+        expected = probe["properties"]
+        properties = {key: fields[key] for key in expected if key in fields}
+        if properties:
+            components[name] = {"path": path, "properties": properties}
+        missing = {key: "No modeled esp32sim property" for key in expected if key not in fields}
+        if missing:
+            errors[name] = missing
+    return components, errors
 
 
 def state_type(value):
@@ -603,11 +703,12 @@ def state_type(value):
 class Control:
     """Single socket reader, bounded waits, and a reply ID for each scheduler sample."""
 
-    def __init__(self, sock, on_text, on_audio):
+    def __init__(self, sock, on_text, on_audio, on_stereo=None):
         self.socket = sock
         self.socket.settimeout(5)
         self.on_text = on_text
         self.on_audio = on_audio
+        self.on_stereo = on_stereo
         self.condition = threading.Condition()
         self.write_lock = threading.Lock()
         self.pending = {}
@@ -641,6 +742,8 @@ class Control:
                         self._reply(struct.unpack_from("<I", data, 1)[0], data[5:])
                     elif opcode == 0x82 and data[0] == 2:
                         self.on_audio(struct.unpack_from("<I", data, 1)[0], data[5:])
+                    elif opcode == 0x82 and data[0] == 8 and self.on_stereo is not None:
+                        self.on_stereo(struct.unpack_from("<I", data, 1)[0], data[5:])
                     elif opcode == 0x82 and data[0] == 7:
                         with self.condition:
                             self.poweroff_frame = data[1:]
@@ -690,7 +793,7 @@ class Control:
                 raise ServiceError("runtime_control_unavailable", f"esp32sim gave no {op} reply", 503)
             if isinstance(reply, dict) and not reply.get("ok"):
                 if op == "frame":
-                    raise ServiceError("frame_unavailable", "esp32sim has not produced a framebuffer", 409)
+                    raise ServiceError("frame_unavailable", "esp32sim has not produced a framebuffer", 404)
                 raise ServiceError("runtime_input_rejected", f"esp32sim refused {op}", 409)
             return reply
         finally:

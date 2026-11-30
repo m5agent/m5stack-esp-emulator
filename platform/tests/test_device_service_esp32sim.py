@@ -21,7 +21,8 @@ class Esp32SimTests(unittest.TestCase):
         self.assertEqual({name for name, value in selected.items() if value == "esp32sim"}, {
             "core2", "cores3", "cardputer", "cardputer-adv", "dial", "m5stick", "stickt2",
             "atomu", "atom-echo", "atom-lite", "atom-matrix", "atom-matrix-v11",
-            "stickc-plus-se",
+            "atoms3", "atoms3r", "nanoc6", "nesso-n1", "paperdiy", "papermono", "papers3", "stamplc",
+            "stickc", "stickc-plus", "stickc-plus2", "stickc-plus-se",
         })
         self.assertEqual(selected["tab5"], "qemu")
         self.assertEqual(selected["stopwatch"], "qemu")
@@ -89,6 +90,21 @@ class Esp32SimTests(unittest.TestCase):
         self.assertEqual(command[command.index("--net") + 1], "restricted")
         self.assertEqual(network["policy"]["isolation"], "emulator")
 
+    def test_softap_uses_the_virtual_station_without_host_networking(self):
+        request = {"profile": "esp32sim-softap", "mode": "restricted", "ssid": "guest"}
+        with self.assertRaises(ServiceError):
+            runtime.parse_network(request, restricted_supported=True)
+        for overrides in ({"mode": "nat"}, {"policy": {"isolation": "trusted-host"}}):
+            with self.subTest(overrides=overrides), self.assertRaises(ServiceError):
+                runtime.parse_network(request | overrides, restricted_supported=True, softap_supported=True)
+        network = runtime.parse_network(request, restricted_supported=True, softap_supported=True)
+        installation = runtime.Installation(Path("/asset/esp32sim"), Path("/asset/rom"), Path("/asset/manifest"))
+        command = runtime.spawn_command(installation, runtime.BOARDS["nanoc6"], 12,
+                                        Path("/session/flash"), network=network, pcap=Path("/session/net.pcap"))
+        self.assertEqual(command[-4:], ["--wifi-sta", "ssid=guest", "--pcap", "/session/net.pcap"])
+        self.assertNotIn("--net", command)
+        self.assertEqual(network["policy"], {"isolation": "emulator", "egress": "deny-all", "dns": "guest"})
+
     def test_qom_snapshot_is_bounded_and_uses_one_sample(self):
         session = Esp32SimDeviceSession.__new__(Esp32SimDeviceSession)
         session._lock = threading.RLock()
@@ -141,6 +157,66 @@ class Esp32SimTests(unittest.TestCase):
         with self.assertRaisesRegex(ServiceError, "Operation is unavailable"):
             session.qom_set(payload | {"value": True})
 
+    def test_device_state_projects_legacy_fields_and_retains_the_sample(self):
+        session = Esp32SimDeviceSession.__new__(Esp32SimDeviceSession)
+        session._lock = threading.RLock()
+        session.state = "running"
+        session.id = "atoms3-board-state"
+        session.spec = load_device_specs()["atoms3"]
+        session.flash_info = {"runtime_identity": {
+            "service_features": ["state-snapshot", "board-device-state"],
+        }}
+        session.control = Mock()
+        session._require_runtime_permission = Mock()
+        session.control.request.return_value = {"value": {
+            "/soc": {}, "/board": {},
+            "/board/imu": {
+                "accel-x": -0.5, "accel-y": 0.125, "accel-z": 0.975,
+                "gyro-x": 0.0, "gyro-y": 0.0, "gyro-z": 0.0, "initialized": True,
+            },
+        }}
+        with tempfile.TemporaryDirectory() as directory:
+            session.device_state_path = Path(directory) / "device-state.json"
+            state = session.device_state()
+            session.control.request.assert_called_once_with("state-snapshot")
+            imu = state["components"]["imu"]
+            self.assertEqual(imu["path"], "/machine/mpu6886")
+            self.assertEqual(set(imu["properties"]), set(session.spec.state_probes["imu"]["properties"]))
+            self.assertEqual(imu["properties"]["accel-x"], -0.5)
+            self.assertEqual(state["errors"], {})
+            session.state = "stopped"
+            session.control = None
+            stored = session.device_state()
+            self.assertEqual(stored, state | {"source": "persisted", "state": "stopped"})
+
+    def test_partial_state_reports_missing_properties_without_guessing(self):
+        probes = load_device_specs()["stopwatch"].state_probes
+        components, errors = runtime.legacy_device_state(
+            {"/machine/board/pmic": {"vbat-mv": 3912}}, probes,
+        )
+        self.assertEqual(components, {
+            "power": {"path": "/machine/m5pm1", "properties": {"vbat-mv": 3912}},
+        })
+        self.assertEqual(set(errors), {"power", "expander", "imu"})
+        self.assertIn("vinout-mv", errors["power"])
+
+    def test_legacy_imu_axis_write_preserves_existing_qom_receipt(self):
+        session = Esp32SimDeviceSession.__new__(Esp32SimDeviceSession)
+        session._lock = threading.RLock()
+        session.state = "running"
+        session.id = "imu-fixture"
+        session.spec = load_device_specs()["sticks3"]
+        session.flash_info = {"runtime_identity": {"service_features": ["board-device-state"]}}
+        session.control = Mock()
+        session._check_cancelled = Mock()
+        session._record_event = Mock()
+        session._require_runtime_permission = Mock()
+        response = session.qom_set({
+            "path": "/machine/bmi270", "property": "gyro-y", "value": -50,
+        })
+        self.assertEqual(response, {"session_id": "imu-fixture", "qom_set": {"return": {}}})
+        session.control.request.assert_called_once_with("state-set", ("/board/imu", "gyro-y", "-50"))
+
     def test_live_flash_snapshot_binds_digest_to_exported_bytes(self):
         session = Esp32SimDeviceSession.__new__(Esp32SimDeviceSession)
         session._lock = threading.RLock()
@@ -181,6 +257,9 @@ class Esp32SimTests(unittest.TestCase):
             ("cores3", {"kind": "drag", "x1": 15, "y1": 20, "x2": 300, "y2": 30},
              ("drag", (15, 20, 300, 30), .3)),
             ("cores3", {"kind": "button", "control": "power"}, ("pwrkey", (120,), .3)),
+            ("stackchan", {"kind": "key", "key": "a", "hold_seconds": .45},
+             ("button", ("a", 0, 450), .3)),
+            ("stopwatch", {"kind": "key", "key": "p", "hold_seconds": .1}, ("pwrkey", (), .3)),
             ("core2", {"kind": "button", "control": "b", "action": "hold", "seconds": .45},
              ("touch", (160, 260, 1, 450), .3)),
             ("core2", {"kind": "key", "key": "c", "action": "up"}, ("touch", (258, 260, 0, 0), .3)),
@@ -201,6 +280,8 @@ class Esp32SimTests(unittest.TestCase):
             ("dial", {"kind": "rfid", "uid": "AABBCCDD"}, ("rfid", ("aabbccdd",), .3)),
             ("papermono", {"kind": "nfc-tag", "uid": None}, ("paper-tag", ("none",), .3)),
             ("papercolor", {"kind": "key", "key": "a"}, ("button", ("a", 0, 120), .3)),
+            ("papercolor", {"kind": "key", "key": "p"}, ("pwrkey", (), .3)),
+            ("papermono", {"kind": "button", "control": "power"}, ("pwrkey", (), .3)),
             ("tab5", {"kind": "touch-contact", "action": "down", "contact_id": 1, "x": 719, "y": 1279},
              ("contact", (1, 719, 1279, 1), .3)),
             ("tab5", {"kind": "battery", "mv": 7980, "ma": -410, "charging": True},

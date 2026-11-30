@@ -51,6 +51,7 @@
     },
     "esp32sim": {
       "board": "m5stack-nanoc6",
+      "default": true,
       "flash_bytes": 4194304,
       "psram_bytes": 0,
       "variants": {

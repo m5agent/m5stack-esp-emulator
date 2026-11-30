@@ -1,6 +1,6 @@
 # 验证证据台账
 
-日期：`2026-11-27`
+日期：`2026-11-30`
 
 Unit 历史原始归档未迁入精简源码分支。下方外部链接固定到旧提交，记录中的
 PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证据说明](evidence-retention.md)。
@@ -13,6 +13,76 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 所有未明确标为 hardware validation 的结果都是 virtual-device validation。
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
+
+## 2026-11-30：Device Service 逐设备默认路径与 UART REPL 对照
+
+Virtual-device validation。以 esp32sim fork
+`4245d96b1cf3fae5c2360a87cd6b716bc1c94c9d` 为候选。
+PaperDIY 的 Arduino display-1 镜像 SHA-256
+`28d0a82f1f9cfe95141463a96342abc3f931c5cf574dfa0b33e7a9ef46bb7627`
+在 esp32sim 达到 2/2，QEMU 为 0/2。使用同一 UIFlow2 夹具
+`392d78b5447e9147f5ea492f56407f2826297647a6ab06ed9ccc6a762747f324`
+复测 A 键、串口标记和 `(24,24)` 像素，esp32sim 为 2/2，QEMU 为 1/2。
+第二次 QEMU 未观察到 A 键标记。watcher 的串口、帧、状态、QOM 和 Flash
+快照/差异、证据 ZIP 哈希及停机后 Flash 读回在两条路径各通过两次。
+保存快照 SD 写入在两条路径均为 `SIM_PARTIAL`。
+省略 `runtime` 的 PaperDIY 候选会话在两次复验中选择 esp32sim，均收到
+来宾 A 键标记并绘制成功像素。
+
+AtomS3 与 StickC Plus2 使用同一设备的缓存 UIFlow2 v2.5.3，在 QEMU 和
+esp32sim 的 `program_mode=uiflow-live` 会话内各提交两次源程序。
+第二次从来宾 `sys.modules` 独立键读回并更新第一次写入的值，串口依次
+输出 `REPL_PROBE_FIRST 41` 和 `REPL_PROBE_SECOND 42`。
+AtomS3 的配对 MPU6886 注入 `(0.25, -0.5, 0.75)` 在两条路径各通过两次，
+watcher 与保存的显示复审结果相同。StickC Plus2 的原夹具
+`e5990819a77149b108dfeea3b53efe5d70ebe70f9b22077da89f65f43e49828b`
+在两条路径各两次通过 MPU6886 注入和 PCF8563 日历寄存器写入及走时。
+原版夹具读回 `(2026, 10, 22, 6, 7, 8)`，随后观察到秒寄存器前进至 9。
+
+- AtomS3R 的 BMM150 原生路径按寄存器位宽、符号和工厂 trim 语义编码。
+  注入 `(30, -20, 45)` 后，原版 UIFlow2 驱动报告 `(-293.88, -197.92, -383.84)`。
+  QEMU 仍按原夹具的合成缩放报告 `(-29.99, -19.49, -89.96)`。
+  两种算法各用逐路径预期复测，同一保存应用在 esp32sim 为 `SIM_VERIFIED`。
+- StamPLC 在含 LM75 写入适配的候选上，两条路径均两次通过 37.5 °C
+  注入、来宾串口和绿色标记像素。StackChan 的独立 NEC 注入两次交付
+  地址 86 和命令 163，完整夹具仍有磁力计与电源遥测差异。
+- NanoC6、Nesso N1、PaperS3、StickC 和 StickC Plus 使用相同固件进行逐设备
+  oracle、配对夹具、watcher 和复审。NanoC6 的两条路径均返回无屏响应，
+  保存复审均为 `SIM_PARTIAL / E_SIM_APP_READY_PARTIAL`。Nesso N1、PaperS3、
+  StickC 和 StickC Plus 保存的显示复审在两条路径均为 `SIM_VERIFIED`。
+
+PaperMono 的独立 SDMMC 文档探针恢复原始 FAT 种子 SHA-256
+`30e8fcb56ada9282944d404fd6929a2f8a2cd112a7b795b8cecd68747507fcea`。
+文档夹具重建镜像 `b82ea1880dd233ed5678c1a2ab7abbda7d5b61fff685dad9dac3d749cc68276b`
+从种子读取 23,248 字节，无卡对照为 0 字节。原版配对 SDMMC 与显示复审
+沿用先前两条后端的同固件证据。重建的 PaperMono IMU 文档镜像在基线
+`9c0447e8` 和合入版 `4cbb3e94` 生成逐字节相同的画面，均未达到历史画面断言。
+[集成记录](https://github.com/m5agent/agent-work-logs/blob/a2a90e6d34508add493c68f42b0240ed31cd9061/records/esp32sim/2026-11-30-defaults-browser-integration/report.md) 记载该限制与 Tab5 的独立门禁。
+
+Cardputer 的 SPIFFS 保存复审在 esp32sim 显式通道成功应用种子并启动来宾。
+停机后读回 `/PROOF.TXT`，SHA-256 为
+`cd96d1024fa7c5b44a0be83f49d7b624b3657613262a634f5630107e8cf5b120`，
+与复审请求一致。该无界面夹具的整单仍为 `SIM_PARTIAL / E_NO_FRAME`。
+
+## 2026-11-27：板载状态兼容候选
+
+Virtual-device validation。候选 fork 为
+`e929d5b2ca7a1f2475d60ee0626b30ab6ed986d7`。
+Device Service 的 19 款板载状态探针各重复两次。38 次会话均返回 HTTP 200、
+完整登记字段并完成清场。BMI270 和 MPU6886 的轴值通过 QOM 写入后可读回。
+此项覆盖状态接口与字段，来宾驱动的逐用例验收另外判定。
+StackChan 保留舵机字段，并读回其 8 个已登记的旧版组件。
+
+两款 C6 的显式旧 profile 请求在省略 runtime 时选中预期的 QEMU
+诊断后端。此次尝试使用的参考镜像不具备诊断 lane 要求的完整 Flash，
+结果为 PARTIAL。使用 ESP-IDF 固定例程的 restricted STA 和 SoftAP 在两款 C6
+上各完成两次同路径运行。STA 获得 DHCP 地址且完成 5 次网关 ping。SoftAP
+的来宾 DHCP 为虚拟 station 分配地址。8 次会话均保留了 Ethernet PCAP 并清场。
+共享 Device Service oracle 每端运行 56 个用例两次。esp32sim 每次 56/56，
+QEMU 每次 46/56。板载写入、旧诊断和审核的逐场景资格仍开放。
+Tab5 原版 UserDemo 的 frame 审核在 esp-emu 为 `SIM_VERIFIED`，
+强制 esp32sim 后为 `SIM_PARTIAL`。Tab5 扬声器的录音 cursor 和
+stereo 证据窗口仍属 esp-emu 契约。默认路由的验收保持开放。
 
 ## 2026-11-27：esp32sim Device Service 控制候选验证
 

@@ -23,6 +23,7 @@
     },
     "esp32sim": {
       "board": "m5stack-stamplc",
+      "default": true,
       "flash_bytes": 8388608,
       "psram_bytes": 0,
       "frame_size": [

@@ -1,7 +1,8 @@
 # Migrating Device Service sessions to esp32sim
 
 Core2, CoreS3, Cardputer, Cardputer-ADV, Dial, StickC Plus SE, Atom Lite, Atom
-Matrix, Atom Matrix v1.1, AtomU and Atom Echo select `esp32sim` when you omit
+Matrix, Atom Matrix v1.1, AtomU, Atom Echo, AtomS3, AtomS3R, NanoC6, Nesso N1,
+PaperDIY, PaperMono, PaperS3, StamPLC, StickC, StickC Plus and StickC Plus2 select `esp32sim` when you omit
 `runtime` from an ordinary lease.
 Use `"runtime":"qemu"` to select the frozen native QEMU path. Tab5 also
 accepts `"runtime":"esp32sim"`. Its qualified firmware and panel pairs select
@@ -27,39 +28,41 @@ specific to that backend.
 | `units` | Legacy attached Unit fixtures. |
 | `nvs` | Injection into a named NVS partition before boot. |
 | `storage.filesystem` | Session-local filesystem partition injection before boot. |
+| `program_mode=uiflow-live` | Uses QEMU on devices without the native UART REPL transport. |
 
-## Devices with QEMU defaults
+A runtime advertising `board-device-state` can read the legacy board
+state schema from the live guest, retain it at stop and apply the modeled
+writable fixtures through `POST /sessions/{id}/qom`.
+The [validation ledger](validation-ledger.md) records the same-image
+checks that govern an ordinary default change.
+When a request explicitly names `nanoc6-hci-ble` or `nesso-unified`
+and omits its runtime and variant, it uses the existing QEMU diagnostic
+backend for that profile. The diagnostic firmware carries a UART HCI
+transport.
 
-The paired service checks found these consumer gaps. `GET /device-state`
-refers to the session endpoint. Unless the row describes a partial response,
-esp32sim returned `409 not_supported_on_runtime` for that request on the
-running fixture. The reviewer uses the registered component names when it
-collects state evidence.
+## Per-device qualification
 
-| Device | Missing or incomplete esp32sim request |
+The `board-device-state` candidate projects the registered components on 19
+boards, including the eight board components alongside StackChan's servo
+state. Each board returned all registered fields in two running native
+sessions. The new C6 Wi-Fi paths passed two guest association and DHCP trials
+per profile and board. The ordinary defaults continue to follow the release
+qualification in the [validation ledger](validation-ledger.md#2026-11-27板载状态兼容候选).
+
+| Request | Remaining qualification or runtime requirement |
 | --- | --- |
-| Atom VoiceS3R (`atom-echos3r`) | `GET /device-state` is unavailable. The legacy endpoint accepts the request and registers `onboard-io` and `es8311`. The paired QEMU fixture returned an empty component map. |
-| AtomS3 | `GET /device-state` lacks `imu`. The native lease also lacks `program_mode=uiflow-live`. |
-| AtomS3 Lite | `GET /device-state` lacks `onboard-io`. |
-| AtomS3R | `GET /device-state` lacks `imu`, `led` and `magnetometer`. The native lease also lacks `program_mode=uiflow-live`. |
-| AtomS3R-CAM | `GET /device-state` lacks the `gc0308` component. |
-| AtomS3R-M12 | `GET /device-state` lacks `ov3660` and `m5-lcd-cam`. The separate camera QOM property is supported. |
-| AtomS3U | `GET /device-state` lacks `onboard-io` and `rmt0`. |
-| Basic v2.7 | `GET /device-state` lacks `ip5306`. |
-| NanoC6 | `POST /sessions` with `network.profile=nanoc6-hci-ble` is unavailable on esp32sim. |
-| Nesso N1 | `POST /sessions` with `network.profile=nesso-unified` is unavailable on esp32sim. |
-| PaperColor | `GET /device-state` lacks `power` and `sensor`. |
-| PaperDIY | `GET /device-state` lacks `panel`. |
-| PaperMono | `GET /device-state` lacks `charger`, `imu`, `power` and `rtc`. |
-| PaperS3 | `GET /device-state` lacks `panel`. |
-| StackChan | `GET /device-state` returns servo state. The legacy `body-touch`, `imu`, `io-expander`, `light-proximity`, `magnetometer`, `power`, `power-monitor` and `rtc` components are missing. |
-| StamPLC | `GET /device-state` lacks `front-panel`, `io-expander`, `power-monitor`, `rtc` and `temperature`. |
-| StickC | `GET /device-state` lacks `imu`. |
-| StickC Plus | `GET /device-state` lacks `imu`. |
-| StickC Plus2 | `GET /device-state` lacks `imu` and `rtc`. The native lease also lacks `program_mode=uiflow-live`. |
-| StickS3 | `GET /device-state` lacks `imu` and `power`. The native lease also lacks `program_mode=uiflow-live`. |
-| StopWatch | `GET /device-state` lacks `expander`, `imu` and `power`. The native lease also lacks `program_mode=uiflow-live`. |
-| Tab5 legacy requests | The UserDemo stereo recording uses `GET /audio.pcm?format=cursor` and retained `expected_recording_id` ranges. Those parameters remain on the legacy esp-emu route. Ordinary qualified firmware and panel pairs still select esp32sim. |
+| Board-state fixtures | Legacy QOM writes reach the modeled peripherals. The paired StopWatch PM1 and StackChan body-touch paths pass. The full StackChan fixture still has magnetometer and power telemetry differences. |
+| PaperDIY | Both native display and the original UIFlow2 button fixture passed twice. The saved SD-write review is partial on both runtimes. Explicit QEMU remains available. |
+| PaperMono | The original board and SDMMC fixture pass on both backends. The recovered FAT seed reaches 23,248 bytes read in the rebuilt documentation probe. The same firmware reads zero bytes with no card. |
+| PaperS3 and StamPLC | PaperS3 passed the matched display and touch fixture, watcher replay and saved display review. StamPLC passed the cycle-zero LM75 injection through its original UIFlow2 I²C fixture and the display watcher and reviewer. |
+| AtomS3R and StickC | AtomS3R uses the BMM150's data registers and trim. The legacy fixture's raw-code convention has its own expectation. StickC and StickC Plus passed matched writes to the MPU6886 and guest vector readback. |
+| UART REPL | AtomS3 and StickC Plus2 support `program_mode="uiflow-live"` on both the QEMU and esp32sim UART0 routes. Both retained guest state between two preview calls. |
+| NanoC6 and Nesso N1 | The shared firmware oracle, paired cases and watcher requests passed. NanoC6 reports a serial-only display response and its saved reviewer job is partial on both runtimes. Nesso N1's display review passed. The UART HCI profiles `nanoc6-hci-ble` and `nesso-unified` select their QEMU diagnostic backends. |
+| Headless AtomS3 variants | Atom EchoS3R and AtomS3 Lite still return different watcher frame responses. AtomS3U passed RGB guest replay and the serial-only watcher. Its per-channel RMT observation and saved reviewer admission are open. |
+| AtomS3R-CAM and AtomS3R-M12 | Both backends replayed the original camera input sequence twice. The saved native watcher replay still lacks the legacy frame response. |
+| Legacy network and provisioning | PaperColor's named compatibility profile, StopWatch's managed STA review and StickS3 provisioning remain open. The paired StickS3 speaker capture passed twice per runtime. |
+| Basic v2.7 | Both native IP5306 boost controls and the charger voltage request passed guest I²C write/readback. The older paired fixture expects charging with no battery present. |
+| Tab5 legacy requests | UserDemo stereo cursor and retained range readback work on both runtimes. Its saved reviewer assertions and standalone harness remain separate qualification gates. Qualified firmware and panel pairs continue to select esp32sim. |
 
 Select `runtime_variant` using the values in `runtimes.esp32sim.variants`.
 AtomS3 and AtomS3R offer `st7735s` and `gc9107`. Core2 selects the modeled PMIC
@@ -86,17 +89,17 @@ images. Follow the [deployment guide](deployment.md#部署-esp32sim-设备服务
 | Upload and compose | Use the existing artifact, merged/segmented firmware and reference routes. Creation checks bootloader and app chip IDs, partition bounds and declared PSRAM against the board. The runtime prepares an isolated Flash copy and applies supported preboot fixtures. |
 | Runtime selection | The device and session return the selected runtime. `runtime_identity` binds the backend commit, executable SHA, ROM SHA, board and memory. Tab5 adds the P4 ROM revision and C6 ROM/image hashes. Absent or altered pinned assets return `503 backend_not_ready` on an explicit request. |
 | Serial and readiness | Read the `console` channel by byte offset. A retained `usb-serial-jtag` channel appears when the guest emits USB data. A live program session reserves UART0 for the guest REPL. Use a serial marker or frame assertion for guest readiness. |
-| Screenshots | `GET /sessions/{id}/frame.png?max_age_ms=0` reads a fresh panel frame at a guest scheduler boundary. Tab5 exposes 720 × 1280 raw panel coordinates. Before the first frame, expect `409 frame_unavailable`. Use the default `orient=panel` because an application rotation hint is unavailable. |
+| Screenshots | `GET /sessions/{id}/frame.png?max_age_ms=0` reads a fresh panel frame at a guest scheduler boundary. Tab5 exposes 720 × 1280 raw panel coordinates. A running guest awaiting its first frame returns `404 frame_unavailable`. Use the default `orient=panel` to keep the panel coordinates. |
 | Touch and keyboard | Use `touch` with panel-native `x/y` on boards that model touch. Actions include `tap`, `hold`, `down` and `up`. Both Cardputer models accept physical matrix keys with `kind="keyboard"` and G0 with `kind="button", control="boot"`. GPIO buttons use their board control identifier. Nesso N1 expander buttons use explicit `down` and `up`. Compose key chords and touch paths with explicit edges. |
 | Rotary input | Dial accepts `{"kind":"encoder","delta":3,"edge_period_ms":35}`. It schedules quadrature on board GPIO in guest time and rejects overlapping motion. StickT2 accepts a signed detent delta for its I2C encoder with no custom edge period. |
-| Sensors and tag fixtures | Dial `rfid` takes an eight-digit hexadecimal `uid`. StackChan and PaperMono `nfc-tag` take an eight- or fourteen-digit `uid`. Send null to remove the tag. StickS3 `ir-nec` takes integer `address` and `command`. PaperColor `sht40` and NanoC6's `enviii` take `temperature_c/humidity_pct`. StackChan `head-touch` takes `pad` 0–2 and `strength` 0–3. |
+| Sensors and tag fixtures | Dial `rfid` takes an eight-digit hexadecimal `uid`. StackChan and PaperMono `nfc-tag` take an eight- or fourteen-digit `uid`. Send null to remove the tag. StickS3 `ir-nec` takes integer `address` and `command`. StackChan supports the same fixture with `stackchan-ir-rx`. PaperColor `sht40` and NanoC6's `enviii` take `temperature_c/humidity_pct`. StackChan `head-touch` takes `pad` 0–2 and `strength` 0–3. |
 | Power and PLC | StickS3/StopWatch `battery` use `mv/charging` and `pm1-gpio` uses `channel/high`. PaperColor/PaperMono add optional `vbus_mv`. Basic v2.7 uses `bars/charging/full`. Core2 AXP2101 uses `mv/percent/charging` and AXP192 uses `mv/ma`. Nesso N1 uses `mv/ma/percent/vbus`. M5Stick, StickC, StickC Plus and StickC Plus SE accept battery `mv`. StamPLC `plc-input` uses `channel/high` and `plc-temperature` uses `temperature_c`. |
 | Controller and peripheral injection | Use `kind="imu"` with `accel` in g and `gyro` in degrees/s, plus optional CoreS3 `mag` in µT. Use CoreS3 `battery` with `mv/percent/charging/vbus` and `als` with `ch0/ch1/proximity`. Tab5 `battery` uses `mv/ma/charging`. `adc` uses `gpio/volts` on S3. These are whole controller samples. |
 | Tab5 USB and multi-touch | Send `{"kind":"usb-hid","action":"attach","device":"gamepad"}`, then `action="report"` with a 3-byte gamepad or 8-byte keyboard report. Send a neutral report to release and `action="detach"` to disconnect. For multi-touch use `kind="touch-contact"`, `contact_id` 0–4, panel `x/y`, and `action="down"` or `"up"`. |
 | QOM and raw state | When `service_features` contains `state-snapshot`, use QOM read, list, snapshot and diff with modeled paths below `/machine/board` and `/machine/soc`. Existing QEMU property names have device-specific mappings. StamPLC retains its LM75 write and StackChan retains its yaw and pitch reads. Model-aware drag uses `touch-drag`. Double-click and Unit attachments use their advertised runtime. |
 | Media | Attach a session-local SD image before boot. Modeled SPI slots include CoreS3, StackChan, both Cardputers, Basic v2.7, Core2, PaperDIY, PaperS3, PaperColor and StamPLC. Tab5 uses SDMMC. Stop with `purge=0` to export the card. `sd-media` enables eject/reinsert and write stamps. `spi-sd-read-stats` enables the Cardputer and Cardputer-ADV controller counters. Check `flash-snapshot` for live Flash export and final retained readback. |
-| Audio and camera | Provision a mono 16 kHz PCM16 microphone WAV at creation. `speaker_capture=true` retains bounded mono PCM with a sample-rate receipt. The legacy Tab5 UserDemo four-channel recording contract and ADV live audio staging require the legacy runtime. CoreS3, StackChan, AtomS3R-CAM and AtomS3R-M12 accept a camera artifact before boot. Use P6 PPM or BMP for CoreS3/StackChan and a supported board-matched JPEG or uncompressed image for the AtomS3R cameras. |
-| Network | Omit `network` for offline mode. `profile="esp32sim-sta"` supports a virtual AP with explicit `policy.isolation="trusted-host"` and native NAT for trusted firmware. When the runtime reports `net-restricted`, use `mode="restricted"` to keep traffic in the emulator's virtual network. Namespaces, device identity provisioning, BLE and the legacy review network profiles require their advertised runtime. |
+| Audio and camera | Provision a mono 16 kHz PCM16 microphone WAV at creation. `speaker_capture=true` retains bounded PCM with a sample-rate receipt. The exact Tab5 UserDemo uses stereo with `tab5-stereo-capture` and the recording cursor. The four-channel Tab5 microphone fixture and ADV live audio staging use their legacy routes. CoreS3, StackChan, AtomS3R-CAM and AtomS3R-M12 accept a camera artifact before boot. Use P6 PPM or BMP for CoreS3/StackChan and a supported board-matched JPEG or uncompressed image for the AtomS3R cameras. |
+| Network | Omit `network` for offline mode. `profile="esp32sim-sta"` supports a virtual AP with explicit `policy.isolation="trusted-host"` and native NAT for trusted firmware. When the runtime reports `net-restricted`, use `mode="restricted"` to keep traffic in the emulator's virtual network. NanoC6 and Nesso N1 also accept `esp32sim-softap` in restricted mode, with a virtual station that joins the guest AP. Namespaces, device identity provisioning, BLE and the legacy review network profiles require their advertised runtime. |
 | Programming and reset | CoreS3 and Core2 support `uiflow-live` over UART0. Managed Preview, ADV live programming and official UIFlow2 cloud startup continue to use their existing QEMU lanes. Reset is a guest hardware-reset request for ordinary esp32sim sessions. |
 | Dial encoder | `dial-encoder-state` exposes target and delivered detents and actual GPIO transitions. Submit a new rotation once the prior one finishes. |
 | Evidence and stop | Request the ZIP before stopping. It contains the requested serial, frames, logs, input timeline and `runtime/identity.json`. Include `audio` and `network` for available captures. Add `qom`, `flash` or `telemetry` when their runtime features are available. Stop retains session history with `purge=0` and releases the lease. A modeled guest power-off ends the lease with `stop_reason="guest_poweroff"` and retains the final panel frame. Service restart restores history. |
