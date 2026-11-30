@@ -1,0 +1,33 @@
+--- a/qualification-profile-additions.json
++++ b/qualification-profile-additions.json
+@@ -1,3 +1,29 @@
+ {
+-  "esp32sim_review_runtime_map": {}
++  "esp32sim_review_runtime_map": {
++    "atom-echos3r": {
++      "startup": "esp32sim"
++    },
++    "atoms3-lite": {
++      "startup": "esp32sim"
++    },
++    "atoms3r-cam": {
++      "startup": "esp32sim"
++    },
++    "atoms3r-m12": {
++      "startup": "esp32sim"
++    },
++    "atoms3u": {
++      "startup": "esp32sim"
++    },
++    "basic-v27": {
++      "startup": "esp32sim"
++    },
++    "sticks3": {
++      "review_sta": "esp32sim",
++      "sticks3_provisioning_fixture": "esp32sim"
++    },
++    "stopwatch": {
++      "review_sta": "esp32sim"
++    }
++  }
+ }
