@@ -1,0 +1,10 @@
+--- a/devices/atoms3-lite/arduino-docs/button/sketch/button/button.ino
++++ b/devices/atoms3-lite/arduino-docs/button/sketch/button/button.ino
+@@ -2,6 +2,7 @@
+
+ void setup() {
+     AtomS3.begin();
++    Serial.begin(115200);
+ }
+
+ void loop() {
