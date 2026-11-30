@@ -32,6 +32,7 @@ CLASSIC_ROM_NAME = "esp32_rev300_rom.elf"
 P4_ROM_NAME = "esp32p4_rev0_rom.elf"
 P4_REV3_ROM_NAME = "esp32p4_rev300_rom.elf"
 C6_ROM_NAME = "esp32c6_rev0_rom.elf"
+C61_ROM_NAME = "esp32c61_rev100_rom.elf"
 MAX_PCM_BYTES = 16 * 1024 * 1024
 CARDPUTER_SOFTAP_DEVICE = "cardputer-adv"
 DUAL_KMETER_BOARD = "m5stack-cores3+dual-kmeter"
@@ -57,12 +58,20 @@ class Board:
         return self.chip_id == 0x12
 
     @property
+    def repl_console(self):
+        return "usb" if self.chip_id in {0x12, 0x14} else "uart0"
+
+    @property
+    def backend(self):
+        return "esp32sim-esp32c61" if self.chip_id == 0x14 else BACKEND
+
+    @property
     def rom_name(self):
-        return {0: CLASSIC_ROM_NAME, 13: C6_ROM_NAME}.get(self.chip_id, ROM_NAME)
+        return {0: CLASSIC_ROM_NAME, 13: C6_ROM_NAME, 0x14: C61_ROM_NAME}.get(self.chip_id, ROM_NAME)
 
 
 def _load_boards():
-    groups = {"esp32-lx6": 0, "esp32-s3": 9, "esp32-c6": 13, "esp32-p4": 0x12}
+    groups = {"esp32-lx6": 0, "esp32-s3": 9, "esp32-c6": 13, "esp32-p4": 0x12, "esp32-c61": 0x14}
     catalog = json.loads((ROOT / "devices/catalog.source.json").read_text())
     boards, variants = {}, {}
     for device in catalog["devices"]:
@@ -98,7 +107,7 @@ CAMERA_DEVICES = frozenset({"cores3", "stackchan", "atoms3r-cam", "atoms3r-m12"}
 CAMERA_SEQUENCE_DEVICES = frozenset({"atoms3r-cam", "atoms3r-m12"})
 GROVE_TMP105_DEVICES = frozenset({"atom-echo", "basic-v27"})
 ATOM_IO_DEVICES = frozenset({"atom-echo", "atomu", "atom-lite", "atom-matrix", "atom-matrix-v11"})
-REPL_DEVICES = ATOM_IO_DEVICES | {"atoms3", "cores3", "core2", "stickc-plus2", "tab5"}
+REPL_DEVICES = ATOM_IO_DEVICES | {"atoms3", "cores3", "core2", "stickc-plus2", "tab5", "corematrix"}
 S3_ATOM_IO_PINS = {
     "atoms3-lite": 41, "atoms3u": 41, "atom-echos3r": 41,
     "atoms3r-cam": 41, "atoms3r-m12": 41,
@@ -139,6 +148,9 @@ BOARD_STATE_DEVICES = frozenset({
     "stickc-plus2", "sticks3", "stopwatch",
 })
 NATIVE_BOARD_STATE_PATHS = {
+    "corematrix": {name: f"/machine/board/{path}" for name, path in (
+        ("pm1", "pmic"), ("ioe1", "ioe1"), ("matrix", "matrix"), ("imu", "imu"),
+    )},
     "nanoc6": {"rgb": "/machine/board/rgb", "ir": "/machine/board/ir",
                "button": "/machine/soc/gpio/9"},
     "nesso-n1": {name: f"/machine/board/{path}" for name, path in (
@@ -354,9 +366,11 @@ def spawn_command(installation, board, fd, flash, *, sd=None, cam=None, mic=None
         command += ["--mac", fixture_mac]
     elif uses_fixture:
         raise ValueError("esp32sim fixture socket is missing")
-    if board.chip_id in {0, 13}:
-        command += ["--chip", "esp32" if board.chip_id == 0 else "c6",
-                    "--flash-mb", str(board.flash >> 20)]
+    chip = {0: "esp32", 13: "c6", 0x14: "c61"}.get(board.chip_id)
+    if chip:
+        command += ["--chip", chip, "--flash-mb", str(board.flash >> 20)]
+    if chip == "c61":
+        command += ["--psram-mb", str(board.psram >> 20)]
     if board.is_tab5:
         lock = json.loads(LOCK.read_text())["tab5_c6"]
         paths = {"rom": installation.rom.with_name(C6_ROM_NAME)}
@@ -469,6 +483,10 @@ def input_command(device, payload, *, board=None):
     if kind in {"key", "keyboard", "button"}:
         field = "control" if kind == "button" else "key"
         name = control_name(payload.get(field), field)
+        if device == "corematrix" and kind in {"button", "key"} and name in {"a", "b", "c"}:
+            if action not in {"down", "up"}:
+                raise ServiceError("invalid_input", "CoreMatrix matrix keys require down or up", 400)
+            return "key-edge", (name, int(action == "down")), settle
         if kind == "key" and name in {"p", "3"} and device in {
             "cores3", "papercolor", "papermono", "stackchan", "sticks3", "stopwatch",
         }:
@@ -505,7 +523,7 @@ def input_command(device, payload, *, board=None):
         if nesso_key:
             return "key", (nesso_key, "down", hold), settle
         if kind in {"button", "key"}:
-            if device in {"cores3", "stackchan"} and name == "power":
+            if device in {"cores3", "stackchan", "corematrix"} and name in {"power", "pwr"}:
                 return "pwrkey", (hold,), settle
             if device in {"papercolor", "papermono", "sticks3", "stopwatch"} and name in {"power", "pwr"}:
                 if action == "hold":

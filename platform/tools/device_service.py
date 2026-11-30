@@ -11394,7 +11394,7 @@ class Esp32SimDeviceSession(DeviceSession):
             with (self.dir / USB_SERIAL_JTAG_LOG_NAME).open("ab") as stream:
                 stream.write(data)
         if self._console_peer is not None:
-            if usb == self.board.is_tab5:
+            if message["src"] == self.board.repl_console:
                 self._console_peer.sendall(data)
         else:
             with self.serial0.open("ab") as stream:
@@ -11557,7 +11557,7 @@ class Esp32SimDeviceSession(DeviceSession):
             # longer a live Flash readback and must never be returned as one.
             self._release_virtual_flash()
             if self._console_peer is not None:
-                source = "usb" if self.board.is_tab5 else "uart0"
+                source = self.board.repl_console
                 threading.Thread(target=self._relay_console, args=(self._console_peer, self.control, source),
                                  name=f"esp32sim-{source}", daemon=True).start()
                 self._record_event("program_console_connected", transport="uart-repl")
@@ -13123,7 +13123,7 @@ class DeviceService:
                 for path in missing
             ],
             "reference_available": reference_available,
-            "backend": esp32sim.BACKEND if native_runtime else spec.backend,
+            "backend": board.backend if native_runtime else spec.backend,
             "machine": esp32sim.BOARDS[spec.id].name if native_runtime else spec.machine,
             "flash_size": spec.flash_size,
             "display": spec.display,
@@ -13330,7 +13330,7 @@ class DeviceService:
             "model_reason": None if spec.supported or native_only else spec.reason,
             "runtime": {
                 "default_mode": esp32sim.RUNTIME if native_only else ("qemu" if spec.supported else None),
-                "backend": esp32sim.BACKEND if native_only else spec.backend,
+                "backend": board.backend if native_only else spec.backend,
                 "machine": board.name if native_only else spec.machine or None,
                 "local_status": local_status,
                 "reference_available": spec.reference_available,
@@ -14176,6 +14176,8 @@ class DeviceService:
                 and any(key in requested_network for key in STA_STREAM_PORTS)):
             raise ServiceError("invalid_network", "local STA stream fixtures require runtime=qemu-wifi", 400)
         if use_esp32sim:
+            if device_id == "corematrix" and requested_network:
+                raise ServiceError("network_not_supported", "CoreMatrix network execution is not available", 409)
             restricted_supported = "net-restricted" in native_identity.get("service_features", ())
             requested_profile = requested_network.get("profile") if isinstance(requested_network, dict) else None
             if requested_profile == PAPERCOLOR_UNIFIED_PROFILE:

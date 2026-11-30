@@ -945,6 +945,15 @@
         "PAPERDIY_KEY_A"
       ],
       "min_unique_colors": 1
+    },
+    {
+      "id": "corematrix",
+      "backend": "esp32sim-esp32c61",
+      "mode": "service-ui",
+      "machine": "m5stack-corematrix",
+      "base": "platform/.cache/firmware/corematrix/uiflow2.bin",
+      "flash_size": "0x1000000",
+      "expected_size": "16x16"
     }
   ]
 }

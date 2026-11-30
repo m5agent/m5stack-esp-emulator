@@ -49,26 +49,37 @@ def matrix_pixels(png: bytes) -> set[tuple[int, int]]:
         return {(i % 16, i // 16) for i, color in enumerate(colors) if any(color)}
 
 
-def validate(base: str, token: str, output: Path, reference_sha: str) -> dict:
+def validate(base: str, token: str, output: Path, reference_sha: str, *, runtime="qemu") -> dict:
     def request(path, payload=None, *, binary=False):
         headers = {"Authorization": f"Bearer {token}"}
         data = None
         if payload is not None:
             headers["Content-Type"] = "application/json"
             data = json.dumps(payload).encode()
-        with urlopen(Request(base + path, data=data, headers=headers), timeout=35) as response:
-            body = response.read()
-            return body if binary else json.loads(body)
+        try:
+            with urlopen(Request(base + path, data=data, headers=headers), timeout=35) as response:
+                body = response.read()
+                return body if binary else json.loads(body)
+        except HTTPError as error:
+            if runtime == "esp32sim":
+                raise RuntimeError(f"{error.code} {error.read().decode()}") from None
+            raise
 
-    try:
-        request("/sessions", {"device_id": "corematrix", "firmware_id": FIRMWARE_SHA256})
-    except HTTPError as error:
-        assert error.code == 409
-        assert json.loads(error.read())["error"]["code"] == "reference_only_diagnostic"
+    native = runtime == "esp32sim"
+    payload = {"device_id": "corematrix", "runtime": runtime}
+    if native:
+        del payload["runtime"]
+        payload.update(program_transport="uart-repl", ready_marker='Type "help()" for more information.')
     else:
-        raise AssertionError("Isolated stock runner admitted a caller-selected firmware")
-
-    session = request("/sessions", {"device_id": "corematrix", "runtime": "qemu"})
+        try:
+            request("/sessions", {"device_id": "corematrix", "firmware_id": FIRMWARE_SHA256})
+        except HTTPError as error:
+            assert error.code == 409
+            assert json.loads(error.read())["error"]["code"] == "reference_only_diagnostic"
+        else:
+            raise AssertionError("Isolated stock runner admitted a caller-selected firmware")
+    session = request("/sessions", payload)
+    assert session["runtime"] == runtime
     assert session["firmware_sha256"] == reference_sha
     session_id = session["session_id"]
     path = f"/sessions/{session_id}"
@@ -123,6 +134,11 @@ def validate(base: str, token: str, output: Path, reference_sha: str) -> dict:
 
     try:
         wait_serial(boot_markers)
+        deadline = time.monotonic() + 10
+        while request(path)["state"] != "running":
+            if time.monotonic() >= deadline:
+                raise AssertionError("Stock console is ready but the service lease did not reach running")
+            time.sleep(0.05)
         boot_frame = frame("stock-cross", cross)
         board = program(
             "import M5; print('CM_BOARD', M5.getBoard(), M5.Lcd.width(), M5.Lcd.height())",
@@ -158,10 +174,17 @@ def validate(base: str, token: str, output: Path, reference_sha: str) -> dict:
                 assert input_reply["accepted"]
             marker = "CM_BUTTONS " + " ".join(str(value) for value in keys)
             program("import M5; M5.update(); print('CM_BUTTONS', M5.BtnA.isPressed(), M5.BtnB.isPressed(), M5.BtnC.isPressed())", marker)
-            pm1 = request(path + "/device-state")["components"]["pm1"]["properties"]["gpio-input-bits"]
-            expected_pm1 = 31 ^ sum(1 << index for index, value in enumerate(keys) if value)
-            assert pm1 == expected_pm1
+            gpio = request(path + "/device-state")["components"]["pm1"]["properties"]
+            pm1 = gpio["gpio_input_bits" if native else "gpio-input-bits"]
+            mask = 7 if native else 31
+            assert pm1 & mask == mask ^ sum(1 << index for index, value in enumerate(keys) if value)
             cases.append({"key": key, "action": action, "marker": marker, "pm1_gpio": pm1})
+        quickstart_source = Path(__file__).with_name("uiflow_quickstart_hi.py").read_text(encoding="utf-8")
+        program(quickstart_source, "CM_QUICKSTART_HI")
+        hi = ({(x, y) for x in (1, 7) for y in range(2, 14)}
+              | {(x, 7) for x in range(2, 7)}
+              | {(11, y) for y in (3, *range(6, 14))})
+        quickstart_frame = frame("uiflow-quickstart-hi", hi)
         evidence = request(path + "/evidence", binary=True)
         with ZipFile(io.BytesIO(evidence)) as bundle:
             manifest = json.loads(bundle.read("manifest.json"))
@@ -184,35 +207,49 @@ def validate(base: str, token: str, output: Path, reference_sha: str) -> dict:
                    "payload_sha256": hashlib.sha256(usb_payload.encode()).hexdigest(),
                    "next_program_completed": True},
         "boot_frame": boot_frame, "program_frame": drawn, "cases": cases,
+        "quickstart_frame": quickstart_frame,
         "evidence_sha256": hashlib.sha256(evidence).hexdigest(),
-        "stock_only_admission": True, "stop_state": stopped["state"],
+        "stock_only_admission": not native, "stop_state": stopped["state"],
         "lease_released": True, "flash_released": True,
     }
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--qemu", type=Path, required=True)
-    parser.add_argument("--rom-dir", type=Path, required=True)
+    parser.add_argument("--runtime", choices=("qemu", "esp32sim"), default="qemu")
+    parser.add_argument("--qemu", type=Path)
+    parser.add_argument("--rom-dir", type=Path)
     parser.add_argument("--firmware", type=Path, required=True)
     parser.add_argument("--out-dir", type=Path, required=True)
     args = parser.parse_args()
-    qemu = args.qemu.resolve(strict=True)
-    rom_dir = args.rom_dir.resolve(strict=True)
-    if sha256(rom_dir / "esp32c61-rom.bin") != ROM_SHA256:
-        parser.error("ROM must match the pinned upstream ESP32-C61 ROM")
     if args.firmware.stat().st_size != FIRMWARE_SIZE or sha256(args.firmware) != FIRMWARE_SHA256:
         parser.error("firmware must match the pinned CoreMatrix UIFlow2 v2.5.4 image")
 
     output = args.out_dir.resolve()
     output.mkdir(parents=True)
-    reference = output / "stock-flash.bin"
-    reference.write_bytes(args.firmware.read_bytes() + b"\xff" * (FLASH_SIZE - FIRMWARE_SIZE))
-    spec = replace(make_spec(qemu, rom_dir, reference), qemu_console_index=3)
+    if args.runtime == "qemu":
+        if not args.qemu or not args.rom_dir:
+            parser.error("--qemu and --rom-dir are required for the QEMU diagnostic")
+        qemu = args.qemu.resolve(strict=True)
+        rom_dir = args.rom_dir.resolve(strict=True)
+        if sha256(rom_dir / "esp32c61-rom.bin") != ROM_SHA256:
+            parser.error("ROM must match the pinned upstream ESP32-C61 ROM")
+        reference = output / "stock-flash.bin"
+        reference.write_bytes(args.firmware.read_bytes() + b"\xff" * (FLASH_SIZE - FIRMWARE_SIZE))
+        spec = replace(make_spec(qemu, rom_dir, reference), qemu_console_index=3)
+        identity = {"runtime_sha256": sha256(qemu), "rom_sha256": ROM_SHA256,
+                    "padded_flash_sha256": sha256(reference)}
+        service_class = StockService
+    else:
+        from device_service_esp32sim import BOARDS
+
+        spec = replace(device_service.load_device_specs()["corematrix"], reference_path=args.firmware.resolve())
+        reference = spec.reference_path
+        identity = spec.esp32sim_installation.identity(BOARDS[spec.id])
+        service_class = DeviceService
     token = secrets.token_urlsafe(32)
     with patch.object(device_service, "load_device_specs", return_value={spec.id: spec}):
-        service = StockService(state_dir=output / "state", api_token=token,
-                               max_sessions=1, max_per_device=1)
+        service = service_class(state_dir=output / "state", api_token=token, max_sessions=1, max_per_device=1)
     service.raw_matrix = {"devices": [{"id": spec.id, "backend": spec.backend}]}
     QuietHandler.service = service
     QuietHandler.api_token = token
@@ -226,15 +263,15 @@ def main() -> None:
                              {*device_service.LIVE_PROGRAM_DEVICES, spec.id}),
             ):
                 result = validate(f"http://127.0.0.1:{server.server_port}/api/v1", token,
-                                  output, sha256(reference))
+                                  output, sha256(reference), runtime=args.runtime)
         finally:
             service.close_all()
             server.shutdown()
             thread.join()
     summary = {
         "validation": "virtual-device validation", "board": "CoreMatrix C158",
-        "machine": spec.machine, "runtime_sha256": sha256(qemu), "rom_sha256": ROM_SHA256,
-        "firmware_sha256": FIRMWARE_SHA256, "padded_flash_sha256": sha256(reference), **result,
+        "machine": spec.machine, "runtime": args.runtime, "runtime_identity": identity,
+        "firmware_sha256": FIRMWARE_SHA256, **result,
     }
     (output / "stock-service-summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     print(json.dumps(summary, indent=2))

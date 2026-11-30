@@ -94,6 +94,10 @@
       "paperdiy": {
         "reason": "Device-local factory display and primary input pass; board-local storage and power remain partial, and ET047TC1 optical behavior is outside the digital model.",
         "review_by": "2026-12-31"
+      },
+      "corematrix": {
+        "reason": "The stock matrix and A/B/C keys have device-local evidence. Power, SD, IMU interrupt and PWM need separate guest cases.",
+        "review_by": "2026-12-31"
       }
     }
   },
@@ -527,11 +531,19 @@
     "tab5-standby-latch": {
       "kind": "power-control",
       "interface": "power-path",
-      "capabilities": ["io-expander", "power-control"],
+      "capabilities": [
+        "io-expander",
+        "power-control"
+      ],
       "status": "simulated",
-      "injection": ["guest-i2c-expander-output", "session-reset"],
+      "injection": [
+        "guest-i2c-expander-output",
+        "session-reset"
+      ],
       "data_plane": "Qualified ST7123 board only: HP I2C1 U7 P4 output asserts the virtual chip EN hold; session reset recreates the board with EN released",
-      "tested_devices": ["tab5"]
+      "tested_devices": [
+        "tab5"
+      ]
     },
     "rx8130": {
       "kind": "rtc",
@@ -1539,6 +1551,39 @@
       "evidence": [
         "https://github.com/espressif/esp-idf/blob/v5.1.4/components/hal/esp32c6/include/hal/usb_serial_jtag_ll.h",
         "tests/firmware/esp32c6_usb_serial_jtag/evidence-summary.json"
+      ]
+    },
+    "corematrix-keys": {
+      "kind": "controls",
+      "interface": "i2c",
+      "address": "0x6e",
+      "capabilities": [
+        "button"
+      ],
+      "status": "simulated",
+      "injection": [
+        "service-key-down-up"
+      ],
+      "data_plane": "Active-low M5PM1 GPIO0–2 and IRQ on ESP32-C61 GPIO2. The UIFlow2 guest reads keys over board I2C.",
+      "tested_devices": [
+        "corematrix"
+      ]
+    },
+    "corematrix-tm1680": {
+      "kind": "display",
+      "interface": "i2c",
+      "address": "0x72",
+      "capabilities": [
+        "display-output",
+        "framebuffer-capture"
+      ],
+      "status": "simulated",
+      "injection": [
+        "guest-tm1680-i2c"
+      ],
+      "data_plane": "TM1680 scan mode and display RAM through board I2C. M5IOE1 IO4 supplies the matrix rail.",
+      "tested_devices": [
+        "corematrix"
       ]
     }
   },
@@ -4196,6 +4241,72 @@
         {
           "model": "pwr-button",
           "reason": "The factory PM1 shutdown command exits the guest; independent power-key, standby and restart behavior were not validated."
+        }
+      ]
+    },
+    "corematrix": {
+      "board_model": "m5stack-corematrix",
+      "status": "partial",
+      "peripheral_status": "partial",
+      "evidence": [
+        "https://docs.m5stack.com/en/core/CoreMatrix"
+      ],
+      "components": [
+        {
+          "id": "keys",
+          "model": "corematrix-keys"
+        },
+        {
+          "id": "matrix",
+          "model": "corematrix-tm1680"
+        },
+        {
+          "id": "pm1",
+          "model": "m5pm1",
+          "status": "partial"
+        },
+        {
+          "id": "ioe1",
+          "model": "m5ioe1",
+          "status": "partial"
+        },
+        {
+          "id": "imu",
+          "model": "bmi270",
+          "status": "partial",
+          "address": "0x68"
+        },
+        {
+          "id": "sd",
+          "model": "sd-card-spi",
+          "status": "partial"
+        },
+        {
+          "id": "buzzer",
+          "model": "buzzer",
+          "status": "partial"
+        }
+      ],
+      "peripheral_blockers": [
+        {
+          "model": "m5pm1",
+          "reason": "Native guests cover battery readback, charge settings, timed power and power-key restart. Browser power transitions and electrical charging remain unverified."
+        },
+        {
+          "model": "m5ioe1",
+          "reason": "Native guests cover the matrix rail, SD enable and detect, and buzzer pins. Other expander modes and outputs remain unverified."
+        },
+        {
+          "model": "bmi270",
+          "reason": "The native guest observes injected motion and INT1 through PM1. Browser injection and other BMI270 feature modes remain unverified."
+        },
+        {
+          "model": "sd-card-spi",
+          "reason": "The original native Arduino sketch reads card detect and performs SPI file IO. DMA and browser media workflows remain unverified."
+        },
+        {
+          "model": "buzzer",
+          "reason": "The original Arduino sketch produces ordered digital PWM tones. Browser audio and physical acoustics remain unverified."
         }
       ]
     }

@@ -13,6 +13,11 @@
       "path": "esp32-c6"
     },
     {
+      "id": "esp32-c61",
+      "label": "ESP32-C61",
+      "path": "esp32-c61"
+    },
+    {
       "id": "esp32-p4",
       "label": "ESP32-P4",
       "path": "esp32-p4"
@@ -121,6 +126,62 @@
           "version": "v2.5.3",
           "firmware_id": "1897200000000001159",
           "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000001159/2098280414426910722/bin/2098280414426910723.bin"
+        }
+      }
+    },
+    {
+      "id": "corematrix",
+      "name": "CoreMatrix",
+      "sku": "C158",
+      "group": "esp32-c61",
+      "group_label": "ESP32-C61",
+      "category": "core",
+      "path": "esp32-c61/corematrix",
+      "shell": "core",
+      "display": {
+        "type": "white-led-matrix",
+        "width": 16,
+        "height": 16,
+        "shape": "square",
+        "driver": "TM1680",
+        "touch": false
+      },
+      "runtime": {
+        "backend": "esp32sim-esp32c61",
+        "chip": "esp32c61",
+        "status": "reference-ready",
+        "display_protocol": "i2c-tm1680",
+        "execution": "native-esp32sim",
+        "peripheral_status": "partial",
+        "blockers": [
+          "Wi-Fi/BLE 数据面与硬件 RF 未验证。",
+          "原生来宾已验证 microSD、BMI270 中断与唤醒、数字蜂鸣器和 PM1。浏览器的存储、音频及断电重启尚未验收。"
+        ],
+        "esp32sim": {
+          "board": "m5stack-corematrix",
+          "flash_bytes": 16777216,
+          "psram_bytes": 8388608,
+          "frame_size": [
+            16,
+            16
+          ],
+          "default": true
+        },
+        "validation": {
+          "date": "2026-12-01",
+          "status": "stock-display-and-buttons-pass",
+          "detail": "官方 UIFlow2 v2.5.4 经 esp32sim 启动，Device Service 校验 16×16 矩阵、USB REPL、A/B/C 单按与组合按键，并导出同会话证据。"
+        }
+      },
+      "uiflow2": {
+        "supported": true,
+        "m5ui": false,
+        "firmware": {
+          "version": "v2.5.4",
+          "firmware_id": "2104482080746106881",
+          "version_id": "2116030913772818433",
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/2104482080746106881/2116030913772818433/bin/2116030913772818434.bin",
+          "sha256": "0bfbe5a4acb467d93a7ded2186a4f73adea37511869328b563c15ab73163a018"
         }
       }
     },

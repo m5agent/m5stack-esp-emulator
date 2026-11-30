@@ -680,7 +680,7 @@ function status(status, detail, session = state.run?.controller?.current) {
 const pythonPhases={connecting:'正在连接 MicroPython…',uploading:'正在传输代码…',running:'代码正在运行',complete:'运行完成',error:'代码执行出现异常',interrupted:'已中断',failed:'运行未完成',noRepl:'当前固件未响应网页 MicroPython REPL 握手'};
 function browserEditor(controller) {
   if (controller instanceof PublicQemuRuntime) return controller.profile?.inputs.uart;
-  return controller instanceof PublicBrowserRuntime && !!controller.receipt?.uiflowWorkbench;
+  return controller instanceof PublicBrowserRuntime && Boolean(controller.receipt?.uiflowWorkbench || controller.receipt?.stockRepl);
 }
 function pythonUnavailableReason() {
   const device=state.selected;

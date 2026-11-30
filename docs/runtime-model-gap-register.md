@@ -250,10 +250,13 @@ Device Service 1.99 的原版只读追踪确认 DCS `0x00` 请求到达 DSI 发�
 及[浏览器摘要](../tests/firmware/corematrix_backend_feasibility/browser-qualification-summary.json)
 分别记录同路径证据。
 
-剩余验收覆盖 8 MiB Quad PSRAM 分配与内存读写、Wi-Fi 实际收发、浏览器硬件
-复位及默认 Device Service 固件准入。原生诊断仍使用独立入口。
-同一官方镜像在[本地浏览器的来宾堆查询](validation-ledger.md#2026-11-19-corematrix-原版浏览器外部堆)
-未报告外部区域。32 KiB 写读通过，1 MiB 分配返回 `MemoryError`。
+esp32sim 候选通过同一原版固件的 Device Service 和浏览器验收。
+单独的 ESP-IDF 探针识别 8 MiB Quad PSRAM 并验证 7 MiB 写读。旧 QEMU
+[来宾堆查询](validation-ledger.md#2026-11-19-corematrix-原版浏览器外部堆)
+记录 32 KiB 写读通过及 1 MiB `MemoryError`。
+
+原生来宾已验证 PM1 定时断电及重启、BMI270 唤醒、microSD 文件读写和数字蜂鸣器输出。
+剩余验收覆盖 Wi-Fi 实际收发和浏览器硬复位、存储、音频与断电重启。正式发布依赖完整回归。
 
 ### RUNTIME-09：AtomS3 Lite 工作台首次启动及硬复位后的 SYSTIMER PIF
 

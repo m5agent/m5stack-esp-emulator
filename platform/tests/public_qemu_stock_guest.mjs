@@ -14,7 +14,8 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   '.json':'application/json','.wasm':'application/wasm','.css':'text/css',
   '.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2'};
 
-export async function runPublicStockGuest({device, board, firmware, testScript, followBrowserDefault = false, exercise}) {
+export async function runPublicStockGuest({device, board, firmware, testScript, engine = 'qemu-wasm',
+  followBrowserDefault = false, exercise}) {
   const site = process.env.M5_PUBLIC_SITE && resolve(process.env.M5_PUBLIC_SITE);
   const publicUrl = process.env.M5_PUBLIC_URL;
   const firmwarePath = process.env.M5_QEMU_UPLOAD && resolve(process.env.M5_QEMU_UPLOAD);
@@ -31,7 +32,8 @@ export async function runPublicStockGuest({device, board, firmware, testScript, 
   const modules = process.env.M5_WASM_NODE_MODULES || resolve(repo,'platform/tests/node_modules');
   const {chromium} = await import(pathToFileURL(resolve(modules,'playwright/index.mjs')));
   const report = {status:'FAIL',validation:'virtual-device validation',hardware_validation:'NOT RUN',
-    device, board, firmware, errors:[], started_at:new Date().toISOString()};
+    device, board, engine, firmware, errors:[], started_at:new Date().toISOString()};
+  const qemu = engine === 'qemu-wasm';
   let server, browser, page, targets;
   try {
     report.provenance = await capturePublicQemuProvenance({repo,site,publicUrl,testScript});
@@ -68,23 +70,44 @@ export async function runPublicStockGuest({device, board, firmware, testScript, 
     page.on('pageerror',error=>report.errors.push(error.message));
     const entry = new URL(origin);
     entry.search = new URLSearchParams(followBrowserDefault
-      ? {device,mode:'browser',autostart:'0'} : {engine:'qemu-wasm'});
+      ? {device,mode:'browser',autostart:'0'} : {engine});
     await page.goto(entry.href,{waitUntil:'domcontentloaded'});
     const initialDevice = followBrowserDefault ? device : 'cores3';
     await page.waitForFunction(id=>document.querySelector('#deviceMount')?.dataset.deviceId===id,
       initialDevice,{timeout:45000});
-    if(followBrowserDefault) {
+    if(followBrowserDefault && (!qemu || await page.locator('#browserEngine').isVisible())) {
       const actualEngine = await page.locator('#browserEngine').inputValue();
-      assert.equal(actualEngine,'qemu-wasm','The board link must select its default QEMU-WASM engine');
+      assert.equal(actualEngine,engine,'The board link must select its default engine');
       report.defaultSelection = {device,engine:actualEngine};
     }
-    await page.waitForFunction(()=>crossOriginIsolated && typeof SharedArrayBuffer==='function',null,{timeout:45000});
-    await page.evaluate(async ({origin,device})=>{
-      const {PublicQemuRuntime}=await import(new URL('platform/web/public-qemu-runtime.js',origin));
+    if (qemu) {
+      await page.waitForFunction(()=>crossOriginIsolated && typeof SharedArrayBuffer==='function',null,{timeout:45000});
+    }
+    await page.evaluate(async ({origin,device,qemu})=>{
+      const module = qemu ? 'public-qemu-runtime.js' : 'public-browser-runtime.js';
+      const exports = await import(new URL('platform/web/' + module,origin));
+      const Runtime = qemu ? exports.PublicQemuRuntime : exports.PublicBrowserRuntime;
       const {ModelDeviceShell}=await import(new URL('platform/web/model-shell.js?v=20261026h',origin));
-      const start=PublicQemuRuntime.prototype.start, create=ModelDeviceShell.create;
-      PublicQemuRuntime.prototype.start=function(...args) {
-        if(args[0].device===device) globalThis.stockGuestRuntime=this;
+      const start=Runtime.prototype.start, create=ModelDeviceShell.create;
+      Runtime.prototype.start=function(...args) {
+        if ((args[0].device?.id ?? args[0].device) === device) {
+          globalThis.stockGuestRuntime=this;
+          if (!qemu) {
+            this.serial='';
+            const receiveSerial=this.onSerial;
+            this.onSerial=(text,...rest)=>{
+              this.serial+=text;
+              return receiveSerial.call(this,text,...rest);
+            };
+            this.inputs=[];
+            const sendInput=this.input;
+            this.input=async event=>{
+              const result=await sendInput.call(this,event);
+              if (event.type==='button' && result.accepted) this.inputs.push(event);
+              return result;
+            };
+          }
+        }
         return start.apply(this,args);
       };
       ModelDeviceShell.create=async function(...args) {
@@ -92,7 +115,7 @@ export async function runPublicStockGuest({device, board, firmware, testScript, 
         if(args[1].id===device) globalThis.stockGuestShell=shell;
         return shell;
       };
-    },{origin,device});
+    },{origin,device,qemu});
     await page.locator('#deviceLibrary').evaluate(el=>el.open=true);
     await page.locator(`button[data-device-id="${device}"]`).click();
     await page.waitForFunction(()=>!!globalThis.stockGuestShell,null,{timeout:45000});
@@ -131,9 +154,11 @@ export async function runPublicStockGuest({device, board, firmware, testScript, 
     }
     const receipt=await page.evaluate(()=>stockGuestRuntime.receipt);
     assert.equal(receipt.deviceId,device);
-    assert.equal(receipt.board,board);
-    assert.equal(receipt.engine,'qemu-wasm');
-    assert.equal(receipt.clockOverride,null);
+    assert.equal(qemu ? receipt.board : receipt.profile,board);
+    if (qemu) {
+      assert.equal(receipt.engine,'qemu-wasm');
+      assert.equal(receipt.clockOverride,null);
+    }
     assert.equal(receipt.firmwareSha256,firmware.flashSha256);
     report.runtime=receipt;
     const sampleFrame=region=>page.evaluate(async region=>{
@@ -176,6 +201,17 @@ export async function runPublicStockGuest({device, board, firmware, testScript, 
       throw new Error(`Expected guest/model frame ${sha256}, last sample ${JSON.stringify(frame)}`);
     };
     await exercise({page,canvas,origin,waitFrame,report,output,timeout});
+    if (!qemu) {
+      await page.locator('#stopBtn').click();
+      await page.waitForFunction(()=>globalThis.stockGuestRuntime?.status==='stopped' && stockGuestRuntime.worker===null);
+      const closed=await targets.waitUntilClosed({minimumObserved:1});
+      assert.ok(closed.ok && closed.observed.length===1 && closed.live.length===0);
+      report.worker_targets={observed:1,live:0,source:closed.source};
+      assert.deepEqual(report.errors,[]);
+      assert.deepEqual(serviceCalls,[]);
+      report.status='PASS';
+      return;
+    }
     const beforeStop = await page.evaluate(()=>stockGuestRuntime.evidence());
     report.worker_topology=await targets.snapshotQemuTopology();
     await page.locator('#stopBtn').click();
@@ -209,7 +245,7 @@ export async function runPublicStockGuest({device, board, firmware, testScript, 
   } catch(error) {
     report.error=error.message;
     if(page) {
-      const current=await page.evaluate(()=>globalThis.stockGuestRuntime?.evidence()).catch(()=>null);
+      const current=await page.evaluate(()=>globalThis.stockGuestRuntime?.evidence?.() ?? globalThis.stockGuestRuntime?.observe?.()).catch(()=>null);
       if(current)await writeFile(resolve(output,'failure-guest-evidence.json'),JSON.stringify(current,null,2)+'\n');
       await page.screenshot({path:resolve(output,'failure.png')}).catch(()=>{});
       await page.evaluate(()=>globalThis.stockGuestRuntime?.stop()).catch(()=>{});

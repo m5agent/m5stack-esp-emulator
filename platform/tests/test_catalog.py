@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 EXPECTED = {
     "sticks3", "cores3", "stopwatch", "cardputer-adv", "cardputer-zero",
     "papermono", "core2", "papercolor", "nanoc6", "stackchan", "tab5",
-    "atoms3r", "nesso-n1", "stamplc",
+    "atoms3r", "nesso-n1", "stamplc", "corematrix",
     "atoms3", "atoms3-lite", "dial", "stickc", "stickc-plus",
     "stickc-plus-se", "stickc-plus2", "atom-lite", "atom-matrix",
     "atom-matrix-v11", "atoms3u", "atom-echos3r", "atoms3r-cam", "atoms3r-m12",

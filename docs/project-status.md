@@ -7,12 +7,12 @@ Core2、CoreS3、Cardputer、Cardputer-ADV、Dial、StickC Plus SE、Atom Lite�
 Tab5 的普通 Device Service 会话也默认使用 esp32sim，支持 GT911/ILI9881C
 与 ST7123。在经同固件对照验收的 UIFlow2 v2.5.4 和 Maker Fighter 1.4
 面板组合上选择新默认。其他 Tab5 固件及需要旧版音频等能力的请求沿用 esp-emu。v2.5.4 已通过 USB Serial/JTAG REPL 运行 Python 源码、GT911 触摸和重绘。[验证台账](validation-ledger.md#2026-11-30-tab5-uiflow2-v254-实时编程)
-35 款 ESP32 目录设备提供原生 `runtime=esp32sim` 板型。其余双后端设备的普通会话保留
+36 款 ESP32 目录设备提供原生 `runtime=esp32sim` 板型。其余双后端设备的普通会话保留
 原有后端选择。原生服务提供[双租约无线配对](device-service-api.md#paired-esp32sim-radios)，
 受支持的来宾断电会结束租约并保留最终帧。浏览器工作台在 CoreS3、Cardputer-ADV 和 Cardputer K132
 之外提供 S3、经典 ESP32、C6 和 Tab5 的逐板 esp32sim WASM 配置。
 Cardputer K132、StickS3、Core2、StamPLC 和两版 Atom Matrix 的[双内核来宾对照](validation-ledger.md#2026-11-27esp32sim-wasm-第二轮)
-输出一致且 esp32sim 更快，默认选择 esp32sim。Paper 系列、AtomU、初代 Atom Echo、AtomS3R 和 StickC Plus2 也默认使用 esp32sim，K132 门禁验证全部 56 键。CoreMatrix C158 使用独立的 QEMU-WASM C61 运行时。[浏览器发布门禁](pages-deployment.md)
+输出一致且 esp32sim 更快，默认选择 esp32sim。Paper 系列、AtomU、初代 Atom Echo、AtomS3R 和 StickC Plus2 也默认使用 esp32sim，K132 门禁验证全部 56 键。[浏览器发布门禁](pages-deployment.md) CoreMatrix C158 候选通过原版 v2.5.4 隔离 Device Service 和本地浏览器默认后端对照。[同固件验证](validation-ledger.md#2026-12-01-corematrix-esp32sim-候选)
 [Device Service 候选取证](validation-ledger.md#2026-11-27esp32sim-device-service-控制候选验证)记录来宾 Flash、状态快照、SD 热插拔与 restricted STA。安装、输入、媒体、网络和证据边界见[后端迁移指南](esp32sim-migration.md)及
 [板载状态与受限 Wi-Fi 候选验证](validation-ledger.md#2026-11-27板载状态兼容候选)。
 

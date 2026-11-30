@@ -185,6 +185,11 @@
       "device": "paperdiy",
       "test": "tests/firmware/spi_sd_media/run_hotplug.py",
       "evidence": "tests/firmware/spi_sd_media/paperdiy-hotplug-summary.json"
+    },
+    "corematrix-native-stock": {
+      "device": "corematrix",
+      "test": "tests/firmware/corematrix_backend_feasibility/run_stock_service.py",
+      "evidence": "tests/firmware/corematrix_backend_feasibility/native-stock-summary.json"
     }
   },
   "case_models": {
@@ -645,6 +650,10 @@
     ],
     "paperdiy-spi-sd-hotplug": [
       "sd-card-spi"
+    ],
+    "corematrix-native-stock": [
+      "corematrix-keys",
+      "corematrix-tm1680"
     ]
   },
   "device_case_groups": {
@@ -1157,11 +1166,23 @@
         "gpio-button",
         "sd-card-spi"
       ]
+    },
+    "corematrix": {
+      "matrix": [],
+      "external": [
+        "corematrix-native-stock"
+      ],
+      "models": [
+        "corematrix-keys",
+        "corematrix-tm1680"
+      ]
     }
   },
   "models": {
     "tab5-standby-latch": {
-      "external": ["tab5-st7123-power-latch"]
+      "external": [
+        "tab5-st7123-power-latch"
+      ]
     },
     "gpio-keyboard-matrix": {
       "external": [
@@ -1516,6 +1537,18 @@
     "usb-serial-jtag-c6": {
       "external": [
         "nanoc6-usb-serial-jtag"
+      ]
+    },
+    "corematrix-keys": {
+      "matrix": [],
+      "external": [
+        "corematrix-native-stock"
+      ]
+    },
+    "corematrix-tm1680": {
+      "matrix": [],
+      "external": [
+        "corematrix-native-stock"
       ]
     }
   }

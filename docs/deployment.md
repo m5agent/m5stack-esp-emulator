@@ -76,7 +76,8 @@ python3 scripts/bootstrap-esp32sim-runtime.py --rom-dir "$ESP32SIM_ROM_DIR"
 ```
 
 S3 板型使用 ESP32-S3 ROM。为经典 ESP32 加上 `--with-classic`，
-为 NanoC6 和 Nesso N1 加上 `--with-c6`。Tab5 还需要
+为 NanoC6 和 Nesso N1 加上 `--with-c6`。CoreMatrix 使用
+`--with-c61` 安装固定的 `esp32c61_rev100_rom.elf`。Tab5 还需要
 `esp32p4_rev0_rom.elf`、`esp32p4_rev300_rom.elf` 和 `esp32c6_rev0_rom.elf`，
 以及 [ESP-Hosted 2.0.13 SDIO 从机](https://components.espressif.com/components/espressif/esp_hosted/versions/2.0.13)
 的固定构建。该构建使用 ESP-IDF 5.4.2 并禁用 C6 Bluetooth。使用

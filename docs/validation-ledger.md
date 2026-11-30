@@ -14,6 +14,22 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-12-01 CoreMatrix esp32sim 候选
+
+官方 v2.5.4 的原始镜像通过 ESP32-C61 ROM 启动。隔离 Device Service 使用板型
+`m5stack-corematrix`，逐项比对 36 像素启动画面、216 字节 USB REPL 输出、
+12 像素绘制、九次 A/B/C 状态及 PM1 GPIO，并通过同一控制台复现教程的 38 像素 “Hi”。
+先导出证据 ZIP，再释放租约和 Flash。
+
+本地 Chromium 的 esp32sim 和 QEMU-WASM 回放使用同一固件、REPL 程序和输入。
+36 像素启动画面、九个交互帧和教程 “Hi” 的 RGB565 哈希逐项匹配，点阵纹理比对覆盖全部
+256 像素。Chromium 观察到 esp32sim 工作线程退出。独立探针识别 8 MiB Quad PSRAM 池，
+并对其中申请的 7 MiB 逐字写读。原版 Arduino 程序在虚拟设备中触发 PM1 定时断电、三秒
+定时重启及物理电源键对应的虚拟输入重启。原版 UIFlow2 另通过 BMI270 至 PM1 中断和唤醒。
+真机测量与正式 HTTPS 验证未运行。
+
+[Device Service 摘要](../tests/firmware/corematrix_backend_feasibility/native-stock-summary.json)
+
 ## 2026-12-01 Tab5 原生播放审查
 
 原版 UserDemo `2d30fa8918bac1e8d09b59eb2fc72ea40500d097efa4812e241ac875ee86e781`

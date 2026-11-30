@@ -15,7 +15,7 @@ QEMU_LIVE_PROGRAM_DEVICES = (
     "cores3", "atoms3r", "sticks3", "stopwatch", "cardputer-adv", "core2", "atoms3", "stickc-plus2",
     "atom-echo", "atomu", "atom-lite", "atom-matrix", "atom-matrix-v11",
 )
-LIVE_PROGRAM_DEVICES = (*QEMU_LIVE_PROGRAM_DEVICES, "tab5")
+LIVE_PROGRAM_DEVICES = (*QEMU_LIVE_PROGRAM_DEVICES, "tab5", "corematrix")
 LIVE_READY_MARKER = "M5EMU_UART_REPL_READY"
 
 
