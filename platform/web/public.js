@@ -522,7 +522,8 @@ async function runPython() {
   if(!active(run)||$('pythonRunBtn').disabled||(!run.python&&!browserEditor(run.controller)))return;
   run.python ||= new PublicMicroPythonRunner(run.controller);
   if(run.preparingVirtualMic||run.python.busy&&!(run.python.canReplace===true&&run.pythonPhase==='running')||run.serialSending||run.loadingExample)return;
-  const click=run.pythonClick=(run.pythonClick||0)+1,current=()=>active(run)&&run.pythonClick===click;
+  const epoch=run.controller.consoleEpoch, click=run.pythonClick=(run.pythonClick||0)+1;
+  const current=()=>active(run)&&run.pythonClick===click&&run.controller.consoleEpoch===epoch;
   $('pythonOutput').textContent='';
   const code=$('pythonSource').value;
   let releaseMic;
@@ -1327,6 +1328,11 @@ async function startRun(audio) {
         onState: (value) => {
           if (active(run)) {
             const statusChanged = $('runtimeStatus').dataset.status !== value.status;
+            if (run.controller instanceof PublicBrowserRuntime && run.consoleEpoch !== value.consoleEpoch) {
+              run.consoleEpoch = value.consoleEpoch;
+              run.python = null;
+              run.pythonPhase = undefined;
+            }
             applyBrowserPresentation(value);
             if (value.boot || run.controller instanceof PublicBrowserRuntime && value.runtime) updateFirmwareIdentity(value.runtime);
             if(value.boot) {
