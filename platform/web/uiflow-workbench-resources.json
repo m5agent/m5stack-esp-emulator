@@ -12,6 +12,42 @@
       "sha256": "07f0d5ad0bac7bdca38388c52e6daf9042811c7a5cd5c36f1c383be4b236f14c",
       "guestPath": "/flash/res/audio/poweron_2_5s.wav",
       "distribution": "fetch-only"
+    },
+    {
+      "id": "cores3-draw-default-png",
+      "deviceId": "cores3",
+      "firmwareSha256": "b9fe8334023c1b1f95e7c51b3a63724e621a6789812083848ed3ea7eaa332d49",
+      "exampleSha256": "03869b2d115675642900d900a9bc9c442a75a92b99db05883948876a22cbfe3d",
+      "sourcePackage": "m5stack/uiflow-micropython@a61a29409f09f1f4bebae05e15c4bd6dcc4956b6:m5stack/fs/user/res/img",
+      "url": "https://raw.githubusercontent.com/m5stack/uiflow-micropython/a61a29409f09f1f4bebae05e15c4bd6dcc4956b6/m5stack/fs/user/res/img/default.png",
+      "bytes": 1012,
+      "sha256": "a4ba28e1a06c072f0cc7cbc219e01b1aaa77a5df3a481206612b6c5d46de554b",
+      "guestPath": "/flash/res/img/default.png",
+      "distribution": "fetch-only"
+    },
+    {
+      "id": "cores3-m5ui-image-uiflow-jpg",
+      "deviceId": "cores3",
+      "firmwareSha256": "b9fe8334023c1b1f95e7c51b3a63724e621a6789812083848ed3ea7eaa332d49",
+      "exampleSha256": "f153c678717f2ad518000966dcc5cce4034cc1c7ee89d7515feaf617e4f070c7",
+      "sourcePackage": "m5stack/uiflow-micropython@a61a29409f09f1f4bebae05e15c4bd6dcc4956b6:m5stack/fs/user/res/img",
+      "url": "https://raw.githubusercontent.com/m5stack/uiflow-micropython/a61a29409f09f1f4bebae05e15c4bd6dcc4956b6/m5stack/fs/user/res/img/uiflow.jpg",
+      "bytes": 4361,
+      "sha256": "2219a637c34072638e81064416eb5f0dcd001b44a34f4706de89fdfd05218734",
+      "guestPath": "/flash/res/img/uiflow.jpg",
+      "distribution": "fetch-only"
+    },
+    {
+      "id": "cores3-m5ui-image-uiflow-png",
+      "deviceId": "cores3",
+      "firmwareSha256": "b9fe8334023c1b1f95e7c51b3a63724e621a6789812083848ed3ea7eaa332d49",
+      "exampleSha256": "f153c678717f2ad518000966dcc5cce4034cc1c7ee89d7515feaf617e4f070c7",
+      "sourcePackage": "m5stack/uiflow-micropython@a61a29409f09f1f4bebae05e15c4bd6dcc4956b6:m5stack/fs/user/res/img",
+      "url": "https://raw.githubusercontent.com/m5stack/uiflow-micropython/a61a29409f09f1f4bebae05e15c4bd6dcc4956b6/m5stack/fs/user/res/img/uiflow.png",
+      "bytes": 1364,
+      "sha256": "3ea58599e5c64558dfc621fd533d25854d040cccc45566d2deaba6b234fcac0e",
+      "guestPath": "/flash/res/img/uiflow.png",
+      "distribution": "fetch-only"
     }
   ]
 }
