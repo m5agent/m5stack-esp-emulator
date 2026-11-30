@@ -4727,7 +4727,7 @@ class DeviceSession:
             "session_id": self.id,
             "profile": self.network_config.get("profile"),
             "runtime": {
-                "name": "qemu",
+                "name": esp32sim.RUNTIME if native_fixture else "qemu",
                 "nic": self.network_config.get("nic"),
                 "net_mode": self.network_config.get("net_mode"),
             },
@@ -4737,7 +4737,7 @@ class DeviceSession:
             "serial_sha256": hashlib.sha256(serial.encode()).hexdigest(),
             "not_claimed": [
                 "real-hardware behavior",
-                "BLE" if self.runtime == QEMU_WIFI_RUNTIME else "WiFi",
+                "BLE" if native_fixture or self.runtime == QEMU_WIFI_RUNTIME else "WiFi",
                 "external BLE peer/GATT"
                 if self.runtime in {QEMU_BLE_RUNTIME, QEMU_UNIFIED_RUNTIME}
                 else "external peer coverage",
