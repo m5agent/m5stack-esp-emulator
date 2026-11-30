@@ -10,6 +10,7 @@ import { workbenchResources } from './public-workbench-resources.js';
 import { DUAL_KMETER_EXAMPLE_ID, DUAL_KMETER_FIRMWARE_SHA256, documentedCoreS3Unit } from './public-qemu-unit-examples.js';
 import { capGpsExample } from './public-cap-gps-examples.js';
 import { gnssFixtureSentences } from './public-qemu-gnss-example.js';
+import { portAUnitExample } from './public-port-a-examples.js';
 import { HALL_EFFECT_ID, gpioUnitBoard } from './public-gpio-unit-examples.js';
 import { dofBoard } from './public-dof-examples.js';
 import { moduleRadioAttachment } from './public-module-radio-examples.js';
@@ -28,7 +29,7 @@ import { USB_HID_FIRMWARE, usbHidExample } from './public-usb-hid-examples.js';
 import { MODBUS_RTU_FIRMWARE, modbusRtuExample } from './public-modbus-rtu.js';
 import admittedBoards from './esp32sim-browser-boards.json' with {type:'json'};
 
-export const ESP32SIM_SOURCE_COMMIT = 'e6744317f9ed015f25e213128c5edccef90886ea';
+export const ESP32SIM_SOURCE_COMMIT = 'ffd7092ccf55f0a9a6005c1479d505b5e43479b1';
 export const ESP32SIM_LEGACY_COMMIT = '3cd3db3b7202e9fc559328c7247c11134c0437f9';
 export const ESP32SIM_DUAL_KMETER_BOARD = 'm5stack-cores3+dual-kmeter';
 const CAP_RADIO_KIND = Object.freeze({cc1101:'02',lora1262:'01',lora868:'01'});
@@ -196,7 +197,7 @@ export class PublicBrowserRuntime {
         try { data = JSON.parse(message.text); } catch { this.onSerial(String(message.text)); }
         if (data?.t === 'serial') this.receiveSerial(data);
         else if (data?.t === 'emu') this.onSerial(`[emulator] ${data.msg}\n`);
-        else if (['mic-input','module-llm','ir-envelope','dual-kmeter-temperature','ultrasonic-distance','cap-radio-state','cap-radio-frame','cap-gps','qrcode-module-result','faces-input','env-sample','mini-scales-adc','fingerprint2-input','hall-magnet','rui3-payload','dof-sample','rtu-peer','cardkb-key','usb-hid-host','review-server-send'].includes(data?.t)) {
+        else if (['mic-input','module-llm','ir-envelope','dual-kmeter-temperature','ultrasonic-distance','cap-radio-state','cap-radio-frame','cap-gps','qrcode-module-result','faces-input','env-sample','mini-scales-adc','fingerprint2-input','hall-magnet','rui3-payload','dof-sample','unit-example-value','rtu-peer','cardkb-key','usb-hid-host','review-server-send'].includes(data?.t)) {
           const pending = this.pending.get(data.t);
           if (pending) {
             this.pending.delete(data.t);
@@ -414,6 +415,7 @@ export class PublicBrowserRuntime {
       const gpioUnit = gpioUnitBoard(unitExample);
       const dof = dofBoard(unitExample);
       const moduleRadio = moduleRadioAttachment(unitExample);
+      const portAUnit = portAUnitExample(unitExample);
       const usb = usbHidExample(unitExample);
       const rtu = modbusRtuExample(unitExample);
       const env = envBoard(unitExample);
@@ -433,6 +435,11 @@ export class PublicBrowserRuntime {
           && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
           'browser_attachment_mismatch', '无线模块需使用匹配的 CoreS3 编程固件和浏览器内核。');
         Object.assign(profile,{board:moduleRadio.board,unitExample,capRadioProtocol:moduleRadio.protocol});
+      } else if (portAUnit) {
+        requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(portAUnit.board)
+          && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
+          'browser_attachment_mismatch', '此 Port A 附件需要匹配的 CoreS3 编程固件和浏览器内核。');
+        Object.assign(profile, {board:portAUnit.board,unitExample});
       } else if (gpioUnit) {
         requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(gpioUnit)
           && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
@@ -756,6 +763,14 @@ export class PublicBrowserRuntime {
         'invalid_dof_sample', '请在 DoF 或 BMM350 例程中选择采样。');
       const t = 'dof-sample';
       const reply = await this.ask(t,{op:'text',data:JSON.stringify({t,sample})});
+      return {accepted:reply.ok === true};
+    } else if (event?.type === 'unit-example-value') {
+      const example = portAUnitExample(this.profile?.unitExample);
+      const {value} = event;
+      requireValue(this.status === 'running' && example && Number.isInteger(value) && value >= example.minimum && value <= example.maximum,
+        'invalid_unit_example_value', '请输入当前附件支持的整数。');
+      const t = 'unit-example-value';
+      const reply = await this.ask(t,{op:'text',data:JSON.stringify({t,unit:example.attachment,value:String(value)})});
       return {accepted:reply.ok === true};
     } else if (event?.type === 'hall-magnet') {
       const {action} = event;
