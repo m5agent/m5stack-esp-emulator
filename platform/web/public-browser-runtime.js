@@ -11,6 +11,7 @@ import { DUAL_KMETER_EXAMPLE_ID, DUAL_KMETER_FIRMWARE_SHA256, documentedCoreS3Un
 import { capGpsExample } from './public-cap-gps-examples.js';
 import { gnssFixtureSentences } from './public-qemu-gnss-example.js';
 import { HALL_EFFECT_ID, gpioUnitBoard } from './public-gpio-unit-examples.js';
+import { dofBoard } from './public-dof-examples.js';
 import { RUI3_MODULE_ID, RUI3_MODULE_BOARD } from './public-rui3-module-example.js';
 import { FINGERPRINT2_BOARD, FINGERPRINT2_ID } from './public-fingerprint2-examples.js';
 import { SERVOS8_ID, SERVOS8_BOARD } from './public-8servos-examples.js';
@@ -26,7 +27,7 @@ import { USB_HID_FIRMWARE, usbHidExample } from './public-usb-hid-examples.js';
 import { MODBUS_RTU_FIRMWARE, modbusRtuExample } from './public-modbus-rtu.js';
 import admittedBoards from './esp32sim-browser-boards.json' with {type:'json'};
 
-export const ESP32SIM_SOURCE_COMMIT = '8dcd5fa9073a950f8094d7f9bba4f3bb43549206';
+export const ESP32SIM_SOURCE_COMMIT = 'ffa8e7615228a5c4d41ed4a8b7f1f06df27f8e4b';
 export const ESP32SIM_LEGACY_COMMIT = '3cd3db3b7202e9fc559328c7247c11134c0437f9';
 export const ESP32SIM_DUAL_KMETER_BOARD = 'm5stack-cores3+dual-kmeter';
 const CAP_RADIO_KIND = Object.freeze({cc1101:'02',lora1262:'01',lora868:'01'});
@@ -194,7 +195,7 @@ export class PublicBrowserRuntime {
         try { data = JSON.parse(message.text); } catch { this.onSerial(String(message.text)); }
         if (data?.t === 'serial') this.receiveSerial(data);
         else if (data?.t === 'emu') this.onSerial(`[emulator] ${data.msg}\n`);
-        else if (['mic-input','module-llm','ir-envelope','dual-kmeter-temperature','ultrasonic-distance','cap-radio-state','cap-radio-frame','cap-gps','qrcode-module-result','faces-input','env-sample','mini-scales-adc','fingerprint2-input','hall-magnet','rui3-payload','rtu-peer','cardkb-key','usb-hid-host','review-server-send'].includes(data?.t)) {
+        else if (['mic-input','module-llm','ir-envelope','dual-kmeter-temperature','ultrasonic-distance','cap-radio-state','cap-radio-frame','cap-gps','qrcode-module-result','faces-input','env-sample','mini-scales-adc','fingerprint2-input','hall-magnet','rui3-payload','dof-sample','rtu-peer','cardkb-key','usb-hid-host','review-server-send'].includes(data?.t)) {
           const pending = this.pending.get(data.t);
           if (pending) {
             this.pending.delete(data.t);
@@ -410,6 +411,7 @@ export class PublicBrowserRuntime {
       }
       const gps = capGpsExample(unitExample);
       const gpioUnit = gpioUnitBoard(unitExample);
+      const dof = dofBoard(unitExample);
       const usb = usbHidExample(unitExample);
       const rtu = modbusRtuExample(unitExample);
       const env = envBoard(unitExample);
@@ -419,6 +421,11 @@ export class PublicBrowserRuntime {
           && firmwareInputSha256 === gps.firmware,
           'browser_attachment_mismatch', 'CAP 定位需使用匹配的 Cardputer-ADV 编程固件和浏览器内核。');
         Object.assign(profile,{board:gps.board,unitExample,gnssExample:unitExample});
+      } else if (dof) {
+        requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(dof)
+          && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
+          'browser_attachment_mismatch', 'DoF 或 BMM350 Unit 需使用匹配的 CoreS3 编程固件和浏览器内核。');
+        Object.assign(profile,{board:dof,unitExample});
       } else if (gpioUnit) {
         requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(gpioUnit)
           && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
@@ -736,6 +743,13 @@ export class PublicBrowserRuntime {
       const t = event.type;
       const reply = await this.ask(t,{op:'text',data:JSON.stringify({t,action})});
       return {accepted:reply.ok === true,delivery:'uart-peer'};
+    } else if (event?.type === 'dof-sample') {
+      const {sample} = event;
+      requireValue(this.status === 'running' && dofBoard(this.profile.unitExample) && ['a','b'].includes(sample),
+        'invalid_dof_sample', '请在 DoF 或 BMM350 例程中选择采样。');
+      const t = 'dof-sample';
+      const reply = await this.ask(t,{op:'text',data:JSON.stringify({t,sample})});
+      return {accepted:reply.ok === true};
     } else if (event?.type === 'hall-magnet') {
       const {action} = event;
       requireValue(this.status === 'running' && this.profile.unitExample === HALL_EFFECT_ID

@@ -21,12 +21,13 @@ import urllib.request
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE_URL = "https://github.com/m5agent/esp32sim.git"
-SOURCE_COMMIT = "8dcd5fa9073a950f8094d7f9bba4f3bb43549206"
+SOURCE_COMMIT = "ffa8e7615228a5c4d41ed4a8b7f1f06df27f8e4b"
 BOARD_PROFILES = json.loads((ROOT / "platform/web/esp32sim-browser-boards.json").read_text())
 SOURCE_PROFILES = [
     "m5stack-cores3", "m5stack-cores3+dual-kmeter",
     "m5stack-cores3+ultrasonic-i2c", "m5stack-cores3+relay", "m5stack-cores3+qrcode-module",
     "m5stack-cores3+mini-scales", "m5stack-cores3+fingerprint2", "m5stack-cores3+8servos", "m5stack-cores3+rui3-module", "m5stack-cores3+hall-effect",
+    "m5stack-cores3+dof6", "m5stack-cores3+dof9", "m5stack-cores3+dof10", "m5stack-cores3+bmm350",
     "m5stack-cores3+env-iii", "m5stack-cores3+env-pro",
     "m5stack-cores3+audio-module",
     "m5stack-cores3+faces-calculator", "m5stack-cores3+faces-keyboard", "m5stack-cores3+faces-gamepad",
@@ -163,7 +164,9 @@ def compile_runtime(source: Path, cache: Path, cargo: str, commit: str = SOURCE_
                 target = snapshot / member.name
                 if member.issym() or member.islnk() or target.is_absolute() and snapshot not in target.resolve().parents or ".." in Path(member.name).parts:
                     raise ValueError("source archive contains an unsafe path")
-            archive.extractall(snapshot, filter="data")
+            # Git archives carry commit timestamps. Give each snapshot fresh
+            # timestamps so a shared Cargo target rechecks changed package sources.
+            archive.extractall(snapshot, filter=lambda member, path: tarfile.data_filter(member, path).replace(mtime=None))
         subprocess.run([cargo, f"+{RUST_VERSION}", "build", "--locked", "--offline", "--release", "--target", "wasm32-unknown-unknown", "--package", "esp32sim-wasm"], cwd=snapshot, env=environment, check=True)
     data = (cache / "target/wasm32-unknown-unknown/release/esp32sim_wasm.wasm").read_bytes()
     return data, {
