@@ -531,13 +531,18 @@ async function runPython() {
   const code=$('pythonSource').value;
   let releaseMic;
   try {
-    const resource = run.controller.editorResource?.(code);
-    if (resource) {
+    const resources = run.controller.editorResources?.(code);
+    if (resources?.length) {
       const preparing = run.preparingResource = {};
       updatePythonControls();
       try {
-        await importWorkbenchResource(resource, run.python, {signal:state.abort?.signal, current,
-          onProgress:progress=>{preparing.progress=progress; if(current())updatePythonControls();}});
+        for (const [index, resource] of resources.entries()) {
+          await importWorkbenchResource(resource, run.python, {signal:state.abort?.signal, current,
+            onProgress:progress=>{
+              preparing.progress = Math.round((100 * index + progress) / resources.length);
+              if (current()) updatePythonControls();
+            }});
+        }
       } finally {
         if (run.preparingResource === preparing) run.preparingResource = null;
       }

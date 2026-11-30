@@ -473,6 +473,10 @@ v2.5.3」。启动后导入并运行 LoRa1262 或 LoRa868 的官方 GPS Python �
 来宾串口写入 LittleFS。进度显示在编辑器中，完成后可点来宾画面的播放控件。
 同一来宾再次运行时会核对已装配文件。站点导出只包含清单和导入代码。
 
+同一 CoreS3 组合固件也支持官方 Display 绘图和 M5UI Image Python 例程。
+工作台按原始例程摘要从同一官方源码版本获取对应 PNG 或 JPEG，
+校验后装配到来宾的 `/flash/res/img/`。
+
 ### 逐板 fixture 与输入门禁
 
 StopWatch、StamPLC、StackChan、PaperColor、PaperMono 和 Cardputer-ADV

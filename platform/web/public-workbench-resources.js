@@ -5,11 +5,11 @@ import manifest from './uiflow-workbench-resources.json' with {type:'json'};
 const encoder = new TextEncoder();
 const indent = source => source.split('\n').map(line => '    ' + line).join('\n');
 
-export function workbenchResource(receipt, source) {
-  if (!receipt?.uiflowWorkbench) return null;
-  const entry = manifest.resources.find(row => row.deviceId === receipt.deviceId && row.firmwareSha256 === receipt.firmwareSha256);
-  if (!entry || source.length > 65536) return null;
-  return sha256Bytes(encoder.encode(source)) === entry.exampleSha256 ? entry : null;
+export function workbenchResources(receipt, source) {
+  if (!receipt?.uiflowWorkbench || source.length > 65536) return [];
+  const exampleSha256 = sha256Bytes(encoder.encode(source));
+  return manifest.resources.filter(row => row.deviceId === receipt.deviceId &&
+    row.firmwareSha256 === receipt.firmwareSha256 && row.exampleSha256 === exampleSha256);
 }
 
 export async function importWorkbenchResource(resource, runner, {signal, current, onProgress = () => {}}) {
@@ -19,6 +19,7 @@ export async function importWorkbenchResource(resource, runner, {signal, current
   };
   const {guestPath, sha256, bytes, url} = resource;
   const target = JSON.stringify(guestPath);
+  const folder = JSON.stringify(guestPath.slice(0, guestPath.lastIndexOf('/')));
   const staging = JSON.stringify(`${guestPath}.m5-import`);
   const expected = `M5_RESOURCE ${sha256}`;
   // Define the helper inside a function so its imports and working variables
@@ -55,7 +56,7 @@ except OSError as error:
   if (fetched.size !== bytes) throw new Error('官方素材长度与清单不符。');
   const data = new Uint8Array(fetched.bytes);
   await run(`import os
-for folder in ('/flash/res', '/flash/res/audio'):
+for folder in ('/flash/res', ${folder}):
     try: os.mkdir(folder)
     except OSError as error:
         if error.args[0] != 17: raise
