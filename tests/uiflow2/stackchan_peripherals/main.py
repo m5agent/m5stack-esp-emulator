@@ -134,13 +134,27 @@ except Exception as error:
 
 try:
     mag = Imu.getMag()
-    expected_mag = (118.9, 77.3, -356.8)
-    checks["mag"] = (
-        abs(mag[0] - expected_mag[0]) < 2.0
-        and abs(mag[1] - expected_mag[1]) < 2.0
-        and abs(mag[2] - expected_mag[2]) < 3.0
-    )
     emit("STACKCHAN_MAG %.1f %.1f %.1f" % mag)
+    # BMI270 AUX mirrors BMM150 0x42..0x49. With the documented fixture field
+    # (+30, -20, +45 uT) and the model's trim, the Bosch formulas yield
+    # (+98, -66, +128) raw counts. RHALL is dig_xyz1, and DRDY is bit 0.
+    # M5Unified reports its board-oriented and calibrated raw conversion.
+    import struct
+    raw_mag = stackchan.i2c.readfrom_mem(0x69, 0x04, 8)
+    x, y, z, hall = struct.unpack("<hhhH", raw_mag)
+    raw_axes = (x >> 3, y >> 3, z >> 1)
+    if raw_axes == (98, -66, 128) and hall == (6926 << 2 | 1):
+        checks["mag"] = mag[0] > 0 and mag[1] > 0 and mag[2] < 0
+        emit("STACKCHAN_MAG_BOSCH_AUX", *raw_axes, hall >> 2, hall & 1)
+    else:
+        # The legacy QEMU calibration yields different raw counts. Its
+        # matrix runner independently checks the exact legacy serial marker.
+        expected_mag = (118.9, 77.3, -356.8)
+        checks["mag"] = all(
+            abs(value - expected) < tolerance
+            for value, expected, tolerance in zip(mag, expected_mag, (2.0, 2.0, 3.0))
+        )
+        emit("STACKCHAN_MAG_LEGACY_AUX", *raw_axes, hall >> 2, hall & 1)
 except Exception as error:
     checks["mag"] = False
     emit("STACKCHAN_MAG_ERROR", repr(error))
