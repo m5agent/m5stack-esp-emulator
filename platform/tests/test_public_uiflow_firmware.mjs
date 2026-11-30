@@ -383,17 +383,13 @@ assert.deepEqual(stopwatch.filter(row=>!row.diagnostic).map(row=>[row.lane,row.e
   ['esp32sim','probe'],['esp32sim','stock-v2.5.3'],['esp32sim','stock-v2.5.5'],['esp32sim','uiflow-editor'],
 ]);
 assert.deepEqual(stopwatch.filter(row=>row.diagnostic).map(row=>row.lane),['uiflow-editor','uiflow-buttons','fixed']);
-for(const device of ['paperdiy','papers3']){
+for(const device of ['paperdiy','papers3','papermono','papercolor']){
   const board = mixed.cases.filter(row=>row.device===device);
   assert.deepEqual(board.filter(row=>!row.diagnostic).map(row=>[row.lane,row.example]),[
     ['esp32sim','probe'],['esp32sim','uiflow-editor'],['esp32sim','uiflow-buttons'],
-    ...(device==='papers3'?[['esp32sim','rtc']]:[]),
+    ...(device!=='paperdiy'?[['esp32sim','rtc']]:[]),
   ]);
   assert.deepEqual(board.filter(row=>row.diagnostic).map(row=>row.lane),['uiflow-editor','uiflow-buttons','fixed']);
-}
-for(const device of ['papermono','papercolor']){
-  assert.deepEqual(mixed.cases.filter(row=>row.device===device&&!row.diagnostic).map(row=>row.lane),
-    ['uiflow-editor','uiflow-buttons','fixed']);
 }
 const tab5Cases=mixed.cases.filter(row=>row.device==='tab5');
 assert.deepEqual(tab5Cases.map(row=>[row.lane,row.example,row.diagnostic]),[

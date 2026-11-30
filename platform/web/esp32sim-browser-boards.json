@@ -219,12 +219,11 @@
       }
     },
     "execution": "browser-wasm",
-    "preferQemu": true,
+    "preferQemu": false,
     "referenceVersion": "v2.5.3",
     "referenceSha256": "f3da049b65b5a3899d3484594e3bede92a0928e5217fa260925951a777447b05",
     "probeSha256": "2b7311756055a6b508da9d4717b023149e3d2d1634ae54712aa1786486002f70",
     "limitations": [
-      "PM1 \u7535\u6e90\u952e\u4ecd\u4f7f\u7528 QEMU-WASM\uff0c\u7b49\u5f85 esp32sim \u6765\u5bbe\u9a8c\u8bc1\u3002",
       "\u89e6\u6478\u56fa\u5b9a\u793a\u4f8b\u4f7f\u7528\u5b98\u65b9\u539f\u59cb\u5750\u6807\u3002\u7535\u5b50\u7eb8\u5237\u65b0\u8fc7\u7a0b\u4e0e\u7070\u9636\u5c1a\u672a\u5168\u9762\u5bf9\u7167\u3002"
     ]
   },
@@ -421,6 +420,7 @@
     "panel": "spectra6",
     "inputs": {
       "powerKey": true,
+      "microphone": true,
       "touch": false,
       "buttons": {
         "key1": 10,
@@ -432,13 +432,10 @@
       }
     },
     "execution": "browser-wasm",
-    "preferQemu": true,
+    "preferQemu": false,
     "referenceVersion": "v2.5.3",
     "referenceSha256": "166dbd7cfccda4ade1b2284774176955776d24a6fb08434b7ef1d8fca5897816",
-    "probeSha256": "2ecc41a9ab58c8c8e83d4bea25012460c0e3aaf5a5ebdb339e4590a0a30821bc",
-    "limitations": [
-      "PM1 \u7535\u6e90\u952e\u4ecd\u4f7f\u7528 QEMU-WASM\uff0c\u7b49\u5f85 esp32sim \u6765\u5bbe\u9a8c\u8bc1\u3002"
-    ]
+    "probeSha256": "2ecc41a9ab58c8c8e83d4bea25012460c0e3aaf5a5ebdb339e4590a0a30821bc"
   },
   {
     "deviceId": "core2",
