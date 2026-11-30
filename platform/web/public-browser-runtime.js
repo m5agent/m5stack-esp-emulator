@@ -10,7 +10,8 @@ import { workbenchResources } from './public-workbench-resources.js';
 import { DUAL_KMETER_EXAMPLE_ID, DUAL_KMETER_FIRMWARE_SHA256, documentedCoreS3Unit } from './public-qemu-unit-examples.js';
 import { envBoard } from './public-env-examples.js';
 import { facesModuleExample } from './public-faces-module.js';
-import { WLAN_AP_EXAMPLE_ID, TCP_CLIENT_EXAMPLE_ID, networkFixtureSource } from './public-network-fixtures.js';
+import { WLAN_AP_EXAMPLE_ID, ARDUINO_RTC_EXAMPLE_ID, ARDUINO_RTC_FIRMWARE,
+  ARDUINO_RTC_WIFI, networkFixtureSource, usesExampleStation } from './public-network-fixtures.js';
 import { QRCODE_MODULE_ID, QRCODE_MODULE_BOARD, QRCODE_MODULE_FIRMWARE } from './public-qrcode-module.js';
 import { MODBUS_RTU_FIRMWARE, modbusRtuExample } from './public-modbus-rtu.js';
 import admittedBoards from './esp32sim-browser-boards.json' with {type:'json'};
@@ -366,6 +367,7 @@ export class PublicBrowserRuntime {
       const tab5 = profile.chip === 'esp32p4';
       const input = new Uint8Array(firmware);
       const firmwareInputSha256 = sha256Bytes(input);
+      const arduinoRtc = profile.deviceId === 'cores3' && firmwareInputSha256 === ARDUINO_RTC_FIRMWARE;
       if(networkFixture!==undefined){
         requireValue(networkFixtureSource(networkFixture) && profile.deviceId==='cores3'
           && firmwareInputSha256===QRCODE_MODULE_FIRMWARE && unitExample===undefined
@@ -466,6 +468,7 @@ export class PublicBrowserRuntime {
         composerCommit:this.workbenchProfiles.composer_commit, exampleId:this.workbench.exampleId};
       if (profile.unitExample) this.receipt.unitExample = profile.unitExample;
       if (networkFixture) this.receipt.networkFixture = networkFixture;
+      if (arduinoRtc) this.receipt.networkFixture = ARDUINO_RTC_EXAMPLE_ID;
       if (profile.capRadioProtocol) this.receipt.capRadioProtocol = profile.capRadioProtocol;
       if (sd) this.receipt.sd = sd.identity;
       if (sidecar) this.receipt.sidecar = {archiveSha256:sidecar.archiveSHA256,flashSha256:sidecar.flashSHA256,romSha256:c6Rom.sha256};
@@ -491,7 +494,8 @@ export class PublicBrowserRuntime {
         this.worker.postMessage({op:'stub',spec:'c6:0x4208084c=0'});
       }
       if (networkFixture===WLAN_AP_EXAMPLE_ID) worker.postMessage({op:'wifi-station',spec:'ssid=M5CoreS3AP'});
-      if (networkFixture===TCP_CLIENT_EXAMPLE_ID) worker.postMessage({op:'review-tcp'});
+      if (usesExampleStation(networkFixture)) worker.postMessage({op:'review-tcp',mode:networkFixture});
+      if (arduinoRtc) worker.postMessage({op:'wifi',spec:ARDUINO_RTC_WIFI});
       if (profile.camera) await this.queueInput({t:'camera-pattern',enabled:1});
       requireValue((await this.ask('started', {op:'start',appDirect:false})).started, 'browser_boot_failed', '客体启动失败，请查看串口。'); active();
       this.guestStarted = true;

@@ -1,15 +1,22 @@
 export const WLAN_AP_EXAMPLE_ID = 'wlan-ap';
 export const TCP_CLIENT_EXAMPLE_ID = 'tcp-client';
+export const MQTT_BASIC_EXAMPLE_ID = 'mqtt-basic';
+export const ARDUINO_RTC_EXAMPLE_ID = 'arduino-rtc';
+export const ARDUINO_RTC_FIRMWARE = 'cf450835c9b8d88f815272158040afee79f0d88cf32b1f46add9bd783b8ab00d';
+export const ARDUINO_RTC_WIFI = 'ssid=***********,psk=***********,epoch=1764000000';
 const officialSource = 'https://raw.githubusercontent.com/m5stack/uiflow-micropython/a61a29409f09f1f4bebae05e15c4bd6dcc4956b6/examples/';
 const examples = new Map([
   [WLAN_AP_EXAMPLE_ID,{name:'WLAN AP',url:officialSource+'system/wlan_ap/wlan_ap_cores3_example.py',
     bytes:1538,sha256:'3222b079c9f8239a284d993ad3bb8ef9a3ca826f7ec7791aaa0b1c2ba40e5853'}],
   [TCP_CLIENT_EXAMPLE_ID,{name:'TCP Client',url:officialSource+'software/tcp/cores3_tcp_client_example.py',
     bytes:2936,sha256:'76b52aec85fd69291178449a1a1b069b877acbfbd3915c772fdba5fa4c2ea379'}],
+  [MQTT_BASIC_EXAMPLE_ID,{name:'MQTT Client',url:officialSource+'software/mqtt/cores3_mqtt_basic_example.py',
+    bytes:4600,sha256:'0242384b10d48a2aa5fcc8a863945f4a4b71c3f90a7be482e12b91bcba91afc2'}],
 ]);
 export function networkFixtureSource(id) { return examples.get(id) || null; }
+export function usesExampleStation(id) { return id===TCP_CLIENT_EXAMPLE_ID || id===MQTT_BASIC_EXAMPLE_ID; }
 
-export const TCP_CLIENT_PREP = `def _m5_fixture_connect():
+export const NETWORK_STATION_PREP = `def _m5_fixture_connect():
     import network, time
     sta = network.WLAN(network.STA_IF)
     sta.active(True)

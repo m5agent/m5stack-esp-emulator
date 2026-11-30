@@ -3,7 +3,7 @@ import {renderUIFlowCloudStatus} from './uiflow-cloud-status.js';
 import {composeUIFlowWorkbenchFirmware,loadUIFlowWorkbenchProfiles,getUIFlowWorkbenchExample,getUIFlowWorkbenchFirmware} from './public-uiflow-firmware.js';
 import {openQemuPeerPair,newQemuPeerCode} from './public-qemu-peer-pair.js';
 import {GNSS_EXAMPLE_ID,supportsQemuGnssWorkbench} from './public-qemu-gnss-example.js';
-import {TCP_CLIENT_EXAMPLE_ID,TCP_CLIENT_PREP,networkFixtureSource} from './public-network-fixtures.js';
+import {NETWORK_STATION_PREP,networkFixtureSource,usesExampleStation} from './public-network-fixtures.js';
 import {QRCODE_MODULE_ID,QRCODE_MODULE_BOARD,QRCODE_MODULE_FIRMWARE,qrcodeModuleExample} from './public-qrcode-module.js';
 import {envBoard,envExample} from './public-env-examples.js';
 import {facesModuleExample} from './public-faces-module.js';
@@ -632,11 +632,11 @@ async function runPython() {
   const code=$('pythonSource').value;
   let releaseMic;
   try {
-    if(run.controller.receipt?.networkFixture===TCP_CLIENT_EXAMPLE_ID&&run.networkEpoch!==epoch){
+    if(usesExampleStation(run.controller.receipt?.networkFixture)&&run.networkEpoch!==epoch){
       run.preparingNetwork=true;
       updatePythonControls();
       try {
-        const {stdout,stderr}=await run.python.run(TCP_CLIENT_PREP,{signal:state.abort?.signal,timeoutMs:90000});
+        const {stdout,stderr}=await run.python.run(NETWORK_STATION_PREP,{signal:state.abort?.signal,timeoutMs:90000});
         if(!current())return;
         if(stderr||!/M5_FIXTURE_STA 10\.0\.2\.15/.test(stdout))throw new Error('无法连接虚拟网络。');
         run.networkEpoch=epoch;
@@ -881,7 +881,7 @@ function renderDetails() {
     : ref?.dualKmeterSource
     ? '启动后载入并运行官方例程，再调整模拟温度观察屏幕读数。'
     : ref?.networkFixture
-    ? (ref.networkFixture===TCP_CLIENT_EXAMPLE_ID?'运行例程前，工作台会连接本次会话的虚拟网络。':'启动后载入并运行官方例程。虚拟客户端会连接来宾的热点。')
+    ? (usesExampleStation(ref.networkFixture)?'运行例程前，工作台会连接本次会话的虚拟网络。':'启动后载入并运行官方例程。虚拟客户端会连接来宾的热点。')
     : ref?.modbusSource
     ? '加载并运行官方例程。主站连接虚拟从站，从站可接收虚拟主站的读写请求。'
     : ref?.moduleSource

@@ -4,12 +4,12 @@
   "upstream": "https://github.com/mikroverk/esp32sim",
   "commit": "4f6d17deff0c635f9b07bdc2c718221bcde8a0d9",
   "license": "MIT",
-  "scope": "WASM worker, pacing and block JIT glue only; no firmware or ROM",
+  "scope": "WASM worker, pacing, block JIT glue and local browser peers; no firmware or ROM",
   "files": {
     "worker.js": {
       "source_path": "web/wasm/worker.js",
-      "sha256": "d7b6f190b50693ab70d9a97ab196744a550b13b10ffcb42cea3eac564307af15",
-      "bytes": 16943
+      "sha256": "6188ab49194947fdd302251722d3fdcb95d711346e34b1396caa17999637e2f9",
+      "bytes": 18222
     },
     "jit.mjs": {
       "source_path": "web/wasm/jit.mjs",
@@ -30,6 +30,11 @@
       "source_path": "LICENSE",
       "sha256": "9de2fd8155bb09da4f50be6e5eb0688bfbcc4808e9a94f7713145a321d52a396",
       "bytes": 1150
+    },
+    "review-mqtt.mjs": {
+      "source_path": "web/wasm/review-mqtt.mjs",
+      "sha256": "d7e6e984318c7833d25c9d0531ba290590a0add0e611821cfd37e7ade7247ba3",
+      "bytes": 3154
     }
   }
 }

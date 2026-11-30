@@ -1,6 +1,7 @@
 import { createJitHost } from './jit.mjs';
 import { createPacing } from './pacing.mjs';
 import { applyExperiments } from './experiments.mjs';
+import { serveReviewMqtt } from './review-mqtt.mjs';
 let pacing = createPacing();
 // Optional host-stage diagnostics. Run entry is not controller consumption;
 // framebuffer output is not physical panel scanout. Epoch times match the page.
@@ -22,7 +23,10 @@ const imports = { env: { ...blockJit.imports, host_log: (p, n) => postMessage({ 
 
 // The workbench's restricted relay terminates the exact documentation
 // socket in memory. It has no fetch, WebSocket or other host-network route.
-const reviewAddress = [192,168,8,236];
+const reviewEndpoints = {
+  'tcp-client': {address:[192,168,8,236],port:8001},
+  'mqtt-basic': {address:[192,0,2,20],port:1883,name:'broker.emqx.io'},
+};
 const emptyBytes = new Uint8Array();
 let reviewTcp = null;
 function reviewEvent(kind,id,arg=0,bytes=emptyBytes) {
@@ -34,6 +38,7 @@ function drainReviewTcp() {
   const raw = mem().slice(pointer,pointer+count);
   const data = new DataView(raw.buffer);
   const flows = reviewTcp.flows;
+  const endpoint = reviewEndpoints[reviewTcp.mode];
   for(let at=0;at+12<=raw.length;) {
     const op=data.getUint8(at), port=data.getUint16(at+2,true), id=data.getUint32(at+4,true);
     const size=data.getUint32(at+8,true), start=at+12;
@@ -41,15 +46,33 @@ function drainReviewTcp() {
     const bytes=raw.subarray(start,start+size);
     at=start+Math.ceil(size/4)*4;
     if(op===1){
-      if(port!==8001||size!==4||!reviewAddress.every((part,i)=>part===bytes[i])){
+      if(port!==endpoint.port||size!==4||flows.size>=8||!endpoint.address.every((part,i)=>part===bytes[i])){
         reviewTcp.denied++;
         reviewEvent(2,id,3);
       }else{
-        flows.add(id);
+        flows.set(id,{pending:emptyBytes,connected:false,subscribed:false});
         reviewTcp.connects++;
         reviewEvent(1,id,4096);
       }
     }else if(op===2&&flows.has(id)){
+      if(reviewTcp.mode==='mqtt-basic'){
+        try{
+          const {responses,close}=serveReviewMqtt(flows.get(id),bytes,reviewTcp);
+          for(const response of responses){
+            if(reviewEvent(3,id,0,response)!==response.length)throw new Error('restricted MQTT receipt is full');
+          }
+          reviewEvent(6,id,size);
+          if(close){
+            flows.delete(id);
+            reviewEvent(4,id);
+          }
+        }catch{
+          reviewTcp.denied++;
+          flows.delete(id);
+          reviewEvent(5,id);
+        }
+        continue;
+      }
       const payload=dec.decode(bytes);
       if(!/^[0-9]{1,12}$/.test(payload)){
         reviewTcp.denied++;
@@ -73,7 +96,12 @@ function drainReviewTcp() {
     }else if(op===5||op===6){
       reviewTcp.denied++;
     }else if(op===8){
-      reviewEvent(9,id,3);
+      if (endpoint.name && dec.decode(bytes).toLowerCase()===endpoint.name) {
+        reviewEvent(8,id,60,port===1?Uint8Array.from(endpoint.address):emptyBytes);
+      } else {
+        reviewTcp.denied++;
+        reviewEvent(9,id,3);
+      }
     }
   }
 }
@@ -209,15 +237,17 @@ onmessage = async (ev) => {
       else if (m.netmon && wasm.esp32sim_netmon) wasm.esp32sim_netmon(emu);
     }
     else if (m.op === 'review-tcp') {
-      if (!wasm.esp32sim_nat_relay || withBytes(enc.encode('ssid=M5ExampleNet'),(p,n)=>wasm.esp32sim_wifi(emu,p,n)) !== 0
+      const mode=m.mode||'tcp-client';
+      if (!Object.hasOwn(reviewEndpoints,mode)||!wasm.esp32sim_nat_relay || withBytes(enc.encode('ssid=M5ExampleNet'),(p,n)=>wasm.esp32sim_wifi(emu,p,n)) !== 0
           || wasm.esp32sim_nat_relay(emu,3) !== 0) {
         setupError ||= 'restricted TCP fixture is unavailable';
       } else {
-        reviewTcp={flows:new Set(),connects:0,exchanges:0,denied:0,last:null};
+        reviewTcp={mode,flows:new Map(),connects:0,exchanges:0,handshakes:0,subscriptions:0,denied:0,last:null};
       }
     }
     else if (m.op === 'review-tcp-state') {
-      const value=reviewTcp&&{connects:reviewTcp.connects,exchanges:reviewTcp.exchanges,denied:reviewTcp.denied,last:reviewTcp.last};
+      const value=reviewTcp&&{connects:reviewTcp.connects,exchanges:reviewTcp.exchanges,
+        handshakes:reviewTcp.handshakes,subscriptions:reviewTcp.subscriptions,denied:reviewTcp.denied,last:reviewTcp.last};
       postMessage({text:JSON.stringify({t:'review-tcp-state',value})});
     }
     else if (m.op === 'wifi-station') {

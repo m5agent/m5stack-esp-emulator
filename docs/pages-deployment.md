@@ -479,12 +479,20 @@ esp32sim 通过运行时清单中的 `m5stack-cores3+ultrasonic-i2c` 及
 从站预设等待虚拟主站的读写按钮。写入 4660 后再次读取可在来宾屏幕核对值。
 两种角色均通过 UART2 传输 Modbus RTU 报文。
 
-### CoreS3 WLAN AP 和 TCP Client 例程
+### CoreS3 WLAN AP、TCP Client、MQTT 和 Arduino RTC 例程
 
 选择 CoreS3 WLAN AP 或 TCP Client 预设，载入并运行官方例程。WLAN AP 的
 虚拟客户端连接来宾创建的热点，屏幕显示实际连接状态。TCP Client 在运行原例程
 前加入当前会话的虚拟网络。原程序发送计数，内存中的对端回传带前缀的相同计数。
 该网络仅处理已声明的例程连接。
+MQTT Client 预设在同一会话内通过虚拟 DNS 和 MQTT 3.1.1 对端连接。
+加载并运行原例程后，点击设备画面的 publish，确认订阅区收到含前缀的回传文本。
+该对端只接收官方例程使用的主题 `testtopic/test`。
+
+上传原文使用占位 Wi-Fi 参数的 CoreS3 Arduino RTC 固件
+`cf450835c9b8d88f815272158040afee79f0d88cf32b1f46add9bd783b8ab00d`。
+浏览器按该摘要挂接当前会话的虚拟热点和固定起点的 SNTP 时钟。
+原例程完成联网后会显示外部 RTC、ESP32 UTC 和 UTC+8 本地时间。
 
 ### CoreS3 QRCode Module 例程
 
