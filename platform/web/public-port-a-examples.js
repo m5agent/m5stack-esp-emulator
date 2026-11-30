@@ -8,7 +8,9 @@ const examples = {
     "bytes": 2904,
     "sha256": "04b854200b3b0a6d8faaa622096626a4c0ee6f0f68a8e605a84a94fb632687ff",
     "defaultValue": 255,
-    "maximum": 255
+    "maximum": 255,
+    "minimum": 0,
+    "inputLabel": "开关状态字节 (0–255)"
   },
   "step16": {
     "name": "Step16",
@@ -17,11 +19,24 @@ const examples = {
     "bytes": 1857,
     "sha256": "6a1c8f190ace4fca851bc3705e4dbf4e226476dd99944df26434ad2bfec26a2b",
     "defaultValue": 0,
-    "maximum": 15
+    "maximum": 15,
+    "minimum": 0,
+    "inputLabel": "编码器位置 (0–15)"
+  },
+  "ncir2": {
+    "name": "NCIR2",
+    "attachment": "ncir2",
+    "path": "unit/ncir2/m5cores3_ncir2_base_example.py",
+    "bytes": 2523,
+    "sha256": "cb8c74ff6cdcc6312a8e73d4a02c0c1582d22d92d02c74bc7d8dca62b25647c2",
+    "defaultValue": 2550,
+    "minimum": -4000,
+    "maximum": 32767,
+    "inputLabel": "物体温度 (0.01 °C)"
   }
 };
 
-export function switchEncoderExample(id) {
+export function portAUnitExample(id) {
   const row = Object.hasOwn(examples, id) ? examples[id] : null;
   return row && {...row, board: `m5stack-cores3+${id}`, url: root + row.path};
 }

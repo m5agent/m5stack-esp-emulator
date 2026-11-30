@@ -10,7 +10,7 @@ import { workbenchResources } from './public-workbench-resources.js';
 import { DUAL_KMETER_EXAMPLE_ID, DUAL_KMETER_FIRMWARE_SHA256, documentedCoreS3Unit } from './public-qemu-unit-examples.js';
 import { capGpsExample } from './public-cap-gps-examples.js';
 import { gnssFixtureSentences } from './public-qemu-gnss-example.js';
-import { switchEncoderExample } from './public-switch-encoder-examples.js';
+import { portAUnitExample } from './public-port-a-examples.js';
 import { HALL_EFFECT_ID, gpioUnitBoard } from './public-gpio-unit-examples.js';
 import { dofBoard } from './public-dof-examples.js';
 import { moduleRadioAttachment } from './public-module-radio-examples.js';
@@ -29,7 +29,7 @@ import { USB_HID_FIRMWARE, usbHidExample } from './public-usb-hid-examples.js';
 import { MODBUS_RTU_FIRMWARE, modbusRtuExample } from './public-modbus-rtu.js';
 import admittedBoards from './esp32sim-browser-boards.json' with {type:'json'};
 
-export const ESP32SIM_SOURCE_COMMIT = '1ac7582c61c415aeaf07222e78878df7aadebffb';
+export const ESP32SIM_SOURCE_COMMIT = '79a31f203fce0c1b82892d583e4d64a066f3e3b1';
 export const ESP32SIM_LEGACY_COMMIT = '3cd3db3b7202e9fc559328c7247c11134c0437f9';
 export const ESP32SIM_DUAL_KMETER_BOARD = 'm5stack-cores3+dual-kmeter';
 const CAP_RADIO_KIND = Object.freeze({cc1101:'02',lora1262:'01',lora868:'01'});
@@ -415,7 +415,7 @@ export class PublicBrowserRuntime {
       const gpioUnit = gpioUnitBoard(unitExample);
       const dof = dofBoard(unitExample);
       const moduleRadio = moduleRadioAttachment(unitExample);
-      const switchEncoder = switchEncoderExample(unitExample);
+      const portAUnit = portAUnitExample(unitExample);
       const usb = usbHidExample(unitExample);
       const rtu = modbusRtuExample(unitExample);
       const env = envBoard(unitExample);
@@ -435,11 +435,11 @@ export class PublicBrowserRuntime {
           && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
           'browser_attachment_mismatch', '无线模块需使用匹配的 CoreS3 编程固件和浏览器内核。');
         Object.assign(profile,{board:moduleRadio.board,unitExample,capRadioProtocol:moduleRadio.protocol});
-      } else if (switchEncoder) {
-        requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(switchEncoder.board)
+      } else if (portAUnit) {
+        requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(portAUnit.board)
           && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
-          'browser_attachment_mismatch', 'ByteSwitch 或 Step16 需要匹配的 CoreS3 编程固件和浏览器内核。');
-        Object.assign(profile, {board:switchEncoder.board,unitExample});
+          'browser_attachment_mismatch', '此 Port A 附件需要匹配的 CoreS3 编程固件和浏览器内核。');
+        Object.assign(profile, {board:portAUnit.board,unitExample});
       } else if (gpioUnit) {
         requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(gpioUnit)
           && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
@@ -765,9 +765,9 @@ export class PublicBrowserRuntime {
       const reply = await this.ask(t,{op:'text',data:JSON.stringify({t,sample})});
       return {accepted:reply.ok === true};
     } else if (event?.type === 'unit-example-value') {
-      const example = switchEncoderExample(this.profile?.unitExample);
+      const example = portAUnitExample(this.profile?.unitExample);
       const {value} = event;
-      requireValue(this.status === 'running' && example && Number.isInteger(value) && value >= 0 && value <= example.maximum,
+      requireValue(this.status === 'running' && example && Number.isInteger(value) && value >= example.minimum && value <= example.maximum,
         'invalid_unit_example_value', '请输入当前附件支持的整数。');
       const t = 'unit-example-value';
       const reply = await this.ask(t,{op:'text',data:JSON.stringify({t,unit:example.attachment,value:String(value)})});

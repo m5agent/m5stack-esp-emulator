@@ -162,11 +162,11 @@
             <button id="browserDofB" class="secondary-button" type="button" disabled>传感器采样 B</button>
             <output id="browserDofStatus" aria-live="polite"></output>
           </div>
-          <form id="browserSwitchEncoderPanel" class="console-content" hidden>
-            <label for="browserSwitchEncoderValue" id="browserSwitchEncoderLabel"></label>
-            <input id="browserSwitchEncoderValue" type="number" min="0" step="1" required disabled>
-            <button id="browserSwitchEncoderApply" class="secondary-button" type="submit" disabled>应用</button>
-            <output id="browserSwitchEncoderStatus" aria-live="polite"></output>
+          <form id="browserPortAUnitPanel" class="console-content" hidden>
+            <label for="browserPortAUnitValue" id="browserPortAUnitLabel"></label>
+            <input id="browserPortAUnitValue" type="number" min="0" step="1" required disabled>
+            <button id="browserPortAUnitApply" class="secondary-button" type="submit" disabled>应用</button>
+            <output id="browserPortAUnitStatus" aria-live="polite"></output>
           </form>
           <section id="browserHallPanel" hidden>
             <button id="browserHallPresent" type="button" class="secondary-button">放置模拟磁铁</button>
@@ -330,6 +330,7 @@ print("Hello, UIFlow!")
                 <option value="lora1262-module-rx" hidden>CoreS3 LoRa1262 Module 接收端</option>
                 <option value="byteswitch" hidden>CoreS3 ByteSwitch Unit</option>
                 <option value="step16" hidden>CoreS3 Step16 Unit</option>
+                <option value="ncir2" hidden>CoreS3 NCIR2 Unit</option>
                 <option value="rui3-module" hidden>CoreS3 LoRaWAN 868 RUI3 Module</option>
                 <option value="mini-scales" hidden>CoreS3 Mini Scales</option>
                 <option value="mini-scales-calibrate" hidden>CoreS3 Mini Scales 校准</option>

@@ -8,7 +8,7 @@ import {MODBUS_TCP_SERVER_EXAMPLE_ID,NETWORK_STATION_PREP,networkFixtureSource,u
 import {QRCODE_MODULE_ID,QRCODE_MODULE_BOARD,QRCODE_MODULE_FIRMWARE,qrcodeModuleExample} from './public-qrcode-module.js';
 import {FINGERPRINT2_ID,fingerprint2Example} from './public-fingerprint2-examples.js';
 import {SERVOS8_ID,servos8Example} from './public-8servos-examples.js';
-import {switchEncoderExample} from './public-switch-encoder-examples.js';
+import {portAUnitExample} from './public-port-a-examples.js';
 import {HALL_EFFECT_ID,SSR_GPIO_ATTACHMENT,gpioUnitExample} from './public-gpio-unit-examples.js';
 import {dofBoard,dofExample} from './public-dof-examples.js';
 import {moduleRadioExample,moduleRadioAttachment} from './public-module-radio-examples.js';
@@ -154,7 +154,7 @@ function availableDualKmeterSource(profile, workbench) {
   return dualKmeterExampleSource(getQemuBrowserProfile('cores3',state.qemuProfiles),workbench,state.config.browser_dual_kmeter_example);
 }
 function documentedAttachmentExample(id) {
-  return switchEncoderExample(id) || moduleRadioExample(id) || dofExample(id) || audioModuleExample(id) || gpioUnitExample(id) || rui3ModuleExample(id) || capGpsExample(id) || moduleLlmExample(id) || fingerprint2Example(id) || miniScalesExample(id) || servos8Example(id) || envExample(id) || facesModuleExample(id) || qrcodeModuleExample(id);
+  return portAUnitExample(id) || moduleRadioExample(id) || dofExample(id) || audioModuleExample(id) || gpioUnitExample(id) || rui3ModuleExample(id) || capGpsExample(id) || moduleLlmExample(id) || fingerprint2Example(id) || miniScalesExample(id) || servos8Example(id) || envExample(id) || facesModuleExample(id) || qrcodeModuleExample(id);
 }
 function availableAttachmentSource(profile, workbench, id) {
   const example=documentedAttachmentExample(id);
@@ -430,19 +430,20 @@ function updateBrowserUnitExample(run) {
   $('browserDofPanel').hidden=!dof;
   $('browserDofA').disabled=$('browserDofB').disabled=!dof||controller.status!=='running'||!!run?.dofPending;
   $('browserDofStatus').textContent=dof?run.dofStatus||'':'';
-  const switchEncoder=live&&switchEncoderExample(kind);
-  const unitValue=$('browserSwitchEncoderValue');
-  $('browserSwitchEncoderPanel').hidden=!switchEncoder;
-  if(switchEncoder&&unitValue.dataset.unit!==kind){
+  const portAUnit=live&&portAUnitExample(kind);
+  const unitValue=$('browserPortAUnitValue');
+  $('browserPortAUnitPanel').hidden=!portAUnit;
+  if(portAUnit&&unitValue.dataset.unit!==kind){
     unitValue.dataset.unit=kind;
-    unitValue.max=switchEncoder.maximum;
-    unitValue.value=switchEncoder.defaultValue;
-    $('browserSwitchEncoderLabel').textContent=kind==='step16'?'编码器位置 (0–15)':'开关状态字节 (0–255)';
-  } else if(!switchEncoder){
+    unitValue.min=portAUnit.minimum;
+    unitValue.max=portAUnit.maximum;
+    unitValue.value=portAUnit.defaultValue;
+    $('browserPortAUnitLabel').textContent=portAUnit.inputLabel;
+  } else if(!portAUnit){
     delete unitValue.dataset.unit;
   }
-  unitValue.disabled=$('browserSwitchEncoderApply').disabled=!switchEncoder||controller.status!=='running'||!!run?.switchEncoderPending;
-  $('browserSwitchEncoderStatus').textContent=switchEncoder?run.switchEncoderStatus||'':'';
+  unitValue.disabled=$('browserPortAUnitApply').disabled=!portAUnit||controller.status!=='running'||!!run?.portAUnitPending;
+  $('browserPortAUnitStatus').textContent=portAUnit?run.portAUnitStatus||'':'';
   const rui3=live&&kind===RUI3_MODULE_ID;
   const rui3Listening=rui3&&reading?.kind===RUI3_MODULE_ID&&reading.listening;
   const payload=$('browserRui3Payload');
@@ -487,7 +488,7 @@ function updateBrowserUnitExample(run) {
     $('browserEnvHumidity').value=$('browserEnvHumidity').defaultValue;
   }
   $('browserEnvStatus').textContent=env?run.envStatus||'':'';
-  panel.hidden=!live||qrcode||!!faces||!!env||!!modbusRtuExample(kind)||usb||scale||fingerprint||moduleLlm||dof||switchEncoder||kind===AUDIO_MODULE_ID||!!moduleRadioAttachment(kind);
+  panel.hidden=!live||qrcode||!!faces||!!env||!!modbusRtuExample(kind)||usb||scale||fingerprint||moduleLlm||dof||portAUnit||kind===AUDIO_MODULE_ID||!!moduleRadioAttachment(kind);
   panel.dataset.kind=live?kind:'';
   $('browserExampleDistanceControl').hidden=!live||kind!=='ultrasonic-i2c';
   input.disabled=!reading||controller.status!=='running'||!!run?.unitDistancePending;
@@ -1025,7 +1026,7 @@ function renderDetails() {
       :ref.moduleSource.attachment===SSR_GPIO_ATTACHMENT?'运行官方例程后，在工作台查看 Port B 的 GPIO 输出。'
       :dofBoard(ref.moduleSource.attachment)?'运行官方例程后选择采样 A 或 B，查看来宾的传感器读数。'
       :moduleRadioAttachment(ref.moduleSource.attachment)?'在两个标签页运行同一模块的发送端与接收端，使用相同配对码连接。'
-      :switchEncoderExample(ref.moduleSource.attachment)?'运行官方例程后输入开关状态或编码器位置，查看来宾画面。'
+      :portAUnitExample(ref.moduleSource.attachment)?'运行官方例程后调整附件输入，查看来宾画面。'
       :ref.moduleSource.attachment===RUI3_MODULE_ID?'运行官方例程并触摸来宾屏幕。模块开始监听后，发送一条模拟消息。'
       :ref.moduleSource.attachment===MINI_SCALES_ID?'启动后载入并运行官方例程，再调整模拟 ADC 读数。'
       :ref.moduleSource.attachment===AUDIO_MODULE_ID?'启动时打开声音，载入并运行官方例程。录音例程可先导入麦克风 WAV。'
@@ -2377,19 +2378,19 @@ for(const [id,sample] of [['browserDofA','a'],['browserDofB','b']]){
     }
   });
 }
-$('browserSwitchEncoderPanel').addEventListener('submit',async(event)=>{
+$('browserPortAUnitPanel').addEventListener('submit',async(event)=>{
   event.preventDefault();
   const run=state.run;
-  if(!active(run)||$('browserSwitchEncoderApply').disabled)return;
-  const value=$('browserSwitchEncoderValue').valueAsNumber;
-  run.switchEncoderPending=true;
+  if(!active(run)||$('browserPortAUnitApply').disabled)return;
+  const value=$('browserPortAUnitValue').valueAsNumber;
+  run.portAUnitPending=true;
   updateBrowserUnitExample(run);
   try {
     const {accepted}=await run.controller.input({type:'unit-example-value',value});
-    run.switchEncoderStatus=accepted?'已应用':'无法应用';
-  } catch(cause) { run.switchEncoderStatus=cause.message; }
+    run.portAUnitStatus=accepted?'已应用':'无法应用';
+  } catch(cause) { run.portAUnitStatus=cause.message; }
   finally {
-    run.switchEncoderPending=false;
+    run.portAUnitPending=false;
     if(active(run))updateBrowserUnitExample(run);
   }
 });
