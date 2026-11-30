@@ -99,6 +99,26 @@ node platform/tests/test_public_esp32sim_guest.mjs
 提供该测试锁定的 Arduino 合并镜像。测试保留同一页面的来宾输出和 Stop 前后
 的实际 DedicatedWorker 观察。[逐板记录](validation-ledger.md#2026-11-27esp32sim-wasm-逐板验收)
 
+AtomU 和初代 Atom Echo 由 esp32sim 运行。发布用例从固定 UIFlow2 基底
+组合测试源码，在同一会话验证 GPIO39 按下和松开、SK6812 颜色回读、
+I²S 麦克风静音与 WAV 输入，以及初代 Echo 的非零扬声器 PCM。AtomU
+的原版入口使用 M5Burner v0.1。发布包不含这些来宾镜像。
+Cardputer K132 的门禁在原 GPIO 矩阵驱动上逐个检查全部 56 个键，
+每个键分别用键盘和模型指针操作，记录按下及释放。AtomS3R 的固定
+用例要求原按键驱动产生计数，并在 128 × 128 帧上观察到红变绿标记。
+StickC Plus2 的默认门禁使用 2 MiB PSRAM，检查原版 UIFlow2 显示，
+并在同底版的编程工作台验证 A/B/PWR、IMU 静态样本、RTC 写入与计时
+及 GPIO2 蜂鸣器的非零 PCM。
+
+```sh
+python3 -m pip install littlefs-python==0.19.0
+python3 platform/tests/prepare_public_esp32sim_atom_fixtures.py --output .work/esp32sim-classic-atom-fixtures
+M5_CLASSIC_ATOM_FIXTURES=.work/esp32sim-classic-atom-fixtures \
+  M5_BROWSER_USE_DEFAULT=1 node platform/tests/test_public_esp32sim_board_guest.mjs atomu atom-echo atoms3r
+M5_BROWSER_USE_DEFAULT=1 node platform/tests/test_public_cardputer_k132_keyboard_guest.mjs esp32sim
+M5_BROWSER_USE_DEFAULT=1 node platform/tests/test_public_esp32sim_stick_plus2_guest.mjs
+```
+
 Tab5 的浏览器配置使用 GT911/ILI9881C。工作台根据 P4 引导程序头选择
 rev 0 或 rev 3 构造函数和匹配的 ROM。下载运行选项中的 ESP-Hosted
 2.0.13 C6 ZIP 后，在同一面板选取该 ZIP。工作台验证 ZIP 和四个固件段的

@@ -366,7 +366,23 @@ assert.throws(()=>planPublicQemuGate({...gateInputs,requireAll:true}),/mixed exp
 const mixed=planPublicQemuGate({...gateInputs,requireAll:true,config:{...gateInputs.config,browser_esp32sim_profiles:[
   'm5stack-cores3','m5stack-cardputer-adv','m5stack-atom-matrix','m5stack-stackchan','m5stack-stopwatch','m5stack-tab5+c6',
   'm5stack-paperdiy','m5stack-papers3','m5stack-papermono','m5stack-papercolor',
+  'm5stack-atomu','m5stack-atom-echo','m5stack-atoms3r','m5stack-stickc-plus2','m5stack-cardputer',
 ]}});
+for(const device of ['atomu','atom-echo']){
+  const atom=mixed.cases.filter(row=>row.device===device);
+  assert.deepEqual(atom.map(row=>[row.lane,row.example,row.fixtureId,row.diagnostic]),
+    [['esp32sim','audio-and-button',device,undefined]]);
+  assert.match(atom[0].firmwareSHA256,/^[a-f0-9]{64}$/);
+}
+for(const [device,examples] of [
+  ['atoms3r',['probe']],
+  ['stickc-plus2',['probe','stock-v2.5.3','peripherals']],
+  ['cardputer',['probe','full-keyboard']],
+]){
+  const rows=mixed.cases.filter(row=>row.device===device);
+  assert.deepEqual(rows.filter(row=>!row.diagnostic).map(row=>row.example),examples);
+  assert.ok(rows.filter(row=>row.lane!=='esp32sim').every(row=>row.diagnostic));
+}
 assert.equal(mixed.cases.filter(row=>row.lane==='esp32sim'&&row.device==='cores3').length,3);
 assert.equal(mixed.cases.find(row=>row.lane==='esp32sim'&&row.device==='cardputer-adv').keyboardCases,11);
 assert.ok(mixed.cases.filter(row=>row.device==='cores3'&&row.lane!=='esp32sim').every(row=>row.diagnostic));

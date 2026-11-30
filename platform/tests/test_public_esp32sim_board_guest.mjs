@@ -25,8 +25,6 @@ const matrix = {
   'atoms3r-m12': {sha256:'a5c0819cc6f8eb7ce556ed409aa30cffb8a6ce1d51b804fec053cde5bda29f97',
     rebuiltSha256:'623e0ca86a3c1eba2e729adae59b49f48728bc01bb484bd0e4dc1041ea2e1490',ready:'M12_STATUS ok'},
   'atom-echos3r': {sha256:'962f1cd68e6d4f2fe6c305b78628cb544df500ee6a43676d93064cf6d82ffbe9',ready:'VOICES3R_AUDIO_WINDOW_DONE'},
-  atomu: {sha256:'e7660eb6cb96440bfb9b76019332b5182c8e5cc9814a856d280dac79af469dbf',ready:'ATOMU_PROBE_READY'},
-  'atom-echo': {sha256:'49cb74acfcce9526adf62aa08facb96a082bedeae53ad363010271a6a2629713',ready:'ATOMECHO_PROBE_READY'},
   'basic-v27': {sha256:'fc6592f250ca3f31717eb6c3aa00d811dedf8069163131f48efea044de1014b6',ready:'BASIC27_PROBE_READY'},
   'basic-v27-16mb': {sha256:'f3ed246d70eab8dba118285bece0357ec18360d3395a012c6de487205303d749',ready:'BASIC27_PROBE_READY'},
   'classic-psram-2mb': {sha256:'9c51a6e3fc3594566b4b2d4547a4b6931ff3d7b7a4dafa2c195956b3ddbc7be3',ready:'LX6 memory PASS'},
@@ -39,6 +37,13 @@ const matrix = {
 };
 for (const [id,fixture] of Object.entries(matrix)) {
   if (process.env.M5_BROWSER_MATRIX_FIRMWARE) fixture.file = join(process.env.M5_BROWSER_MATRIX_FIRMWARE,id,'matrix.bin');
+}
+const classicAtoms = ['atomu','atom-echo'];
+for (const id of classicAtoms) {
+  if (process.env.M5_CLASSIC_ATOM_FIXTURES) matrix[id] = {
+    file:join(process.env.M5_CLASSIC_ATOM_FIXTURES,id,'matrix.bin'),
+    ready:`CLASSIC_ATOM_READY ${id === 'atomu' ? 130 : 142}`,
+  };
 }
 const keys = {
   cardputer:'F12', 'atom-lite':'Space', atoms3:'Space', 'atoms3-lite':'Space',
@@ -67,6 +72,13 @@ const cases = requested.length ? requested : fixed.filter(id => {
   return profile && !profile.preferQemu;
 });
 if (!requested.length && cases.includes('stackchan')) cases.push('stackchan-servo');
+if (!requested.length && process.env.M5_CLASSIC_ATOM_RELEASE_GATE === '1') {
+  for (const id of classicAtoms) {
+    assert(matrix[id]?.file && getBrowserProfile(id,runtime.profiles)?.probeSha256,
+      `The release export must admit ${id} and provide its audio fixture`);
+    cases.push(id);
+  }
+}
 if (!requested.length && process.env.M5_TAB5_STOCK_RELEASE_GATE === '1') {
   assert(getBrowserProfile('tab5',runtime.profiles),'The release export must admit Tab5');
   cases.push(...tab5Fixtures.keys());
@@ -161,6 +173,18 @@ try {
     const canvasImage = () => page.locator('#rawFrameCanvas').evaluate(canvas => canvas.toDataURL());
     const timeout = id === 'papercolor' ? 240000 : 90000;
     const uart = pattern => page.waitForFunction(source => new RegExp(source).test(observedGuest.serial),pattern,{timeout});
+    const atomS3rMarker = async rgb => {
+      await page.waitForFunction(expected => {
+        const canvas = document.querySelector('#rawFrameCanvas');
+        const pixels = canvas.getContext('2d').getImageData(2,2,8,8).data;
+        for (let i=0;i<pixels.length;i+=4) {
+          const value = (pixels[i]>>3)<<11 | (pixels[i+1]>>2)<<5 | (pixels[i+2]>>3);
+          if (value !== expected) return false;
+        }
+        return true;
+      },rgb,{timeout:15000});
+      return rgb;
+    };
     const keyboardEvent = expected => page.waitForFunction(fields => observedGuest.serial.split('\n').some(line => {
       if (!line.startsWith('M5_BROWSER_PROBE ')) return false;
       try {
@@ -235,7 +259,7 @@ try {
         await page.locator('#browserSidecarFile').setInputFiles(sidecar.path);
       } else if (external) {
         row.inputSha256 = sha(await readFile(external.file));
-        assert([external.sha256,external.rebuiltSha256].includes(row.inputSha256),
+        assert([external.sha256,external.rebuiltSha256,classicAtoms.includes(id) && profile.probeSha256].includes(row.inputSha256),
           `${id} fixture SHA-256 mismatch: ${row.inputSha256}`);
         await page.locator('[name=firmwareSource][value=local]').evaluate(input => input.click());
         await page.locator('#firmwareFile').setInputFiles(external.file);
@@ -367,12 +391,36 @@ try {
       } else if (id === 'atom-echos3r') {
         await uart('VOICES3R_STATUS ok');
         assert(await page.evaluate(() => observedGuest.nonzeroAudio),'guest PCM must contain nonzero samples');
-      } else if (['atoms3u','atomu','atom-echo'].includes(id)) {
-        const marker = {atoms3u:'ATOMS3U_BUTTON',atomu:'ATOMU_BUTTON_STATE','atom-echo':'ATOMECHO_BUTTON_STATE'}[id];
-        await press('Space',() => uart(`${marker} 1 1`));
-        await uart(`${marker} 0 1`);
+      } else if (classicAtoms.includes(id)) {
+        await uart('CLASSIC_ATOM_SILENCE 0 0');
+        await page.waitForFunction(() => document.querySelector('#frameStatus').textContent.includes('204060'));
+        await page.locator('#browserMicFile').setInputFiles(join(process.env.M5_CLASSIC_ATOM_FIXTURES,'classic-atom-733.wav'));
+        await page.getByText('已将 WAV 送入虚拟麦克风。').waitFor({state:'visible',timeout:10000});
+        await press('Space',async () => {
+          await uart('CLASSIC_ATOM_BUTTON 1 1');
+          await page.waitForFunction(() => document.querySelector('#frameStatus').textContent.includes('40A020'));
+        });
+        await uart('CLASSIC_ATOM_BUTTON 0 1');
+        await page.waitForFunction(() => document.querySelector('#frameStatus').textContent.includes('204060'));
+        await uart('CLASSIC_ATOM_MIC [1-9][0-9]{2,} [1-9][0-9]+');
+        row.microphone = await page.evaluate(() => {
+          const [,nonzero,peak] = observedGuest.serial.match(/CLASSIC_ATOM_MIC (\d+) (\d+)/);
+          return {nonzero:Number(nonzero),peak:Number(peak)};
+        });
+        if (id === 'atom-echo') {
+          await page.waitForFunction(() => observedGuest.nonzeroAudio,null,{timeout:10000});
+        }
+        const after = await page.evaluate(() => observedGuest.guestTime);
+        await page.waitForFunction(time => observedGuest.guestTime >= time + 1,after,{timeout:10000});
+        const observed = await page.evaluate(() => observedGuest);
+        assert.deepEqual(observed.input.filter(message => message.t === 'btn'),
+          [{t:'btn',pin:39,v:1},{t:'btn',pin:39,v:0}]);
+        assert.deepEqual(observed.leds.slice(-3),[[[32,64,96]],[[64,160,32]],[[32,64,96]]]);
+        assert((observed.serial.match(/CLASSIC_ATOM_HEARTBEAT/g) || []).length >= 2);
+      } else if (id === 'atoms3u') {
+        await press('Space',() => uart('ATOMS3U_BUTTON 1 1'));
+        await uart('ATOMS3U_BUTTON 0 1');
         await page.waitForFunction(() => observedGuest.leds.some(([rgb])=>String(rgb)==='64,160,32'),null,{timeout:8000});
-        if (id === 'atom-echo') assert(await page.evaluate(() => observedGuest.nonzeroAudio));
       } else if (deviceId === 'basic-v27') {
         assert.equal(await page.evaluate(() => observedGuest.create.flash_mb),id === 'basic-v27-16mb' ? 16 : 4);
         for (const [key,pattern] of [['a','1 0 0'],['b','0 1 0'],['c','0 0 1']]) {
@@ -421,11 +469,13 @@ try {
       } else {
         const fixture = registry.profiles.find(profile => profile.deviceId === id).fixture;
         const count = () => uart('M5_BROWSER_PROBE .+"kind": "count"');
+        if (id === 'atoms3r') row.marker = [await atomS3rMarker(0xf800)];
         if (fixture.inputMode === 'touch' || fixture.inputMode === 'longpress') {
           const [x,y] = fixture.input.split(':')[1].split(',').map(Number);
           await clickTouch(x,y,count);
         } else await press(keys[id],count);
         await uart('M5_BROWSER_PROBE .+"kind": "released"');
+        if (id === 'atoms3r') row.marker.push(await atomS3rMarker(0x07e0));
         if (!profile.display) {
           await page.waitForFunction(() => document.querySelector('#frameStatus').textContent.includes('204060'));
           const colors = await page.evaluate(() => observedGuest.leds.slice(-3));

@@ -65,7 +65,7 @@
 
 源码配置登记不证明已部署、当前 WASM 的 `compiled_profiles` 或任意固件兼容；实际执行仍需匹配构建、固件与同 guest 验收。`candidate` 不进入默认公开入口，原生设备或视觉模型也不自动获得浏览器准入。
 
-- [esp32sim 新增登记](../platform/web/esp32sim-browser-boards.json)共 `30` 款。设备 ID：`atom-echos3r`，`atom-lite`，`atom-matrix`，`atom-matrix-v11`，`atoms3`，`atoms3-lite`，`atoms3r`，`atoms3r-cam`，`atoms3r-m12`，`atoms3u`，`basic-v27`，`core2`，`dial`，`m5stick`，`nanoc6`，`nesso-n1`，`papercolor`，`paperdiy`，`papermono`，`papers3`，`stackchan`，`stamplc`，`stickc`，`stickc-plus`，`stickc-plus-se`，`stickc-plus2`，`sticks3`，`stickt2`，`stopwatch`，`tab5`。
+- [esp32sim 新增登记](../platform/web/esp32sim-browser-boards.json)共 `32` 款。设备 ID：`atom-echo`，`atom-echos3r`，`atom-lite`，`atom-matrix`，`atom-matrix-v11`，`atoms3`，`atoms3-lite`，`atoms3r`，`atoms3r-cam`，`atoms3r-m12`，`atoms3u`，`atomu`，`basic-v27`，`core2`，`dial`，`m5stick`，`nanoc6`，`nesso-n1`，`papercolor`，`paperdiy`，`papermono`，`papers3`，`stackchan`，`stamplc`，`stickc`，`stickc-plus`，`stickc-plus-se`，`stickc-plus2`，`sticks3`，`stickt2`，`stopwatch`，`tab5`。
 
 ## 外接 Unit 库存与准入
 
@@ -167,7 +167,7 @@
 
 - `tests/`：`184` 个可执行 Python 测试文件，分布在 `85` 个目录；`253` 个 evidence JSON。
 - `patches/`：`17` 个补丁组，`386` 个 patch 文件。
-- 文档：`761` 个 Markdown 页面；除本生成页外共 `83972` 行。
+- 文档：`761` 个 Markdown 页面；除本生成页外共 `84007` 行。
 
 ## 文档与测试
 

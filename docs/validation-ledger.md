@@ -14,6 +14,19 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-12-01：经典 Atom、AtomS3R、StickC Plus2 与 Cardputer K132 浏览器门禁
+
+Virtual-device validation。esp32sim fork
+`95b970d526e7335188c3ea237819f7c7e1bcb089` 的 WASM SHA-256 为
+`4334bf30887813dbfb1cdd28ac27ccba914a987f2bf54693bb39f159f73ffeff`。
+AtomU 与初代 Echo 的旧候选在首次 RGB 更新时因模型组件名称错误结束 Worker。
+修正目标后，两板在来宾侧读到 GPIO39 边沿、静音及注入 PCM，Echo 另输出
+扬声器 PCM。AtomS3R 在 ST7735S 和 GC9107 均取得按键与重绘，ST7735S
+与 QEMU-WASM 配对均得到同一红变绿标记。StickC Plus2 的原版显示、
+A/B/PWR 与 IMU、RTC 读回和 GPIO2 蜂鸣器在浏览器来宾中复验。
+Cardputer K132 在两内核分别通过 56 个键的键盘与指针按下/释放。
+运行命令与精确固件绑定见[浏览器发布门禁](pages-deployment.md)。
+
 ## 2026-12-01：esp32sim 原生默认逐板对照
 
 Virtual-device validation。fork `4f6d17de` 和服务 `1adf251d` 的影子环境使用相同

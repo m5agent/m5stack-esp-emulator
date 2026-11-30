@@ -212,6 +212,8 @@ jobs:
           M5_CARDPUTER_STOCK_FIRMWARE: .work/esp32sim-cardputer-stock.bin
           M5_BROWSER_USE_DEFAULT: "1"
           M5_TAB5_STOCK_RELEASE_GATE: "1"
+          M5_CLASSIC_ATOM_RELEASE_GATE: "1"
+          M5_CLASSIC_ATOM_FIXTURES: .work/esp32sim-classic-atom-fixtures
           PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
           FIRMWARE_ARCHIVE: https://media.githubusercontent.com/media/m5agent/m5stack-firmware-archive/829cfe6bc14cbdff40b1f4980a5e1ea4f130f66c/devices
         run: |
@@ -241,6 +243,8 @@ jobs:
           fetch_reference cores3 "$M5_UIFLOW_FIRMWARE"
           fetch_reference cardputer-adv "$M5_ADV_UIFLOW_FIRMWARE"
           fetch_reference cardputer "$M5_CARDPUTER_STOCK_FIRMWARE"
+          python3 -m pip install littlefs-python==0.19.0
+          python3 platform/tests/prepare_public_esp32sim_atom_fixtures.py --output "$M5_CLASSIC_ATOM_FIXTURES"
           web_root="$PWD/.work/public-site"
           if [[ "$PUBLIC_BASE_PATH" != / ]]; then
             mount="$PWD/.work/esp32sim-www${PUBLIC_BASE_PATH%/}"
@@ -267,7 +271,13 @@ jobs:
           paper_status=0
           M5_BROWSER_EVIDENCE=.work/public-esp32sim-paper \
             node platform/tests/test_public_esp32sim_paper_guest.mjs || paper_status=$?
-          test "$embedding_status" = 0 && test "$boards_status" = 0 && test "$stopwatch_status" = 0 && test "$stackchan_status" = 0 && test "$paper_status" = 0
+          k132_status=0
+          M5_BROWSER_EVIDENCE=.work/public-cardputer-k132-keyboard \
+            node platform/tests/test_public_cardputer_k132_keyboard_guest.mjs esp32sim || k132_status=$?
+          plus2_status=0
+          M5_BROWSER_EVIDENCE=.work/public-esp32sim-stick-plus2 \
+            node platform/tests/test_public_esp32sim_stick_plus2_guest.mjs || plus2_status=$?
+          test "$embedding_status" = 0 && test "$boards_status" = 0 && test "$stopwatch_status" = 0 && test "$stackchan_status" = 0 && test "$paper_status" = 0 && test "$k132_status" = 0 && test "$plus2_status" = 0
       - name: Verify Canvas observation positive and negative controls
         if: ${{ !cancelled() && steps.export.outcome == 'success' }}
         env:
@@ -301,6 +311,8 @@ jobs:
           M5_ESP32SIM_STOPWATCH_EVIDENCE: .work/public-esp32sim-stopwatch/report.json
           M5_ESP32SIM_STACKCHAN_EVIDENCE: .work/public-esp32sim-stackchan/report.json
           M5_ESP32SIM_PAPER_EVIDENCE: .work/public-esp32sim-paper/report.json
+          M5_CARDPUTER_K132_EVIDENCE: .work/public-cardputer-k132-keyboard/report.json
+          M5_STICK_PLUS2_EVIDENCE: .work/public-esp32sim-stick-plus2/report.json
           # Local opt-in 2 is functional-only; CI stays serial and explicit.
           M5_QEMU_GATE_WORKERS: "1"
           M5_QEMU_GATE_PHASE: all
@@ -321,6 +333,8 @@ jobs:
             .work/public-esp32sim-stopwatch
             .work/public-esp32sim-stackchan
             .work/public-esp32sim-paper
+            .work/public-cardputer-k132-keyboard
+            .work/public-esp32sim-stick-plus2
             .work/qemu-browser-runtime/reuse-provenance.json
             .work/qemu-c61-runtime/reuse-provenance.json
           if-no-files-found: ignore
