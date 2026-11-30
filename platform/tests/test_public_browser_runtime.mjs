@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {PublicBrowserRuntime,getBrowserProfile,validateBrowserFirmware,decodeBrowserFrame,ESP32SIM_SOURCE_COMMIT,ESP32SIM_LEGACY_COMMIT} from '../web/public-browser-runtime.js';
+import {createBrowserAudioPlayer} from '../web/public-browser-audio.js';
 import {sha256Bytes} from '../web/sha256.js';
 
 const romSha = 'c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd';
@@ -197,3 +198,42 @@ const wrongRom = new PublicBrowserRuntime(options({
 }));
 await assert.rejects(wrongRom.start({device:'nanoc6',firmware:firmware(13)}),{code:'rom_mismatch'});
 console.log('browser adapter image admission, worker lifecycle, native-frame, input and cancellation contracts passed');
+
+// The guest can deliver a complete clip while the WebAudio clock catches up.
+{
+  const scheduled = [];
+  const sampleRate = 48000;
+  const packetSamples = 960;
+  const priorAudioContext = globalThis.AudioContext;
+  globalThis.AudioContext = class {
+    currentTime = 0;
+    state = 'running';
+    resume() { return Promise.resolve(); }
+    close() { return Promise.resolve(); }
+    createBuffer(_channels, size, rate) {
+      const samples = new Float32Array(size);
+      return {duration:size / rate,getChannelData:()=>samples};
+    }
+    createBufferSource() {
+      return {connect(){},stop(){},start(at){scheduled.push({at,buffer:this.buffer});}};
+    }
+  };
+  try {
+    const output = createBrowserAudioPlayer();
+    const packet = new ArrayBuffer(5 + packetSamples * 2);
+    const view = new DataView(packet);
+    view.setUint8(0,2);
+    view.setUint32(1,sampleRate,true);
+    view.setInt16(5,16384,true);
+    for (let index = 0; index < 128; index++) output.push(packet);
+    assert.equal(scheduled.length,128);
+    assert.ok(scheduled.every(({buffer})=>buffer.getChannelData(0)[0]===0.5));
+    for (let index = 0; index < 50; index++) output.push(packet);
+    const last = scheduled.at(-1);
+    assert.ok(last.at + last.buffer.duration <= 3);
+    output.close();
+  } finally {
+    if (priorAudioContext) globalThis.AudioContext = priorAudioContext;
+    else delete globalThis.AudioContext;
+  }
+}
