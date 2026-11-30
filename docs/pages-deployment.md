@@ -584,6 +584,13 @@ Mouse 使用设备触屏。点击读取 HID 报文查看虚拟主机从客体端
 温度与湿度字段更新 Port A 的虚拟 I²C 传感器采样值。原例程从来宾驱动读取
 实际寄存器数据，更新屏幕上的读数和图表。
 
+### CoreS3 Audio Module 例程
+
+选择 Audio Module 的 WAV、暂停与继续或录音预设，勾选播放模拟器音频后启动。
+载入官方例程，录音可先通过麦克风控件输入 PCM16 WAV。播放例程运行时从锁定的
+官方来源获取 `66.wav`，校验摘要后导入来宾 LittleFS。虚拟音频模块使用 M-Bus
+I²C 配置编解码器，音频数据经 I²S0 和浏览器播放控件。
+
 ### CoreS3 Dual Kmeter 例程
 
 在 CoreS3 浏览器工作台将启动环境设为「CoreS3 Dual Kmeter · UIFlow2 v2.5.3」。

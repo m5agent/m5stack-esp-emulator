@@ -48,6 +48,30 @@
       "sha256": "3ea58599e5c64558dfc621fd533d25854d040cccc45566d2deaba6b234fcac0e",
       "guestPath": "/flash/res/img/uiflow.png",
       "distribution": "fetch-only"
+    },
+    {
+      "id": "cores3-audio-module-play-66-wav",
+      "deviceId": "cores3",
+      "firmwareSha256": "b9fe8334023c1b1f95e7c51b3a63724e621a6789812083848ed3ea7eaa332d49",
+      "exampleSha256": "a5d70514d75fb2e9b23bbc7403b9b943ef81a64ef7f6a2bea7a34eb697b94312",
+      "sourcePackage": "m5stack/uiflow-micropython@a61a29409f09f1f4bebae05e15c4bd6dcc4956b6:examples/module/audio",
+      "url": "https://raw.githubusercontent.com/m5stack/uiflow-micropython/a61a29409f09f1f4bebae05e15c4bd6dcc4956b6/examples/module/audio/66.wav",
+      "bytes": 195932,
+      "sha256": "13d4717cb6abcc0864182364884c37f3819f2f4bf65ccfbe8dfa600d5bc8f13b",
+      "guestPath": "/flash/res/audio/66.wav",
+      "distribution": "fetch-only"
+    },
+    {
+      "id": "cores3-audio-module-controls-66-wav",
+      "deviceId": "cores3",
+      "firmwareSha256": "b9fe8334023c1b1f95e7c51b3a63724e621a6789812083848ed3ea7eaa332d49",
+      "exampleSha256": "a2f05dd6c77a5edf3bf6af7995cc7e97c43f56669975a3c0437dd15f23e09782",
+      "sourcePackage": "m5stack/uiflow-micropython@a61a29409f09f1f4bebae05e15c4bd6dcc4956b6:examples/module/audio",
+      "url": "https://raw.githubusercontent.com/m5stack/uiflow-micropython/a61a29409f09f1f4bebae05e15c4bd6dcc4956b6/examples/module/audio/66.wav",
+      "bytes": 195932,
+      "sha256": "13d4717cb6abcc0864182364884c37f3819f2f4bf65ccfbe8dfa600d5bc8f13b",
+      "guestPath": "/flash/res/audio/66.wav",
+      "distribution": "fetch-only"
     }
   ]
 }
