@@ -140,8 +140,8 @@ the existing Linux namespace policy for the pinned HTTPS path.
 Apply `reviewer-native-pacing.diff` after `reviewer-native-tab5.diff` in
 the staging checkout. The native startup path gives the first eligible
 frame up to 30 seconds. Native observation requests have an 18-second
-transport timeout. The Device Service keeps the control stream open across a
-bounded 15-second idle gap. Keep the same native frame, input and stability
+transport timeout. The Device Service gives frame commands and the control
+stream a 15-second limit. Keep the same native frame, input and stability
 assertions and the 60-second observation window.
 
 ```sh
