@@ -489,9 +489,9 @@ esp32sim 通过运行时清单中的 `m5stack-cores3+ultrasonic-i2c` 及
 
 ### CoreS3 ENV 例程
 
-选择 ENV I/II/III、ENV III 折线图、ENV Pro 或 ENV Pro 温度计后启动 CoreS3
-工作台。载入官方源码并运行。温度与湿度字段更新 Port A 的虚拟 I²C 传感器采样值。
-原例程从来宾驱动读取实际寄存器数据，输出串口数值或更新屏幕上的读数和图表。
+选择 ENV III 折线图或 ENV Pro 温度计后启动 CoreS3 工作台。载入官方源码并运行。
+温度与湿度字段更新 Port A 的虚拟 I²C 传感器采样值。原例程从来宾驱动读取
+实际寄存器数据，更新屏幕上的读数和图表。
 
 ### CoreS3 Dual Kmeter 例程
 
