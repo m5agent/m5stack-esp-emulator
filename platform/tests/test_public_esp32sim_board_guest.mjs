@@ -151,12 +151,22 @@ try {
       try { await hold(); } finally { await page.keyboard.up(key); }
     };
     try {
+      const external = docs[id] || matrix[id];
       const url = new URL(site);
       url.search = new URLSearchParams({device:deviceId,mode:'browser',autostart:'0'});
       if (!useDefault) url.searchParams.set('engine','esp32sim');
+      if (!external) {
+        const fixture = registry.profiles.find(profile => profile.deviceId === deviceId)?.fixture;
+        assert.equal(profile.probeSha256,fixture?.firmwareSHA256);
+        row.inputSha256 = fixture.firmwareSHA256;
+        url.searchParams.set('sha256',row.inputSha256);
+      }
       await page.goto(url.href,{waitUntil:'domcontentloaded'});
-      await page.waitForFunction(id => document.querySelector('#deviceMount')?.dataset.deviceId === id,
-        deviceId,{timeout:90000});
+      await page.waitForFunction(({device,probeSha256}) =>
+        document.querySelector('#deviceMount')?.dataset.deviceId === device && (!probeSha256 ||
+          (document.querySelector('#referenceExample')?.value === 'probe' &&
+            document.querySelector('#firmwareSha')?.value === probeSha256)),
+        {device:deviceId,probeSha256:row.inputSha256},{timeout:90000});
       let rotate;
       if (id === 'dial-encoder' || id === 'stickt2') {
         // Exercise the real model-to-workbench rotary event path independently of
@@ -176,18 +186,12 @@ try {
             .input('rotate',{deltaDeg,source:'pointer'}),degrees);
         };
       }
-      const external = docs[id] || matrix[id];
       if (external) {
         row.inputSha256 = sha(await readFile(external.file));
         assert([external.sha256,external.rebuiltSha256].includes(row.inputSha256),
           `${id} fixture SHA-256 mismatch: ${row.inputSha256}`);
         await page.locator('[name=firmwareSource][value=local]').evaluate(input => input.click());
         await page.locator('#firmwareFile').setInputFiles(external.file);
-      } else {
-        const fixture = registry.profiles.find(profile => profile.deviceId === deviceId)?.fixture;
-        assert.equal(profile.probeSha256,fixture?.firmwareSHA256);
-        row.inputSha256 = fixture.firmwareSHA256;
-        await page.locator('#referenceExample').selectOption('probe');
       }
       if (id === 'tab5') await page.locator('#browserSidecarFile').setInputFiles(process.env.M5_TAB5_C6_SIDECAR);
       const starting = Date.now();
