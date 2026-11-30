@@ -38,15 +38,18 @@ class BrowserBootstrapTests(unittest.TestCase):
         source = json.loads((directory / "source.json").read_text())
         self.assertEqual(source["commit"], bootstrap.SOURCE_COMMIT)
         self.assertEqual(source["license"], "MIT")
-        self.assertEqual(set(source["files"]), {"worker.js", "jit.mjs", "pacing.mjs", "experiments.mjs", "LICENSE"})
+        self.assertEqual(set(source["files"]), {
+            "worker.js", "jit.mjs", "pacing.mjs", "experiments.mjs", "review-mqtt.mjs", "LICENSE",
+        })
         for name, row in source["files"].items():
             data = (directory / name).read_bytes()
             self.assertEqual(hashlib.sha256(data).hexdigest(), row["sha256"])
             self.assertEqual(len(data), row["bytes"])
         worker = (directory / "worker.js").read_text()
         self.assertIn("WebAssembly.instantiate", worker)
-        self.assertNotIn("fetch(", worker)
-        self.assertNotIn("new WebSocket", worker)
+        for code in (worker, (directory / "review-mqtt.mjs").read_text()):
+            self.assertNotIn("fetch(", code)
+            self.assertNotIn("new WebSocket", code)
 
     def test_diagnostic_lane_needs_explicit_export_and_asset_hashes_are_checked(self):
         wasm, rom = b"\0asm\x01\0\0\0", b"unit-test-rom-placeholder"

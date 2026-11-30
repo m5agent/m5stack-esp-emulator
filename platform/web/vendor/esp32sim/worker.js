@@ -1,6 +1,7 @@
 import { createJitHost } from './jit.mjs';
 import { createPacing } from './pacing.mjs';
 import { applyExperiments } from './experiments.mjs';
+import { serveReviewMqtt } from './review-mqtt.mjs';
 let pacing = createPacing();
 // Optional host-stage diagnostics. Run entry is not controller consumption;
 // framebuffer output is not physical panel scanout. Epoch times match the page.
@@ -19,6 +20,149 @@ const blockJit = createJitHost(() => wasm);
 let experiments = [], setupError = null, smoothDisplay = false, imuMotion = 0;
 let frameAck = false, framesInFlight = 0, pendingFrame = null;
 const imports = { env: { ...blockJit.imports, host_log: (p, n) => postMessage({ log: dec.decode(mem().subarray(p, p + n)) }) } };
+
+// The workbench's restricted relay terminates the exact documentation
+// socket in memory. It has no fetch, WebSocket or other host-network route.
+const reviewEndpoints = {
+  'tcp-client': {address:[192,168,8,236],port:8001},
+  'mqtt-basic': {address:[192,0,2,20],port:1883,name:'broker.emqx.io'},
+};
+const emptyBytes = new Uint8Array();
+let reviewTcp = null;
+function reviewEvent(kind,id,arg=0,bytes=emptyBytes) {
+  return withBytes(bytes,(pointer,size)=>wasm.esp32sim_nat_event(emu,kind,id,arg,pointer,size));
+}
+function* reviewRecords() {
+  const count = wasm.esp32sim_nat_take(emu), pointer = wasm.esp32sim_nat_ptr(emu);
+  const raw = mem().slice(pointer,pointer+count);
+  const data = new DataView(raw.buffer);
+  for(let at=0;at+12<=raw.length;) {
+    const op=data.getUint8(at), port=data.getUint16(at+2,true), id=data.getUint32(at+4,true);
+    const size=data.getUint32(at+8,true), start=at+12;
+    if(size>raw.length-start) throw new Error('invalid restricted network record');
+    const bytes=raw.subarray(start,start+size);
+    at=start+Math.ceil(size/4)*4;
+    yield {op,port,id,bytes,size};
+  }
+}
+
+function drainReviewTcp() {
+  if (!reviewTcp) return;
+  const flows = reviewTcp.flows;
+  const endpoint = reviewEndpoints[reviewTcp.mode];
+  for(const {op,port,id,bytes,size} of reviewRecords()){
+    if(op===1){
+      if(port!==endpoint.port||size!==4||flows.size>=8||!endpoint.address.every((part,i)=>part===bytes[i])){
+        reviewTcp.denied++;
+        reviewEvent(2,id,3);
+      }else{
+        flows.set(id,{pending:emptyBytes,connected:false,subscribed:false});
+        reviewTcp.connects++;
+        reviewEvent(1,id,4096);
+      }
+    }else if(op===2&&flows.has(id)){
+      if(reviewTcp.mode==='mqtt-basic'){
+        try{
+          const {responses,close}=serveReviewMqtt(flows.get(id),bytes,reviewTcp);
+          for(const response of responses){
+            if(reviewEvent(3,id,0,response)!==response.length)throw new Error('restricted MQTT receipt is full');
+          }
+          reviewEvent(6,id,size);
+          if(close){
+            flows.delete(id);
+            reviewEvent(4,id);
+          }
+        }catch{
+          reviewTcp.denied++;
+          flows.delete(id);
+          reviewEvent(5,id);
+        }
+        continue;
+      }
+      const payload=dec.decode(bytes);
+      if(!/^[0-9]{1,12}$/.test(payload)){
+        reviewTcp.denied++;
+        flows.delete(id);
+        reviewEvent(5,id);
+        continue;
+      }
+      const response=enc.encode('fixture:'+payload);
+      if(reviewEvent(3,id,0,response)!==response.length){
+        flows.delete(id);
+        reviewEvent(5,id);
+        continue;
+      }
+      reviewTcp.exchanges++;
+      reviewTcp.last=payload;
+      reviewEvent(6,id,size);
+    }else if(op===3&&flows.has(id)){
+      reviewEvent(4,id);
+    }else if(op===4){
+      flows.delete(id);
+    }else if(op===5||op===6){
+      reviewTcp.denied++;
+    }else if(op===8){
+      if (endpoint.name && dec.decode(bytes).toLowerCase()===endpoint.name) {
+        reviewEvent(8,id,60,port===1?Uint8Array.from(endpoint.address):emptyBytes);
+      } else {
+        reviewTcp.denied++;
+        reviewEvent(9,id,3);
+      }
+    }
+  }
+}
+
+let reviewServer = null;
+function reviewServerSend(payload) {
+  if (!reviewServer || reviewServer.pending || typeof payload !== 'string' || !/^[ -~]{1,64}$/.test(payload))
+    return false;
+  if (reviewServer.flow === 0) {
+    // The verified local DHCP station in the current emulator. No host
+    // socket, listener or DNS route is created by this forwarding call.
+    reviewServer.flow = wasm.esp32sim_nat_tcp_forward(emu,0x0a00020f,8001,4096);
+    if (reviewServer.flow === 0) return false;
+  }
+  const bytes = enc.encode(payload);
+  if (reviewEvent(3,reviewServer.flow,0,bytes) !== bytes.length) return false;
+  reviewServer.pending = payload;
+  reviewServer.partial = '';
+  return true;
+}
+
+function drainReviewServer() {
+  for(const {op,id,bytes,size} of reviewRecords()){
+    if(op===1){
+      reviewServer.denied++;
+      reviewEvent(2,id,3);
+    }else if(op===2&&id===reviewServer.flow){
+      const text=reviewServer.partial+dec.decode(bytes);
+      if(reviewServer.pending?.startsWith(text)){
+        if(text===reviewServer.pending){
+          reviewServer.echoes++;
+          reviewServer.last=text;
+          reviewServer.pending=null;
+          reviewServer.partial='';
+        }else reviewServer.partial=text;
+        reviewEvent(6,id,size);
+      }else{
+        reviewServer.denied++;
+        reviewServer.flow=0;
+        reviewServer.pending=null;
+        reviewEvent(5,id);
+      }
+    }else if(op===3&&id===reviewServer.flow){
+      reviewEvent(4,id);
+    }else if(op===4&&id===reviewServer.flow){
+      reviewServer.flow=0;
+      reviewServer.pending=null;
+    }else if(op===5||op===6){
+      reviewServer.denied++;
+    }else if(op===8){
+      reviewServer.denied++;
+      reviewEvent(9,id,3);
+    }
+  }
+}
 
 function drain() {
   const n = wasm.esp32sim_out_take(emu);
@@ -59,6 +203,7 @@ function loop(generation = turnGeneration) {
     if (inputTraceIds.length) postMessage({ touchTrace: { stage: 'run-exit', ids: inputTraceIds, atMs: traceNow(), cycles: cur } });
     pacing.observe(cur - previous, performance.now() - before);
     drain();
+    if (reviewServer) drainReviewServer(); else drainReviewTcp();
     if (rc !== 0) { running = false; postMessage({ stopped: rc }); return; }
     if (performance.now() - now >= turnMs) break;                       // let messages flow, come back
   }
@@ -135,6 +280,8 @@ onmessage = async (ev) => {
       emu = withBytes(enc.encode(m.board), (p, n) => wasm.esp32sim_new(p, n, m.flash_mb | 0, m.psram_mb | 0));
       if (emu !== 0) wasm.esp32sim_set_jit(emu, m.jit === false ? 0 : 1);
       setupError = null;
+      reviewTcp = null;
+      reviewServer = null;
       experiments = m.experiments === undefined ? [] : m.experiments;
       smoothDisplay = m.smoothDisplay === true;
       imuMotion = m.imuMotion | 0;
@@ -143,10 +290,60 @@ onmessage = async (ev) => {
     }
     else if (m.op === 'load') { const rc = withBytes(new Uint8Array(m.data), (p, n) => m.at !== undefined ? wasm.esp32sim_load_at(emu, m.at >>> 0, p, n) : wasm.esp32sim_load(emu, m.kind, p, n)); postMessage({ loaded: m.at !== undefined ? 'at' + m.at : m.kind, ok: rc === 0 }); }
     else if (m.op === 'stub') { if (withBytes(enc.encode(m.spec), (p, n) => wasm.esp32sim_stub_spec(emu, p, n)) !== 0) setupError ||= 'invalid stub: ' + m.spec; }
+    else if (m.op === 'usb-hid-host') {
+      const actions = {attach:0, poll:1, detach:2};
+      if (!emu || !wasm.esp32sim_usb_hid_host || !Object.hasOwn(actions,m.action)) {
+        postMessage({text:'{"t":"usb-hid-host","ok":false,"error":"USB HID operation is unavailable"}'});
+      } else {
+        wasm.esp32sim_usb_hid_host(emu,actions[m.action]);
+        drain();
+      }
+    }
+    else if (m.op === 'review-server') {
+      if(!wasm.esp32sim_nat_tcp_forward || withBytes(enc.encode('ssid=M5ExampleNet'),(p,n)=>wasm.esp32sim_wifi(emu,p,n))!==0
+          || wasm.esp32sim_nat_relay(emu,3)!==0) {
+        setupError ||= 'restricted TCP server fixture is unavailable';
+      }else {
+        reviewTcp=null;
+        reviewServer={flow:0,pending:null,partial:'',last:null,echoes:0,denied:0};
+      }
+    }
+    else if (m.op === 'review-server-send') {
+      const ok=reviewServerSend(m.payload);
+      postMessage({text:JSON.stringify({t:'review-server-send',ok})});
+    }
+    else if (m.op === 'review-server-state') {
+      const value=reviewServer&&{pending:reviewServer.pending!==null,echoes:reviewServer.echoes,
+        denied:reviewServer.denied,last:reviewServer.last};
+      postMessage({text:JSON.stringify({t:'review-server-state',value})});
+    }
     else if (m.op === 'wifi') {
       if (withBytes(enc.encode(m.spec), (p, n) => wasm.esp32sim_wifi(emu, p, n)) !== 0) setupError ||= 'invalid WiFi configuration (see console)';
       // the Network panel: the station's frames as type-5 messages (a module without the export has none)
       else if (m.netmon && wasm.esp32sim_netmon) wasm.esp32sim_netmon(emu);
+    }
+    else if (m.op === 'review-tcp') {
+      const mode=m.mode||'tcp-client';
+      if (!Object.hasOwn(reviewEndpoints,mode)||!wasm.esp32sim_nat_relay || withBytes(enc.encode('ssid=M5ExampleNet'),(p,n)=>wasm.esp32sim_wifi(emu,p,n)) !== 0
+          || wasm.esp32sim_nat_relay(emu,3) !== 0) {
+        setupError ||= 'restricted TCP fixture is unavailable';
+      } else {
+        reviewServer=null;
+        reviewTcp={mode,flows:new Map(),connects:0,exchanges:0,handshakes:0,subscriptions:0,denied:0,last:null};
+      }
+    }
+    else if (m.op === 'review-tcp-state') {
+      const value=reviewTcp&&{connects:reviewTcp.connects,exchanges:reviewTcp.exchanges,
+        handshakes:reviewTcp.handshakes,subscriptions:reviewTcp.subscriptions,denied:reviewTcp.denied,last:reviewTcp.last};
+      postMessage({text:JSON.stringify({t:'review-tcp-state',value})});
+    }
+    else if (m.op === 'wifi-station') {
+      if (!wasm.esp32sim_wifi_station || withBytes(enc.encode(m.spec), (p, n) => wasm.esp32sim_wifi_station(emu, p, n)) !== 0)
+        setupError ||= 'invalid WiFi station configuration (see console)';
+    }
+    else if (m.op === 'wifi-station-state') {
+      const value = emu && wasm.esp32sim_wifi_station_state ? wasm.esp32sim_wifi_station_state(emu) : 0;
+      postMessage({text: JSON.stringify({t:'wifi-station-state',value})});
     }
     else if (m.op === 'wifi-nearby') { if (withBytes(enc.encode(m.spec), (p, n) => wasm.esp32sim_wifi_nearby(emu, p, n)) !== 0) setupError ||= 'invalid networks around the station (see console)'; }
     else if (m.op === 'start') {

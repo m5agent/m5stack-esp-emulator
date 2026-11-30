@@ -1,8 +1,8 @@
 # esp32sim browser execution glue
 
-The four ES modules and MIT license in this directory are exact copies from the
-[M5Stack esp32sim fork](https://github.com/m5agent/esp32sim/tree/4f6d17deff0c635f9b07bdc2c718221bcde8a0d9).
-The browser runtime uses the
+The ES modules and MIT license in this directory come from the
+[M5Stack esp32sim fork](https://github.com/m5agent/esp32sim/tree/b4f231005cf48d8d3d539929f711ff04c3bb4c8b).
+The browser runtime extends the
 [backend completion milestone](https://github.com/m5agent/esp32sim/tree/m5-milestone-backend-complete-20261201).
 It includes PaperMono and PaperColor timed PM1 input and PaperColor SPI SD.
 The SCSCL model uses the protocol header, packet length and checksum to frame
@@ -21,6 +21,9 @@ physical keyboard edges and PMIC power presses, queue acknowledgements, resume,
 and ADV presentation rotation. The existing `esp32sim_in_text` WASM export
 dispatches input through the board model. The Worker publishes panel RGB565,
 console bytes and speaker PCM.
+
+The optional CoreS3 profiles add FACES, ENV, CardKB and Modbus RTU.
+The Worker routes the documented browser network cases through in-memory peers.
 
 `legacy/` preserves the exact previously reviewed sources from
 [esp-online-tester](https://github.com/zhuzhe1983/esp-online-tester/tree/3cd3db3b7202e9fc559328c7247c11134c0437f9)

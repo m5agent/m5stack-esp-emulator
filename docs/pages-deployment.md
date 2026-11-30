@@ -472,6 +472,36 @@ Cardputer-ADV 使用 `device=cardputer-adv`，组合镜像 SHA-256 为
 esp32sim 通过运行时清单中的 `m5stack-cores3+ultrasonic-i2c` 及
 `m5stack-cores3+relay` 构造同一来宾的附件。
 
+### CoreS3 Modbus RTU 例程
+
+在 CoreS3 浏览器工作台选择 Modbus RTU Master 或 Slave，启动后载入并运行官方例程。
+主站预设连接会话内的虚拟从站，直接读写地址 1000–1004。
+从站预设等待虚拟主站的读写按钮。写入 4660 后再次读取可在来宾屏幕核对值。
+两种角色均通过 UART2 传输 Modbus RTU 报文。
+
+### CoreS3 WLAN AP、TCP、MQTT 和 Arduino RTC 例程
+
+选择 CoreS3 WLAN AP 或 TCP Client 预设，载入并运行官方例程。WLAN AP 的
+虚拟客户端连接来宾创建的热点，屏幕显示实际连接状态。TCP Client 在运行原例程
+前加入当前会话的虚拟网络。原程序发送计数，内存中的对端回传带前缀的相同计数。
+该网络仅处理已声明的例程连接。
+在 TCP Server 预设中，运行原例程后通过虚拟 TCP 客户端发送文本。
+来宾从自己的监听套接字读到文本并在屏幕上显示，然后原样回传给会话内的客户端。
+MQTT Client 预设在同一会话内通过虚拟 DNS 和 MQTT 3.1.1 对端连接。
+加载并运行原例程后，订阅区收到对端发来的文本。点击设备画面的 publish 可向对端发送内容。
+该对端只接收官方例程使用的主题 `testtopic/test`。
+
+上传原文使用占位 Wi-Fi 参数的 CoreS3 Arduino RTC 固件
+`cf450835c9b8d88f815272158040afee79f0d88cf32b1f46add9bd783b8ab00d`。
+浏览器按该摘要挂接当前会话的虚拟热点和固定起点的 SNTP 时钟。
+原例程完成联网后会显示外部 RTC、ESP32 UTC 和 UTC+8 本地时间。
+
+### CoreS3 USB Keyboard 和 Mouse 例程
+
+在 CoreS3 工作台选择 USB Keyboard 或 USB Mouse，启动后载入运行官方例程。
+点击连接虚拟 USB 主机，让客体通过 USB 枚举。Keyboard 使用虚拟 CardKB 输入，
+Mouse 使用设备触屏。点击读取 HID 报文查看虚拟主机从客体端点收到的数据。
+
 ### CoreS3 QRCode Module 例程
 
 在 CoreS3 的浏览器工作台选择 QRCode Module 的自动、连续、移动感应或脉冲例程，
@@ -479,6 +509,19 @@ esp32sim 通过运行时清单中的 `m5stack-cores3+ultrasonic-i2c` 及
 触发扫描。输入可打印的 ASCII 扫码文本，点击「呈现扫码结果」。文本经模型的 UART
 交付，原例程更新来宾显示。模块的电源与触发由 M-Bus I²C 扩展器控制。每个工作台
 会话独立构造附件。
+
+### CoreS3 FACES III 例程
+
+选择 FACES Calculator3、Keyboard3 或 Gamepad3 后启动 CoreS3 工作台。载入官方
+例程并运行。Calculator3 和 Keyboard3 接受单个可打印 ASCII 字符。Gamepad3
+的上、下按钮点击一次按下，再次点击释放。按键经模块的 M-Bus I²C 送到来宾，
+键盘和手柄通过 GPIO10 提示来宾读取。每次启动独立挂接所选模块。
+
+### CoreS3 ENV 例程
+
+选择 ENV III 折线图或 ENV Pro 温度计后启动 CoreS3 工作台。载入官方源码并运行。
+温度与湿度字段更新 Port A 的虚拟 I²C 传感器采样值。原例程从来宾驱动读取
+实际寄存器数据，更新屏幕上的读数和图表。
 
 ### CoreS3 Dual Kmeter 例程
 

@@ -3,7 +3,12 @@ import {renderUIFlowCloudStatus} from './uiflow-cloud-status.js';
 import {composeUIFlowWorkbenchFirmware,loadUIFlowWorkbenchProfiles,getUIFlowWorkbenchExample,getUIFlowWorkbenchFirmware} from './public-uiflow-firmware.js';
 import {openQemuPeerPair,newQemuPeerCode} from './public-qemu-peer-pair.js';
 import {GNSS_EXAMPLE_ID,supportsQemuGnssWorkbench} from './public-qemu-gnss-example.js';
+import {TCP_SERVER_EXAMPLE_ID,NETWORK_STATION_PREP,networkFixtureSource,usesExampleStation} from './public-network-fixtures.js';
 import {QRCODE_MODULE_ID,QRCODE_MODULE_BOARD,QRCODE_MODULE_FIRMWARE,qrcodeModuleExample} from './public-qrcode-module.js';
+import {envBoard,envExample} from './public-env-examples.js';
+import {facesModuleExample} from './public-faces-module.js';
+import {MODBUS_RTU_FIRMWARE,modbusRtuExample} from './public-modbus-rtu.js';
+import {USB_HID_FIRMWARE,usbHidExample} from './public-usb-hid-examples.js';
 import {PublicMicroPythonRunner} from './public-micropython.js';
 import {importWorkbenchResource} from './public-workbench-resources.js';
 import {assetUrl, siteRoot, resolveDevice, parseLaunchConfig, buildShareUrl, normalizeServiceUrl, selectExecutionLane} from './public-config.js';
@@ -137,10 +142,26 @@ function availableDualKmeterSource(profile, workbench) {
   if (!state.config.browser_esp32sim_profiles?.includes(ESP32SIM_DUAL_KMETER_BOARD) || !state.qemuProfiles) return null;
   return dualKmeterExampleSource(getQemuBrowserProfile('cores3',state.qemuProfiles),workbench,state.config.browser_dual_kmeter_example);
 }
-function availableQrCodeSource(profile, workbench, id) {
-  return profile?.deviceId==='cores3' && workbench?.firmwareSHA256===QRCODE_MODULE_FIRMWARE
-    && state.config.browser_runtime_engine==='esp32sim' && state.config.browser_esp32sim_profiles?.includes(QRCODE_MODULE_BOARD)
-    ? qrcodeModuleExample(id) : null;
+function coreS3AttachmentExample(id) {
+  return envExample(id) || facesModuleExample(id) || qrcodeModuleExample(id);
+}
+function availableCoreS3AttachmentSource(profile, workbench, id) {
+  const example=coreS3AttachmentExample(id);
+  return example && profile?.deviceId==='cores3' && workbench?.firmwareSHA256===QRCODE_MODULE_FIRMWARE
+    && state.config.browser_runtime_engine==='esp32sim' && state.config.browser_esp32sim_profiles?.includes(example.board||QRCODE_MODULE_BOARD)
+    ? example : null;
+}
+function availableModbusRtuSource(profile, workbench, id) {
+  const rtu=modbusRtuExample(id);
+  return rtu && profile?.deviceId==='cores3' && workbench?.firmwareSHA256===MODBUS_RTU_FIRMWARE
+    && state.config.browser_runtime_engine==='esp32sim' && state.config.browser_esp32sim_profiles?.includes(rtu.board)
+    ? rtu : null;
+}
+function availableUsbHidSource(profile, workbench, id) {
+  const usb=usbHidExample(id);
+  return usb&&profile?.deviceId==='cores3'&&workbench?.firmwareSHA256===USB_HID_FIRMWARE
+    && state.config.browser_runtime_engine==='esp32sim'&&state.config.browser_esp32sim_profiles?.includes(usb.board)
+    ? usb : null;
 }
 function reference(device = state.selected) {
   const profile=browserProfile(device?.id);
@@ -154,10 +175,29 @@ function reference(device = state.selected) {
     return startup ? {name:`${device.name} · 官方 UIFlow2 · 云端配对`,nativeCloud:true,sha256:startup.reference_sha256} : null;
   }
   const workbench=state.workbenchProfiles?.profiles.find(row=>row.deviceId===device?.id);
-  if (qrcodeModuleExample($('referenceExample').value)) {
-    const qrcodeSource=availableQrCodeSource(profile,workbench,$('referenceExample').value);
-    return qrcodeSource ? {name:'CoreS3 QRCode Module · UIFlow2 v2.5.3',composedWorkbench:true,
-      qrcodeSource,sha256:workbench.firmwareSHA256} : null;
+  const usbHidId=$('referenceExample').value;
+  if(usbHidExample(usbHidId)){
+    const usbHidSource=availableUsbHidSource(profile,workbench,usbHidId);
+    return usbHidSource ? {name:`CoreS3 ${usbHidSource.name} · UIFlow2 v2.5.3`,composedWorkbench:true,
+      usbHidId,usbHidSource,sha256:workbench.firmwareSHA256} : null;
+  }
+  const networkId=$('referenceExample').value, networkSource=networkFixtureSource(networkId);
+  if (networkSource) {
+    if(profile?.deviceId!=='cores3'||workbench?.firmwareSHA256!==QRCODE_MODULE_FIRMWARE
+      ||state.config.browser_runtime_engine!=='esp32sim')return null;
+    return {name:`CoreS3 ${networkSource.name} · UIFlow2 v2.5.3`,composedWorkbench:true,networkFixture:networkId,
+      sha256:workbench.firmwareSHA256};
+  }
+  const modbusId=$('referenceExample').value;
+  if (modbusRtuExample(modbusId)) {
+    const modbusSource=availableModbusRtuSource(profile,workbench,modbusId);
+    return modbusSource ? {name:`CoreS3 ${modbusSource.name} · UIFlow2 v2.5.3`,composedWorkbench:true,
+      modbusId,modbusSource,sha256:workbench.firmwareSHA256} : null;
+  }
+  if (coreS3AttachmentExample($('referenceExample').value)) {
+    const moduleSource=availableCoreS3AttachmentSource(profile,workbench,$('referenceExample').value);
+    return moduleSource ? {name:`CoreS3 ${moduleSource.name||'QRCode Module'} · UIFlow2 v2.5.3`,composedWorkbench:true,
+      moduleSource,sha256:workbench.firmwareSHA256} : null;
   }
   if ($('referenceExample').value===DUAL_KMETER_EXAMPLE_ID) {
     const dualKmeterSource=availableDualKmeterSource(profile,workbench);
@@ -223,8 +263,14 @@ function lane(device = state.selected) {
     &&browserProfile(device?.id)&&!selectedAttachments().length?'browser':null;
   if(source()==='reference'&&$('referenceExample').value===DUAL_KMETER_EXAMPLE_ID&&mode!=='model')
     return mode!=='service'&&reference(device)?.dualKmeterSource&&!selectedAttachments().length?'browser':null;
-  if(source()==='reference'&&qrcodeModuleExample($('referenceExample').value)&&mode!=='model')
-    return mode!=='service'&&reference(device)?.qrcodeSource&&!selectedAttachments().length?'browser':null;
+  if(source()==='reference'&&networkFixtureSource($('referenceExample').value)&&mode!=='model')
+    return mode!=='service'&&reference(device)?.networkFixture&&!selectedAttachments().length?'browser':null;
+  if(source()==='reference'&&coreS3AttachmentExample($('referenceExample').value)&&mode!=='model')
+    return mode!=='service'&&reference(device)?.moduleSource&&!selectedAttachments().length?'browser':null;
+  if(source()==='reference'&&modbusRtuExample($('referenceExample').value)&&mode!=='model')
+    return mode!=='service'&&reference(device)?.modbusSource&&!selectedAttachments().length?'browser':null;
+  if(source()==='reference'&&usbHidExample($('referenceExample').value)&&mode!=='model')
+    return mode!=='service'&&reference(device)?.usbHidSource&&!selectedAttachments().length?'browser':null;
   if(source()==='reference'&&$('referenceExample').value===GNSS_EXAMPLE_ID&&mode!=='model')
     return mode!=='service'&&reference(device)?.gnssExample&&!selectedAttachments().length?'browser':null;
   if(source()==='reference'&&cc1101Role()&&mode!=='model')
@@ -321,7 +367,48 @@ function updateBrowserUnitExample(run) {
     qrcodeInput.value='';
   }
   $('browserQrCodeStatus').textContent=qrcode?run.qrcodeStatus||'':'';
-  panel.hidden=!live||qrcode;
+  const usb=live&&!!usbHidExample(kind);
+  const keyboard=usb&&kind==='usb-hid-keyboard';
+  const usbReady=usb&&controller.status==='running'&&!run.usbHidPending;
+  $('browserUsbHidPanel').hidden=!usb;
+  $('browserUsbHidAttach').disabled=!usbReady||!!run.usbHidAttached;
+  $('browserUsbHidPoll').disabled=$('browserUsbHidDetach').disabled=!usbReady||!run.usbHidAttached;
+  $('browserCardKbControl').hidden=$('browserCardKbSend').hidden=!keyboard;
+  $('browserCardKbSend').disabled=!keyboard||!usbReady||!run.usbHidAttached;
+  const keyInput=$('browserCardKbKey');
+  if(keyboard&&keyInput.dataset.sessionId!==controller.sessionId){
+    keyInput.dataset.sessionId=controller.sessionId;
+    keyInput.value='';
+  }
+  $('browserUsbHidStatus').textContent=usb?run.usbHidStatus||'':'';
+  const rtu=live&&kind==='modbus-rtu-slave';
+  const canRequest=rtu&&controller.status==='running'&&!run.rtuPending;
+  $('browserModbusRtuPanel').hidden=!rtu;
+  $('browserModbusRtuRead').disabled=$('browserModbusRtuWrite').disabled=!canRequest;
+  $('browserModbusRtuStatus').textContent=rtu?run.rtuStatus||'':'';
+  const faces=live&&facesModuleExample(kind);
+  const gamepad=kind==='faces-gamepad';
+  const facesDisabled=!faces||controller.status!=='running'||!!run?.facesPending;
+  $('browserFacesModulePanel').hidden=!faces;
+  $('browserFacesText').hidden=gamepad;
+  $('browserFacesGamepad').hidden=!gamepad;
+  $('browserFacesSend').disabled=facesDisabled;
+  $('browserFacesStatus').textContent=faces?run.facesStatus||'':'';
+  for(const [button,id] of [['up','browserFacesUp'],['down','browserFacesDown']]){
+    $(id).disabled=facesDisabled;
+    $(id).setAttribute('aria-pressed',String(!!(faces&&run.facesButtons?.[button])));
+  }
+  const env=live&&envBoard(kind);
+  const envInput=$('browserEnvTemperature');
+  $('browserEnvPanel').hidden=!env;
+  $('browserEnvApply').disabled=!env||controller.status!=='running'||!!run?.envPending;
+  if(env&&envInput.dataset.sessionId!==controller.sessionId){
+    envInput.dataset.sessionId=controller.sessionId;
+    envInput.value=envInput.defaultValue;
+    $('browserEnvHumidity').value=$('browserEnvHumidity').defaultValue;
+  }
+  $('browserEnvStatus').textContent=env?run.envStatus||'':'';
+  panel.hidden=!live||qrcode||!!faces||!!env||!!modbusRtuExample(kind)||usb;
   panel.dataset.kind=live?kind:'';
   $('browserExampleDistanceControl').hidden=!live||kind!=='ultrasonic-i2c';
   input.disabled=!reading||controller.status!=='running'||!!run?.unitDistancePending;
@@ -503,21 +590,33 @@ function updatePythonControls(currentStatus=state.run?.controller?.status || sta
   const receipt=run?.controller?.receipt;
   const programming=!!receipt?.uiflowWorkbench&&receipt.deviceId===state.selected?.id
     &&!!getUIFlowWorkbenchFirmware(state.workbenchProfiles,receipt.deviceId,receipt.firmwareSha256);
-  const resource=run?.preparingResource;
-  const pythonBusy=!!run?.python?.busy,busy=pythonBusy||!!run?.serialSending||!!run?.loadingExample||!!resource;
+  const resource=run?.preparingResource, network=run?.preparingNetwork;
+  const pythonBusy=!!run?.python?.busy,busy=pythonBusy||!!run?.serialSending||!!run?.loadingExample||!!resource||!!network;
   const replace=pythonBusy&&run.python.canReplace===true&&run.pythonPhase==='running';
+  const tcpPeer=active(run)&&run.kind==='browser'&&receipt?.networkFixture===TCP_SERVER_EXAMPLE_ID;
+  const tcpInput=$('browserTcpPeerText');
+  $('browserTcpPeerPanel').hidden=!tcpPeer;
+  $('browserTcpPeerSend').disabled=!tcpPeer||!pythonBusy||run.pythonPhase!=='running'||!!run.tcpPeerPending;
+  $('browserTcpPeerStatus').textContent=tcpPeer?run.tcpPeerStatus||'':'';
+  if(tcpPeer&&tcpInput.dataset.sessionId!==run.controller.sessionId){
+    tcpInput.dataset.sessionId=run.controller.sessionId;
+    tcpInput.value='';
+  }
   $('pythonRunBtn').disabled=!supported||currentStatus!=='running'||busy&&!replace;
   const exampleButton=$('loadWorkbenchExampleBtn');
   const radio=browserRadio(run);
+  const fixture=programming&&networkFixtureSource(receipt.networkFixture);
   const meter=programming&&receipt.unitExample===DUAL_KMETER_EXAMPLE_ID&&run.dualKmeterSource;
-  const qrcode=programming&&receipt.unitExample===QRCODE_MODULE_ID&&run.qrcodeSource;
-  exampleButton.hidden=!(programming&&receipt.uiflowWorkbench.exampleId===drawingExampleId||radio?.source||meter||qrcode);
-  exampleButton.textContent=qrcode?'载入 QRCode Module 官方例程':meter?'载入 Dual Kmeter 官方例程'
+  const usb=programming&&receipt.unitExample===run.usbHidId&&run.usbHidSource;
+  const rtu=programming&&receipt.unitExample===run.modbusId&&run.modbusSource;
+  const module=programming&&run.moduleSource&&receipt.unitExample===(run.moduleSource.attachment||QRCODE_MODULE_ID);
+  exampleButton.hidden=!(programming&&receipt.uiflowWorkbench.exampleId===drawingExampleId||radio?.source||meter||module||rtu||fixture||usb);
+  exampleButton.textContent=usb?`载入 ${usb.name} 官方例程`:fixture?`载入 ${fixture.name} 官方例程`:rtu?`载入 ${rtu.name} 官方例程`:module?`载入 ${run.moduleSource.name||'QRCode Module'} 官方例程`:meter?'载入 Dual Kmeter 官方例程'
     :radio?.source?`载入 ${radio.protocol==='cc1101'?'CC1101':radio.name} 官方例程`:'载入绘图例程';
   exampleButton.disabled=currentStatus!=='running'||busy;
-  $('pythonInterruptBtn').disabled=!supported||currentStatus!=='running'||!!resource||!pythonBusy||run.pythonPhase!=='running'||run.python?.canInterrupt===false;
+  $('pythonInterruptBtn').disabled=!supported||currentStatus!=='running'||!!resource||!!network||!pythonBusy||run.pythonPhase!=='running'||run.python?.canInterrupt===false;
   $('pythonInterruptBtn').title=run?.python?.canInterrupt===false?'此旧会话不提供中断；新建 UIFlow 编程环境可使用中断。':'';
-  $('pauseBtn').disabled=!!resource||!!run?.serialSending||pythonBusy&&run.pythonPhase!=='running';
+  $('pauseBtn').disabled=!!resource||!!network||!!run?.serialSending||pythonBusy&&run.pythonPhase!=='running';
   const usbReceiveOnly=browserUsb&&run.controller.serialChannel==='usb-serial-jtag';
   $('serialInput').disabled=$('serialSendBtn').disabled=!!native||!supported||currentStatus!=='running'||busy||!!usbReceiveOnly;
   if(native&&!supported)$('pythonStatus').textContent='正在同步服务中的 UIFlow 编程环境…';
@@ -526,7 +625,7 @@ function updatePythonControls(currentStatus=state.run?.controller?.status || sta
   else if(currentStatus==='error')$('pythonStatus').textContent='设备运行未完成，请停止或重新启动';
   else if(currentStatus==='sleeping')$('pythonStatus').textContent='设备已休眠，请唤醒后运行代码';
   else if(currentStatus==='booting')$('pythonStatus').textContent=programming?'正在启动 MicroPython…':'正在启动固件…';
-  else if(currentStatus==='running')$('pythonStatus').textContent=resource?`正在准备官方例程素材${resource.progress === undefined ? '…' : ` · ${resource.progress}%`}`:
+  else if(currentStatus==='running')$('pythonStatus').textContent=network?'正在连接本次会话的虚拟网络…':resource?`正在准备官方例程素材${resource.progress === undefined ? '…' : ` · ${resource.progress}%`}`:
     pythonPhases[run.pythonPhase]||(native||programming?'MicroPython 已就绪':'当前固件的 MicroPython REPL 未验证，运行代码时尝试连接');
   const readyWorkbench = currentStatus === 'running' && supported && (programming || (native && run.owned !== false && run.python.ready));
   updateStageFirmwareNotice($('runtimeStatus').dataset.status, readyWorkbench && !busy && !run.pythonPhase);
@@ -535,7 +634,7 @@ async function loadWorkbenchExample() {
   const run=state.run,button=$('loadWorkbenchExampleBtn');
   if(!active(run)||button.hidden||button.disabled)return;
   const receipt=run.controller.receipt;
-  const exampleSource=run.qrcodeSource||browserRadio(run)?.source||(receipt.unitExample===DUAL_KMETER_EXAMPLE_ID
+  const exampleSource=networkFixtureSource(receipt.networkFixture)||run.usbHidSource||run.modbusSource||run.moduleSource||browserRadio(run)?.source||(receipt.unitExample===DUAL_KMETER_EXAMPLE_ID
     ? run.dualKmeterSource : drawingExample(receipt.deviceId)?.source);
   if(!exampleSource)return;
   const editor=$('pythonSource'), previous=editor.value, epoch=run.controller.consoleEpoch;
@@ -565,13 +664,25 @@ async function runPython() {
   const run=state.run;
   if(!active(run)||$('pythonRunBtn').disabled||(!run.python&&!browserEditor(run.controller)))return;
   run.python ||= new PublicMicroPythonRunner(run.controller);
-  if(run.preparingVirtualMic||run.python.busy&&!(run.python.canReplace===true&&run.pythonPhase==='running')||run.serialSending||run.loadingExample)return;
+  if(run.preparingVirtualMic||run.preparingNetwork||run.python.busy&&!(run.python.canReplace===true&&run.pythonPhase==='running')||run.serialSending||run.loadingExample)return;
   const epoch=run.controller.consoleEpoch, click=run.pythonClick=(run.pythonClick||0)+1;
   const current=()=>active(run)&&run.pythonClick===click&&run.controller.consoleEpoch===epoch;
   $('pythonOutput').textContent='';
   const code=$('pythonSource').value;
   let releaseMic;
   try {
+    if(usesExampleStation(run.controller.receipt?.networkFixture)&&run.networkEpoch!==epoch){
+      run.preparingNetwork=true;
+      updatePythonControls();
+      try {
+        const {stdout,stderr}=await run.python.run(NETWORK_STATION_PREP,{signal:state.abort?.signal,timeoutMs:90000});
+        if(!current())return;
+        if(stderr||!/M5_FIXTURE_STA 10\.0\.2\.15/.test(stdout))throw new Error('无法连接虚拟网络。');
+        run.networkEpoch=epoch;
+      } finally {
+        run.preparingNetwork=false;
+      }
+    }
     const resources = run.controller.editorResources?.(code);
     if (resources?.length) {
       const preparing = run.preparingResource = {};
@@ -790,8 +901,11 @@ function renderDetails() {
   $('referenceExample').querySelector('[value="uiflow"]').textContent =
     profile && workbench || lane(device) === 'service' ? '本地 MicroPython 编程' : '原版 UIFlow2';
   for(const option of $('referenceExample').options)option.hidden=option.value==='uiflow-cloud'
-    ? !serviceCloudStartup() : qrcodeModuleExample(option.value)
-      ? !availableQrCodeSource(profile,workbench,option.value) : option.value===DUAL_KMETER_EXAMPLE_ID
+    ? !serviceCloudStartup() : usbHidExample(option.value)
+      ? !availableUsbHidSource(profile,workbench,option.value) : networkFixtureSource(option.value)
+      ? profile?.deviceId!=='cores3'||workbench?.firmwareSHA256!==QRCODE_MODULE_FIRMWARE||state.config.browser_runtime_engine!=='esp32sim' : modbusRtuExample(option.value)
+      ? !availableModbusRtuSource(profile,workbench,option.value) : coreS3AttachmentExample(option.value)
+      ? !availableCoreS3AttachmentSource(profile,workbench,option.value) : option.value===DUAL_KMETER_EXAMPLE_ID
       ? !availableDualKmeterSource(profile,workbench) : option.value===drawingExampleId
       ? !profile||!drawingExample(device?.id) : option.value===GNSS_EXAMPLE_ID
         ? !profile||!supportsQemuGnssWorkbench(workbench) : cc1101Roles.has(option.value)
@@ -806,8 +920,16 @@ function renderDetails() {
     ? '启动后载入官方绘图例程，运行代码查看图形与二维码。'
     : ref?.dualKmeterSource
     ? '启动后载入并运行官方例程，再调整模拟温度观察屏幕读数。'
-    : ref?.qrcodeSource
-    ? '启动后载入并运行官方例程，再向模块呈现扫码结果。连续和脉冲模式使用电源键触发。'
+    : ref?.usbHidSource
+    ? '运行官方例程后连接虚拟 USB 主机。输入 CardKB 按键或操作触屏，然后读取 HID 报文。'
+    : ref?.networkFixture
+    ? (usesExampleStation(ref.networkFixture)?'运行例程前，工作台会连接本次会话的虚拟网络。':'启动后载入并运行官方例程。虚拟客户端会连接来宾的热点。')
+    : ref?.modbusSource
+    ? '加载并运行官方例程。主站连接虚拟从站，从站可接收虚拟主站的读写请求。'
+    : ref?.moduleSource
+    ? (envBoard(ref.moduleSource.attachment)?'启动后载入并运行官方例程，再调整温度和湿度。'
+      :ref.moduleSource.attachment?'启动后载入并运行官方例程，再使用 FACES 模块控件。'
+      :'启动后载入并运行官方例程，再向模块呈现扫码结果。连续和脉冲模式使用电源键触发。')
     : ref?.gnssExample
     ? '载入并运行官方 LoRa1262 或 LoRa868 GPS 例程后，点击地点 A 或 B 模拟定位。'
     : ref?.cc1101Role
@@ -1338,7 +1460,10 @@ async function startRun(audio) {
     run = {kind, generation, controller: null,cloudStartup:!!nativeCloud,
       cc1101Role:source()==='reference'?ref?.cc1101Role:undefined,sx1262Example:source()==='reference'?ref?.sx1262Example:undefined,
       dualKmeterSource:source()==='reference'?ref?.dualKmeterSource:undefined,
-      qrcodeSource:source()==='reference'?ref?.qrcodeSource:undefined};
+      networkFixture:source()==='reference'?ref?.networkFixture:undefined,
+      moduleSource:source()==='reference'?ref?.moduleSource:undefined,
+      modbusId:source()==='reference'?ref?.modbusId:undefined,modbusSource:source()==='reference'?ref?.modbusSource:undefined,
+      usbHidId:source()==='reference'?ref?.usbHidId:undefined,usbHidSource:source()==='reference'?ref?.usbHidSource:undefined};
     const callbacks = {
       onSerial: (text) => {
         if (active(run)&&!(run.controller instanceof PublicQemuRuntime&&run.controller.receipt?.usbSerialJtag)) appendSerial(text);
@@ -1438,7 +1563,10 @@ async function startRun(audio) {
       await run.controller.start({device: state.selected.id,firmware:loaded.bytes,signal:abort.signal,...gnssOptions,...radioOptions,
         ...(sidecarArchive ? {sidecarArchive} : {}),
         ...(run.dualKmeterSource ? {unitExample:DUAL_KMETER_EXAMPLE_ID} : {}),
-        ...(run.qrcodeSource ? {unitExample:QRCODE_MODULE_ID} : {}),
+        ...(run.networkFixture ? {networkFixture:run.networkFixture} : {}),
+        ...(run.moduleSource ? {unitExample:run.moduleSource.attachment||QRCODE_MODULE_ID} : {}),
+        ...(run.modbusSource ? {unitExample:run.modbusId} : {}),
+        ...(run.usbHidSource ? {unitExample:run.usbHidId} : {}),
         ...(audio ? {audio} : {})});
       if (audio && active(run) && run.controller instanceof PublicQemuRuntime && !run.controller.receipt?.audio) {
         message('browserAudioStatus','本次固件和素材未匹配已验证的声音示例。');
@@ -1763,8 +1891,8 @@ async function share() {
         firmware: firmwareUrl,
         sha256: $('firmwareSha').value.trim() || (selectedSource === 'reference'&&!ref?.nativeCloud ? ref?.sha256 : null),
         serviceUrl: $('serviceUrl').value.trim(),
-        mode: selectedSource==='reference'&&(ref?.exampleId||ref?.gnssExample||ref?.cc1101Role||ref?.sx1262Example||ref?.dualKmeterSource||ref?.qrcodeSource)&&$('runtimeMode').value==='auto'?'browser':$('runtimeMode').value,
-        autostart: $('runtimeMode').value !== 'model'&&!(selectedSource==='reference'&&(ref?.nativeCloud||ref?.gnssExample||ref?.cc1101Role||ref?.sx1262Example||ref?.dualKmeterSource||ref?.qrcodeSource)),
+        mode: selectedSource==='reference'&&(ref?.exampleId||ref?.gnssExample||ref?.cc1101Role||ref?.sx1262Example||ref?.dualKmeterSource||ref?.moduleSource||ref?.modbusSource||ref?.networkFixture||ref?.usbHidSource)&&$('runtimeMode').value==='auto'?'browser':$('runtimeMode').value,
+        autostart: $('runtimeMode').value !== 'model'&&!(selectedSource==='reference'&&(ref?.nativeCloud||ref?.gnssExample||ref?.cc1101Role||ref?.sx1262Example||ref?.dualKmeterSource||ref?.moduleSource||ref?.modbusSource||ref?.networkFixture||ref?.usbHidSource)),
       },
       new URL(root),
     );
@@ -1783,8 +1911,10 @@ async function share() {
           ? '已复制工作台链接。打开后选择对应的 LoRa Cap 和角色，再输入当前配对码。'
           : selectedSource === 'reference'&&ref?.dualKmeterSource
           ? '已复制工作台链接。打开后选择「CoreS3 Dual Kmeter」。'
-          : selectedSource === 'reference'&&ref?.qrcodeSource
-          ? '已复制工作台链接。打开后选择对应的 CoreS3 QRCode Module 模式。'
+          : selectedSource === 'reference'&&ref?.moduleSource
+          ? '已复制工作台链接。打开后选择对应的 CoreS3 模块例程。'
+          : selectedSource === 'reference'&&ref?.modbusSource
+          ? '已复制工作台链接。打开后选择对应的 CoreS3 Modbus RTU 角色。'
           : selectedSource === 'local'
           ? '已复制设备链接。本地文件需由对方重新选择。'
           : '已复制链接，打开即可加载对应设备与固件。';
@@ -2088,7 +2218,111 @@ $('browserQrCodePresent').addEventListener('click',async()=>{
     if(active(run))updateBrowserUnitExample(run);
   }
 });
+async function sendFacesInput(button) {
+  const run=state.run;
+  const control=button==='up'?'browserFacesUp':button==='down'?'browserFacesDown':'browserFacesSend';
+  if(!active(run)||$(control).disabled)return;
+  const press=button&&!run.facesButtons?.[button];
+  const event=button?{action:'button',value:button,state:press?'down':'up'}
+    :{action:'key',value:$('browserFacesKey').value};
+  run.facesPending=true;
+  updateBrowserUnitExample(run);
+  try {
+    const {accepted}=await run.controller.input({type:'faces-input',...event});
+    run.facesStatus=accepted?'输入已进入 FACES I²C 队列。':'FACES 未接收按键。';
+    if(accepted&&button)run.facesButtons={...run.facesButtons,[button]:press};
+    if(accepted&&!button&&active(run))$('browserFacesKey').value='';
+  } catch(cause) {
+    run.facesStatus=cause.message;
+  } finally {
+    run.facesPending=false;
+    if(active(run))updateBrowserUnitExample(run);
+  }
+}
+$('browserFacesSend').addEventListener('click',()=>void sendFacesInput());
+$('browserFacesUp').addEventListener('click',()=>void sendFacesInput('up'));
+$('browserFacesDown').addEventListener('click',()=>void sendFacesInput('down'));
+$('browserEnvApply').addEventListener('click',async()=>{
+  const run=state.run;
+  if(!active(run)||$('browserEnvApply').disabled)return;
+  const temperature=$('browserEnvTemperature').valueAsNumber;
+  const humidity=$('browserEnvHumidity').valueAsNumber;
+  run.envPending=true;
+  updateBrowserUnitExample(run);
+  try {
+    const {accepted}=await run.controller.input({type:'env-sample',
+      temperature:Math.round(temperature*100),humidity:Math.round(humidity*100)});
+    run.envStatus=accepted?'采样值已更新。':'ENV 传感器未接收采样值。';
+  } catch(cause) {
+    run.envStatus=cause.message;
+  } finally {
+    run.envPending=false;
+    if(active(run))updateBrowserUnitExample(run);
+  }
+});
 $('loadWorkbenchExampleBtn').addEventListener('click',loadWorkbenchExample);
+for (const [id,action] of [['browserModbusRtuRead','read-holding'],['browserModbusRtuWrite','write-single']]) {
+  $(id).addEventListener('click',async()=>{
+    const run=state.run;
+    if(!active(run)||$(id).disabled)return;
+    run.rtuPending=true;
+    updateBrowserUnitExample(run);
+    try {
+      const {accepted}=await run.controller.input({type:'rtu-peer',action});
+      run.rtuStatus=accepted?'请求已进入 UART 队列。':'上一请求尚未结束。';
+    } catch(cause) {
+      run.rtuStatus=cause.message;
+    } finally {
+      run.rtuPending=false;
+      updateBrowserUnitExample(run);
+    }
+  });
+}
+for(const [id,action] of [
+  ['browserUsbHidAttach','attach'],['browserUsbHidPoll','poll'],
+  ['browserUsbHidDetach','detach'],['browserCardKbSend','key'],
+]){
+  $(id).addEventListener('click',async()=>{
+    const run=state.run;
+    if(!active(run)||$(id).disabled)return;
+    run.usbHidPending=true;
+    updateBrowserUnitExample(run);
+    try{
+      let result;
+      if(action==='key'){
+        result=await run.controller.input({type:'cardkb-key',key:$('browserCardKbKey').value});
+        run.usbHidStatus=result.accepted?'按键已进入 CardKB I²C 队列。':'按键队列已满。';
+      }else{
+        result=await run.controller.input({type:'usb-hid-host',action});
+        if(action==='attach')run.usbHidAttached=true;
+        if(action==='detach')run.usbHidAttached=false;
+        run.usbHidStatus=action==='attach'?`已连接 HID 端点 ${result.endpoint}`
+          :action==='detach'?'虚拟 USB 主机已断开。'
+          :result.reportHex?`HID 报文 ${result.reportHex}`:'当前没有 HID 报文。';
+      }
+    }catch(cause){
+      run.usbHidStatus=cause.message;
+    }finally{
+      run.usbHidPending=false;
+      if(active(run))updateBrowserUnitExample(run);
+    }
+  });
+}
+$('browserTcpPeerSend').addEventListener('click',async()=>{
+  const run=state.run;
+  if(!active(run)||$('browserTcpPeerSend').disabled)return;
+  run.tcpPeerPending=true;
+  updatePythonControls();
+  try{
+    const {accepted}=await run.controller.input({type:'review-server-send',payload:$('browserTcpPeerText').value});
+    run.tcpPeerStatus=accepted?'数据已进入虚拟客户端的发送队列。':'上一条消息尚未完成。';
+  }catch(cause){
+    run.tcpPeerStatus=cause.message;
+  }finally{
+    run.tcpPeerPending=false;
+    if(active(run))updatePythonControls();
+  }
+});
 $('browserCc1101NewCode').addEventListener('click',()=>{
   $('browserCc1101Code').value=newQemuPeerCode();
   $('browserCc1101Code').select();
