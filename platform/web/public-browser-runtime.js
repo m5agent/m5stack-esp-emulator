@@ -10,6 +10,7 @@ import { workbenchResources } from './public-workbench-resources.js';
 import { DUAL_KMETER_EXAMPLE_ID, DUAL_KMETER_FIRMWARE_SHA256, documentedCoreS3Unit } from './public-qemu-unit-examples.js';
 import { FINGERPRINT2_BOARD, FINGERPRINT2_ID } from './public-fingerprint2-examples.js';
 import { MINI_SCALES_ID, MINI_SCALES_BOARD } from './public-mini-scales.js';
+import { MODULE_LLM_EXAMPLE_BOARD, MODULE_LLM_EXAMPLE_ID } from './public-module-llm-example.js';
 import { envBoard } from './public-env-examples.js';
 import { facesModuleExample } from './public-faces-module.js';
 import { WLAN_AP_EXAMPLE_ID, TCP_SERVER_EXAMPLE_ID, ARDUINO_RTC_EXAMPLE_ID, ARDUINO_RTC_FIRMWARE,
@@ -409,6 +410,11 @@ export class PublicBrowserRuntime {
           && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
           'browser_attachment_mismatch', 'Mini Scales 需使用匹配的 CoreS3 编程固件和浏览器内核。');
         profile.board = MINI_SCALES_BOARD;
+        profile.unitExample = unitExample;
+      } else if (unitExample === MODULE_LLM_EXAMPLE_ID) {
+        requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(MODULE_LLM_EXAMPLE_BOARD)
+          && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
+          'browser_attachment_mismatch', 'Module LLM 需使用匹配的 CoreS3 编程固件和浏览器内核。');
         profile.unitExample = unitExample;
       } else if (env) {
         requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(env)

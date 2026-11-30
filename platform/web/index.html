@@ -159,6 +159,16 @@
             <button id="browserMiniScalesApply" class="secondary-button" type="button" disabled>应用读数</button>
             <output id="browserMiniScalesStatus" aria-live="polite"></output>
           </div>
+          <div id="browserModuleLlmPanel" class="console-content" hidden>
+            <button id="browserModuleLlmAttach" class="secondary-button" type="button" disabled>挂接 Module LLM</button>
+            <button id="browserModuleLlmDetach" class="text-button" type="button" disabled>移除模块</button>
+            <label for="browserModuleLlmAsr">模拟 ASR 文本</label>
+            <input id="browserModuleLlmAsr" class="public-field" type="text" maxlength="128" value="Hello CoreS3" />
+            <label for="browserModuleLlmReply">模拟 LLM 回复</label>
+            <input id="browserModuleLlmReply" class="public-field" type="text" maxlength="128" value="UART peer replied" />
+            <button id="browserModuleLlmSend" class="secondary-button" type="button" disabled>发送模拟结果</button>
+            <output id="browserModuleLlmStatus" aria-live="polite"></output>
+          </div>
           <div id="browserEnvPanel" class="console-content" hidden>
             <label for="browserEnvTemperature">温度 (°C)</label>
             <input id="browserEnvTemperature" class="public-field" type="number" min="0" max="60" step="0.01" value="25.5" />
@@ -277,6 +287,7 @@ print("Hello, UIFlow!")
                 <option value="fingerprint2-image" hidden>CoreS3 Fingerprint2 · 图像传输</option>
                 <option value="mini-scales" hidden>CoreS3 Mini Scales</option>
                 <option value="mini-scales-calibrate" hidden>CoreS3 Mini Scales 校准</option>
+                <option value="module-llm" hidden>CoreS3 Module LLM 语音助手</option>
                 <option value="env-chart" hidden>CoreS3 ENV III 折线图</option>
                 <option value="env-pro-bar" hidden>CoreS3 ENV Pro 温度计</option>
                 <option value="faces-calculator" hidden>CoreS3 FACES Calculator3</option>
