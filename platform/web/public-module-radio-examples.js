@@ -40,6 +40,26 @@ const examples = {
     "path": "module/lora868_v12/cores3_lora868_v12_rx_example.py",
     "bytes": 3536,
     "sha256": "d9e576219fae711d7c80d3da7a40013d8e3c1a8282080ad5adff776eedbb6c4f"
+  },
+  "lora1262-module-tx": {
+    "name": "LoRa1262 Module",
+    "attachment": "lora1262-module",
+    "board": "m5stack-cores3+lora1262",
+    "protocol": "lora1262",
+    "role": "tx",
+    "path": "module/lora1262/cores3_lora1262_tx_example.py",
+    "bytes": 1646,
+    "sha256": "eddaf7cb10df5dff7f812bb5c7f2902d8bc558d9da8157065552492968cc9034"
+  },
+  "lora1262-module-rx": {
+    "name": "LoRa1262 Module",
+    "attachment": "lora1262-module",
+    "board": "m5stack-cores3+lora1262",
+    "protocol": "lora1262",
+    "role": "rx",
+    "path": "module/lora1262/cores3_lora1262_rx_example.py",
+    "bytes": 2956,
+    "sha256": "bbc0f21f67ebc0a94558849f22b60d24a71d0b152052858b04b421e98c2d8ad5"
   }
 };
 
