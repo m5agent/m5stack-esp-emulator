@@ -14,6 +14,16 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-12-01 Tab5 原生播放审查
+
+原版 UserDemo `2d30fa8918bac1e8d09b59eb2fc72ea40500d097efa4812e241ac875ee86e781`
+的两次原生播放区域及两次立体声审查均为 `SIM_VERIFIED`。原触摸保持
+120 ms，分别等待 GT911 输入回执及实际刷新。两份先前的原生录音显示，
+播放发生于采集的第三秒。审查通过精确画面、同会话 PCM、既有 RMS 门限与
+停机封存共同判定。两次省略运行时的 Tab5 watcher 会话选择 esp32sim，
+验证串口、画面、QOM、Flash、证据和正常停止。
+[同固件成对验证](https://github.com/m5agent/agent-work-logs/blob/2d555d6115dc55b1172e0861b460f0a557a837d1/records/m5stack-esp-emulator/2026-12-01-native-tab5-review-playback/report.md)
+
 ## 2026-12-01 PaperColor 与 StackChan 默认运行时
 
 原生 esp32sim `95b970d526e7335188c3ea237819f7c7e1bcb089` 的隔离

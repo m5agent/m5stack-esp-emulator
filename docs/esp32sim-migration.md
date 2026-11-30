@@ -5,11 +5,11 @@ Matrix, Atom Matrix v1.1, AtomU, Atom Echo, AtomS3, AtomS3R, Atom EchoS3R,
 AtomS3U, AtomS3 Lite, AtomS3R-CAM, AtomS3R-M12, Basic v2.7, NanoC6, Nesso N1,
 PaperColor, PaperDIY, PaperMono, PaperS3, StackChan, StamPLC, StickC, StickC Plus and StickC Plus2 select `esp32sim` when you omit
 `runtime` from an ordinary lease.
-Use `"runtime":"qemu"` to select the frozen native QEMU path. Tab5 also
-accepts `"runtime":"esp32sim"`. Its qualified firmware and panel pairs select
-it automatically when the runtime assets are ready and the request uses the
-basic session path. Other Tab5 sessions default to esp-emu. Explicit `qemu`
-and `esp-emu` both select that fallback and return `runtime: "qemu"`.
+Use `"runtime":"qemu"` to select the frozen native QEMU path. Ordinary Tab5
+sessions also select esp32sim when the runtime assets are ready. A pinned
+firmware still requires its matching panel for automatic native selection.
+Legacy capture, network and provisioning requests select esp-emu. Explicit
+`qemu` and `esp-emu` both return `runtime: "qemu"`.
 The new S3, classic ESP32 and C6 models can select `runtime="esp32sim"`.
 Default changes for paired backends require two stock, docs and regression
 runs with the same firmware and variant. M5Stick and StickT2 default to esp32sim.
@@ -72,7 +72,6 @@ and diffs, and the evidence ZIP.
 | --- | --- |
 | StickS3 | Paired speaker capture has passed. The managed fixture `sticks3-open-softap-provisioning` requires `runtime="qemu-wifi"`. |
 | StopWatch | Portable Demo Plus reaches `Got IP`. The saved managed STA review remains `SIM_PARTIAL / E_NETWORK_PARTIAL`, and the full paired PM1 fixture remains partial on esp32sim. |
-| Tab5 | Qualified firmware and panel pairs still select esp32sim. The saved UserDemo Music Test playback tap failed its frame-region assertion in both esp32sim trials. QEMU verified it once in two trials. |
 
 Select `runtime_variant` using the values in `runtimes.esp32sim.variants`.
 AtomS3 and AtomS3R offer `st7735s` and `gc9107`. Core2 selects the modeled PMIC

@@ -4,5 +4,8 @@
   },
   "stackchan": {
     "startup": "esp32sim"
+  },
+  "tab5": {
+    "tab5_userdemo_touch": "esp32sim"
   }
 }

@@ -11892,7 +11892,9 @@ class Esp32SimDeviceSession(DeviceSession):
                 raise ServiceError("runtime_input_rejected", "esp32sim input release was not acknowledged", 409)
 
     def _tab5_tap_receipt(self, x, y):
-        deadline = time.monotonic() + 3
+        # The guest consumes both reports in simulated time. Give a busy P4
+        # the same wall-clock bound as the native GT911 Part.
+        deadline = time.monotonic() + 12
         acknowledged = 0
         controller = None
         while time.monotonic() < deadline:
@@ -13016,13 +13018,15 @@ class DeviceService:
 
     def _default_tab5_runtime(self, firmware_sha: str, payload: dict) -> str:
         panel = self._tab5_sd_board(firmware_sha) or "gt911-ili9881c"
-        if (esp32sim.TAB5_DEFAULT_FIRMWARE.get(firmware_sha) == panel
-                and not any(payload.get(field) for field in (
+        pinned_panel = esp32sim.TAB5_DEFAULT_FIRMWARE.get(firmware_sha)
+        spec = self.specs["tab5"]
+        native_default = pinned_panel == panel if pinned_panel else spec.default_runtime == esp32sim.RUNTIME
+        if (native_default and not any(payload.get(field) for field in (
                     "audio_capture", "speaker_capture", "microphone_wav_artifact_id",
                     "runtime_env", "storage", "units", "program_mode", "program_transport",
-                    "device_identity", "network",
+                    "device_identity", "network", "nvs",
                 ))
-                and self.specs["tab5"].esp32sim_installation.ready(esp32sim.BOARDS["tab5"])):
+                and spec.esp32sim_installation.ready(esp32sim.BOARDS["tab5"])):
             return esp32sim.RUNTIME
         return "qemu"
 
