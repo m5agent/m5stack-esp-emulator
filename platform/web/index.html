@@ -105,7 +105,12 @@
           </section>
           <section class="raw-frame-panel" id="browserCameraPanel" hidden>
             <h3>虚拟相机预览</h3>
-            <canvas id="browserCameraCanvas" aria-label="虚拟相机测试图案"></canvas>
+            <div id="browserCameraInput" hidden>
+              <label class="public-label" for="browserCameraFile">相机输入（PNG 或 JPEG）</label>
+              <input id="browserCameraFile" type="file" accept="image/png,image/jpeg" />
+              <p id="browserCameraStatus" role="status"></p>
+            </div>
+            <canvas id="browserCameraCanvas" aria-label="虚拟相机画面" hidden></canvas>
           </section>
           <div class="stage-status-bar">
             <span id="runtimeStatus" role="status" aria-live="polite"><i aria-hidden="true"></i>模型预览</span

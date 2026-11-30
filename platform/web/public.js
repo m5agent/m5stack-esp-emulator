@@ -660,6 +660,10 @@ function updateCapability() {
   const micEnabled = state.config.browser_runtime_engine === 'esp32sim' && state.run?.kind === 'browser'
     && state.run.controller.status === 'running' && state.run.controller.profile?.inputs?.microphone;
   $('browserMicSetting').hidden = !micEnabled;
+  const cameraEnabled = state.config.browser_runtime_engine === 'esp32sim' && state.run?.kind === 'browser'
+    && state.run.controller.status === 'running' && state.run.controller.profile?.inputs?.camera;
+  $('browserCameraInput').hidden = !cameraEnabled;
+  if (cameraEnabled) $('browserCameraPanel').hidden = false;
   $('browserSidecarSetting').hidden = selectedLane !== 'browser' || browserProfile(device?.id)?.chip !== 'esp32p4'
     || state.config.browser_runtime_engine !== 'esp32sim';
   $('browserSidecarFile').disabled = state.busy;
@@ -1093,6 +1097,8 @@ async function firmware(signal, runGeneration) {
 function clearBrowserOutputs(profile) {
   message('actuatorStatus');
   $('browserCameraPanel').hidden = true;
+  $('browserCameraCanvas').hidden = true;
+  message('browserCameraStatus');
   $('deviceMount').dataset.outputKnown='false';
   if (profile?.deviceId === 'stackchan' && !profile.outputs) {
     state.shell?.applyVisualState?.(['yaw','pitch'].map(target=>({type:'joint',target,known:false})));
@@ -1322,6 +1328,7 @@ async function startRun(audio) {
             pixels.data[p+3] = 255;
           }
           context.putImageData(pixels,0,0);
+          canvas.hidden = false;
           $('browserCameraPanel').hidden = false;
         },
         onServo: ({yaw,pitch,packets}) => {
@@ -1954,6 +1961,34 @@ $('browserMicFile').addEventListener('change', async event => {
     await run.controller.input({type:'mic-wav',bytes});
     if (active(run)) message('browserAudioStatus','已将 WAV 送入虚拟麦克风。');
   } catch (cause) { if (active(run)) error(cause); }
+});
+$('browserCameraFile').addEventListener('change', async event => {
+  const file = event.currentTarget.files[0], run = state.run;
+  event.currentTarget.value = '';
+  if (!file || !active(run) || !(run.controller instanceof PublicBrowserRuntime)) return;
+  const epoch = run.controller.consoleEpoch;
+  const selection = run.cameraSelection = (run.cameraSelection || 0) + 1;
+  const current = () => active(run) && run.cameraSelection === selection && run.controller.consoleEpoch === epoch;
+  try {
+    if (!['image/png','image/jpeg'].includes(file.type) || file.size > 2 * 1024 * 1024)
+      throw new Error('请选择不超过 2 MiB 的 PNG 或 JPEG 文件。');
+    const image = await createImageBitmap(file,{resizeWidth:320,resizeHeight:240});
+    try {
+      if (!current()) return;
+      const canvas = document.createElement('canvas');
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const context = canvas.getContext('2d');
+      context.drawImage(image,0,0);
+      const {data:rgba} = context.getImageData(0,0,canvas.width,canvas.height);
+      await run.controller.input({type:'camera-picture',width:canvas.width,height:canvas.height,rgba});
+      if (current()) message('browserCameraStatus','已发送相机图像。');
+    } finally {
+      image.close();
+    }
+  } catch (cause) {
+    if (current()) message('browserCameraStatus',cause.message);
+  }
 });
 $('cancelLoadBtn').addEventListener('click', () => void stopRun().catch(error));
 $('runtimeMode').addEventListener('change', ()=>{updateReferenceDefault();renderDetails();updateCapability();updatePythonControls();});
