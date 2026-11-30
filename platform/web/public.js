@@ -1761,7 +1761,7 @@ async function init() {
     if (state.followBrowserDefaults) {
       const requested = params.get('device');
       let row;
-      try { if (requested) row = resolveDevice(requested, catalog); }
+      try { if (requested) row = resolveDevice(requested, [...catalog.devices, ...browser.devices]); }
       catch { /* The launch parser reports an unknown device below. */ }
       engine = defaultBrowserEngine(row?.id || 'cores3',config);
     }

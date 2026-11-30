@@ -9,7 +9,7 @@ import { loadVerifiedRuntimeAsset } from './public-verified-assets.js';
 import { workbenchResource } from './public-workbench-resources.js';
 import admittedBoards from './esp32sim-browser-boards.json' with {type:'json'};
 
-export const ESP32SIM_SOURCE_COMMIT = 'c2329ebeb1f0a258eedecbab0dac7390aa31987f';
+export const ESP32SIM_SOURCE_COMMIT = '4cbb3e94091442386cea09aa2f1287725c1b995e';
 export const ESP32SIM_LEGACY_COMMIT = '3cd3db3b7202e9fc559328c7247c11134c0437f9';
 const CURRENT_PROFILES = new Map(admittedBoards.map(profile => [profile.deviceId,profile]));
 const serialEncoder = new TextEncoder();

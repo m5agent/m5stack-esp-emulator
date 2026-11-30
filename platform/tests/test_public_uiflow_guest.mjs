@@ -300,7 +300,7 @@ try {
         report.frame.oracle=await page.evaluate(stopwatchRedCircleOracle,{summary:true});
         report.frame.oracle_source={path:'platform/tests/public_qemu_stopwatch_frame_oracle.mjs',
           sha256:hash(await readFile(resolve(repo,'platform/tests/public_qemu_stopwatch_frame_oracle.mjs')))};
-        check('stopwatch-exact-round-mask-and-full-brightness',report.frame.oracle.matches,report.frame.oracle);
+        check('stopwatch-visible-circle-and-full-brightness',report.frame.oracle.matches,report.frame.oracle);
       }
       check('source-drew-actual-guest-framebuffer', report.frame.width > 0 && report.frame.height > 0, report.frame);
       await page.screenshot({path:resolve(output,mono?'program-mono-frame.png':'program-red-frame.png'),fullPage:true});

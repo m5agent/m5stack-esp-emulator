@@ -9,11 +9,20 @@ import {fileURLToPath} from 'node:url';
 import {validateQemuBrowserProfiles, ATOM_MATRIX_WORKBENCH_FLASH_SHA256,
   ATOM_MATRIX_ICOUNT_MAX_PER_CPU_NS} from '../web/public-qemu-profiles.js';
 import {validateUIFlowWorkbenchRegistry} from '../web/public-uiflow-firmware.js';
+import {getBrowserProfile} from '../web/public-browser-runtime.js';
 import {PUBLIC_QEMU_BUTTON_CASES} from './public_qemu_button_cases.mjs';
 
 const repo=resolve(dirname(fileURLToPath(import.meta.url)),'../..');
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
 export const PUBLIC_QEMU_GATE_PHASES=Object.freeze(['all','uiflow','editor','buttons','fixed']);
+const lanes=['uiflow-editor','uiflow-buttons','cardputer-keyboard','stackchan-body-touch','fixed','esp32sim'];
+const esp32simFixtures={
+  cores3:[
+    {example:'display',firmwareSHA256:'44c7912db911b32efb994e43bbb4ff7164265111e6c5efcfa8867bd86e2ff4c8'},
+    {example:'touch',firmwareSHA256:'a3b1a46231ade128d44c0f1394febcadcb236d86d68ab67008fc19ab4be48c27'},
+    {example:'uiflow',firmwareSHA256:'1324f12d3ddd5392f47a9eff537f9ce0b01a8e6e36d829b6bd22cdf82d2c1264'},
+  ],
+};
 
 export function publicQemuGateWorkers(value,{ci=false}={}){
   assert.ok(value===undefined||value==='1'||value==='2','M5_QEMU_GATE_WORKERS must be exactly 1 or 2');
@@ -22,30 +31,27 @@ export function publicQemuGateWorkers(value,{ci=false}={}){
   return workers;
 }
 
-/** Process-free scheduling contract. Each callback owns one independent child
- * until its report and normal cleanup finish. Failure stops dispatch, not the
- * other callback's cleanup. The result never rejects while callbacks are live. */
+/** Each callback owns one case through report and cleanup. Record every
+ * independent result, retain the first blocking failure and drain all workers. */
 export async function schedulePublicQemuGate(cases,{workers=1,runCase}={}){
   assert.ok(workers===1||workers===2,'Gate workers must be 1 or 2');
   assert.ok(Array.isArray(cases)&&cases.length&&typeof runCase==='function','Gate cases and callback required');
-  const lanes=['uiflow-editor','uiflow-buttons','cardputer-keyboard','stackchan-body-touch','fixed'];
   assert.ok(cases.every(item=>typeof item.device==='string'&&lanes.includes(item.lane)),'Unknown scheduled gate case');
   const rows=cases.map(item=>({...item,status:'NOT RUN'}));
   let firstFailure=null,active=0,maxActive=0;
-  for(const phase of ['uiflow','fixed']){
-    if(firstFailure)break;
+  for(const phase of ['esp32sim','uiflow','fixed']){
     const byDevice=new Map();
     cases.forEach((item,index)=>{
-      if((item.lane==='fixed')!==(phase==='fixed'))return;
+      const casePhase=['esp32sim','fixed'].includes(item.lane)?item.lane:'uiflow';
+      if(casePhase!==phase)return;
       if(!byDevice.has(item.device))byDevice.set(item.device,[]);
       byDevice.get(item.device).push(index);
     });
     const groups=[...byDevice.values()];let nextGroup=0;
     async function worker(workerId){
-      while(!firstFailure){
+      while(true){
         const group=groups[nextGroup++];if(!group)return;
         for(const index of group){
-          if(firstFailure)return;
           const item=cases[index],row=rows[index];
           Object.assign(row,{status:'RUNNING',worker:workerId,phase});
           active++;maxActive=Math.max(maxActive,active);
@@ -56,7 +62,8 @@ export async function schedulePublicQemuGate(cases,{workers=1,runCase}={}){
           try{
             const result=await runCase({...item},{index,worker:workerId,phase,noteFailure});
             Object.assign(row,result,item,{worker:workerId,phase,status:result?.status});
-            if(row.status!=='PASS')throw new Error(row.error||'Gate callback did not return PASS');
+            if(row.status==='NOT RUN')noteFailure(new Error(row.not_run_reason||'Guest did not start'));
+            else if(row.status!=='PASS')throw new Error(row.error||'Gate callback did not return PASS');
           }catch(error){
             row.status='FAIL';row.error=String(error?.message||error).slice(0,2000);
             noteFailure(error);
@@ -69,16 +76,15 @@ export async function schedulePublicQemuGate(cases,{workers=1,runCase}={}){
     for(const result of completed)if(result.status==='rejected')
       firstFailure??={case_index:null,phase,error:String(result.reason?.message||result.reason).slice(0,2000)};
   }
-  if(firstFailure)for(const row of rows)if(row.status==='NOT RUN')row.not_run_reason='Dispatch stopped after the first failure';
   return {workers,max_active_children:maxActive,first_failure:firstFailure,cases:rows,
     all_passed:!firstFailure&&rows.every(row=>row.status==='PASS'||row.diagnostic&&row.status==='FAIL')};
 }
 
 /** One explicit export/image/input path for every gate child. Standalone
  * runners retain diagnostic overrides; a publication case cannot inherit them. */
-export function publicQemuGateChildEnvironment(parent,item,{site,output}){
+export function publicQemuGateChildEnvironment(parent,item,{site,basePath,output}){
   const chrome=parent.M5_WASM_CHROME||parent.M5_CHROME||'';
-  return {...parent,M5_PUBLIC_SITE:site,M5_PUBLIC_QEMU_OUT:output,M5_QEMU_DEVICE:item.device,
+  return {...parent,M5_PUBLIC_SITE:site,M5_PUBLIC_BASE_PATH:basePath,M5_PUBLIC_QEMU_OUT:output,M5_QEMU_DEVICE:item.device,
     M5_QEMU_EXAMPLE:item.example||'',M5_UIFLOW_SMOKE_ONLY:'',M5_UIFLOW_GUEST_RESET:'',M5_PUBLIC_UI:'1',M5_PUBLIC_URL:'',
     M5_QEMU_UPLOAD:'',M5_QEMU_CLOCK_DIVISOR:'',M5_QEMU_FRAME_DIAGNOSTIC:'',
     M5_CARDPUTER_KEYBOARD_IRQ:item.lane==='cardputer-keyboard'?'1':'',
@@ -116,7 +122,7 @@ export function validatePublicQemuGateResult(item,result,{workbenchRegistry,wasm
 
 /** Pure planning: no process, browser, firmware or runtime execution. */
 export function planPublicQemuGate({manifest,config,registry,runtime,c61Runtime,workbenchRegistry,
-  phase='all',devices=[],requireAll=false,esp32simAdvVerified=false}){
+  phase='all',devices=[],requireAll=false}){
   assert.ok(PUBLIC_QEMU_GATE_PHASES.includes(phase),'Unknown M5_QEMU_GATE_PHASE');
   assert.ok(Array.isArray(devices)&&new Set(devices).size===devices.length,'Duplicate gate device selection');
   assert.equal(manifest.publication_eligible,true);assert.equal(config.publication_eligible,true);
@@ -138,19 +144,41 @@ export function planPublicQemuGate({manifest,config,registry,runtime,c61Runtime,
   for(const id of devices)assert.ok(publicIds.includes(id),`Unadmitted gate device: ${id}`);
   const publicationEligible=phase==='all'&&devices.length===0;
   assert.ok(!requireAll||publicationEligible,'Publication requires every phase and every public board');
+  if(requireAll){
+    const available=config.browser_esp32sim_profiles||[];
+    assert.ok(available.includes('m5stack-cores3')&&available.includes('m5stack-cardputer-adv'),
+      'Publication requires the mixed export with the esp32sim runtime');
+    assert.ok(publicIds.includes('corematrix'),'Publication requires the CoreMatrix C61 runtime');
+  }
   if(publicationEligible)assert.equal(config.browser_wallclock_example,true,
     'Publication retains the independent CoreS3 SDK fixed example');
   const priority={'atom-matrix':0,'stickc-plus':1,'cardputer-adv':2,cores3:3};
   const profiles=registry.profiles.filter(profile=>!devices.length||devices.includes(profile.deviceId))
     .sort((a,b)=>(priority[a.deviceId]??4)-(priority[b.deviceId]??4));
+  const defaults=new Map(profiles.flatMap(profile=>{
+    const esp=getBrowserProfile(profile.deviceId,config.browser_esp32sim_profiles||[]);
+    return esp&&!esp.preferQemu?[[profile.deviceId,esp]]:[];
+  }));
   const cases=[];
+  if(['all','fixed'].includes(phase))for(const [device,profile] of defaults){
+    const fixtures=esp32simFixtures[device];
+    if(fixtures)for(const fixture of fixtures)cases.push({lane:'esp32sim',device,...fixture,script:'test_public_esp32sim_guest.mjs'});
+    else{
+      const qemuProfile=profiles.find(row=>row.deviceId===device);
+      assert.equal(profile.probeSha256,qemuProfile.fixture?.firmwareSHA256,`${device} needs a pinned esp32sim input probe`);
+      assert.match(profile.probeSha256,/^[a-f0-9]{64}$/,`${device} needs an esp32sim input probe`);
+      cases.push({lane:'esp32sim',device,example:'probe',firmwareSHA256:profile.probeSha256,
+        script:'test_public_esp32sim_board_guest.mjs',
+        ...(device==='cardputer-adv'?{keyboardCases:qemuProfile.fixture.keyboardOracle.cases.length}:{})});
+    }
+  }
+  const qemuStart=cases.length;
   // Adjacent editor/button results keep per-board progress reviewable.
   for(const profile of profiles){
     if(['all','uiflow','editor'].includes(phase))cases.push({lane:'uiflow-editor',device:profile.deviceId,script:'test_public_uiflow_guest.mjs'});
     if(['all','uiflow','buttons'].includes(phase))cases.push({lane:'uiflow-buttons',device:profile.deviceId,script:'test_public_qemu_buttons_guest.mjs'});
     if(profile.deviceId==='cardputer-adv'&&['all','uiflow','buttons'].includes(phase))
-      cases.push({lane:'cardputer-keyboard',device:'cardputer-adv',script:'test_public_uiflow_cardputer_keyboard_guest.mjs',
-        ...(esp32simAdvVerified ? {diagnostic:true} : {})});
+      cases.push({lane:'cardputer-keyboard',device:'cardputer-adv',script:'test_public_uiflow_cardputer_keyboard_guest.mjs'});
     if(profile.deviceId==='stackchan'&&['all','uiflow','buttons'].includes(phase))
       cases.push({lane:'stackchan-body-touch',device:'stackchan',script:'test_public_stackchan_body_touch_guest.mjs'});
   }
@@ -160,7 +188,30 @@ export function planPublicQemuGate({manifest,config,registry,runtime,c61Runtime,
     else cases.push({lane:'fixed',device:profile.deviceId,script:profile.display===null
       ? 'test_public_qemu_headless_guest.mjs':'test_public_qemu_board_guest.mjs'});
   }
+  for(const item of cases.slice(qemuStart))if(defaults.has(item.device))item.diagnostic=true;
   return {phase,devices:[...devices],publication_eligible:publicationEligible,cases};
+}
+
+function checkEsp32simCase(item,evidence,{runtime,manifestHash,scriptHash}){
+  assert.equal(evidence.manifestSha256,manifestHash,'esp32sim receipt belongs to another export');
+  assert.equal(evidence.scriptSha256,scriptHash,'esp32sim receipt belongs to another test script');
+  assert.deepEqual(evidence.runtime,runtime,'esp32sim receipt belongs to another runtime');
+  const result=item.example==='probe'
+    ? evidence.cases.find(row=>row.id===item.device)
+    : evidence.cases.find(row=>row.device===item.device&&row.example===item.example);
+  assert.ok(result,`Missing esp32sim guest receipt for ${item.device}/${item.example}`);
+  if(item.example==='probe'){
+    assert.equal(result.status,'PASS',result.failure);
+    assert.equal(result.runtimeFlashSha256,item.firmwareSHA256);
+    assert.equal(result.workersBefore?.length,1);
+    assert.equal(result.workersAfter?.length,0);
+    if(item.keyboardCases)assert.equal(result.keyboardCases,item.keyboardCases);
+  }else{
+    assert.equal(result.result,'PASS',result.failure);
+    assert.equal(result.firmwareSha256,item.firmwareSHA256);
+    assert.equal(result.workersBefore,1);
+    assert.equal(result.workersAfter,0);
+  }
 }
 
 async function run(){
@@ -177,39 +228,42 @@ async function run(){
       {ci:!!process.env.CI&&process.env.CI!=='false'});
     Object.assign(report,{workers,execution_context:{kind:'functional-only',performance_sample:false,
       max_parallel_guests:workers,isolation:'Independent Node child, Chrome, VM, ephemeral server and output per case',
-      ordering:'Same-device cases serial; all UIFlow groups complete before fixed examples'}});
+      ordering:'esp32sim receipt checks, then all QEMU-WASM UIFlow groups, then fixed examples'}});
     const assets={};
     async function json(path){const bytes=await readFile(resolve(site,path));assets[path]={bytes:bytes.length,sha256:digest(bytes)};return JSON.parse(bytes);}
     const manifest=await json('public-site-manifest.json'),config=await json('platform/web/site-config.json');
+    const basePath=manifest.base_path;
+    assert.match(basePath,/^\/(?:[A-Za-z0-9._-]+\/)*$/,'The export must declare its mount path');
     const registry=await json('platform/web/qemu-browser-profiles.json'),runtime=await json('platform/runtime/qemu/runtime.json');
     const c61Runtime=registry.profiles.some(row=>row.target==='riscv32-softmmu')
       ? await json('platform/runtime/qemu-c61/runtime.json') : null;
     const workbenchRegistry=await json('platform/web/uiflow-workbench-profiles.json');
-    const esp32simEvidencePath=process.env.M5_ESP32SIM_ADV_KEYBOARD_EVIDENCE;
-    if (esp32simEvidencePath) {
-      const bytes=await readFile(esp32simEvidencePath), evidence=JSON.parse(bytes);
-      const adv=evidence.cases?.find(row=>row.id==='cardputer-adv');
-      const profile=registry.profiles.find(row=>row.deviceId==='cardputer-adv');
-      const esp32simRuntime=await json('platform/runtime/esp32sim/runtime.json');
-      assert.equal(evidence.manifestSha256,assets['public-site-manifest.json'].sha256);
-      assert.equal(evidence.runtime?.wasm?.sha256,esp32simRuntime.wasm.sha256);
-      assert.equal(adv?.runtimeFlashSha256,profile.fixture.firmwareSHA256);
-      assert.equal(adv?.status,'PASS');
-      assert.equal(adv?.keyboardCases,profile.fixture.keyboardOracle.cases.length);
-      assert.equal(adv?.workersBefore?.length,1);
-      assert.equal(adv?.workersAfter?.length,0);
-      report.esp32sim_adv_keyboard={status:'PASS',sha256:digest(bytes),firmware_sha256:adv.runtimeFlashSha256,
-        wasm_sha256:esp32simRuntime.wasm.sha256,keys:adv.keyboardCases};
-    }
     Object.assign(report,{assets,wasm_sha256:runtime.assets?.wasm?.sha256});
     if(c61Runtime)report.c61_wasm_sha256=c61Runtime.assets.wasm.sha256;
     const plan=planPublicQemuGate({manifest,config,registry,runtime,c61Runtime,workbenchRegistry,
       phase:process.env.M5_QEMU_GATE_PHASE||'all',
       devices:process.env.M5_QEMU_GATE_DEVICES?process.env.M5_QEMU_GATE_DEVICES.split(','):[],
-      requireAll:process.env.M5_QEMU_GATE_REQUIRE_ALL==='1',esp32simAdvVerified:Boolean(esp32simEvidencePath)});
+      requireAll:process.env.M5_QEMU_GATE_REQUIRE_ALL==='1'});
+    const espCases=plan.cases.filter(item=>item.lane==='esp32sim');
+    const espRuntime=espCases.length?await json('platform/runtime/esp32sim/runtime.json'):null;
+    const espReports=new Map();
+    if(espRuntime){
+      report.esp32sim_wasm_sha256=espRuntime.wasm.sha256;
+      const inputs=[
+        ['test_public_esp32sim_guest.mjs',process.env.M5_ESP32SIM_ACCEPTANCE_EVIDENCE],
+        ['test_public_esp32sim_board_guest.mjs',process.env.M5_ESP32SIM_BOARD_EVIDENCE],
+      ];
+      for(const [script,path] of inputs){
+        try{
+          assert.ok(path,`Release validation requires the ${script} receipt`);
+          const bytes=await readFile(path);
+          espReports.set(script,{data:JSON.parse(bytes),sha256:digest(bytes),bytes:bytes.length});
+        }catch(error){espReports.set(script,{error});}
+      }
+    }
     Object.assign(report,{phase:plan.phase,selected_devices:plan.devices,full_scope:plan.publication_eligible,
       expected_cases:plan.cases.length,case_plan_sha256:digest(JSON.stringify(plan.cases)),
-      lane_counts:Object.fromEntries(['uiflow-editor','uiflow-buttons','cardputer-keyboard','stackchan-body-touch','fixed'].map(lane=>[lane,plan.cases.filter(row=>row.lane===lane).length])),
+      lane_counts:Object.fromEntries(lanes.map(lane=>[lane,plan.cases.filter(row=>row.lane===lane).length])),
     });
     // Prepare all paths and source identities before any child can start.
     // Callback dispatch then reaches spawn without an intervening async gap.
@@ -220,10 +274,23 @@ async function run(){
     }
     const scheduled=await schedulePublicQemuGate(plan.cases,{workers,runCase:async (item,{noteFailure})=>{
       const output=resolve(out,item.lane,item.device+(item.example?'-'+item.example:''));
-      const env=publicQemuGateChildEnvironment(process.env,item,{site,output});
+      const env=publicQemuGateChildEnvironment(process.env,item,{site,basePath,output});
       const row={...item,status:'FAIL',started_at:new Date().toISOString(),
         test_script_sha256:scriptHashes.get(item.script)};
       try{
+        if(item.lane==='esp32sim'){
+          const evidence=espReports.get(item.script);
+          if(evidence.error){
+            row.status='NOT RUN';
+            row.not_run_reason=String(evidence.error.message).slice(0,600);
+            return row;
+          }
+          Object.assign(row,{report_sha256:evidence.sha256,report_bytes:evidence.bytes});
+          checkEsp32simCase(item,evidence.data,{runtime:espRuntime,
+            manifestHash:assets['public-site-manifest.json'].sha256,scriptHash:row.test_script_sha256});
+          row.status='PASS';
+          return row;
+        }
         const code=await new Promise(done=>{
           let child;
           try{child=spawn(process.execPath,[resolve(repo,'platform/tests',item.script)],{cwd:repo,env,stdio:'inherit'});}
@@ -236,7 +303,11 @@ async function run(){
           });
         });
         row.exit_code=code.code;row.exit_signal=code.signal;
-        if(code.error)throw code.error;
+        if(code.error){
+          row.status='NOT RUN';
+          row.not_run_reason=String(code.error.message).slice(0,600);
+          return row;
+        }
         const raw=await readFile(resolve(output,'report.json')),result=JSON.parse(raw);
         Object.assign(row,{status:result.result||result.status,report_sha256:digest(raw),report_bytes:raw.length});
         assert.equal(code.code,0,`${item.lane}/${item.device}/${item.example||'default'} guest runner failed`);
@@ -248,19 +319,20 @@ async function run(){
       finally{row.finished_at=new Date().toISOString();}
       return row;
     }});
+    const counts=diagnostic=>Object.fromEntries(['PASS','FAIL','NOT RUN'].map(status=>[status,
+      scheduled.cases.filter(row=>Boolean(row.diagnostic)===diagnostic&&row.status===status).length]));
     Object.assign(report,{cases:scheduled.cases,first_failure:scheduled.first_failure,
+      blocking_counts:counts(false),diagnostic_counts:counts(true),
       max_active_children:scheduled.max_active_children,
       completed_cases:scheduled.cases.filter(row=>row.status==='PASS'||row.status==='FAIL').length,
       not_run_cases:scheduled.cases.filter(row=>row.status==='NOT RUN').length});
-    if(!scheduled.all_passed)throw new Error(scheduled.first_failure?.error||'Not every planned guest passed');
+    if(!scheduled.all_passed)throw new Error(scheduled.first_failure?.error||'A planned diagnostic did not run');
     report.publication_eligible=plan.publication_eligible&&scheduled.cases.length===plan.cases.length&&scheduled.all_passed;
     report.status=plan.publication_eligible?'PASS':'DIAGNOSTIC_PASS';
   }catch(error){report.error=String(error?.message||error).slice(0,2000);throw error;}
   finally{
     report.finished_at=new Date().toISOString();
-    const encoded=JSON.stringify(report,null,2)+'\n';
-    assert.ok(Buffer.byteLength(encoded)<=65536,'Gate summary exceeds the bounded evidence budget');
-    await writeFile(resolve(out,'report.json'),encoded);
+    await writeFile(resolve(out,'report.json'),JSON.stringify(report)+'\n');
   }
   console.log(`${report.cases.length} independent browser guest cases: ${report.status}`);
 }

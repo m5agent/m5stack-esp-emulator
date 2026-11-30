@@ -62,7 +62,7 @@ assert edge == 9
 print('CM_DONE')
 `;
 
-await runPublicStockGuest({device:'corematrix',board:'esp32c61,m5corematrix=on',
+await runPublicStockGuest({device:'corematrix',board:'esp32c61,m5corematrix=on',followBrowserDefault:true,
   firmware,testScript:'platform/tests/test_public_qemu_corematrix_stock.mjs',
   async exercise({page,canvas,origin,waitFrame,report,output,timeout}) {
     assert.equal(report.runtime.romSha256,romSha256);

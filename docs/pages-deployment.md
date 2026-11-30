@@ -114,6 +114,11 @@ Flash 容量选择 4 MiB 或 16 MiB。图像、板型与具体操作的实测边
 摄像头板展示来宾实际采集的虚拟测试图案。支持麦克风输入的板型可在
 客体运行后上传不超过 2 MiB 的单声道或双声道 PCM16 WAV，由板级 I²S
 接收端取样。扬声器播放由单独的音频选项控制。
+AtomS3R-CAM 和 M12 的逐板复验可用 `build_uiflow_source_image` 将各自
+`tests/uiflow2/atoms3r_*_console_test/` 的 `boot.py` 和 `main.py` 写入
+8 MiB 镜像。原版 v2.5.4 基底 SHA-256 为
+`1b29cc3d838834b3a4713130010815f952cff58619001c76183dd0b0a588f2c1`。
+将通过摘要核对的镜像放在 `M5_BROWSER_MATRIX_FIRMWARE` 下对应板型的 `matrix.bin`。
 
 ## 本机 Device Service 的浏览器运行
 
@@ -158,20 +163,27 @@ python3 platform/tools/serve.py --browser-site .work/browser-site \
    CoreS3 可选择原始固定示例或独立的 LVGL 调度候选；两者的精确 Flash SHA
    分别绑定正常时钟配置，未知固件保留基础慢放配置。
 
-公开混合导出使用固定 Rust 1.99.1 构建 esp32sim，保留 QEMU 和 LittleFS。
+公开混合导出使用固定 Rust 1.99.1 构建 esp32sim。esp32sim 是浏览器主内核，
+QEMU-WASM 已冻结并保留为兼容内核，混合导出继续提供 LittleFS。
 工作流用固定 Arduino 与 UIFlow2 镜像验证 CoreS3、Cardputer-ADV 和
 Cardputer 的 esp32sim 工作台。Cardputer K132、StickS3、Core2、StamPLC 与两版
-Atom Matrix 默认选择 esp32sim。需要网页 MicroPython 编程时，在运行选项
-选择 QEMU-WASM。
+Atom Matrix 默认选择 esp32sim。CoreS3 和 Cardputer-ADV 的固定工作台
+支持 esp32sim 网页 MicroPython 编程。QEMU-WASM 的工作台可在运行选项中选择。
 
 工作流只接受手动触发。部署要求 `main`、显式 `publish=true`、构建和每个
-公开板型的真实客体验收成功。当前[聚合门禁](../platform/tests/test_public_qemu_admitted_boards.mjs)
-依次规划各准入板的完整编辑器和普通输入用例、Cardputer-ADV 完整键盘、StackChan
-三区体感触摸，以及旧固定示例（包括 CoreS3 两种示例）；精确用例由源码规划器
-与[工作台验收说明](../tests/browser-qemu/uiflow_workbench/README.md)维护。
-同一次导出的 esp32sim ADV 来宾必须通过 11 键的按下、释放、状态像素与实际
-Worker 消失。CI 核对这份报告的站点清单、内核和 Flash SHA 后，将 QEMU-WASM 的
-ADV UIFlow IRQ 键盘用例作为诊断保留，报告中照常记录其结果。
+门禁阻断用例的真实客体验收成功。当前[聚合门禁](../platform/tests/test_public_qemu_admitted_boards.mjs)
+根据导出的默认内核判定阻断用例。默认使用 esp32sim 的双内核板型必须通过该内核的
+固定来宾用例，CoreS3 使用 Arduino 屏幕、触摸和原版 UIFlow2，用例绑定同一导出、
+WASM、测试源码与固件。ADV 的 11 键须逐键完成按下、释放和状态像素读回，且
+Stop 后实际 Worker 必须消失。K132 原版来宾以离线主页和菜单的像素标记确认
+GPIO0 按下前的就绪和按下后的重绘。
+
+默认使用 QEMU-WASM 的板型继续以该内核的完整编辑器、普通输入和固定示例阻断发布。
+StackChan 的三区体感触摸也纳入门禁。默认使用 esp32sim 的双内核板型仍执行
+原有 QEMU-WASM 用例，包括 CoreS3 两个固定示例和 ADV IRQ 键盘，结果作为诊断记录。
+独立的用例在前序失败后继续执行，报告保留首次阻断失败，并分别统计阻断与诊断用例。
+精确用例由源码规划器与[工作台验收说明](../tests/browser-qemu/uiflow_workbench/README.md)维护。
+仅准入 esp32sim 的板型也需在部署后按逐板记录用固定固件回验 HTTPS 工作台。
 CI 显式设 `M5_QEMU_GATE_WORKERS=1` 串行执行，不能以本地并发功能检查的耗时
 作为启动性能样本。候选预览导出明确标为
 `publication_eligible=false`，聚合发布门禁拒绝它。构建 job 只有仓库读取权限，
@@ -196,7 +208,9 @@ Core2 另按仓库已有的稳定路径使用
 
 仓库另有 `public-site-prepared-preview.yml` 应急预构建流程。它使用已有 release
 中的 `public-site-preview-live.tar.gz`，直接部署其中的静态站点。使用前须在同一
-完整导出上通过全部 72 个逐板浏览器用例，记录源码、运行时、站点及压缩包摘要。
+完整导出上通过聚合门禁的全部阻断用例、跨源来宾、Canvas 对照及原版 CoreMatrix
+来宾，执行并保留全部诊断结果。记录源码、运行时、站点及压缩包摘要，并保留同一
+源码的托管 runner 失败证据。
 上传后下载压缩包核对摘要，再部署并从实际 HTTPS 地址回读资产清单、校验站点
 资产并独立验证来宾。记录中分别列出本机和托管 runner 的结果。
 
@@ -471,7 +485,7 @@ StopWatch、StamPLC、StackChan、PaperColor、PaperMono 和 Cardputer-ADV
 | CoreS3 | `tests/browser-qemu/cores3_lvgl_pir/`；候选另用 `tests/browser-qemu/cores3_lvgl_wallclock/candidate_lvgl_loop.py` | LVGL、屏幕触摸正反例与 PIR；stock-reference 与 wallclock-candidate 分别取证 |
 | Core2 | `tests/browser-qemu/board_display/main.py` + `core2_boot.py` | 保留固件 console，原 `M5.Touch`；不能继承 S3 UART boot |
 | AtomS3R、StickS3 | `tests/browser-qemu/board_display/main.py` + `boot.py` | 各板原 `M5.BtnA`、完整 8×8 红到绿标记及按下/松开 |
-| StopWatch | `tests/browser-qemu/board_display/stopwatch_main.py` | 原 `M5.Touch`、圆屏内 `(120,88,8,8)` 标记；分别核对 SDK 468×468 与 QEMU 可见 466×466 |
+| StopWatch | `tests/browser-qemu/board_display/stopwatch_main.py` | 原 `M5.Touch`、圆屏内 `(120,88,8,8)` 标记；分别核对 SDK 468×468 与 466×466 帧，颜色只比较圆形可见区域 |
 | StamPLC | `tests/browser-qemu/board_display/main.py` | rotation 1、240×135 和原 `M5.BtnA` |
 | StackChan | `tests/browser-qemu/board_display/main_stackchan.py` | rotation 1、320×240；前台原 `M5.Touch` 与独立 UART 舵机线程，不继承 Si12T 顶部电极结论 |
 | PaperColor | `tests/browser-qemu/board_display/papercolor_main.py` | 400×600、Spectra 6 原 EPD QUALITY 驱动与前面板 `M5.BtnA` |

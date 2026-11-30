@@ -93,23 +93,22 @@ M5_QEMU_GATE_REQUIRE_ALL=1 M5_QEMU_GATE_WORKERS=1 \
 node platform/tests/test_public_qemu_admitted_boards.mjs
 ```
 
-For each public board it runs the full editor first and the keyboard/pointer
+For each board in the public QEMU-WASM registry it runs the full editor first and the keyboard/pointer
 button observer next. Atom Matrix, StickC Plus, Cardputer-ADV G0 and CoreS3
 come first; the other boards follow the exported registry. It then runs the
 independent fixed examples. Cardputer-ADV also runs the separate original-IRQ
 [56-key keyboard case](README.cardputer-keyboard.md), and StackChan runs the
 [three body-touch regions](../stackchan_body_touch/README.md) after its PMIC
-button case. The current registry plans **60 cases**: 19 editor + 19 button
-+ 1 full keyboard + 1 body touch + 20 fixed. These are planned cases, not guest
-PASS results. A new public
-board without its own workbench identity, compiled runtime or button case fails
-preflight. Candidate boards cannot inherit admission.
+button case. The export determines how many editor, button, keyboard,
+body-touch and fixed cases run. A new QEMU-WASM board requires its own
+workbench identity, compiled runtime and button case. Candidate boards cannot
+inherit admission.
 
 Outputs live in separate `uiflow-editor/<device>`, `uiflow-buttons/<device>` and
 `fixed/<device>[-example]` directories below a new ignored output root; the two
 additional input lanes use `cardputer-keyboard/cardputer-adv` and
-`stackchan-body-touch/stackchan`. The
-bounded gate report records each child status and report/source SHA. The default
+`stackchan-body-touch/stackchan`. The gate report records each child status and
+report/source SHA. The default
 is one functional guest. `M5_QEMU_GATE_WORKERS` accepts exactly `1` or `2`;
 unset means `1`, and CI requires `1` and sets it explicitly. An adequately
 provisioned local host may opt into `2`: each child retains its independent
@@ -119,13 +118,15 @@ and waits for every UIFlow group before starting any fixed example. At most two
 children run at once. This is functional acceptance; concurrent ready times are
 not performance samples.
 
-The first observed failure stops new case dispatch. Any already-running child
-finishes its own report and cleanup before the parent report is written; it is
-not killed to make the gate finish early. Unstarted rows are retained as
-`NOT RUN`, the first failure stays explicit, and every planned case must actually
-pass for publication eligibility. A watchdog/resource failure during a dual run
-remains a failure. Preserve it and arrange an explicit single-guest diagnostic
-of the affected case; an ordinary retry cannot erase the failed run.
+The gate keeps dispatching independent cases after a failure and drains each
+child through report and cleanup. The first blocking failure remains explicit.
+Each child mounts the site at the prefix recorded in the export manifest.
+The export's default engine defines the blocking cases. QEMU-WASM cases for
+esp32sim-default boards run as diagnostics. Pass the same export's esp32sim
+cross-origin and board receipts in `M5_ESP32SIM_ACCEPTANCE_EVIDENCE` and
+`M5_ESP32SIM_BOARD_EVIDENCE`; the gate checks the manifest, runtime, fixture
+identity, runner source and Worker cleanup. Every blocking case must pass and
+all diagnostic cases must report an outcome for publication eligibility.
 Node/stdio `close` only fences the child process. Normal QMP/CDP cleanup still
 requires that runner's source-bound report; a fatal exit or missing report
 cannot be described as normal Chrome or guest shutdown.

@@ -189,6 +189,7 @@ jobs:
           rustup toolchain install 1.99.1 --profile minimal --target wasm32-unknown-unknown
           python3 platform/tools/bootstrap_browser_runtime.py --fetch-rom
       - name: Export reviewed browser assets
+        id: export
         env:
           PUBLIC_BASE_PATH: ${{ inputs.base_path }}
           PUBLIC_SERVICE_URL: ${{ inputs.service_url }}
@@ -209,6 +210,7 @@ jobs:
           M5_UIFLOW_FIRMWARE: .work/esp32sim-cores3-stock.bin
           M5_ADV_UIFLOW_FIRMWARE: .work/esp32sim-cardputer-adv-stock.bin
           M5_CARDPUTER_STOCK_FIRMWARE: .work/esp32sim-cardputer-stock.bin
+          M5_BROWSER_USE_DEFAULT: "1"
           PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
           FIRMWARE_ARCHIVE: https://media.githubusercontent.com/media/m5agent/m5stack-firmware-archive/829cfe6bc14cbdff40b1f4980a5e1ea4f130f66c/devices
         run: |
@@ -250,13 +252,18 @@ jobs:
           trap 'kill "$server"' EXIT
           export M5_BROWSER_SITE="http://127.0.0.1:4173$PUBLIC_BASE_PATH"
           curl -fsS --retry 5 --retry-connrefused "$M5_BROWSER_SITE" -o /dev/null
-          node platform/tests/test_public_esp32sim_guest.mjs
-          M5_BROWSER_EVIDENCE=.work/public-esp32sim-board-guests node platform/tests/test_public_esp32sim_board_guest.mjs
+          embedding_status=0
+          node platform/tests/test_public_esp32sim_guest.mjs || embedding_status=$?
+          boards_status=0
+          M5_BROWSER_EVIDENCE=.work/public-esp32sim-board-guests node platform/tests/test_public_esp32sim_board_guest.mjs || boards_status=$?
+          test "$embedding_status" = 0 && test "$boards_status" = 0
       - name: Verify Canvas observation positive and negative controls
+        if: ${{ !cancelled() && steps.export.outcome == 'success' }}
         env:
           M5_CHROME: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
         run: node platform/tests/test_public_qemu_pixel_observer_browser.mjs
       - name: Run the unmodified official CoreMatrix firmware
+        if: ${{ !cancelled() && steps.export.outcome == 'success' }}
         env:
           M5_PUBLIC_SITE: ${{ github.workspace }}/.work/public-site
           M5_PUBLIC_QEMU_OUT: ${{ github.workspace }}/.work/public-qemu-corematrix-stock
@@ -268,7 +275,8 @@ jobs:
           firmware_path="$GITHUB_WORKSPACE/.work/corematrix-stock-ui-flow.bin"
           curl --fail --location --silent --show-error --retry 2 --output "$firmware_path" "$firmware_url"
           M5_QEMU_UPLOAD="$firmware_path" node platform/tests/test_public_qemu_corematrix_stock.mjs
-      - name: Run every public UIFlow editor, model button and fixed example
+      - name: Run the browser default release gate and QEMU-WASM diagnostics
+        if: ${{ !cancelled() && steps.export.outcome == 'success' }}
         env:
           NODE_PATH: ${{ github.workspace }}/platform/tests/node_modules
           M5_PUBLIC_SITE: ${{ github.workspace }}/.work/public-site
@@ -277,7 +285,8 @@ jobs:
           M5_WASM_CHROME: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
           M5_QEMU_READY_TIMEOUT_MS: "600000"
           M5_QEMU_GATE_REQUIRE_ALL: "1"
-          M5_ESP32SIM_ADV_KEYBOARD_EVIDENCE: .work/public-esp32sim-board-guests/report.json
+          M5_ESP32SIM_ACCEPTANCE_EVIDENCE: .work/public-esp32sim-acceptance/jit.json
+          M5_ESP32SIM_BOARD_EVIDENCE: .work/public-esp32sim-board-guests/report.json
           # Local opt-in 2 is functional-only; CI stays serial and explicit.
           M5_QEMU_GATE_WORKERS: "1"
           M5_QEMU_GATE_PHASE: all

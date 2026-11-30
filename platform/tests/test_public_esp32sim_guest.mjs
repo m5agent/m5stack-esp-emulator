@@ -5,6 +5,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {fileURLToPath} from 'node:url';
 
 if (!process.env.M5_BROWSER_SITE) {
   console.log('NOT RUN: set M5_BROWSER_SITE, M5_DOCS_FIRMWARE and M5_UIFLOW_FIRMWARE.');
@@ -27,6 +29,10 @@ const cardputerStock = process.env.M5_CARDPUTER_STOCK_FIRMWARE;
 if (cardputerStock) cases.push(['cardputer','stock-uiflow']);
 if (process.env.M5_LEGACY_FIRMWARE_DIR) cases.push(['papers3','legacy'],['stopwatch','legacy']);
 const sha = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
+const manifest = await fetch(new URL('public-site-manifest.json',site));
+assert(manifest.ok);
+const manifestSha256 = sha(Buffer.from(await manifest.arrayBuffer()));
+const scriptSha256 = sha(await readFile(fileURLToPath(import.meta.url)));
 const runtimeUrl = new URL('platform/runtime/esp32sim/runtime.json',site);
 const runtime = await fetch(runtimeUrl).then(response=>{assert(response.ok);return response.json();});
 const wasm = await fetch(new URL(runtime.wasm.path,runtimeUrl)).then(response=>response.arrayBuffer());
@@ -42,7 +48,7 @@ await new Promise(resolve=>parent.listen(0,'127.0.0.1',resolve));
   const browser = await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH, args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
   const cdp = await browser.newBrowserCDPSession();
   const workers = async () => (await cdp.send('Target.getTargets')).targetInfos.filter(t => t.type === 'worker' && t.url.includes('/vendor/esp32sim/'));
-  const report = {browser:browser.version(),runtime,cases:[]};
+  const report = {browser:browser.version(),manifestSha256,scriptSha256,runtime,cases:[]};
   const jit = process.env.INTERPRETER !== '1';
   const reportFile = path.join(out, (jit ? 'jit' : 'interpreter') + '.json');
   try {
@@ -70,7 +76,11 @@ await new Promise(resolve=>parent.listen(0,'127.0.0.1',resolve));
               if(data.pace)probe.pace=data.pace;
               if(data.text?.includes('"t":"stat"')) {
                 const stat=JSON.parse(data.text);
-                if (stat.gpio_in) (probe.g0 ??= new Set()).add(Number(BigInt(`0x${stat.gpio_in}`) & 1n));
+                if (stat.gpio_in) {
+                  probe.gpio0 = {level:Number(BigInt(`0x${stat.gpio_in}`) & 1n),guestTime:stat.time};
+                  (probe.g0 ??= new Set()).add(probe.gpio0.level);
+                  probe.onGpio0?.(probe.gpio0);
+                }
                 if (stat.display_rotation) probe.rotation = stat.display_rotation;
               }
               if(data.text && !data.text.includes('"t":"stat"') && probe.messages.length < 500)probe.messages.push(data.text);
@@ -96,7 +106,8 @@ await new Promise(resolve=>parent.listen(0,'127.0.0.1',resolve));
       },{jit});
       try {
         const childUrl = new URL(site);
-        childUrl.search = new URLSearchParams({device,mode:'browser',autostart:'0',engine:'esp32sim'});
+        childUrl.search = new URLSearchParams({device,mode:'browser',autostart:'0'});
+        if (process.env.M5_BROWSER_USE_DEFAULT !== '1') childUrl.searchParams.set('engine','esp32sim');
         const parentUrl = new URL(`http://127.0.0.1:${parent.address().port}/`);
         assert.notEqual(parentUrl.origin,childUrl.origin);
         parentUrl.searchParams.set('child',childUrl.href);
@@ -140,7 +151,7 @@ await new Promise(resolve=>parent.listen(0,'127.0.0.1',resolve));
           return path.basename(shot);
         };
         const settle = async () => page.waitForTimeout(example==='uiflow'?2600:550);
-        await settle();
+        if (!(device === 'cardputer' && example === 'stock-uiflow')) await settle();
         if (example === 'display') {
           await frame.locator('#pauseBtn').click();
           await frame.waitForFunction(() => document.querySelector('#runtimeStatus').dataset.status==='paused');
@@ -213,13 +224,56 @@ await new Promise(resolve=>parent.listen(0,'127.0.0.1',resolve));
           }
         }
         if (device === 'cardputer' && example === 'stock-uiflow') {
+          // The boot logo is nonblack before the stock launcher polls GPIO0.
+          // Wait for its orange offline page and then the blue DEVELOP tile.
+          await frame.waitForFunction(() => {
+            const canvas = document.querySelector('#rawFrameCanvas');
+            const context = canvas.getContext('2d');
+            const [r,g,b] = context.getImageData(16,26,1,1).data;
+            const nickname = context.getImageData(12,100,72,20).data;
+            return r > 220 && g > 100 && g < 195 && b < 85
+              && nickname.some((value,index) => index % 4 !== 3 && value !== nickname[index % 4]);
+          },null,{timeout:90000});
           const before = await frameToken();
           await frame.locator('#deviceMount canvas').first().focus();
-          await page.keyboard.press('F12',{delay:450});
-          await settle();
+          await frame.waitForFunction(() => probe.gpio0?.level === 1,null,{timeout:15000});
+          // Stock UIFlow2 dispatches BtnA.wasClicked(). Release on an observed
+          // guest-time sample through the same workbench keyboard handler.
+          row.gpio0 = await frame.evaluate(() => new Promise((resolve,reject) => {
+            const target = document.activeElement;
+            const dispatch = type => target.dispatchEvent(new KeyboardEvent(type,
+              {key:'F12',code:'F12',bubbles:true,cancelable:true}));
+            const edges = {idle:probe.gpio0};
+            const timer = setTimeout(() => {
+              delete probe.onGpio0;
+              dispatch('keyup');
+              reject(new Error('K132 GPIO0 click did not complete'));
+            },15000);
+            probe.onGpio0 = state => {
+              if (!edges.down && state.level === 0) edges.down = state;
+              if (edges.down && !edges.releaseRequested && state.level === 0 && state.guestTime >= edges.down.guestTime + 0.12) {
+                edges.releaseRequested = state;
+                dispatch('keyup');
+              }
+              if (edges.releaseRequested && state.level === 1) {
+                clearTimeout(timer);
+                delete probe.onGpio0;
+                resolve({...edges,released:state});
+              }
+            };
+            dispatch('keydown');
+          }));
+          const heldSeconds = row.gpio0.released.guestTime-row.gpio0.down.guestTime;
+          assert(heldSeconds >= 0.1 && heldSeconds < 0.5,'K132 GPIO0 must register a short click');
+          await frame.waitForFunction(() => {
+            const canvas = document.querySelector('#rawFrameCanvas');
+            const [r,g,b] = canvas.getContext('2d').getImageData(95,51,1,1).data;
+            return r < 70 && g > 85 && g < 200 && b > 150;
+          },null,{timeout:15000});
           row.changed = (await frameToken()) !== before;
           assert(row.changed,'stock launcher must redraw after GPIO0 input');
-          assert(await frame.evaluate(() => probe.sent.some(event => event.t === 'btn' && event.pin === 0 && event.v === 1)));
+          assert.deepEqual(await frame.evaluate(() => probe.sent
+            .filter(event => event.t === 'btn' && event.pin === 0).map(event => event.v)),[1,0]);
         }
         if (example === 'touch' || example === 'legacy') {
           await frame.locator('#pauseBtn').click();

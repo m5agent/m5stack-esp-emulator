@@ -349,8 +349,8 @@ extraScheduler.profiles.find(row => row.deviceId === 'cardputer-adv').files['can
   workbench.files['candidate_lvgl_loop.py'];
 assert.throws(() => validateUIFlowWorkbenchRegistry(extraScheduler), /firmware identity/);
 
-// Planning contracts execute no browser or firmware. The actual gate remains
-// fail-fast and must collect an independent guest report for every planned row.
+// Planning contracts execute no browser or firmware. Independent cases still
+// produce results after a blocking case fails.
 const publicRegistry={...qemu,profiles:qemu.profiles.filter(row=>row.admission==='public')};
 const gateInputs={manifest:{publication_eligible:true,candidate_profiles:[]},
   config:{publication_eligible:true,browser_candidate_profiles:[],browser_wallclock_example:true},
@@ -362,6 +362,15 @@ const plan=planPublicQemuGate(gateInputs),publicCount=publicRegistry.profiles.le
 const bodyCount=publicRegistry.profiles.some(row=>row.deviceId==='stackchan')?1:0;
 const keyboardCount=publicRegistry.profiles.some(row=>row.deviceId==='cardputer-adv')?1:0;
 assert.equal(plan.publication_eligible,true);assert.equal(plan.cases.length,publicCount*3+1+bodyCount+keyboardCount);
+assert.throws(()=>planPublicQemuGate({...gateInputs,requireAll:true}),/mixed export/);
+const mixed=planPublicQemuGate({...gateInputs,requireAll:true,config:{...gateInputs.config,browser_esp32sim_profiles:[
+  'm5stack-cores3','m5stack-cardputer-adv','m5stack-atom-matrix','m5stack-stackchan',
+]}});
+assert.equal(mixed.cases.filter(row=>row.lane==='esp32sim'&&row.device==='cores3').length,3);
+assert.equal(mixed.cases.find(row=>row.lane==='esp32sim'&&row.device==='cardputer-adv').keyboardCases,11);
+assert.ok(mixed.cases.filter(row=>row.device==='cores3'&&row.lane!=='esp32sim').every(row=>row.diagnostic));
+assert.ok(mixed.cases.filter(row=>row.device==='stackchan').every(row=>!row.diagnostic&&row.lane!=='esp32sim'));
+assert.ok(!mixed.cases.find(row=>row.device==='corematrix'&&row.lane==='fixed').diagnostic);
 assert.deepEqual(plan.cases.slice(0,9).map(row=>[row.lane,row.device]),[
   ['uiflow-editor','atom-matrix'],['uiflow-buttons','atom-matrix'],
   ['uiflow-editor','stickc-plus'],['uiflow-buttons','stickc-plus'],
@@ -426,6 +435,13 @@ const keyboardDiagnostic=await schedulePublicQemuGate([
 assert.equal(keyboardDiagnostic.all_passed,true);
 assert.equal(keyboardDiagnostic.first_failure,null);
 assert.deepEqual(keyboardDiagnostic.cases.map(row=>row.status),['FAIL','PASS']);
+const missingDiagnostic=await schedulePublicQemuGate([
+  {device:'cardputer-adv',lane:'cardputer-keyboard',diagnostic:true},
+  {device:'cardputer-adv',lane:'fixed'},
+],{runCase:async item=>item.diagnostic
+  ? {status:'NOT RUN',not_run_reason:'Browser executable missing'} : {status:'PASS'}});
+assert.equal(missingDiagnostic.all_passed,false);
+assert.deepEqual(missingDiagnostic.cases.map(row=>row.status),['NOT RUN','PASS']);
 const liveDevices=new Set(),parallelOrder=[],uiCount=plan.cases.filter(item=>item.lane!=='fixed').length;
 let live=0,maxLive=0,uiComplete=0;
 const dual=await schedulePublicQemuGate(plan.cases,{workers:2,runCase:async item=>{
@@ -456,15 +472,15 @@ const draining=schedulePublicQemuGate(failureCases,{workers:2,runCase:async item
 await tick();assert.deepEqual(failureStarts,['uiflow-editor/first/','uiflow-editor/second/']);
 firstChild.resolve({status:'FAIL',error:'first actual failure'});await tick();
 assert.equal(failureSettled,false,'one FAIL cannot finish the parent while another child still owns its cleanup');
-assert.equal(failureStarts.length,2,'no queued same-board or new-device case can start after FAIL');
+assert.ok(failureStarts.length>2,'remaining independent cases still run after FAIL');
 otherChild.resolve({status:'FAIL',error:'later failure'});
 const failed=await draining;
 assert.equal(failed.all_passed,false);assert.equal(failed.first_failure.error,'first actual failure');
-assert.equal(failed.cases.filter(row=>row.status==='FAIL').length,2);
-assert.equal(failed.cases.filter(row=>row.status==='NOT RUN').length,4);
-assert.ok(failed.cases.filter(row=>row.status==='NOT RUN').every(row=>row.not_run_reason));
-// A known nonzero child exit stops dispatch before its report is read, while
-// both callbacks are still awaited for report/cleanup finalization.
+assert.equal(failed.cases.filter(row=>row.status==='FAIL').length,6);
+assert.equal(failed.cases.filter(row=>row.status==='NOT RUN').length,0);
+
+// A known nonzero exit is retained immediately while the child report and
+// independent sibling cases finish.
 const reportFence=deferred(),peerFence=deferred();let announceFailure,earlySettled=false,earlyStarts=0;
 const early=schedulePublicQemuGate(failureCases,{workers:2,runCase:async (item,{noteFailure})=>{
   earlyStarts++;
@@ -475,28 +491,28 @@ const early=schedulePublicQemuGate(failureCases,{workers:2,runCase:async (item,{
   await peerFence.promise;return {status:'PASS'};
 }}).then(value=>{earlySettled=true;return value;});
 await tick();assert.equal(earlyStarts,2);announceFailure();peerFence.resolve();await tick();
-assert.equal(earlySettled,false);assert.equal(earlyStarts,2,'a known exit failure stops dispatch while its report is retained');
+assert.equal(earlySettled,false);assert.equal(earlyStarts,4,'an independent worker continues while the failed report is retained');
 reportFence.resolve();const earlyResult=await early;
 assert.equal(earlyResult.first_failure.error,'child nonzero exit');assert.equal(earlyResult.cases[0].error,'child report retained');
-assert.equal(earlyResult.cases.filter(row=>row.status==='NOT RUN').length,4);
+assert.equal(earlyResult.cases.filter(row=>row.status==='NOT RUN').length,0);
 const launchFence=deferred();let launchStarts=0,launchSettled=false;
 const launch=schedulePublicQemuGate(failureCases,{workers:2,runCase:(item,{noteFailure})=>{
   launchStarts++;noteFailure(new Error('synchronous launch failure'));return launchFence.promise;
 }}).then(value=>{launchSettled=true;return value;});
-await tick();assert.equal(launchStarts,1,'a synchronous failure announcement blocks even the second initial dispatch');
+await tick();assert.equal(launchStarts,2,'a synchronous failure announcement still allows independent dispatch');
 assert.equal(launchSettled,false,'launch/close handling remains awaited');
 launchFence.resolve({status:'FAIL',error:'synchronous launch failure'});
 assert.equal((await launch).first_failure.error,'synchronous launch failure');
 const thrown=await schedulePublicQemuGate(failureCases,{runCase:async()=>{throw new Error('callback rejected');}});
 assert.equal(thrown.all_passed,false);assert.equal(thrown.first_failure.error,'callback rejected');
-assert.equal(thrown.cases.filter(row=>row.status==='NOT RUN').length,5);
+assert.equal(thrown.cases.filter(row=>row.status==='FAIL').length,6);
 
 const inherited={M5_QEMU_DEVICE:'not-selected',M5_QEMU_EXAMPLE:'wallclock-candidate',M5_UIFLOW_SMOKE_ONLY:'1',
   M5_PUBLIC_URL:'https://example.test/other-export/',M5_QEMU_UPLOAD:'other-firmware.bin',M5_QEMU_CLOCK_DIVISOR:'8',
   M5_QEMU_FRAME_DIAGNOSTIC:'1',M5_QEMU_BUTTON_HOLD_MS:'1000',M5_CARDPUTER_KEYBOARD_IRQ:'0',M5_WASM_CHROME:'/explicit/chrome',M5_CHROME:'/different/chrome',
   M5_WASM_NODE_MODULES:'/test/node_modules',M5_PUBLIC_BASE_PATH:'/showcase/',M5_QEMU_READY_TIMEOUT_MS:'600000',M5_WASM_GPU:'hardware'};
 for(const item of plan.cases){
-  const env=publicQemuGateChildEnvironment(inherited,item,{site:'/review/site',output:'/review/output'});
+  const env=publicQemuGateChildEnvironment(inherited,item,{site:'/review/site',basePath:'/review/',output:'/review/output'});
   for(const key of ['M5_UIFLOW_SMOKE_ONLY','M5_PUBLIC_URL','M5_QEMU_UPLOAD','M5_QEMU_CLOCK_DIVISOR','M5_QEMU_FRAME_DIAGNOSTIC'])
     assert.equal(env[key],'',`${item.lane} must not inherit ${key}`);
   assert.equal(env.M5_QEMU_DEVICE,item.device);assert.equal(env.M5_QEMU_EXAMPLE,item.example||'');
@@ -504,10 +520,11 @@ for(const item of plan.cases){
   assert.equal(env.M5_CARDPUTER_KEYBOARD_IRQ,item.lane==='cardputer-keyboard'?'1':'','the real IRQ observer must not be skipped or inherited by another lane');
   assert.equal(env.M5_WASM_CHROME,'/explicit/chrome');assert.equal(env.M5_CHROME,'/explicit/chrome');
   assert.equal(env.M5_PUBLIC_SITE,'/review/site');assert.equal(env.M5_PUBLIC_QEMU_OUT,'/review/output');
-  for(const key of ['M5_WASM_NODE_MODULES','M5_PUBLIC_BASE_PATH','M5_QEMU_READY_TIMEOUT_MS','M5_WASM_GPU'])assert.equal(env[key],inherited[key]);
+  assert.equal(env.M5_PUBLIC_BASE_PATH,'/review/','The child must use the exported mount path');
+  for(const key of ['M5_WASM_NODE_MODULES','M5_QEMU_READY_TIMEOUT_MS','M5_WASM_GPU'])assert.equal(env[key],inherited[key]);
 }
 assert.equal(inherited.M5_QEMU_BUTTON_HOLD_MS,'1000','child environment normalization cannot mutate its caller');
-const chromeFallback=publicQemuGateChildEnvironment({M5_CHROME:'/fallback/chrome'},plan.cases[0],{site:'/site',output:'/out'});
+const chromeFallback=publicQemuGateChildEnvironment({M5_CHROME:'/fallback/chrome'},plan.cases[0],{site:'/site',basePath:'/',output:'/out'});
 assert.equal(chromeFallback.M5_WASM_CHROME,'/fallback/chrome');assert.equal(chromeFallback.M5_CHROME,'/fallback/chrome');
 
 // Source/export receipt contracts use each runner's actual report layout.
