@@ -494,6 +494,12 @@ MQTT Client 预设在同一会话内通过虚拟 DNS 和 MQTT 3.1.1 对端连接
 浏览器按该摘要挂接当前会话的虚拟热点和固定起点的 SNTP 时钟。
 原例程完成联网后会显示外部 RTC、ESP32 UTC 和 UTC+8 本地时间。
 
+### CoreS3 USB Keyboard 和 Mouse 例程
+
+在 CoreS3 工作台选择 USB Keyboard 或 USB Mouse，启动后载入运行官方例程。
+点击连接虚拟 USB 主机，让客体通过 USB 枚举。Keyboard 使用虚拟 CardKB 输入，
+Mouse 使用设备触屏。点击读取 HID 报文查看虚拟主机从客体端点收到的数据。
+
 ### CoreS3 QRCode Module 例程
 
 在 CoreS3 的浏览器工作台选择 QRCode Module 的自动、连续、移动感应或脉冲例程，

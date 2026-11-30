@@ -8,6 +8,7 @@ import {QRCODE_MODULE_ID,QRCODE_MODULE_BOARD,QRCODE_MODULE_FIRMWARE,qrcodeModule
 import {envBoard,envExample} from './public-env-examples.js';
 import {facesModuleExample} from './public-faces-module.js';
 import {MODBUS_RTU_FIRMWARE,modbusRtuExample} from './public-modbus-rtu.js';
+import {USB_HID_FIRMWARE,usbHidExample} from './public-usb-hid-examples.js';
 import {PublicMicroPythonRunner} from './public-micropython.js';
 import {importWorkbenchResource} from './public-workbench-resources.js';
 import {assetUrl, siteRoot, resolveDevice, parseLaunchConfig, buildShareUrl, normalizeServiceUrl, selectExecutionLane} from './public-config.js';
@@ -156,6 +157,12 @@ function availableModbusRtuSource(profile, workbench, id) {
     && state.config.browser_runtime_engine==='esp32sim' && state.config.browser_esp32sim_profiles?.includes(rtu.board)
     ? rtu : null;
 }
+function availableUsbHidSource(profile, workbench, id) {
+  const usb=usbHidExample(id);
+  return usb&&profile?.deviceId==='cores3'&&workbench?.firmwareSHA256===USB_HID_FIRMWARE
+    && state.config.browser_runtime_engine==='esp32sim'&&state.config.browser_esp32sim_profiles?.includes(usb.board)
+    ? usb : null;
+}
 function reference(device = state.selected) {
   const profile=browserProfile(device?.id);
   if ($('referenceExample').value===drawingExampleId) {
@@ -168,6 +175,12 @@ function reference(device = state.selected) {
     return startup ? {name:`${device.name} · 官方 UIFlow2 · 云端配对`,nativeCloud:true,sha256:startup.reference_sha256} : null;
   }
   const workbench=state.workbenchProfiles?.profiles.find(row=>row.deviceId===device?.id);
+  const usbHidId=$('referenceExample').value;
+  if(usbHidExample(usbHidId)){
+    const usbHidSource=availableUsbHidSource(profile,workbench,usbHidId);
+    return usbHidSource ? {name:`CoreS3 ${usbHidSource.name} · UIFlow2 v2.5.3`,composedWorkbench:true,
+      usbHidId,usbHidSource,sha256:workbench.firmwareSHA256} : null;
+  }
   const networkId=$('referenceExample').value, networkSource=networkFixtureSource(networkId);
   if (networkSource) {
     if(profile?.deviceId!=='cores3'||workbench?.firmwareSHA256!==QRCODE_MODULE_FIRMWARE
@@ -256,6 +269,8 @@ function lane(device = state.selected) {
     return mode!=='service'&&reference(device)?.moduleSource&&!selectedAttachments().length?'browser':null;
   if(source()==='reference'&&modbusRtuExample($('referenceExample').value)&&mode!=='model')
     return mode!=='service'&&reference(device)?.modbusSource&&!selectedAttachments().length?'browser':null;
+  if(source()==='reference'&&usbHidExample($('referenceExample').value)&&mode!=='model')
+    return mode!=='service'&&reference(device)?.usbHidSource&&!selectedAttachments().length?'browser':null;
   if(source()==='reference'&&$('referenceExample').value===GNSS_EXAMPLE_ID&&mode!=='model')
     return mode!=='service'&&reference(device)?.gnssExample&&!selectedAttachments().length?'browser':null;
   if(source()==='reference'&&cc1101Role()&&mode!=='model')
@@ -352,6 +367,20 @@ function updateBrowserUnitExample(run) {
     qrcodeInput.value='';
   }
   $('browserQrCodeStatus').textContent=qrcode?run.qrcodeStatus||'':'';
+  const usb=live&&!!usbHidExample(kind);
+  const keyboard=usb&&kind==='usb-hid-keyboard';
+  const usbReady=usb&&controller.status==='running'&&!run.usbHidPending;
+  $('browserUsbHidPanel').hidden=!usb;
+  $('browserUsbHidAttach').disabled=!usbReady||!!run.usbHidAttached;
+  $('browserUsbHidPoll').disabled=$('browserUsbHidDetach').disabled=!usbReady||!run.usbHidAttached;
+  $('browserCardKbControl').hidden=$('browserCardKbSend').hidden=!keyboard;
+  $('browserCardKbSend').disabled=!keyboard||!usbReady||!run.usbHidAttached;
+  const keyInput=$('browserCardKbKey');
+  if(keyboard&&keyInput.dataset.sessionId!==controller.sessionId){
+    keyInput.dataset.sessionId=controller.sessionId;
+    keyInput.value='';
+  }
+  $('browserUsbHidStatus').textContent=usb?run.usbHidStatus||'':'';
   const rtu=live&&kind==='modbus-rtu-slave';
   const canRequest=rtu&&controller.status==='running'&&!run.rtuPending;
   $('browserModbusRtuPanel').hidden=!rtu;
@@ -379,7 +408,7 @@ function updateBrowserUnitExample(run) {
     $('browserEnvHumidity').value=$('browserEnvHumidity').defaultValue;
   }
   $('browserEnvStatus').textContent=env?run.envStatus||'':'';
-  panel.hidden=!live||qrcode||!!faces||!!env||!!modbusRtuExample(kind);
+  panel.hidden=!live||qrcode||!!faces||!!env||!!modbusRtuExample(kind)||usb;
   panel.dataset.kind=live?kind:'';
   $('browserExampleDistanceControl').hidden=!live||kind!=='ultrasonic-i2c';
   input.disabled=!reading||controller.status!=='running'||!!run?.unitDistancePending;
@@ -569,10 +598,11 @@ function updatePythonControls(currentStatus=state.run?.controller?.status || sta
   const radio=browserRadio(run);
   const fixture=programming&&networkFixtureSource(receipt.networkFixture);
   const meter=programming&&receipt.unitExample===DUAL_KMETER_EXAMPLE_ID&&run.dualKmeterSource;
+  const usb=programming&&receipt.unitExample===run.usbHidId&&run.usbHidSource;
   const rtu=programming&&receipt.unitExample===run.modbusId&&run.modbusSource;
   const module=programming&&run.moduleSource&&receipt.unitExample===(run.moduleSource.attachment||QRCODE_MODULE_ID);
-  exampleButton.hidden=!(programming&&receipt.uiflowWorkbench.exampleId===drawingExampleId||radio?.source||meter||module||rtu||fixture);
-  exampleButton.textContent=fixture?`载入 ${fixture.name} 官方例程`:rtu?`载入 ${rtu.name} 官方例程`:module?`载入 ${run.moduleSource.name||'QRCode Module'} 官方例程`:meter?'载入 Dual Kmeter 官方例程'
+  exampleButton.hidden=!(programming&&receipt.uiflowWorkbench.exampleId===drawingExampleId||radio?.source||meter||module||rtu||fixture||usb);
+  exampleButton.textContent=usb?`载入 ${usb.name} 官方例程`:fixture?`载入 ${fixture.name} 官方例程`:rtu?`载入 ${rtu.name} 官方例程`:module?`载入 ${run.moduleSource.name||'QRCode Module'} 官方例程`:meter?'载入 Dual Kmeter 官方例程'
     :radio?.source?`载入 ${radio.protocol==='cc1101'?'CC1101':radio.name} 官方例程`:'载入绘图例程';
   exampleButton.disabled=currentStatus!=='running'||busy;
   $('pythonInterruptBtn').disabled=!supported||currentStatus!=='running'||!!resource||!!network||!pythonBusy||run.pythonPhase!=='running'||run.python?.canInterrupt===false;
@@ -595,7 +625,7 @@ async function loadWorkbenchExample() {
   const run=state.run,button=$('loadWorkbenchExampleBtn');
   if(!active(run)||button.hidden||button.disabled)return;
   const receipt=run.controller.receipt;
-  const exampleSource=networkFixtureSource(receipt.networkFixture)||run.modbusSource||run.moduleSource||browserRadio(run)?.source||(receipt.unitExample===DUAL_KMETER_EXAMPLE_ID
+  const exampleSource=networkFixtureSource(receipt.networkFixture)||run.usbHidSource||run.modbusSource||run.moduleSource||browserRadio(run)?.source||(receipt.unitExample===DUAL_KMETER_EXAMPLE_ID
     ? run.dualKmeterSource : drawingExample(receipt.deviceId)?.source);
   if(!exampleSource)return;
   const editor=$('pythonSource'), previous=editor.value, epoch=run.controller.consoleEpoch;
@@ -862,7 +892,8 @@ function renderDetails() {
   $('referenceExample').querySelector('[value="uiflow"]').textContent =
     profile && workbench || lane(device) === 'service' ? '本地 MicroPython 编程' : '原版 UIFlow2';
   for(const option of $('referenceExample').options)option.hidden=option.value==='uiflow-cloud'
-    ? !serviceCloudStartup() : networkFixtureSource(option.value)
+    ? !serviceCloudStartup() : usbHidExample(option.value)
+      ? !availableUsbHidSource(profile,workbench,option.value) : networkFixtureSource(option.value)
       ? profile?.deviceId!=='cores3'||workbench?.firmwareSHA256!==QRCODE_MODULE_FIRMWARE||state.config.browser_runtime_engine!=='esp32sim' : modbusRtuExample(option.value)
       ? !availableModbusRtuSource(profile,workbench,option.value) : coreS3AttachmentExample(option.value)
       ? !availableCoreS3AttachmentSource(profile,workbench,option.value) : option.value===DUAL_KMETER_EXAMPLE_ID
@@ -880,6 +911,8 @@ function renderDetails() {
     ? '启动后载入官方绘图例程，运行代码查看图形与二维码。'
     : ref?.dualKmeterSource
     ? '启动后载入并运行官方例程，再调整模拟温度观察屏幕读数。'
+    : ref?.usbHidSource
+    ? '运行官方例程后连接虚拟 USB 主机。输入 CardKB 按键或操作触屏，然后读取 HID 报文。'
     : ref?.networkFixture
     ? (usesExampleStation(ref.networkFixture)?'运行例程前，工作台会连接本次会话的虚拟网络。':'启动后载入并运行官方例程。虚拟客户端会连接来宾的热点。')
     : ref?.modbusSource
@@ -1420,7 +1453,8 @@ async function startRun(audio) {
       dualKmeterSource:source()==='reference'?ref?.dualKmeterSource:undefined,
       networkFixture:source()==='reference'?ref?.networkFixture:undefined,
       moduleSource:source()==='reference'?ref?.moduleSource:undefined,
-      modbusId:source()==='reference'?ref?.modbusId:undefined,modbusSource:source()==='reference'?ref?.modbusSource:undefined};
+      modbusId:source()==='reference'?ref?.modbusId:undefined,modbusSource:source()==='reference'?ref?.modbusSource:undefined,
+      usbHidId:source()==='reference'?ref?.usbHidId:undefined,usbHidSource:source()==='reference'?ref?.usbHidSource:undefined};
     const callbacks = {
       onSerial: (text) => {
         if (active(run)&&!(run.controller instanceof PublicQemuRuntime&&run.controller.receipt?.usbSerialJtag)) appendSerial(text);
@@ -1523,6 +1557,7 @@ async function startRun(audio) {
         ...(run.networkFixture ? {networkFixture:run.networkFixture} : {}),
         ...(run.moduleSource ? {unitExample:run.moduleSource.attachment||QRCODE_MODULE_ID} : {}),
         ...(run.modbusSource ? {unitExample:run.modbusId} : {}),
+        ...(run.usbHidSource ? {unitExample:run.usbHidId} : {}),
         ...(audio ? {audio} : {})});
       if (audio && active(run) && run.controller instanceof PublicQemuRuntime && !run.controller.receipt?.audio) {
         message('browserAudioStatus','本次固件和素材未匹配已验证的声音示例。');
@@ -1847,8 +1882,8 @@ async function share() {
         firmware: firmwareUrl,
         sha256: $('firmwareSha').value.trim() || (selectedSource === 'reference'&&!ref?.nativeCloud ? ref?.sha256 : null),
         serviceUrl: $('serviceUrl').value.trim(),
-        mode: selectedSource==='reference'&&(ref?.exampleId||ref?.gnssExample||ref?.cc1101Role||ref?.sx1262Example||ref?.dualKmeterSource||ref?.moduleSource||ref?.modbusSource||ref?.networkFixture)&&$('runtimeMode').value==='auto'?'browser':$('runtimeMode').value,
-        autostart: $('runtimeMode').value !== 'model'&&!(selectedSource==='reference'&&(ref?.nativeCloud||ref?.gnssExample||ref?.cc1101Role||ref?.sx1262Example||ref?.dualKmeterSource||ref?.moduleSource||ref?.modbusSource||ref?.networkFixture)),
+        mode: selectedSource==='reference'&&(ref?.exampleId||ref?.gnssExample||ref?.cc1101Role||ref?.sx1262Example||ref?.dualKmeterSource||ref?.moduleSource||ref?.modbusSource||ref?.networkFixture||ref?.usbHidSource)&&$('runtimeMode').value==='auto'?'browser':$('runtimeMode').value,
+        autostart: $('runtimeMode').value !== 'model'&&!(selectedSource==='reference'&&(ref?.nativeCloud||ref?.gnssExample||ref?.cc1101Role||ref?.sx1262Example||ref?.dualKmeterSource||ref?.moduleSource||ref?.modbusSource||ref?.networkFixture||ref?.usbHidSource)),
       },
       new URL(root),
     );
@@ -2230,6 +2265,36 @@ for (const [id,action] of [['browserModbusRtuRead','read-holding'],['browserModb
       run.rtuStatus=cause.message;
     } finally {
       run.rtuPending=false;
+      updateBrowserUnitExample(run);
+    }
+  });
+}
+for(const [id,action] of [
+  ['browserUsbHidAttach','attach'],['browserUsbHidPoll','poll'],
+  ['browserUsbHidDetach','detach'],['browserCardKbSend','key'],
+]){
+  $(id).addEventListener('click',async()=>{
+    const run=state.run;
+    if(!active(run)||$(id).disabled)return;
+    run.usbHidPending=true;
+    updateBrowserUnitExample(run);
+    try{
+      let result;
+      if(action==='key'){
+        result=await run.controller.input({type:'cardkb-key',key:$('browserCardKbKey').value});
+        run.usbHidStatus=result.accepted?'按键已进入 CardKB I²C 队列。':'按键队列已满。';
+      }else{
+        result=await run.controller.input({type:'usb-hid-host',action});
+        if(action==='attach')run.usbHidAttached=true;
+        if(action==='detach')run.usbHidAttached=false;
+        run.usbHidStatus=action==='attach'?`已连接 HID 端点 ${result.endpoint}`
+          :action==='detach'?'虚拟 USB 主机已断开。'
+          :result.reportHex?`HID 报文 ${result.reportHex}`:'当前没有 HID 报文。';
+      }
+    }catch(cause){
+      run.usbHidStatus=cause.message;
+    }finally{
+      run.usbHidPending=false;
       if(active(run))updateBrowserUnitExample(run);
     }
   });

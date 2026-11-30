@@ -29,6 +29,7 @@ SOURCE_PROFILES = [
     "m5stack-cores3+env-iii", "m5stack-cores3+env-pro",
     "m5stack-cores3+faces-calculator", "m5stack-cores3+faces-keyboard", "m5stack-cores3+faces-gamepad",
     "m5stack-cores3+modbus-rtu-master", "m5stack-cores3+modbus-rtu-slave",
+    "m5stack-cores3+cardkb",
     "m5stack-cardputer-adv", "m5stack-cardputer-adv+cc1101",
     "m5stack-cardputer-adv+lora1262", "m5stack-cardputer-adv+lora868",
     "m5stack-cardputer", *(row["board"] for row in BOARD_PROFILES),

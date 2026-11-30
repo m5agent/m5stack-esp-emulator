@@ -13,6 +13,7 @@ import { facesModuleExample } from './public-faces-module.js';
 import { WLAN_AP_EXAMPLE_ID, ARDUINO_RTC_EXAMPLE_ID, ARDUINO_RTC_FIRMWARE,
   ARDUINO_RTC_WIFI, networkFixtureSource, usesExampleStation } from './public-network-fixtures.js';
 import { QRCODE_MODULE_ID, QRCODE_MODULE_BOARD, QRCODE_MODULE_FIRMWARE } from './public-qrcode-module.js';
+import { USB_HID_FIRMWARE, usbHidExample } from './public-usb-hid-examples.js';
 import { MODBUS_RTU_FIRMWARE, modbusRtuExample } from './public-modbus-rtu.js';
 import admittedBoards from './esp32sim-browser-boards.json' with {type:'json'};
 
@@ -184,7 +185,7 @@ export class PublicBrowserRuntime {
         try { data = JSON.parse(message.text); } catch { this.onSerial(String(message.text)); }
         if (data?.t === 'serial') this.receiveSerial(data);
         else if (data?.t === 'emu') this.onSerial(`[emulator] ${data.msg}\n`);
-        else if (['mic-input','module-llm','ir-envelope','dual-kmeter-temperature','ultrasonic-distance','cap-radio-state','cap-radio-frame','qrcode-module-result','faces-input','env-sample','rtu-peer'].includes(data?.t)) {
+        else if (['mic-input','module-llm','ir-envelope','dual-kmeter-temperature','ultrasonic-distance','cap-radio-state','cap-radio-frame','qrcode-module-result','faces-input','env-sample','rtu-peer','cardkb-key','usb-hid-host'].includes(data?.t)) {
           const pending = this.pending.get(data.t);
           if (pending) {
             this.pending.delete(data.t);
@@ -379,10 +380,17 @@ export class PublicBrowserRuntime {
         profile.board = `m5stack-cores3+${documentedUnit}`;
         profile.unitExample = documentedUnit;
       }
+      const usb = usbHidExample(unitExample);
       const rtu = modbusRtuExample(unitExample);
       const env = envBoard(unitExample);
       const faces = facesModuleExample(unitExample);
-      if (rtu) {
+      if (usb) {
+        requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(usb.board)
+          && firmwareInputSha256 === USB_HID_FIRMWARE,
+          'browser_attachment_mismatch', 'USB HID 需使用匹配的 CoreS3 编程固件和浏览器内核。');
+        profile.board = usb.board;
+        profile.unitExample = unitExample;
+      } else if (rtu) {
         requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(rtu.board)
           && firmwareInputSha256 === MODBUS_RTU_FIRMWARE,
           'browser_attachment_mismatch', 'Modbus RTU 需使用匹配的 CoreS3 编程固件和浏览器内核。');
@@ -667,6 +675,20 @@ export class PublicBrowserRuntime {
       const t = 'rtu-peer';
       const reply = await this.ask(t,{op:'text',data:JSON.stringify({t,action})});
       return {accepted:reply.ok === true,delivery:'uart-peer'};
+    } else if (event?.type === 'usb-hid-host') {
+      const {action} = event;
+      requireValue(usbHidExample(this.profile.unitExample) && ['attach','poll','detach'].includes(action),
+        'invalid_hid_host_action', '该会话不支持此 USB HID 操作。');
+      const reply = await this.ask('usb-hid-host',{op:'usb-hid-host',action});
+      requireValue(reply.ok === true, 'usb_hid_host_error', reply.error || '虚拟 USB 主机操作失败。');
+      return {accepted:true,endpoint:reply.endpoint,reportHex:reply.reportHex};
+    } else if (event?.type === 'cardkb-key') {
+      const {key} = event;
+      requireValue(this.profile.unitExample === 'usb-hid-keyboard' && typeof key === 'string' && /^[ -~]$/.test(key),
+        'invalid_cardkb_key', '请输入单个可打印 ASCII 字符。');
+      const t = 'cardkb-key';
+      const reply = await this.ask(t,{op:'text',data:JSON.stringify({t,key})});
+      return {accepted:reply.ok === true};
     } else if (event?.type === 'qrcode-module-result') {
       const {payload} = event;
       requireValue(this.profile.unitExample === QRCODE_MODULE_ID && typeof payload === 'string' && /^[ -~]{1,64}$/.test(payload),
