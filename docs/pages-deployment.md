@@ -158,7 +158,8 @@ python3 platform/tools/serve.py --browser-site .work/browser-site \
    CoreS3 可选择原始固定示例或独立的 LVGL 调度候选；两者的精确 Flash SHA
    分别绑定正常时钟配置，未知固件保留基础慢放配置。
 
-公开混合导出使用固定 Rust 1.99.1 构建 esp32sim，保留 QEMU 和 LittleFS。
+公开混合导出使用固定 Rust 1.99.1 构建 esp32sim。esp32sim 是浏览器主内核，
+QEMU-WASM 已冻结并保留为兼容内核，混合导出继续提供 LittleFS。
 工作流用固定 Arduino 与 UIFlow2 镜像验证 CoreS3、Cardputer-ADV 和
 Cardputer 的 esp32sim 工作台。Cardputer K132、StickS3、Core2、StamPLC 与两版
 Atom Matrix 默认选择 esp32sim。需要网页 MicroPython 编程时，在运行选项
@@ -166,12 +167,17 @@ Atom Matrix 默认选择 esp32sim。需要网页 MicroPython 编程时，在运�
 
 工作流只接受手动触发。部署要求 `main`、显式 `publish=true`、构建和每个
 公开板型的真实客体验收成功。当前[聚合门禁](../platform/tests/test_public_qemu_admitted_boards.mjs)
-依次规划各准入板的完整编辑器和普通输入用例、Cardputer-ADV 完整键盘、StackChan
-三区体感触摸，以及旧固定示例（包括 CoreS3 两种示例）；精确用例由源码规划器
-与[工作台验收说明](../tests/browser-qemu/uiflow_workbench/README.md)维护。
-同一次导出的 esp32sim ADV 来宾必须通过 11 键的按下、释放、状态像素与实际
-Worker 消失。CI 核对这份报告的站点清单、内核和 Flash SHA 后，将 QEMU-WASM 的
-ADV UIFlow IRQ 键盘用例作为诊断保留，报告中照常记录其结果。
+根据导出的默认内核判定阻断用例。默认使用 esp32sim 的双内核板型必须通过该内核的
+固定来宾用例，CoreS3 使用 Arduino 屏幕、触摸和原版 UIFlow2，用例绑定同一导出、
+WASM、测试源码与固件。ADV 的 11 键须逐键完成按下、释放和状态像素读回，且
+Stop 后实际 Worker 必须消失。K132 原版来宾以离线主页和菜单的像素标记确认
+GPIO0 按下前的就绪和按下后的重绘。
+
+默认使用 QEMU-WASM 的板型继续以该内核的完整编辑器、普通输入和固定示例阻断发布。
+StackChan 的三区体感触摸也纳入门禁。默认使用 esp32sim 的双内核板型仍执行
+原有 QEMU-WASM 用例，包括 CoreS3 两个固定示例和 ADV IRQ 键盘，结果作为诊断记录。
+独立的用例在前序失败后继续执行，报告保留首次阻断失败，并分别统计阻断与诊断用例。
+精确用例由源码规划器与[工作台验收说明](../tests/browser-qemu/uiflow_workbench/README.md)维护。
 CI 显式设 `M5_QEMU_GATE_WORKERS=1` 串行执行，不能以本地并发功能检查的耗时
 作为启动性能样本。候选预览导出明确标为
 `publication_eligible=false`，聚合发布门禁拒绝它。构建 job 只有仓库读取权限，
@@ -196,7 +202,9 @@ Core2 另按仓库已有的稳定路径使用
 
 仓库另有 `public-site-prepared-preview.yml` 应急预构建流程。它使用已有 release
 中的 `public-site-preview-live.tar.gz`，直接部署其中的静态站点。使用前须在同一
-完整导出上通过全部 72 个逐板浏览器用例，记录源码、运行时、站点及压缩包摘要。
+完整导出上通过聚合门禁的全部阻断用例、跨源来宾、Canvas 对照及原版 CoreMatrix
+来宾，执行并保留全部诊断结果。记录源码、运行时、站点及压缩包摘要，并保留同一
+源码的托管 runner 失败证据。
 上传后下载压缩包核对摘要，再部署并从实际 HTTPS 地址回读资产清单、校验站点
 资产并独立验证来宾。记录中分别列出本机和托管 runner 的结果。
 

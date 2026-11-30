@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 import {getBrowserProfile} from '../web/public-browser-runtime.js';
 
@@ -43,8 +44,9 @@ const keys = {
 };
 const fixed = [...Object.keys(keys).filter(id => id !== 'nanoc6'), 'stopwatch','stackchan','papermono','papers3','core2','cardputer-adv'];
 const requested = process.argv.slice(2);
-const cases = requested.length ? requested : fixed;
-for (const id of cases) assert(fixed.includes(id) || docs[id]?.file || matrix[id]?.file, `No fixture supplied for ${id}`);
+const useDefault = process.env.M5_BROWSER_USE_DEFAULT === '1';
+for (const id of requested) assert(fixed.includes(id) || id === 'stackchan-servo' || docs[id]?.file || matrix[id]?.file,
+  `No fixture supplied for ${id}`);
 
 const sha = data => createHash('sha256').update(data).digest('hex');
 const fetchAsset = async path => {
@@ -54,7 +56,14 @@ const fetchAsset = async path => {
 };
 const runtime = JSON.parse(await fetchAsset('platform/runtime/esp32sim/runtime.json'));
 const registry = JSON.parse(await fetchAsset('platform/web/qemu-browser-profiles.json'));
+const cases = requested.length ? requested : fixed.filter(id => {
+  if (!useDefault) return true;
+  const profile = getBrowserProfile(id,runtime.profiles);
+  return profile && !profile.preferQemu;
+});
+assert(cases.length,'No esp32sim guest cases selected');
 const manifestSha256 = sha(await fetchAsset('public-site-manifest.json'));
+const scriptSha256 = sha(await readFile(fileURLToPath(import.meta.url)));
 assert.equal(sha(await fetchAsset(`platform/runtime/esp32sim/${runtime.wasm.path}`)),runtime.wasm.sha256);
 await mkdir(out,{recursive:true});
 const browser = await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
@@ -62,10 +71,10 @@ const browser = await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHR
 const cdp = await browser.newBrowserCDPSession();
 const targets = async () => (await cdp.send('Target.getTargets')).targetInfos
   .filter(target => target.type === 'worker' && target.url.includes('/vendor/esp32sim/'));
-const report = {kind:'browser virtual-device validation',browser:browser.version(),manifestSha256,runtime,cases:[]};
+const report = {kind:'browser virtual-device validation',browser:browser.version(),manifestSha256,scriptSha256,runtime,cases:[]};
 try {
   for (const id of cases) {
-    const deviceId = {'stackchan-body':'stackchan','core2-mic':'core2','voices3r-mic':'atom-echos3r','dial-encoder':'dial',
+    const deviceId = {'stackchan-body':'stackchan','stackchan-servo':'stackchan','core2-mic':'core2','voices3r-mic':'atom-echos3r','dial-encoder':'dial',
       'basic-v27-16mb':'basic-v27','classic-psram-2mb':'stickc-plus2','classic-psram-8mb':'core2'}[id] || id;
     const profile = getBrowserProfile(deviceId,runtime.profiles);
     assert(profile, `${id} is outside this export`);
@@ -142,7 +151,7 @@ try {
     try {
       const url = new URL(site);
       url.search = new URLSearchParams({device:deviceId,mode:'browser',autostart:'0'});
-      if (process.env.M5_BROWSER_USE_DEFAULT !== '1') url.searchParams.set('engine','esp32sim');
+      if (!useDefault) url.searchParams.set('engine','esp32sim');
       await page.goto(url.href);
       let rotate;
       if (id === 'dial-encoder' || id === 'stickt2') {
@@ -170,7 +179,7 @@ try {
         await page.locator('[name=firmwareSource][value=local]').evaluate(input => input.click());
         await page.locator('#firmwareFile').setInputFiles(external.file);
       } else {
-        const fixture = registry.profiles.find(profile => profile.deviceId === id)?.fixture;
+        const fixture = registry.profiles.find(profile => profile.deviceId === deviceId)?.fixture;
         assert.equal(profile.probeSha256,fixture?.firmwareSHA256);
         row.inputSha256 = fixture.firmwareSHA256;
         await page.locator('#referenceExample').selectOption('probe');
@@ -190,7 +199,7 @@ try {
       if (matrix[id]) await uart(matrix[id].ready);
       else if (!docs[id]) await uart('M5_BROWSER_PROBE .+"kind": "ready"');
       row.readyMs = Date.now() - starting;
-      const observeDisplay = profile.display && !memoryProbe && !['stackchan-body','core2-mic'].includes(id);
+      const observeDisplay = profile.display && !memoryProbe && !['stackchan-body','stackchan-servo','core2-mic'].includes(id);
       if (observeDisplay) {
         await page.waitForFunction(() => observedGuest.frames > 0);
         assert.deepEqual(await page.evaluate(() => observedGuest.dimensions),[profile.display.width,profile.display.height]);
@@ -201,7 +210,27 @@ try {
         });
         row.before = await canvasImage();
       }
-      if (memoryProbe) {
+      if (id === 'stackchan-servo') {
+        const motion = await page.waitForFunction(() => {
+          const events = observedGuest.serial.split('\n').flatMap(line => {
+            if (!line.startsWith('M5_BROWSER_PROBE ')) return [];
+            try { return [JSON.parse(line.slice(17))]; } catch { return []; }
+          }).filter(event => event.kind.startsWith('servo-'));
+          const error = events.find(event => event.kind === 'servo-error');
+          if (error) return {error};
+          const commands = events.filter(event => event.kind === 'servo-command').slice(0,8);
+          if (commands.length < 8) return false;
+          const reached = commands.map((command,index) => {
+            const next = commands[index+1]?.seq ?? Infinity;
+            return events.find(event => event.kind === 'servo-readback' && command.seq < event.seq && event.seq < next
+              && event.yaw_raw === command.yaw_raw && event.pitch_raw === command.pitch_raw);
+          });
+          return reached.every(Boolean) && {commands,reached};
+        },null,{timeout});
+        row.motion = await motion.jsonValue();
+        assert.equal(row.motion.error,undefined,JSON.stringify(row.motion.error));
+        assert.deepEqual(row.motion.commands.map(event => event.pose),[0,1,2,3,0,1,2,3]);
+      } else if (memoryProbe) {
         assert.equal(await page.evaluate(() => observedGuest.create.psram_mb),profile.psramMb);
         await uart(`LX6 PSRAM physical=${profile.psramMb * 1048576} heap=`);
         if (profile.psramMb === 8) await uart('LX6 HIMEM capacity=4227072 pages=127,128,255 OK');

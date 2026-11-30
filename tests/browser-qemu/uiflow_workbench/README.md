@@ -119,13 +119,14 @@ and waits for every UIFlow group before starting any fixed example. At most two
 children run at once. This is functional acceptance; concurrent ready times are
 not performance samples.
 
-The first observed failure stops new case dispatch. Any already-running child
-finishes its own report and cleanup before the parent report is written; it is
-not killed to make the gate finish early. Unstarted rows are retained as
-`NOT RUN`, the first failure stays explicit, and every planned case must actually
-pass for publication eligibility. A watchdog/resource failure during a dual run
-remains a failure. Preserve it and arrange an explicit single-guest diagnostic
-of the affected case; an ordinary retry cannot erase the failed run.
+The gate keeps dispatching independent cases after a failure and drains each
+child through report and cleanup. The first blocking failure remains explicit.
+The export's default engine defines the blocking cases. QEMU-WASM cases for
+esp32sim-default boards run as diagnostics. Pass the same export's esp32sim
+cross-origin and board receipts in `M5_ESP32SIM_ACCEPTANCE_EVIDENCE` and
+`M5_ESP32SIM_BOARD_EVIDENCE`; the gate checks the manifest, runtime, fixture
+identity, runner source and Worker cleanup. Every blocking case must pass and
+all diagnostic cases must report an outcome for publication eligibility.
 Node/stdio `close` only fences the child process. Normal QMP/CDP cleanup still
 requires that runner's source-bound report; a fatal exit or missing report
 cannot be described as normal Chrome or guest shutdown.
