@@ -9,7 +9,7 @@ import {assetUrl, siteRoot, resolveDevice, parseLaunchConfig, buildShareUrl, nor
 import {downloadFirmware, normalizeFirmwareSha256, DEFAULT_MAX_FIRMWARE_BYTES, sha256Buffer} from './public-firmware.js';
 import {loadVerifiedRuntimeAsset} from './public-verified-assets.js';
 import {PublicDeviceService, deviceIdentityCapability} from './public-service.js';
-import {PublicBrowserRuntime, getBrowserProfile, getBrowserReference} from './public-browser-runtime.js';
+import {PublicBrowserRuntime, getBrowserProfile, getBrowserReference, ESP32SIM_DUAL_KMETER_BOARD} from './public-browser-runtime.js';
 import {PublicQemuRuntime, browserQemuHistory} from './public-qemu-runtime.js';
 import {DUAL_KMETER_EXAMPLE_ID,dualKmeterExampleSource} from './public-qemu-unit-examples.js';
 import {CORES3_MIC_FIRMWARE_SHA,CORES3_WAV_SHA,CORES3_WAV_SD_SHA} from './public-qemu-audio.js';
@@ -124,6 +124,13 @@ function defaultBrowserEngine(id, config = state.config, registry = state.qemuPr
   return (!profile || profile.preferQemu) && registry && getQemuBrowserProfile(id,registry)
     ? 'qemu-wasm' : 'esp32sim';
 }
+function availableDualKmeterSource(profile, workbench) {
+  if (profile?.deviceId !== 'cores3') return null;
+  if (state.config.browser_runtime_engine === 'qemu-wasm')
+    return dualKmeterExampleSource(profile,workbench,state.config.browser_dual_kmeter_example);
+  if (!state.config.browser_esp32sim_profiles?.includes(ESP32SIM_DUAL_KMETER_BOARD) || !state.qemuProfiles) return null;
+  return dualKmeterExampleSource(getQemuBrowserProfile('cores3',state.qemuProfiles),workbench,state.config.browser_dual_kmeter_example);
+}
 function reference(device = state.selected) {
   const profile=browserProfile(device?.id);
   if ($('referenceExample').value===drawingExampleId) {
@@ -137,7 +144,7 @@ function reference(device = state.selected) {
   }
   const workbench=state.workbenchProfiles?.profiles.find(row=>row.deviceId===device?.id);
   if ($('referenceExample').value===DUAL_KMETER_EXAMPLE_ID) {
-    const dualKmeterSource=dualKmeterExampleSource(profile,workbench,state.config.browser_dual_kmeter_example);
+    const dualKmeterSource=availableDualKmeterSource(profile,workbench);
     return dualKmeterSource ? {name:'CoreS3 Dual Kmeter · UIFlow2 v2.5.3',
       composedWorkbench:true,dualKmeterSource,sha256:workbench.firmwareSHA256} : null;
   }
@@ -280,8 +287,9 @@ function updateBrowserEvidence() {
   browserEvidenceState(ready?'ready':'unavailable',ready?'本地运行记录可下载。':'');
 }
 function updateBrowserUnitExample(run) {
-  const controller=active(run)&&run.controller instanceof PublicQemuRuntime?run.controller:null;
+  const controller=active(run)&&run.kind==='browser'?run.controller:null;
   const kind=controller?.profile?.unitExample;
+  const meterAttached=controller?.receipt?.profile===ESP32SIM_DUAL_KMETER_BOARD && kind===DUAL_KMETER_EXAMPLE_ID;
   const live=kind&&['booting','running','paused'].includes(controller.status);
   const panel=$('browserExampleUnitPanel'), input=$('browserExampleDistance'), output=$('browserExampleUnitState');
   const temperature=$('browserExampleTemperature');
@@ -291,22 +299,22 @@ function updateBrowserUnitExample(run) {
   $('browserExampleDistanceControl').hidden=!live||kind!=='ultrasonic-i2c';
   input.disabled=!reading||controller.status!=='running'||!!run?.unitDistancePending;
   $('browserExampleTemperatureControl').hidden=!live||kind!==DUAL_KMETER_EXAMPLE_ID;
-  temperature.disabled=reading?.kind!==DUAL_KMETER_EXAMPLE_ID||controller.status!=='running'||!!run?.unitTemperaturePending;
+  temperature.disabled=!(reading?.kind===DUAL_KMETER_EXAMPLE_ID||meterAttached)||controller.status!=='running'||!!run?.unitTemperaturePending;
 
   if(!reading)delete input.dataset.sessionId;
   if(reading?.kind==='ultrasonic-i2c'&&input.dataset.sessionId!==controller.sessionId){
     input.value=String(reading.distanceMm);
     input.dataset.sessionId=controller.sessionId;
   }
-  if(reading?.kind!==DUAL_KMETER_EXAMPLE_ID)delete temperature.dataset.sessionId;
+  if(reading?.kind!==DUAL_KMETER_EXAMPLE_ID&&!meterAttached)delete temperature.dataset.sessionId;
   else if(temperature.dataset.sessionId!==controller.sessionId){
-    temperature.value=(reading.temperatureCentiC/100).toFixed(2);
+    temperature.value=reading?(reading.temperatureCentiC/100).toFixed(2):temperature.defaultValue;
     temperature.dataset.sessionId=controller.sessionId;
   }
   const text=reading?.kind==='ultrasonic-i2c'?`I²C 距离 ${reading.distanceMm} mm`
     : reading?.kind==='relay'?`Port B 继电器 · GPIO ${reading.level?'高电平':'低电平'}`
     : reading?.kind===DUAL_KMETER_EXAMPLE_ID?`M-Bus 温度 ${(reading.temperatureCentiC/100).toFixed(2)} °C`
-    : live?'等待虚拟 Unit 状态':'';
+    : live&&meterAttached?'Dual Kmeter 已接入 M-Bus I²C':live?'等待虚拟 Unit 状态':'';
   if(output.textContent!==text)output.textContent=text;
 }
 function updateBrowserGnssExample(run) {
@@ -750,7 +758,7 @@ function renderDetails() {
     profile && workbench || lane(device) === 'service' ? '本地 MicroPython 编程' : '原版 UIFlow2';
   for(const option of $('referenceExample').options)option.hidden=option.value==='uiflow-cloud'
     ? !serviceCloudStartup() : option.value===DUAL_KMETER_EXAMPLE_ID
-      ? !dualKmeterExampleSource(profile,workbench,state.config.browser_dual_kmeter_example) : option.value===drawingExampleId
+      ? !availableDualKmeterSource(profile,workbench) : option.value===drawingExampleId
       ? !profile||!drawingExample(device?.id) : option.value===GNSS_EXAMPLE_ID
         ? !profile||!supportsQemuGnssWorkbench(workbench) : cc1101Roles.has(option.value)
           ? !cc1101Available(profile,workbench,cc1101Roles.get(option.value)) : sx1262Examples.has(option.value)
