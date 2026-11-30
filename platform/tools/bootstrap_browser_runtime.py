@@ -164,7 +164,9 @@ def compile_runtime(source: Path, cache: Path, cargo: str, commit: str = SOURCE_
                 target = snapshot / member.name
                 if member.issym() or member.islnk() or target.is_absolute() and snapshot not in target.resolve().parents or ".." in Path(member.name).parts:
                     raise ValueError("source archive contains an unsafe path")
-            archive.extractall(snapshot, filter="data")
+            # Git archives carry commit timestamps. Give each snapshot fresh
+            # timestamps so a shared Cargo target rechecks changed package sources.
+            archive.extractall(snapshot, filter=lambda member, path: tarfile.data_filter(member, path).replace(mtime=None))
         subprocess.run([cargo, f"+{RUST_VERSION}", "build", "--locked", "--offline", "--release", "--target", "wasm32-unknown-unknown", "--package", "esp32sim-wasm"], cwd=snapshot, env=environment, check=True)
     data = (cache / "target/wasm32-unknown-unknown/release/esp32sim_wasm.wasm").read_bytes()
     return data, {
