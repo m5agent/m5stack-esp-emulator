@@ -14,6 +14,23 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-11-30：esp32sim 浏览器工作台 UART 与文档例程
+
+Virtual-device validation。本地导出使用 fork
+`c2329ebeb1f0a258eedecbab0dac7390aa31987f`，WASM
+`e9c99a3addf8f57a9c62ed59a89fba932061e1a272ac267c5bebf62101b6991d`。
+无隔离的跨站 iframe 使用 CoreS3 `b9fe8334…2d49` 和 ADV `b6255f6a…52bd`，
+两款均等待 UART0 来宾标记后执行含 UTF-8 的代码、确认 KeyboardInterrupt 并在
+同一来宾再运行。从页面停止后各观察到 DedicatedWorker 由 1 降到 0。
+
+原版 ADV Arduino Display `cc1b3e58…a968` 获得变化画面。原版 Keyboard
+`f7edb36b…8bf` 在 A/B/C 后将 Delete 交给 TCA8418 的 Fn/Backspace 两个开关，
+删除后的帧与输入 `ab` 时相同，Enter 后帧再次变化。
+原版 CoreS3 UIFlow2 Mic `dc6979cf…0a8e` 向 WebAudio 交付 119,958 个非零采样，
+编辑器中断获确认。原版 CoreS3 Arduino WAV `22eb0ffc…1bff5` 使用另一份已校验的
+FAT32 种子 `1919da05…7ee6`，在虚拟 SPI microSD 路径读出音频。原 issue 指定的
+种子、正式托管、本轮真机和声学 [#248](https://github.com/m5agent/m5stack-esp-emulator/issues/248) 仍待验证。
+
 ## 2026-11-30：Device Service 逐设备默认路径与 UART REPL 对照
 
 Virtual-device validation。以 esp32sim fork

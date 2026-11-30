@@ -3,11 +3,15 @@ import { downloadFirmware } from './public-firmware.js';
 import { sha256Bytes } from './sha256.js';
 import { cardputerAdvBoardKey } from './cardputer-adv-keymap.js';
 import { readTab5Sidecar } from './public-tab5-sidecar.js';
+import { getUIFlowWorkbenchFirmware } from './public-uiflow-firmware.js';
+import { loadQemuSdExample } from './public-qemu-sd-media.js';
+import { loadVerifiedRuntimeAsset } from './public-verified-assets.js';
 import admittedBoards from './esp32sim-browser-boards.json' with {type:'json'};
 
 export const ESP32SIM_SOURCE_COMMIT = 'c2329ebeb1f0a258eedecbab0dac7390aa31987f';
 export const ESP32SIM_LEGACY_COMMIT = '3cd3db3b7202e9fc559328c7247c11134c0437f9';
 const CURRENT_PROFILES = new Map(admittedBoards.map(profile => [profile.deviceId,profile]));
+const serialEncoder = new TextEncoder();
 const CHIP_LAYOUT = {
   esp32: {id:0,bootloader:0x1000,rom:'esp32_rev300_rom.elf',sha256:'920b70635440517866aab2230964a570d2cf2b676658d93c52fbac108c1cca31'},
   esp32s3: {id:9,bootloader:0,rom:'esp32s3_rev0_rom.elf',sha256:'c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd'},
@@ -18,7 +22,7 @@ const CHIP_LAYOUT = {
 const ADV_REFERENCE_LIMIT = 'ADV 的 UIFlow2 v2.5.3 支持离线首页。浏览器运行尚未开放联网与云端绑定。';
 const PROFILES = {
   cores3: {deviceId:'cores3',board:'m5stack-cores3',chip:'esp32s3',flashMb:16,psramMb:8,jit:true,
-    display:{width:320,height:240}, inputs:{touch:true}, execution:'browser-wasm',
+    display:{width:320,height:240}, inputs:{touch:true,microphone:true}, execution:'browser-wasm',
     referenceSha256:'1324f12d3ddd5392f47a9eff537f9ce0b01a8e6e36d829b6bd22cdf82d2c1264',
     limitations:['浏览器内运行，支持屏幕、触摸与电源键；外接 Unit 和联网功能未启用。']},
   'cardputer-adv': {deviceId:'cardputer-adv',board:'m5stack-cardputer-adv',chip:'esp32s3',flashMb:8,psramMb:0,jit:true,
@@ -122,16 +126,19 @@ export function decodeBrowserFrame(buffer, sequence) {
 
 export class PublicBrowserRuntime {
   constructor({onSerial = () => {}, onFrame = () => {}, onCamera = () => {}, onLeds = () => {}, onServo = () => {}, onState = () => {}, onError = () => {}, availableProfiles,
-    root = siteRoot(), fetchImpl = globalThis.fetch,
+    root = siteRoot(), fetchImpl = globalThis.fetch, workbenchProfiles, sdExamples = [],
     workerFactory = url => new Worker(url, {type:'module'}), requestTimeout = 30000, downloadImpl = downloadFirmware} = {}) {
-    Object.assign(this, {onSerial,onFrame,onCamera,onLeds,onServo,onState,onError,availableProfiles,root:new URL(root),fetchImpl,workerFactory,requestTimeout,downloadImpl});
+    Object.assign(this, {onSerial,onFrame,onCamera,onLeds,onServo,onState,onError,availableProfiles,workbenchProfiles,sdExamples,root:new URL(root),fetchImpl,workerFactory,requestTimeout,downloadImpl});
     this.fetchImpl = (...args) => fetchImpl(...args);
     this.status = 'stopped'; this.worker = null; this.pending = new Map();
     this.generation = 0; this.sequence = 0; this.inputSequence = 0; this.profile = null;
     this.stats = {};
+    this.consoleEpoch = 0; this.uartOwner = null; this.uartListeners = new Set();
   }
 
-  observe() { return {status:this.status,deviceId:this.profile?.deviceId || null,sequence:this.sequence,execution:'browser-wasm',runtime:this.receipt || null,display:this.display,stats:{...this.stats},persistentStorage:false}; }
+  observe() { return {status:this.status,deviceId:this.profile?.deviceId || null,sequence:this.sequence,execution:'browser-wasm',runtime:this.receipt || null,display:this.display,stats:{...this.stats},persistentStorage:false,
+    sessionId:this.sessionId,consoleEpoch:this.consoleEpoch,boot:{assetsReady:!!this.receipt,guestStarted:!!this.guestStarted,
+      firstFrameSequence:this.lastFrame?.sequence ?? null,applicationReady:this.workbench ? (this.readyMarkerObserved ? 'confirmed' : 'waiting') : 'unknown'}}; }
   state(status) { this.status = status; this.onState(this.observe()); }
   rejectPending(error) { for (const item of this.pending.values()) { clearTimeout(item.timer); item.reject(error); } this.pending.clear(); }
   fail(error) {
@@ -156,7 +163,7 @@ export class PublicBrowserRuntime {
       if (message.text !== undefined) {
         let data;
         try { data = JSON.parse(message.text); } catch { this.onSerial(String(message.text)); }
-        if (data?.t === 'serial') this.onSerial(data.data || '');
+        if (data?.t === 'serial') this.receiveSerial(data);
         else if (data?.t === 'emu') this.onSerial(`[emulator] ${data.msg}\n`);
         else if (data?.t === 'mic-input') {
           const pending = this.pending.get('mic-input');
@@ -205,6 +212,7 @@ export class PublicBrowserRuntime {
             requireValue(frame.width === this.profile.display?.width && frame.height === this.profile.display?.height, 'frame_profile_mismatch', '显示帧与所选浏览器板型不匹配。');
             this.lastFrame = frame;
             this.onFrame(frame);
+            if (this.sequence === 1) this.onState(this.observe());
           } else if (bytes[0] === 2) {
             this.audioPlayer?.push(message.bin);
           } else if (bytes[0] === 4 && this.profile.camera) {
@@ -228,6 +236,52 @@ export class PublicBrowserRuntime {
     } catch (error) { this.fail(error); }
   }
 
+  receiveSerial({src, data, hex}) {
+    if (typeof data !== 'string') return;
+    this.onSerial(data);
+    if (!this.workbench || src !== this.uartChannel) return;
+    // The runtime sends hex when a drain contains a partial UTF-8 sequence or
+    // arbitrary protocol bytes. TextEncoder alone would corrupt those bytes.
+    const bytes = typeof hex === 'string' && /^(?:[0-9a-f]{2})+$/i.test(hex)
+      ? Uint8Array.from(hex.match(/../g), byte => parseInt(byte, 16)) : serialEncoder.encode(data);
+    for (const listener of this.uartListeners) listener(bytes);
+    if (this.readyMarkerObserved) return;
+    const marker = this.workbench.readyMarker, tail = this.readySerialTail + data;
+    this.readyMarkerObserved = tail.includes(marker);
+    this.readySerialTail = tail.slice(1 - marker.length);
+    if (this.status === 'booting' && this.readyMarkerObserved) this.state('running');
+  }
+
+  subscribeUart(listener) {
+    this.uartListeners.add(listener);
+    return () => this.uartListeners.delete(listener);
+  }
+
+  acquireUart() {
+    requireValue(this.workbench && this.status === 'running', 'uart_unavailable', '请先启动并等待本地 MicroPython 编程环境。');
+    requireValue(!this.uartOwner, 'uart_busy', '串口正由另一项操作使用，请等待其完成。');
+    const owner = Object.freeze({generation:this.generation, sessionId:this.sessionId, consoleEpoch:this.consoleEpoch});
+    this.uartOwner = owner;
+    return owner;
+  }
+
+  releaseUart(owner) { if (this.uartOwner === owner) this.uartOwner = null; }
+
+  requireUartOwner(owner) {
+    if (!owner || this.uartOwner !== owner || owner.generation !== this.generation || owner.consoleEpoch !== this.consoleEpoch)
+      throw new DOMException('串口所属设备或程序已改变。', 'AbortError');
+  }
+
+  async writeUart(bytes, owner) {
+    this.requireUartOwner(owner);
+    requireValue(this.status === 'running', 'not_running', '请先启动或继续浏览器固件。');
+    requireValue(bytes instanceof Uint8Array && bytes.length > 0 && bytes.length <= 1024, 'invalid_input', '串口输入应为 1–1024 字节。');
+    const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+    const result = await this.queueInput({t:'bytes',src:this.uartChannel,hex});
+    this.requireUartOwner(owner);
+    return result;
+  }
+
   async start({device, firmware, signal, audio, sidecarArchive} = {}) {
     this.stop();
     const generation = this.generation;
@@ -241,6 +295,8 @@ export class PublicBrowserRuntime {
     }
     validateBrowserFirmware(firmware, profile);
     this.profile = profile; this.sequence = 0; this.receipt = null; this.stats = {};
+    this.sessionId = crypto.randomUUID(); this.workbench = null; this.readySerialTail = '';
+    this.readyMarkerObserved = false; this.guestStarted = false;
     this.display = null; this.lastFrame = null; this.servo = null;
     this.advKeys = new Map(); this.advFnKeys = new Set();
     this.saved = {device:profile.deviceId,firmware:firmware.slice(0),sidecarArchive};
@@ -289,10 +345,18 @@ export class PublicBrowserRuntime {
       flash.fill(0xff);
       flash.set(input);
       const firmwareInputSha256 = sha256Bytes(input), firmwareRuntimeSha256 = sha256Bytes(flash);
-      this.receipt = {sourceCommit:manifest.source.commit,wasmSha256:wasm.sha256,romSha256:rom.sha256,
+      const sd = !legacy && await loadQemuSdExample(this.sdExamples, profile.deviceId, firmwareInputSha256,
+        {root:this.root,signal:this.controller.signal,loadAsset:loadVerifiedRuntimeAsset,fetchImpl:this.fetchImpl});
+      active();
+      this.workbench = getUIFlowWorkbenchFirmware(this.workbenchProfiles, profile.deviceId, firmwareRuntimeSha256);
+      this.uartChannel = profile.chip === 'esp32' || this.workbench?.files['boot.py'].path.endsWith('/boot_uart.py') ? 'uart0' : 'usb';
+      this.receipt = {deviceId:profile.deviceId,sourceCommit:manifest.source.commit,wasmSha256:wasm.sha256,romSha256:rom.sha256,
         firmwareSha256:firmwareRuntimeSha256,firmwareInputSha256,firmwareRuntimeSha256,
         normalization:{kind:input.length === flash.length ? 'exact' : 'pad-ff',inputBytes:input.length,runtimeBytes:flash.length},
         jit:profile.jit,build:manifest.build,profile:profile.board};
+      if (this.workbench) this.receipt.uiflowWorkbench = {baseSha256:this.workbench.baseSHA256,
+        composerCommit:this.workbenchProfiles.composer_commit, exampleId:this.workbench.exampleId};
+      if (sd) this.receipt.sd = sd.identity;
       if (sidecar) this.receipt.sidecar = {archiveSha256:sidecar.archiveSHA256,flashSha256:sidecar.flashSHA256,romSha256:c6Rom.sha256};
       const worker = this.workerFactory(assetUrl(`platform/web/vendor/esp32sim/${legacy ? 'legacy/' : ''}worker.js`, this.root));
       this.worker = worker;
@@ -302,6 +366,11 @@ export class PublicBrowserRuntime {
       requireValue((await this.ask('created', {op:'create',board:profile.board,flash_mb:profile.flashMb,psram_mb:profile.psramMb,jit:profile.jit})).created, 'browser_create_failed', '无法创建所选浏览器板模型。');
       requireValue((await this.ask('load:5', {op:'load',kind:5,data:flash.buffer}, [flash.buffer])).ok, 'firmware_load_failed', '浏览器内核拒绝该固件。'); active();
       requireValue((await this.ask('load:0', {op:'load',kind:0,data:rom.bytes}, [rom.bytes])).ok, 'rom_load_failed', '浏览器内核拒绝该 ROM。'); active();
+      if (sd) {
+        requireValue((await this.ask('load:8', {op:'load',kind:8,data:sd.image}, [sd.image])).ok,
+          'sd_load_failed', '浏览器内核无法挂接示例 microSD 镜像。');
+        active();
+      }
       if (sidecar) {
         requireValue((await this.ask('load:256', {op:'load',kind:256,data:c6Rom.bytes}, [c6Rom.bytes])).ok,
           'c6_rom_load_failed', '浏览器内核拒绝 Tab5 C6 ROM。'); active();
@@ -312,7 +381,8 @@ export class PublicBrowserRuntime {
       }
       if (profile.camera) await this.queueInput({t:'camera-pattern',enabled:1});
       requireValue((await this.ask('started', {op:'start',appDirect:false})).started, 'browser_boot_failed', '客体启动失败，请查看串口。'); active();
-      this.state('running');
+      this.guestStarted = true;
+      this.state(this.workbench && !this.readyMarkerObserved ? 'booting' : 'running');
       return this.observe();
     } catch (error) {
       if (generation === this.generation) {
@@ -343,7 +413,7 @@ export class PublicBrowserRuntime {
     });
   }
   stop() {
-    this.generation++; this.controller?.abort(); this.signalCleanup?.(); this.signalCleanup = null;
+    this.generation++; this.consoleEpoch++; this.uartOwner = null; this.controller?.abort(); this.signalCleanup?.(); this.signalCleanup = null;
     this.worker?.terminate(); this.worker = null;
     this.audioPlayer?.close(); this.audioPlayer = null;
     this.rejectPending(new DOMException('浏览器会话已停止。', 'AbortError'));
@@ -373,7 +443,7 @@ export class PublicBrowserRuntime {
       } else if (['cardputer', 'cardputer-adv'].includes(this.profile.deviceId)) {
         if (['boot','g0','f12'].includes(event.id)) message = {t:'btn',pin:0,v:down ? 1 : 0};
         else {
-          const key = cardputerAdvBoardKey(event.id);
+          const key = cardputerAdvBoardKey(this.profile.deviceId === 'cardputer' && event.id === 'delete' ? 'backspace' : event.id);
           requireValue(key, 'unsupported_control', '该浏览器板型不支持此按键。');
           const fnWasDown = this.advKeys.has('fn') || this.advFnKeys.size > 0;
           if (key.fn) {
@@ -421,6 +491,7 @@ export class PublicBrowserRuntime {
       requireValue(reply.ok === true, 'invalid_mic_input', reply.message || '麦克风输入失败。');
       return {accepted:true,delivery:'i2s-source'};
     } else if (event?.type === 'uart') {
+      requireValue(!this.uartOwner, 'uart_busy', '串口正由另一项操作使用，请等待其完成。');
       requireValue(typeof event.text === 'string' && new TextEncoder().encode(event.text).length <= 128, 'invalid_input', '串口输入每次最多 128 字节。');
       message = {t:'key',src:event.channel === 'usb' ? 'usb' : 'uart0',data:event.text};
     } else throw new BrowserRuntimeError('unsupported_control', '浏览器板型尚不支持此输入。');

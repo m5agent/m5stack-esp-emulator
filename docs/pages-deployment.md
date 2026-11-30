@@ -389,9 +389,27 @@ Service Worker 首控流程。聚合器为每个公开板型启动独立 guest�
 CoreS3 和 Cardputer-Adv。
 
 按设备和输入固件 SHA-256 命中时，工作台校验素材的 gzip 和原始摘要，
-在当前浏览器 QEMU 会话中通过虚拟 SPI microSD 挂接可写副本。停止后销毁
-副本，下次启动从原素材重新挂载。通过本地文件或公开链接提供对应固件，
-运行收据的 `sdCard` 字段记录卡镜像身份。素材导出包括已审查的静态种子。
+在当前浏览器会话启动前通过虚拟 SPI microSD 挂接可写副本。停止后销毁
+副本，下次启动从原素材重新挂载。通过本地文件或公开链接提供对应固件。
+esp32sim 的运行收据以 `sd` 记录卡镜像身份，QEMU 的对应字段为 `sdCard`。
+
+### 跨站文档嵌入
+
+文档可使用包含 `device`、`mode=browser`、`engine=esp32sim` 及 `sha256`
+的项目链接，启动固定的本地 MicroPython 编程环境。`sha256` 是工作台组合
+镜像的摘要。浏览器下载官方基底并在本地写入启动文件，等待同一来宾的
+`M5_UIFLOW_WORKBENCH_READY` 串口标记后开放编辑器。
+
+```html
+<iframe title="CoreS3 MicroPython 编程"
+  src="https://m5agent.github.io/m5stack-esp-emulator/?device=cores3&amp;mode=browser&amp;engine=esp32sim&amp;sha256=b9fe8334023c1b1f95e7c51b3a63724e621a6789812083848ed3ea7eaa332d49"
+  width="100%" height="840" loading="lazy"></iframe>
+```
+
+Cardputer-ADV 使用 `device=cardputer-adv`，组合镜像 SHA-256 为
+`b6255f6af5ad10236380eae09a76b44ca174b5c4de391aef16413bdc590952bd`。
+父页 CSP 需要允许从模拟器站点加载 iframe。esp32sim 不依赖共享内存，
+工作台的「在新标签页打开模拟器」保留设备、引擎与固件选择。
 
 ### CoreS3 超声波和继电器例程
 

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {PublicBrowserRuntime,getBrowserProfile,validateBrowserFirmware,decodeBrowserFrame,ESP32SIM_SOURCE_COMMIT,ESP32SIM_LEGACY_COMMIT} from '../web/public-browser-runtime.js';
+import {sha256Bytes} from '../web/sha256.js';
 
 const romSha = 'c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd';
 const manifest = {schema_version:1,source:{commit:ESP32SIM_LEGACY_COMMIT},profiles:['papers3','stopwatch'],build:{kind:'source-build'},wasm:{path:'esp32sim.wasm',sha256:'0'.repeat(64)},rom:{path:'esp32s3_rev0_rom.elf',sha256:romSha}};
@@ -132,13 +133,45 @@ await adv.start({device:'cardputer-adv',firmware:firmware()});
 await assert.rejects(adv.input({type:'touch',x:1,y:1,down:true}),{code:'unsupported_control'});
 const key = (id,down)=>adv.input({type:'button',id,down});
 await Promise.all([key('up',true),key('compose',true),key('up',false),key('compose',false)]);
+await key('delete',true); await key('delete',false);
 await key('boot',true); await key('boot',false);
 assert.deepEqual(advWorker.calls.filter(m=>m.op==='text').map(m=>JSON.parse(m.data)),[
   {t:'matrix-key',key:'fn',down:1},{t:'matrix-key',key:';',down:1},
   {t:'matrix-key',key:';',down:0},{t:'matrix-key',key:'fn',down:0},
+  {t:'matrix-key',key:'fn',down:1},{t:'matrix-key',key:'backspace',down:1},
+  {t:'matrix-key',key:'backspace',down:0},{t:'matrix-key',key:'fn',down:0},
   {t:'btn',pin:0,v:1},{t:'btn',pin:0,v:0},
 ]);
 adv.stop();
+
+const programmingFlash = new Uint8Array(16 * 1024 * 1024).fill(255);
+programmingFlash.set(new Uint8Array(firmware()));
+const uartWorker = new WorkerFixture();
+const uart = new PublicBrowserRuntime({...newLane(uartWorker),workbenchProfiles:{profiles:[{
+  deviceId:'cores3',firmwareSHA256:sha256Bytes(programmingFlash),readyMarker:'M5_UIFLOW_WORKBENCH_READY',
+  files:{'boot.py':{path:'tests/browser-qemu/uiflow_workbench/boot_uart.py'}},
+}]}});
+await uart.start({device:'cores3',firmware:programmingFlash.buffer});
+assert.equal(uart.status,'booting');
+assert.throws(()=>uart.acquireUart(),{code:'uart_unavailable'});
+const guestSerial = (src,data,hex) => uartWorker.emit({text:JSON.stringify({t:'serial',src,data,hex})});
+guestSerial('usb','M5_UIFLOW_WORKBENCH_READY');
+assert.equal(uart.status,'booting','the workbench requires readiness on its actual console');
+guestSerial('uart0','M5_UIFLOW_');
+guestSerial('uart0','WORKBENCH_READY');
+assert.equal(uart.status,'running');
+const owner = uart.acquireUart(), received = [];
+assert.throws(()=>uart.acquireUart(),{code:'uart_busy'});
+const unsubscribe = uart.subscribeUart(bytes=>received.push(...bytes));
+guestSerial('usb','ignore');
+guestSerial('uart0','\ufffd','c3');
+guestSerial('uart0','\ufffd','a9');
+assert.deepEqual(received,[0xc3,0xa9]);
+unsubscribe();
+await uart.writeUart(Uint8Array.of(0x03,0xc3,0xa9),owner);
+assert.deepEqual(JSON.parse(uartWorker.calls.at(-1).data),{t:'bytes',src:'uart0',hex:'03c3a9'});
+uart.stop();
+await assert.rejects(uart.writeUart(Uint8Array.of(3),owner),{name:'AbortError'});
 
 const c6Worker = new WorkerFixture(), led = [];
 const c6Rom = {path:'esp32c6_rev0_rom.elf',sha256:'788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551'};
