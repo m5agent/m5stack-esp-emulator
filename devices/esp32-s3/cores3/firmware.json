@@ -30,7 +30,12 @@
         320,
         240
       ],
-      "touch": true
+      "touch": true,
+      "variants": {
+        "dual-kmeter": {
+          "board": "m5stack-cores3+dual-kmeter"
+        }
+      }
     }
   },
   "cache_path": "platform/.cache/firmware/cores3/uiflow2.bin"

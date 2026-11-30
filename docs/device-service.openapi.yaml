@@ -2300,6 +2300,10 @@ paths:
       description: >
         On esp32sim with state-snapshot support, samples modeled paths under
         /machine/board and /machine/soc at one scheduler boundary.
+        On supporting runtimes, /machine/board/ir-envelope contains the
+        Cardputer-ADV GPIO44 LEDC transitions and completed RMT transmissions.
+        CoreS3 dual-kmeter sessions expose the MBUS fixture and I²C counters
+        at /machine/board/dual-kmeter.
       parameters:
         - $ref: "#/components/parameters/SessionId"
       requestBody:
@@ -5836,7 +5840,10 @@ components:
             same legacy lane.
         runtime_variant:
           type: string
-          description: Explicit esp32sim board or Flash variant from the device's runtimes.esp32sim.variants.
+          description: >-
+            Explicit esp32sim board or Flash variant from the device's
+            runtimes.esp32sim.variants. CoreS3 dual-kmeter attaches the
+            modeled MBUS Dual Kmeter at I²C address 0x11.
         wifi_monitor_fixture:
           type: string
           enum: [beacon, no-beacon, raw]

@@ -32,6 +32,8 @@ P4_ROM_NAME = "esp32p4_rev0_rom.elf"
 P4_REV3_ROM_NAME = "esp32p4_rev300_rom.elf"
 C6_ROM_NAME = "esp32c6_rev0_rom.elf"
 MAX_PCM_BYTES = 16 * 1024 * 1024
+DUAL_KMETER_BOARD = "m5stack-cores3+dual-kmeter"
+DUAL_KMETER_PATH = "/board/dual-kmeter"
 
 
 @dataclass(frozen=True)
@@ -42,6 +44,11 @@ class Board:
     size: tuple[int, int] | None
     chip_id: int = 9
     touch: bool = False
+
+    @property
+    def control_name(self):
+        # The fork's attachment selector still reports the physical board.
+        return "m5stack-cores3" if self.name == DUAL_KMETER_BOARD else self.name
 
     @property
     def is_tab5(self):
