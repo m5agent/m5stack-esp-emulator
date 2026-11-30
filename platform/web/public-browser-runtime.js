@@ -35,7 +35,7 @@ const CHIP_LAYOUT = {
 const ADV_REFERENCE_LIMIT = 'ADV 的 UIFlow2 v2.5.3 支持离线首页。浏览器运行尚未开放联网与云端绑定。';
 const PROFILES = {
   cores3: {deviceId:'cores3',board:'m5stack-cores3',chip:'esp32s3',flashMb:16,psramMb:8,jit:true,
-    display:{width:320,height:240}, inputs:{touch:true,microphone:true,camera:true}, execution:'browser-wasm',
+    display:{width:320,height:240}, inputs:{touch:true,powerKey:true,microphone:true,camera:true}, execution:'browser-wasm',
     referenceSha256:'1324f12d3ddd5392f47a9eff537f9ce0b01a8e6e36d829b6bd22cdf82d2c1264',
     limitations:['浏览器内运行，支持屏幕、触摸与电源键；外接 Unit 和联网功能未启用。']},
   'cardputer-adv': {deviceId:'cardputer-adv',board:'m5stack-cardputer-adv',chip:'esp32s3',flashMb:8,psramMb:0,jit:true,
@@ -505,7 +505,7 @@ export class PublicBrowserRuntime {
       const pins = {'button-a':2,'btnA':2,'a':2,'button-b':1,'btnB':1,'b':1};
       const down = event.down ?? event.pressed;
       requireValue(typeof down === 'boolean', 'invalid_input', '按键需要明确的按下或释放状态。');
-      if (['cores3','stackchan'].includes(this.profile.deviceId) && ['power','p'].includes(event.id)) {
+      if (this.profile.inputs?.powerKey && ['power','p','btnPWR'].includes(event.id)) {
         if (!down) return {accepted:true,delivery:'timed'};
         message = {t:'power-key'};
       } else if (Object.hasOwn(this.profile.inputs?.plcKeys || {}, event.id)) {

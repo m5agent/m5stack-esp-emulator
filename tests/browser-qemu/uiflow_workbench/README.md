@@ -104,6 +104,14 @@ body-touch and fixed cases run. A new QEMU-WASM board requires its own
 workbench identity, compiled runtime and button case. Candidate boards cannot
 inherit admission.
 
+For the esp32sim defaults PaperDIY and PaperS3, the required composed-guest
+receipts cover editor Run/Interrupt, panel refresh and guest input. PaperS3
+also reads back and advances its I2C RTC. Pass the same export's report from
+`platform/tests/test_public_esp32sim_paper_guest.mjs` as
+`M5_ESP32SIM_PAPER_EVIDENCE`. The original QEMU-WASM cases still run and record
+diagnostic results. PaperMono and PaperColor continue to use required
+QEMU-WASM cases while their esp32sim PM1 power key is being qualified.
+
 Outputs live in separate `uiflow-editor/<device>`, `uiflow-buttons/<device>` and
 `fixed/<device>[-example]` directories below a new ignored output root; the two
 additional input lanes use `cardputer-keyboard/cardputer-adv` and

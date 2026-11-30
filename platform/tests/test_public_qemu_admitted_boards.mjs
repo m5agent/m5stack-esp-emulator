@@ -196,6 +196,17 @@ export function planPublicQemuGate({manifest,config,registry,runtime,c61Runtime,
     if(['all','uiflow','buttons'].includes(phase))for(const example of ['uiflow-buttons','body-touch'])
       cases.push({lane:'esp32sim',device,example,firmwareSHA256,script});
   }
+  for(const device of ['paperdiy','papers3']){
+    if(!defaults.has(device))continue;
+    const script='test_public_esp32sim_paper_guest.mjs';
+    const {firmwareSHA256}=workbenchRegistry.profiles.find(row=>row.deviceId===device);
+    if(['all','uiflow','editor'].includes(phase))
+      cases.push({lane:'esp32sim',device,example:'uiflow-editor',firmwareSHA256,script});
+    if(['all','uiflow','buttons'].includes(phase))
+      cases.push({lane:'esp32sim',device,example:'uiflow-buttons',firmwareSHA256,script});
+    if(device==='papers3'&&['all','uiflow'].includes(phase))
+      cases.push({lane:'esp32sim',device,example:'rtc',firmwareSHA256,script});
+  }
   if(tab5&&!tab5.preferQemu&&['all','fixed'].includes(phase)&&(!devices.length||devices.includes('tab5'))){
     for(const {id,example,firmwareSHA256} of TAB5_STOCK_FIXTURES)
       cases.push({lane:'esp32sim',device:'tab5',example,firmwareSHA256,fixtureId:id,
@@ -255,6 +266,18 @@ function checkEsp32simCase(item,evidence,{runtime,manifestHash,scriptHash}){
     assert.equal(result.firmwareSha256,item.firmwareSHA256);
     assert.equal(result.workersBefore,1);
     assert.equal(result.workersAfter,0);
+    if(item.script==='test_public_esp32sim_paper_guest.mjs'){
+      if(item.example==='uiflow-editor'){
+        assert.equal(result.interrupted,true);
+        assert.equal(result.rerun,'PAPER_RERUN');
+        assert.deepEqual(result.refresh.map(frame=>frame.color),[0xffffff,0,0xffffff]);
+        assert.ok(result.refresh.every(frame=>/^[a-f0-9]{64}$/.test(frame.sha256)));
+      }else if(item.example==='uiflow-buttons'){
+        const expected=PUBLIC_QEMU_BUTTON_CASES[item.device].map(spec=>spec.id);
+        assert.deepEqual(result.inputs.map(row=>row.id),expected);
+        assert.ok(result.inputs.every(row=>row.press.pressed===true&&row.release.pressed===false));
+      }else assert.equal(result.rtcOutput,'PAPER_RTC (2026, 10, 22, 6, 7, 8)');
+    }
     if(item.device==='stackchan'){
       if(item.example==='uiflow-editor'){
         assert.equal(result.interrupted,true);
@@ -309,6 +332,7 @@ async function run(){
         ['test_public_esp32sim_board_guest.mjs',process.env.M5_ESP32SIM_BOARD_EVIDENCE],
         ['test_public_esp32sim_stopwatch_guest.mjs',process.env.M5_ESP32SIM_STOPWATCH_EVIDENCE],
         ['test_public_esp32sim_stackchan_guest.mjs',process.env.M5_ESP32SIM_STACKCHAN_EVIDENCE],
+        ['test_public_esp32sim_paper_guest.mjs',process.env.M5_ESP32SIM_PAPER_EVIDENCE],
       ];
       for(const [script,path] of inputs){
         try{

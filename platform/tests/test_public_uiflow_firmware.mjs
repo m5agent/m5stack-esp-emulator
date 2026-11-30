@@ -365,6 +365,7 @@ assert.equal(plan.publication_eligible,true);assert.equal(plan.cases.length,publ
 assert.throws(()=>planPublicQemuGate({...gateInputs,requireAll:true}),/mixed export/);
 const mixed=planPublicQemuGate({...gateInputs,requireAll:true,config:{...gateInputs.config,browser_esp32sim_profiles:[
   'm5stack-cores3','m5stack-cardputer-adv','m5stack-atom-matrix','m5stack-stackchan','m5stack-stopwatch','m5stack-tab5+c6',
+  'm5stack-paperdiy','m5stack-papers3','m5stack-papermono','m5stack-papercolor',
 ]}});
 assert.equal(mixed.cases.filter(row=>row.lane==='esp32sim'&&row.device==='cores3').length,3);
 assert.equal(mixed.cases.find(row=>row.lane==='esp32sim'&&row.device==='cardputer-adv').keyboardCases,11);
@@ -382,6 +383,18 @@ assert.deepEqual(stopwatch.filter(row=>!row.diagnostic).map(row=>[row.lane,row.e
   ['esp32sim','probe'],['esp32sim','stock-v2.5.3'],['esp32sim','stock-v2.5.5'],['esp32sim','uiflow-editor'],
 ]);
 assert.deepEqual(stopwatch.filter(row=>row.diagnostic).map(row=>row.lane),['uiflow-editor','uiflow-buttons','fixed']);
+for(const device of ['paperdiy','papers3']){
+  const board = mixed.cases.filter(row=>row.device===device);
+  assert.deepEqual(board.filter(row=>!row.diagnostic).map(row=>[row.lane,row.example]),[
+    ['esp32sim','probe'],['esp32sim','uiflow-editor'],['esp32sim','uiflow-buttons'],
+    ...(device==='papers3'?[['esp32sim','rtc']]:[]),
+  ]);
+  assert.deepEqual(board.filter(row=>row.diagnostic).map(row=>row.lane),['uiflow-editor','uiflow-buttons','fixed']);
+}
+for(const device of ['papermono','papercolor']){
+  assert.deepEqual(mixed.cases.filter(row=>row.device===device&&!row.diagnostic).map(row=>row.lane),
+    ['uiflow-editor','uiflow-buttons','fixed']);
+}
 const tab5Cases=mixed.cases.filter(row=>row.device==='tab5');
 assert.deepEqual(tab5Cases.map(row=>[row.lane,row.example,row.diagnostic]),[
   ['esp32sim','stock-v2.5.3',undefined],['esp32sim','stock-v2.5.4',undefined],
