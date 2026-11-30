@@ -2,7 +2,7 @@
   "schema_version": 1,
   "repository": "https://github.com/m5agent/esp32sim",
   "upstream": "https://github.com/mikroverk/esp32sim",
-  "commit": "79a31f203fce0c1b82892d583e4d64a066f3e3b1",
+  "commit": "ffd7092ccf55f0a9a6005c1479d505b5e43479b1",
   "license": "MIT",
   "scope": "WASM worker, pacing and block JIT glue only; no firmware or ROM",
   "files": {
