@@ -128,7 +128,10 @@ accepted. Timed releases happen in guest time. The input kinds are:
 Use `action="hold"` and `seconds` for timed button or keyboard holds. CoreS3
 accepts a P6 PPM or BMP camera fixture through `camera_image_artifact_id`.
 Each board accepts a 16 kHz mono signed 16-bit
-`microphone_wav_artifact_id` at creation. `speaker_capture=true` retains
+`microphone_wav_artifact_id` at creation. When the pinned runtime advertises
+`tab5-tdm-microphone`, Tab5 also accepts a 48 kHz, four-channel signed 16-bit
+PCM WAV of up to 10 seconds. The channels follow the ES7210 TDM wire-slot order
+and reach the guest through I2S RX DMA. `speaker_capture=true` retains
 bounded mono s16le output through `GET /sessions/{id}/audio.pcm`; use
 `format=metrics` to read the captured sample rate and signal metrics.
 
@@ -4264,6 +4267,23 @@ This is virtual-device validation of the station data plane. It does not
 establish RF behavior, WPA3, enterprise authentication, TLS to real services or
 an untrusted-firmware sandbox. Control-firmware results are in
 [tests/network/review_sta_controls](../tests/network/review_sta_controls/README.md).
+
+### Native StickS3 provisioning and PaperColor unified profiles
+
+A pinned esp32sim runtime with `sticks3-provisioning` accepts the StickS3
+`sticks3-open-softap-provisioning` profile. The virtual station joins the
+guest portal and submits the fixed fixture credentials. The same guest then
+connects to the simulated uplink AP. Both phases use a per-session Unix
+socketpair and the `network.softap.provision` ACL. The final network verdict
+uses the two DHCP leases, portal HTTP responses and closed packet capture.
+Call `GET /sessions/{id}/network` after stopping to read that verdict.
+
+A pinned runtime with `papercolor-unified` accepts
+`uiflow2-papercolor-unified` for the HCI-UART PaperColor probe firmware. Its
+HTTP peer runs over the isolated Wi-Fi fixture socket. Its BLE controller
+connects to the guest's UART1 H4 through a local Bumble peer. The native
+profile uses a fixed fixture configuration and rejects custom host policy and
+DNS overrides.
 
 ### Wait for a network session
 

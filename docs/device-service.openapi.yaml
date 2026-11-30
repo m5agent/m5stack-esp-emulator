@@ -5717,8 +5717,9 @@ components:
             to I2S1 RX for the exact admitted native Tab5 UserDemo session.
             Requires audio.inject when a runtime ACL is configured. The source
             is fixed for this session and retained across guest resets.
-            esp32sim accepts a 16 kHz mono signed
-            16-bit PCM WAV of up to 10 seconds.
+            esp32sim also accepts 16 kHz mono signed 16-bit PCM WAV input
+            up to 10 seconds. On Tab5, the tab5-tdm-microphone feature admits
+            the four-channel fixture through the ES7210 and I2S RX DMA.
         ttl_seconds:
           type: integer
           minimum: 30

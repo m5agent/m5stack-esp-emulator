@@ -14,6 +14,7 @@ import threading
 import time
 
 from device_service_errors import ServiceError
+from device_service_softap_peer import STICKS3_PROVISION_PROFILE
 from device_service_network import parse_network_policy
 from device_service_input import action_seconds, control_name
 from device_service_encoder import (
@@ -321,21 +322,33 @@ def parse_network(value, *, restricted_supported=False, softap_supported=False, 
 
 def spawn_command(installation, board, fd, flash, *, sd=None, cam=None, mic=None, network=None,
                   pcap=None, flash_readback=None, sd_initially_ejected=False, grove_tmp105=False,
-                  stereo_capture=False, fixture_fd=None, fixture_mac=None):
+                  stereo_capture=False, fixture_fd=None, fixture_mac=None, portal_mac=None,
+                  hci_port=None):
     rom = installation.rom.with_name(p4_rom_name(flash)) if board.is_tab5 else installation.board_rom(board)
     command = [
         str(installation.binary_for(board)), "--board", board.name, "--rom", str(rom),
         "--boot", "rom", "--flash-image", str(flash), "--console", "none",
         "--service-fd", str(fd),
     ]
+    uses_fixture = network and (
+        network["profile"] in {REVIEW_STA_PROFILE, STICKS3_PROVISION_PROFILE} or hci_port is not None
+    )
     if fixture_fd is not None:
-        if (not network or network["profile"] != REVIEW_STA_PROFILE or network["mode"] != "restricted"
-                or board.is_tab5 or fixture_mac is None or fixture_fd == fd):
-            raise ValueError("esp32sim review-sta requires a separate restricted fixture socket")
+        if (not uses_fixture
+                or network["mode"] != "restricted" or board.is_tab5 or fixture_mac is None or fixture_fd == fd):
+            raise ValueError("esp32sim requires a separate restricted fixture socket")
+        if network["profile"] == STICKS3_PROVISION_PROFILE:
+            if board.name != "m5stack-sticks3" or portal_mac is None:
+                raise ValueError("esp32sim provisioning requires the StickS3 portal station")
+            command += ["--wifi-sta", f"ssid=StickS3-Setup,mac={portal_mac}"]
+        if hci_port is not None:
+            if board.name != "m5stack-papercolor":
+                raise ValueError("esp32sim UART1 H4 bridge requires PaperColor")
+            command += ["--uart1-tcp", f"connect:{hci_port}"]
         command += ["--wifi-fixture-fd", str(fixture_fd)]
         command += ["--mac", fixture_mac]
-    elif network and network["profile"] == REVIEW_STA_PROFILE:
-        raise ValueError("esp32sim review-sta fixture socket is missing")
+    elif uses_fixture:
+        raise ValueError("esp32sim fixture socket is missing")
     if board.chip_id in {0, 13}:
         command += ["--chip", "esp32" if board.chip_id == 0 else "c6",
                     "--flash-mb", str(board.flash >> 20)]

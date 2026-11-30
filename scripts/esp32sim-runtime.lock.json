@@ -1,7 +1,7 @@
 {
   "repository": "https://github.com/m5agent/esp32sim.git",
-  "ref": "refs/tags/m5-milestone-stackchan-servo-20261130",
-  "commit": "7993285e7b82884b1d3f1bc75da2ff2962bc743f",
+  "ref": "refs/tags/m5-milestone-final-defaults-20261130",
+  "commit": "71762d48bfd61c434f902db980e6d42261ca30b4",
   "roms": {
     "esp32s3_rev0_rom.elf": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
     "esp32p4_rev0_rom.elf": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
@@ -56,6 +56,10 @@
     "stackchan-ir-rx",
     "module-llm",
     "adv-ir-envelope",
-    "dual-kmeter"
+    "dual-kmeter",
+    "review-sta",
+    "tab5-tdm-microphone",
+    "sticks3-provisioning",
+    "papercolor-unified"
   ]
 }
