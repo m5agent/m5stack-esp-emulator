@@ -147,6 +147,12 @@
             <button class="secondary-button" id="browserGnssPositionB" type="button" disabled>地点 B</button>
             <output id="browserGnssState" aria-live="polite"></output>
           </div>
+          <div id="browserFingerprintPanel" class="console-content" hidden>
+            <button id="browserFingerprintA" class="secondary-button" type="button" disabled>放置合成样本 A</button>
+            <button id="browserFingerprintB" class="secondary-button" type="button" disabled>放置合成样本 B</button>
+            <button id="browserFingerprintRelease" class="text-button" type="button" disabled>移开样本</button>
+            <output id="browserFingerprintStatus" aria-live="polite"></output>
+          </div>
           <div id="browserMiniScalesPanel" class="console-content" hidden>
             <label for="browserMiniScalesAdc">Mini Scales 模拟 ADC 读数</label>
             <input id="browserMiniScalesAdc" class="public-field" type="number" min="0" max="16777215" step="1" value="100000" />
@@ -266,6 +272,9 @@ print("Hello, UIFlow!")
                 <option value="uiflow" selected>本地 MicroPython 编程</option>
                 <option value="cores3-display" hidden>CoreS3 绘图 · UIFlow2 v2.5.5</option>
                 <option value="cores3-dual-kmeter" hidden>CoreS3 Dual Kmeter · UIFlow2 v2.5.3</option>
+                <option value="fingerprint2-basic" hidden>CoreS3 Fingerprint2 · 基础</option>
+                <option value="fingerprint2-template" hidden>CoreS3 Fingerprint2 · 模板传输</option>
+                <option value="fingerprint2-image" hidden>CoreS3 Fingerprint2 · 图像传输</option>
                 <option value="mini-scales" hidden>CoreS3 Mini Scales</option>
                 <option value="mini-scales-calibrate" hidden>CoreS3 Mini Scales 校准</option>
                 <option value="env-chart" hidden>CoreS3 ENV III 折线图</option>

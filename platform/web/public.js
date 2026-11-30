@@ -5,6 +5,7 @@ import {openQemuPeerPair,newQemuPeerCode} from './public-qemu-peer-pair.js';
 import {GNSS_EXAMPLE_ID,supportsQemuGnssWorkbench} from './public-qemu-gnss-example.js';
 import {TCP_SERVER_EXAMPLE_ID,NETWORK_STATION_PREP,networkFixtureSource,usesExampleStation} from './public-network-fixtures.js';
 import {QRCODE_MODULE_ID,QRCODE_MODULE_BOARD,QRCODE_MODULE_FIRMWARE,qrcodeModuleExample} from './public-qrcode-module.js';
+import {FINGERPRINT2_ID,fingerprint2Example} from './public-fingerprint2-examples.js';
 import {MINI_SCALES_ID,miniScalesExample} from './public-mini-scales.js';
 import {envBoard,envExample} from './public-env-examples.js';
 import {facesModuleExample} from './public-faces-module.js';
@@ -144,7 +145,7 @@ function availableDualKmeterSource(profile, workbench) {
   return dualKmeterExampleSource(getQemuBrowserProfile('cores3',state.qemuProfiles),workbench,state.config.browser_dual_kmeter_example);
 }
 function coreS3AttachmentExample(id) {
-  return miniScalesExample(id) || envExample(id) || facesModuleExample(id) || qrcodeModuleExample(id);
+  return fingerprint2Example(id) || miniScalesExample(id) || envExample(id) || facesModuleExample(id) || qrcodeModuleExample(id);
 }
 function availableCoreS3AttachmentSource(profile, workbench, id) {
   const example=coreS3AttachmentExample(id);
@@ -399,6 +400,11 @@ function updateBrowserUnitExample(run) {
     $(id).disabled=facesDisabled;
     $(id).setAttribute('aria-pressed',String(!!(faces&&run.facesButtons?.[button])));
   }
+  const fingerprint=live&&kind===FINGERPRINT2_ID;
+  const fingerprintReady=fingerprint&&controller.status==='running'&&!run.fingerprintPending;
+  $('browserFingerprintPanel').hidden=!fingerprint;
+  $('browserFingerprintA').disabled=$('browserFingerprintB').disabled=$('browserFingerprintRelease').disabled=!fingerprintReady;
+  $('browserFingerprintStatus').textContent=fingerprint?run.fingerprintStatus||'':'';
   const scale=live&&kind===MINI_SCALES_ID;
   const adc=$('browserMiniScalesAdc');
   $('browserMiniScalesPanel').hidden=!scale;
@@ -418,7 +424,7 @@ function updateBrowserUnitExample(run) {
     $('browserEnvHumidity').value=$('browserEnvHumidity').defaultValue;
   }
   $('browserEnvStatus').textContent=env?run.envStatus||'':'';
-  panel.hidden=!live||qrcode||!!faces||!!env||!!modbusRtuExample(kind)||usb||scale;
+  panel.hidden=!live||qrcode||!!faces||!!env||!!modbusRtuExample(kind)||usb||scale||fingerprint;
   panel.dataset.kind=live?kind:'';
   $('browserExampleDistanceControl').hidden=!live||kind!=='ultrasonic-i2c';
   input.disabled=!reading||controller.status!=='running'||!!run?.unitDistancePending;
@@ -937,7 +943,8 @@ function renderDetails() {
     : ref?.modbusSource
     ? '加载并运行官方例程。主站连接虚拟从站，从站可接收虚拟主站的读写请求。'
     : ref?.moduleSource
-    ? (ref.moduleSource.attachment===MINI_SCALES_ID?'启动后载入并运行官方例程，再调整模拟 ADC 读数。'
+    ? (ref.moduleSource.attachment===FINGERPRINT2_ID?'运行官方例程后使用来宾屏幕选择操作，在提示时放置或移开合成样本。'
+      :ref.moduleSource.attachment===MINI_SCALES_ID?'启动后载入并运行官方例程，再调整模拟 ADC 读数。'
       :envBoard(ref.moduleSource.attachment)?'启动后载入并运行官方例程，再调整温度和湿度。'
       :ref.moduleSource.attachment?'启动后载入并运行官方例程，再使用 FACES 模块控件。'
       :'启动后载入并运行官方例程，再向模块呈现扫码结果。连续和脉冲模式使用电源键触发。')
@@ -2287,6 +2294,23 @@ $('browserEnvApply').addEventListener('click',async()=>{
     if(active(run))updateBrowserUnitExample(run);
   }
 });
+for(const [id,action] of [['browserFingerprintA','sample-a'],['browserFingerprintB','sample-b'],['browserFingerprintRelease','release']]){
+  $(id).addEventListener('click',async()=>{
+    const run=state.run;
+    if(!active(run)||$(id).disabled)return;
+    run.fingerprintPending=true;
+    updateBrowserUnitExample(run);
+    try{
+      const {accepted}=await run.controller.input({type:'fingerprint2-input',action});
+      run.fingerprintStatus=accepted?$(id).textContent:'输入未送达。';
+    }catch(cause){
+      run.fingerprintStatus=cause.message;
+    }finally{
+      run.fingerprintPending=false;
+      if(active(run))updateBrowserUnitExample(run);
+    }
+  });
+}
 $('loadWorkbenchExampleBtn').addEventListener('click',loadWorkbenchExample);
 for (const [id,action] of [['browserModbusRtuRead','read-holding'],['browserModbusRtuWrite','write-single']]) {
   $(id).addEventListener('click',async()=>{

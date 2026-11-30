@@ -472,6 +472,13 @@ Cardputer-ADV 使用 `device=cardputer-adv`，组合镜像 SHA-256 为
 esp32sim 通过运行时清单中的 `m5stack-cores3+ultrasonic-i2c` 及
 `m5stack-cores3+relay` 构造同一来宾的附件。
 
+### CoreS3 Fingerprint2 例程
+
+在 CoreS3 工作台选择 Fingerprint2 基础、模板传输或图像传输例程。
+加载并运行官方源码后，使用来宾屏幕操作和工作台的合成样本 A、B。
+两种样本供模拟器验证识别和不匹配路径。模板经来宾 LittleFS 和 UART2 传输，
+图像由原例程从 UART2 接收后绘制。
+
 ### CoreS3 Mini Scales 例程
 
 选择 Mini Scales 或 Mini Scales 校准，启动后载入并运行官方例程。用模拟 ADC
