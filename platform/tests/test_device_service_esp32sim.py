@@ -72,6 +72,25 @@ class Esp32SimTests(unittest.TestCase):
              "--sd-rw", "/session/sd", "--cam-image", "/asset/cam", "--mic-wav", "/asset/mic"],
         )
 
+    def test_dual_kmeter_variant_preserves_control_board_and_bounds_fixture(self):
+        board = runtime.BOARD_VARIANTS["cores3"]["dual-kmeter"]
+        installation = runtime.Installation(Path("/asset/esp32sim"), Path("/asset/rom"), Path("/asset/manifest"))
+        command = runtime.spawn_command(installation, board, 12, Path("/session/flash"))
+        self.assertEqual(command[command.index("--board") + 1], runtime.DUAL_KMETER_BOARD)
+        self.assertEqual(board.control_name, runtime.BOARDS["cores3"].name)
+
+        session = Esp32SimDeviceSession.__new__(Esp32SimDeviceSession)
+        session.board = board
+        session.flash_info = {"runtime_identity": {"service_features": ["dual-kmeter"]}}
+        path, prop = "/machine" + runtime.DUAL_KMETER_PATH, "temperature-centi-c"
+        with patch.object(session, "_set_state_property") as set_property:
+            for value in (True, -20_001, 135_001, 23.5):
+                with self.subTest(value=value), self.assertRaises(ServiceError):
+                    session.qom_set({"path": path, "property": prop, "value": value})
+            set_property.assert_not_called()
+            session.qom_set({"path": path, "property": prop, "value": -1234})
+            set_property.assert_called_once_with(path, prop, -1234, runtime.DUAL_KMETER_PATH)
+
     def test_nat_requires_explicit_unrestricted_trusted_host_policy(self):
         self.assertEqual(runtime.parse_network(None), {})
         for policy in (

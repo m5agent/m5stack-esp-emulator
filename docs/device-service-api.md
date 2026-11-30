@@ -160,6 +160,13 @@ the voice assistant, send `action="utterance"` with `asr` and `llm` strings
 for deterministic callback data. The fixture JSON is limited to 512 bytes.
 This models the StackFlow serial exchange and uses caller-provided text.
 
+For the CoreS3 MBUS Dual Kmeter model, create a session with
+`runtime="esp32sim"` and `runtime_variant="dual-kmeter"`. This attaches
+the modeled I²C device at address `0x11`. Send `POST /sessions/{id}/qom`
+with path `/machine/board/dual-kmeter`, property `temperature-centi-c` and an
+integer from `-20000` to `135000`. The same node reports the fixture and
+the modeled transaction and read-byte counters through `qom-snapshot`.
+
 The Cardputer-ADV GPIO44 readback is available on supporting runtimes at
 `/machine/board/ir-envelope` through `qom-snapshot`. It retains the latest
 192 LEDC envelope transitions with virtual timestamps, carrier frequency and

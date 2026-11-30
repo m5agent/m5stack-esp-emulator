@@ -11503,8 +11503,12 @@ class Esp32SimDeviceSession(DeviceSession):
             if medium:
                 medium.attach(self._radio_slot.index, self._proc, self._receive_radio_log, self._request_failure)
             hello = self.control.request("hello")
-            if hello.get("protocol") != identity["control_protocol"] or hello.get("board") != self.board.name:
+            if hello.get("protocol") != identity["control_protocol"] or hello.get("board") != self.board.control_name:
                 raise ServiceError("runtime_identity_mismatch", "esp32sim control board or protocol differs from the pinned runtime", 503)
+            if self.board.name == esp32sim.DUAL_KMETER_BOARD:
+                meter = self.control.request("state-get", (esp32sim.DUAL_KMETER_PATH,))
+                if not isinstance(meter.get("value"), dict):
+                    raise ServiceError("runtime_identity_mismatch", "esp32sim did not report the attached Dual Kmeter", 503)
             # The CLI loaded Flash into the emulator. The initial image is no
             # longer a live Flash readback and must never be returned as one.
             self._release_virtual_flash()
@@ -11962,6 +11966,12 @@ class Esp32SimDeviceSession(DeviceSession):
     def qom_set(self, payload):
         path, prop = payload.get("path"), payload.get("property")
         value = payload.get("value")
+        if (path, prop) == ("/machine" + esp32sim.DUAL_KMETER_PATH, "temperature-centi-c"):
+            if self.board.name != esp32sim.DUAL_KMETER_BOARD or not self._supports_service_feature("dual-kmeter"):
+                return self._unsupported()
+            if type(value) is not int or not -20_000 <= value <= 135_000:
+                raise ServiceError("invalid_qom", "temperature-centi-c must be an integer from -20000 to 135000", 400)
+            return self._set_state_property(path, prop, value, esp32sim.DUAL_KMETER_PATH)
         if (path in ("/machine/m5-lcd-cam", "/machine/board/camera") and prop == "auto-increment"
                 and self._supports_service_feature("camera-sequence")
                 and self.spec.id in esp32sim.CAMERA_SEQUENCE_DEVICES):
@@ -13862,6 +13872,9 @@ class DeviceService:
                 raise ServiceError("not_supported_on_runtime", "Device identity provisioning requires QEMU", 409)
             # Validate the installed pin before any firmware preparation.
             native_identity = spec.esp32sim_installation.identity(native_board)
+            if (native_board.name == esp32sim.DUAL_KMETER_BOARD
+                    and "dual-kmeter" not in native_identity.get("service_features", ())):
+                raise ServiceError("not_supported_on_runtime", "The installed runtime lacks the Dual Kmeter model", 409)
         elif not spec.backend_ready or (
             runtime == "network" and spec.flash_emulator is not None and not spec.flash_emulator.is_file()
         ):

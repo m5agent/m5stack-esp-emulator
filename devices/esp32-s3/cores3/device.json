@@ -78,7 +78,12 @@
         320,
         240
       ],
-      "touch": true
+      "touch": true,
+      "variants": {
+        "dual-kmeter": {
+          "board": "m5stack-cores3+dual-kmeter"
+        }
+      }
     }
   },
   "uiflow2": {
