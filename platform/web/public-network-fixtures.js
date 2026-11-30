@@ -1,0 +1,28 @@
+export const WLAN_AP_EXAMPLE_ID = 'wlan-ap';
+export const TCP_CLIENT_EXAMPLE_ID = 'tcp-client';
+const officialSource = 'https://raw.githubusercontent.com/m5stack/uiflow-micropython/a61a29409f09f1f4bebae05e15c4bd6dcc4956b6/examples/';
+const examples = new Map([
+  [WLAN_AP_EXAMPLE_ID,{name:'WLAN AP',url:officialSource+'system/wlan_ap/wlan_ap_cores3_example.py',
+    bytes:1538,sha256:'3222b079c9f8239a284d993ad3bb8ef9a3ca826f7ec7791aaa0b1c2ba40e5853'}],
+  [TCP_CLIENT_EXAMPLE_ID,{name:'TCP Client',url:officialSource+'software/tcp/cores3_tcp_client_example.py',
+    bytes:2936,sha256:'76b52aec85fd69291178449a1a1b069b877acbfbd3915c772fdba5fa4c2ea379'}],
+]);
+export function networkFixtureSource(id) { return examples.get(id) || null; }
+
+export const TCP_CLIENT_PREP = `def _m5_fixture_connect():
+    import network, time
+    sta = network.WLAN(network.STA_IF)
+    sta.active(True)
+    if not sta.isconnected():
+        sta.connect("M5ExampleNet")
+    until = time.ticks_add(time.ticks_ms(), 8000)
+    while not sta.isconnected():
+        if time.ticks_diff(until, time.ticks_ms()) <= 0:
+            raise OSError("fixture AP connection timed out")
+        time.sleep_ms(100)
+    print("M5_FIXTURE_STA", sta.ifconfig()[0])
+try:
+    _m5_fixture_connect()
+finally:
+    del _m5_fixture_connect
+`;

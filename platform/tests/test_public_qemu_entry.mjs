@@ -19,6 +19,7 @@ import * as qemuPeerPair from '../web/public-qemu-peer-pair.js';
 import * as qemuUnitExamples from '../web/public-qemu-unit-examples.js';
 import * as envExamples from '../web/public-env-examples.js';
 import * as facesModule from '../web/public-faces-module.js';
+import * as networkFixtures from '../web/public-network-fixtures.js';
 import * as qrcodeModule from '../web/public-qrcode-module.js';
 import * as modbusRtu from '../web/public-modbus-rtu.js';
 import {PublicQemuRuntime,QEMU_BROWSER_PROFILE} from '../web/public-qemu-runtime.js';
@@ -92,7 +93,7 @@ async function entry({search='',pageUrl=pageRoot,siteServiceUrl='',isolationErro
     throw new Error('Unexpected fetch '+url);
   };
   const dependencies=Object.fromEntries(required.map(name=>[name,()=>{throw new Error(`Unexpected execution boundary ${name}`);} ]));
-  Object.assign(dependencies,config,firmware,demoFirmware,uiflowFirmware,cloudStatus,qemuProfiles,qemuFrame,qemuServo,qemuPeerPair,qemuUnitExamples,qrcodeModule,facesModule,envExamples,modbusRtu,{
+  Object.assign(dependencies,config,firmware,demoFirmware,uiflowFirmware,cloudStatus,qemuProfiles,qemuFrame,qemuServo,qemuPeerPair,qemuUnitExamples,qrcodeModule,facesModule,envExamples,modbusRtu,networkFixtures,{
     siteRoot:()=>new URL(pageUrl),
     ensurePublicIsolation:async()=>{events.push('isolation');if(isolationError)throw isolationError;return isolation;},
     PublicMicroPythonRunner,deviceIdentityCapability,GNSS_EXAMPLE_ID,supportsQemuGnssWorkbench,

@@ -479,6 +479,13 @@ esp32sim 通过运行时清单中的 `m5stack-cores3+ultrasonic-i2c` 及
 从站预设等待虚拟主站的读写按钮。写入 4660 后再次读取可在来宾屏幕核对值。
 两种角色均通过 UART2 传输 Modbus RTU 报文。
 
+### CoreS3 WLAN AP 和 TCP Client 例程
+
+选择 CoreS3 WLAN AP 或 TCP Client 预设，载入并运行官方例程。WLAN AP 的
+虚拟客户端连接来宾创建的热点，屏幕显示实际连接状态。TCP Client 在运行原例程
+前加入当前会话的虚拟网络。原程序发送计数，内存中的对端回传带前缀的相同计数。
+该网络仅处理已声明的例程连接。
+
 ### CoreS3 QRCode Module 例程
 
 在 CoreS3 的浏览器工作台选择 QRCode Module 的自动、连续、移动感应或脉冲例程，

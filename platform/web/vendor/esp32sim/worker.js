@@ -20,6 +20,64 @@ let experiments = [], setupError = null, smoothDisplay = false, imuMotion = 0;
 let frameAck = false, framesInFlight = 0, pendingFrame = null;
 const imports = { env: { ...blockJit.imports, host_log: (p, n) => postMessage({ log: dec.decode(mem().subarray(p, p + n)) }) } };
 
+// The workbench's restricted relay terminates the exact documentation
+// socket in memory. It has no fetch, WebSocket or other host-network route.
+const reviewAddress = [192,168,8,236];
+const emptyBytes = new Uint8Array();
+let reviewTcp = null;
+function reviewEvent(kind,id,arg=0,bytes=emptyBytes) {
+  return withBytes(bytes,(pointer,size)=>wasm.esp32sim_nat_event(emu,kind,id,arg,pointer,size));
+}
+function drainReviewTcp() {
+  if (!reviewTcp) return;
+  const count = wasm.esp32sim_nat_take(emu), pointer = wasm.esp32sim_nat_ptr(emu);
+  const raw = mem().slice(pointer,pointer+count);
+  const data = new DataView(raw.buffer);
+  const flows = reviewTcp.flows;
+  for(let at=0;at+12<=raw.length;) {
+    const op=data.getUint8(at), port=data.getUint16(at+2,true), id=data.getUint32(at+4,true);
+    const size=data.getUint32(at+8,true), start=at+12;
+    if(size>raw.length-start) throw new Error('invalid restricted network record');
+    const bytes=raw.subarray(start,start+size);
+    at=start+Math.ceil(size/4)*4;
+    if(op===1){
+      if(port!==8001||size!==4||!reviewAddress.every((part,i)=>part===bytes[i])){
+        reviewTcp.denied++;
+        reviewEvent(2,id,3);
+      }else{
+        flows.add(id);
+        reviewTcp.connects++;
+        reviewEvent(1,id,4096);
+      }
+    }else if(op===2&&flows.has(id)){
+      const payload=dec.decode(bytes);
+      if(!/^[0-9]{1,12}$/.test(payload)){
+        reviewTcp.denied++;
+        flows.delete(id);
+        reviewEvent(5,id);
+        continue;
+      }
+      const response=enc.encode('fixture:'+payload);
+      if(reviewEvent(3,id,0,response)!==response.length){
+        flows.delete(id);
+        reviewEvent(5,id);
+        continue;
+      }
+      reviewTcp.exchanges++;
+      reviewTcp.last=payload;
+      reviewEvent(6,id,size);
+    }else if(op===3&&flows.has(id)){
+      reviewEvent(4,id);
+    }else if(op===4){
+      flows.delete(id);
+    }else if(op===5||op===6){
+      reviewTcp.denied++;
+    }else if(op===8){
+      reviewEvent(9,id,3);
+    }
+  }
+}
+
 function drain() {
   const n = wasm.esp32sim_out_take(emu);
   for (let i = 0; i < n; i++) {
@@ -59,6 +117,7 @@ function loop(generation = turnGeneration) {
     if (inputTraceIds.length) postMessage({ touchTrace: { stage: 'run-exit', ids: inputTraceIds, atMs: traceNow(), cycles: cur } });
     pacing.observe(cur - previous, performance.now() - before);
     drain();
+    drainReviewTcp();
     if (rc !== 0) { running = false; postMessage({ stopped: rc }); return; }
     if (performance.now() - now >= turnMs) break;                       // let messages flow, come back
   }
@@ -135,6 +194,7 @@ onmessage = async (ev) => {
       emu = withBytes(enc.encode(m.board), (p, n) => wasm.esp32sim_new(p, n, m.flash_mb | 0, m.psram_mb | 0));
       if (emu !== 0) wasm.esp32sim_set_jit(emu, m.jit === false ? 0 : 1);
       setupError = null;
+      reviewTcp = null;
       experiments = m.experiments === undefined ? [] : m.experiments;
       smoothDisplay = m.smoothDisplay === true;
       imuMotion = m.imuMotion | 0;
@@ -147,6 +207,26 @@ onmessage = async (ev) => {
       if (withBytes(enc.encode(m.spec), (p, n) => wasm.esp32sim_wifi(emu, p, n)) !== 0) setupError ||= 'invalid WiFi configuration (see console)';
       // the Network panel: the station's frames as type-5 messages (a module without the export has none)
       else if (m.netmon && wasm.esp32sim_netmon) wasm.esp32sim_netmon(emu);
+    }
+    else if (m.op === 'review-tcp') {
+      if (!wasm.esp32sim_nat_relay || withBytes(enc.encode('ssid=M5ExampleNet'),(p,n)=>wasm.esp32sim_wifi(emu,p,n)) !== 0
+          || wasm.esp32sim_nat_relay(emu,3) !== 0) {
+        setupError ||= 'restricted TCP fixture is unavailable';
+      } else {
+        reviewTcp={flows:new Set(),connects:0,exchanges:0,denied:0,last:null};
+      }
+    }
+    else if (m.op === 'review-tcp-state') {
+      const value=reviewTcp&&{connects:reviewTcp.connects,exchanges:reviewTcp.exchanges,denied:reviewTcp.denied,last:reviewTcp.last};
+      postMessage({text:JSON.stringify({t:'review-tcp-state',value})});
+    }
+    else if (m.op === 'wifi-station') {
+      if (!wasm.esp32sim_wifi_station || withBytes(enc.encode(m.spec), (p, n) => wasm.esp32sim_wifi_station(emu, p, n)) !== 0)
+        setupError ||= 'invalid WiFi station configuration (see console)';
+    }
+    else if (m.op === 'wifi-station-state') {
+      const value = emu && wasm.esp32sim_wifi_station_state ? wasm.esp32sim_wifi_station_state(emu) : 0;
+      postMessage({text: JSON.stringify({t:'wifi-station-state',value})});
     }
     else if (m.op === 'wifi-nearby') { if (withBytes(enc.encode(m.spec), (p, n) => wasm.esp32sim_wifi_nearby(emu, p, n)) !== 0) setupError ||= 'invalid networks around the station (see console)'; }
     else if (m.op === 'start') {

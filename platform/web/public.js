@@ -3,6 +3,7 @@ import {renderUIFlowCloudStatus} from './uiflow-cloud-status.js';
 import {composeUIFlowWorkbenchFirmware,loadUIFlowWorkbenchProfiles,getUIFlowWorkbenchExample,getUIFlowWorkbenchFirmware} from './public-uiflow-firmware.js';
 import {openQemuPeerPair,newQemuPeerCode} from './public-qemu-peer-pair.js';
 import {GNSS_EXAMPLE_ID,supportsQemuGnssWorkbench} from './public-qemu-gnss-example.js';
+import {TCP_CLIENT_EXAMPLE_ID,TCP_CLIENT_PREP,networkFixtureSource} from './public-network-fixtures.js';
 import {QRCODE_MODULE_ID,QRCODE_MODULE_BOARD,QRCODE_MODULE_FIRMWARE,qrcodeModuleExample} from './public-qrcode-module.js';
 import {envBoard,envExample} from './public-env-examples.js';
 import {facesModuleExample} from './public-faces-module.js';
@@ -167,6 +168,13 @@ function reference(device = state.selected) {
     return startup ? {name:`${device.name} · 官方 UIFlow2 · 云端配对`,nativeCloud:true,sha256:startup.reference_sha256} : null;
   }
   const workbench=state.workbenchProfiles?.profiles.find(row=>row.deviceId===device?.id);
+  const networkId=$('referenceExample').value, networkSource=networkFixtureSource(networkId);
+  if (networkSource) {
+    if(profile?.deviceId!=='cores3'||workbench?.firmwareSHA256!==QRCODE_MODULE_FIRMWARE
+      ||state.config.browser_runtime_engine!=='esp32sim')return null;
+    return {name:`CoreS3 ${networkSource.name} · UIFlow2 v2.5.3`,composedWorkbench:true,networkFixture:networkId,
+      sha256:workbench.firmwareSHA256};
+  }
   const modbusId=$('referenceExample').value;
   if (modbusRtuExample(modbusId)) {
     const modbusSource=availableModbusRtuSource(profile,workbench,modbusId);
@@ -242,6 +250,8 @@ function lane(device = state.selected) {
     &&browserProfile(device?.id)&&!selectedAttachments().length?'browser':null;
   if(source()==='reference'&&$('referenceExample').value===DUAL_KMETER_EXAMPLE_ID&&mode!=='model')
     return mode!=='service'&&reference(device)?.dualKmeterSource&&!selectedAttachments().length?'browser':null;
+  if(source()==='reference'&&networkFixtureSource($('referenceExample').value)&&mode!=='model')
+    return mode!=='service'&&reference(device)?.networkFixture&&!selectedAttachments().length?'browser':null;
   if(source()==='reference'&&coreS3AttachmentExample($('referenceExample').value)&&mode!=='model')
     return mode!=='service'&&reference(device)?.moduleSource&&!selectedAttachments().length?'browser':null;
   if(source()==='reference'&&modbusRtuExample($('referenceExample').value)&&mode!=='model')
@@ -551,22 +561,23 @@ function updatePythonControls(currentStatus=state.run?.controller?.status || sta
   const receipt=run?.controller?.receipt;
   const programming=!!receipt?.uiflowWorkbench&&receipt.deviceId===state.selected?.id
     &&!!getUIFlowWorkbenchFirmware(state.workbenchProfiles,receipt.deviceId,receipt.firmwareSha256);
-  const resource=run?.preparingResource;
-  const pythonBusy=!!run?.python?.busy,busy=pythonBusy||!!run?.serialSending||!!run?.loadingExample||!!resource;
+  const resource=run?.preparingResource, network=run?.preparingNetwork;
+  const pythonBusy=!!run?.python?.busy,busy=pythonBusy||!!run?.serialSending||!!run?.loadingExample||!!resource||!!network;
   const replace=pythonBusy&&run.python.canReplace===true&&run.pythonPhase==='running';
   $('pythonRunBtn').disabled=!supported||currentStatus!=='running'||busy&&!replace;
   const exampleButton=$('loadWorkbenchExampleBtn');
   const radio=browserRadio(run);
+  const fixture=programming&&networkFixtureSource(receipt.networkFixture);
   const meter=programming&&receipt.unitExample===DUAL_KMETER_EXAMPLE_ID&&run.dualKmeterSource;
   const rtu=programming&&receipt.unitExample===run.modbusId&&run.modbusSource;
   const module=programming&&run.moduleSource&&receipt.unitExample===(run.moduleSource.attachment||QRCODE_MODULE_ID);
-  exampleButton.hidden=!(programming&&receipt.uiflowWorkbench.exampleId===drawingExampleId||radio?.source||meter||module||rtu);
-  exampleButton.textContent=rtu?`载入 ${rtu.name} 官方例程`:module?`载入 ${run.moduleSource.name||'QRCode Module'} 官方例程`:meter?'载入 Dual Kmeter 官方例程'
+  exampleButton.hidden=!(programming&&receipt.uiflowWorkbench.exampleId===drawingExampleId||radio?.source||meter||module||rtu||fixture);
+  exampleButton.textContent=fixture?`载入 ${fixture.name} 官方例程`:rtu?`载入 ${rtu.name} 官方例程`:module?`载入 ${run.moduleSource.name||'QRCode Module'} 官方例程`:meter?'载入 Dual Kmeter 官方例程'
     :radio?.source?`载入 ${radio.protocol==='cc1101'?'CC1101':radio.name} 官方例程`:'载入绘图例程';
   exampleButton.disabled=currentStatus!=='running'||busy;
-  $('pythonInterruptBtn').disabled=!supported||currentStatus!=='running'||!!resource||!pythonBusy||run.pythonPhase!=='running'||run.python?.canInterrupt===false;
+  $('pythonInterruptBtn').disabled=!supported||currentStatus!=='running'||!!resource||!!network||!pythonBusy||run.pythonPhase!=='running'||run.python?.canInterrupt===false;
   $('pythonInterruptBtn').title=run?.python?.canInterrupt===false?'此旧会话不提供中断；新建 UIFlow 编程环境可使用中断。':'';
-  $('pauseBtn').disabled=!!resource||!!run?.serialSending||pythonBusy&&run.pythonPhase!=='running';
+  $('pauseBtn').disabled=!!resource||!!network||!!run?.serialSending||pythonBusy&&run.pythonPhase!=='running';
   const usbReceiveOnly=browserUsb&&run.controller.serialChannel==='usb-serial-jtag';
   $('serialInput').disabled=$('serialSendBtn').disabled=!!native||!supported||currentStatus!=='running'||busy||!!usbReceiveOnly;
   if(native&&!supported)$('pythonStatus').textContent='正在同步服务中的 UIFlow 编程环境…';
@@ -575,7 +586,7 @@ function updatePythonControls(currentStatus=state.run?.controller?.status || sta
   else if(currentStatus==='error')$('pythonStatus').textContent='设备运行未完成，请停止或重新启动';
   else if(currentStatus==='sleeping')$('pythonStatus').textContent='设备已休眠，请唤醒后运行代码';
   else if(currentStatus==='booting')$('pythonStatus').textContent=programming?'正在启动 MicroPython…':'正在启动固件…';
-  else if(currentStatus==='running')$('pythonStatus').textContent=resource?`正在准备官方例程素材${resource.progress === undefined ? '…' : ` · ${resource.progress}%`}`:
+  else if(currentStatus==='running')$('pythonStatus').textContent=network?'正在连接本次会话的虚拟网络…':resource?`正在准备官方例程素材${resource.progress === undefined ? '…' : ` · ${resource.progress}%`}`:
     pythonPhases[run.pythonPhase]||(native||programming?'MicroPython 已就绪':'当前固件的 MicroPython REPL 未验证，运行代码时尝试连接');
   const readyWorkbench = currentStatus === 'running' && supported && (programming || (native && run.owned !== false && run.python.ready));
   updateStageFirmwareNotice($('runtimeStatus').dataset.status, readyWorkbench && !busy && !run.pythonPhase);
@@ -584,7 +595,7 @@ async function loadWorkbenchExample() {
   const run=state.run,button=$('loadWorkbenchExampleBtn');
   if(!active(run)||button.hidden||button.disabled)return;
   const receipt=run.controller.receipt;
-  const exampleSource=run.modbusSource||run.moduleSource||browserRadio(run)?.source||(receipt.unitExample===DUAL_KMETER_EXAMPLE_ID
+  const exampleSource=networkFixtureSource(receipt.networkFixture)||run.modbusSource||run.moduleSource||browserRadio(run)?.source||(receipt.unitExample===DUAL_KMETER_EXAMPLE_ID
     ? run.dualKmeterSource : drawingExample(receipt.deviceId)?.source);
   if(!exampleSource)return;
   const editor=$('pythonSource'), previous=editor.value, epoch=run.controller.consoleEpoch;
@@ -614,13 +625,25 @@ async function runPython() {
   const run=state.run;
   if(!active(run)||$('pythonRunBtn').disabled||(!run.python&&!browserEditor(run.controller)))return;
   run.python ||= new PublicMicroPythonRunner(run.controller);
-  if(run.preparingVirtualMic||run.python.busy&&!(run.python.canReplace===true&&run.pythonPhase==='running')||run.serialSending||run.loadingExample)return;
+  if(run.preparingVirtualMic||run.preparingNetwork||run.python.busy&&!(run.python.canReplace===true&&run.pythonPhase==='running')||run.serialSending||run.loadingExample)return;
   const epoch=run.controller.consoleEpoch, click=run.pythonClick=(run.pythonClick||0)+1;
   const current=()=>active(run)&&run.pythonClick===click&&run.controller.consoleEpoch===epoch;
   $('pythonOutput').textContent='';
   const code=$('pythonSource').value;
   let releaseMic;
   try {
+    if(run.controller.receipt?.networkFixture===TCP_CLIENT_EXAMPLE_ID&&run.networkEpoch!==epoch){
+      run.preparingNetwork=true;
+      updatePythonControls();
+      try {
+        const {stdout,stderr}=await run.python.run(TCP_CLIENT_PREP,{signal:state.abort?.signal,timeoutMs:90000});
+        if(!current())return;
+        if(stderr||!/M5_FIXTURE_STA 10\.0\.2\.15/.test(stdout))throw new Error('无法连接虚拟网络。');
+        run.networkEpoch=epoch;
+      } finally {
+        run.preparingNetwork=false;
+      }
+    }
     const resources = run.controller.editorResources?.(code);
     if (resources?.length) {
       const preparing = run.preparingResource = {};
@@ -839,7 +862,8 @@ function renderDetails() {
   $('referenceExample').querySelector('[value="uiflow"]').textContent =
     profile && workbench || lane(device) === 'service' ? '本地 MicroPython 编程' : '原版 UIFlow2';
   for(const option of $('referenceExample').options)option.hidden=option.value==='uiflow-cloud'
-    ? !serviceCloudStartup() : modbusRtuExample(option.value)
+    ? !serviceCloudStartup() : networkFixtureSource(option.value)
+      ? profile?.deviceId!=='cores3'||workbench?.firmwareSHA256!==QRCODE_MODULE_FIRMWARE||state.config.browser_runtime_engine!=='esp32sim' : modbusRtuExample(option.value)
       ? !availableModbusRtuSource(profile,workbench,option.value) : coreS3AttachmentExample(option.value)
       ? !availableCoreS3AttachmentSource(profile,workbench,option.value) : option.value===DUAL_KMETER_EXAMPLE_ID
       ? !availableDualKmeterSource(profile,workbench) : option.value===drawingExampleId
@@ -856,6 +880,8 @@ function renderDetails() {
     ? '启动后载入官方绘图例程，运行代码查看图形与二维码。'
     : ref?.dualKmeterSource
     ? '启动后载入并运行官方例程，再调整模拟温度观察屏幕读数。'
+    : ref?.networkFixture
+    ? (ref.networkFixture===TCP_CLIENT_EXAMPLE_ID?'运行例程前，工作台会连接本次会话的虚拟网络。':'启动后载入并运行官方例程。虚拟客户端会连接来宾的热点。')
     : ref?.modbusSource
     ? '加载并运行官方例程。主站连接虚拟从站，从站可接收虚拟主站的读写请求。'
     : ref?.moduleSource
@@ -1392,6 +1418,7 @@ async function startRun(audio) {
     run = {kind, generation, controller: null,cloudStartup:!!nativeCloud,
       cc1101Role:source()==='reference'?ref?.cc1101Role:undefined,sx1262Example:source()==='reference'?ref?.sx1262Example:undefined,
       dualKmeterSource:source()==='reference'?ref?.dualKmeterSource:undefined,
+      networkFixture:source()==='reference'?ref?.networkFixture:undefined,
       moduleSource:source()==='reference'?ref?.moduleSource:undefined,
       modbusId:source()==='reference'?ref?.modbusId:undefined,modbusSource:source()==='reference'?ref?.modbusSource:undefined};
     const callbacks = {
@@ -1493,6 +1520,7 @@ async function startRun(audio) {
       await run.controller.start({device: state.selected.id,firmware:loaded.bytes,signal:abort.signal,...gnssOptions,...radioOptions,
         ...(sidecarArchive ? {sidecarArchive} : {}),
         ...(run.dualKmeterSource ? {unitExample:DUAL_KMETER_EXAMPLE_ID} : {}),
+        ...(run.networkFixture ? {networkFixture:run.networkFixture} : {}),
         ...(run.moduleSource ? {unitExample:run.moduleSource.attachment||QRCODE_MODULE_ID} : {}),
         ...(run.modbusSource ? {unitExample:run.modbusId} : {}),
         ...(audio ? {audio} : {})});
@@ -1819,8 +1847,8 @@ async function share() {
         firmware: firmwareUrl,
         sha256: $('firmwareSha').value.trim() || (selectedSource === 'reference'&&!ref?.nativeCloud ? ref?.sha256 : null),
         serviceUrl: $('serviceUrl').value.trim(),
-        mode: selectedSource==='reference'&&(ref?.exampleId||ref?.gnssExample||ref?.cc1101Role||ref?.sx1262Example||ref?.dualKmeterSource||ref?.moduleSource||ref?.modbusSource)&&$('runtimeMode').value==='auto'?'browser':$('runtimeMode').value,
-        autostart: $('runtimeMode').value !== 'model'&&!(selectedSource==='reference'&&(ref?.nativeCloud||ref?.gnssExample||ref?.cc1101Role||ref?.sx1262Example||ref?.dualKmeterSource||ref?.moduleSource||ref?.modbusSource)),
+        mode: selectedSource==='reference'&&(ref?.exampleId||ref?.gnssExample||ref?.cc1101Role||ref?.sx1262Example||ref?.dualKmeterSource||ref?.moduleSource||ref?.modbusSource||ref?.networkFixture)&&$('runtimeMode').value==='auto'?'browser':$('runtimeMode').value,
+        autostart: $('runtimeMode').value !== 'model'&&!(selectedSource==='reference'&&(ref?.nativeCloud||ref?.gnssExample||ref?.cc1101Role||ref?.sx1262Example||ref?.dualKmeterSource||ref?.moduleSource||ref?.modbusSource||ref?.networkFixture)),
       },
       new URL(root),
     );
