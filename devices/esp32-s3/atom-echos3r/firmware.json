@@ -29,6 +29,7 @@
     ],
     "esp32sim": {
       "board": "m5stack-atom-echos3r",
+      "default": true,
       "flash_bytes": 8388608,
       "psram_bytes": 8388608
     }

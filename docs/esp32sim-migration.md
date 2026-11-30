@@ -1,7 +1,8 @@
 # Migrating Device Service sessions to esp32sim
 
 Core2, CoreS3, Cardputer, Cardputer-ADV, Dial, StickC Plus SE, Atom Lite, Atom
-Matrix, Atom Matrix v1.1, AtomU, Atom Echo, AtomS3, AtomS3R, NanoC6, Nesso N1,
+Matrix, Atom Matrix v1.1, AtomU, Atom Echo, AtomS3, AtomS3R, Atom EchoS3R,
+AtomS3U, AtomS3 Lite, AtomS3R-CAM, AtomS3R-M12, Basic v2.7, NanoC6, Nesso N1,
 PaperDIY, PaperMono, PaperS3, StamPLC, StickC, StickC Plus and StickC Plus2 select `esp32sim` when you omit
 `runtime` from an ordinary lease.
 Use `"runtime":"qemu"` to select the frozen native QEMU path. Tab5 also
@@ -61,25 +62,19 @@ qualification in the [validation ledger](validation-ledger.md#2026-11-27板载�
 
 ### Remaining ordinary QEMU defaults
 
-The native bootstrap pins the StackChan servo milestone
-`7993285e7b82884b1d3f1bc75da2ff2962bc743f`. Headless qualification uses serial,
+The native bootstrap pins `m5-milestone-backend-complete-20261201` at
+`4f6d17deff0c635f9b07bdc2c718221bcde8a0d9`. Headless qualification uses serial,
 GPIO, LEDs, RMT and audio through the typed API as applicable to the board.
 Watcher endpoints include serial, events, device state, QOM and Flash snapshots
 and diffs, and the evidence ZIP.
 
 | Device | Remaining qualification or runtime requirement |
 | --- | --- |
-| Atom EchoS3R | The native GPIO41 button fixture returned the guest press and release markers in both trials. Saved reviewer admission stops at `E_NO_SIM_PROFILE` before a runtime lease. |
-| AtomS3 Lite | The button fixture exposes GPIO41 state. Its paired `Pressed` and `Released` serial assertions are still open, and saved reviewer admission returns `E_NO_SIM_PROFILE`. |
-| AtomS3U | Both runtimes returned the same channel 0 RMT and GPIO41 button observations in two RGB fixture trials. Saved reviewer admission still returns `E_NO_SIM_PROFILE`. |
-| AtomS3R-CAM | The legacy and native camera paths have paired capture results. The saved reviewer has no device profile (`E_NO_SIM_PROFILE`) for the CAM source. |
-| AtomS3R-M12 | The legacy and native camera paths have paired capture results. The M12 saved reviewer has no device profile (`E_NO_SIM_PROFILE`). |
-| Basic v2.7 | Boost and charger-voltage writes passed guest I²C readback. With no battery present, `BASIC27_IP5306_READ0` returned `0x08` on QEMU and `0x00` on esp32sim in both trials. |
-| PaperColor | An explicit esp32sim lease with `network.profile="uiflow2-papercolor-unified"` returns HTTP 409 `not_supported_on_runtime`. |
+| PaperColor | The saved unified Wi-Fi/BLE fixture still needs a changing framebuffer on esp32sim. The original power-key, SPI SD and four corrected Arduino batch cases pass independently. |
 | StackChan | The servo parser completes the eight-pose motion fixture. The full `stackchan-peripherals` case still has the guest magnetometer vector and AXP2101/INA226 power assertions to clear. |
 | StickS3 | Paired speaker capture has passed. The managed fixture `sticks3-open-softap-provisioning` requires `runtime="qemu-wifi"`. |
-| StopWatch | Stock v2.5.3 and v2.5.5 reproduce the home, settings and brightness transition. The pinned esp32sim runtime rejects `network.profile="review-sta"` with HTTP 409 `not_supported_on_runtime`. |
-| Tab5 | Qualified firmware and panel pairs still select esp32sim. UserDemo Music Test frame review verified on both runtimes, and both stereo playback reviews returned `SIM_PARTIAL`. The UserDemo four-channel 48 kHz microphone fixture is accepted by esp-emu and returns HTTP 400 `invalid_audio_fixture` on esp32sim. |
+| StopWatch | Portable Demo Plus reaches `Got IP`. The saved managed STA review remains `SIM_PARTIAL / E_NETWORK_PARTIAL`, and the full paired PM1 fixture remains partial on esp32sim. |
+| Tab5 | Qualified firmware and panel pairs still select esp32sim. The saved UserDemo Music Test playback tap failed its frame-region assertion in both esp32sim trials. QEMU verified it once in two trials. |
 
 Select `runtime_variant` using the values in `runtimes.esp32sim.variants`.
 AtomS3 and AtomS3R offer `st7735s` and `gc9107`. Core2 selects the modeled PMIC

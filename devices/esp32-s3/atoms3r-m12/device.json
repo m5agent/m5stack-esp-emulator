@@ -60,6 +60,7 @@
     ],
     "esp32sim": {
       "board": "m5stack-atoms3r-m12",
+      "default": true,
       "flash_bytes": 8388608,
       "psram_bytes": 8388608
     }
