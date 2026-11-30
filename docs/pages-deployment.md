@@ -166,7 +166,7 @@ Atom Matrix 默认选择 esp32sim。需要网页 MicroPython 编程时，在运�
 选择 QEMU-WASM。
 
 工作流只接受手动触发。部署要求 `main`、显式 `publish=true`、构建和每个
-公开板型的真实客体验收成功。当前[聚合门禁](../platform/tests/test_public_qemu_admitted_boards.mjs)
+门禁阻断用例的真实客体验收成功。当前[聚合门禁](../platform/tests/test_public_qemu_admitted_boards.mjs)
 根据导出的默认内核判定阻断用例。默认使用 esp32sim 的双内核板型必须通过该内核的
 固定来宾用例，CoreS3 使用 Arduino 屏幕、触摸和原版 UIFlow2，用例绑定同一导出、
 WASM、测试源码与固件。ADV 的 11 键须逐键完成按下、释放和状态像素读回，且
@@ -178,6 +178,7 @@ StackChan 的三区体感触摸也纳入门禁。默认使用 esp32sim 的双内
 原有 QEMU-WASM 用例，包括 CoreS3 两个固定示例和 ADV IRQ 键盘，结果作为诊断记录。
 独立的用例在前序失败后继续执行，报告保留首次阻断失败，并分别统计阻断与诊断用例。
 精确用例由源码规划器与[工作台验收说明](../tests/browser-qemu/uiflow_workbench/README.md)维护。
+仅准入 esp32sim 的板型也需在部署后按逐板记录用固定固件回验 HTTPS 工作台。
 CI 显式设 `M5_QEMU_GATE_WORKERS=1` 串行执行，不能以本地并发功能检查的耗时
 作为启动性能样本。候选预览导出明确标为
 `publication_eligible=false`，聚合发布门禁拒绝它。构建 job 只有仓库读取权限，

@@ -82,9 +82,9 @@ export async function schedulePublicQemuGate(cases,{workers=1,runCase}={}){
 
 /** One explicit export/image/input path for every gate child. Standalone
  * runners retain diagnostic overrides; a publication case cannot inherit them. */
-export function publicQemuGateChildEnvironment(parent,item,{site,output}){
+export function publicQemuGateChildEnvironment(parent,item,{site,basePath,output}){
   const chrome=parent.M5_WASM_CHROME||parent.M5_CHROME||'';
-  return {...parent,M5_PUBLIC_SITE:site,M5_PUBLIC_QEMU_OUT:output,M5_QEMU_DEVICE:item.device,
+  return {...parent,M5_PUBLIC_SITE:site,M5_PUBLIC_BASE_PATH:basePath,M5_PUBLIC_QEMU_OUT:output,M5_QEMU_DEVICE:item.device,
     M5_QEMU_EXAMPLE:item.example||'',M5_UIFLOW_SMOKE_ONLY:'',M5_UIFLOW_GUEST_RESET:'',M5_PUBLIC_UI:'1',M5_PUBLIC_URL:'',
     M5_QEMU_UPLOAD:'',M5_QEMU_CLOCK_DIVISOR:'',M5_QEMU_FRAME_DIAGNOSTIC:'',
     M5_CARDPUTER_KEYBOARD_IRQ:item.lane==='cardputer-keyboard'?'1':'',
@@ -232,6 +232,8 @@ async function run(){
     const assets={};
     async function json(path){const bytes=await readFile(resolve(site,path));assets[path]={bytes:bytes.length,sha256:digest(bytes)};return JSON.parse(bytes);}
     const manifest=await json('public-site-manifest.json'),config=await json('platform/web/site-config.json');
+    const basePath=manifest.base_path;
+    assert.match(basePath,/^\/(?:[A-Za-z0-9._-]+\/)*$/,'The export must declare its mount path');
     const registry=await json('platform/web/qemu-browser-profiles.json'),runtime=await json('platform/runtime/qemu/runtime.json');
     const c61Runtime=registry.profiles.some(row=>row.target==='riscv32-softmmu')
       ? await json('platform/runtime/qemu-c61/runtime.json') : null;
@@ -272,7 +274,7 @@ async function run(){
     }
     const scheduled=await schedulePublicQemuGate(plan.cases,{workers,runCase:async (item,{noteFailure})=>{
       const output=resolve(out,item.lane,item.device+(item.example?'-'+item.example:''));
-      const env=publicQemuGateChildEnvironment(process.env,item,{site,output});
+      const env=publicQemuGateChildEnvironment(process.env,item,{site,basePath,output});
       const row={...item,status:'FAIL',started_at:new Date().toISOString(),
         test_script_sha256:scriptHashes.get(item.script)};
       try{

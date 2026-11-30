@@ -195,7 +195,12 @@ try {
       assert.equal(await page.locator('#firmwareInputSha256').textContent(),row.inputSha256);
       row.runtimeFlashSha256 = await page.locator('#firmwareRuntimeSha256').textContent();
       assert.match(row.runtimeFlashSha256,/^[a-f0-9]{64}$/);
-      if (id === 'tab5') await page.waitForFunction(() => observedGuest.guestTime >= 7,null,{timeout:180000});
+      if (id === 'tab5') {
+        await uart('ESP-Hosted-MCU Slave FW version :: 2\\.0\\.13');
+        await uart('Slave init_config received from host');
+        await uart('Resp_MSGId for req\\[0x116\\] is \\[0x216\\]');
+        row.hostedTransport = {slaveVersion:'2.0.13',request:'0x116',response:'0x216'};
+      }
       if (matrix[id]) await uart(matrix[id].ready);
       else if (!docs[id]) await uart('M5_BROWSER_PROBE .+"kind": "ready"');
       row.readyMs = Date.now() - starting;
@@ -212,20 +217,21 @@ try {
       }
       if (id === 'stackchan-servo') {
         const motion = await page.waitForFunction(() => {
+          // The captured console interleaves raw SCS bytes and guest UTF-8.
+          const prefix = 'M5_BROWSER_PROBE ';
           const events = observedGuest.serial.split('\n').flatMap(line => {
-            if (!line.startsWith('M5_BROWSER_PROBE ')) return [];
-            try { return [JSON.parse(line.slice(17))]; } catch { return []; }
+            const offset = line.indexOf(prefix);
+            if (offset < 0) return [];
+            try { return [JSON.parse(line.slice(offset+prefix.length))]; } catch { return []; }
           }).filter(event => event.kind.startsWith('servo-'));
           const error = events.find(event => event.kind === 'servo-error');
-          if (error) return {error};
           const commands = events.filter(event => event.kind === 'servo-command').slice(0,8);
-          if (commands.length < 8) return false;
           const reached = commands.map((command,index) => {
             const next = commands[index+1]?.seq ?? Infinity;
             return events.find(event => event.kind === 'servo-readback' && command.seq < event.seq && event.seq < next
               && event.yaw_raw === command.yaw_raw && event.pitch_raw === command.pitch_raw);
           });
-          return reached.every(Boolean) && {commands,reached};
+          return error || commands.length === 8 && reached.every(Boolean) ? {error,commands,reached} : false;
         },null,{timeout});
         row.motion = await motion.jsonValue();
         assert.equal(row.motion.error,undefined,JSON.stringify(row.motion.error));
