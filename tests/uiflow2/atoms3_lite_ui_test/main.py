@@ -9,6 +9,12 @@ rgb = RGB()
 rgb.set_brightness(100)
 rgb.set_color(0, 0x204060)
 print("ATOMS3_LITE_RGB", 0x204060)
+# Establish a released baseline before the host sends a button edge.
+M5.update()
+while M5.BtnA.isPressed():
+    time.sleep_ms(20)
+    M5.update()
+print("ATOMS3_LITE_BUTTON_READY")
 pressed_before = False
 count = 0
 while True:

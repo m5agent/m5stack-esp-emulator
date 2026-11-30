@@ -172,6 +172,9 @@ except Exception as error:
     emit("STACKCHAN_AW9523_ERROR", repr(error))
 
 try:
+    # The driver configures 16 averages of two 8244 us conversions.
+    # Allow the first complete shunt and bus sample after calibration.
+    time.sleep_ms((16 * 2 * 8244 + 999) // 1000)
     voltage = stackchan.get_battery_voltage()
     current = stackchan.get_battery_current()
     power = stackchan.get_battery_power()

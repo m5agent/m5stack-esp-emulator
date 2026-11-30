@@ -3949,7 +3949,9 @@ class DeviceSession:
             self._close_http_fixture()
             self._terminate_hci_probe()
             if (self.runtime in QEMU_RADIO_RUNTIMES
-                    or self.network_config.get("profile") == REVIEW_STA_PROFILE):
+                    or self.network_config.get("profile") in {
+                        REVIEW_STA_PROFILE, STICKS3_PROVISION_PROFILE, PAPERCOLOR_UNIFIED_PROFILE,
+                    }):
                 self._finalize_network_capture()
             if not self.service.storage_policy.retain_session_flash:
                 self._release_virtual_flash()
@@ -4087,7 +4089,10 @@ class DeviceSession:
         return evidence
 
     def _build_network_evidence(self) -> dict:
-        if self.runtime not in QEMU_RADIO_RUNTIMES:
+        native_fixture = self.runtime == esp32sim.RUNTIME and self.network_config.get("profile") in {
+            STICKS3_PROVISION_PROFILE, PAPERCOLOR_UNIFIED_PROFILE,
+        }
+        if self.runtime not in QEMU_RADIO_RUNTIMES and not native_fixture:
             raise ServiceError(
                 "network_evidence_not_supported",
                 "network evidence is available only for qemu radio sessions",
@@ -4496,6 +4501,10 @@ class DeviceSession:
             checks["http:controlled_request"] = (
                 controlled_http_requests_match(http_requests)
             )
+            if native_fixture:
+                wifi = self._review_sta_verdict(window_closed=self.state not in ACTIVE_STATES)
+                checks["wifi:fixture_data_plane"] = wifi["status"] == "PASS"
+                checks["http:controlled_request"] = checks["wifi:fixture_data_plane"]
             if profile == CORE2_NATIVE_VHCI_PROFILE:
                 checks.update(
                     {
@@ -4520,20 +4529,17 @@ class DeviceSession:
                 status = "RUNNING" if self.state in ACTIVE_STATES else "FAIL"
             return {
                 "schema_version": 1,
-                "kind": f"m5stack-{self.spec.id}-unified-qemu-proof",
+                "kind": f"m5stack-{self.spec.id}-unified-{self.runtime if native_fixture else 'qemu'}-proof",
                 "scope": "simulation-only-not-hardware-validation",
                 "status": status,
                 "session_id": self.id,
                 "device_id": self.spec.id,
                 "profile": profile,
                 "runtime": {
-                    "name": "qemu",
+                    "name": esp32sim.RUNTIME if native_fixture else "qemu",
                     "guest_process_count": 1,
-                    "memory": qemu_runtime_memory(
-                        self.spec.memory,
-                        profile,
-                        self.spec.id,
-                    ),
+                    **({"memory": qemu_runtime_memory(self.spec.memory, profile, self.spec.id)}
+                       if not native_fixture else {}),
                     "wifi_nic": self.network_config.get("nic"),
                     "hci_transport": (
                         "ESP32 native HCI device + HLI to Bumble"
@@ -4552,6 +4558,7 @@ class DeviceSession:
                 "checks": checks,
                 "expected_markers": serial_markers,
                 "http_requests": http_requests,
+                **({"wifi": wifi} if native_fixture else {}),
                 "serial_bytes": len(serial.encode()),
                 "serial_sha256": hashlib.sha256(serial.encode()).hexdigest(),
                 "peer_log_bytes": len(probe_log.encode()),
@@ -5061,7 +5068,7 @@ class DeviceSession:
                 evidence[key] = (receipt if receipt.get("status") == "ready"
                                  else {"schema_version": 1, "status": "unavailable", "port": STA_STREAM_PORTS[key]})
         evidence["packet_capture"] = self._network_capture_evidence()
-        if self.runtime == QEMU_WIFI_RUNTIME:
+        if self.runtime == QEMU_WIFI_RUNTIME or self.network_config.get("profile") == STICKS3_PROVISION_PROFILE:
             evidence["native_data_plane"] = native_sta_data_plane(evidence["packet_capture"])
         if self.network_config.get("profile") == REVIEW_STA_PROFILE:
             self._review_sta_evidence(evidence)
@@ -5071,6 +5078,7 @@ class DeviceSession:
             peer = self._softap_receipt()
             evidence["softap_fixture"] = peer
             evidence["kind"] = (
+                "m5stack-esp32sim-sticks3-provisioning" if self.runtime == esp32sim.RUNTIME else
                 "m5stack-qemu-stopwatch-provisioning" if stopwatch else
                 "m5stack-qemu-s3-watch-wpa2-proof" if self.network_config["profile"] == S3_WATCH_PROFILE else
                 "m5stack-qemu-sticks3-provisioning" if provisioning else "m5stack-qemu-open-softap-proof"
@@ -9679,7 +9687,9 @@ class DeviceSession:
                     files[name] = path.read_bytes()
             manifest["network"] = self.network_evidence()
         elif (self.runtime in QEMU_RADIO_RUNTIMES
-              or self.network_config.get("profile") == REVIEW_STA_PROFILE and "network" in include and serial_read_allowed):
+              or ("network" in include and serial_read_allowed and self.network_config.get("profile") in {
+                  REVIEW_STA_PROFILE, STICKS3_PROVISION_PROFILE, PAPERCOLOR_UNIFIED_PROFILE,
+              })):
             network_payload = self.network_evidence()
             files["network/evidence.json"] = (
                 json.dumps(network_payload, ensure_ascii=False, indent=2) + "\n"
@@ -10173,7 +10183,9 @@ class DeviceSession:
                     pass
             self._terminate_runtime()
             if (self.runtime in QEMU_RADIO_RUNTIMES
-                    or self.network_config.get("profile") == REVIEW_STA_PROFILE):
+                    or self.network_config.get("profile") in {
+                        REVIEW_STA_PROFILE, STICKS3_PROVISION_PROFILE, PAPERCOLOR_UNIFIED_PROFILE,
+                    }):
                 self._finalize_network_capture()
                 self.network_result = self.network_evidence()
             if self.runtime == "network":
@@ -11441,6 +11453,16 @@ class Esp32SimDeviceSession(DeviceSession):
             self.flash_info["tab5"] = {
                 "frame_capture": "esp32sim-dsi", "touch_coordinate_space": "panel-native",
             }
+        if self.board.is_tab5 and self._mic and self._supports_service_feature("tab5-tdm-microphone"):
+            try:
+                _, microphone = read_tab5_microphone_artifact(self.service.artifacts.path(self._mic), self._mic)
+            except ServiceError as error:
+                if error.code != "invalid_audio_fixture":
+                    raise
+            else:
+                self.flash_info.setdefault("tab5", {})["microphone"] = {
+                    **microphone, "source": "esp32sim-es7210-tdm",
+                }
         if stereo_capture:
             self._speaker_recording_generation = uuid.uuid4().hex
             (self.dir / "tab5-speaker.wav").unlink(missing_ok=True)
@@ -11459,7 +11481,17 @@ class Esp32SimDeviceSession(DeviceSession):
                     console_socket.close()
                     raise
             fixture_mac = None
-            if self.network_config.get("profile") == REVIEW_STA_PROFILE:
+            portal_mac = None
+            if self.network_config.get("profile") == STICKS3_PROVISION_PROFILE:
+                fixture_mac = qemu_station_mac(self.id)
+                portal_mac = qemu_station_mac(f"softap-peer:{self.id}")
+                self._unix_wifi_peer = PortalStationPeer(
+                    portal_mac, fixture_mac,
+                    lambda receipt: atomic_write_json(self.softap_fixture_receipt, receipt),
+                )
+            elif self.network_config.get("profile") in {REVIEW_STA_PROFILE, PAPERCOLOR_UNIFIED_PROFILE}:
+                if self.network_config["profile"] == PAPERCOLOR_UNIFIED_PROFILE:
+                    self._launch_hci_probe()
                 fixture_mac = qemu_station_mac(self.id)
                 self._unix_wifi_peer = ReviewStaPeer(
                     fixture_mac, self.network_config,
@@ -11479,6 +11511,7 @@ class Esp32SimDeviceSession(DeviceSession):
                 grove_tmp105=grove_tmp105,
                 stereo_capture=stereo_capture,
                 fixture_fd=peer.child.fileno() if peer else None, fixture_mac=fixture_mac,
+                portal_mac=portal_mac, hci_port=self.hci_port,
             )
             medium = self._radio_slot.medium if self._radio_slot else None
             if self._radio_slot:
@@ -11570,6 +11603,8 @@ class Esp32SimDeviceSession(DeviceSession):
     def network_evidence(self):
         if not self.network_config:
             return {"status": "DISABLED", "runtime": esp32sim.RUNTIME}
+        if self.network_config["profile"] in {STICKS3_PROVISION_PROFILE, PAPERCOLOR_UNIFIED_PROFILE}:
+            return super().network_evidence()
         if self.network_config["profile"] == REVIEW_STA_PROFILE:
             evidence = {"session_id": self.id, "device_id": self.spec.id, "runtime": esp32sim.RUNTIME,
                         "runtime_identity": (self.flash_info or {}).get("runtime_identity"),
@@ -12000,6 +12035,11 @@ class Esp32SimDeviceSession(DeviceSession):
             ):
                 return self._set_state_property(path, prop, value, path.removeprefix("/machine"))
         state_path = esp32sim.LEGACY_STATE_PATHS.get(path) if isinstance(path, str) else None
+        if (self.spec.id == "stackchan" and state_path == "pmic" and prop == "battery-percent"
+                and self._supports_service_feature("board-device-state")):
+            if type(value) is not int or not 0 <= value <= 100:
+                raise ServiceError("invalid_qom", "battery-percent must be an integer from 0 to 100", 400)
+            return self._set_state_property(path, prop, value, "/board/pmic")
         if (state_path and self._supports_service_feature("board-device-state")
                 and type(value) in (int, float, bool)
                 and (any(probe["path"] == path and prop in probe["properties"]
@@ -14073,7 +14113,7 @@ class DeviceService:
             runtime != QEMU_WIFI_RUNTIME and isinstance(requested_network, dict)
             and isinstance(requested_network.get("profile"), str)
             and requested_network["profile"] in UNIX_WIFI_PEER_PROFILES
-            and not (use_esp32sim and requested_network["profile"] == REVIEW_STA_PROFILE)
+            and not (use_esp32sim and requested_network["profile"] in {REVIEW_STA_PROFILE, STICKS3_PROVISION_PROFILE})
         ):
             raise ServiceError("invalid_network", "native Wi-Fi fixture requires runtime=qemu-wifi", 400)
         if (
@@ -14087,16 +14127,48 @@ class DeviceService:
             raise ServiceError("invalid_network", "local STA stream fixtures require runtime=qemu-wifi", 400)
         if use_esp32sim:
             restricted_supported = "net-restricted" in native_identity.get("service_features", ())
-            network_config = esp32sim.parse_network(
-                requested_network,
-                restricted_supported=restricted_supported,
-                softap_supported=restricted_supported and spec.id in {"nanoc6", "nesso-n1"},
-                review_sta_supported=(not native_board.is_tab5
-                                      and "review-sta" in native_identity.get("service_features", ())),
-            )
-            if network_config.get("profile") == REVIEW_STA_PROFILE:
+            requested_profile = requested_network.get("profile") if isinstance(requested_network, dict) else None
+            if requested_profile == PAPERCOLOR_UNIFIED_PROFILE:
+                if spec.id != "papercolor" or "papercolor-unified" not in native_identity.get("service_features", ()):
+                    raise ServiceError("not_supported_on_runtime", "PaperColor unified requires a pinned esp32sim runtime", 409)
+                if any(key in requested_network for key in ("policy", "dns_host_records", "cname_records")):
+                    raise ServiceError("invalid_network", "esp32sim PaperColor unified uses a fixed isolated HTTP fixture", 400)
+                legacy = parse_qemu_ble_execution(spec, requested_network, runtime=QEMU_UNIFIED_RUNTIME)
+                if not legacy["http_fixture"]:
+                    raise ServiceError("invalid_network", "PaperColor unified requires its HTTP fixture", 400)
+                portable = esp32sim.parse_network({
+                    "profile": REVIEW_STA_PROFILE, "security": "open", "ssid": "myssid",
+                    "fixtures": {"dhcp": True, "http": {
+                        "port": UNIFIED_HTTP_PORTS[PAPERCOLOR_UNIFIED_PROFILE],
+                        "routes": [{"method": "GET", "path": "/unified", "status": 200,
+                                    "body": UNIFIED_HTTP_BODIES[PAPERCOLOR_UNIFIED_PROFILE].decode()}],
+                    }},
+                    "assertions": [{"type": "dhcp_lease"},
+                                   {"type": "http_request", "method": "GET", "path": "/unified", "status": 200}],
+                }, restricted_supported=restricted_supported, review_sta_supported=True)
+                network_config = {**legacy, **portable, "profile": PAPERCOLOR_UNIFIED_PROFILE}
+                if payload.get("ready_marker") is None:
+                    payload = {**payload, "ready_marker": UNIFIED_READY_MARKERS[PAPERCOLOR_UNIFIED_PROFILE]}
+            elif requested_profile == STICKS3_PROVISION_PROFILE:
+                if spec.id != "sticks3" or "sticks3-provisioning" not in native_identity.get("service_features", ()):
+                    raise ServiceError("not_supported_on_runtime", "StickS3 provisioning requires a pinned esp32sim runtime", 409)
+                if identity_request is not None:
+                    raise ServiceError("invalid_network", "the provisioning fixture uses generated device identity", 400)
+                network_config = parse_qemu_wifi_execution(spec, requested_network)
+                network_config.update(mode="restricted", ssid=PROVISION_SSID, psk="", nic="esp32sim-virtual-ap")
+            else:
+                network_config = esp32sim.parse_network(
+                    requested_network,
+                    restricted_supported=restricted_supported,
+                    softap_supported=restricted_supported and spec.id in {"nanoc6", "nesso-n1"},
+                    review_sta_supported=(not native_board.is_tab5
+                                          and "review-sta" in native_identity.get("service_features", ())),
+                )
+            profile = network_config.get("profile")
+            if profile in {REVIEW_STA_PROFILE, STICKS3_PROVISION_PROFILE, PAPERCOLOR_UNIFIED_PROFILE}:
+                operation = UNIX_WIFI_PEER_OPERATIONS[REVIEW_STA_PROFILE if profile == PAPERCOLOR_UNIFIED_PROFILE else profile]
                 try:
-                    self.runtime_acl.check(spec.id, UNIX_WIFI_PEER_OPERATIONS[REVIEW_STA_PROFILE])
+                    self.runtime_acl.check(spec.id, operation)
                 except RuntimeACLError as error:
                     raise ServiceError(
                         error.code, str(error), error.status,
@@ -14403,8 +14475,23 @@ class DeviceService:
                     operation=error.operation, reason=error.reason, policy_id=error.policy_id,
                 ) from error
             if use_esp32sim:
-                read_wave_artifact(self.artifacts.path(microphone_artifact_id), microphone_artifact_id)
-                microphone_bytes = self.artifacts.get(microphone_artifact_id)["size"]
+                path = self.artifacts.path(microphone_artifact_id)
+                if native_board.is_tab5 and "tab5-tdm-microphone" in native_identity.get("service_features", ()):
+                    try:
+                        wav, _ = read_tab5_microphone_artifact(path, microphone_artifact_id)
+                        microphone_bytes = len(wav)
+                    except ServiceError as error:
+                        if error.code != "invalid_audio_fixture":
+                            raise
+                        # Retain support for the existing mono fixture on Tab5.
+                        try:
+                            read_wave_artifact(path, microphone_artifact_id)
+                        except ServiceError:
+                            raise error from None
+                        microphone_bytes = self.artifacts.get(microphone_artifact_id)["size"]
+                else:
+                    read_wave_artifact(path, microphone_artifact_id)
+                    microphone_bytes = self.artifacts.get(microphone_artifact_id)["size"]
             else:
                 wav, _ = read_tab5_microphone_artifact(
                     self.artifacts.path(microphone_artifact_id), microphone_artifact_id,
