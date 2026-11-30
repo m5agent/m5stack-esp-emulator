@@ -7,10 +7,12 @@ import { getUIFlowWorkbenchFirmware } from './public-uiflow-firmware.js';
 import { loadQemuSdExample } from './public-qemu-sd-media.js';
 import { loadVerifiedRuntimeAsset } from './public-verified-assets.js';
 import { workbenchResources } from './public-workbench-resources.js';
+import { DUAL_KMETER_EXAMPLE_ID, DUAL_KMETER_FIRMWARE_SHA256 } from './public-qemu-unit-examples.js';
 import admittedBoards from './esp32sim-browser-boards.json' with {type:'json'};
 
-export const ESP32SIM_SOURCE_COMMIT = '4cbb3e94091442386cea09aa2f1287725c1b995e';
+export const ESP32SIM_SOURCE_COMMIT = '95c38ee42a52d3523b1e11aae1b9506383a16d39';
 export const ESP32SIM_LEGACY_COMMIT = '3cd3db3b7202e9fc559328c7247c11134c0437f9';
+export const ESP32SIM_DUAL_KMETER_BOARD = 'm5stack-cores3+dual-kmeter';
 const CURRENT_PROFILES = new Map(admittedBoards.map(profile => [profile.deviceId,profile]));
 const serialEncoder = new TextEncoder();
 const CHIP_LAYOUT = {
@@ -166,7 +168,7 @@ export class PublicBrowserRuntime {
         try { data = JSON.parse(message.text); } catch { this.onSerial(String(message.text)); }
         if (data?.t === 'serial') this.receiveSerial(data);
         else if (data?.t === 'emu') this.onSerial(`[emulator] ${data.msg}\n`);
-        else if (['mic-input','module-llm','ir-envelope'].includes(data?.t)) {
+        else if (['mic-input','module-llm','ir-envelope','dual-kmeter-temperature'].includes(data?.t)) {
           const pending = this.pending.get(data.t);
           if (pending) {
             this.pending.delete(data.t);
@@ -285,7 +287,7 @@ export class PublicBrowserRuntime {
     return result;
   }
 
-  async start({device, firmware, signal, audio, sidecarArchive} = {}) {
+  async start({device, firmware, signal, audio, sidecarArchive, unitExample} = {}) {
     this.stop();
     const generation = this.generation;
     const profile = getBrowserProfile(typeof device === 'string' ? device : device?.id, this.availableProfiles);
@@ -302,7 +304,7 @@ export class PublicBrowserRuntime {
     this.readyMarkerObserved = false; this.guestStarted = false;
     this.display = null; this.lastFrame = null; this.servo = null;
     this.advKeys = new Map(); this.advFnKeys = new Set();
-    this.saved = {device:profile.deviceId,firmware:firmware.slice(0),sidecarArchive};
+    this.saved = {device:profile.deviceId,firmware:firmware.slice(0),sidecarArchive,unitExample};
     this.controller = new AbortController();
     const cancel = () => this.stop();
     signal?.addEventListener('abort', cancel, {once:true});
@@ -316,6 +318,13 @@ export class PublicBrowserRuntime {
       this.audioPlayer = audio?.player;
       const tab5 = profile.chip === 'esp32p4';
       const input = new Uint8Array(firmware);
+      if (unitExample !== undefined) {
+        requireValue(unitExample === DUAL_KMETER_EXAMPLE_ID && profile.deviceId === 'cores3' &&
+          this.availableProfiles?.includes(ESP32SIM_DUAL_KMETER_BOARD) && sha256Bytes(input) === DUAL_KMETER_FIRMWARE_SHA256,
+          'browser_attachment_mismatch', 'Dual Kmeter 需使用匹配的 CoreS3 编程固件和浏览器内核。');
+        profile.board = ESP32SIM_DUAL_KMETER_BOARD;
+        profile.unitExample = unitExample;
+      }
       const bootloader = CHIP_LAYOUT[profile.chip].bootloader;
       const revision3 = tab5 && (input[bootloader+15] | input[bootloader+16]<<8) >= 300;
       if (revision3) profile.board = profile.rev3Board;
@@ -359,6 +368,7 @@ export class PublicBrowserRuntime {
         jit:profile.jit,build:manifest.build,profile:profile.board};
       if (this.workbench) this.receipt.uiflowWorkbench = {baseSha256:this.workbench.baseSHA256,
         composerCommit:this.workbenchProfiles.composer_commit, exampleId:this.workbench.exampleId};
+      if (profile.unitExample) this.receipt.unitExample = profile.unitExample;
       if (sd) this.receipt.sd = sd.identity;
       if (sidecar) this.receipt.sidecar = {archiveSha256:sidecar.archiveSHA256,flashSha256:sidecar.flashSHA256,romSha256:c6Rom.sha256};
       const worker = this.workerFactory(assetUrl(`platform/web/vendor/esp32sim/${legacy ? 'legacy/' : ''}worker.js`, this.root));
@@ -521,6 +531,15 @@ export class PublicBrowserRuntime {
       const reply = await this.ask('module-llm',{op:'text',data:JSON.stringify(message)});
       requireValue(reply.ok === true, 'module_llm_unavailable', 'Module LLM 未就绪。');
       return {accepted:true,delivery:'uart-peer'};
+    } else if (event?.type === 'example-temperature') {
+      const {temperatureCentiC} = event;
+      requireValue(this.profile.unitExample === DUAL_KMETER_EXAMPLE_ID && Number.isInteger(temperatureCentiC)
+        && temperatureCentiC >= -20000 && temperatureCentiC <= 135000,
+        'invalid_temperature', '所选工作台没有匹配的 Dual Kmeter 或温度超出范围。');
+      const type = 'dual-kmeter-temperature';
+      const reply = await this.ask(type,{op:'text',data:JSON.stringify({t:type,centi_c:temperatureCentiC})});
+      requireValue(reply.ok === true, 'invalid_temperature', 'Dual Kmeter 未接收温度。');
+      return {accepted:true,delivery:'i2c-source'};
     } else if (event?.type === 'uart') {
       requireValue(!this.uartOwner, 'uart_busy', '串口正由另一项操作使用，请等待其完成。');
       requireValue(typeof event.text === 'string' && new TextEncoder().encode(event.text).length <= 128, 'invalid_input', '串口输入每次最多 128 字节。');

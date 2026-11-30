@@ -445,7 +445,8 @@ Cardputer-ADV 使用 `device=cardputer-adv`，组合镜像 SHA-256 为
 
 在 CoreS3 浏览器工作台将启动环境设为「CoreS3 Dual Kmeter · UIFlow2 v2.5.3」。
 启动后点「载入 Dual Kmeter 官方例程」，在编辑器中运行，再通过温度字段调整读数。
-原程序从模拟 M-Bus I²C 模块读取温度并更新屏幕。普通本地 MicroPython 启动不会挂接此模块。
+原程序从模拟 M-Bus I²C 模块读取温度并更新屏幕。esp32sim 从声明
+`m5stack-cores3+dual-kmeter` 的运行时清单启用此预设，附件的生命周期绑定到当前来宾。
 
 ### Cardputer-Adv LoRa Cap 定位例程
 
