@@ -185,6 +185,17 @@ export function planPublicQemuGate({manifest,config,registry,runtime,c61Runtime,
       cases.push({lane:'esp32sim',device:'stopwatch',example:'uiflow-editor',firmwareSHA256,script});
     }
   }
+  if(defaults.has('stackchan')){
+    const device='stackchan';
+    const script='test_public_esp32sim_stackchan_guest.mjs';
+    const {firmwareSHA256}=workbenchRegistry.profiles.find(row=>row.deviceId===device);
+    if(['all','fixed'].includes(phase))cases.push({lane:'esp32sim',device,example:'continuous-servo',
+      fixtureId:'stackchan-servo',firmwareSHA256:defaults.get(device).probeSha256,script:'test_public_esp32sim_board_guest.mjs'});
+    if(['all','uiflow','editor'].includes(phase))
+      cases.push({lane:'esp32sim',device,example:'uiflow-editor',firmwareSHA256,script});
+    if(['all','uiflow','buttons'].includes(phase))for(const example of ['uiflow-buttons','body-touch'])
+      cases.push({lane:'esp32sim',device,example,firmwareSHA256,script});
+  }
   if(tab5&&!tab5.preferQemu&&['all','fixed'].includes(phase)&&(!devices.length||devices.includes('tab5'))){
     for(const {id,example,firmwareSHA256} of TAB5_STOCK_FIXTURES)
       cases.push({lane:'esp32sim',device:'tab5',example,firmwareSHA256,fixtureId:id,
@@ -235,11 +246,26 @@ function checkEsp32simCase(item,evidence,{runtime,manifestHash,scriptHash}){
     assert.equal(result.workersBefore?.length,1);
     assert.equal(result.workersAfter?.length,0);
     if(item.keyboardCases)assert.equal(result.keyboardCases,item.keyboardCases);
+    if(item.example==='continuous-servo'){
+      assert.deepEqual(result.motion.commands.map(row=>row.pose),[0,1,2,3,0,1,2,3]);
+      assert.equal(result.motion.reached.filter(Boolean).length,8);
+    }
   }else{
     assert.equal(result.result,'PASS',result.failure);
     assert.equal(result.firmwareSha256,item.firmwareSHA256);
     assert.equal(result.workersBefore,1);
     assert.equal(result.workersAfter,0);
+    if(item.device==='stackchan'){
+      if(item.example==='uiflow-editor'){
+        assert.equal(result.interrupted,true);
+        assert.equal(result.rerun,'M5_STACKCHAN_RERUN');
+        assert.match(result.frameSha256,/^[a-f0-9]{64}$/);
+      }else{
+        const expected=item.example==='body-touch'?['1:keyboard','1:pointer','2:keyboard','2:pointer','3:keyboard','3:pointer']
+          :['power:keyboard','power:pointer'];
+        assert.deepEqual(result.inputs.map(row=>`${row.zone||'power'}:${row.method}`),expected);
+      }
+    }
   }
 }
 
@@ -282,6 +308,7 @@ async function run(){
         ['test_public_esp32sim_guest.mjs',process.env.M5_ESP32SIM_ACCEPTANCE_EVIDENCE],
         ['test_public_esp32sim_board_guest.mjs',process.env.M5_ESP32SIM_BOARD_EVIDENCE],
         ['test_public_esp32sim_stopwatch_guest.mjs',process.env.M5_ESP32SIM_STOPWATCH_EVIDENCE],
+        ['test_public_esp32sim_stackchan_guest.mjs',process.env.M5_ESP32SIM_STACKCHAN_EVIDENCE],
       ];
       for(const [script,path] of inputs){
         try{

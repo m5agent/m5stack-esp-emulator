@@ -158,13 +158,10 @@
       "capacitiveTouch": true
     },
     "execution": "browser-wasm",
-    "preferQemu": true,
+    "preferQemu": false,
     "referenceVersion": "v2.5.3",
     "referenceSha256": "9e6e8066ee317691556c4758911a0345ed4e62398f461b364bb90a147c6db5f9",
-    "probeSha256": "407f6260400da1b0d10d2374917c7eabd43e6b3bed614afcb97a8d09a7f4af18",
-    "limitations": [
-      "\u89e6\u6478\u548c\u5c4f\u5e55\u901a\u8fc7\u3002\u56fa\u5b9a\u793a\u4f8b\u62a5\u544a\u8235\u673a\u9519\u8bef\uff0c\u4e09\u533a\u8eab\u4f53\u89e6\u6478\u5c1a\u672a\u63a5\u5165\u3002"
-    ]
+    "probeSha256": "407f6260400da1b0d10d2374917c7eabd43e6b3bed614afcb97a8d09a7f4af18"
   },
   {
     "deviceId": "paperdiy",

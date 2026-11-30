@@ -66,6 +66,7 @@ const cases = requested.length ? requested : fixed.filter(id => {
   const profile = getBrowserProfile(id,runtime.profiles);
   return profile && !profile.preferQemu;
 });
+if (!requested.length && cases.includes('stackchan')) cases.push('stackchan-servo');
 if (!requested.length && process.env.M5_TAB5_STOCK_RELEASE_GATE === '1') {
   assert(getBrowserProfile('tab5',runtime.profiles),'The release export must admit Tab5');
   cases.push(...tab5Fixtures.keys());
@@ -288,7 +289,11 @@ try {
           const events = observedGuest.serial.split('\n').flatMap(line => {
             const offset = line.indexOf(prefix);
             if (offset < 0) return [];
-            try { return [JSON.parse(line.slice(offset+prefix.length))]; } catch { return []; }
+            const payload = line.slice(offset+prefix.length);
+            for (let end=payload.indexOf('}'); end>=0; end=payload.indexOf('}',end+1)) {
+              try { return [JSON.parse(payload.slice(0,end+1))]; } catch { /* Wait for the complete JSON object. */ }
+            }
+            return [];
           }).filter(event => event.kind.startsWith('servo-'));
           const error = events.find(event => event.kind === 'servo-error');
           const commands = events.filter(event => event.kind === 'servo-command').slice(0,8);
