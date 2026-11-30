@@ -144,7 +144,9 @@ export function planPublicQemuGate({manifest,config,registry,runtime,c61Runtime,
   for(const profile of registry.profiles)assert.ok(PUBLIC_QEMU_BUTTON_CASES[profile.deviceId]?.length,
     `No public button observer case for ${profile.deviceId}`);
   const tab5=getBrowserProfile('tab5',config.browser_esp32sim_profiles||[]);
-  for(const id of devices)assert.ok(publicIds.includes(id)||(id==='tab5'&&tab5),`Unadmitted gate device: ${id}`);
+  const atoms=['atomu','atom-echo'];
+  const atomProfiles=new Map(atoms.map(id=>[id,getBrowserProfile(id,config.browser_esp32sim_profiles||[])]));
+  for(const id of devices)assert.ok(publicIds.includes(id)||(id==='tab5'&&tab5)||atomProfiles.get(id),`Unadmitted gate device: ${id}`);
   const publicationEligible=phase==='all'&&devices.length===0;
   assert.ok(!requireAll||publicationEligible,'Publication requires every phase and every public board');
   if(requireAll){
@@ -153,6 +155,8 @@ export function planPublicQemuGate({manifest,config,registry,runtime,c61Runtime,
       'Publication requires the mixed export with the esp32sim runtime');
     assert.ok(publicIds.includes('corematrix'),'Publication requires the CoreMatrix C61 runtime');
     assert.ok(tab5&&!tab5.preferQemu,'Publication requires the esp32sim Tab5 runtime');
+    for(const [id,profile] of atomProfiles)assert.ok(profile?.probeSha256&&!profile.preferQemu,
+      `Publication requires the esp32sim ${id} runtime`);
   }
   if(publicationEligible)assert.equal(config.browser_wallclock_example,true,
     'Publication retains the independent CoreS3 SDK fixed example');
@@ -164,6 +168,11 @@ export function planPublicQemuGate({manifest,config,registry,runtime,c61Runtime,
     return esp&&!esp.preferQemu?[[profile.deviceId,esp]]:[];
   }));
   const cases=[];
+  if(['all','fixed'].includes(phase))for(const [device,profile] of atomProfiles){
+    if(profile&&(!devices.length||devices.includes(device)))cases.push({lane:'esp32sim',device,
+      example:'audio-and-button',firmwareSHA256:profile.probeSha256,fixtureId:device,
+      script:'test_public_esp32sim_board_guest.mjs'});
+  }
   if(['all','fixed'].includes(phase))for(const [device,profile] of defaults){
     const fixtures=esp32simFixtures[device];
     if(fixtures)for(const fixture of fixtures)cases.push({lane:'esp32sim',device,...fixture,script:'test_public_esp32sim_guest.mjs'});
@@ -183,6 +192,20 @@ export function planPublicQemuGate({manifest,config,registry,runtime,c61Runtime,
     if(['all','uiflow','editor'].includes(phase)){
       const {firmwareSHA256}=workbenchRegistry.profiles.find(row=>row.deviceId==='stopwatch');
       cases.push({lane:'esp32sim',device:'stopwatch',example:'uiflow-editor',firmwareSHA256,script});
+    }
+  }
+  if(defaults.has('cardputer')&&['all','uiflow','buttons'].includes(phase)){
+    const {firmwareSHA256}=workbenchRegistry.profiles.find(row=>row.deviceId==='cardputer');
+    cases.push({lane:'esp32sim',device:'cardputer',example:'full-keyboard',firmwareSHA256,
+      script:'test_public_cardputer_k132_keyboard_guest.mjs'});
+  }
+  if(defaults.has('stickc-plus2')){
+    const device='stickc-plus2',script='test_public_esp32sim_stick_plus2_guest.mjs';
+    if(['all','fixed'].includes(phase))cases.push({lane:'esp32sim',device,script,example:'stock-v2.5.3',
+      firmwareSHA256:'6c785ba315d9e139ddc22acb7ed2a6fab4a74f17140fd4fc42c427665fbe32c3'});
+    if(['all','uiflow','buttons'].includes(phase)){
+      const {firmwareSHA256}=workbenchRegistry.profiles.find(row=>row.deviceId===device);
+      cases.push({lane:'esp32sim',device,script,example:'peripherals',firmwareSHA256});
     }
   }
   if(defaults.has('stackchan')){
@@ -256,6 +279,13 @@ function checkEsp32simCase(item,evidence,{runtime,manifestHash,scriptHash}){
     }else assert.equal(result.runtimeFlashSha256,item.firmwareSHA256);
     assert.equal(result.workersBefore?.length,1);
     assert.equal(result.workersAfter?.length,0);
+    if(item.example==='audio-and-button'){
+      assert.equal(result.observed.create.board,`m5stack-${item.device}`);
+      assert.equal(result.inputSha256,item.firmwareSHA256);
+      assert.ok(result.microphone?.nonzero>=100&&result.microphone?.peak>10);
+      if(item.device==='atom-echo')assert.equal(result.observed.nonzeroAudio,true);
+    }
+    if(item.device==='atoms3r')assert.deepEqual(result.marker,[0xf800,0x07e0]);
     if(item.keyboardCases)assert.equal(result.keyboardCases,item.keyboardCases);
     if(item.example==='continuous-servo'){
       assert.deepEqual(result.motion.commands.map(row=>row.pose),[0,1,2,3,0,1,2,3]);
@@ -266,6 +296,28 @@ function checkEsp32simCase(item,evidence,{runtime,manifestHash,scriptHash}){
     assert.equal(result.firmwareSha256,item.firmwareSHA256);
     assert.equal(result.workersBefore,1);
     assert.equal(result.workersAfter,0);
+    if(item.example==='full-keyboard'){
+      assert.equal(result.engine,'esp32sim');
+      assert.equal(result.wasmSha256,runtime.wasm.sha256);
+      assert.equal(result.keys.length,112);
+      for(const method of ['keyboard','pointer']){
+        const keys=result.keys.filter(key=>key.method===method);
+        assert.deepEqual(keys.map(key=>[key.row,key.col]),Array.from({length:56},
+          (_,index)=>[Math.floor(index/14),index%14]));
+        assert.ok(keys.every(key=>key.pressed&&key.released&&key.holdMs===250));
+        if(method==='pointer')assert.ok(keys.every(key=>key.raycast===`key-${key.code}`));
+      }
+    }
+    if(item.device==='stickc-plus2'){
+      assert.equal(result.create.board,'m5stack-stickc-plus2');
+      assert.equal(result.create.psram_mb,2);
+      assert.equal(result.create.flash_mb,8);
+      assert.match(result.frameSha256,/^[a-f0-9]{64}$/);
+      if(item.example==='peripherals'){
+        assert.deepEqual(result.buttons,['a','b','p'].map(key=>({key,pressed:true,released:true})));
+        assert.ok(result.pcm.nonzero>100);
+      }
+    }
     if(item.script==='test_public_esp32sim_paper_guest.mjs'){
       if(item.example==='uiflow-editor'){
         assert.equal(result.interrupted,true);
@@ -343,6 +395,8 @@ async function run(){
         ['test_public_esp32sim_stopwatch_guest.mjs',process.env.M5_ESP32SIM_STOPWATCH_EVIDENCE],
         ['test_public_esp32sim_stackchan_guest.mjs',process.env.M5_ESP32SIM_STACKCHAN_EVIDENCE],
         ['test_public_esp32sim_paper_guest.mjs',process.env.M5_ESP32SIM_PAPER_EVIDENCE],
+        ['test_public_cardputer_k132_keyboard_guest.mjs',process.env.M5_CARDPUTER_K132_EVIDENCE],
+        ['test_public_esp32sim_stick_plus2_guest.mjs',process.env.M5_STICK_PLUS2_EVIDENCE],
       ];
       for(const [script,path] of inputs){
         try{

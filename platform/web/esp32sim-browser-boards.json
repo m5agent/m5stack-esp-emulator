@@ -401,7 +401,7 @@
       }
     },
     "execution": "browser-wasm",
-    "preferQemu": true,
+    "preferQemu": false,
     "referenceVersion": "v2.5.3",
     "referenceSha256": "91c0f97c904271d4c47d240165fbf5589d44aa0d753ca17d685bfdce5bff199a",
     "probeSha256": "39c8204958c09516407ee6743d532777b7ac81f7650d2fbf7c1038587b361a80"
@@ -477,11 +477,12 @@
       "buttons": {
         "a": 37,
         "b": 39,
-        "power": 35
+        "power": 35,
+        "p": 35
       }
     },
     "execution": "browser-wasm",
-    "preferQemu": true,
+    "preferQemu": false,
     "referenceVersion": "v2.5.3",
     "referenceSha256": "712fd8ca7d232ca84b1214610b7b7933bca4f19233258736d0db33147b4342dc",
     "probeSha256": "bcdcac7a7590153c4d4db05a3ff9f3e4b84d8678740d0dc27851c2425e431f68"
@@ -814,5 +815,55 @@
     },
     "execution": "browser-wasm",
     "preferQemu": false
+  },
+  {
+    "deviceId": "atomu",
+    "board": "m5stack-atomu",
+    "chip": "esp32",
+    "flashMb": 4,
+    "psramMb": 0,
+    "jit": true,
+    "display": null,
+    "panel": "ws2812",
+    "inputs": {
+      "touch": false,
+      "microphone": true,
+      "buttons": {
+        "button": 39,
+        "a": 39
+      }
+    },
+    "execution": "browser-wasm",
+    "ledTargets": [
+      "led"
+    ],
+    "referenceVersion": "v0.1",
+    "referenceUrl": "https://m5burner-cdn.m5stack.com/community/1/2099000000000000001/2117190240810143746/bin/2117190240810143747.bin",
+    "referenceSha256": "59e1236f6c47140270fa485ece305a7a8c36a4fbda96d59f2359c75219ab5497",
+    "probeSha256": "f12146d468375f7d04e633ffa806800f517538b6f04b4e65d0240cb3568b99f3"
+  },
+  {
+    "deviceId": "atom-echo",
+    "board": "m5stack-atom-echo",
+    "chip": "esp32",
+    "flashMb": 4,
+    "psramMb": 0,
+    "jit": true,
+    "display": null,
+    "panel": "ws2812",
+    "inputs": {
+      "touch": false,
+      "microphone": true,
+      "buttons": {
+        "button": 39,
+        "a": 39
+      }
+    },
+    "execution": "browser-wasm",
+    "ledTargets": [
+      "led"
+    ],
+    "speaker": true,
+    "probeSha256": "3c24928e0efed83047cd8110e329be2438f54f3484f824498e9bf4759e3542e3"
   }
 ]

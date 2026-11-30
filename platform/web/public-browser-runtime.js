@@ -29,7 +29,7 @@ import { USB_HID_FIRMWARE, usbHidExample } from './public-usb-hid-examples.js';
 import { MODBUS_RTU_FIRMWARE, modbusRtuExample } from './public-modbus-rtu.js';
 import admittedBoards from './esp32sim-browser-boards.json' with {type:'json'};
 
-export const ESP32SIM_SOURCE_COMMIT = 'ffd7092ccf55f0a9a6005c1479d505b5e43479b1';
+export const ESP32SIM_SOURCE_COMMIT = '95b970d526e7335188c3ea237819f7c7e1bcb089';
 export const ESP32SIM_LEGACY_COMMIT = '3cd3db3b7202e9fc559328c7247c11134c0437f9';
 export const ESP32SIM_DUAL_KMETER_BOARD = 'm5stack-cores3+dual-kmeter';
 const CAP_RADIO_KIND = Object.freeze({cc1101:'02',lora1262:'01',lora868:'01'});
@@ -89,9 +89,10 @@ export function getBrowserProfile(deviceId, availableProfiles) {
 
 export function getBrowserReference(device, profile = getBrowserProfile(device?.id)) {
   const firmware = device?.uiflow2?.firmware;
-  if (!profile?.referenceSha256 || firmware?.version !== (profile.referenceVersion || 'v2.5.3')) return null;
-  const url = profile.referenceUrl || firmware.download_url;
-  return url ? {url, name:`UIFlow2 ${firmware.version}`, sha256:profile.referenceSha256, limit:profile.referenceLimit} : null;
+  if (!profile?.referenceSha256) return null;
+  const version = profile.referenceVersion || 'v2.5.3';
+  const url = profile.referenceUrl || (firmware?.version === version ? firmware.download_url : null);
+  return url ? {url, name:`UIFlow2 ${version}`, sha256:profile.referenceSha256, limit:profile.referenceLimit} : null;
 }
 
 export class BrowserRuntimeError extends Error {
@@ -668,7 +669,12 @@ export class PublicBrowserRuntime {
       } else if (['cardputer', 'cardputer-adv'].includes(this.profile.deviceId)) {
         if (['boot','g0','f12'].includes(event.id)) message = {t:'btn',pin:0,v:down ? 1 : 0};
         else {
-          const key = cardputerAdvBoardKey(this.profile.deviceId === 'cardputer' && event.id === 'delete' ? 'backspace' : event.id);
+          // K132 uses Menu and right Alt QCodes for its physical Fn and Opt
+          // switches. ADV uses Compose and Meta for the same positions.
+          const originalAliases = {menu:'compose',alt_r:'meta_l',delete:'backspace'};
+          const qcode = this.profile.deviceId === 'cardputer'
+            && Object.hasOwn(originalAliases,event.id) ? originalAliases[event.id] : event.id;
+          const key = cardputerAdvBoardKey(qcode);
           requireValue(key, 'unsupported_control', '该浏览器板型不支持此按键。');
           const fnWasDown = this.advKeys.has('fn') || this.advFnKeys.size > 0;
           if (key.fn) {
