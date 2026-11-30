@@ -38,6 +38,7 @@ SOURCE_PROFILES = [
     "m5stack-cores3+laser-tx", "m5stack-cores3+midi-unit", "m5stack-cores3+synth-unit", "m5stack-cores3+asr-unit",
     "m5stack-cores3+ecg-module",
     "m5stack-cores3+module-16340", "m5stack-cores3+pps-module", "m5stack-cores3+rs232-module",
+    "m5stack-cores3+weight-unit", "m5stack-cores3+zigbee-unit", "m5stack-cores3+zigbee-module",
     "m5stack-cores3+env-iii", "m5stack-cores3+env-pro",
     "m5stack-cores3+audio-module", "m5stack-cores3+pdm-unit", "m5stack-cores3+byteswitch", "m5stack-cores3+step16", "m5stack-cores3+ncir2",
     "m5stack-cores3+key-unit", "m5stack-cores3+fader-unit", "m5stack-cores3+flashlight-unit",

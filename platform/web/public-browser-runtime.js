@@ -20,6 +20,7 @@ import { THERMAL_ID, thermalExample } from './public-thermal-example.js';
 import { cores3SensorExample } from './public-cores3-sensor-examples.js';
 import { displayUnitExample, hasDisplayUnitFrame } from './public-display-unit-examples.js';
 import { ASR_UNIT_ID, ECG_MODULE_ID, uartUnitExample } from './public-uart-unit-examples.js';
+import { isWeightSample, serialSensorExample } from './public-serial-sensor-examples.js';
 import { dofBoard } from './public-dof-examples.js';
 import { moduleRadioAttachment } from './public-module-radio-examples.js';
 import { instrumentExample,instrumentSamplesAvailable } from './public-instrument-examples.js';
@@ -209,7 +210,7 @@ export class PublicBrowserRuntime {
         try { data = JSON.parse(message.text); } catch { this.onSerial(String(message.text)); }
         if (data?.t === 'serial') this.receiveSerial(data);
         else if (data?.t === 'emu') this.onSerial(`[emulator] ${data.msg}\n`);
-        else if (['mic-input','module-llm','ir-envelope','dual-kmeter-temperature','ultrasonic-distance','cap-radio-state','cap-radio-frame','cap-gps','qrcode-module-result','faces-input','env-sample','mini-scales-adc','finger-input','fingerprint2-input','hall-magnet','rui3-payload','drive-module-sample','nbiot-mqtt-message','mqtt-unit-message','instrument-sample','rs232-line','dof-sample','cores3-sensor-sample','usb-module-input','port-b-key','port-b-adc','thermal-scene','uart-example-sample','unit-example-value','rtu-peer','cardkb-key','usb-hid-host','review-server-send'].includes(data?.t)) {
+        else if (['mic-input','module-llm','ir-envelope','dual-kmeter-temperature','ultrasonic-distance','cap-radio-state','cap-radio-frame','cap-gps','qrcode-module-result','faces-input','env-sample','mini-scales-adc','finger-input','fingerprint2-input','hall-magnet','rui3-payload','drive-module-sample','nbiot-mqtt-message','mqtt-unit-message','instrument-sample','rs232-line','dof-sample','cores3-sensor-sample','usb-module-input','port-b-key','port-b-adc','weight-unit-sample','thermal-scene','uart-example-sample','unit-example-value','rtu-peer','cardkb-key','usb-hid-host','review-server-send'].includes(data?.t)) {
           const pending = this.pending.get(data.t);
           if (pending) {
             this.pending.delete(data.t);
@@ -242,6 +243,17 @@ export class PublicBrowserRuntime {
         else if (data?.t === 'unit-example-state' && data.unit === this.profile.unitExample) {
           const value = data.value;
           const count = n => Number.isSafeInteger(n) && n >= 0;
+          const sensor = serialSensorExample(data.unit);
+          if (data.unit === 'weight-unit' && isWeightSample(value?.['raw-setpoint'])
+            && (value['last-transferred'] === null || isWeightSample(value['last-transferred'])) && count(value.conversions)) {
+            this.lastUnitExampleState = {kind:data.unit,...value};
+          }
+          if (sensor?.uart && value?.uart === sensor.uart && typeof value.configured === 'boolean'
+            && [value.directed,value.broadcasts].every(count)
+            && [value['last-directed'],value['last-broadcast']].every(bytes=>Array.isArray(bytes)
+              && bytes.length<=92 && bytes.every(byte=>count(byte)&&byte<=255))) {
+            this.lastUnitExampleState = {kind:data.unit,...value};
+          }
           if (data.unit === 'relay' && typeof value?.['output-level'] === 'boolean' && count(value['output-transitions'])) {
             this.lastUnitExampleState = {kind:data.unit,level:value['output-level'],transitions:value['output-transitions']};
           } else if (data.unit === 'ultrasonic-i2c' && Number.isInteger(value?.['distance-mm'])
@@ -324,7 +336,8 @@ export class PublicBrowserRuntime {
               || usbModuleExample(this.profile.unitExample) || displayUnitExample(this.profile.unitExample)
               || uartUnitExample(this.profile.unitExample) || driveModuleExample(this.profile.unitExample)
               || serialMqttAttachment(this.profile.unitExample)
-              || pwmUnitExample(this.profile.unitExample) || portBUnitExample(this.profile.unitExample))) {
+              || pwmUnitExample(this.profile.unitExample) || portBUnitExample(this.profile.unitExample)
+              || serialSensorExample(this.profile.unitExample))) {
             const now = performance.now();
             if (now >= this.nextUnitObservationAt) {
               this.nextUnitObservationAt = now + 250;
@@ -486,6 +499,7 @@ export class PublicBrowserRuntime {
       const thermal = thermalExample(unitExample);
       const usbModule = usbModuleExample(unitExample);
       const pwmUnit = pwmUnitExample(unitExample);
+      const serialSensor = serialSensorExample(unitExample);
       const portBUnit = portBUnitExample(unitExample);
       const displayUnit = displayUnitExample(unitExample);
       const uartUnit = uartUnitExample(unitExample);
@@ -521,6 +535,11 @@ export class PublicBrowserRuntime {
           && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
           'browser_attachment_mismatch', '此 M-Bus 模块需要匹配的 CoreS3 编程固件和浏览器内核。');
         Object.assign(profile,{board:driveModule.board,unitExample});
+      } else if (serialSensor) {
+        requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(serialSensor.board)
+          && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
+          'browser_attachment_mismatch', '此附件需要匹配的 CoreS3 编程固件和浏览器内核。');
+        Object.assign(profile,{board:serialSensor.board,unitExample});
       } else if (usbModule) {
         requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(usbModule.board)
           && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
@@ -945,6 +964,12 @@ export class PublicBrowserRuntime {
       requireValue(this.status === 'running' && validSample, isEcg ? 'invalid_ecg_sample' : 'invalid_asr_sample',
         isEcg ? '请选择 ECG Module 的采样。' : '请选择已连接的 ASR Unit 的命令样本。');
       const reply = await this.ask(t,{op:'text',data:JSON.stringify({t,sample})});
+      return {accepted:reply.ok === true};
+    } else if (event?.type === 'weight-unit-sample') {
+      const {type:t,raw} = event;
+      requireValue(this.status === 'running' && this.profile.unitExample === 'weight-unit' && isWeightSample(raw),
+        'invalid_weight_sample', '请在 Weight Unit 例程中输入有符号 24 位 ADC 整数。');
+      const reply = await this.ask(t,{op:'text',data:JSON.stringify({t,raw})});
       return {accepted:reply.ok === true};
     } else if (event?.type === 'dof-sample') {
       const {sample} = event;

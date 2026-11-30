@@ -185,6 +185,15 @@
             <output id="browserUsbModuleState"></output>
             <div id="browserUsbModuleStatus" role="status"></div>
           </section>
+          <section id="browserSerialSensorPanel" hidden>
+            <div id="browserWeightInput" hidden>
+              <label for="browserWeightRaw">HX711 ADC</label>
+              <input id="browserWeightRaw" type="number" min="-8388608" max="8388607" step="1" value="0">
+              <button id="browserWeightApply" class="secondary-button" type="button" disabled>设置输入</button>
+              <output id="browserWeightStatus" role="status"></output>
+            </div>
+            <output id="browserSerialSensorState"></output>
+          </section>
           <section id="browserPortBUnitPanel" hidden>
             <div id="browserPortBKey" hidden>
               <button id="browserPortBKeyPress" class="secondary-button" type="button" disabled>按下 Key</button>
@@ -428,6 +437,9 @@ print("Hello, UIFlow!")
                 <option value="glass2" hidden>CoreS3 GLASS2 Unit</option>
                 <option value="mini-oled" hidden>CoreS3 MiniOLED Unit</option>
                 <option value="oled" hidden>CoreS3 OLED Unit</option>
+                <option value="weight-unit" hidden>CoreS3 Weight Unit</option>
+                <option value="zigbee-unit" hidden>CoreS3 Zigbee Unit 发送端</option>
+                <option value="zigbee-module" hidden>CoreS3 Zigbee Module 发送端</option>
                 <option value="dof6" hidden>CoreS3 DoF6 Unit</option>
                 <option value="dof9" hidden>CoreS3 DoF9 Unit</option>
                 <option value="dof10-accel" hidden>CoreS3 DoF10 Unit · 加速度</option>

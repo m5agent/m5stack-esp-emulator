@@ -34,6 +34,7 @@ import * as displayUnitExamples from '../web/public-display-unit-examples.js';
 import * as driveModuleExamples from '../web/public-drive-module-examples.js';
 import * as gpioExamples from '../web/public-gpio-unit-examples.js';
 import * as portBUnitExamples from '../web/public-port-b-examples.js';
+import * as serialSensorExamples from '../web/public-serial-sensor-examples.js';
 import * as pwmUnitExamples from '../web/public-pwm-unit-examples.js';
 import * as thermalExamples from '../web/public-thermal-example.js';
 import * as cores3SensorExamples from '../web/public-cores3-sensor-examples.js';

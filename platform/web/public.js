@@ -18,6 +18,7 @@ import {THERMAL_ID, thermalExample} from './public-thermal-example.js';
 import {ASR_UNIT_ID, ECG_MODULE_ID, uartUnitExample} from './public-uart-unit-examples.js';
 import {cores3SensorExample} from './public-cores3-sensor-examples.js';
 import {drawDisplayUnitFrame, displayUnitExample} from './public-display-unit-examples.js';
+import {serialSensorExample} from './public-serial-sensor-examples.js';
 import {dofBoard,dofExample} from './public-dof-examples.js';
 import {moduleRadioExample,moduleRadioAttachment} from './public-module-radio-examples.js';
 import {instrumentExample,instrumentSamplesAvailable} from './public-instrument-examples.js';
@@ -165,7 +166,7 @@ function availableDualKmeterSource(profile, workbench) {
   return dualKmeterExampleSource(getQemuBrowserProfile('cores3',state.qemuProfiles),workbench,state.config.browser_dual_kmeter_example);
 }
 function documentedAttachmentExample(id) {
-  return mqttUnitExample(id) || nbiotExample(id) || instrumentExample(id) || uartUnitExample(id) || portAUnitExample(id) || moduleRadioExample(id) || driveModuleExample(id) || usbModuleExample(id) || displayUnitExample(id) || pwmUnitExample(id) || portBUnitExample(id) || dofExample(id) || thermalExample(id) || cores3SensorExample(id) || audioModuleExample(id) || gpioUnitExample(id) || rui3ModuleExample(id) || capGpsExample(id) || moduleLlmExample(id) || fingerprint2Example(id) || miniScalesExample(id) || servos8Example(id) || envExample(id) || facesModuleExample(id) || qrcodeModuleExample(id);
+  return mqttUnitExample(id) || nbiotExample(id) || instrumentExample(id) || uartUnitExample(id) || portAUnitExample(id) || moduleRadioExample(id) || driveModuleExample(id) || usbModuleExample(id) || displayUnitExample(id) || pwmUnitExample(id) || portBUnitExample(id) || serialSensorExample(id) || dofExample(id) || thermalExample(id) || cores3SensorExample(id) || audioModuleExample(id) || gpioUnitExample(id) || rui3ModuleExample(id) || capGpsExample(id) || moduleLlmExample(id) || fingerprint2Example(id) || miniScalesExample(id) || servos8Example(id) || envExample(id) || facesModuleExample(id) || qrcodeModuleExample(id);
 }
 function availableAttachmentSource(profile, workbench, id) {
   const example=documentedAttachmentExample(id);
@@ -474,6 +475,21 @@ function updateBrowserUnitExample(run) {
     ? `GPIO 输入 ${moduleState['gpio-in']} · 输出 ${moduleState['gpio-out']}`
     : moduleState.configured?'USB 设备已就绪':moduleState.connected?'等待来宾配置 USB 设备':'USB 设备未连接';
   $('browserUsbModuleStatus').textContent=usbModule?run.usbModuleStatus||'':'';
+  const serialSensor=live&&serialSensorExample(kind);
+  const weight=serialSensor&&kind==='weight-unit';
+  $('browserSerialSensorPanel').hidden=!serialSensor;
+  $('browserWeightInput').hidden=!weight;
+  $('browserWeightApply').disabled=!weight||controller.status!=='running'||!!run.weightPending;
+  $('browserWeightStatus').textContent=weight?run.weightStatus||'':'';
+  if(serialSensor){
+    const sensorState=reading?.kind===kind?reading:null;
+    const payload=bytes=>String.fromCharCode(...bytes);
+    $('browserSerialSensorState').textContent=weight
+      ? (sensorState?.['last-transferred']!=null?`来宾已读取 ADC ${sensorState['last-transferred']}`:'等待 ADC 读数')
+      : sensorState?.configured
+        ? `UART${sensorState.uart} · 单播 ${sensorState.directed} ${payload(sensorState['last-directed'])} · 广播 ${sensorState.broadcasts} ${payload(sensorState['last-broadcast'])}`
+        : '等待来宾配置 Zigbee';
+  }
   const portB=live&&portBUnitExample(kind);
   const portBState=portB&&reading?.kind===kind?reading:null;
   const key=portB&&kind==='key-unit';
@@ -626,7 +642,7 @@ function updateBrowserUnitExample(run) {
     $('browserEnvHumidity').value=$('browserEnvHumidity').defaultValue;
   }
   $('browserEnvStatus').textContent=env?run.envStatus||'':'';
-  panel.hidden=!live||qrcode||!!faces||!!env||!!modbusRtuExample(kind)||usb||scale||fingerprint||moduleLlm||usbModule||driveModule||displayUnit||pwm||portB||thermal||uartUnit||sampling||portAUnit||[AUDIO_MODULE_ID,PDM_UNIT_ID].includes(kind)||!!moduleRadioAttachment(kind);
+  panel.hidden=!live||qrcode||!!faces||!!env||!!modbusRtuExample(kind)||usb||scale||fingerprint||moduleLlm||usbModule||driveModule||displayUnit||pwm||portB||serialSensor||thermal||uartUnit||sampling||portAUnit||[AUDIO_MODULE_ID,PDM_UNIT_ID].includes(kind)||!!moduleRadioAttachment(kind);
   panel.dataset.kind=live?kind:'';
   $('browserExampleDistanceControl').hidden=!live||kind!=='ultrasonic-i2c';
   input.disabled=!reading||controller.status!=='running'||!!run?.unitDistancePending;
@@ -1173,6 +1189,7 @@ function renderDetails() {
       :ref.moduleSource.attachment===ECG_MODULE_ID?'运行官方例程后发送采样 A 或 B，查看波形和数值。'
       :uartUnitExample(ref.moduleSource.attachment)?'运行官方例程，在工作台查看来宾 UART 数据。'
       :cores3SensorExample(ref.moduleSource.attachment)?'运行官方例程并切换板载传感器采样。'
+      :serialSensorExample(ref.moduleSource.attachment)?'运行官方例程并查看已连接附件的读写结果。'
       :dofBoard(ref.moduleSource.attachment)?'运行官方例程后选择采样 A 或 B，查看来宾的传感器读数。'
       :moduleRadioAttachment(ref.moduleSource.attachment)?'在两个标签页运行同一模块的发送端与接收端，使用相同配对码连接。'
       :portAUnitExample(ref.moduleSource.attachment)?.inputLabel?'运行官方例程后调整附件输入，查看来宾画面。'
@@ -2606,6 +2623,20 @@ for (const [id, sample] of [
     }
   });
 }
+$('browserWeightApply').addEventListener('click',async()=>{
+  const run=state.run;
+  if(!active(run)||$('browserWeightApply').disabled)return;
+  run.weightPending=true;
+  updateBrowserUnitExample(run);
+  try {
+    const {accepted}=await run.controller.input({type:'weight-unit-sample',raw:$('browserWeightRaw').valueAsNumber});
+    run.weightStatus=accepted?'已设置 ADC 输入':'无法设置 ADC 输入';
+  } catch(cause) { run.weightStatus=cause.message; }
+  finally {
+    run.weightPending=false;
+    if(active(run))updateBrowserUnitExample(run);
+  }
+});
 for(const [id,sample] of [['browserDofA','a'],['browserDofB','b']]){
   $(id).addEventListener('click',async()=>{
     const run=state.run;
