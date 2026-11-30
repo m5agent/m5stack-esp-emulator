@@ -472,6 +472,14 @@ Cardputer-ADV 使用 `device=cardputer-adv`，组合镜像 SHA-256 为
 esp32sim 通过运行时清单中的 `m5stack-cores3+ultrasonic-i2c` 及
 `m5stack-cores3+relay` 构造同一来宾的附件。
 
+### CoreS3 QRCode Module 例程
+
+在 CoreS3 的浏览器工作台选择 QRCode Module 的自动、连续、移动感应或脉冲例程，
+启动后通过编辑器载入并运行锁定版本的官方 Python。连续与脉冲例程通过设备电源键
+触发扫描。输入可打印的 ASCII 扫码文本，点击「呈现扫码结果」。文本经模型的 UART
+交付，原例程更新来宾显示。模块的电源与触发由 M-Bus I²C 扩展器控制。每个工作台
+会话独立构造附件。
+
 ### CoreS3 Dual Kmeter 例程
 
 在 CoreS3 浏览器工作台将启动环境设为「CoreS3 Dual Kmeter · UIFlow2 v2.5.3」。

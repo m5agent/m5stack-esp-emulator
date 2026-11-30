@@ -147,6 +147,12 @@
             <button class="secondary-button" id="browserGnssPositionB" type="button" disabled>地点 B</button>
             <output id="browserGnssState" aria-live="polite"></output>
           </div>
+          <div id="browserQrCodeModulePanel" class="console-content" hidden>
+            <label for="browserQrCodePayload">QRCode Module 扫码文本</label>
+            <input id="browserQrCodePayload" class="public-field" type="text" maxlength="64" autocomplete="off" />
+            <button id="browserQrCodePresent" class="secondary-button" type="button" disabled>呈现扫码结果</button>
+            <output id="browserQrCodeStatus" aria-live="polite"></output>
+          </div>
           <div id="browserCc1101Panel" class="console-content" hidden>
             <span><span id="browserRadioCapName">CC1101 Cap</span> · <strong id="browserCc1101Role"></strong></span>
             <p class="field-help">在同一工作台的另一标签页启动另一角色，两边输入相同配对码再连接。</p>
@@ -213,6 +219,10 @@ print("Hello, UIFlow!")
                 <option value="uiflow" selected>本地 MicroPython 编程</option>
                 <option value="cores3-display" hidden>CoreS3 绘图 · UIFlow2 v2.5.5</option>
                 <option value="cores3-dual-kmeter" hidden>CoreS3 Dual Kmeter · UIFlow2 v2.5.3</option>
+                <option value="qrcode-module-auto" hidden>CoreS3 QRCode Module · 自动</option>
+                <option value="qrcode-module-continuous" hidden>CoreS3 QRCode Module · 连续</option>
+                <option value="qrcode-module-motion-sensing" hidden>CoreS3 QRCode Module · 移动感应</option>
+                <option value="qrcode-module-pulse" hidden>CoreS3 QRCode Module · 脉冲</option>
                 <option value="cardputer-adv-cap-gnss" hidden>LoRa Cap 定位 · UIFlow2 v2.5.3</option>
                 <option value="cc1101-rf-tx" hidden>CC1101 Cap 发送端 · UIFlow2 v2.5.3</option>
                 <option value="cc1101-rf-rx" hidden>CC1101 Cap 接收端 · UIFlow2 v2.5.3</option>
