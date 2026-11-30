@@ -28,7 +28,7 @@ import { USB_HID_FIRMWARE, usbHidExample } from './public-usb-hid-examples.js';
 import { MODBUS_RTU_FIRMWARE, modbusRtuExample } from './public-modbus-rtu.js';
 import admittedBoards from './esp32sim-browser-boards.json' with {type:'json'};
 
-export const ESP32SIM_SOURCE_COMMIT = '2f222d44ef2e997f55cbced1aea6de7ccab6f550';
+export const ESP32SIM_SOURCE_COMMIT = 'e6744317f9ed015f25e213128c5edccef90886ea';
 export const ESP32SIM_LEGACY_COMMIT = '3cd3db3b7202e9fc559328c7247c11134c0437f9';
 export const ESP32SIM_DUAL_KMETER_BOARD = 'm5stack-cores3+dual-kmeter';
 const CAP_RADIO_KIND = Object.freeze({cc1101:'02',lora1262:'01',lora868:'01'});

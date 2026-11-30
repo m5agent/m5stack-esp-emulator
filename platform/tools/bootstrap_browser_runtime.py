@@ -21,7 +21,7 @@ import urllib.request
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE_URL = "https://github.com/m5agent/esp32sim.git"
-SOURCE_COMMIT = "2f222d44ef2e997f55cbced1aea6de7ccab6f550"
+SOURCE_COMMIT = "e6744317f9ed015f25e213128c5edccef90886ea"
 BOARD_PROFILES = json.loads((ROOT / "platform/web/esp32sim-browser-boards.json").read_text())
 SOURCE_PROFILES = [
     "m5stack-cores3", "m5stack-cores3+dual-kmeter",
