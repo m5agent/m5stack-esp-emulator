@@ -1,12 +1,13 @@
 # esp32sim browser execution glue
 
 The four ES modules and MIT license in this directory are exact copies from the
-[M5Stack esp32sim fork](https://github.com/m5agent/esp32sim/tree/589abbe50d634b9bd2920b777b5775b1a488e11f).
+[M5Stack esp32sim fork](https://github.com/m5agent/esp32sim/tree/d426316db1d8fee9ddbc859d2b39c3877e567235).
 The browser runtime uses the
-[issue-fix milestone](https://github.com/m5agent/esp32sim/tree/m5-milestone-issue-fixes-20261130).
-The CoreS3 fixture profiles extend the milestone with per-session Port A
+[browser Units and CAP radio milestone](https://github.com/m5agent/esp32sim/tree/m5-milestone-browser-units-radio-20261130).
+The CoreS3 fixture profiles use per-session Port A
 Ultrasonic-I²C and Port B Relay models. The Dual Kmeter preset uses the optional
-I²C board profile `m5stack-cores3+dual-kmeter`.
+I²C board profile `m5stack-cores3+dual-kmeter`. Cardputer-ADV's CAP profiles
+connect the modeled radios through a same-origin browser pair.
 The browser pin extends `m5-milestone-service-parity-20261127` with classic
 ESP32 PSRAM sizes, board eFuse parity, Tab5 revision selection, and board
 input and media transport. The browser API descends from the CoreS3 and Cardputer-ADV milestone

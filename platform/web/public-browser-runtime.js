@@ -10,9 +10,19 @@ import { workbenchResources } from './public-workbench-resources.js';
 import { DUAL_KMETER_EXAMPLE_ID, DUAL_KMETER_FIRMWARE_SHA256, documentedCoreS3Unit } from './public-qemu-unit-examples.js';
 import admittedBoards from './esp32sim-browser-boards.json' with {type:'json'};
 
-export const ESP32SIM_SOURCE_COMMIT = '589abbe50d634b9bd2920b777b5775b1a488e11f';
+export const ESP32SIM_SOURCE_COMMIT = 'd426316db1d8fee9ddbc859d2b39c3877e567235';
 export const ESP32SIM_LEGACY_COMMIT = '3cd3db3b7202e9fc559328c7247c11134c0437f9';
 export const ESP32SIM_DUAL_KMETER_BOARD = 'm5stack-cores3+dual-kmeter';
+const CAP_RADIO_KIND = Object.freeze({cc1101:'02',lora1262:'01',lora868:'01'});
+export const ESP32SIM_CAP_RADIO_MAX_BYTES = 266;
+export function esp32simCapRadioBoard(protocol) {
+  return Object.hasOwn(CAP_RADIO_KIND,protocol) ? `m5stack-cardputer-adv+${protocol}` : null;
+}
+export function validEsp32simCapRadioFrame(frame, protocol) {
+  return Object.hasOwn(CAP_RADIO_KIND,protocol) && typeof frame === 'string'
+    && frame.startsWith(CAP_RADIO_KIND[protocol]) && /^(?:[0-9a-f]{2}){11,266}$/.test(frame);
+}
+
 const CURRENT_PROFILES = new Map(admittedBoards.map(profile => [profile.deviceId,profile]));
 const serialEncoder = new TextEncoder();
 const CHIP_LAYOUT = {
@@ -168,7 +178,7 @@ export class PublicBrowserRuntime {
         try { data = JSON.parse(message.text); } catch { this.onSerial(String(message.text)); }
         if (data?.t === 'serial') this.receiveSerial(data);
         else if (data?.t === 'emu') this.onSerial(`[emulator] ${data.msg}\n`);
-        else if (['mic-input','module-llm','ir-envelope','dual-kmeter-temperature','ultrasonic-distance'].includes(data?.t)) {
+        else if (['mic-input','module-llm','ir-envelope','dual-kmeter-temperature','ultrasonic-distance','cap-radio-state','cap-radio-frame'].includes(data?.t)) {
           const pending = this.pending.get(data.t);
           if (pending) {
             this.pending.delete(data.t);
@@ -307,7 +317,18 @@ export class PublicBrowserRuntime {
     return result;
   }
 
-  async start({device, firmware, signal, audio, sidecarArchive, unitExample} = {}) {
+  async readCapRadioPeerState() {
+    requireValue(this.status === 'running' && this.profile.capRadioProtocol,
+      'unsupported_control', '无线附件未在当前运行中启用。');
+    const {value} = await this.ask('cap-radio-state',{op:'text',data:'{"t":"cap-radio-state"}'});
+    requireValue(value && Number.isSafeInteger(value.epoch) && value.epoch >= 0
+      && Number.isSafeInteger(value.sequence) && value.sequence >= 0 && typeof value.armed === 'boolean'
+      && (value.frameHex === '' || validEsp32simCapRadioFrame(value.frameHex,this.profile.capRadioProtocol)),
+      'invalid_cap_radio_state', '无线附件返回了无效状态。');
+    return value;
+  }
+
+  async start({device, firmware, signal, audio, sidecarArchive, unitExample, capExample, sx1262Example} = {}) {
     this.stop();
     const generation = this.generation;
     const profile = getBrowserProfile(typeof device === 'string' ? device : device?.id, this.availableProfiles);
@@ -325,7 +346,7 @@ export class PublicBrowserRuntime {
     this.display = null; this.lastFrame = null; this.servo = null;
     this.lastUnitExampleState = null; this.nextUnitObservationAt = 0;
     this.advKeys = new Map(); this.advFnKeys = new Set();
-    this.saved = {device:profile.deviceId,firmware:firmware.slice(0),sidecarArchive,unitExample};
+    this.saved = {device:profile.deviceId,firmware:firmware.slice(0),sidecarArchive,unitExample,capExample,sx1262Example};
     this.controller = new AbortController();
     const cancel = () => this.stop();
     signal?.addEventListener('abort', cancel, {once:true});
@@ -351,6 +372,16 @@ export class PublicBrowserRuntime {
           'browser_attachment_mismatch', 'Dual Kmeter 需使用匹配的 CoreS3 编程固件和浏览器内核。');
         profile.board = ESP32SIM_DUAL_KMETER_BOARD;
         profile.unitExample = unitExample;
+      }
+      if (capExample !== undefined || sx1262Example !== undefined) {
+        const cc1101 = ['cc1101-rf-tx','cc1101-rf-rx'].includes(capExample) && sx1262Example === undefined;
+        const lora = capExample === undefined && /^(lora1262|lora868)-rf-(tx|rx)$/.exec(sx1262Example);
+        const protocol = cc1101 ? 'cc1101' : lora?.[1];
+        const radioBoard = esp32simCapRadioBoard(protocol);
+        requireValue(radioBoard && profile.deviceId === 'cardputer-adv' && this.availableProfiles?.includes(radioBoard)
+          && getUIFlowWorkbenchFirmware(this.workbenchProfiles,profile.deviceId,firmwareInputSha256),
+          'browser_attachment_mismatch', '无线例程需使用匹配的 Cardputer-ADV 编程固件和浏览器内核。');
+        Object.assign(profile,{board:radioBoard,capRadioProtocol:protocol,capPeer:cc1101,sx1262Example});
       }
       const bootloader = CHIP_LAYOUT[profile.chip].bootloader;
       const revision3 = tab5 && (input[bootloader+15] | input[bootloader+16]<<8) >= 300;
@@ -396,6 +427,7 @@ export class PublicBrowserRuntime {
       if (this.workbench) this.receipt.uiflowWorkbench = {baseSha256:this.workbench.baseSHA256,
         composerCommit:this.workbenchProfiles.composer_commit, exampleId:this.workbench.exampleId};
       if (profile.unitExample) this.receipt.unitExample = profile.unitExample;
+      if (profile.capRadioProtocol) this.receipt.capRadioProtocol = profile.capRadioProtocol;
       if (sd) this.receipt.sd = sd.identity;
       if (sidecar) this.receipt.sidecar = {archiveSha256:sidecar.archiveSHA256,flashSha256:sidecar.flashSHA256,romSha256:c6Rom.sha256};
       const worker = this.workerFactory(assetUrl(`platform/web/vendor/esp32sim/${legacy ? 'legacy/' : ''}worker.js`, this.root));
@@ -558,6 +590,12 @@ export class PublicBrowserRuntime {
       const reply = await this.ask('module-llm',{op:'text',data:JSON.stringify(message)});
       requireValue(reply.ok === true, 'module_llm_unavailable', 'Module LLM 未就绪。');
       return {accepted:true,delivery:'uart-peer'};
+    } else if (event?.type === 'cap-radio-frame') {
+      requireValue(validEsp32simCapRadioFrame(event.frameHex,this.profile.capRadioProtocol),
+        'invalid_cap_radio_frame', '无线数据与当前附件不匹配。');
+      const t = 'cap-radio-frame';
+      const reply = await this.ask(t,{op:'text',data:JSON.stringify({t,frameHex:event.frameHex})});
+      return {accepted:reply.ok === true,delivery:'radio-packet'};
     } else if (event?.type === 'example-distance') {
       const {millimeters} = event;
       requireValue(this.profile.unitExample === 'ultrasonic-i2c' && Number.isInteger(millimeters)
