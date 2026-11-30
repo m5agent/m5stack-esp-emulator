@@ -472,6 +472,13 @@ Cardputer-ADV 使用 `device=cardputer-adv`，组合镜像 SHA-256 为
 esp32sim 通过运行时清单中的 `m5stack-cores3+ultrasonic-i2c` 及
 `m5stack-cores3+relay` 构造同一来宾的附件。
 
+### CoreS3 Modbus RTU 例程
+
+在 CoreS3 浏览器工作台选择 Modbus RTU Master 或 Slave，启动后载入并运行官方例程。
+主站预设连接会话内的虚拟从站，直接读写地址 1000–1004。
+从站预设等待虚拟主站的读写按钮。写入 4660 后再次读取可在来宾屏幕核对值。
+两种角色均通过 UART2 传输 Modbus RTU 报文。
+
 ### CoreS3 QRCode Module 例程
 
 在 CoreS3 的浏览器工作台选择 QRCode Module 的自动、连续、移动感应或脉冲例程，

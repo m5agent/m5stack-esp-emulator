@@ -11,6 +11,7 @@ import { DUAL_KMETER_EXAMPLE_ID, DUAL_KMETER_FIRMWARE_SHA256, documentedCoreS3Un
 import { envBoard } from './public-env-examples.js';
 import { facesModuleExample } from './public-faces-module.js';
 import { QRCODE_MODULE_ID, QRCODE_MODULE_BOARD, QRCODE_MODULE_FIRMWARE } from './public-qrcode-module.js';
+import { MODBUS_RTU_FIRMWARE, modbusRtuExample } from './public-modbus-rtu.js';
 import admittedBoards from './esp32sim-browser-boards.json' with {type:'json'};
 
 export const ESP32SIM_SOURCE_COMMIT = '4f6d17deff0c635f9b07bdc2c718221bcde8a0d9';
@@ -181,7 +182,7 @@ export class PublicBrowserRuntime {
         try { data = JSON.parse(message.text); } catch { this.onSerial(String(message.text)); }
         if (data?.t === 'serial') this.receiveSerial(data);
         else if (data?.t === 'emu') this.onSerial(`[emulator] ${data.msg}\n`);
-        else if (['mic-input','module-llm','ir-envelope','dual-kmeter-temperature','ultrasonic-distance','cap-radio-state','cap-radio-frame','qrcode-module-result','faces-input','env-sample'].includes(data?.t)) {
+        else if (['mic-input','module-llm','ir-envelope','dual-kmeter-temperature','ultrasonic-distance','cap-radio-state','cap-radio-frame','qrcode-module-result','faces-input','env-sample','rtu-peer'].includes(data?.t)) {
           const pending = this.pending.get(data.t);
           if (pending) {
             this.pending.delete(data.t);
@@ -369,9 +370,16 @@ export class PublicBrowserRuntime {
         profile.board = `m5stack-cores3+${documentedUnit}`;
         profile.unitExample = documentedUnit;
       }
+      const rtu = modbusRtuExample(unitExample);
       const env = envBoard(unitExample);
       const faces = facesModuleExample(unitExample);
-      if (env) {
+      if (rtu) {
+        requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(rtu.board)
+          && firmwareInputSha256 === MODBUS_RTU_FIRMWARE,
+          'browser_attachment_mismatch', 'Modbus RTU 需使用匹配的 CoreS3 编程固件和浏览器内核。');
+        profile.board = rtu.board;
+        profile.unitExample = unitExample;
+      } else if (env) {
         requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(env)
           && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
           'browser_attachment_mismatch', 'ENV 模块需使用匹配的 CoreS3 编程固件和浏览器内核。');
@@ -638,6 +646,13 @@ export class PublicBrowserRuntime {
       const t = event.type;
       const reply = await this.ask(t,{op:'text',data:JSON.stringify({t,action,value,state})});
       return {accepted:reply.ok === true,delivery:'i2c-source'};
+    } else if (event?.type === 'rtu-peer') {
+      const {action} = event;
+      requireValue(this.profile.unitExample === 'modbus-rtu-slave' && ['read-holding','write-single'].includes(action),
+        'invalid_rtu_request', '请选择当前 Modbus RTU 从站的读写操作。');
+      const t = 'rtu-peer';
+      const reply = await this.ask(t,{op:'text',data:JSON.stringify({t,action})});
+      return {accepted:reply.ok === true,delivery:'uart-peer'};
     } else if (event?.type === 'qrcode-module-result') {
       const {payload} = event;
       requireValue(this.profile.unitExample === QRCODE_MODULE_ID && typeof payload === 'string' && /^[ -~]{1,64}$/.test(payload),

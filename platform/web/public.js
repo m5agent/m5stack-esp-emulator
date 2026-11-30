@@ -6,6 +6,7 @@ import {GNSS_EXAMPLE_ID,supportsQemuGnssWorkbench} from './public-qemu-gnss-exam
 import {QRCODE_MODULE_ID,QRCODE_MODULE_BOARD,QRCODE_MODULE_FIRMWARE,qrcodeModuleExample} from './public-qrcode-module.js';
 import {envBoard,envExample} from './public-env-examples.js';
 import {facesModuleExample} from './public-faces-module.js';
+import {MODBUS_RTU_FIRMWARE,modbusRtuExample} from './public-modbus-rtu.js';
 import {PublicMicroPythonRunner} from './public-micropython.js';
 import {importWorkbenchResource} from './public-workbench-resources.js';
 import {assetUrl, siteRoot, resolveDevice, parseLaunchConfig, buildShareUrl, normalizeServiceUrl, selectExecutionLane} from './public-config.js';
@@ -148,6 +149,12 @@ function availableCoreS3AttachmentSource(profile, workbench, id) {
     && state.config.browser_runtime_engine==='esp32sim' && state.config.browser_esp32sim_profiles?.includes(example.board||QRCODE_MODULE_BOARD)
     ? example : null;
 }
+function availableModbusRtuSource(profile, workbench, id) {
+  const rtu=modbusRtuExample(id);
+  return rtu && profile?.deviceId==='cores3' && workbench?.firmwareSHA256===MODBUS_RTU_FIRMWARE
+    && state.config.browser_runtime_engine==='esp32sim' && state.config.browser_esp32sim_profiles?.includes(rtu.board)
+    ? rtu : null;
+}
 function reference(device = state.selected) {
   const profile=browserProfile(device?.id);
   if ($('referenceExample').value===drawingExampleId) {
@@ -160,6 +167,12 @@ function reference(device = state.selected) {
     return startup ? {name:`${device.name} · 官方 UIFlow2 · 云端配对`,nativeCloud:true,sha256:startup.reference_sha256} : null;
   }
   const workbench=state.workbenchProfiles?.profiles.find(row=>row.deviceId===device?.id);
+  const modbusId=$('referenceExample').value;
+  if (modbusRtuExample(modbusId)) {
+    const modbusSource=availableModbusRtuSource(profile,workbench,modbusId);
+    return modbusSource ? {name:`CoreS3 ${modbusSource.name} · UIFlow2 v2.5.3`,composedWorkbench:true,
+      modbusId,modbusSource,sha256:workbench.firmwareSHA256} : null;
+  }
   if (coreS3AttachmentExample($('referenceExample').value)) {
     const moduleSource=availableCoreS3AttachmentSource(profile,workbench,$('referenceExample').value);
     return moduleSource ? {name:`CoreS3 ${moduleSource.name||'QRCode Module'} · UIFlow2 v2.5.3`,composedWorkbench:true,
@@ -231,6 +244,8 @@ function lane(device = state.selected) {
     return mode!=='service'&&reference(device)?.dualKmeterSource&&!selectedAttachments().length?'browser':null;
   if(source()==='reference'&&coreS3AttachmentExample($('referenceExample').value)&&mode!=='model')
     return mode!=='service'&&reference(device)?.moduleSource&&!selectedAttachments().length?'browser':null;
+  if(source()==='reference'&&modbusRtuExample($('referenceExample').value)&&mode!=='model')
+    return mode!=='service'&&reference(device)?.modbusSource&&!selectedAttachments().length?'browser':null;
   if(source()==='reference'&&$('referenceExample').value===GNSS_EXAMPLE_ID&&mode!=='model')
     return mode!=='service'&&reference(device)?.gnssExample&&!selectedAttachments().length?'browser':null;
   if(source()==='reference'&&cc1101Role()&&mode!=='model')
@@ -327,6 +342,11 @@ function updateBrowserUnitExample(run) {
     qrcodeInput.value='';
   }
   $('browserQrCodeStatus').textContent=qrcode?run.qrcodeStatus||'':'';
+  const rtu=live&&kind==='modbus-rtu-slave';
+  const canRequest=rtu&&controller.status==='running'&&!run.rtuPending;
+  $('browserModbusRtuPanel').hidden=!rtu;
+  $('browserModbusRtuRead').disabled=$('browserModbusRtuWrite').disabled=!canRequest;
+  $('browserModbusRtuStatus').textContent=rtu?run.rtuStatus||'':'';
   const faces=live&&facesModuleExample(kind);
   const gamepad=kind==='faces-gamepad';
   const facesDisabled=!faces||controller.status!=='running'||!!run?.facesPending;
@@ -349,7 +369,7 @@ function updateBrowserUnitExample(run) {
     $('browserEnvHumidity').value=$('browserEnvHumidity').defaultValue;
   }
   $('browserEnvStatus').textContent=env?run.envStatus||'':'';
-  panel.hidden=!live||qrcode||!!faces||!!env;
+  panel.hidden=!live||qrcode||!!faces||!!env||!!modbusRtuExample(kind);
   panel.dataset.kind=live?kind:'';
   $('browserExampleDistanceControl').hidden=!live||kind!=='ultrasonic-i2c';
   input.disabled=!reading||controller.status!=='running'||!!run?.unitDistancePending;
@@ -538,9 +558,10 @@ function updatePythonControls(currentStatus=state.run?.controller?.status || sta
   const exampleButton=$('loadWorkbenchExampleBtn');
   const radio=browserRadio(run);
   const meter=programming&&receipt.unitExample===DUAL_KMETER_EXAMPLE_ID&&run.dualKmeterSource;
+  const rtu=programming&&receipt.unitExample===run.modbusId&&run.modbusSource;
   const module=programming&&run.moduleSource&&receipt.unitExample===(run.moduleSource.attachment||QRCODE_MODULE_ID);
-  exampleButton.hidden=!(programming&&receipt.uiflowWorkbench.exampleId===drawingExampleId||radio?.source||meter||module);
-  exampleButton.textContent=module?`载入 ${run.moduleSource.name||'QRCode Module'} 官方例程`:meter?'载入 Dual Kmeter 官方例程'
+  exampleButton.hidden=!(programming&&receipt.uiflowWorkbench.exampleId===drawingExampleId||radio?.source||meter||module||rtu);
+  exampleButton.textContent=rtu?`载入 ${rtu.name} 官方例程`:module?`载入 ${run.moduleSource.name||'QRCode Module'} 官方例程`:meter?'载入 Dual Kmeter 官方例程'
     :radio?.source?`载入 ${radio.protocol==='cc1101'?'CC1101':radio.name} 官方例程`:'载入绘图例程';
   exampleButton.disabled=currentStatus!=='running'||busy;
   $('pythonInterruptBtn').disabled=!supported||currentStatus!=='running'||!!resource||!pythonBusy||run.pythonPhase!=='running'||run.python?.canInterrupt===false;
@@ -563,7 +584,7 @@ async function loadWorkbenchExample() {
   const run=state.run,button=$('loadWorkbenchExampleBtn');
   if(!active(run)||button.hidden||button.disabled)return;
   const receipt=run.controller.receipt;
-  const exampleSource=run.moduleSource||browserRadio(run)?.source||(receipt.unitExample===DUAL_KMETER_EXAMPLE_ID
+  const exampleSource=run.modbusSource||run.moduleSource||browserRadio(run)?.source||(receipt.unitExample===DUAL_KMETER_EXAMPLE_ID
     ? run.dualKmeterSource : drawingExample(receipt.deviceId)?.source);
   if(!exampleSource)return;
   const editor=$('pythonSource'), previous=editor.value, epoch=run.controller.consoleEpoch;
@@ -818,7 +839,8 @@ function renderDetails() {
   $('referenceExample').querySelector('[value="uiflow"]').textContent =
     profile && workbench || lane(device) === 'service' ? '本地 MicroPython 编程' : '原版 UIFlow2';
   for(const option of $('referenceExample').options)option.hidden=option.value==='uiflow-cloud'
-    ? !serviceCloudStartup() : coreS3AttachmentExample(option.value)
+    ? !serviceCloudStartup() : modbusRtuExample(option.value)
+      ? !availableModbusRtuSource(profile,workbench,option.value) : coreS3AttachmentExample(option.value)
       ? !availableCoreS3AttachmentSource(profile,workbench,option.value) : option.value===DUAL_KMETER_EXAMPLE_ID
       ? !availableDualKmeterSource(profile,workbench) : option.value===drawingExampleId
       ? !profile||!drawingExample(device?.id) : option.value===GNSS_EXAMPLE_ID
@@ -834,6 +856,8 @@ function renderDetails() {
     ? '启动后载入官方绘图例程，运行代码查看图形与二维码。'
     : ref?.dualKmeterSource
     ? '启动后载入并运行官方例程，再调整模拟温度观察屏幕读数。'
+    : ref?.modbusSource
+    ? '加载并运行官方例程。主站连接虚拟从站，从站可接收虚拟主站的读写请求。'
     : ref?.moduleSource
     ? (envBoard(ref.moduleSource.attachment)?'启动后载入并运行官方例程，再调整温度和湿度。'
       :ref.moduleSource.attachment?'启动后载入并运行官方例程，再使用 FACES 模块控件。'
@@ -1368,7 +1392,8 @@ async function startRun(audio) {
     run = {kind, generation, controller: null,cloudStartup:!!nativeCloud,
       cc1101Role:source()==='reference'?ref?.cc1101Role:undefined,sx1262Example:source()==='reference'?ref?.sx1262Example:undefined,
       dualKmeterSource:source()==='reference'?ref?.dualKmeterSource:undefined,
-      moduleSource:source()==='reference'?ref?.moduleSource:undefined};
+      moduleSource:source()==='reference'?ref?.moduleSource:undefined,
+      modbusId:source()==='reference'?ref?.modbusId:undefined,modbusSource:source()==='reference'?ref?.modbusSource:undefined};
     const callbacks = {
       onSerial: (text) => {
         if (active(run)&&!(run.controller instanceof PublicQemuRuntime&&run.controller.receipt?.usbSerialJtag)) appendSerial(text);
@@ -1469,6 +1494,7 @@ async function startRun(audio) {
         ...(sidecarArchive ? {sidecarArchive} : {}),
         ...(run.dualKmeterSource ? {unitExample:DUAL_KMETER_EXAMPLE_ID} : {}),
         ...(run.moduleSource ? {unitExample:run.moduleSource.attachment||QRCODE_MODULE_ID} : {}),
+        ...(run.modbusSource ? {unitExample:run.modbusId} : {}),
         ...(audio ? {audio} : {})});
       if (audio && active(run) && run.controller instanceof PublicQemuRuntime && !run.controller.receipt?.audio) {
         message('browserAudioStatus','本次固件和素材未匹配已验证的声音示例。');
@@ -1793,8 +1819,8 @@ async function share() {
         firmware: firmwareUrl,
         sha256: $('firmwareSha').value.trim() || (selectedSource === 'reference'&&!ref?.nativeCloud ? ref?.sha256 : null),
         serviceUrl: $('serviceUrl').value.trim(),
-        mode: selectedSource==='reference'&&(ref?.exampleId||ref?.gnssExample||ref?.cc1101Role||ref?.sx1262Example||ref?.dualKmeterSource||ref?.moduleSource)&&$('runtimeMode').value==='auto'?'browser':$('runtimeMode').value,
-        autostart: $('runtimeMode').value !== 'model'&&!(selectedSource==='reference'&&(ref?.nativeCloud||ref?.gnssExample||ref?.cc1101Role||ref?.sx1262Example||ref?.dualKmeterSource||ref?.moduleSource)),
+        mode: selectedSource==='reference'&&(ref?.exampleId||ref?.gnssExample||ref?.cc1101Role||ref?.sx1262Example||ref?.dualKmeterSource||ref?.moduleSource||ref?.modbusSource)&&$('runtimeMode').value==='auto'?'browser':$('runtimeMode').value,
+        autostart: $('runtimeMode').value !== 'model'&&!(selectedSource==='reference'&&(ref?.nativeCloud||ref?.gnssExample||ref?.cc1101Role||ref?.sx1262Example||ref?.dualKmeterSource||ref?.moduleSource||ref?.modbusSource)),
       },
       new URL(root),
     );
@@ -1815,6 +1841,8 @@ async function share() {
           ? '已复制工作台链接。打开后选择「CoreS3 Dual Kmeter」。'
           : selectedSource === 'reference'&&ref?.moduleSource
           ? '已复制工作台链接。打开后选择对应的 CoreS3 模块例程。'
+          : selectedSource === 'reference'&&ref?.modbusSource
+          ? '已复制工作台链接。打开后选择对应的 CoreS3 Modbus RTU 角色。'
           : selectedSource === 'local'
           ? '已复制设备链接。本地文件需由对方重新选择。'
           : '已复制链接，打开即可加载对应设备与固件。';
@@ -2161,6 +2189,23 @@ $('browserEnvApply').addEventListener('click',async()=>{
   }
 });
 $('loadWorkbenchExampleBtn').addEventListener('click',loadWorkbenchExample);
+for (const [id,action] of [['browserModbusRtuRead','read-holding'],['browserModbusRtuWrite','write-single']]) {
+  $(id).addEventListener('click',async()=>{
+    const run=state.run;
+    if(!active(run)||$(id).disabled)return;
+    run.rtuPending=true;
+    updateBrowserUnitExample(run);
+    try {
+      const {accepted}=await run.controller.input({type:'rtu-peer',action});
+      run.rtuStatus=accepted?'请求已进入 UART 队列。':'上一请求尚未结束。';
+    } catch(cause) {
+      run.rtuStatus=cause.message;
+    } finally {
+      run.rtuPending=false;
+      if(active(run))updateBrowserUnitExample(run);
+    }
+  });
+}
 $('browserCc1101NewCode').addEventListener('click',()=>{
   $('browserCc1101Code').value=newQemuPeerCode();
   $('browserCc1101Code').select();
