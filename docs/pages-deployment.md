@@ -393,6 +393,10 @@ CoreS3 和 Cardputer-Adv。
 副本，下次启动从原素材重新挂载。通过本地文件或公开链接提供对应固件。
 esp32sim 的运行收据以 `sd` 记录卡镜像身份，QEMU 的对应字段为 `sdCard`。
 
+发布工作流用 `platform/tools/browser_docs_sd_fixture.py --output <目录>` 重建
+CoreS3 Arduino WAV 原始种子。生成器固定文件内容与 FAT 时间，并验证完整镜像摘要。
+发布站点按原始固件的输入 SHA-256 挂接此卡。
+
 ### 跨站文档嵌入
 
 文档可使用包含 `device`、`mode=browser`、`engine=esp32sim` 及 `sha256`
