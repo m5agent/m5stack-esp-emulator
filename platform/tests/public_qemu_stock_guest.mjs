@@ -14,7 +14,7 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   '.json':'application/json','.wasm':'application/wasm','.css':'text/css',
   '.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2'};
 
-export async function runPublicStockGuest({device, board, firmware, testScript, exercise}) {
+export async function runPublicStockGuest({device, board, firmware, testScript, followBrowserDefault = false, exercise}) {
   const site = process.env.M5_PUBLIC_SITE && resolve(process.env.M5_PUBLIC_SITE);
   const publicUrl = process.env.M5_PUBLIC_URL;
   const firmwarePath = process.env.M5_QEMU_UPLOAD && resolve(process.env.M5_QEMU_UPLOAD);
@@ -66,9 +66,19 @@ export async function runPublicStockGuest({device, board, firmware, testScript, 
     await page.route(url=>[8787,8830].includes(Number(url.port)) || /\/api\/v1(?:\/|$)/.test(url.pathname),
       async route=>{serviceCalls.push(route.request().method());await route.abort('blockedbyclient');});
     page.on('pageerror',error=>report.errors.push(error.message));
-    await page.goto(new URL('?engine=qemu-wasm',origin).href,{waitUntil:'domcontentloaded'});
+    const entry = new URL(origin);
+    entry.search = new URLSearchParams(followBrowserDefault
+      ? {device,mode:'browser',autostart:'0'} : {engine:'qemu-wasm'});
+    await page.goto(entry.href,{waitUntil:'domcontentloaded'});
+    const initialDevice = followBrowserDefault ? device : 'cores3';
+    await page.waitForFunction(id=>document.querySelector('#deviceMount')?.dataset.deviceId===id,
+      initialDevice,{timeout:45000});
+    if(followBrowserDefault) {
+      const actualEngine = await page.locator('#browserEngine').inputValue();
+      assert.equal(actualEngine,'qemu-wasm','The board link must select its default QEMU-WASM engine');
+      report.defaultSelection = {device,engine:actualEngine};
+    }
     await page.waitForFunction(()=>crossOriginIsolated && typeof SharedArrayBuffer==='function',null,{timeout:45000});
-    await page.waitForFunction(()=>document.querySelector('#deviceMount')?.dataset.deviceId==='cores3',null,{timeout:45000});
     await page.evaluate(async ({origin,device})=>{
       const {PublicQemuRuntime}=await import(new URL('platform/web/public-qemu-runtime.js',origin));
       const {ModelDeviceShell}=await import(new URL('platform/web/model-shell.js?v=20261026h',origin));
@@ -85,6 +95,7 @@ export async function runPublicStockGuest({device, board, firmware, testScript, 
     },{origin,device});
     await page.locator('#deviceLibrary').evaluate(el=>el.open=true);
     await page.locator(`button[data-device-id="${device}"]`).click();
+    await page.waitForFunction(()=>!!globalThis.stockGuestShell,null,{timeout:45000});
     const canvas = page.locator(`[data-renderer="${device}-three"] .three-device-stage canvas`);
     await canvas.waitFor({timeout:45000});
     await page.locator('.advanced-options > summary').click();
