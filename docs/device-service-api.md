@@ -119,6 +119,7 @@ accepted. Timed releases happen in guest time. The input kinds are:
 | --- | --- |
 | CoreS3 | `touch` with panel coordinates and `tap`, `hold`, `down`, or `up`; `button` with `control="power"`; `battery` with integer `mv`, integer `percent`, boolean `charging` and optional boolean `vbus`; `als` with integer `ch0`, `ch1`, `proximity` |
 | Cardputer and Cardputer-ADV | `button` with `control="boot"` or `"g0"`; `keyboard` with a physical key name including `fn`, `del`, `enter`, `space` |
+| Nesso N1 | `button` with `control="a"` or `"b"`; actions include `tap`, `click`, `hold`, `down`, and `up` |
 | Tab5 | `touch` in raw 720 × 1280 panel space, `touch-contact` down/up with `contact_id` 0–4, `usb-hid` attach/report/detach, and `battery` with integer `mv`, signed integer `ma` and boolean `charging` |
 | Modeled IMU | `imu` with three-axis `accel` in g and `gyro` in degrees/s; optional `mag` in µT on CoreS3 and StackChan |
 | Dial / StickT2 | `encoder` with signed `delta`; Dial optionally accepts `edge_period_ms` |
