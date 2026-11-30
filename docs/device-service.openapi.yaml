@@ -932,8 +932,7 @@ paths:
     get:
       summary: Read the portable review-sta network capability for one device
       description: >
-        Reports whether the device admits `runtime=qemu-wifi` with
-        `network.profile=review-sta`. The profile uses a per-session Unix
+        Reports which runtimes admit `network.profile=review-sta` for the device. The profile uses a per-session Unix
         socketpair peer with no host IP backend and does not require a Linux
         network namespace. `network=unsupported` is an explicit capability
         boundary, not a test failure. `external_dependencies` lists capability
@@ -4286,7 +4285,10 @@ components:
             - type: "null"
             - type: object
               properties:
-                runtime: {type: string, const: qemu-wifi}
+                runtime: {type: string, enum: [qemu-wifi, esp32sim]}
+                runtimes:
+                  type: array
+                  items: {type: string, enum: [qemu-wifi, esp32sim]}
                 profile: {type: string, const: review-sta}
                 nic: {type: string}
                 network_isolation: {type: string, const: userspace-fixture-only}

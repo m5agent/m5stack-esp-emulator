@@ -4117,7 +4117,7 @@ curl -sS \
 
 ### Portable review-sta network review
 
-`network.profile=review-sta` with `runtime=qemu-wifi` gives a firmware review
+`network.profile=review-sta` with `runtime=qemu-wifi` or `runtime=esp32sim` gives a firmware review
 one same-guest Wi-Fi station path that runs on macOS and Linux workers without
 a network namespace, root, nftables or iproute2. The station's NIC is wired to
 a per-session Unix socketpair. The far end is an in-process peer that answers
@@ -4125,10 +4125,16 @@ only for the fixed gateway `10.0.2.2` and leases `10.0.2.15/24`. It never opens
 an IP socket, so the guest cannot reach the host, LAN or Internet. Frames to
 any other destination are dropped and counted.
 
-Admitted boards are listed by `GET /devices/{device_id}/network-capabilities`.
-The current set is Cardputer, Cardputer ADV, StickS3, StopWatch, PaperDIY,
-PaperS3 (S3 Wi-Fi) and Core2, StickC Plus2 (classic ESP32 Wi-Fi). Tab5 returns
-`network=unsupported`; treat that as a capability boundary, not a failure.
+`GET /devices/{device_id}/network-capabilities` lists admitted runtimes in
+`review_sta.runtimes`. QEMU admits Cardputer, Cardputer ADV, StickS3,
+StopWatch, PaperDIY, PaperS3, Core2 and StickC Plus2. esp32sim admission
+requires the pinned `review-sta` feature and a modeled on-chip Wi-Fi path.
+The runtime lock controls when that capability is available.
+Tab5 uses a separate ESP-Hosted co-processor path and reports unsupported.
+The esp32sim AP sends and receives Ethernet frames through the modeled
+Wi-Fi controller and the same isolated fixture peer. Its normal NAT gateway
+is disabled while the fixture socket is selected. esp32sim SSIDs and WPA2
+passphrases use printable characters and exclude commas.
 
 ```json
 {
@@ -4207,7 +4213,13 @@ traces the guest's Wi-Fi DMA ring set-up, and `null` on the classic ESP32 NIC,
 which has no such signal and therefore keeps `PARTIAL` for an idle window. It
 comes from the controller model, never from image strings or serial text. A
 firmware that links a Wi-Fi stack but never starts it is `NOT_USED`; the
-caller decides whether an unused network is acceptable for the claim. A UDP
+caller decides whether an unused network is acceptable for the claim.
+On esp32sim, `wifi_initialized=true` requires AP-side controller activity,
+and a closed window with no scan, auth, association or DHCP reports
+`NOT_USED` with `reason=no_station_activity` when the firmware links a Wi-Fi
+stack. This establishes whether the station used this fixture during the
+window. Each native setup step records serial offsets and a frame SHA when
+a framebuffer is available. A UDP
 packet to `0.0.0.0` (an unresolved name) is dropped as `unroutable_dropped` and
 is not counted as egress.
 

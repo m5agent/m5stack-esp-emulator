@@ -31,6 +31,18 @@ Virtual-device validation。本地导出使用 fork
 FAT32 种子 `1919da05…7ee6`，在虚拟 SPI microSD 路径读出音频。原 issue 指定的
 种子、正式托管、本轮真机和声学 [#248](https://github.com/m5agent/m5stack-esp-emulator/issues/248) 仍待验证。
 
+## 2026-11-30：esp32sim review-sta 候选数据面
+
+Virtual-device validation。Cardputer ADV 使用 ESP-IDF v5.5.4 重建对照
+`fab05641b4c808a2451b98c674247c4c05452ee90a76392fba43174a314db917`，
+在 esp32sim 与 QEMU 均通过 WPA2、DHCP、DNS、HTTP、TCP、UDP 和 MQTT。
+StopWatch 重建对照
+`f7e3aec52524257dce72fae78e92be8441b994b3c41989584cb66f597a8e7e2f`
+在两条路径均经 B 键长按通过 DHCP 和 HTTP，原始镜像的 SHA 与重建对照不同。
+独立审查服务复跑保存任务时，通用 profile 已进入 esp32sim。StopWatch 原始保存快照
+仍需受管 Linux worker。详细结果保留各任务的固件哈希及 pcap 隔离收据。
+[#238](https://github.com/m5agent/m5stack-esp-emulator/issues/238)
+
 ## 2026-11-30：Device Service 逐设备默认路径与 UART REPL 对照
 
 Virtual-device validation。以 esp32sim fork

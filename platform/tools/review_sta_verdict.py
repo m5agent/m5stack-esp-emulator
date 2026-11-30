@@ -12,6 +12,7 @@ Status semantics (#238):
 """
 from __future__ import annotations
 
+from collections import Counter
 import ipaddress
 import re
 
@@ -149,17 +150,44 @@ def _pcap_isolation(capture: dict) -> dict:
 
 def evaluate(config: dict, peer: dict, *, stderr_text: str, capture: dict,
              window_closed: bool, firmware_wifi_stack: bool | None, stdout_text: str = "",
-             wifi_initialized: bool | None = None) -> dict:
+             wifi_initialized: bool | None = None, esp32sim_ap: bool = False) -> dict:
     events = [dict(e) for e in peer.get("events", []) if isinstance(e, dict)]
     leased = any(e["type"] == "dhcp_lease" for e in events)
     auth = wifi_auth_events(stderr_text, config["wifi_auth"], leased)
     radio = radio_events(stdout_text)
+    if esp32sim_ap:
+        trace = Counter(stderr_text.splitlines())
+        probes = trace["[wifi-fixture] scan"]
+        auths = trace["[wifi-fixture] auth"]
+        assocs = trace["[wifi-fixture] assoc"]
+        source = "esp32sim-controller-ap"
+        if probes:
+            radio.append({"type": "wifi_scan", "probe_requests": probes, "status": "OBSERVED", "source": source})
+        if auths:
+            radio.append({"type": "station_start", "status": "OBSERVED", "source": source})
+        if auths or assocs:
+            radio.append({"type": "wifi_assoc", "auth_requests": auths, "assoc_requests": assocs,
+                          "status": "OBSERVED", "source": source})
+        if trace["[wifi-fixture] wpa-ready"]:
+            auth.append({"type": "wifi_auth", "security": "wpa2-psk", "status": "PASS", "source": source})
+        rejected = trace["[wifi-fixture] wpa-rejected"]
+        if rejected:
+            auth.append({"type": "wifi_auth", "security": "wpa2-psk", "status": "FAIL",
+                         "source": source, "attempts": rejected, "code": "wifi_auth_failed"})
+        if any(line.startswith("[wifi-fixture] transport-closed:") for line in trace):
+            events.append({"type": "fixture_transport", "status": "FAIL", "code": "fixture_rejected"})
     events = radio + auth + events
     joined = any(e["type"] == "wifi_assoc" for e in radio)
     scanned_only = bool(radio) and not joined
     attempted = bool(auth) or joined or any(
         e["type"] not in ("setup_input", "wifi_scan") for e in events)
     rows, failures, reason = [], [], None
+    if any(e["type"] == "fixture_transport" for e in events):
+        failures.append("fixture_rejected")
+    if esp32sim_ap and (radio or auth or leased):
+        wifi_initialized = True
+        events.insert(0, {"type": "wifi_initialized", "status": "OBSERVED",
+                          "source": "esp32sim-controller-ap"})
     if radio and wifi_initialized is False:
         # A management frame reached the AP model, so the driver did run.
         wifi_initialized = True
@@ -201,6 +229,8 @@ def evaluate(config: dict, peer: dict, *, stderr_text: str, capture: dict,
         # None when this NIC has no driver-level signal (classic ESP32).
         if firmware_wifi_stack is False or config.get("network_code") == "absent":
             status, reason = "NOT_USED", "no_wifi_stack"
+        elif esp32sim_ap and not radio:
+            status, reason = "NOT_USED", "no_station_activity"
         elif wifi_initialized is False:
             status, reason = "NOT_USED", "wifi_not_initialized"
         else:

@@ -20,6 +20,7 @@ from device_service_encoder import (
     DEFAULT_EDGE_PERIOD_MS, validate_encoder_delta, validate_encoder_edge_period_ms,
 )
 from firmware_analysis import find_flash_bootloader, parse_partition_table
+from review_sta_config import PROFILE as REVIEW_STA_PROFILE, parse_review_sta
 
 RUNTIME = "esp32sim"
 BACKEND = "esp32sim-esp32s3"
@@ -265,9 +266,17 @@ def validate_memory(board, data, psram):
         raise ServiceError("firmware_flash_mismatch", "Firmware flash layout exceeds the esp32sim board capacity", 422)
 
 
-def parse_network(value, *, restricted_supported=False, softap_supported=False):
+def parse_network(value, *, restricted_supported=False, softap_supported=False, review_sta_supported=False):
     if value is None:
         return {}
+    if isinstance(value, dict) and value.get("profile") == REVIEW_STA_PROFILE:
+        if not review_sta_supported:
+            raise ServiceError("not_supported_on_runtime", "esp32sim review-sta requires a pinned fixture runtime", 409)
+        config = parse_review_sta(value, nic="esp32sim-virtual-ap")
+        for key in ("wifi_ssid", "wifi_password"):
+            if config[key] and ("," in config[key] or not config[key].isprintable()):
+                raise ServiceError("invalid_network", "esp32sim AP settings must be printable and comma-free", 400)
+        return {**config, "mode": "restricted", "ssid": config["wifi_ssid"], "psk": config["wifi_password"]}
     if not isinstance(value, dict) or set(value) - {"profile", "ssid", "psk", "policy", "mode"}:
         raise ServiceError("invalid_network", "esp32sim accepts profile, ssid, psk, policy and mode", 400)
     profile = value.get("profile", "esp32sim-sta")
@@ -305,13 +314,21 @@ def parse_network(value, *, restricted_supported=False, softap_supported=False):
 
 def spawn_command(installation, board, fd, flash, *, sd=None, cam=None, mic=None, network=None,
                   pcap=None, flash_readback=None, sd_initially_ejected=False, grove_tmp105=False,
-                  stereo_capture=False):
+                  stereo_capture=False, fixture_fd=None, fixture_mac=None):
     rom = installation.rom.with_name(p4_rom_name(flash)) if board.is_tab5 else installation.board_rom(board)
     command = [
         str(installation.binary_for(board)), "--board", board.name, "--rom", str(rom),
         "--boot", "rom", "--flash-image", str(flash), "--console", "none",
         "--service-fd", str(fd),
     ]
+    if fixture_fd is not None:
+        if (not network or network["profile"] != REVIEW_STA_PROFILE or network["mode"] != "restricted"
+                or board.is_tab5 or fixture_mac is None or fixture_fd == fd):
+            raise ValueError("esp32sim review-sta requires a separate restricted fixture socket")
+        command += ["--wifi-fixture-fd", str(fixture_fd)]
+        command += ["--mac", fixture_mac]
+    elif network and network["profile"] == REVIEW_STA_PROFILE:
+        raise ValueError("esp32sim review-sta fixture socket is missing")
     if board.chip_id in {0, 13}:
         command += ["--chip", "esp32" if board.chip_id == 0 else "c6",
                     "--flash-mb", str(board.flash >> 20)]

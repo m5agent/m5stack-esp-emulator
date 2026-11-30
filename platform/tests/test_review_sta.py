@@ -272,6 +272,21 @@ class ReviewStaPeerTests(unittest.TestCase):
 
 
 class ReviewStaEnvironmentTests(unittest.TestCase):
+    def test_esp32sim_review_sta_accepts_only_the_isolated_fixture_profile(self):
+        from device_service_esp32sim import parse_network
+
+        request = {"profile": "review-sta", "fixtures": {"dns": True}}
+        with self.assertRaisesRegex(ServiceError, "pinned fixture runtime"):
+            parse_network(request)
+        native = parse_network(request, review_sta_supported=True)
+        self.assertEqual(native["mode"], "restricted")
+        self.assertEqual(native["host_egress"], "deny")
+        self.assertEqual(native["fixtures"], _config(fixtures={"dns": True})["fixtures"])
+        with self.assertRaises(ServiceError):
+            parse_network({**request, "mode": "nat"}, review_sta_supported=True)
+        with self.assertRaises(ServiceError):
+            parse_network({**request, "ssid": "example,psk=unexpected"}, review_sta_supported=True)
+
     def test_classic_review_sta_enables_shared_wpa_trace(self):
         from device_service_qemu_wifi import apply_qemu_wifi_environment
         env = {}
@@ -292,6 +307,22 @@ class ReviewStaEnvironmentTests(unittest.TestCase):
 
 
 class ReviewStaVerdictTests(unittest.TestCase):
+    def test_native_ap_activity_distinguishes_idle_scan_and_auth_rejection(self):
+        cfg = _config(security="wpa2-psk", password="review-pass-v1")
+        args = dict(capture={}, window_closed=True, firmware_wifi_stack=True, esp32sim_ap=True)
+        idle = evaluate(cfg, {}, stderr_text="", **args)
+        self.assertEqual((idle["status"], idle["reason"]), ("NOT_USED", "no_station_activity"))
+
+        scan = evaluate(cfg, {}, stderr_text="[wifi-fixture] scan\n" * 2, **args)
+        self.assertEqual(scan["status"], "PARTIAL")
+        self.assertTrue(scan["wifi_initialized"])
+        self.assertEqual(scan["events"][1]["probe_requests"], 2)
+
+        reject = evaluate(cfg, {}, stderr_text="[wifi-fixture] wpa-rejected\n" * 3, **args)
+        self.assertEqual(reject["status"], "FAIL")
+        self.assertEqual(reject["failure_codes"], ["wifi_auth_failed"])
+        self.assertEqual(reject["events"][-1]["attempts"], 3)
+
     def test_wrong_password_is_fail_not_partial(self):
         cfg = _config(security="wpa2-psk", password="review-pass-v1",
                       assertions=[{"type": "wifi_auth"}, {"type": "dhcp_lease"}])
