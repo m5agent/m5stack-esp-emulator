@@ -1,0 +1,53 @@
+const root = 'https://raw.githubusercontent.com/m5stack/uiflow-micropython/a61a29409f09f1f4bebae05e15c4bd6dcc4956b6/examples/';
+
+const examples = {
+  "cc1101-module-tx": {
+    "name": "CC1101 Module",
+    "attachment": "cc1101-module",
+    "board": "m5stack-cores3+cc1101",
+    "protocol": "cc1101",
+    "role": "tx",
+    "path": "module/cc1101/m5cores3_cc1101_tx_example.py",
+    "bytes": 4046,
+    "sha256": "28e9cae9f7565da94ea5aa99967e81419bc3591e2ed35e32f20421a1a9945232"
+  },
+  "cc1101-module-rx": {
+    "name": "CC1101 Module",
+    "attachment": "cc1101-module",
+    "board": "m5stack-cores3+cc1101",
+    "protocol": "cc1101",
+    "role": "rx",
+    "path": "module/cc1101/m5cores3_cc1101_rx_example.py",
+    "bytes": 3159,
+    "sha256": "c3fa10646051d60b8adace8e436c3c32bbb8035d26acbe8466a6960b0b1e58e0"
+  },
+  "lora868-v12-module-tx": {
+    "name": "LoRa868 V1.2 Module",
+    "attachment": "lora868-v12-module",
+    "board": "m5stack-cores3+lora868-v12",
+    "protocol": "lora868",
+    "role": "tx",
+    "path": "module/lora868_v12/cores3_lora868_v12_tx_example.py",
+    "bytes": 2322,
+    "sha256": "ec76b968da0b5e51fefdbc2be7b2ca160039e4b245f0dd802b307a40d97d8f48"
+  },
+  "lora868-v12-module-rx": {
+    "name": "LoRa868 V1.2 Module",
+    "attachment": "lora868-v12-module",
+    "board": "m5stack-cores3+lora868-v12",
+    "protocol": "lora868",
+    "role": "rx",
+    "path": "module/lora868_v12/cores3_lora868_v12_rx_example.py",
+    "bytes": 3536,
+    "sha256": "d9e576219fae711d7c80d3da7a40013d8e3c1a8282080ad5adff776eedbb6c4f"
+  }
+};
+
+export function moduleRadioExample(id) {
+  const row = Object.hasOwn(examples, id) ? examples[id] : null;
+  return row && {...row, url: root + row.path};
+}
+
+export function moduleRadioAttachment(id) {
+  return Object.values(examples).find(row => row.attachment === id) ?? null;
+}
