@@ -30,6 +30,7 @@ SOURCE_PROFILES = [
     "m5stack-cores3+dof6", "m5stack-cores3+dof9", "m5stack-cores3+dof10", "m5stack-cores3+bmm350",
     "m5stack-cores3+cc1101", "m5stack-cores3+lora868-v12", "m5stack-cores3+lora1262",
     "m5stack-cores3+usb-module-gpio", "m5stack-cores3+usb-module-mouse",
+    "m5stack-cores3+glass", "m5stack-cores3+glass2", "m5stack-cores3+mini-oled", "m5stack-cores3+oled",
     "m5stack-cores3+env-iii", "m5stack-cores3+env-pro",
     "m5stack-cores3+audio-module", "m5stack-cores3+byteswitch", "m5stack-cores3+step16", "m5stack-cores3+ncir2",
     "m5stack-cores3+key-unit", "m5stack-cores3+fader-unit", "m5stack-cores3+flashlight-unit",

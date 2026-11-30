@@ -15,6 +15,7 @@ import { HALL_EFFECT_ID, gpioUnitBoard } from './public-gpio-unit-examples.js';
 import { isUsbModuleInput, usbModuleExample } from './public-usb-module-examples.js';
 import { portBUnitExample } from './public-port-b-examples.js';
 import { pwmUnitExample } from './public-pwm-unit-examples.js';
+import { oledUnitExample } from './public-oled-unit-examples.js';
 import { dofBoard } from './public-dof-examples.js';
 import { moduleRadioAttachment } from './public-module-radio-examples.js';
 import { RUI3_MODULE_ID, RUI3_MODULE_BOARD } from './public-rui3-module-example.js';
@@ -277,6 +278,13 @@ export class PublicBrowserRuntime {
           if (data.unit === RUI3_MODULE_ID && typeof value?.listening === 'boolean') {
             this.lastUnitExampleState = {kind:data.unit, listening:value.listening};
           }
+          const oled = oledUnitExample(data.unit);
+          if (oled && value?.width === oled.width && value.height === oled.height
+            && Array.isArray(value.frame) && value.frame.length === oled.width * oled.height / 8
+            && value.frame.every(n => count(n) && n <= 255)
+            && count(value.commands) && count(value['data-bytes'])) {
+            this.lastUnitExampleState = {kind:data.unit, ...value};
+          }
           this.onState(this.observe());
         }
         else if (data?.t === 'stat') {
@@ -286,8 +294,7 @@ export class PublicBrowserRuntime {
           this.display = {orientation:portrait ? 'portrait' : 'landscape',deviceRotationDeg:portrait ? rotation : 0};
           this.onState(this.observe());
           if (this.status === 'running' && (['relay','ultrasonic-i2c',SERVOS8_ID,RUI3_MODULE_ID].includes(this.profile.unitExample)
-              || usbModuleExample(this.profile.unitExample)
-
+              || usbModuleExample(this.profile.unitExample) || oledUnitExample(this.profile.unitExample)
               || pwmUnitExample(this.profile.unitExample) || portBUnitExample(this.profile.unitExample))) {
             const now = performance.now();
             if (now >= this.nextUnitObservationAt) {
@@ -449,6 +456,7 @@ export class PublicBrowserRuntime {
       const usbModule = usbModuleExample(unitExample);
       const pwmUnit = pwmUnitExample(unitExample);
       const portBUnit = portBUnitExample(unitExample);
+      const oled = oledUnitExample(unitExample);
       const moduleRadio = moduleRadioAttachment(unitExample);
       const portAUnit = portAUnitExample(unitExample);
       const usb = usbHidExample(unitExample);
@@ -465,6 +473,11 @@ export class PublicBrowserRuntime {
           && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
           'browser_attachment_mismatch', 'DoF 或 BMM350 Unit 需使用匹配的 CoreS3 编程固件和浏览器内核。');
         Object.assign(profile,{board:dof,unitExample});
+      } else if (oled) {
+        requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(oled.board)
+          && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
+          'browser_attachment_mismatch', '此屏幕 Unit 需要匹配的 CoreS3 编程固件和浏览器内核。');
+        Object.assign(profile,{board:oled.board,unitExample});
       } else if (usbModule) {
         requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(usbModule.board)
           && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,

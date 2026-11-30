@@ -13,6 +13,7 @@ import {HALL_EFFECT_ID,SSR_GPIO_ATTACHMENT,gpioUnitExample} from './public-gpio-
 import {usbModuleExample} from './public-usb-module-examples.js';
 import {portBUnitExample} from './public-port-b-examples.js';
 import {pwmUnitExample} from './public-pwm-unit-examples.js';
+import {drawOledUnitFrame, oledUnitExample} from './public-oled-unit-examples.js';
 import {dofBoard,dofExample} from './public-dof-examples.js';
 import {moduleRadioExample,moduleRadioAttachment} from './public-module-radio-examples.js';
 import {RUI3_MODULE_ID,rui3ModuleExample} from './public-rui3-module-example.js';
@@ -157,7 +158,7 @@ function availableDualKmeterSource(profile, workbench) {
   return dualKmeterExampleSource(getQemuBrowserProfile('cores3',state.qemuProfiles),workbench,state.config.browser_dual_kmeter_example);
 }
 function documentedAttachmentExample(id) {
-  return portAUnitExample(id) || moduleRadioExample(id) || usbModuleExample(id) || pwmUnitExample(id) || portBUnitExample(id) || dofExample(id) || audioModuleExample(id) || gpioUnitExample(id) || rui3ModuleExample(id) || capGpsExample(id) || moduleLlmExample(id) || fingerprint2Example(id) || miniScalesExample(id) || servos8Example(id) || envExample(id) || facesModuleExample(id) || qrcodeModuleExample(id);
+  return portAUnitExample(id) || moduleRadioExample(id) || usbModuleExample(id) || oledUnitExample(id) || pwmUnitExample(id) || portBUnitExample(id) || dofExample(id) || audioModuleExample(id) || gpioUnitExample(id) || rui3ModuleExample(id) || capGpsExample(id) || moduleLlmExample(id) || fingerprint2Example(id) || miniScalesExample(id) || servos8Example(id) || envExample(id) || facesModuleExample(id) || qrcodeModuleExample(id);
 }
 function availableAttachmentSource(profile, workbench, id) {
   const example=documentedAttachmentExample(id);
@@ -473,6 +474,17 @@ function updateBrowserUnitExample(run) {
   $('browserPwmUnitState').textContent=pwm&&frequency!=null
     ? `GPIO ${pwm.pin} · ${frequency.toFixed(1)} Hz · ${high.toFixed(1)} μs${burst!=null?` · ${burst.toFixed(1)} ms`:''}`
     : pwm?'等待 PWM 信号':'';
+  const oled=live&&oledUnitExample(kind);
+  $('browserOledPanel').hidden=!oled;
+  if(oled){
+    $('browserOledTitle').textContent=oled.name;
+    const canvas=$('browserOledCanvas');
+    canvas.hidden=reading?.kind!==kind;
+    if(!canvas.hidden&&run.oledFrame!==reading){
+      drawOledUnitFrame(canvas,reading);
+      run.oledFrame=reading;
+    }
+  }
   const dof=live&&!!dofBoard(kind);
   $('browserDofPanel').hidden=!dof;
   $('browserDofA').disabled=$('browserDofB').disabled=!dof||controller.status!=='running'||!!run?.dofPending;
@@ -535,7 +547,7 @@ function updateBrowserUnitExample(run) {
     $('browserEnvHumidity').value=$('browserEnvHumidity').defaultValue;
   }
   $('browserEnvStatus').textContent=env?run.envStatus||'':'';
-  panel.hidden=!live||qrcode||!!faces||!!env||!!modbusRtuExample(kind)||usb||scale||fingerprint||moduleLlm||usbModule||pwm||portB||dof||portAUnit||kind===AUDIO_MODULE_ID||!!moduleRadioAttachment(kind);
+  panel.hidden=!live||qrcode||!!faces||!!env||!!modbusRtuExample(kind)||usb||scale||fingerprint||moduleLlm||usbModule||oled||pwm||portB||dof||portAUnit||kind===AUDIO_MODULE_ID||!!moduleRadioAttachment(kind);
   panel.dataset.kind=live?kind:'';
   $('browserExampleDistanceControl').hidden=!live||kind!=='ultrasonic-i2c';
   input.disabled=!reading||controller.status!=='running'||!!run?.unitDistancePending;
@@ -1074,6 +1086,7 @@ function renderDetails() {
       :usbModuleExample(ref.moduleSource.attachment)?'运行例程后，设置 GPIO 输入或连接虚拟 USB 设备。'
       :portBUnitExample(ref.moduleSource.attachment)?'运行例程后操作可用的 Port B 输入，查看来宾读数或输出。'
       :pwmUnitExample(ref.moduleSource.attachment)?'运行官方例程后操作来宾触屏，查看 Unit 引脚的 PWM 输出。'
+      :oledUnitExample(ref.moduleSource.attachment)?'运行官方例程后，在工作台查看通过 I²C 绘制的 Unit 画面。'
       :dofBoard(ref.moduleSource.attachment)?'运行官方例程后选择采样 A 或 B，查看来宾的传感器读数。'
       :moduleRadioAttachment(ref.moduleSource.attachment)?'在两个标签页运行同一模块的发送端与接收端，使用相同配对码连接。'
       :portAUnitExample(ref.moduleSource.attachment)?'运行官方例程后调整附件输入，查看来宾画面。'
