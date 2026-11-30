@@ -25,7 +25,7 @@ SOURCE_COMMIT = "4f6d17deff0c635f9b07bdc2c718221bcde8a0d9"
 BOARD_PROFILES = json.loads((ROOT / "platform/web/esp32sim-browser-boards.json").read_text())
 SOURCE_PROFILES = [
     "m5stack-cores3", "m5stack-cores3+dual-kmeter",
-    "m5stack-cores3+ultrasonic-i2c", "m5stack-cores3+relay",
+    "m5stack-cores3+ultrasonic-i2c", "m5stack-cores3+relay", "m5stack-cores3+qrcode-module",
     "m5stack-cardputer-adv", "m5stack-cardputer-adv+cc1101",
     "m5stack-cardputer-adv+lora1262", "m5stack-cardputer-adv+lora868",
     "m5stack-cardputer", *(row["board"] for row in BOARD_PROFILES),

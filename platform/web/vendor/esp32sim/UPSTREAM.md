@@ -11,6 +11,8 @@ The CoreS3 fixture profiles use per-session Port A
 Ultrasonic-I²C and Port B Relay models. The Dual Kmeter preset uses the optional
 I²C board profile `m5stack-cores3+dual-kmeter`. Cardputer-ADV's CAP profiles
 connect the modeled radios through a same-origin browser pair.
+The optional CoreS3 QRCode Module profile combines a PI4IOE5V6408 expander
+with a baud-timed M14 UART endpoint for its four documented scan modes.
 The browser pin extends `m5-milestone-service-parity-20261127` with classic
 ESP32 PSRAM sizes, board eFuse parity, Tab5 revision selection, and board
 input and media transport. The browser API descends from the CoreS3 and Cardputer-ADV milestone

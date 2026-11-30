@@ -3,6 +3,7 @@ import {renderUIFlowCloudStatus} from './uiflow-cloud-status.js';
 import {composeUIFlowWorkbenchFirmware,loadUIFlowWorkbenchProfiles,getUIFlowWorkbenchExample,getUIFlowWorkbenchFirmware} from './public-uiflow-firmware.js';
 import {openQemuPeerPair,newQemuPeerCode} from './public-qemu-peer-pair.js';
 import {GNSS_EXAMPLE_ID,supportsQemuGnssWorkbench} from './public-qemu-gnss-example.js';
+import {QRCODE_MODULE_ID,QRCODE_MODULE_BOARD,QRCODE_MODULE_FIRMWARE,qrcodeModuleExample} from './public-qrcode-module.js';
 import {PublicMicroPythonRunner} from './public-micropython.js';
 import {importWorkbenchResource} from './public-workbench-resources.js';
 import {assetUrl, siteRoot, resolveDevice, parseLaunchConfig, buildShareUrl, normalizeServiceUrl, selectExecutionLane} from './public-config.js';
@@ -136,6 +137,11 @@ function availableDualKmeterSource(profile, workbench) {
   if (!state.config.browser_esp32sim_profiles?.includes(ESP32SIM_DUAL_KMETER_BOARD) || !state.qemuProfiles) return null;
   return dualKmeterExampleSource(getQemuBrowserProfile('cores3',state.qemuProfiles),workbench,state.config.browser_dual_kmeter_example);
 }
+function availableQrCodeSource(profile, workbench, id) {
+  return profile?.deviceId==='cores3' && workbench?.firmwareSHA256===QRCODE_MODULE_FIRMWARE
+    && state.config.browser_runtime_engine==='esp32sim' && state.config.browser_esp32sim_profiles?.includes(QRCODE_MODULE_BOARD)
+    ? qrcodeModuleExample(id) : null;
+}
 function reference(device = state.selected) {
   const profile=browserProfile(device?.id);
   if ($('referenceExample').value===drawingExampleId) {
@@ -148,6 +154,11 @@ function reference(device = state.selected) {
     return startup ? {name:`${device.name} · 官方 UIFlow2 · 云端配对`,nativeCloud:true,sha256:startup.reference_sha256} : null;
   }
   const workbench=state.workbenchProfiles?.profiles.find(row=>row.deviceId===device?.id);
+  if (qrcodeModuleExample($('referenceExample').value)) {
+    const qrcodeSource=availableQrCodeSource(profile,workbench,$('referenceExample').value);
+    return qrcodeSource ? {name:'CoreS3 QRCode Module · UIFlow2 v2.5.3',composedWorkbench:true,
+      qrcodeSource,sha256:workbench.firmwareSHA256} : null;
+  }
   if ($('referenceExample').value===DUAL_KMETER_EXAMPLE_ID) {
     const dualKmeterSource=availableDualKmeterSource(profile,workbench);
     return dualKmeterSource ? {name:'CoreS3 Dual Kmeter · UIFlow2 v2.5.3',
@@ -212,6 +223,8 @@ function lane(device = state.selected) {
     &&browserProfile(device?.id)&&!selectedAttachments().length?'browser':null;
   if(source()==='reference'&&$('referenceExample').value===DUAL_KMETER_EXAMPLE_ID&&mode!=='model')
     return mode!=='service'&&reference(device)?.dualKmeterSource&&!selectedAttachments().length?'browser':null;
+  if(source()==='reference'&&qrcodeModuleExample($('referenceExample').value)&&mode!=='model')
+    return mode!=='service'&&reference(device)?.qrcodeSource&&!selectedAttachments().length?'browser':null;
   if(source()==='reference'&&$('referenceExample').value===GNSS_EXAMPLE_ID&&mode!=='model')
     return mode!=='service'&&reference(device)?.gnssExample&&!selectedAttachments().length?'browser':null;
   if(source()==='reference'&&cc1101Role()&&mode!=='model')
@@ -299,7 +312,16 @@ function updateBrowserUnitExample(run) {
   const panel=$('browserExampleUnitPanel'), input=$('browserExampleDistance'), output=$('browserExampleUnitState');
   const temperature=$('browserExampleTemperature');
   const reading=live?controller.lastUnitExampleState:null;
-  panel.hidden=!live;
+  const qrcode=live&&kind===QRCODE_MODULE_ID;
+  const qrcodeInput=$('browserQrCodePayload');
+  $('browserQrCodeModulePanel').hidden=!qrcode;
+  $('browserQrCodePresent').disabled=!qrcode||controller.status!=='running'||!!run?.qrcodePending;
+  if(qrcode && qrcodeInput.dataset.sessionId!==controller.sessionId){
+    qrcodeInput.dataset.sessionId=controller.sessionId;
+    qrcodeInput.value='';
+  }
+  $('browserQrCodeStatus').textContent=qrcode?run.qrcodeStatus||'':'';
+  panel.hidden=!live||qrcode;
   panel.dataset.kind=live?kind:'';
   $('browserExampleDistanceControl').hidden=!live||kind!=='ultrasonic-i2c';
   input.disabled=!reading||controller.status!=='running'||!!run?.unitDistancePending;
@@ -488,8 +510,9 @@ function updatePythonControls(currentStatus=state.run?.controller?.status || sta
   const exampleButton=$('loadWorkbenchExampleBtn');
   const radio=browserRadio(run);
   const meter=programming&&receipt.unitExample===DUAL_KMETER_EXAMPLE_ID&&run.dualKmeterSource;
-  exampleButton.hidden=!(programming&&receipt.uiflowWorkbench.exampleId===drawingExampleId||radio?.source||meter);
-  exampleButton.textContent=meter?'载入 Dual Kmeter 官方例程'
+  const qrcode=programming&&receipt.unitExample===QRCODE_MODULE_ID&&run.qrcodeSource;
+  exampleButton.hidden=!(programming&&receipt.uiflowWorkbench.exampleId===drawingExampleId||radio?.source||meter||qrcode);
+  exampleButton.textContent=qrcode?'载入 QRCode Module 官方例程':meter?'载入 Dual Kmeter 官方例程'
     :radio?.source?`载入 ${radio.protocol==='cc1101'?'CC1101':radio.name} 官方例程`:'载入绘图例程';
   exampleButton.disabled=currentStatus!=='running'||busy;
   $('pythonInterruptBtn').disabled=!supported||currentStatus!=='running'||!!resource||!pythonBusy||run.pythonPhase!=='running'||run.python?.canInterrupt===false;
@@ -512,7 +535,7 @@ async function loadWorkbenchExample() {
   const run=state.run,button=$('loadWorkbenchExampleBtn');
   if(!active(run)||button.hidden||button.disabled)return;
   const receipt=run.controller.receipt;
-  const exampleSource=browserRadio(run)?.source||(receipt.unitExample===DUAL_KMETER_EXAMPLE_ID
+  const exampleSource=run.qrcodeSource||browserRadio(run)?.source||(receipt.unitExample===DUAL_KMETER_EXAMPLE_ID
     ? run.dualKmeterSource : drawingExample(receipt.deviceId)?.source);
   if(!exampleSource)return;
   const editor=$('pythonSource'), previous=editor.value, epoch=run.controller.consoleEpoch;
@@ -522,7 +545,7 @@ async function loadWorkbenchExample() {
   updatePythonControls();
   try {
     const {path,sha256,bytes}=exampleSource;
-    const url=assetUrl('platform/runtime/qemu-probe/fixture/'+path.split('/').at(-1),root);
+    const url=exampleSource.url||assetUrl('platform/runtime/qemu-probe/fixture/'+path.split('/').at(-1),root);
     const asset=await loadVerifiedRuntimeAsset(url,{signal,expectedSha256:sha256,expectedBytes:bytes,maxBytes:bytes});
     if(!active(run)||signal?.aborted||run.controller.consoleEpoch!==epoch)return;
     if(editor.value!==previous)throw new Error('编辑器内容已变化，请再次载入例程。');
@@ -767,7 +790,8 @@ function renderDetails() {
   $('referenceExample').querySelector('[value="uiflow"]').textContent =
     profile && workbench || lane(device) === 'service' ? '本地 MicroPython 编程' : '原版 UIFlow2';
   for(const option of $('referenceExample').options)option.hidden=option.value==='uiflow-cloud'
-    ? !serviceCloudStartup() : option.value===DUAL_KMETER_EXAMPLE_ID
+    ? !serviceCloudStartup() : qrcodeModuleExample(option.value)
+      ? !availableQrCodeSource(profile,workbench,option.value) : option.value===DUAL_KMETER_EXAMPLE_ID
       ? !availableDualKmeterSource(profile,workbench) : option.value===drawingExampleId
       ? !profile||!drawingExample(device?.id) : option.value===GNSS_EXAMPLE_ID
         ? !profile||!supportsQemuGnssWorkbench(workbench) : cc1101Roles.has(option.value)
@@ -782,6 +806,8 @@ function renderDetails() {
     ? '启动后载入官方绘图例程，运行代码查看图形与二维码。'
     : ref?.dualKmeterSource
     ? '启动后载入并运行官方例程，再调整模拟温度观察屏幕读数。'
+    : ref?.qrcodeSource
+    ? '启动后载入并运行官方例程，再向模块呈现扫码结果。连续和脉冲模式使用电源键触发。'
     : ref?.gnssExample
     ? '载入并运行官方 LoRa1262 或 LoRa868 GPS 例程后，点击地点 A 或 B 模拟定位。'
     : ref?.cc1101Role
@@ -1311,7 +1337,8 @@ async function startRun(audio) {
     message('runProgress', nativeCloud ? '正在启动官方 UIFlow2，联网与配对进度请查看设备屏幕…' : nativeWorkbench ? '正在启动本地 MicroPython 并连接所选 Unit…' : `已校验 ${loaded.name} · ${bytes(loaded.size)}，正在启动…`);
     run = {kind, generation, controller: null,cloudStartup:!!nativeCloud,
       cc1101Role:source()==='reference'?ref?.cc1101Role:undefined,sx1262Example:source()==='reference'?ref?.sx1262Example:undefined,
-      dualKmeterSource:source()==='reference'?ref?.dualKmeterSource:undefined};
+      dualKmeterSource:source()==='reference'?ref?.dualKmeterSource:undefined,
+      qrcodeSource:source()==='reference'?ref?.qrcodeSource:undefined};
     const callbacks = {
       onSerial: (text) => {
         if (active(run)&&!(run.controller instanceof PublicQemuRuntime&&run.controller.receipt?.usbSerialJtag)) appendSerial(text);
@@ -1411,6 +1438,7 @@ async function startRun(audio) {
       await run.controller.start({device: state.selected.id,firmware:loaded.bytes,signal:abort.signal,...gnssOptions,...radioOptions,
         ...(sidecarArchive ? {sidecarArchive} : {}),
         ...(run.dualKmeterSource ? {unitExample:DUAL_KMETER_EXAMPLE_ID} : {}),
+        ...(run.qrcodeSource ? {unitExample:QRCODE_MODULE_ID} : {}),
         ...(audio ? {audio} : {})});
       if (audio && active(run) && run.controller instanceof PublicQemuRuntime && !run.controller.receipt?.audio) {
         message('browserAudioStatus','本次固件和素材未匹配已验证的声音示例。');
@@ -1735,8 +1763,8 @@ async function share() {
         firmware: firmwareUrl,
         sha256: $('firmwareSha').value.trim() || (selectedSource === 'reference'&&!ref?.nativeCloud ? ref?.sha256 : null),
         serviceUrl: $('serviceUrl').value.trim(),
-        mode: selectedSource==='reference'&&(ref?.exampleId||ref?.gnssExample||ref?.cc1101Role||ref?.sx1262Example||ref?.dualKmeterSource)&&$('runtimeMode').value==='auto'?'browser':$('runtimeMode').value,
-        autostart: $('runtimeMode').value !== 'model'&&!(selectedSource==='reference'&&(ref?.nativeCloud||ref?.gnssExample||ref?.cc1101Role||ref?.sx1262Example||ref?.dualKmeterSource)),
+        mode: selectedSource==='reference'&&(ref?.exampleId||ref?.gnssExample||ref?.cc1101Role||ref?.sx1262Example||ref?.dualKmeterSource||ref?.qrcodeSource)&&$('runtimeMode').value==='auto'?'browser':$('runtimeMode').value,
+        autostart: $('runtimeMode').value !== 'model'&&!(selectedSource==='reference'&&(ref?.nativeCloud||ref?.gnssExample||ref?.cc1101Role||ref?.sx1262Example||ref?.dualKmeterSource||ref?.qrcodeSource)),
       },
       new URL(root),
     );
@@ -1755,6 +1783,8 @@ async function share() {
           ? '已复制工作台链接。打开后选择对应的 LoRa Cap 和角色，再输入当前配对码。'
           : selectedSource === 'reference'&&ref?.dualKmeterSource
           ? '已复制工作台链接。打开后选择「CoreS3 Dual Kmeter」。'
+          : selectedSource === 'reference'&&ref?.qrcodeSource
+          ? '已复制工作台链接。打开后选择对应的 CoreS3 QRCode Module 模式。'
           : selectedSource === 'local'
           ? '已复制设备链接。本地文件需由对方重新选择。'
           : '已复制链接，打开即可加载对应设备与固件。';
@@ -2043,6 +2073,21 @@ $('pauseBtn').addEventListener('click', async () => {
 });
 $('firmwareFile').addEventListener('change', updateFirmwareSelection);
 $('pythonRunBtn').addEventListener('click',()=>void runPython());
+$('browserQrCodePresent').addEventListener('click',async()=>{
+  const run=state.run;
+  if(!active(run)||$('browserQrCodePresent').disabled)return;
+  run.qrcodePending=true;
+  updateBrowserUnitExample(run);
+  try {
+    const {accepted}=await run.controller.input({type:'qrcode-module-result',payload:$('browserQrCodePayload').value});
+    run.qrcodeStatus=accepted?'扫码结果已进入模块 UART 队列。':'模块尚未触发扫描或正在发送。';
+  } catch(cause) {
+    run.qrcodeStatus=cause.message;
+  } finally {
+    run.qrcodePending=false;
+    if(active(run))updateBrowserUnitExample(run);
+  }
+});
 $('loadWorkbenchExampleBtn').addEventListener('click',loadWorkbenchExample);
 $('browserCc1101NewCode').addEventListener('click',()=>{
   $('browserCc1101Code').value=newQemuPeerCode();

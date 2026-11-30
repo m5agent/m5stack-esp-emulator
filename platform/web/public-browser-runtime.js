@@ -8,6 +8,7 @@ import { loadQemuSdExample } from './public-qemu-sd-media.js';
 import { loadVerifiedRuntimeAsset } from './public-verified-assets.js';
 import { workbenchResources } from './public-workbench-resources.js';
 import { DUAL_KMETER_EXAMPLE_ID, DUAL_KMETER_FIRMWARE_SHA256, documentedCoreS3Unit } from './public-qemu-unit-examples.js';
+import { QRCODE_MODULE_ID, QRCODE_MODULE_BOARD, QRCODE_MODULE_FIRMWARE } from './public-qrcode-module.js';
 import admittedBoards from './esp32sim-browser-boards.json' with {type:'json'};
 
 export const ESP32SIM_SOURCE_COMMIT = '4f6d17deff0c635f9b07bdc2c718221bcde8a0d9';
@@ -178,7 +179,7 @@ export class PublicBrowserRuntime {
         try { data = JSON.parse(message.text); } catch { this.onSerial(String(message.text)); }
         if (data?.t === 'serial') this.receiveSerial(data);
         else if (data?.t === 'emu') this.onSerial(`[emulator] ${data.msg}\n`);
-        else if (['mic-input','module-llm','ir-envelope','dual-kmeter-temperature','ultrasonic-distance','cap-radio-state','cap-radio-frame'].includes(data?.t)) {
+        else if (['mic-input','module-llm','ir-envelope','dual-kmeter-temperature','ultrasonic-distance','cap-radio-state','cap-radio-frame','qrcode-module-result'].includes(data?.t)) {
           const pending = this.pending.get(data.t);
           if (pending) {
             this.pending.delete(data.t);
@@ -366,7 +367,13 @@ export class PublicBrowserRuntime {
         profile.board = `m5stack-cores3+${documentedUnit}`;
         profile.unitExample = documentedUnit;
       }
-      if (unitExample !== undefined) {
+      if (unitExample === QRCODE_MODULE_ID) {
+        requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(QRCODE_MODULE_BOARD)
+          && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
+          'browser_attachment_mismatch', 'QRCode Module 需使用匹配的 CoreS3 编程固件和浏览器内核。');
+        profile.board = QRCODE_MODULE_BOARD;
+        profile.unitExample = unitExample;
+      } else if (unitExample !== undefined) {
         requireValue(unitExample === DUAL_KMETER_EXAMPLE_ID && profile.deviceId === 'cores3' &&
           this.availableProfiles?.includes(ESP32SIM_DUAL_KMETER_BOARD) && firmwareInputSha256 === DUAL_KMETER_FIRMWARE_SHA256,
           'browser_attachment_mismatch', 'Dual Kmeter 需使用匹配的 CoreS3 编程固件和浏览器内核。');
@@ -596,6 +603,13 @@ export class PublicBrowserRuntime {
       const t = 'cap-radio-frame';
       const reply = await this.ask(t,{op:'text',data:JSON.stringify({t,frameHex:event.frameHex})});
       return {accepted:reply.ok === true,delivery:'radio-packet'};
+    } else if (event?.type === 'qrcode-module-result') {
+      const {payload} = event;
+      requireValue(this.profile.unitExample === QRCODE_MODULE_ID && typeof payload === 'string' && /^[ -~]{1,64}$/.test(payload),
+        'invalid_qrcode_result', '请输入 1 到 64 个可打印 ASCII 字符。');
+      const t = 'qrcode-module-result';
+      const reply = await this.ask(t,{op:'text',data:JSON.stringify({t,payload})});
+      return {accepted:reply.ok === true,delivery:'uart-peer'};
     } else if (event?.type === 'example-distance') {
       const {millimeters} = event;
       requireValue(this.profile.unitExample === 'ultrasonic-i2c' && Number.isInteger(millimeters)
