@@ -58,11 +58,28 @@ qualification in the [validation ledger](validation-ledger.md#2026-11-27板载�
 | AtomS3R and StickC | AtomS3R uses the BMM150's data registers and trim. The legacy fixture's raw-code convention has its own expectation. StickC and StickC Plus passed matched writes to the MPU6886 and guest vector readback. |
 | UART REPL | AtomS3 and StickC Plus2 support `program_mode="uiflow-live"` on both the QEMU and esp32sim UART0 routes. Both retained guest state between two preview calls. |
 | NanoC6 and Nesso N1 | The shared firmware oracle, paired cases and watcher requests passed. NanoC6 reports a serial-only display response and its saved reviewer job is partial on both runtimes. Nesso N1's display review passed. The UART HCI profiles `nanoc6-hci-ble` and `nesso-unified` select their QEMU diagnostic backends. |
-| Headless AtomS3 variants | Atom EchoS3R and AtomS3 Lite still return different watcher frame responses. AtomS3U passed RGB guest replay and the serial-only watcher. Its per-channel RMT observation and saved reviewer admission are open. |
-| AtomS3R-CAM and AtomS3R-M12 | Both backends replayed the original camera input sequence twice. The saved native watcher replay still lacks the legacy frame response. |
-| Legacy network and provisioning | PaperColor's named compatibility profile, StopWatch's managed STA review and StickS3 provisioning remain open. The paired StickS3 speaker capture passed twice per runtime. |
-| Basic v2.7 | Both native IP5306 boost controls and the charger voltage request passed guest I²C write/readback. The older paired fixture expects charging with no battery present. |
-| Tab5 legacy requests | UserDemo stereo cursor and retained range readback work on both runtimes. Its saved reviewer assertions and standalone harness remain separate qualification gates. Qualified firmware and panel pairs continue to select esp32sim. |
+
+### Remaining ordinary QEMU defaults
+
+The native bootstrap pins the StackChan servo milestone
+`7993285e7b82884b1d3f1bc75da2ff2962bc743f`. Headless qualification uses serial,
+GPIO, LEDs, RMT and audio through the typed API as applicable to the board.
+Watcher endpoints include serial, events, device state, QOM and Flash snapshots
+and diffs, and the evidence ZIP.
+
+| Device | Remaining qualification or runtime requirement |
+| --- | --- |
+| Atom EchoS3R | The native GPIO41 button fixture returned the guest press and release markers in both trials. Saved reviewer admission stops at `E_NO_SIM_PROFILE` before a runtime lease. |
+| AtomS3 Lite | The button fixture exposes GPIO41 state. Its paired `Pressed` and `Released` serial assertions are still open, and saved reviewer admission returns `E_NO_SIM_PROFILE`. |
+| AtomS3U | Both runtimes returned the same channel 0 RMT and GPIO41 button observations in two RGB fixture trials. Saved reviewer admission still returns `E_NO_SIM_PROFILE`. |
+| AtomS3R-CAM | The legacy and native camera paths have paired capture results. The saved reviewer has no device profile (`E_NO_SIM_PROFILE`) for the CAM source. |
+| AtomS3R-M12 | The legacy and native camera paths have paired capture results. The M12 saved reviewer has no device profile (`E_NO_SIM_PROFILE`). |
+| Basic v2.7 | Boost and charger-voltage writes passed guest I²C readback. With no battery present, `BASIC27_IP5306_READ0` returned `0x08` on QEMU and `0x00` on esp32sim in both trials. |
+| PaperColor | An explicit esp32sim lease with `network.profile="uiflow2-papercolor-unified"` returns HTTP 409 `not_supported_on_runtime`. |
+| StackChan | The servo parser completes the eight-pose motion fixture. The full `stackchan-peripherals` case still has the guest magnetometer vector and AXP2101/INA226 power assertions to clear. |
+| StickS3 | Paired speaker capture has passed. The managed fixture `sticks3-open-softap-provisioning` requires `runtime="qemu-wifi"`. |
+| StopWatch | Stock v2.5.3 and v2.5.5 reproduce the home, settings and brightness transition. The pinned esp32sim runtime rejects `network.profile="review-sta"` with HTTP 409 `not_supported_on_runtime`. |
+| Tab5 | Qualified firmware and panel pairs still select esp32sim. UserDemo Music Test frame review verified on both runtimes, and both stereo playback reviews returned `SIM_PARTIAL`. The UserDemo four-channel 48 kHz microphone fixture is accepted by esp-emu and returns HTTP 400 `invalid_audio_fixture` on esp32sim. |
 
 Select `runtime_variant` using the values in `runtimes.esp32sim.variants`.
 AtomS3 and AtomS3R offer `st7735s` and `gc9107`. Core2 selects the modeled PMIC
@@ -111,7 +128,7 @@ screen or protocol for application completion. Invalid input syntax returns
 `503 runtime_control_unavailable`.
 
 The browser workbench has its own WASM defaults. Cardputer K132, StickS3,
-Core2, StamPLC and both Atom Matrix models select esp32sim in the mixed export.
+Core2, StackChan, StamPLC and both Atom Matrix models select esp32sim in the mixed export.
 Use `engine=qemu-wasm` on an admitted board for the frozen alternative and
 browser MicroPython programming. The Tab5 browser profile uses GT911/ILI9881C,
 a boot-header-selected P4 ROM and the hash-checked C6 firmware ZIP.
