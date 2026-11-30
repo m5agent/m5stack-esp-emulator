@@ -35,7 +35,7 @@
       "sha256": "73fba21169b8a518b7cc9f46681446f8a1e1b769a9084301d7501a2347b487c2"
     }
   },
-  "service_patch_sha256": "6d6505940cc803761629b0e595062fa087ff02b9d01e5bcdf94c1561672bd0a8",
+  "service_patch_sha256": "071816bba830173ade47fcf4d2517bd4c18f9eb49580db824c432cd6a61a6e3e",
   "service_features": [
     "state-snapshot",
     "flash-snapshot",

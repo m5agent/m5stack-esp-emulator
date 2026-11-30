@@ -3138,6 +3138,7 @@ paths:
         missing drag readback.
         esp32sim uses the framebuffer's panel coordinates and acknowledges
         controller submission. Tab5 adds touch-contact and virtual USB HID.
+        Nesso N1 supports tap, click, hold, down, and up for buttons a and b.
         Dial accepts guest-time encoder deltas. StickT2 accepts I2C encoder
         deltas. Legacy drag and unsupported controls return
         409 not_supported_on_runtime.

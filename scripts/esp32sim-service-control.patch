@@ -250,3 +250,84 @@ index 9aeb5236..1381237b 100644
          let positions = self.servo.positions();
          std::array::from_fn(|i| (f64::from(positions[i]) - f64::from(SERVO_ZERO[i])) * 0.3125)
      }
+diff --git a/esp32c6/src/board/nesso_n1.rs b/esp32c6/src/board/nesso_n1.rs
+index cc9cbf14..c29ae395 100644
+--- a/esp32c6/src/board/nesso_n1.rs
++++ b/esp32c6/src/board/nesso_n1.rs
+@@ -64,6 +64,7 @@ pub struct NessoN1 {
+     i2c: Vec<(u8, Device)>,
+     ioe: [Shared<Pi4ioe5v6408>; 2],
+     ioe_changed: Rc<Cell<bool>>,
++    key_release: [Option<u64>; 2],
+     gauge: Shared<Bq27220>,
+     charger: Shared<Aw32001>,
+     touch: Ft5x06Points,
+@@ -114,7 +115,7 @@ impl NessoN1 {
+         Self {
+             panel: DcsPanel::st7789(), panel_cmd: 0, panel_read: 0, panel_resets: 0,
+             lcd_ready: false, backlight: false, version: 0, soft: SoftI2c::idle(),
+-            i2c, ioe, ioe_changed: Rc::new(Cell::new(true)), gauge, charger, touch, touch_down: false, imu,
++            i2c, ioe, ioe_changed: Rc::new(Cell::new(true)), key_release: [None; 2], gauge, charger, touch, touch_down: false, imu,
+             imu_device: imu_dev, cycle: 0, edges: Vec::new(),
+             levels: 1 << SYS_IRQ | 1 << SDA | 1 << SCL, leds: [[0; 3]], led_changes: 0,
+             grove_power: false, grove_changes: 0, received_touches: 0,
+@@ -259,13 +260,22 @@ impl BoardModel for NessoN1 {
+         self.cycle = cycle;
+         self.imu.cycle.store(cycle, Ordering::Relaxed);
+         self.advance_radio();
+-        if self.ioe_changed.get() { self.sync_expanders(); }
++        let mut key_changed = false;
++        for (pin, release) in self.key_release.iter_mut().enumerate() {
++            if release.is_some_and(|at| cycle >= at) {
++                *release = None;
++                self.ioe[0].borrow_mut().set_input(pin, Some(true));
++                key_changed = true;
++            }
++        }
++        if key_changed || self.ioe_changed.get() { self.sync_expanders(); }
+         self.sync_radio_pins();
+     }
+ 
+     fn next_deadline(&self) -> Option<u64> {
+         self.radio.deadline(self.cycle).into_iter()
+-            .chain(self.peer.as_ref().and_then(RadioPeer::deadline)).min()
++            .chain(self.peer.as_ref().and_then(RadioPeer::deadline))
++            .chain(self.key_release.into_iter().flatten()).min()
+     }
+ 
+     fn take_edges(&mut self) -> Vec<BoardEdge> { std::mem::take(&mut self.edges) }
+@@ -324,9 +334,18 @@ impl BoardModel for NessoN1 {
+     fn board_command(&mut self, cycle: u64, verb: &str, args: &[&str]) -> bool {
+         self.cycle = cycle;
+         match (verb, args) {
+-            ("key", [name, state]) => {
++            ("key", [name, state, duration @ ..]) => {
+                 let pin = match *name { "A" => 0, "B" => 1, _ => return false };
+-                let level = match *state { "down" => false, "up" => true, _ => return false };
++                let (level, release) = match (*state, duration) {
++                    ("up", []) => (true, None),
++                    ("down", []) => (false, None),
++                    ("down", [ms]) => {
++                        let Ok(ms @ 1..=10_000) = ms.parse::<u64>() else { return false };
++                        (false, Some(cycle.saturating_add(ms * (CPU_HZ / 1000))))
++                    }
++                    _ => return false,
++                };
++                self.key_release[pin] = release;
+                 self.ioe[0].borrow_mut().set_input(pin, Some(level));
+             }
+             ("battery", [mv, ma, pct, vin]) => {
+diff --git a/esp32c6/src/soc.rs b/esp32c6/src/soc.rs
+index b4807571..0e51ece6 100644
+--- a/esp32c6/src/soc.rs
++++ b/esp32c6/src/soc.rs
+@@ -219,6 +219,9 @@ impl esp_soc::SocBus for SocBus {
+     }
+     fn pwm_output(&self, pin: u8) -> Option<(f64, u32)> { self.periph.ledc.output(&self.periph.gpio, pin).or_else(|| self.periph.mcpwm.output(&self.periph.gpio, pin)) }
+ 
++    fn board_command(&mut self, verb: &str, args: &[&str]) -> bool {
++        self.board.board_command(self.cycles, verb, args)
++    }
+     fn board(&mut self) -> &mut dyn BoardModel { &mut *self.board }
+     fn board_ref(&self) -> &dyn BoardModel { &*self.board }
+     fn i2s_input(&mut self, port: usize) -> Option<&mut esp_periph::i2s::PcmInput> { if port == 0 { Some(self.periph.optional.i2s0.rx_input()) } else { None } }
