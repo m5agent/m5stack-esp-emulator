@@ -6,6 +6,7 @@ import { readTab5Sidecar } from './public-tab5-sidecar.js';
 import { getUIFlowWorkbenchFirmware } from './public-uiflow-firmware.js';
 import { loadQemuSdExample } from './public-qemu-sd-media.js';
 import { loadVerifiedRuntimeAsset } from './public-verified-assets.js';
+import { workbenchResource } from './public-workbench-resources.js';
 import admittedBoards from './esp32sim-browser-boards.json' with {type:'json'};
 
 export const ESP32SIM_SOURCE_COMMIT = 'c2329ebeb1f0a258eedecbab0dac7390aa31987f';
@@ -256,6 +257,8 @@ export class PublicBrowserRuntime {
     this.uartListeners.add(listener);
     return () => this.uartListeners.delete(listener);
   }
+
+  editorResource(source) { return workbenchResource(this.receipt, source); }
 
   acquireUart() {
     requireValue(this.workbench && this.status === 'running', 'uart_unavailable', '请先启动并等待本地 MicroPython 编程环境。');

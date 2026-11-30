@@ -446,6 +446,15 @@ v2.5.3」。启动后导入并运行 LoRa1262 或 LoRa868 的官方 GPS Python �
 启动后点击「载入绘图例程」，再运行代码。工作台在浏览器内组合官方固件，
 并校验原版 Python 文件。分享链接按组合镜像摘要选择此预设。
 
+### CoreS3 Speaker 例程
+
+在 esp32sim 工作台启动 CoreS3 本地 MicroPython 编程环境，勾选播放模拟器音频后，
+导入官方 Speaker Python 并运行。工作台使用
+[例程素材清单](../platform/web/uiflow-workbench-resources.json) 绑定原始例程、
+组合固件和官方源码版本。首次运行时浏览器直接向官方源获取 WAV，校验后通过
+来宾串口写入 LittleFS。进度显示在编辑器中，完成后可点来宾画面的播放控件。
+同一来宾再次运行时会核对已装配文件。站点导出只包含清单和导入代码。
+
 ### 逐板 fixture 与输入门禁
 
 StopWatch、StamPLC、StackChan、PaperColor、PaperMono 和 Cardputer-ADV

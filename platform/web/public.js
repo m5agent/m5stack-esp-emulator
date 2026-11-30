@@ -4,6 +4,7 @@ import {composeUIFlowWorkbenchFirmware,loadUIFlowWorkbenchProfiles,getUIFlowWork
 import {openQemuPeerPair,newQemuPeerCode} from './public-qemu-peer-pair.js';
 import {GNSS_EXAMPLE_ID,supportsQemuGnssWorkbench} from './public-qemu-gnss-example.js';
 import {PublicMicroPythonRunner} from './public-micropython.js';
+import {importWorkbenchResource} from './public-workbench-resources.js';
 import {assetUrl, siteRoot, resolveDevice, parseLaunchConfig, buildShareUrl, normalizeServiceUrl, selectExecutionLane} from './public-config.js';
 import {downloadFirmware, normalizeFirmwareSha256, DEFAULT_MAX_FIRMWARE_BYTES, sha256Buffer} from './public-firmware.js';
 import {loadVerifiedRuntimeAsset} from './public-verified-assets.js';
@@ -462,7 +463,8 @@ function updatePythonControls(currentStatus=state.run?.controller?.status || sta
   const receipt=run?.controller?.receipt;
   const programming=!!receipt?.uiflowWorkbench&&receipt.deviceId===state.selected?.id
     &&!!getUIFlowWorkbenchFirmware(state.workbenchProfiles,receipt.deviceId,receipt.firmwareSha256);
-  const pythonBusy=!!run?.python?.busy,busy=pythonBusy||!!run?.serialSending||!!run?.loadingExample;
+  const resource=run?.preparingResource;
+  const pythonBusy=!!run?.python?.busy,busy=pythonBusy||!!run?.serialSending||!!run?.loadingExample||!!resource;
   const replace=pythonBusy&&run.python.canReplace===true&&run.pythonPhase==='running';
   $('pythonRunBtn').disabled=!supported||currentStatus!=='running'||busy&&!replace;
   const exampleButton=$('loadWorkbenchExampleBtn');
@@ -472,9 +474,9 @@ function updatePythonControls(currentStatus=state.run?.controller?.status || sta
   exampleButton.textContent=meter?'载入 Dual Kmeter 官方例程'
     :radio?.source?`载入 ${radio.protocol==='cc1101'?'CC1101':radio.name} 官方例程`:'载入绘图例程';
   exampleButton.disabled=currentStatus!=='running'||busy;
-  $('pythonInterruptBtn').disabled=!supported||currentStatus!=='running'||!pythonBusy||run.pythonPhase!=='running'||run.python?.canInterrupt===false;
+  $('pythonInterruptBtn').disabled=!supported||currentStatus!=='running'||!!resource||!pythonBusy||run.pythonPhase!=='running'||run.python?.canInterrupt===false;
   $('pythonInterruptBtn').title=run?.python?.canInterrupt===false?'此旧会话不提供中断；新建 UIFlow 编程环境可使用中断。':'';
-  $('pauseBtn').disabled=!!run?.serialSending||pythonBusy&&run.pythonPhase!=='running';
+  $('pauseBtn').disabled=!!resource||!!run?.serialSending||pythonBusy&&run.pythonPhase!=='running';
   const usbReceiveOnly=browserUsb&&run.controller.serialChannel==='usb-serial-jtag';
   $('serialInput').disabled=$('serialSendBtn').disabled=!!native||!supported||currentStatus!=='running'||busy||!!usbReceiveOnly;
   if(native&&!supported)$('pythonStatus').textContent='正在同步服务中的 UIFlow 编程环境…';
@@ -483,7 +485,8 @@ function updatePythonControls(currentStatus=state.run?.controller?.status || sta
   else if(currentStatus==='error')$('pythonStatus').textContent='设备运行未完成，请停止或重新启动';
   else if(currentStatus==='sleeping')$('pythonStatus').textContent='设备已休眠，请唤醒后运行代码';
   else if(currentStatus==='booting')$('pythonStatus').textContent=programming?'正在启动 MicroPython…':'正在启动固件…';
-  else if(currentStatus==='running')$('pythonStatus').textContent=pythonPhases[run.pythonPhase]||(native||programming?'MicroPython 已就绪':'当前固件的 MicroPython REPL 未验证，运行代码时尝试连接');
+  else if(currentStatus==='running')$('pythonStatus').textContent=resource?`正在准备官方例程素材${resource.progress === undefined ? '…' : ` · ${resource.progress}%`}`:
+    pythonPhases[run.pythonPhase]||(native||programming?'MicroPython 已就绪':'当前固件的 MicroPython REPL 未验证，运行代码时尝试连接');
   const readyWorkbench = currentStatus === 'running' && supported && (programming || (native && run.owned !== false && run.python.ready));
   updateStageFirmwareNotice($('runtimeStatus').dataset.status, readyWorkbench && !busy && !run.pythonPhase);
 }
@@ -528,6 +531,18 @@ async function runPython() {
   const code=$('pythonSource').value;
   let releaseMic;
   try {
+    const resource = run.controller.editorResource?.(code);
+    if (resource) {
+      const preparing = run.preparingResource = {};
+      updatePythonControls();
+      try {
+        await importWorkbenchResource(resource, run.python, {signal:state.abort?.signal, current,
+          onProgress:progress=>{preparing.progress=progress; if(current())updatePythonControls();}});
+      } finally {
+        if (run.preparingResource === preparing) run.preparingResource = null;
+      }
+      if (!current()) return;
+    }
     if (run.controller.receipt?.audio?.example === 'mic') {
       run.preparingVirtualMic = true;
       try { releaseMic = await run.controller.armVirtualMic(code); }
@@ -1332,6 +1347,7 @@ async function startRun(audio) {
               run.consoleEpoch = value.consoleEpoch;
               run.python = null;
               run.pythonPhase = undefined;
+              run.preparingResource = null;
             }
             applyBrowserPresentation(value);
             if (value.boot || run.controller instanceof PublicBrowserRuntime && value.runtime) updateFirmwareIdentity(value.runtime);
