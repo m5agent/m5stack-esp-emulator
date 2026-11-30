@@ -517,6 +517,11 @@ Server 可接收工作台的文本输入，来宾串口和屏幕显示收到的�
 Client 通过会话内的虚拟服务器读写寄存器。Server 预设的读取和写入按钮使用同会话的
 虚拟客户端。来宾界面显示实际收到的功能码和寄存器数据。
 
+### CoreS3 ACSSR Modbus RTU 例程
+
+选择 ACSSR Modbus RTU，载入并运行官方例程。来宾通过 Port C 的 UART2 与
+虚拟 ISO485 对端通信。触摸来宾屏幕开关，观察实际线圈状态在 On 和 Off 之间切换。
+
 ### CoreS3 Modbus RTU 例程
 
 在 CoreS3 浏览器工作台选择 Modbus RTU Master 或 Slave，启动后载入并运行官方例程。

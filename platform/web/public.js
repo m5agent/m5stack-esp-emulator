@@ -973,7 +973,8 @@ function renderDetails() {
     : ref?.networkFixture
     ? (usesExampleStation(ref.networkFixture)?'运行例程前，工作台会连接本次会话的虚拟网络。':'启动后载入并运行官方例程。虚拟客户端会连接来宾的热点。')
     : ref?.modbusSource
-    ? '加载并运行官方例程。主站连接虚拟从站，从站可接收虚拟主站的读写请求。'
+    ? (ref.modbusId==='acssr-rtu'?'运行官方例程后，触摸来宾屏幕上的开关。'
+      :'加载并运行官方例程。主站连接虚拟从站，从站可接收虚拟主站的读写请求。')
     : ref?.moduleSource
     ? (capGpsExample(ref.moduleSource.attachment)?'运行官方例程后，点击地点 A 或 B，查看来宾屏幕的坐标和时间。'
       :ref.moduleSource.attachment===MODULE_LLM_EXAMPLE_ID?'运行原语音助手例程后挂接模块，再发送模拟结果。'
