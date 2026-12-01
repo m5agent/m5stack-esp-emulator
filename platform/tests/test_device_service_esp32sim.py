@@ -301,6 +301,60 @@ class Esp32SimTests(unittest.TestCase):
                                      (code, 400 if code == "invalid_input" else 409))
                 session.control.request.assert_not_called()
 
+    def test_cardputer_direct_navigation_uses_keyboard_matrix_edges(self):
+        punctuation = {"esc": "`", "escape": "`", "left": ",", "right": "/",
+                       "up": ";", "down": ".", "delete": "del"}
+        for device in ("cardputer", "cardputer-adv"):
+            for key, physical in punctuation.items():
+                with self.subTest(device=device, key=key):
+                    session = self._input_session(device)
+                    payload = {"kind": "key", "key": key, "action": "tap", "settle_seconds": 1.0}
+                    receipt = session.inject(payload)
+                    self.assertTrue(receipt["accepted"])
+                    self.assertEqual(receipt["action"], "tap")
+                    self.assertEqual(receipt["timing"], {
+                        "clock": "host", "completion": "events_sent", "hold_seconds": 0.12, "presses": 1,
+                    })
+                    self.assertEqual([call.args for call in session.control.request.call_args_list], [
+                        ("key-edge", ("fn", 1)), ("key-edge", (physical, 1)),
+                        ("key-edge", (physical, 0)), ("key-edge", ("fn", 0)),
+                    ])
+                    self.assertEqual([call.args for call in session._stop_event.wait.call_args_list],
+                                     [(0.12,), (1.0,)])
+                    self.assertNotIn("qcodes", receipt["input"])
+
+    def test_cardputer_review_setup_uses_direct_navigation_hold(self):
+        for device in ("cardputer", "cardputer-adv"):
+            with self.subTest(device=device):
+                session = self._input_session(device)
+                step = {"kind": "keyboard", "key": "Esc", "action": "hold",
+                        "seconds": 0.4, "settle_seconds": 0.25}
+                receipt = session._inject_review_setup(step)
+                self.assertTrue(receipt["accepted"])
+                self.assertEqual([call.args for call in session.control.request.call_args_list], [
+                    ("key-edge", ("fn", 1)), ("key-edge", ("`", 1)),
+                    ("key-edge", ("`", 0)), ("key-edge", ("fn", 0)),
+                ])
+                self.assertEqual([call.args for call in session._stop_event.wait.call_args_list],
+                                 [(0.4,), (0.25,)])
+
+    def test_cardputer_navigation_rejects_unmapped_keys_without_edges(self):
+        for device in ("cardputer", "cardputer-adv"):
+            with self.subTest(device=device):
+                session = self._input_session(device)
+                with self.assertRaises(ServiceError) as error:
+                    session.inject({"kind": "key", "key": "f24"})
+                self.assertEqual((error.exception.code, error.exception.status), ("not_supported_on_runtime", 409))
+                self.assertIn("f24", error.exception.message)
+                with patch("device_service.board_controls", return_value={"keyboard": []}):
+                    with self.assertRaises(ServiceError) as error:
+                        session.inject({"kind": "key", "key": "esc"})
+                self.assertEqual((error.exception.code, error.exception.status), ("unsupported_input", 409))
+                self.assertIn("esc", error.exception.message)
+                session.control.request.assert_not_called()
+                session.inject({"kind": "key", "key": "delete", "action": "down"})
+                session.control.request.assert_called_once_with("key-edge", ("del", 1))
+
     def test_esp32sim_chords_check_every_qemu_profile_key(self):
         for device in ("cardputer", "cardputer-adv"):
             session = self._input_session(device)

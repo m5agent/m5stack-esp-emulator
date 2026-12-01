@@ -543,8 +543,10 @@ def input_command(device, payload, *, board=None):
                 return "pmic-key", ("long" if action == "hold" else "short",), settle
         if kind != "button" and device in {"cardputer", "cardputer-adv"}:
             key = KEY_ALIASES.get(name, name)
-            if key in KEYS:
-                return "key", (key, hold), settle
+            if key not in KEYS:
+                raise ServiceError("not_supported_on_runtime",
+                                   f"Keyboard key {name!r} has no esp32sim mapping for {device}", 409)
+            return "key", (key, hold), settle
     if kind == "imu":
         accel = vector(payload, "accel", 32)
         gyro = vector(payload, "gyro", 4000)
