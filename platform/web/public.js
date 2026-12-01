@@ -25,7 +25,7 @@ import {nbiotBoard,nbiotExample} from './public-nbiot-examples.js';
 import {RUI3_MODULE_ID,rui3ModuleExample} from './public-rui3-module-example.js';
 import {MINI_SCALES_ID,miniScalesExample} from './public-mini-scales.js';
 import {MODULE_LLM_EXAMPLE_ID,moduleLlmExample} from './public-module-llm-example.js';
-import {AUDIO_MODULE_ID,audioModuleExample} from './public-audio-module.js';
+import {AUDIO_MODULE_ID,PDM_UNIT_ID,audioModuleExample} from './public-audio-module.js';
 import {envBoard,envExample} from './public-env-examples.js';
 import {facesModuleExample} from './public-faces-module.js';
 import {MODBUS_RTU_FIRMWARE,modbusRtuExample} from './public-modbus-rtu.js';
@@ -623,7 +623,7 @@ function updateBrowserUnitExample(run) {
     $('browserEnvHumidity').value=$('browserEnvHumidity').defaultValue;
   }
   $('browserEnvStatus').textContent=env?run.envStatus||'':'';
-  panel.hidden=!live||qrcode||!!faces||!!env||!!modbusRtuExample(kind)||usb||scale||fingerprint||moduleLlm||usbModule||driveModule||displayUnit||pwm||portB||thermal||uartUnit||sampling||portAUnit||kind===AUDIO_MODULE_ID||!!moduleRadioAttachment(kind);
+  panel.hidden=!live||qrcode||!!faces||!!env||!!modbusRtuExample(kind)||usb||scale||fingerprint||moduleLlm||usbModule||driveModule||displayUnit||pwm||portB||thermal||uartUnit||sampling||portAUnit||[AUDIO_MODULE_ID,PDM_UNIT_ID].includes(kind)||!!moduleRadioAttachment(kind);
   panel.dataset.kind=live?kind:'';
   $('browserExampleDistanceControl').hidden=!live||kind!=='ultrasonic-i2c';
   input.disabled=!reading||controller.status!=='running'||!!run?.unitDistancePending;
@@ -945,7 +945,7 @@ async function runPython() {
 }
 function browserAudioExample() {
   const profile = browserProfile(state.selected?.id);
-  const moduleAudio = source()==='reference'&&reference()?.moduleSource?.attachment===AUDIO_MODULE_ID;
+  const moduleAudio = source()==='reference'&&[AUDIO_MODULE_ID,PDM_UNIT_ID].includes(reference()?.moduleSource?.attachment);
   if ((moduleAudio || profile?.referenceSha256 || profile?.speaker) && lane() === 'browser') return 'speaker';
   if (state.config.browser_cores3_audio !== true || state.selected?.id !== 'cores3' || lane() !== 'browser') return null;
   if (source() === 'reference' && $('referenceExample').value === 'uiflow' && reference()?.sha256 === CORES3_MIC_FIRMWARE_SHA) return 'mic';
@@ -1178,7 +1178,7 @@ function renderDetails() {
       :nbiotBoard(ref.moduleSource.attachment)?'运行官方例程，待客体订阅后发布消息。'
       :ref.moduleSource.attachment===RUI3_MODULE_ID?'运行官方例程并触摸来宾屏幕。模块开始监听后，发送一条模拟消息。'
       :ref.moduleSource.attachment===MINI_SCALES_ID?'启动后载入并运行官方例程，再调整模拟 ADC 读数。'
-      :ref.moduleSource.attachment===AUDIO_MODULE_ID?'启动时打开声音，载入并运行官方例程。录音例程可先导入麦克风 WAV。'
+      :[AUDIO_MODULE_ID,PDM_UNIT_ID].includes(ref.moduleSource.attachment)?'启动时打开声音，载入并运行官方例程。录音例程可先导入麦克风 WAV。'
       :envBoard(ref.moduleSource.attachment)?'启动后载入并运行官方例程，再调整温度和湿度。'
       :ref.moduleSource.attachment?'启动后载入并运行官方例程，再使用 FACES 模块控件。'
       :'启动后载入并运行官方例程，再向模块呈现扫码结果。连续和脉冲模式使用电源键触发。')

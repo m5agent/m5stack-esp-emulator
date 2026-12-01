@@ -29,7 +29,7 @@ import { FINGERPRINT2_BOARD, FINGERPRINT2_ID } from './public-fingerprint2-examp
 import { SERVOS8_ID, SERVOS8_BOARD } from './public-8servos-examples.js';
 import { MINI_SCALES_ID, MINI_SCALES_BOARD } from './public-mini-scales.js';
 import { MODULE_LLM_EXAMPLE_BOARD, MODULE_LLM_EXAMPLE_ID } from './public-module-llm-example.js';
-import { AUDIO_MODULE_BOARD, AUDIO_MODULE_ID } from './public-audio-module.js';
+import { AUDIO_MODULE_BOARD, AUDIO_MODULE_ID, PDM_UNIT_BOARD, PDM_UNIT_ID } from './public-audio-module.js';
 import { envBoard } from './public-env-examples.js';
 import { facesModuleExample } from './public-faces-module.js';
 import { WLAN_AP_EXAMPLE_ID, TCP_SERVER_EXAMPLE_ID, MODBUS_TCP_SERVER_EXAMPLE_ID, EASY_TCP_SERVER_EXAMPLE_ID, ARDUINO_RTC_EXAMPLE_ID, ARDUINO_RTC_FIRMWARE,
@@ -39,7 +39,7 @@ import { USB_HID_FIRMWARE, usbHidExample } from './public-usb-hid-examples.js';
 import { MODBUS_RTU_FIRMWARE, modbusRtuExample } from './public-modbus-rtu.js';
 import admittedBoards from './esp32sim-browser-boards.json' with {type:'json'};
 
-export const ESP32SIM_SOURCE_COMMIT = '81c5006cf3f58cdc5530513479668f45b3dfe6fa';
+export const ESP32SIM_SOURCE_COMMIT = '5ccb16d1d4d3f5a9bc3c15664bc0f7b89a137c2a';
 export const ESP32SIM_LEGACY_COMMIT = '3cd3db3b7202e9fc559328c7247c11134c0437f9';
 export const ESP32SIM_DUAL_KMETER_BOARD = 'm5stack-cores3+dual-kmeter';
 const CAP_RADIO_KIND = Object.freeze({cc1101:'02',lora1262:'01',lora868:'01'});
@@ -612,12 +612,12 @@ export class PublicBrowserRuntime {
           && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
           'browser_attachment_mismatch', 'Module LLM 需使用匹配的 CoreS3 编程固件和浏览器内核。');
         profile.unitExample = unitExample;
-      } else if (unitExample === AUDIO_MODULE_ID) {
-        requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(AUDIO_MODULE_BOARD)
+      } else if ([AUDIO_MODULE_ID,PDM_UNIT_ID].includes(unitExample)) {
+        const board = unitExample === PDM_UNIT_ID ? PDM_UNIT_BOARD : AUDIO_MODULE_BOARD;
+        requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(board)
           && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
-          'browser_attachment_mismatch', 'Audio Module 需使用匹配的 CoreS3 编程固件和浏览器内核。');
-        profile.board = AUDIO_MODULE_BOARD;
-        profile.unitExample = unitExample;
+          'browser_attachment_mismatch', '音频附件需使用匹配的 CoreS3 编程固件和浏览器内核。');
+        Object.assign(profile,{board,unitExample});
       } else if (env) {
         requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(env)
           && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,

@@ -21,7 +21,7 @@ import urllib.request
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE_URL = "https://github.com/m5agent/esp32sim.git"
-SOURCE_COMMIT = "81c5006cf3f58cdc5530513479668f45b3dfe6fa"
+SOURCE_COMMIT = "5ccb16d1d4d3f5a9bc3c15664bc0f7b89a137c2a"
 BOARD_PROFILES = json.loads((ROOT / "platform/web/esp32sim-browser-boards.json").read_text())
 SOURCE_PROFILES = [
     "m5stack-cores3", "m5stack-cores3+dual-kmeter",
@@ -38,7 +38,7 @@ SOURCE_PROFILES = [
     "m5stack-cores3+ecg-module",
     "m5stack-cores3+module-16340", "m5stack-cores3+pps-module", "m5stack-cores3+rs232-module",
     "m5stack-cores3+env-iii", "m5stack-cores3+env-pro",
-    "m5stack-cores3+audio-module", "m5stack-cores3+byteswitch", "m5stack-cores3+step16", "m5stack-cores3+ncir2",
+    "m5stack-cores3+audio-module", "m5stack-cores3+pdm-unit", "m5stack-cores3+byteswitch", "m5stack-cores3+step16", "m5stack-cores3+ncir2",
     "m5stack-cores3+key-unit", "m5stack-cores3+fader-unit", "m5stack-cores3+flashlight-unit",
     "m5stack-cores3+servo180", "m5stack-cores3+servo360", "m5stack-cores3+catch-unit",
     "m5stack-cores3+watering-unit", "m5stack-cores3+grove2grove-unit",
