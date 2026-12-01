@@ -28,7 +28,8 @@
       "frame_size": [
         135,
         240
-      ]
+      ],
+      "default": true
     }
   },
   "cache_path": "platform/.cache/firmware/sticks3/uiflow2.bin"

@@ -8051,7 +8051,8 @@ class DeviceServiceHttpTests(unittest.TestCase):
         request, proof = review_create_request()
         auth = {"Authorization": "Bearer test-auth-value", "Content-Type": "application/json"}
         ready = replace(self.service.specs["sticks3"], qemu=Path(sys.executable),
-                        rom_dir=Path(self.tmp.name), flash_emulator=None, require_machine_probe=False)
+                        rom_dir=Path(self.tmp.name), flash_emulator=None, require_machine_probe=False,
+                        default_runtime="qemu")
         with tempfile.TemporaryDirectory() as folder:
             journal = Path(folder) / "review-session-create.json"
             journal.write_text("{corrupt")
