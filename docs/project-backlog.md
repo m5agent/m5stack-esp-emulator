@@ -331,9 +331,9 @@ XIAOZHI 目标受理及磁盘不足/同任务恢复的已验证边界，不回�
 
 ### 新增主机剩余工作
 
-- **CoreMatrix C158**：为 esp32sim 增加 ESP32-C61 芯片及板型，复验固定版原厂
-  UIFlow2 的启动、矩阵显示和 A/B/C 按键，并与 QEMU-WASM 对照。8 MiB
-  Quad PSRAM、Wi-Fi 数据面、浏览器硬 reset 及 Device Service 正式准入继续验收。
+- **CoreMatrix C158**：esp32sim 候选已通过原版离线启动、点阵、USB REPL、
+  A/B/C 键及组合键，在浏览器逐帧匹配 QEMU-WASM。原生来宾已验证 PM1、microSD、蜂鸣器
+  和 BMI270 唤醒。继续验收 Wi-Fi 数据面以及浏览器硬复位、存储、音频与电源流程。
 - **PaperS3**：Factory V0.5 仍间歇漏响应；关联原生 GT911 迟采样与原版前台绘图入队/其它操作，再用稳定帧、浏览器及同板真机对照区分各运行时延迟。已修扫描周期不关闭应用响应。[既有总线与帧](evidence/2026-11-18-papers3-browser-gt911/README.md)
 - PaperDIY、初代 Cardputer 与 PaperS3 的其它电源、音频、存储和外设按上方数据面逐型号验收。
 

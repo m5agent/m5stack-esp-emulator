@@ -21,7 +21,7 @@ import urllib.request
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE_URL = "https://github.com/m5agent/esp32sim.git"
-SOURCE_COMMIT = "077b318dbc2828c720c8963766430de3668f7a02"
+SOURCE_COMMIT = "3d84a44a70543157ef7cdcff8963b2d3df3b2a96"
 BOARD_PROFILES = json.loads((ROOT / "platform/web/esp32sim-browser-boards.json").read_text())
 SOURCE_PROFILES = [
     "m5stack-cores3", "m5stack-cores3+dual-kmeter",
@@ -53,14 +53,16 @@ ROM_RELEASE = "20260528"
 ROM_ARCHIVE_URL = f"https://github.com/espressif/esp-rom-elfs/releases/download/{ROM_RELEASE}/esp-rom-elfs-{ROM_RELEASE}.tar.gz"
 ROM_ARCHIVE_SHA256 = "caa463d3cbef2430a5a35847c1d9f2f152403b17a802050927ff60c8da54fe46"
 S3_ROM = "esp32s3_rev0_rom.elf"
-ROM_NAMES = {"esp32": "esp32_rev300_rom.elf", "esp32c6": "esp32c6_rev0_rom.elf"}
+ROM_NAMES = {"esp32": "esp32_rev300_rom.elf", "esp32c6": "esp32c6_rev0_rom.elf",
+             "esp32c61": "esp32c61_rev100_rom.elf"}
 EXTRA_ROMS = {chip: ROM_NAMES[chip] for chip in ROM_NAMES if any(row["chip"] == chip for row in BOARD_PROFILES)}
 if any(row["chip"] == "esp32p4" for row in BOARD_PROFILES):
     EXTRA_ROMS.update(esp32c6=ROM_NAMES["esp32c6"], esp32p4="esp32p4_rev0_rom.elf",
                       **{"esp32p4-rev3": "esp32p4_rev300_rom.elf"})
 ROM_LOCK = json.loads((ROOT / "scripts/esp32sim-runtime.lock.json").read_text())["roms"]
 DIAGNOSTIC_WASM_SHA256 = "8ef640bf8d525c5fec9d071bf12fba43765a5de549c1fcc8f4b4772d3a1fc72a"
-CRATES = ["emu-core", "esp-periph", "esp-soc", "xtensa-lx7", "esp32s3", "cli", "wasm", "wasm-jit", "riscv-rv32", "esp32c3", "esp32c6", "esp32", "esp32p4", "esp32s31"]
+CRATES = ["emu-core", "esp-periph", "esp-soc", "xtensa-lx7", "esp32s3", "cli", "wasm", "wasm-jit",
+          "riscv-rv32", "esp32c3", "esp32c6", "esp32c61", "esp32", "esp32p4", "esp32s31"]
 
 
 def sha256(data: bytes) -> str:

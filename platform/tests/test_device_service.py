@@ -444,8 +444,9 @@ class DeviceServiceUnitTests(unittest.TestCase):
             [row["device_id"] for row in supported],
             [device_id for device_id, row in rows.items() if row["supported"]],
         )
-        self.assertEqual({row["device_id"] for row in supported if not row["creatable"]}, {"m5stick", "stickt2"})
-        for device_id in ("m5stick", "stickt2"):
+        self.assertEqual({row["device_id"] for row in supported if not row["creatable"]},
+                         {"m5stick", "stickt2", "corematrix"})
+        for device_id in ("m5stick", "stickt2", "corematrix"):
             self.assertIn("esp32sim", rows[device_id]["runtimes"])
             self.assertFalse(rows[device_id]["runtimes"]["qemu"]["backend_ready"])
         self.assertNotIn("cardputer-zero", {row["device_id"] for row in supported})

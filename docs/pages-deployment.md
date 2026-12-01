@@ -272,6 +272,10 @@ ESP32 rev300 及 C6 rev0 ELF 均来自
 交付，禁止提交 Git。发布包禁止包含来宾固件、未登记 ROM 或本机路径。对应源码和许可
 随包保留，构建执行路径映射并保留原始 WASM 字节。
 
+标准混合导出的 CoreMatrix 原版固件发布门禁跟随板型链接，要求默认选中 esp32sim，
+并验证官方 UIFlow2 v2.5.4 的启动、USB REPL、矩阵画面和按键。固定 QEMU-WASM
+配置用同一镜像独立执行诊断，诊断失败不阻止发布。
+
 CoreMatrix C158 的 ESP32-C61 使用单独固定的 RISC-V QEMU 来源、WASM、Worker
 和对应源码包。导出器的 `--qemu-c61-runtime` 在主 Xtensa 导出旁添加这个运行时。
 聚合门禁按各自目标核对编译板型和 WASM SHA。CoreMatrix 依赖官方镜像的片内

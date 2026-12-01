@@ -37,6 +37,12 @@
       "machine": "qemu-system-aarch64:raspi3b",
       "status": "boot-display-input-peripherals-partial",
       "peripheral_status": "partial"
+    },
+    "esp32sim-esp32c61": {
+      "soc_family": "esp32c61",
+      "machine": "m5stack-corematrix",
+      "status": "reference-ready",
+      "peripheral_status": "partial"
     }
   },
   "devices": [
@@ -2236,6 +2242,35 @@
         "detail": "由官方源码构建的 V1.0 出厂固件通过 ESP32-S3 LCD_CAM/GDMA 驱动 ET047TC1；分别验证 G4/G3 的 A/B 按住和松开。官方 UIFlow2 v2.5.4 启动并绘制界面。",
         "evidence": "docs/evidence/2026-11-09-paper-et047tc1/summary.json"
       }
+    },
+    {
+      "id": "corematrix",
+      "name": "CoreMatrix",
+      "group": "esp32-c61",
+      "soc": "ESP32-C61HR8",
+      "backend": "esp32sim-esp32c61",
+      "machine": "m5stack-corematrix",
+      "peripheral_status": "partial",
+      "display": {
+        "type": "white-led-matrix",
+        "width": 16,
+        "height": 16,
+        "shape": "square",
+        "driver": "TM1680",
+        "touch": false
+      },
+      "peripherals": [
+        "power:m5pm1",
+        "io-expander:m5ioe1",
+        "imu:bmi270",
+        "buzzer",
+        "storage:microsd"
+      ],
+      "blockers": [
+        "Wi-Fi/BLE 数据面与硬件 RF 未验证。",
+        "原生来宾已验证 microSD、BMI270 中断与唤醒、数字蜂鸣器和 PM1。浏览器的存储、音频及断电重启尚未验收。"
+      ],
+      "qemu_status": "separate-backend"
     }
   ]
 }

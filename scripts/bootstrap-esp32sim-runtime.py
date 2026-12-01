@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 S3_ROM = "esp32s3_rev0_rom.elf"
 CLASSIC_ROM = "esp32_rev300_rom.elf"
 C6_ROM = "esp32c6_rev0_rom.elf"
+C61_ROM = "esp32c61_rev100_rom.elf"
 
 
 def sha256(path):
@@ -66,6 +67,7 @@ def main():
                         help="directory containing the pinned Espressif mask ROM ELFs")
     parser.add_argument("--with-classic", action="store_true", help="stage the classic ESP32 ROM")
     parser.add_argument("--with-c6", action="store_true", help="stage the ESP32-C6 ROM")
+    parser.add_argument("--with-c61", action="store_true", help="stage the ESP32-C61 rev100 ROM")
     tab5 = parser.add_mutually_exclusive_group()
     tab5.add_argument("--with-tab5", action="store_true", help="fetch the pinned Tab5 C6 asset archive")
     tab5.add_argument("--tab5-c6-build", type=Path,
@@ -85,6 +87,8 @@ def main():
             roms += ["esp32p4_rev0_rom.elf", "esp32p4_rev300_rom.elf"]
         if with_tab5 or args.with_c6:
             roms.append(C6_ROM)
+        if args.with_c61:
+            roms.append(C61_ROM)
         if args.with_classic:
             roms.append(CLASSIC_ROM)
         for name in roms:

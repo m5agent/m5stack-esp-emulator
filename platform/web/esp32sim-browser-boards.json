@@ -865,5 +865,27 @@
     ],
     "speaker": true,
     "probeSha256": "3c24928e0efed83047cd8110e329be2438f54f3484f824498e9bf4759e3542e3"
+  },
+  {
+    "deviceId": "corematrix",
+    "board": "m5stack-corematrix",
+    "chip": "esp32c61",
+    "flashMb": 16,
+    "psramMb": 8,
+    "jit": false,
+    "display": {
+      "width": 16,
+      "height": 16
+    },
+    "panel": "tm1680",
+    "inputs": {
+      "touch": false,
+      "powerKey": true
+    },
+    "execution": "browser-wasm",
+    "preferQemu": false,
+    "referenceVersion": "v2.5.4",
+    "referenceSha256": "0bfbe5a4acb467d93a7ded2186a4f73adea37511869328b563c15ab73163a018",
+    "referenceUrl": "https://m5burner-cdn.m5stack.com/community/1/2104482080746106881/2116030913772818433/bin/2116030913772818434.bin"
   }
 ]

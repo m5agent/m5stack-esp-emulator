@@ -32,7 +32,7 @@ import { USB_HID_FIRMWARE, usbHidExample } from './public-usb-hid-examples.js';
 import { MODBUS_RTU_FIRMWARE, modbusRtuExample } from './public-modbus-rtu.js';
 import admittedBoards from './esp32sim-browser-boards.json' with {type:'json'};
 
-export const ESP32SIM_SOURCE_COMMIT = '077b318dbc2828c720c8963766430de3668f7a02';
+export const ESP32SIM_SOURCE_COMMIT = '3d84a44a70543157ef7cdcff8963b2d3df3b2a96';
 export const ESP32SIM_LEGACY_COMMIT = '3cd3db3b7202e9fc559328c7247c11134c0437f9';
 export const ESP32SIM_DUAL_KMETER_BOARD = 'm5stack-cores3+dual-kmeter';
 const CAP_RADIO_KIND = Object.freeze({cc1101:'02',lora1262:'01',lora868:'01'});
@@ -51,6 +51,7 @@ const CHIP_LAYOUT = {
   esp32: {id:0,bootloader:0x1000,rom:'esp32_rev300_rom.elf',sha256:'920b70635440517866aab2230964a570d2cf2b676658d93c52fbac108c1cca31'},
   esp32s3: {id:9,bootloader:0,rom:'esp32s3_rev0_rom.elf',sha256:'c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd'},
   esp32c6: {id:13,bootloader:0,rom:'esp32c6_rev0_rom.elf',sha256:'788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551'},
+  esp32c61: {id:20,bootloader:0,rom:'esp32c61_rev100_rom.elf',sha256:'c4ee94d3a8e335da4ef5f30a8a1ebb9691e639f1c773f484e9ba721aa1557c2e'},
   esp32p4: {id:18,bootloader:0x2000,rom:'esp32p4_rev0_rom.elf',sha256:'948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44'},
   'esp32p4-rev3': {id:18,bootloader:0x2000,rom:'esp32p4_rev300_rom.elf',sha256:'90e723f71fe4701adee7e40bfab6971d8ecf5e356f4d5a81e77743248abc3a97'},
 };
@@ -174,7 +175,7 @@ export class PublicBrowserRuntime {
 
   observe() { return {status:this.status,deviceId:this.profile?.deviceId || null,sequence:this.sequence,execution:'browser-wasm',runtime:this.receipt || null,display:this.display,stats:{...this.stats},persistentStorage:false,
     sessionId:this.sessionId,consoleEpoch:this.consoleEpoch,boot:{assetsReady:!!this.receipt,guestStarted:!!this.guestStarted,
-      firstFrameSequence:this.lastFrame?.sequence ?? null,applicationReady:this.workbench ? (this.readyMarkerObserved ? 'confirmed' : 'waiting') : 'unknown'}}; }
+      firstFrameSequence:this.lastFrame?.sequence ?? null,applicationReady:this.replReadyMarker ? (this.readyMarkerObserved ? 'confirmed' : 'waiting') : 'unknown'}}; }
   state(status) { this.status = status; this.onState(this.observe()); }
   rejectPending(error) { for (const item of this.pending.values()) { clearTimeout(item.timer); item.reject(error); } this.pending.clear(); }
   fail(error) {
@@ -332,14 +333,14 @@ export class PublicBrowserRuntime {
   receiveSerial({src, data, hex}) {
     if (typeof data !== 'string') return;
     this.onSerial(data);
-    if (!this.workbench || src !== this.uartChannel) return;
+    if (!this.replReadyMarker || src !== this.uartChannel) return;
     // The runtime sends hex when a drain contains a partial UTF-8 sequence or
     // arbitrary protocol bytes. TextEncoder alone would corrupt those bytes.
     const bytes = typeof hex === 'string' && /^(?:[0-9a-f]{2})+$/i.test(hex)
       ? Uint8Array.from(hex.match(/../g), byte => parseInt(byte, 16)) : serialEncoder.encode(data);
     for (const listener of this.uartListeners) listener(bytes);
     if (this.readyMarkerObserved) return;
-    const marker = this.workbench.readyMarker, tail = this.readySerialTail + data;
+    const marker = this.replReadyMarker, tail = this.readySerialTail + data;
     this.readyMarkerObserved = tail.includes(marker);
     this.readySerialTail = tail.slice(1 - marker.length);
     if (this.status === 'booting' && this.readyMarkerObserved) this.state('running');
@@ -353,7 +354,7 @@ export class PublicBrowserRuntime {
   editorResources(source) { return workbenchResources(this.receipt, source); }
 
   acquireUart() {
-    requireValue(this.workbench && this.status === 'running', 'uart_unavailable', '请先启动并等待本地 MicroPython 编程环境。');
+    requireValue(this.replReadyMarker && this.status === 'running', 'uart_unavailable', '请先启动并等待本地 MicroPython 编程环境。');
     requireValue(!this.uartOwner, 'uart_busy', '串口正由另一项操作使用，请等待其完成。');
     const owner = Object.freeze({generation:this.generation, sessionId:this.sessionId, consoleEpoch:this.consoleEpoch});
     this.uartOwner = owner;
@@ -410,7 +411,7 @@ export class PublicBrowserRuntime {
     }
     validateBrowserFirmware(firmware, profile);
     this.profile = profile; this.sequence = 0; this.receipt = null; this.stats = {};
-    this.sessionId = crypto.randomUUID(); this.workbench = null; this.readySerialTail = '';
+    this.sessionId = crypto.randomUUID(); this.workbench = null; this.replReadyMarker = null; this.readySerialTail = '';
     this.readyMarkerObserved = false; this.guestStarted = false;
     this.display = null; this.lastFrame = null; this.servo = null;
     this.lastUnitExampleState = null; this.nextUnitObservationAt = 0;
@@ -613,6 +614,9 @@ export class PublicBrowserRuntime {
         {root:this.root,signal:this.controller.signal,loadAsset:loadVerifiedRuntimeAsset,fetchImpl:this.fetchImpl});
       active();
       this.workbench = getUIFlowWorkbenchFirmware(this.workbenchProfiles, profile.deviceId, firmwareRuntimeSha256);
+      const stockRepl = profile.deviceId === 'corematrix'
+        && firmwareRuntimeSha256 === '5562f685a8f3ed07d04ec7d7f58fa4435be8438fbf135c6fd61ff6e906783c07';
+      this.replReadyMarker = this.workbench?.readyMarker || (stockRepl ? 'Type "help()" for more information.' : null);
       this.uartChannel = profile.chip === 'esp32' || this.workbench?.files['boot.py'].path.endsWith('/boot_uart.py') ? 'uart0' : 'usb';
       this.receipt = {deviceId:profile.deviceId,sourceCommit:manifest.source.commit,wasmSha256:wasm.sha256,romSha256:rom.sha256,
         firmwareSha256:firmwareRuntimeSha256,firmwareInputSha256,firmwareRuntimeSha256,
@@ -620,6 +624,7 @@ export class PublicBrowserRuntime {
         jit:profile.jit,build:manifest.build,profile:profile.board};
       if (this.workbench) this.receipt.uiflowWorkbench = {baseSha256:this.workbench.baseSHA256,
         composerCommit:this.workbenchProfiles.composer_commit, exampleId:this.workbench.exampleId};
+      if (stockRepl) this.receipt.stockRepl = true;
       if (profile.unitExample) this.receipt.unitExample = profile.unitExample;
       if (networkFixture) this.receipt.networkFixture = networkFixture;
       if (arduinoRtc) this.receipt.networkFixture = ARDUINO_RTC_EXAMPLE_ID;
@@ -656,7 +661,7 @@ export class PublicBrowserRuntime {
       if (profile.camera) await this.queueInput({t:'camera-pattern',enabled:1});
       requireValue((await this.ask('started', {op:'start',appDirect:false})).started, 'browser_boot_failed', '客体启动失败，请查看串口。'); active();
       this.guestStarted = true;
-      this.state(this.workbench && !this.readyMarkerObserved ? 'booting' : 'running');
+      this.state(this.replReadyMarker && !this.readyMarkerObserved ? 'booting' : 'running');
       return this.observe();
     } catch (error) {
       if (generation === this.generation) {
@@ -712,6 +717,8 @@ export class PublicBrowserRuntime {
         message = {t:'power-key'};
       } else if (Object.hasOwn(this.profile.inputs?.plcKeys || {}, event.id)) {
         message = {t:'plc-key',key:this.profile.inputs.plcKeys[event.id],down:down ? 1 : 0};
+      } else if (this.profile.deviceId === 'corematrix' && ['a','b','c'].includes(event.id)) {
+        message = {t:'matrix-key',key:event.id,down:down ? 1 : 0};
       } else if (this.profile.inputs?.encoderButton === event.id && event.id) {
         message = {t:'knobpress',v:down ? 1 : 0};
       } else if (['cardputer', 'cardputer-adv'].includes(this.profile.deviceId)) {
