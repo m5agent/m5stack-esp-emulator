@@ -168,3 +168,40 @@ After the stock and Arduino startup replays pass with submission disabled,
 merge the entry in `reviewer-native-corematrix.json` into the reviewer runtime
 map. Back up the installed application and configuration and wait for the
 review queue and worker leases to drain before restarting the control plane.
+
+## Dedicated StopWatch managed STA worker
+
+Apply the managed StopWatch overlay to the pinned reviewer after the native
+pacing overlay. Keep the existing managed binding. Enable the dedicated
+route with a separately sealed Linux instance, a distinct loopback origin
+and worker identity, and its owner-only credential file. The new binding
+admits only `stopwatch_preconfigured_sta`. It requires the existing runtime
+flag and `stopwatch.stopwatch_preconfigured_sta = esp32sim` in the runtime map.
+
+```sh
+git apply --check "$profiles/reviewer-managed-stopwatch-binding.diff"
+git apply "$profiles/reviewer-managed-stopwatch-binding.diff"
+python3 -m unittest discover -s tests
+```
+
+Set `managed_stopwatch_worker` to the instance's `base_url`, `token_file`,
+`worker_id`, `openapi_sha256`, `native_commit`, and `admit` containing the
+single StopWatch case. The companion `managed_stopwatch_review_sta_ssid`
+matches the sealed fixture identified by the pinned NVS. The guest must
+report the exact ARM64 esp32sim commit in interpreter mode.
+
+Seal the guest inputs with the managed-worker installer. Build from esp32sim
+tag `m5-milestone-255-uart-units-20261201` and verify it resolves to
+`8ab86940e20a3c87e00faafc6e09aa1812146431`. Apply the Device Service control
+patch with a three-way merge before building the ARM64 Linux binary. Keep
+the new CoreS3 UART fixture condition in `uses_uart_pins` alongside the
+overlay's `servo_angles` accessor. Record the resolved overlay hash in
+the sealed guest's runtime lock and use `M5_ESP32SIM_NO_JIT=1`.
+Seal only the exact firmware and NVS admission with the fixed isolated
+DHCP profile. The normal Device Service runtime lock remains independent.
+
+Qualify the dedicated instance with two submission-disabled saved StopWatch
+jobs. Replay one exact legacy job through the existing binding. Back up
+the reviewer code and configuration, wait for active leases and drain the review queue, then activate
+the new binding. The existing Linux worker continues serving its routes. For rollback, restore the reviewer
+binding and drain and stop only the new instance.
