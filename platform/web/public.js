@@ -4,7 +4,7 @@ import {composeUIFlowWorkbenchFirmware,loadUIFlowWorkbenchProfiles,getUIFlowWork
 import {openQemuPeerPair,newQemuPeerCode} from './public-qemu-peer-pair.js';
 import {capGpsExample} from './public-cap-gps-examples.js';
 import {GNSS_EXAMPLE_ID,supportsQemuGnssWorkbench} from './public-qemu-gnss-example.js';
-import {MODBUS_TCP_SERVER_EXAMPLE_ID,LABEL_PLUS_EXAMPLE_ID,NETWORK_STATION_PREP,networkFixtureSource,usesExampleStation,usesTextTcpPeer} from './public-network-fixtures.js';
+import {IMAGEPLUS_HTTPS_EXAMPLE_ID,IMAGEPLUS_PEER_IMAGE,LAN_MODULE_EXAMPLE_ID,MODBUS_TCP_SERVER_EXAMPLE_ID,LABEL_PLUS_EXAMPLE_ID,MQTT_SSL_EXAMPLE_ID,NETWORK_STATION_PREP,networkFixtureSource,usesExampleStation,usesTextTcpPeer,usesWorkbenchTls} from './public-network-fixtures.js';
 import {QRCODE_MODULE_ID,QRCODE_MODULE_BOARD,QRCODE_MODULE_FIRMWARE,qrcodeModuleExample} from './public-qrcode-module.js';
 import {FINGER_ID,FINGERPRINT2_ID,fingerprint2Example} from './public-fingerprint2-examples.js';
 import {SERVOS8_ID,servos8Example} from './public-8servos-examples.js';
@@ -34,7 +34,7 @@ import {facesModuleExample} from './public-faces-module.js';
 import {MODBUS_RTU_FIRMWARE,modbusRtuExample} from './public-modbus-rtu.js';
 import {USB_HID_FIRMWARE,usbHidExample} from './public-usb-hid-examples.js';
 import {PublicMicroPythonRunner} from './public-micropython.js';
-import {importWorkbenchResource} from './public-workbench-resources.js';
+import {importWorkbenchFixtureCa,importWorkbenchResource} from './public-workbench-resources.js';
 import {assetUrl, siteRoot, resolveDevice, parseLaunchConfig, buildShareUrl, normalizeServiceUrl, selectExecutionLane} from './public-config.js';
 import {downloadFirmware, normalizeFirmwareSha256, DEFAULT_MAX_FIRMWARE_BYTES, sha256Buffer} from './public-firmware.js';
 import {loadVerifiedRuntimeAsset} from './public-verified-assets.js';
@@ -209,6 +209,7 @@ function reference(device = state.selected) {
   const networkId=$('referenceExample').value, networkSource=networkFixtureSource(networkId);
   if (networkSource) {
     if(profile?.deviceId!=='cores3'||workbench?.firmwareSHA256!==QRCODE_MODULE_FIRMWARE
+      ||usesWorkbenchTls(networkId)&&!state.config.browser_esp32sim_workbench_tls
       ||state.config.browser_runtime_engine!=='esp32sim')return null;
     return {name:`CoreS3 ${networkSource.name} · UIFlow2 v2.5.3`,composedWorkbench:true,networkFixture:networkId,
       sha256:workbench.firmwareSHA256};
@@ -935,6 +936,10 @@ async function runPython() {
         const {stdout,stderr}=await run.python.run(NETWORK_STATION_PREP,{signal:state.abort?.signal,timeoutMs:90000});
         if(!current())return;
         if(stderr||!/M5_FIXTURE_STA 10\.0\.2\.15/.test(stdout))throw new Error('无法连接虚拟网络。');
+        if (run.controller.receipt.networkFixture === MQTT_SSL_EXAMPLE_ID) {
+          await importWorkbenchFixtureCa(run.controller.fixtureCertificate, run.python, {signal:state.abort?.signal,current});
+          if(!current())return;
+        }
         run.networkEpoch=epoch;
       } finally {
         run.preparingNetwork=false;
@@ -1075,6 +1080,9 @@ function updateCapability() {
     && state.run.controller.status === 'running' && state.run.controller.profile?.inputs?.camera;
   $('browserCameraInput').hidden = !cameraEnabled;
   if (cameraEnabled) $('browserCameraPanel').hidden = false;
+  $('browserImagePlusSetting').hidden = selectedLane !== 'browser' || reference()?.networkFixture !== IMAGEPLUS_HTTPS_EXAMPLE_ID;
+  $('browserImagePlusDownload').href = IMAGEPLUS_PEER_IMAGE.url;
+  $('browserImagePlusFile').disabled = state.busy;
   $('browserSidecarSetting').hidden = selectedLane !== 'browser' || browserProfile(device?.id)?.chip !== 'esp32p4'
     || state.config.browser_runtime_engine !== 'esp32sim';
   $('browserSidecarFile').disabled = state.busy;
@@ -1161,7 +1169,8 @@ function renderDetails() {
   for(const option of $('referenceExample').options)option.hidden=option.value==='uiflow-cloud'
     ? !serviceCloudStartup() : usbHidExample(option.value)
       ? !availableUsbHidSource(profile,workbench,option.value) : networkFixtureSource(option.value)
-      ? profile?.deviceId!=='cores3'||workbench?.firmwareSHA256!==QRCODE_MODULE_FIRMWARE||state.config.browser_runtime_engine!=='esp32sim' : modbusRtuExample(option.value)
+      ? profile?.deviceId!=='cores3'||workbench?.firmwareSHA256!==QRCODE_MODULE_FIRMWARE||state.config.browser_runtime_engine!=='esp32sim'
+        ||usesWorkbenchTls(option.value)&&!state.config.browser_esp32sim_workbench_tls : modbusRtuExample(option.value)
       ? !availableModbusRtuSource(profile,workbench,option.value) : documentedAttachmentExample(option.value)
       ? !availableAttachmentSource(profile,workbench,option.value) : option.value===DUAL_KMETER_EXAMPLE_ID
       ? !availableDualKmeterSource(profile,workbench) : option.value===drawingExampleId
@@ -1181,7 +1190,8 @@ function renderDetails() {
     : ref?.usbHidSource
     ? '运行官方例程后连接虚拟 USB 主机。输入 CardKB 按键或操作触屏，然后读取 HID 报文。'
     : ref?.networkFixture
-    ? (usesExampleStation(ref.networkFixture)?'运行例程前，工作台会连接本次会话的虚拟网络。':'启动后载入并运行官方例程。虚拟客户端会连接来宾的热点。')
+    ? (ref.networkFixture===LAN_MODULE_EXAMPLE_ID?'运行原例程，通过虚拟有线端口读取 HTTPS 响应。'
+      : usesExampleStation(ref.networkFixture)?'运行例程前，工作台会连接本次会话的虚拟网络。':'启动后载入并运行官方例程。虚拟客户端会连接来宾的热点。')
     : ref?.modbusSource
     ? (ref.modbusId==='acssr-rtu'?'运行官方例程后，触摸来宾屏幕上的开关。'
       :'加载并运行官方例程。主站连接虚拟从站，从站可接收虚拟主站的读写请求。')
@@ -1847,9 +1857,18 @@ async function startRun(audio) {
       const sidecarFile = browserProfile(state.selected.id)?.chip === 'esp32p4' && $('browserSidecarFile').files[0];
       if (sidecarFile && sidecarFile.size > 1024 * 1024) throw new Error('Tab5 C6 ZIP 文件超过 1 MiB。');
       const sidecarArchive = sidecarFile ? await sidecarFile.arrayBuffer() : undefined;
+      let peerImage;
+      if (run.networkFixture === IMAGEPLUS_HTTPS_EXAMPLE_ID) {
+        const file = $('browserImagePlusFile').files[0];
+        if (!file || file.size !== IMAGEPLUS_PEER_IMAGE.bytes) throw new Error('请选择官方 Image+ PNG。');
+        peerImage = await file.arrayBuffer();
+        if (await sha256Buffer(peerImage, {signal:abort.signal}) !== IMAGEPLUS_PEER_IMAGE.sha256)
+          throw new Error('Image+ PNG 的 SHA-256 不匹配。');
+      }
       if (!active(run) || abort.signal.aborted) return;
       await run.controller.start({device: state.selected.id,firmware:loaded.bytes,signal:abort.signal,...gnssOptions,...radioOptions,
         ...(sidecarArchive ? {sidecarArchive} : {}),
+        ...(peerImage ? {peerImage} : {}),
         ...(run.dualKmeterSource ? {unitExample:DUAL_KMETER_EXAMPLE_ID} : {}),
         ...(run.networkFixture ? {networkFixture:run.networkFixture} : {}),
         ...(run.moduleSource ? {unitExample:run.moduleSource.attachment||QRCODE_MODULE_ID} : {}),

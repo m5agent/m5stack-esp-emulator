@@ -188,6 +188,15 @@ jobs:
         run: |
           rustup toolchain install 1.99.1 --profile minimal --target wasm32-unknown-unknown
           python3 platform/tools/bootstrap_browser_runtime.py --fetch-rom
+      - name: Build the restricted workbench TLS transport
+        run: |
+          go_bundle=go1.27.4.darwin-arm64.tar.gz
+          go_stage="$RUNNER_TEMP/workbench-go"
+          mkdir -p "$go_stage"
+          curl --fail --location --retry 3 --max-time 180 "https://go.dev/dl/$go_bundle" --output "$go_stage/$go_bundle"
+          printf '%s  %s\n' 91a44a2b8a716600ad94a4f143e156116620db8828086a6e3602291be9bd0bb4 "$go_stage/$go_bundle" | shasum -a 256 -c
+          tar -xzf "$go_stage/$go_bundle" -C "$go_stage"
+          python3 platform/tools/build_workbench_tls.py --go "$go_stage/go/bin/go" --output .work/browser-workbench-tls
       - name: Export reviewed browser assets
         id: export
         env:
@@ -196,7 +205,7 @@ jobs:
         run: |
           python3 -m pip install pyfatfs==1.1.0 setuptools==80.10.2
           python3 platform/tools/browser_docs_sd_fixture.py --output .work/browser-docs-sd
-          python3 platform/tools/build_public_site.py --output .work/public-site --base-path "$PUBLIC_BASE_PATH" --service-url "$PUBLIC_SERVICE_URL" --browser-runtime .work/browser-runtime --qemu-runtime .work/qemu-browser-runtime --qemu-c61-runtime .work/qemu-c61-runtime --littlefs-runtime .work/browser-littlefs --qemu-sd-media .work/browser-docs-sd
+          python3 platform/tools/build_public_site.py --output .work/public-site --base-path "$PUBLIC_BASE_PATH" --service-url "$PUBLIC_SERVICE_URL" --browser-runtime .work/browser-runtime --qemu-runtime .work/qemu-browser-runtime --qemu-c61-runtime .work/qemu-c61-runtime --littlefs-runtime .work/browser-littlefs --qemu-sd-media .work/browser-docs-sd --workbench-tls .work/browser-workbench-tls
       - uses: actions/setup-node@v4
         with:
           node-version: "22"

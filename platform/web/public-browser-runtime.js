@@ -35,7 +35,8 @@ import { AUDIO_MODULE_BOARD, AUDIO_MODULE_ID, PDM_UNIT_BOARD, PDM_UNIT_ID } from
 import { envBoard } from './public-env-examples.js';
 import { facesModuleExample } from './public-faces-module.js';
 import { WLAN_AP_EXAMPLE_ID, TCP_SERVER_EXAMPLE_ID, MODBUS_TCP_SERVER_EXAMPLE_ID, EASY_TCP_SERVER_EXAMPLE_ID, ARDUINO_RTC_EXAMPLE_ID, ARDUINO_RTC_FIRMWARE,
-  ARDUINO_RTC_WIFI, LABEL_PLUS_EXAMPLE_ID, labelPlusEndpoint, networkFixtureSource, usesExampleStation, usesTextTcpPeer } from './public-network-fixtures.js';
+  ARDUINO_RTC_WIFI, LABEL_PLUS_EXAMPLE_ID, LAN_MODULE_EXAMPLE_ID, MQTT_SSL_EXAMPLE_ID, labelPlusEndpoint, networkFixtureSource,
+  usesExampleStation, usesTextTcpPeer, usesWorkbenchTls } from './public-network-fixtures.js';
 import { QRCODE_MODULE_ID, QRCODE_MODULE_BOARD, QRCODE_MODULE_FIRMWARE } from './public-qrcode-module.js';
 import { USB_HID_FIRMWARE, usbHidExample } from './public-usb-hid-examples.js';
 import { MODBUS_RTU_FIRMWARE, modbusRtuExample } from './public-modbus-rtu.js';
@@ -212,7 +213,7 @@ export class PublicBrowserRuntime {
         try { data = JSON.parse(message.text); } catch { this.onSerial(String(message.text)); }
         if (data?.t === 'serial') this.receiveSerial(data);
         else if (data?.t === 'emu') this.onSerial(`[emulator] ${data.msg}\n`);
-        else if (['mic-input','module-llm','ir-envelope','dual-kmeter-temperature','ultrasonic-distance','cap-radio-state','cap-radio-frame','cap-gps','qrcode-module-result','faces-input','env-sample','mini-scales-adc','finger-input','fingerprint2-input','hall-magnet','rui3-payload','espnow-peer','drive-module-sample','nbiot-mqtt-message','mqtt-unit-message','instrument-sample','rs232-line','dof-sample','cores3-sensor-sample','usb-module-input','port-b-key','port-b-adc','weight-unit-sample','thermal-scene','uart-example-sample','unit-example-value','rtu-peer','cardkb-key','usb-hid-host','review-server-send','review-http-data'].includes(data?.t)) {
+        else if (['mic-input','module-llm','ir-envelope','dual-kmeter-temperature','ultrasonic-distance','cap-radio-state','cap-radio-frame','cap-gps','qrcode-module-result','faces-input','env-sample','mini-scales-adc','finger-input','fingerprint2-input','hall-magnet','rui3-payload','espnow-peer','drive-module-sample','nbiot-mqtt-message','mqtt-unit-message','instrument-sample','rs232-line','dof-sample','cores3-sensor-sample','usb-module-input','port-b-key','port-b-adc','weight-unit-sample','thermal-scene','uart-example-sample','unit-example-value','rtu-peer','cardkb-key','usb-hid-host','review-server-send','review-http-data','review-tls-ready'].includes(data?.t)) {
           const pending = this.pending.get(data.t);
           if (pending) {
             this.pending.delete(data.t);
@@ -342,7 +343,7 @@ export class PublicBrowserRuntime {
           const portrait = this.profile.deviceId === 'cardputer-adv' && (rotation === -90 || rotation === 90);
           this.display = {orientation:portrait ? 'portrait' : 'landscape',deviceRotationDeg:portrait ? rotation : 0};
           this.onState(this.observe());
-          if (this.status === 'running' && (['relay','ultrasonic-i2c',SERVOS8_ID,RUI3_MODULE_ID,THERMAL_ID].includes(this.profile.unitExample)
+          if (this.status === 'running' && (['relay','ultrasonic-i2c',SERVOS8_ID,RUI3_MODULE_ID,THERMAL_ID,LAN_MODULE_EXAMPLE_ID].includes(this.profile.unitExample)
               || usbModuleExample(this.profile.unitExample) || displayUnitExample(this.profile.unitExample)
               || uartUnitExample(this.profile.unitExample) || driveModuleExample(this.profile.unitExample)
               || serialMqttAttachment(this.profile.unitExample)
@@ -457,8 +458,9 @@ export class PublicBrowserRuntime {
     return value;
   }
 
-  async start({device, firmware, signal, audio, sidecarArchive, unitExample, capExample, sx1262Example, networkFixture} = {}) {
+  async start({device, firmware, signal, audio, sidecarArchive, unitExample, capExample, sx1262Example, networkFixture, peerImage} = {}) {
     this.stop();
+    this.fixtureCertificate = null;
     const generation = this.generation;
     const profile = getBrowserProfile(typeof device === 'string' ? device : device?.id, this.availableProfiles);
     requireValue(profile, 'browser_board_unsupported', '该设备尚未接入浏览器内核，请连接 Device Service。');
@@ -475,7 +477,7 @@ export class PublicBrowserRuntime {
     this.display = null; this.lastFrame = null; this.servo = null;
     this.lastUnitExampleState = null; this.nextUnitObservationAt = 0;
     this.advKeys = new Map(); this.advFnKeys = new Set();
-    this.saved = {device:profile.deviceId,firmware:firmware.slice(0),sidecarArchive,unitExample,capExample,sx1262Example,networkFixture};
+    this.saved = {device:profile.deviceId,firmware:firmware.slice(0),sidecarArchive,unitExample,capExample,sx1262Example,networkFixture,peerImage};
     this.controller = new AbortController();
     const cancel = () => this.stop();
     signal?.addEventListener('abort', cancel, {once:true});
@@ -501,6 +503,11 @@ export class PublicBrowserRuntime {
       if (documentedUnit && this.availableProfiles?.includes(`m5stack-cores3+${documentedUnit}`)) {
         profile.board = `m5stack-cores3+${documentedUnit}`;
         profile.unitExample = documentedUnit;
+      }
+      if (networkFixture === LAN_MODULE_EXAMPLE_ID) {
+        const board = 'm5stack-cores3+lan-module';
+        requireValue(this.availableProfiles?.includes(board), 'browser_fixture_mismatch', '浏览器内核缺少 LAN Module。');
+        Object.assign(profile, {board,unitExample:LAN_MODULE_EXAMPLE_ID});
       }
       const gps = capGpsExample(unitExample);
       const gpioUnit = gpioUnitBoard(unitExample);
@@ -779,7 +786,29 @@ export class PublicBrowserRuntime {
         const address=labelPlusEndpoint(new TextDecoder('utf-8',{fatal:true}).decode(asset.bytes));
         requireValue(address, 'browser_attachment_mismatch', '官方 LabelPlus 例程缺少可用的虚拟对端。');
         worker.postMessage({op:'review-tcp',mode:networkFixture,address});
-      } else if (usesExampleStation(networkFixture)) worker.postMessage({op:'review-tcp',mode:networkFixture});
+      } else if (usesExampleStation(networkFixture)&&!usesWorkbenchTls(networkFixture)) {
+        worker.postMessage({op:'review-tcp',mode:networkFixture});
+      }
+      if (usesWorkbenchTls(networkFixture)) {
+        const runtimeUrl = assetUrl('platform/runtime/workbench-tls/runtime.json', this.root);
+        const descriptor = await this.fetchImpl(runtimeUrl, {signal:this.controller.signal});
+        requireValue(descriptor.ok, 'browser_fixture_unavailable', '缺少虚拟 TLS 对端。');
+        const tls = await descriptor.json();
+        const wasmSource = tls.schema_version === 1 && tls.assets?.['fixture.wasm'];
+        requireValue(wasmSource && Number.isInteger(wasmSource.bytes) && wasmSource.bytes > 0,
+          'browser_fixture_unavailable', 'HTTPS 对端信息无效。');
+        const fixture = await loadVerifiedRuntimeAsset(assetUrl('platform/runtime/workbench-tls/fixture.wasm', this.root), {
+          signal:this.controller.signal,fetchImpl:this.fetchImpl,maxBytes:12*1024*1024,
+          expectedSha256:wasmSource.sha256,expectedBytes:wasmSource.bytes,
+        });
+        active();
+        const image = peerImage?.slice(0);
+        const ready = await this.ask('review-tls-ready',
+          {op:'review-tls',mode:networkFixture,wasm:fixture.bytes,...(image ? {image} : {})},
+          image ? [fixture.bytes,image] : [fixture.bytes]);
+        requireValue(ready.ok, 'browser_fixture_unavailable', '无法启动虚拟 TLS 对端。');
+        if (networkFixture === MQTT_SSL_EXAMPLE_ID) this.fixtureCertificate = ready.certificate;
+      }
       if (arduinoRtc) worker.postMessage({op:'wifi',spec:ARDUINO_RTC_WIFI});
       if (profile.camera) await this.queueInput({t:'camera-pattern',enabled:1});
       requireValue((await this.ask('started', {op:'start',appDirect:false})).started, 'browser_boot_failed', '客体启动失败，请查看串口。'); active();
@@ -815,6 +844,7 @@ export class PublicBrowserRuntime {
     });
   }
   stop() {
+    this.fixtureCertificate = null;
     this.generation++; this.consoleEpoch++; this.uartOwner = null; this.controller?.abort(); this.signalCleanup?.(); this.signalCleanup = null;
     this.worker?.terminate(); this.worker = null;
     this.audioPlayer?.close(); this.audioPlayer = null;

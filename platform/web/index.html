@@ -494,6 +494,10 @@ print("Hello, UIFlow!")
                 <option value="tcp-client" hidden>CoreS3 TCP Client</option>
                 <option value="tcp-server" hidden>CoreS3 TCP Server</option>
                 <option value="label-plus" hidden>CoreS3 LabelPlus HTTP</option>
+                <option value="lan-module" hidden>CoreS3 LAN Module</option>
+                <option value="imageplus-https" hidden>CoreS3 Image+ HTTPS</option>
+                <option value="https-get" hidden>CoreS3 HTTPS GET</option>
+                <option value="mqtt-over-ssl" hidden>CoreS3 MQTT over TLS</option>
                 <option value="mqtt-basic" hidden>CoreS3 MQTT Client</option>
                 <option value="wlan-ap" hidden>CoreS3 WLAN AP</option>
                 <option value="qrcode-module-auto" hidden>CoreS3 QRCode Module · 自动</option>
@@ -583,6 +587,11 @@ print("Hello, UIFlow!")
           <div id="browserMicSetting" hidden>
             <label class="public-label" for="browserMicFile">麦克风输入（PCM16 WAV，最多 2 MiB）</label>
             <input id="browserMicFile" type="file" accept=".wav,audio/wav" />
+          </div>
+          <div id="browserImagePlusSetting" hidden>
+            <label class="public-label" for="browserImagePlusFile">Image+ 例程的原始 PNG</label>
+            <input id="browserImagePlusFile" type="file" accept="image/png,.png" />
+            <p><a id="browserImagePlusDownload" target="_blank" rel="noopener">打开官方原图</a></p>
           </div>
           <div id="browserSidecarSetting" hidden>
             <label class="public-label" for="browserSidecarFile">Tab5 C6 固件 ZIP</label>

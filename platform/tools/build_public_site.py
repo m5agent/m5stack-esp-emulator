@@ -408,7 +408,7 @@ def littlefs_runtime_files(directory: Path, *, require_sized_mount: bool = False
     return files
 
 
-def build_site(root: Path, output: Path, *, base_path: str = "/", service_url: str = "", browser_runtime: Path | None = None, legacy_browser_runtime: Path | None = None, qemu_runtime: Path | None = None, qemu_c61_runtime: Path | None = None, littlefs_runtime: Path | None = None, allow_diagnostic_runtime: bool = False, qemu_candidate_profiles: tuple[str, ...] = (), qemu_sd_media: Path | None = None, qemu_cores3_audio: bool = False) -> dict:
+def build_site(root: Path, output: Path, *, base_path: str = "/", service_url: str = "", browser_runtime: Path | None = None, legacy_browser_runtime: Path | None = None, qemu_runtime: Path | None = None, qemu_c61_runtime: Path | None = None, littlefs_runtime: Path | None = None, allow_diagnostic_runtime: bool = False, qemu_candidate_profiles: tuple[str, ...] = (), qemu_sd_media: Path | None = None, qemu_cores3_audio: bool = False, workbench_tls: Path | None = None) -> dict:
     root, output = root.resolve(), output.resolve()
     base_path = normalize_base_path(base_path)
     service_url = normalize_service_url(service_url)
@@ -564,6 +564,23 @@ def build_site(root: Path, output: Path, *, base_path: str = "/", service_url: s
                 destination = temporary / "platform/runtime/littlefs" / name
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 destination.write_bytes(content)
+        if workbench_tls is not None:
+            if not esp32sim_present:
+                raise ValueError("workbench TLS requires the default esp32sim runtime")
+            destination = temporary / "platform/runtime/workbench-tls"
+            destination.mkdir(parents=True)
+            artifacts = {}
+            for filename, limit in (("wasm_exec.js", 65536), ("fixture.wasm", 12 * 1024 * 1024),
+                                    ("LICENSE.go", 16384)):
+                source = workbench_tls / filename
+                if source.is_symlink() or not 0 < source.stat().st_size <= limit:
+                    raise ValueError("invalid workbench TLS runtime file")
+                content = source.read_bytes()
+                if filename == "fixture.wasm" and not content.startswith(b"\0asm\x01"):
+                    raise ValueError("invalid workbench TLS module")
+                (destination / filename).write_bytes(content)
+                artifacts[filename] = {"bytes": len(content), "sha256": hashlib.sha256(content).hexdigest()}
+            (destination / "runtime.json").write_text(json.dumps({"schema_version": 1, "assets": artifacts}) + "\n")
         config = {
             "schema_version": 1, "service_url": service_url,
             "max_firmware_bytes": 64 * 1024 * 1024,
@@ -572,6 +589,7 @@ def build_site(root: Path, output: Path, *, base_path: str = "/", service_url: s
             "browser_esp32sim_profiles": [profile for profiles in esp32sim_profiles.values() for profile in profiles],
             "browser_qemu_available": bool(qemu_runtime),
             "browser_esp32sim_workbench": bool(esp32sim_present and littlefs_runtime),
+            "browser_esp32sim_workbench_tls": workbench_tls is not None,
             "browser_runtime_build": esp32sim_build if esp32sim_present else runtime_manifest["build"]["kind"] if runtime_manifest else None,
             "browser_candidate_profiles": list(qemu_candidate_profiles),
             "publication_eligible": not bool(qemu_candidate_profiles or qemu_cores3_audio or esp32sim_diagnostic),
@@ -637,6 +655,7 @@ def main() -> None:
     parser.add_argument("--base-path", default="/", help="/ for user Pages; /repository/ for project Pages")
     parser.add_argument("--service-url", default="", help="optional public HTTPS Device Service, without token")
     parser.add_argument("--browser-runtime", type=Path, help="directory from bootstrap_browser_runtime.py")
+    parser.add_argument("--workbench-tls", type=Path, help="optional reviewed local workbench TLS fixture runtime")
     parser.add_argument("--legacy-browser-runtime", type=Path, help="optional PaperS3/StopWatch bundle from bootstrap --legacy")
     parser.add_argument("--qemu-runtime", type=Path, help="directory from bootstrap_qemu_browser_runtime.py")
     parser.add_argument("--qemu-c61-runtime", type=Path, help="directory from the RISC-V C61 source build")
@@ -649,7 +668,7 @@ def main() -> None:
     parser.add_argument("--qemu-candidate-profile", action="append", default=[], help="preview-only board candidate; never supplied by the Pages publication workflow")
     args = parser.parse_args()
     try:
-        manifest = build_site(ROOT, args.output, base_path=args.base_path, service_url=args.service_url, browser_runtime=args.browser_runtime, legacy_browser_runtime=args.legacy_browser_runtime, qemu_runtime=args.qemu_runtime, qemu_c61_runtime=args.qemu_c61_runtime, littlefs_runtime=args.littlefs_runtime, allow_diagnostic_runtime=args.allow_diagnostic_runtime, qemu_candidate_profiles=tuple(args.qemu_candidate_profile), qemu_sd_media=args.qemu_sd_media, qemu_cores3_audio=args.qemu_cores3_audio)
+        manifest = build_site(ROOT, args.output, base_path=args.base_path, service_url=args.service_url, browser_runtime=args.browser_runtime, legacy_browser_runtime=args.legacy_browser_runtime, qemu_runtime=args.qemu_runtime, qemu_c61_runtime=args.qemu_c61_runtime, littlefs_runtime=args.littlefs_runtime, allow_diagnostic_runtime=args.allow_diagnostic_runtime, qemu_candidate_profiles=tuple(args.qemu_candidate_profile), qemu_sd_media=args.qemu_sd_media, qemu_cores3_audio=args.qemu_cores3_audio, workbench_tls=args.workbench_tls)
     except (OSError, ValueError, KeyError) as error:
         parser.exit(1, f"public site export failed: {error}\n")
     print(json.dumps({"output": str(args.output), "assets": len(manifest["assets"]), "bytes": sum(row["bytes"] for row in manifest["assets"]), "base_path": manifest["base_path"], "published": False}))
