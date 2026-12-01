@@ -13312,7 +13312,7 @@ class DeviceService:
     def _review_sta_native_ready(self, spec: DeviceSpec) -> bool:
         board = esp32sim.BOARDS.get(spec.id)
         features = json.loads(esp32sim.LOCK.read_text()).get("service_features", ())
-        return bool(board and not board.is_tab5 and "review-sta" in features
+        return bool(board and board.has_review_sta_radio and "review-sta" in features
                     and spec.esp32sim_installation.ready(board))
 
     def _review_sta_capability(self, spec: DeviceSpec, *, backend_ready: bool) -> dict:
@@ -14284,7 +14284,7 @@ class DeviceService:
                     requested_network,
                     restricted_supported=restricted_supported,
                     softap_supported=restricted_supported and spec.id in {"nanoc6", "nesso-n1"},
-                    review_sta_supported=(not native_board.is_tab5
+                    review_sta_supported=(native_board.has_review_sta_radio
                                           and "review-sta" in native_identity.get("service_features", ())),
                 )
             profile = network_config.get("profile")

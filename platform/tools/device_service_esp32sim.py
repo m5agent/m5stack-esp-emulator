@@ -58,6 +58,10 @@ class Board:
         return self.chip_id == 0x12
 
     @property
+    def has_review_sta_radio(self):
+        return self.chip_id in {0, 9, 13}
+
+    @property
     def repl_console(self):
         return "usb" if self.chip_id in {0x12, 0x14} else "uart0"
 

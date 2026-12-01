@@ -579,6 +579,18 @@ class DeviceServiceUnitTests(unittest.TestCase):
                          {"network": "unsupported", "reason": "no_review_sta_model"})
         self.assertTrue(payload["network_enabled"])
 
+    def test_portable_review_sta_requires_a_modeled_radio(self):
+        installation = self.service._device_spec("corematrix").esp32sim_installation
+        with mock.patch.object(type(installation), "ready", return_value=True):
+            for device_id in ("corematrix", "tab5"):
+                with self.subTest(device_id=device_id):
+                    capability = self.service.get_network_capabilities(device_id)
+                    self.assertEqual(capability["network"], "unsupported")
+                    self.assertIsNone(capability["review_sta"])
+                    self.assertEqual(capability["reason"], "no_review_sta_model")
+            supported = self.service.get_network_capabilities("cardputer-adv")
+            self.assertIn("esp32sim", supported["review_sta"]["runtimes"])
+
     def test_review_create_publish_after_missing_reconcile_is_fenced(self):
         self.service.set_api_tokens("test-auth-value")
         request, proof = review_create_request()
