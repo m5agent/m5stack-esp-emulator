@@ -1,7 +1,7 @@
 {
   "repository": "https://github.com/m5agent/esp32sim.git",
-  "ref": "refs/tags/m5-milestone-fastepd-clippy-20261202",
-  "commit": "a62c8769c144a402da672682bc4400e95988332b",
+  "ref": "refs/tags/m5-milestone-255-final-fixtures-20261202",
+  "commit": "c51955bc06e123b98a371208e12598a0152354ac",
   "roms": {
     "esp32s3_rev0_rom.elf": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
     "esp32p4_rev0_rom.elf": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
@@ -36,7 +36,7 @@
       "sha256": "73fba21169b8a518b7cc9f46681446f8a1e1b769a9084301d7501a2347b487c2"
     }
   },
-  "service_patch_sha256": "89b4ff2bedfadfe3c6cc198d244a7388d81c14313e1409c25ebe87ce10a6548b",
+  "service_patch_sha256": "15f1fdd8a2beec941bcd796982a450d388646b6ac314350586eb6d247c861b8f",
   "service_features": [
     "state-snapshot",
     "flash-snapshot",

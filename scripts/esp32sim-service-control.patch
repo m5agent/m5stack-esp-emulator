@@ -349,15 +349,15 @@ index b4807571..0e51ece6 100644
      fn board_ref(&self) -> &dyn BoardModel { &*self.board }
      fn i2s_input(&mut self, port: usize) -> Option<&mut esp_periph::i2s::PcmInput> { if port == 0 { Some(self.periph.optional.i2s0.rx_input()) } else { None } }
 diff --git a/esp32s3/src/board/cores3.rs b/esp32s3/src/board/cores3.rs
-index c4e59b44..e5416479 100644
+index ac053acb..c6ffb6b1 100644
 --- a/esp32s3/src/board/cores3.rs
 +++ b/esp32s3/src/board/cores3.rs
-@@ -499,6 +499,7 @@ impl BoardModel for Cores3 {
+@@ -532,6 +532,7 @@ impl BoardModel for Cores3 {
      fn name(&self) -> &'static str {
          if self.stackchan.is_some() { "m5stack-stackchan" } else { "m5stack-cores3" }
      }
 +    fn servo_angles(&self) -> Option<[f64; 2]> { self.stackchan.as_ref().map(StackChan::angles) }
-     fn uses_uart_pins(&self) -> bool { self.stackchan.is_some() || self.module_llm.is_some() || self.finger.is_some() || self.fingerprint2.is_some() || self.uart_example.is_some() || self.modbus.is_some() || self.rui3.is_some() || self.rs232.is_some() || self.mqtt_unit.is_some() || self.nbiot.is_some() || self.zigbee.is_some() || self.uhf_rfid.is_some() || self.hw.borrow().qrcode.is_some() }
+     fn uses_uart_pins(&self) -> bool { self.stackchan.is_some() || self.module_llm.is_some() || self.finger.is_some() || self.fingerprint2.is_some() || self.uart_example.is_some() || self.modbus.is_some() || self.rui3.is_some() || self.rs232.is_some() || self.mqtt_unit.is_some() || self.nbiot.is_some() || self.zigbee.is_some() || self.uhf_rfid.is_some() || self.e220.is_some() || self.gateway_h2.is_some() || self.hw.borrow().qrcode.is_some() }
      fn uart_tx(&mut self, cycle: u64, route: esp_soc::uart::UartRoute, byte: u8) {
          if matches!(route.port, 1 | 2) && route.transmits_on(cores3_qrcode::TX_PIN) && route.matches_baud(cores3_qrcode::BAUD) {
 diff --git a/esp32s3/src/board/stackchan.rs b/esp32s3/src/board/stackchan.rs
