@@ -41,7 +41,7 @@ SOURCE_PROFILES = [
     "m5stack-cores3+audio-module", "m5stack-cores3+pdm-unit", "m5stack-cores3+byteswitch", "m5stack-cores3+step16", "m5stack-cores3+ncir2",
     "m5stack-cores3+key-unit", "m5stack-cores3+fader-unit", "m5stack-cores3+flashlight-unit",
     "m5stack-cores3+servo180", "m5stack-cores3+servo360", "m5stack-cores3+catch-unit",
-    "m5stack-cores3+watering-unit", "m5stack-cores3+grove2grove-unit",
+    "m5stack-cores3+rf433t-unit", "m5stack-cores3+watering-unit", "m5stack-cores3+grove2grove-unit",
     "m5stack-cores3+thermal-unit", "m5stack-cores3+nfc-unit",
     "m5stack-cores3+faces-calculator", "m5stack-cores3+faces-keyboard", "m5stack-cores3+faces-gamepad",
     "m5stack-cores3+acssr-rtu", "m5stack-cores3+modbus-rtu-master", "m5stack-cores3+modbus-rtu-slave",

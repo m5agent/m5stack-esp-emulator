@@ -488,6 +488,7 @@ function updateBrowserUnitExample(run) {
   const keyColor=led?.length===3?led.map(value=>value.toString(16).padStart(2,'0')).join(''):'';
   $('browserPortBUnitState').textContent=!portBState?''
     :key?`GPIO8 · ${portBState.pressed?'已按下':'已松开'}${keyColor ? ` · RGB #${keyColor}` : ''}`
+    :portB.rmt?`GPIO9 · ${portBState.frames} 帧 · ${portBState.payload.map(value=>value.toString(16).padStart(2,'0')).join(' ')}`
     :portBAdc?`ADC ${portBState['adc-raw']} / 4095${portB.output
       ? ` · ${portB.output} ${portBState['output-high']?'高电平':'低电平'}` : ''}`
     :`GPIO9 · ${portBState['output-high']?'高电平':'低电平'} · 上次脉冲 ${((portBState['last-high-us']??0)/1000).toFixed(1)} ms`;
@@ -1161,6 +1162,7 @@ function renderDetails() {
       :ref.moduleSource.attachment===SSR_GPIO_ATTACHMENT?'运行官方例程后，在工作台查看 Port B 的 GPIO 输出。'
       :driveModuleExample(ref.moduleSource.attachment)?'运行原例程后设置 M-Bus 反馈，查看来宾显示。'
       :usbModuleExample(ref.moduleSource.attachment)?'运行例程后，设置 GPIO 输入或连接虚拟 USB 设备。'
+      :portBUnitExample(ref.moduleSource.attachment)?.rmt?'运行原例程后按电源键，查看 Port B 的 RMT 输出。'
       :portBUnitExample(ref.moduleSource.attachment)?'运行例程后操作可用的 Port B 输入，查看来宾读数或输出。'
       :pwmUnitExample(ref.moduleSource.attachment)?'运行官方例程，查看 Unit 引脚的 PWM 输出。'
       :displayUnitExample(ref.moduleSource.attachment)?'运行官方例程后，在工作台查看通过 I²C 绘制的 Unit 画面。'

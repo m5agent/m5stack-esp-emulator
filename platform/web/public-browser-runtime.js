@@ -276,7 +276,10 @@ export class PublicBrowserRuntime {
               && value.leds.every(rgb => Array.isArray(rgb) && rgb.length === 3 && rgb.every(n => count(n) && n <= 255));
             const output = typeof value?.['output-high'] === 'boolean';
             const adc = count(value?.['adc-raw']) && value['adc-raw'] <= 4095 && count(value['adc-conversions']);
-            const valid = data.unit === 'key-unit'
+            const valid = portB.rmt
+              ? value?.gpio === 9 && count(value.frames) && Array.isArray(value.payload)
+                && value.payload.length <= 64 && value.payload.every(n => count(n) && n <= 255)
+              : data.unit === 'key-unit'
               ? typeof value?.pressed === 'boolean' && count(value['led-frames']) && leds(1)
               : portB.adc
                 ? adc && (portB.output ? output : leds(14))
