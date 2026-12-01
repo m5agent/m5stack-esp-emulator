@@ -11768,6 +11768,9 @@ class Esp32SimDeviceSession(DeviceSession):
         ):
             command = normalize_semantic_input(self, payload, native=True)
             if command["target"] == "keyboard":
+                for key in command["qcodes"]:
+                    if esp32sim.KEY_ALIASES.get(key, key) not in esp32sim.KEYS:
+                        raise ServiceError("unsupported_input", f"keyboard key {key} has no esp32sim board mapping", 409)
                 command["op"] = "key-edges"
             else:
                 command.pop("qcodes")
@@ -11784,15 +11787,19 @@ class Esp32SimDeviceSession(DeviceSession):
             field = "key" if target == "keyboard" else "control"
             names = command["qcodes"] if target == "keyboard" else command["names"]
             edges = self._input_edges(target, field, names)
+            receipt = (
+                {key: value for key, value in command.items() if key not in {"op", "qcodes"}}
+                if command["kind"] == "chord" else command
+            )
             presses = 2 if command["action"] == "double_click" else 1
             timing = {"clock": "host", "completion": "events_sent",
                       "hold_seconds": command["seconds"], "presses": presses}
             with self._lock:
                 self._send_input_edges(edges, command["seconds"], presses=presses)
                 self._check_cancelled()
-                self._record_event("input", **command, timing=timing, runtime_acl_policy_id=acl)
+                self._record_event("input", **receipt, timing=timing, runtime_acl_policy_id=acl)
             self._stop_event.wait(command["settle_seconds"])
-            return {**self.snapshot(), "input": command, "action": command["action"],
+            return {**self.snapshot(), "input": receipt, "action": command["action"],
                     "accepted": True, "timing": timing}
         controller = None
         with self._lock:
