@@ -4,7 +4,7 @@ import {composeUIFlowWorkbenchFirmware,loadUIFlowWorkbenchProfiles,getUIFlowWork
 import {openQemuPeerPair,newQemuPeerCode} from './public-qemu-peer-pair.js';
 import {capGpsExample} from './public-cap-gps-examples.js';
 import {GNSS_EXAMPLE_ID,supportsQemuGnssWorkbench} from './public-qemu-gnss-example.js';
-import {MODBUS_TCP_SERVER_EXAMPLE_ID,NETWORK_STATION_PREP,networkFixtureSource,usesExampleStation,usesTextTcpPeer} from './public-network-fixtures.js';
+import {MODBUS_TCP_SERVER_EXAMPLE_ID,LABEL_PLUS_EXAMPLE_ID,NETWORK_STATION_PREP,networkFixtureSource,usesExampleStation,usesTextTcpPeer} from './public-network-fixtures.js';
 import {QRCODE_MODULE_ID,QRCODE_MODULE_BOARD,QRCODE_MODULE_FIRMWARE,qrcodeModuleExample} from './public-qrcode-module.js';
 import {FINGER_ID,FINGERPRINT2_ID,fingerprint2Example} from './public-fingerprint2-examples.js';
 import {SERVOS8_ID,servos8Example} from './public-8servos-examples.js';
@@ -836,11 +836,15 @@ function updatePythonControls(currentStatus=state.run?.controller?.status || sta
   const replace=pythonBusy&&run.python.canReplace===true&&run.pythonPhase==='running';
   const fixtureId=receipt?.networkFixture;
   const modbusTcp=fixtureId===MODBUS_TCP_SERVER_EXAMPLE_ID;
-  const tcpPeer=active(run)&&run.kind==='browser'&&(usesTextTcpPeer(fixtureId)||modbusTcp);
+  const httpData=fixtureId===LABEL_PLUS_EXAMPLE_ID;
+  const tcpPeer=active(run)&&run.kind==='browser'&&(usesTextTcpPeer(fixtureId)||modbusTcp||httpData);
   const tcpInput=$('browserTcpPeerText');
   const peerReady=tcpPeer&&pythonBusy&&run.pythonPhase==='running'&&!run.tcpPeerPending;
   $('browserTcpPeerPanel').hidden=!tcpPeer;
   $('browserTcpPeerTextLabel').hidden=tcpInput.hidden=$('browserTcpPeerSend').hidden=modbusTcp;
+  $('browserTcpPeerTextLabel').textContent=httpData?'虚拟 HTTP 响应数据':'虚拟 TCP 客户端';
+  tcpInput.maxLength=httpData?32:64;
+  $('browserTcpPeerSend').textContent=httpData?'设置数据':'发送';
   $('browserTcpPeerSend').disabled=!peerReady||modbusTcp;
   $('browserModbusTcpRead').hidden=$('browserModbusTcpWrite').hidden=!modbusTcp;
   $('browserModbusTcpRead').disabled=$('browserModbusTcpWrite').disabled=!peerReady||!modbusTcp;
@@ -2875,8 +2879,12 @@ for (const [id,payload] of [
   run.tcpPeerPending=true;
   updatePythonControls();
   try{
-    const {accepted}=await run.controller.input({type:'review-server-send',payload:payload??$('browserTcpPeerText').value});
-    run.tcpPeerStatus=accepted?'数据已进入虚拟客户端的发送队列。':'上一条消息尚未完成。';
+    const http=run.controller.receipt.networkFixture===LABEL_PLUS_EXAMPLE_ID;
+    const type=http?'review-http-data':'review-server-send';
+    const {accepted}=await run.controller.input({type,payload:payload??$('browserTcpPeerText').value});
+    run.tcpPeerStatus=http
+      ? (accepted?'下次请求将返回已设置的数据。':'无法设置响应数据。')
+      : (accepted?'数据已进入虚拟客户端的发送队列。':'上一条消息尚未完成。');
   }catch(cause){
     run.tcpPeerStatus=cause.message;
   }finally{

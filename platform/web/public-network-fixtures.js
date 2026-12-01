@@ -5,6 +5,7 @@ export const MODBUS_TCP_SERVER_EXAMPLE_ID = 'modbus-tcp-server';
 export const TCP_SERVER_EXAMPLE_ID = 'tcp-server';
 export const EASY_TCP_SERVER_EXAMPLE_ID = 'easy-tcp-server';
 const EASY_TCP_CLIENT_EXAMPLE_ID = 'easy-tcp-client';
+export const LABEL_PLUS_EXAMPLE_ID = 'label-plus';
 export const MQTT_BASIC_EXAMPLE_ID = 'mqtt-basic';
 export const ARDUINO_RTC_EXAMPLE_ID = 'arduino-rtc';
 export const ARDUINO_RTC_FIRMWARE = 'cf450835c9b8d88f815272158040afee79f0d88cf32b1f46add9bd783b8ab00d';
@@ -25,15 +26,26 @@ const examples = new Map([
     bytes:2936,sha256:'76b52aec85fd69291178449a1a1b069b877acbfbd3915c772fdba5fa4c2ea379'}],
   [TCP_SERVER_EXAMPLE_ID,{name:'TCP Server',url:officialSource+'software/tcp/cores3_tcp_server_example.py',
     bytes:3141,sha256:'66852604195ea59f24ccc9c5dc33df549a444d9e52dc47e29ad2ba7c98636992'}],
+  [LABEL_PLUS_EXAMPLE_ID,{name:'LabelPlus HTTP',url:officialSource+'widgets/labelplus/cores3_labelplus_example.py',
+    bytes:1283,sha256:'013a27a4c1ac9a693049c42856c650ee49a6bdabd7e668efef524e6197577fb4'}],
   [MQTT_BASIC_EXAMPLE_ID,{name:'MQTT Client',url:officialSource+'software/mqtt/cores3_mqtt_basic_example.py',
     bytes:4600,sha256:'0242384b10d48a2aa5fcc8a863945f4a4b71c3f90a7be482e12b91bcba91afc2'}],
 ]);
 export function networkFixtureSource(id) { return examples.get(id) || null; }
+export function labelPlusEndpoint(source) {
+  const addresses = [...source.matchAll(/["']http:\/\/([0-9]+(?:\.[0-9]+){3}):8000\/data["']/g)];
+  if (addresses.length !== 1) return null;
+  const address = addresses[0][1].split('.').map(Number);
+  const [first,second] = address;
+  if (address.some(part=>!Number.isInteger(part) || part < 0 || part > 255)
+      || !(first===10 || first===172 && second>=16 && second<=31 || first===192 && second===168)) return null;
+  return address;
+}
 export function usesTextTcpPeer(id) {
   return id===TCP_SERVER_EXAMPLE_ID || id===EASY_TCP_SERVER_EXAMPLE_ID;
 }
 export function usesExampleStation(id) {
-  return [TCP_CLIENT_EXAMPLE_ID, TCP_SERVER_EXAMPLE_ID, MQTT_BASIC_EXAMPLE_ID,
+  return [TCP_CLIENT_EXAMPLE_ID, TCP_SERVER_EXAMPLE_ID, MQTT_BASIC_EXAMPLE_ID, LABEL_PLUS_EXAMPLE_ID,
     MODBUS_TCP_CLIENT_EXAMPLE_ID, MODBUS_TCP_SERVER_EXAMPLE_ID, EASY_TCP_CLIENT_EXAMPLE_ID, EASY_TCP_SERVER_EXAMPLE_ID].includes(id);
 }
 

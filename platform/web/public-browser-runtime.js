@@ -34,13 +34,13 @@ import { AUDIO_MODULE_BOARD, AUDIO_MODULE_ID, PDM_UNIT_BOARD, PDM_UNIT_ID } from
 import { envBoard } from './public-env-examples.js';
 import { facesModuleExample } from './public-faces-module.js';
 import { WLAN_AP_EXAMPLE_ID, TCP_SERVER_EXAMPLE_ID, MODBUS_TCP_SERVER_EXAMPLE_ID, EASY_TCP_SERVER_EXAMPLE_ID, ARDUINO_RTC_EXAMPLE_ID, ARDUINO_RTC_FIRMWARE,
-  ARDUINO_RTC_WIFI, networkFixtureSource, usesExampleStation, usesTextTcpPeer } from './public-network-fixtures.js';
+  ARDUINO_RTC_WIFI, LABEL_PLUS_EXAMPLE_ID, labelPlusEndpoint, networkFixtureSource, usesExampleStation, usesTextTcpPeer } from './public-network-fixtures.js';
 import { QRCODE_MODULE_ID, QRCODE_MODULE_BOARD, QRCODE_MODULE_FIRMWARE } from './public-qrcode-module.js';
 import { USB_HID_FIRMWARE, usbHidExample } from './public-usb-hid-examples.js';
 import { MODBUS_RTU_FIRMWARE, modbusRtuExample } from './public-modbus-rtu.js';
 import admittedBoards from './esp32sim-browser-boards.json' with {type:'json'};
 
-export const ESP32SIM_SOURCE_COMMIT = '877484e80f83371118305c457f0da70616ea75e9';
+export const ESP32SIM_SOURCE_COMMIT = '779f93a6adb652d6714fa68e50ae4fca36063f53';
 export const ESP32SIM_LEGACY_COMMIT = '3cd3db3b7202e9fc559328c7247c11134c0437f9';
 export const ESP32SIM_DUAL_KMETER_BOARD = 'm5stack-cores3+dual-kmeter';
 const CAP_RADIO_KIND = Object.freeze({cc1101:'02',lora1262:'01',lora868:'01',sx1276:'03'});
@@ -210,7 +210,7 @@ export class PublicBrowserRuntime {
         try { data = JSON.parse(message.text); } catch { this.onSerial(String(message.text)); }
         if (data?.t === 'serial') this.receiveSerial(data);
         else if (data?.t === 'emu') this.onSerial(`[emulator] ${data.msg}\n`);
-        else if (['mic-input','module-llm','ir-envelope','dual-kmeter-temperature','ultrasonic-distance','cap-radio-state','cap-radio-frame','cap-gps','qrcode-module-result','faces-input','env-sample','mini-scales-adc','finger-input','fingerprint2-input','hall-magnet','rui3-payload','drive-module-sample','nbiot-mqtt-message','mqtt-unit-message','instrument-sample','rs232-line','dof-sample','cores3-sensor-sample','usb-module-input','port-b-key','port-b-adc','weight-unit-sample','thermal-scene','uart-example-sample','unit-example-value','rtu-peer','cardkb-key','usb-hid-host','review-server-send'].includes(data?.t)) {
+        else if (['mic-input','module-llm','ir-envelope','dual-kmeter-temperature','ultrasonic-distance','cap-radio-state','cap-radio-frame','cap-gps','qrcode-module-result','faces-input','env-sample','mini-scales-adc','finger-input','fingerprint2-input','hall-magnet','rui3-payload','drive-module-sample','nbiot-mqtt-message','mqtt-unit-message','instrument-sample','rs232-line','dof-sample','cores3-sensor-sample','usb-module-input','port-b-key','port-b-adc','weight-unit-sample','thermal-scene','uart-example-sample','unit-example-value','rtu-peer','cardkb-key','usb-hid-host','review-server-send','review-http-data'].includes(data?.t)) {
           const pending = this.pending.get(data.t);
           if (pending) {
             this.pending.delete(data.t);
@@ -761,7 +761,17 @@ export class PublicBrowserRuntime {
       if (networkFixture===TCP_SERVER_EXAMPLE_ID) worker.postMessage({op:'review-server'});
       else if (networkFixture===EASY_TCP_SERVER_EXAMPLE_ID) worker.postMessage({op:'review-server',mode:'easy-tcp'});
       else if (networkFixture===MODBUS_TCP_SERVER_EXAMPLE_ID) worker.postMessage({op:'review-server',mode:'modbus'});
-      else if (usesExampleStation(networkFixture)) worker.postMessage({op:'review-tcp',mode:networkFixture});
+      else if (networkFixture===LABEL_PLUS_EXAMPLE_ID) {
+        const source=networkFixtureSource(networkFixture);
+        const asset=await loadVerifiedRuntimeAsset(source.url,{
+          signal:this.controller.signal,fetchImpl:this.fetchImpl,
+          expectedSha256:source.sha256,expectedBytes:source.bytes,maxBytes:source.bytes,
+        });
+        active();
+        const address=labelPlusEndpoint(new TextDecoder('utf-8',{fatal:true}).decode(asset.bytes));
+        requireValue(address, 'browser_attachment_mismatch', '官方 LabelPlus 例程缺少可用的虚拟对端。');
+        worker.postMessage({op:'review-tcp',mode:networkFixture,address});
+      } else if (usesExampleStation(networkFixture)) worker.postMessage({op:'review-tcp',mode:networkFixture});
       if (arduinoRtc) worker.postMessage({op:'wifi',spec:ARDUINO_RTC_WIFI});
       if (profile.camera) await this.queueInput({t:'camera-pattern',enabled:1});
       requireValue((await this.ask('started', {op:'start',appDirect:false})).started, 'browser_boot_failed', '客体启动失败，请查看串口。'); active();
@@ -1081,6 +1091,12 @@ export class PublicBrowserRuntime {
         'invalid_cardkb_key', '请输入单个可打印 ASCII 字符。');
       const t = 'cardkb-key';
       const reply = await this.ask(t,{op:'text',data:JSON.stringify({t,key})});
+      return {accepted:reply.ok === true};
+    } else if (event?.type === 'review-http-data') {
+      const {type,payload} = event;
+      requireValue(this.receipt.networkFixture === LABEL_PLUS_EXAMPLE_ID && typeof payload === 'string'
+        && /^[A-Za-z0-9 -]{1,32}$/.test(payload), 'invalid_http_fixture_data', '请输入 1 到 32 个字母、数字、空格或连字符。');
+      const reply = await this.ask(type,{op:type,data:payload});
       return {accepted:reply.ok === true};
     } else if (event?.type === 'review-server-send') {
       const {payload} = event;
