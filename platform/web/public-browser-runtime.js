@@ -25,6 +25,7 @@ import { dofBoard } from './public-dof-examples.js';
 import { moduleRadioAttachment } from './public-module-radio-examples.js';
 import { instrumentExample,instrumentSamplesAvailable } from './public-instrument-examples.js';
 import { serialMqttAttachment } from './public-mqtt-unit-examples.js';
+import { espNowExample } from './public-espnow-example.js';
 import { RUI3_MODULE_ID, RUI3_MODULE_BOARD } from './public-rui3-module-example.js';
 import { FINGER_BOARD, FINGER_ID, FINGERPRINT2_BOARD, FINGERPRINT2_ID } from './public-fingerprint2-examples.js';
 import { SERVOS8_ID, SERVOS8_BOARD } from './public-8servos-examples.js';
@@ -211,7 +212,7 @@ export class PublicBrowserRuntime {
         try { data = JSON.parse(message.text); } catch { this.onSerial(String(message.text)); }
         if (data?.t === 'serial') this.receiveSerial(data);
         else if (data?.t === 'emu') this.onSerial(`[emulator] ${data.msg}\n`);
-        else if (['mic-input','module-llm','ir-envelope','dual-kmeter-temperature','ultrasonic-distance','cap-radio-state','cap-radio-frame','cap-gps','qrcode-module-result','faces-input','env-sample','mini-scales-adc','finger-input','fingerprint2-input','hall-magnet','rui3-payload','drive-module-sample','nbiot-mqtt-message','mqtt-unit-message','instrument-sample','rs232-line','dof-sample','cores3-sensor-sample','usb-module-input','port-b-key','port-b-adc','weight-unit-sample','thermal-scene','uart-example-sample','unit-example-value','rtu-peer','cardkb-key','usb-hid-host','review-server-send','review-http-data'].includes(data?.t)) {
+        else if (['mic-input','module-llm','ir-envelope','dual-kmeter-temperature','ultrasonic-distance','cap-radio-state','cap-radio-frame','cap-gps','qrcode-module-result','faces-input','env-sample','mini-scales-adc','finger-input','fingerprint2-input','hall-magnet','rui3-payload','espnow-peer','drive-module-sample','nbiot-mqtt-message','mqtt-unit-message','instrument-sample','rs232-line','dof-sample','cores3-sensor-sample','usb-module-input','port-b-key','port-b-adc','weight-unit-sample','thermal-scene','uart-example-sample','unit-example-value','rtu-peer','cardkb-key','usb-hid-host','review-server-send','review-http-data'].includes(data?.t)) {
           const pending = this.pending.get(data.t);
           if (pending) {
             this.pending.delete(data.t);
@@ -613,6 +614,12 @@ export class PublicBrowserRuntime {
         requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(board)
           && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
           'browser_attachment_mismatch', '此 MQTT 例程需使用匹配的 CoreS3 编程固件和浏览器内核。');
+        Object.assign(profile,{board,unitExample});
+      } else if (espNowExample(unitExample)) {
+        const {board}=espNowExample(unitExample);
+        requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(board)
+          && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
+          'browser_attachment_mismatch', 'ESP-NOW 需使用匹配的 CoreS3 编程固件和浏览器内核。');
         Object.assign(profile,{board,unitExample});
       } else if (unitExample === RUI3_MODULE_ID) {
         requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(RUI3_MODULE_BOARD)
@@ -1036,6 +1043,13 @@ export class PublicBrowserRuntime {
         'invalid_serial_mqtt_message', '请输入此 MQTT 例程接受的 1 到 64 个可打印 ASCII 字符。');
       const t = event.type;
       const reply = await this.ask(t,{op:'text',data:JSON.stringify({t,message})});
+      return {accepted:reply.ok === true};
+    } else if (event?.type === 'espnow-peer') {
+      const {action}=event;
+      requireValue(this.status === 'running' && espNowExample(this.profile.unitExample)
+        && ['attach','detach'].includes(action), 'invalid_espnow_peer', '请先运行 ESP-NOW 例程。');
+      const t=event.type;
+      const reply=await this.ask(t,{op:'text',data:JSON.stringify({t,action})});
       return {accepted:reply.ok === true};
     } else if (event?.type === 'rui3-payload') {
       const {payload} = event;

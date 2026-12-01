@@ -24,6 +24,7 @@ import {moduleRadioExample,moduleRadioAttachment} from './public-module-radio-ex
 import {instrumentExample,instrumentSamplesAvailable} from './public-instrument-examples.js';
 import {nbiotExample} from './public-nbiot-examples.js';
 import {mqttUnitExample,serialMqttAttachment} from './public-mqtt-unit-examples.js';
+import {espNowExample} from './public-espnow-example.js';
 import {RUI3_MODULE_ID,rui3ModuleExample} from './public-rui3-module-example.js';
 import {MINI_SCALES_ID,miniScalesExample} from './public-mini-scales.js';
 import {MODULE_LLM_EXAMPLE_ID,moduleLlmExample} from './public-module-llm-example.js';
@@ -166,7 +167,7 @@ function availableDualKmeterSource(profile, workbench) {
   return dualKmeterExampleSource(getQemuBrowserProfile('cores3',state.qemuProfiles),workbench,state.config.browser_dual_kmeter_example);
 }
 function documentedAttachmentExample(id) {
-  return mqttUnitExample(id) || nbiotExample(id) || instrumentExample(id) || uartUnitExample(id) || portAUnitExample(id) || moduleRadioExample(id) || driveModuleExample(id) || usbModuleExample(id) || displayUnitExample(id) || pwmUnitExample(id) || portBUnitExample(id) || serialSensorExample(id) || dofExample(id) || thermalExample(id) || cores3SensorExample(id) || audioModuleExample(id) || gpioUnitExample(id) || rui3ModuleExample(id) || capGpsExample(id) || moduleLlmExample(id) || fingerprint2Example(id) || miniScalesExample(id) || servos8Example(id) || envExample(id) || facesModuleExample(id) || qrcodeModuleExample(id);
+  return espNowExample(id) || mqttUnitExample(id) || nbiotExample(id) || instrumentExample(id) || uartUnitExample(id) || portAUnitExample(id) || moduleRadioExample(id) || driveModuleExample(id) || usbModuleExample(id) || displayUnitExample(id) || pwmUnitExample(id) || portBUnitExample(id) || serialSensorExample(id) || dofExample(id) || thermalExample(id) || cores3SensorExample(id) || audioModuleExample(id) || gpioUnitExample(id) || rui3ModuleExample(id) || capGpsExample(id) || moduleLlmExample(id) || fingerprint2Example(id) || miniScalesExample(id) || servos8Example(id) || envExample(id) || facesModuleExample(id) || qrcodeModuleExample(id);
 }
 function availableAttachmentSource(profile, workbench, id) {
   const example=documentedAttachmentExample(id);
@@ -602,6 +603,11 @@ function updateBrowserUnitExample(run) {
   }
   $('browserNbiotSend').disabled=!subscribed||controller.status!=='running'||!!run?.nbiotPending;
   $('browserNbiotStatus').textContent=nbiot?run.nbiotStatus||(subscribed?'客体已订阅。':'等待客体订阅。'):'';
+  const espnow=live&&espNowExample(kind);
+  $('browserEspNowPanel').hidden=!espnow;
+  $('browserEspNowToggle').disabled=!espnow||controller.status!=='running'||!!run?.espnowPending;
+  $('browserEspNowToggle').textContent=espnow&&run.espnowAttached?'断开虚拟对端':'连接虚拟对端';
+  $('browserEspNowStatus').textContent=espnow?run.espnowError||'':'';
   const rui3=live&&kind===RUI3_MODULE_ID;
   const rui3Listening=rui3&&reading?.kind===RUI3_MODULE_ID&&reading.listening;
   const payload=$('browserRui3Payload');
@@ -1205,6 +1211,7 @@ function renderDetails() {
       :instrumentSamplesAvailable(ref.moduleSource.attachment)?'选择虚拟采样，查看来宾画面读数。'
       :ref.moduleSource.attachment==='rs232-module'?'从 RS232 发送一行，查看来宾串口输出。'
       :serialMqttAttachment(ref.moduleSource.attachment)?'运行官方例程，待客体订阅后发布消息。'
+      :espNowExample(ref.moduleSource.attachment)?'连接虚拟对端后，在串口输出中查看原版例程收到的数据。'
       :ref.moduleSource.attachment===RUI3_MODULE_ID?'运行官方例程并触摸来宾屏幕。模块开始监听后，发送一条模拟消息。'
       :ref.moduleSource.attachment===MINI_SCALES_ID?'启动后载入并运行官方例程，再调整模拟 ADC 读数。'
       :[AUDIO_MODULE_ID,PDM_UNIT_ID].includes(ref.moduleSource.attachment)?'启动时打开声音，载入并运行官方例程。录音例程可先导入麦克风 WAV。'
@@ -2726,6 +2733,22 @@ $('browserNbiotPanel').addEventListener('submit',async(event)=>{
   } catch(cause) { run.nbiotStatus=cause.message; }
   finally {
     run.nbiotPending=false;
+    if(active(run))updateBrowserUnitExample(run);
+  }
+});
+$('browserEspNowToggle').addEventListener('click',async()=>{
+  const run=state.run;
+  if(!active(run)||$('browserEspNowToggle').disabled)return;
+  const action=run.espnowAttached?'detach':'attach';
+  run.espnowPending=true;
+  updateBrowserUnitExample(run);
+  try {
+    const {accepted}=await run.controller.input({type:'espnow-peer',action});
+    if(accepted)run.espnowAttached=action==='attach';
+    run.espnowError=accepted?'':'暂时无法切换对端连接。';
+  } catch(cause) { run.espnowError=cause.message; }
+  finally {
+    run.espnowPending=false;
     if(active(run))updateBrowserUnitExample(run);
   }
 });
