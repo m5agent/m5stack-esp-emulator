@@ -43,7 +43,7 @@ import { USB_HID_FIRMWARE, usbHidExample } from './public-usb-hid-examples.js';
 import { MODBUS_RTU_FIRMWARE, modbusRtuExample } from './public-modbus-rtu.js';
 import admittedBoards from './esp32sim-browser-boards.json' with {type:'json'};
 
-export const ESP32SIM_SOURCE_COMMIT = 'c51955bc06e123b98a371208e12598a0152354ac';
+export const ESP32SIM_SOURCE_COMMIT = '22e198350d26498d38f29fc63ecbf55ee8040dfd';
 export const ESP32SIM_LEGACY_COMMIT = '3cd3db3b7202e9fc559328c7247c11134c0437f9';
 export const ESP32SIM_DUAL_KMETER_BOARD = 'm5stack-cores3+dual-kmeter';
 const CAP_RADIO_KIND = Object.freeze({cc1101:'02',lora1262:'01',lora868:'01',sx1276:'03'});
@@ -67,6 +67,8 @@ const CHIP_LAYOUT = {
   esp32p4: {id:18,bootloader:0x2000,rom:'esp32p4_rev0_rom.elf',sha256:'948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44'},
   'esp32p4-rev3': {id:18,bootloader:0x2000,rom:'esp32p4_rev300_rom.elf',sha256:'90e723f71fe4701adee7e40bfab6971d8ecf5e356f4d5a81e77743248abc3a97'},
 };
+const CORES3_POWER_KEY_SHORT_MS = 200;
+const CORES3_POWER_KEY_MAX_MS = 3000;
 const ADV_REFERENCE_LIMIT = 'ADV 的 UIFlow2 v2.5.3 支持离线首页。浏览器运行尚未开放联网与云端绑定。';
 const PROFILES = {
   cores3: {deviceId:'cores3',board:'m5stack-cores3',chip:'esp32s3',flashMb:16,psramMb:8,jit:true,
@@ -179,7 +181,7 @@ export class PublicBrowserRuntime {
     workerFactory = url => new Worker(url, {type:'module'}), requestTimeout = 30000, downloadImpl = downloadFirmware} = {}) {
     Object.assign(this, {onSerial,onFrame,onCamera,onLeds,onServo,onState,onError,availableProfiles,workbenchProfiles,sdExamples,root:new URL(root),fetchImpl,workerFactory,requestTimeout,downloadImpl});
     this.fetchImpl = (...args) => fetchImpl(...args);
-    this.status = 'stopped'; this.worker = null; this.pending = new Map();
+    this.status = 'stopped'; this.worker = null; this.pending = new Map(); this.powerKeyHold = null;
     this.generation = 0; this.sequence = 0; this.inputSequence = 0; this.profile = null;
     this.stats = {};
     this.consoleEpoch = 0; this.uartOwner = null; this.uartListeners = new Set();
@@ -858,6 +860,7 @@ export class PublicBrowserRuntime {
     });
   }
   stop() {
+    this.powerKeyHold = null;
     this.fixtureCertificate = null;
     this.generation++; this.consoleEpoch++; this.uartOwner = null; this.controller?.abort(); this.signalCleanup?.(); this.signalCleanup = null;
     this.worker?.terminate(); this.worker = null;
@@ -880,8 +883,20 @@ export class PublicBrowserRuntime {
       const down = event.down ?? event.pressed;
       requireValue(typeof down === 'boolean', 'invalid_input', '按键需要明确的按下或释放状态。');
       if (this.profile.inputs?.powerKey && ['power','p','btnPWR'].includes(event.id)) {
-        if (!down) return {accepted:true,delivery:'timed'};
-        message = {t:'power-key'};
+        if (this.profile.deviceId === 'cores3') {
+          if (down) {
+            this.powerKeyHold ??= {id:event.id,startedAt:performance.now()};
+            return {accepted:true,delivery:'timed'};
+          }
+          if (this.powerKeyHold?.id !== event.id) return {accepted:true,delivery:'timed'};
+          const elapsed = Math.round(performance.now() - this.powerKeyHold.startedAt);
+          this.powerKeyHold = null;
+          const duration = Math.min(CORES3_POWER_KEY_MAX_MS,Math.max(CORES3_POWER_KEY_SHORT_MS,elapsed));
+          message = {t:'power-key',duration_ms:duration};
+        } else {
+          if (!down) return {accepted:true,delivery:'timed'};
+          message = {t:'power-key'};
+        }
       } else if (Object.hasOwn(this.profile.inputs?.plcKeys || {}, event.id)) {
         message = {t:'plc-key',key:this.profile.inputs.plcKeys[event.id],down:down ? 1 : 0};
       } else if (this.profile.deviceId === 'corematrix' && ['a','b','c'].includes(event.id)) {

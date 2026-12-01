@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {mock} from 'node:test';
 import {PublicBrowserRuntime,getBrowserProfile,validateBrowserFirmware,decodeBrowserFrame,ESP32SIM_SOURCE_COMMIT,ESP32SIM_LEGACY_COMMIT} from '../web/public-browser-runtime.js';
 import {createBrowserAudioPlayer} from '../web/public-browser-audio.js';
 import {sha256Bytes} from '../web/sha256.js';
@@ -120,9 +121,27 @@ const c3Worker = new WorkerFixture(), pcm = [];
 const c3 = new PublicBrowserRuntime({...newLane(c3Worker)});
 const player = {push:packet=>pcm.push(packet),close:()=>pcm.push('closed')};
 await c3.start({device:'cores3',firmware:firmware(),audio:{player}});
-await c3.input({type:'button',id:'p',down:true});
-assert.deepEqual(JSON.parse(c3Worker.calls.at(-1).data),{t:'power-key'});
-await c3.input({type:'button',id:'p',down:false});
+let powerKeyClock = 0;
+const powerKeyNow = mock.method(performance,'now',() => powerKeyClock);
+try {
+  const button = (id,down) => c3.input({type:'button',id,down});
+  const count = () => c3Worker.calls.filter(call=>call.op==='text').length;
+  for (const [duration,expected] of [[80,200],[1250,1250],[2700,2700],[5000,3000]]) {
+    const before = count();
+    await button('p',true);
+    await button('power',false);
+    assert.equal(count(),before);
+    powerKeyClock += 40;
+    await button('p',true);
+    powerKeyClock += duration - 40;
+    await button('p',false);
+    assert.deepEqual(JSON.parse(c3Worker.calls.at(-1).data),{t:'power-key',duration_ms:expected});
+    await button('p',false);
+    assert.equal(count(),before+1);
+  }
+} finally {
+  powerKeyNow.mock.restore();
+}
 const audio = new Uint8Array([2,0x80,0xbb,0,0,0x12,0]).buffer;
 c3Worker.emit({bin:audio});
 assert.deepEqual(pcm,[audio]);
