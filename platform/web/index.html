@@ -216,6 +216,11 @@
               <button id="browserAsrUnitUp" class="secondary-button" type="button" disabled>发送 Up 命令</button>
               <output id="browserAsrUnitError" role="status"></output>
             </div>
+            <div id="browserEcgModuleControls" hidden>
+              <button id="browserEcgModuleA" class="secondary-button" type="button" disabled>发送采样 A</button>
+              <button id="browserEcgModuleB" class="secondary-button" type="button" disabled>发送采样 B</button>
+              <output id="browserEcgModuleStatus" role="status"></output>
+            </div>
             <output id="browserUartUnitState" aria-label="Unit UART"></output>
           </section>
           <div id="browserDofPanel" class="console-content" hidden>
@@ -412,6 +417,7 @@ print("Hello, UIFlow!")
                 <option value="laser-tx" hidden>CoreS3 Laser TX Unit</option>
                 <option value="midi-unit" hidden>CoreS3 MIDI Unit</option>
                 <option value="synth-unit" hidden>CoreS3 Synth Unit</option>
+                <option value="ecg-module" hidden>CoreS3 ECG Module</option>
                 <option value="asr-unit" hidden>CoreS3 ASR Unit</option>
                 <option value="servo180" hidden>CoreS3 Servo180 Unit</option>
                 <option value="servo360" hidden>CoreS3 Servo360 Unit</option>

@@ -19,7 +19,7 @@ import { pwmUnitExample } from './public-pwm-unit-examples.js';
 import { THERMAL_ID, thermalExample } from './public-thermal-example.js';
 import { cores3SensorExample } from './public-cores3-sensor-examples.js';
 import { oledUnitExample } from './public-oled-unit-examples.js';
-import { ASR_UNIT_ID, uartUnitExample } from './public-uart-unit-examples.js';
+import { ASR_UNIT_ID, ECG_MODULE_ID, uartUnitExample } from './public-uart-unit-examples.js';
 import { dofBoard } from './public-dof-examples.js';
 import { moduleRadioAttachment } from './public-module-radio-examples.js';
 import { instrumentExample,instrumentSamplesAvailable } from './public-instrument-examples.js';
@@ -39,7 +39,7 @@ import { USB_HID_FIRMWARE, usbHidExample } from './public-usb-hid-examples.js';
 import { MODBUS_RTU_FIRMWARE, modbusRtuExample } from './public-modbus-rtu.js';
 import admittedBoards from './esp32sim-browser-boards.json' with {type:'json'};
 
-export const ESP32SIM_SOURCE_COMMIT = 'be9e6254d75ba0c3977092b92299cede0eb16b01';
+export const ESP32SIM_SOURCE_COMMIT = 'cfdb0ae58c60568494264567196110718a395739';
 export const ESP32SIM_LEGACY_COMMIT = '3cd3db3b7202e9fc559328c7247c11134c0437f9';
 export const ESP32SIM_DUAL_KMETER_BOARD = 'm5stack-cores3+dual-kmeter';
 const CAP_RADIO_KIND = Object.freeze({cc1101:'02',lora1262:'01',lora868:'01'});
@@ -938,8 +938,11 @@ export class PublicBrowserRuntime {
       return {accepted:reply.ok === true};
     } else if (event?.type === 'uart-example-sample') {
       const {type:t,sample} = event;
-      requireValue(this.status === 'running' && this.profile.unitExample === ASR_UNIT_ID && ['hello','up'].includes(sample),
-        'invalid_asr_sample', '请选择已连接的 ASR Unit 的命令样本。');
+      const isEcg = this.profile.unitExample === ECG_MODULE_ID;
+      const validSample = isEcg ? ['sample-a','sample-b'].includes(sample)
+        : this.profile.unitExample === ASR_UNIT_ID && ['hello','up'].includes(sample);
+      requireValue(this.status === 'running' && validSample, isEcg ? 'invalid_ecg_sample' : 'invalid_asr_sample',
+        isEcg ? '请选择 ECG Module 的采样。' : '请选择已连接的 ASR Unit 的命令样本。');
       const reply = await this.ask(t,{op:'text',data:JSON.stringify({t,sample})});
       return {accepted:reply.ok === true};
     } else if (event?.type === 'dof-sample') {

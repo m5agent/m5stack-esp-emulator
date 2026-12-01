@@ -15,7 +15,7 @@ import {usbModuleExample} from './public-usb-module-examples.js';
 import {portBUnitExample} from './public-port-b-examples.js';
 import {pwmUnitExample} from './public-pwm-unit-examples.js';
 import {THERMAL_ID, thermalExample} from './public-thermal-example.js';
-import {ASR_UNIT_ID, uartUnitExample} from './public-uart-unit-examples.js';
+import {ASR_UNIT_ID, ECG_MODULE_ID, uartUnitExample} from './public-uart-unit-examples.js';
 import {cores3SensorExample} from './public-cores3-sensor-examples.js';
 import {drawOledUnitFrame, oledUnitExample} from './public-oled-unit-examples.js';
 import {dofBoard,dofExample} from './public-dof-examples.js';
@@ -521,10 +521,14 @@ function updateBrowserUnitExample(run) {
   const uartUnit = live && uartUnitExample(kind);
   const uartState = uartUnit && reading?.kind === kind ? reading : null;
   const asr = uartUnit && kind === ASR_UNIT_ID;
+  const ecg = uartUnit && kind === ECG_MODULE_ID;
   $('browserUartUnitPanel').hidden = !uartUnit;
   $('browserAsrUnitControls').hidden = !asr;
-  $('browserAsrUnitHello').disabled = $('browserAsrUnitUp').disabled = !asr || controller.status !== 'running' || !!run.asrPending;
-  $('browserAsrUnitError').textContent = asr ? run.asrError || '' : '';
+  $('browserAsrUnitHello').disabled = $('browserAsrUnitUp').disabled = !asr || controller.status !== 'running' || !!run.uartSamplePending;
+  $('browserAsrUnitError').textContent = asr ? run.uartSampleError || '' : '';
+  $('browserEcgModuleControls').hidden = !ecg;
+  $('browserEcgModuleA').disabled = $('browserEcgModuleB').disabled = !ecg || controller.status !== 'running' || !!run.uartSamplePending;
+  $('browserEcgModuleStatus').textContent = ecg ? run.uartSampleError || '' : '';
   $('browserUartUnitState').textContent = uartState
     ? 'TX ' + uartState['tx-bytes'] + ' B · RX ' + uartState['rx-bytes'] + ' B' +
       (uartState['tx-tail-hex'] ? ' · ' + uartState['tx-tail-hex'] : '')
@@ -1162,6 +1166,7 @@ function renderDetails() {
       :oledUnitExample(ref.moduleSource.attachment)?'运行官方例程后，在工作台查看通过 I²C 绘制的 Unit 画面。'
       :thermalExample(ref.moduleSource.attachment)?'运行官方例程并切换模拟热源位置。'
       :ref.moduleSource.attachment===ASR_UNIT_ID?'运行官方例程，发送模拟的 ASR 命令。'
+      :ref.moduleSource.attachment===ECG_MODULE_ID?'运行官方例程后发送采样 A 或 B，查看波形和数值。'
       :uartUnitExample(ref.moduleSource.attachment)?'运行官方例程，在工作台查看来宾 UART 数据。'
       :cores3SensorExample(ref.moduleSource.attachment)?'运行官方例程并切换板载传感器采样。'
       :dofBoard(ref.moduleSource.attachment)?'运行官方例程后选择采样 A 或 B，查看来宾的传感器读数。'
@@ -2577,19 +2582,22 @@ for (const [id,scene] of [['browserThermalLeft','left'],['browserThermalRight','
     }
   });
 }
-for (const [id, sample] of [['browserAsrUnitHello', 'hello'], ['browserAsrUnitUp', 'up']]) {
+for (const [id, sample] of [
+  ['browserAsrUnitHello', 'hello'], ['browserAsrUnitUp', 'up'],
+  ['browserEcgModuleA', 'sample-a'], ['browserEcgModuleB', 'sample-b'],
+]) {
   $(id).addEventListener('click', async () => {
     const run = state.run;
     if (!active(run) || $(id).disabled) return;
-    run.asrPending = true;
-    run.asrError = '';
+    run.uartSamplePending = true;
+    run.uartSampleError = '';
     updateBrowserUnitExample(run);
     try {
       const {accepted} = await run.controller.input({type:'uart-example-sample', sample});
-      if (!accepted) run.asrError = '无法发送命令';
-    } catch (cause) { run.asrError = cause.message; }
+      if (!accepted) run.uartSampleError = '无法发送命令';
+    } catch (cause) { run.uartSampleError = cause.message; }
     finally {
-      run.asrPending = false;
+      run.uartSamplePending = false;
       if (active(run)) updateBrowserUnitExample(run);
     }
   });
