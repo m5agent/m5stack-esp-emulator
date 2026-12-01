@@ -1,6 +1,13 @@
 const root = 'https://raw.githubusercontent.com/m5stack/uiflow-micropython/a61a29409f09f1f4bebae05e15c4bd6dcc4956b6/examples/';
 
+export const DISPLAY_MODULE_ID = 'display-module';
+
 const displays = {
+  [DISPLAY_MODULE_ID]: {
+    name:'Display Module', path:'module/display/cores3_display_example.py', width:1280, height:720,
+    bytes:1169, format:'rgb-runs',
+    sha256:'82aa4ce1a286bd335e6b20c08b9c3f2bb871734a4602438d1bc11cc93b3d3ae5',
+  },
   glass: {
     name:'GLASS', path:'unit/glass/cores3_glass_example.py', width:128, height:64, bytes:1067,
     sha256:'da89f78e176ccfb18c181fd45d747f27e074627fb507e0b21d3d07ebcc3de3ee',
@@ -31,6 +38,19 @@ export function displayUnitExample(id) {
 export function hasDisplayUnitFrame(display, state) {
   if (state?.width !== display.width || state.height !== display.height) return false;
   const pixels = display.width * display.height;
+  if (display.format === 'rgb-runs') {
+    const runs=state['rgb-runs'];
+    if (!Array.isArray(runs) || runs.length>8192) return false;
+    let count=0;
+    for (const run of runs) {
+      if (!Array.isArray(run) || run.length!==2) return false;
+      const [length,color]=run;
+      if (!Number.isInteger(length) || length<1 || !Number.isInteger(color) || color<0 || color>0xffffff) return false;
+      count+=length;
+      if (count>pixels) return false;
+    }
+    return count===pixels;
+  }
   if (display.format === 'rgb565le') {
     const frame = state['frame-rgb565le'];
     return typeof frame === 'string' && frame.length === pixels * 4 && /^[0-9a-f]+$/.test(frame);
@@ -39,11 +59,25 @@ export function hasDisplayUnitFrame(display, state) {
     state.frame.every(byte => Number.isInteger(byte) && byte >= 0 && byte <= 255);
 }
 
-export function drawDisplayUnitFrame(canvas, {width,height,frame,'frame-rgb565le':rgb565le}) {
+export function drawDisplayUnitFrame(canvas, {width,height,frame,'frame-rgb565le':rgb565le,'rgb-runs':rgbRuns}) {
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext('2d');
   const image = ctx.createImageData(width,height);
+  if (rgbRuns) {
+    let offset=0;
+    for (const [length,color] of rgbRuns) {
+      const [r,g,b]=[color>>16,(color>>8)&255,color&255];
+      for (let pixel=0; pixel<length; pixel++) {
+        image.data[offset++]=r;
+        image.data[offset++]=g;
+        image.data[offset++]=b;
+        image.data[offset++]=255;
+      }
+    }
+    ctx.putImageData(image,0,0);
+    return;
+  }
   for (let pixel=0; pixel<width*height; pixel++) {
     const rgb = pixel*4;
     if (rgb565le) {

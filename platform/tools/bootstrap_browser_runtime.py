@@ -21,7 +21,7 @@ import urllib.request
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE_URL = "https://github.com/m5agent/esp32sim.git"
-SOURCE_COMMIT = "2ae7f55af93b2a1bb5b8fd78121b025f438af5f0"
+SOURCE_COMMIT = "c51955bc06e123b98a371208e12598a0152354ac"
 BOARD_PROFILES = json.loads((ROOT / "platform/web/esp32sim-browser-boards.json").read_text())
 SOURCE_PROFILES = [
     "m5stack-cores3", "m5stack-cores3+dual-kmeter",
@@ -30,7 +30,8 @@ SOURCE_PROFILES = [
     "m5stack-cores3+dof6", "m5stack-cores3+dof9", "m5stack-cores3+dof10", "m5stack-cores3+bmm350",
     "m5stack-cores3+cc1101", "m5stack-cores3+lora868-sx1276", "m5stack-cores3+lora868-v12", "m5stack-cores3+lora1262",
     "m5stack-cores3+e220-433", "m5stack-cores3+espnow-echo",
-    "m5stack-cores3+usb-module-gpio", "m5stack-cores3+usb-module-mouse",
+    "m5stack-cores3+usb-module-gpio", "m5stack-cores3+usb-module-mouse", "m5stack-cores3+lan-module",
+    "m5stack-cores3+gateway-h2-unit", "m5stack-cores3+gateway-h2-module", "m5stack-cores3+display-module",
     "m5stack-cores3+sim7020", "m5stack-cores3+sim7028",
     "m5stack-cores3+mqtt-unit", "m5stack-cores3+mqttpoe-unit",
     "m5stack-cores3+dc-motor-module", "m5stack-cores3+fan-module",

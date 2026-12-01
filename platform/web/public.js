@@ -17,7 +17,7 @@ import {pwmUnitExample} from './public-pwm-unit-examples.js';
 import {THERMAL_ID, thermalExample} from './public-thermal-example.js';
 import {ASR_UNIT_ID, ECG_MODULE_ID, uartUnitExample} from './public-uart-unit-examples.js';
 import {cores3SensorExample} from './public-cores3-sensor-examples.js';
-import {drawDisplayUnitFrame, displayUnitExample} from './public-display-unit-examples.js';
+import {DISPLAY_MODULE_ID, drawDisplayUnitFrame, displayUnitExample} from './public-display-unit-examples.js';
 import {serialSensorExample} from './public-serial-sensor-examples.js';
 import {dofBoard,dofExample} from './public-dof-examples.js';
 import {moduleRadioExample,moduleRadioAttachment} from './public-module-radio-examples.js';
@@ -25,6 +25,7 @@ import {instrumentExample,instrumentSamplesAvailable} from './public-instrument-
 import {nbiotExample} from './public-nbiot-examples.js';
 import {mqttUnitExample,serialMqttAttachment} from './public-mqtt-unit-examples.js';
 import {espNowExample} from './public-espnow-example.js';
+import {gatewayH2Example} from './public-gateway-h2-examples.js';
 import {RUI3_MODULE_ID,rui3ModuleExample} from './public-rui3-module-example.js';
 import {MINI_SCALES_ID,miniScalesExample} from './public-mini-scales.js';
 import {MODULE_LLM_EXAMPLE_ID,moduleLlmExample} from './public-module-llm-example.js';
@@ -167,7 +168,7 @@ function availableDualKmeterSource(profile, workbench) {
   return dualKmeterExampleSource(getQemuBrowserProfile('cores3',state.qemuProfiles),workbench,state.config.browser_dual_kmeter_example);
 }
 function documentedAttachmentExample(id) {
-  return espNowExample(id) || mqttUnitExample(id) || nbiotExample(id) || instrumentExample(id) || uartUnitExample(id) || portAUnitExample(id) || moduleRadioExample(id) || driveModuleExample(id) || usbModuleExample(id) || displayUnitExample(id) || pwmUnitExample(id) || portBUnitExample(id) || serialSensorExample(id) || dofExample(id) || thermalExample(id) || cores3SensorExample(id) || audioModuleExample(id) || gpioUnitExample(id) || rui3ModuleExample(id) || capGpsExample(id) || moduleLlmExample(id) || fingerprint2Example(id) || miniScalesExample(id) || servos8Example(id) || envExample(id) || facesModuleExample(id) || qrcodeModuleExample(id);
+  return espNowExample(id) || gatewayH2Example(id) || mqttUnitExample(id) || nbiotExample(id) || instrumentExample(id) || uartUnitExample(id) || portAUnitExample(id) || moduleRadioExample(id) || driveModuleExample(id) || usbModuleExample(id) || displayUnitExample(id) || pwmUnitExample(id) || portBUnitExample(id) || serialSensorExample(id) || dofExample(id) || thermalExample(id) || cores3SensorExample(id) || audioModuleExample(id) || gpioUnitExample(id) || rui3ModuleExample(id) || capGpsExample(id) || moduleLlmExample(id) || fingerprint2Example(id) || miniScalesExample(id) || servos8Example(id) || envExample(id) || facesModuleExample(id) || qrcodeModuleExample(id);
 }
 function availableAttachmentSource(profile, workbench, id) {
   const example=documentedAttachmentExample(id);
@@ -527,13 +528,19 @@ function updateBrowserUnitExample(run) {
     : pwm?'等待 PWM 信号':'';
   const displayUnit=live&&displayUnitExample(kind);
   $('browserOledPanel').hidden=!displayUnit;
+  const hdmi=displayUnit&&kind===DISPLAY_MODULE_ID;
+  const hdmiButton=$('browserDisplayModuleSnapshot');
+  hdmiButton.hidden=$('browserDisplayModuleStatus').hidden=!hdmi;
+  hdmiButton.disabled=!hdmi||controller.status!=='running'||reading?.kind!==kind||!reading['draw-commands']||!!run.hdmiPending;
+  $('browserDisplayModuleStatus').textContent=hdmi?run.hdmiError||'':'';
   if(displayUnit){
     $('browserOledTitle').textContent=displayUnit.name;
     const canvas=$('browserOledCanvas');
-    canvas.hidden=reading?.kind!==kind;
-    if(!canvas.hidden&&run.oledFrame!==reading){
-      drawDisplayUnitFrame(canvas,reading);
-      run.oledFrame=reading;
+    const frame=hdmi?run.hdmiFrame:reading?.kind===kind?reading:null;
+    canvas.hidden=!frame;
+    if(frame&&run.oledFrame!==frame){
+      drawDisplayUnitFrame(canvas,frame);
+      run.oledFrame=frame;
     }
   }
   const thermal=live&&kind===THERMAL_ID;
@@ -609,6 +616,14 @@ function updateBrowserUnitExample(run) {
   $('browserEspNowToggle').disabled=!espnow||controller.status!=='running'||!!run?.espnowPending;
   $('browserEspNowToggle').textContent=espnow&&run.espnowAttached?'断开虚拟对端':'连接虚拟对端';
   $('browserEspNowStatus').textContent=espnow?run.espnowError||'':'';
+  const gateway=live&&gatewayH2Example(kind);
+  const gatewayState=gateway&&reading?.kind===kind?reading:null;
+  $('browserGatewayH2Panel').hidden=!gateway;
+  $('browserGatewayH2Join').disabled=!gatewayState?.ready||gatewayState.joined
+    ||controller.status!=='running'||!!run?.gatewayH2Pending;
+  $('browserGatewayH2Status').textContent=gateway?run.gatewayH2Error||(gatewayState?.bound
+    ?(gatewayState.light?'灯具已开启。':'灯具已关闭。')
+    :gatewayState?.joined?'灯具正在绑定。':gatewayState?.ready?'网络已就绪。':'等待客体建立网络。'):'';
   const rui3=live&&kind===RUI3_MODULE_ID;
   const rui3Listening=rui3&&reading?.kind===RUI3_MODULE_ID&&reading.listening;
   const payload=$('browserRui3Payload');
@@ -1207,6 +1222,7 @@ function renderDetails() {
       :portBUnitExample(ref.moduleSource.attachment)?.rmt?'运行原例程后按电源键，查看 Port B 的 RMT 输出。'
       :portBUnitExample(ref.moduleSource.attachment)?'运行例程后操作可用的 Port B 输入，查看来宾读数或输出。'
       :pwmUnitExample(ref.moduleSource.attachment)?'运行官方例程，查看 Unit 引脚的 PWM 输出。'
+      :ref.moduleSource.attachment===DISPLAY_MODULE_ID?'运行官方例程并读取显示模块画面。'
       :displayUnitExample(ref.moduleSource.attachment)?'运行官方例程后，在工作台查看通过 I²C 绘制的 Unit 画面。'
       :thermalExample(ref.moduleSource.attachment)?'运行官方例程并切换模拟热源位置。'
       :ref.moduleSource.attachment===ASR_UNIT_ID?'运行官方例程，发送模拟的 ASR 命令。'
@@ -1222,6 +1238,7 @@ function renderDetails() {
       :ref.moduleSource.attachment==='rs232-module'?'从 RS232 发送一行，查看来宾串口输出。'
       :serialMqttAttachment(ref.moduleSource.attachment)?'运行官方例程，待客体订阅后发布消息。'
       :espNowExample(ref.moduleSource.attachment)?'连接虚拟对端后，在串口输出中查看原版例程收到的数据。'
+      :gatewayH2Example(ref.moduleSource.attachment)?'运行原版例程后加入虚拟灯具，再按设备电源键切换灯具。'
       :ref.moduleSource.attachment===RUI3_MODULE_ID?'运行官方例程并触摸来宾屏幕。模块开始监听后，发送一条模拟消息。'
       :ref.moduleSource.attachment===MINI_SCALES_ID?'启动后载入并运行官方例程，再调整模拟 ADC 读数。'
       :[AUDIO_MODULE_ID,PDM_UNIT_ID].includes(ref.moduleSource.attachment)?'启动时打开声音，载入并运行官方例程。录音例程可先导入麦克风 WAV。'
@@ -2620,6 +2637,20 @@ for (const [id,action] of [['browserPortBKeyPress','press'],['browserPortBKeyRel
     }
   });
 }
+$('browserDisplayModuleSnapshot').addEventListener('click',async()=>{
+  const run=state.run;
+  if(!active(run)||$('browserDisplayModuleSnapshot').disabled)return;
+  run.hdmiPending=true;
+  run.hdmiError='';
+  updateBrowserUnitExample(run);
+  try {
+    run.hdmiFrame=await run.controller.input({type:'display-module-frame'});
+  } catch(cause) { run.hdmiError=cause.message; }
+  finally {
+    run.hdmiPending=false;
+    if(active(run))updateBrowserUnitExample(run);
+  }
+});
 for (const [id,scene] of [['browserThermalLeft','left'],['browserThermalRight','right']]) {
   $(id).addEventListener('click',async()=>{
     const run=state.run;
@@ -2768,6 +2799,20 @@ $('browserEspNowToggle').addEventListener('click',async()=>{
   } catch(cause) { run.espnowError=cause.message; }
   finally {
     run.espnowPending=false;
+    if(active(run))updateBrowserUnitExample(run);
+  }
+});
+$('browserGatewayH2Join').addEventListener('click',async()=>{
+  const run=state.run;
+  if(!active(run)||$('browserGatewayH2Join').disabled)return;
+  run.gatewayH2Pending=true;
+  updateBrowserUnitExample(run);
+  try {
+    const {accepted}=await run.controller.input({type:'gateway-h2-join'});
+    run.gatewayH2Error=accepted?'':'灯具暂时无法加入。';
+  } catch(cause) { run.gatewayH2Error=cause.message; }
+  finally {
+    run.gatewayH2Pending=false;
     if(active(run))updateBrowserUnitExample(run);
   }
 });

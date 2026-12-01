@@ -18,7 +18,7 @@ import { portBUnitExample } from './public-port-b-examples.js';
 import { pwmUnitExample } from './public-pwm-unit-examples.js';
 import { THERMAL_ID, thermalExample } from './public-thermal-example.js';
 import { cores3SensorExample } from './public-cores3-sensor-examples.js';
-import { displayUnitExample, hasDisplayUnitFrame } from './public-display-unit-examples.js';
+import { DISPLAY_MODULE_ID, displayUnitExample, hasDisplayUnitFrame } from './public-display-unit-examples.js';
 import { ASR_UNIT_ID, ECG_MODULE_ID, uartUnitExample } from './public-uart-unit-examples.js';
 import { isWeightSample, serialSensorExample } from './public-serial-sensor-examples.js';
 import { dofBoard } from './public-dof-examples.js';
@@ -26,6 +26,7 @@ import { moduleRadioAttachment } from './public-module-radio-examples.js';
 import { instrumentExample,instrumentSamplesAvailable } from './public-instrument-examples.js';
 import { serialMqttAttachment } from './public-mqtt-unit-examples.js';
 import { espNowExample } from './public-espnow-example.js';
+import { gatewayH2Example } from './public-gateway-h2-examples.js';
 import { RUI3_MODULE_ID, RUI3_MODULE_BOARD } from './public-rui3-module-example.js';
 import { FINGER_BOARD, FINGER_ID, FINGERPRINT2_BOARD, FINGERPRINT2_ID } from './public-fingerprint2-examples.js';
 import { SERVOS8_ID, SERVOS8_BOARD } from './public-8servos-examples.js';
@@ -42,7 +43,7 @@ import { USB_HID_FIRMWARE, usbHidExample } from './public-usb-hid-examples.js';
 import { MODBUS_RTU_FIRMWARE, modbusRtuExample } from './public-modbus-rtu.js';
 import admittedBoards from './esp32sim-browser-boards.json' with {type:'json'};
 
-export const ESP32SIM_SOURCE_COMMIT = '2ae7f55af93b2a1bb5b8fd78121b025f438af5f0';
+export const ESP32SIM_SOURCE_COMMIT = 'c51955bc06e123b98a371208e12598a0152354ac';
 export const ESP32SIM_LEGACY_COMMIT = '3cd3db3b7202e9fc559328c7247c11134c0437f9';
 export const ESP32SIM_DUAL_KMETER_BOARD = 'm5stack-cores3+dual-kmeter';
 const CAP_RADIO_KIND = Object.freeze({cc1101:'02',lora1262:'01',lora868:'01',sx1276:'03'});
@@ -213,7 +214,7 @@ export class PublicBrowserRuntime {
         try { data = JSON.parse(message.text); } catch { this.onSerial(String(message.text)); }
         if (data?.t === 'serial') this.receiveSerial(data);
         else if (data?.t === 'emu') this.onSerial(`[emulator] ${data.msg}\n`);
-        else if (['mic-input','module-llm','ir-envelope','dual-kmeter-temperature','ultrasonic-distance','cap-radio-state','cap-radio-frame','cap-gps','qrcode-module-result','faces-input','env-sample','mini-scales-adc','finger-input','fingerprint2-input','hall-magnet','rui3-payload','espnow-peer','drive-module-sample','nbiot-mqtt-message','mqtt-unit-message','instrument-sample','rs232-line','dof-sample','cores3-sensor-sample','usb-module-input','port-b-key','port-b-adc','weight-unit-sample','thermal-scene','uart-example-sample','unit-example-value','rtu-peer','cardkb-key','usb-hid-host','review-server-send','review-http-data','review-tls-ready'].includes(data?.t)) {
+        else if (['mic-input','module-llm','ir-envelope','dual-kmeter-temperature','ultrasonic-distance','cap-radio-state','cap-radio-frame','cap-gps','qrcode-module-result','faces-input','env-sample','mini-scales-adc','finger-input','fingerprint2-input','hall-magnet','rui3-payload','espnow-peer','gateway-h2-join','drive-module-sample','nbiot-mqtt-message','mqtt-unit-message','instrument-sample','rs232-line','dof-sample','cores3-sensor-sample','usb-module-input','port-b-key','port-b-adc','weight-unit-sample','thermal-scene','uart-example-sample','unit-example-value','rtu-peer','cardkb-key','usb-hid-host','review-server-send','review-http-data','review-tls-ready','display-module-frame'].includes(data?.t)) {
           const pending = this.pending.get(data.t);
           if (pending) {
             this.pending.delete(data.t);
@@ -323,10 +324,17 @@ export class PublicBrowserRuntime {
           if (serialMqttAttachment(data.unit) && typeof value?.['mqtt-listening'] === 'boolean') {
             this.lastUnitExampleState = {kind:data.unit,listening:value['mqtt-listening']};
           }
+          if (gatewayH2Example(data.unit) && ['ready','joined','bound','light-on'].every(key => typeof value?.[key] === 'boolean')) {
+            this.lastUnitExampleState={kind:data.unit,ready:value.ready,joined:value.joined,bound:value.bound,light:value['light-on']};
+          }
           if (data.unit === RUI3_MODULE_ID && typeof value?.listening === 'boolean') {
             this.lastUnitExampleState = {kind:data.unit, listening:value.listening};
           }
           const displayUnit = displayUnitExample(data.unit);
+          if (data.unit===DISPLAY_MODULE_ID && value?.width===displayUnit.width && value.height===displayUnit.height
+            && ['id-reads','i2c-read-bytes','i2c-write-bytes','timing-commands','draw-commands'].every(key=>count(value[key]))) {
+            this.lastUnitExampleState = {kind:data.unit,...value};
+          }
           if (displayUnit && hasDisplayUnitFrame(displayUnit, value)
             && count(value.commands) && count(value['data-bytes'])) {
             this.lastUnitExampleState = {kind:data.unit, ...value};
@@ -344,7 +352,7 @@ export class PublicBrowserRuntime {
           this.display = {orientation:portrait ? 'portrait' : 'landscape',deviceRotationDeg:portrait ? rotation : 0};
           this.onState(this.observe());
           if (this.status === 'running' && (['relay','ultrasonic-i2c',SERVOS8_ID,RUI3_MODULE_ID,THERMAL_ID,LAN_MODULE_EXAMPLE_ID].includes(this.profile.unitExample)
-              || usbModuleExample(this.profile.unitExample) || displayUnitExample(this.profile.unitExample)
+              || gatewayH2Example(this.profile.unitExample) || usbModuleExample(this.profile.unitExample) || displayUnitExample(this.profile.unitExample)
               || uartUnitExample(this.profile.unitExample) || driveModuleExample(this.profile.unitExample)
               || serialMqttAttachment(this.profile.unitExample)
               || pwmUnitExample(this.profile.unitExample) || portBUnitExample(this.profile.unitExample)
@@ -627,6 +635,12 @@ export class PublicBrowserRuntime {
         requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(board)
           && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
           'browser_attachment_mismatch', 'ESP-NOW 需使用匹配的 CoreS3 编程固件和浏览器内核。');
+        Object.assign(profile,{board,unitExample});
+      } else if (gatewayH2Example(unitExample)) {
+        const {board}=gatewayH2Example(unitExample);
+        requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(board)
+          && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
+          'browser_attachment_mismatch', 'Gateway H2 需使用匹配的 CoreS3 编程固件和浏览器内核。');
         Object.assign(profile,{board,unitExample});
       } else if (unitExample === RUI3_MODULE_ID) {
         requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(RUI3_MODULE_BOARD)
@@ -999,6 +1013,14 @@ export class PublicBrowserRuntime {
         'invalid_port_b_adc', 'ADC 输入应为 0 到 4095 的整数。');
       const reply = await this.ask(t,{op:'text',data:JSON.stringify({t,raw})});
       return {accepted:reply.ok === true};
+    } else if (event?.type === 'display-module-frame') {
+      const t=event.type;
+      requireValue(this.status==='running' && this.profile.unitExample===DISPLAY_MODULE_ID,
+        'browser_attachment_mismatch', '此会话未连接 Display Module。');
+      const reply=await this.ask(t,{op:'text',data:JSON.stringify({t})});
+      requireValue(hasDisplayUnitFrame(displayUnitExample(DISPLAY_MODULE_ID),reply.value),
+        'invalid_display_frame', '显示模块尚无可读取的画面。');
+      return reply.value;
     } else if (event?.type === 'thermal-scene') {
       const {type:t,scene} = event;
       requireValue(this.status === 'running' && this.profile.unitExample === THERMAL_ID && ['left','right'].includes(scene),
@@ -1080,6 +1102,12 @@ export class PublicBrowserRuntime {
         && ['attach','detach'].includes(action), 'invalid_espnow_peer', '请先运行 ESP-NOW 例程。');
       const t=event.type;
       const reply=await this.ask(t,{op:'text',data:JSON.stringify({t,action})});
+      return {accepted:reply.ok === true};
+    } else if (event?.type === 'gateway-h2-join') {
+      requireValue(this.status === 'running' && gatewayH2Example(this.profile.unitExample),
+        'invalid_gateway_h2_input', '请先运行 Gateway H2 例程。');
+      const t=event.type;
+      const reply=await this.ask(t,{op:'text',data:JSON.stringify({t})});
       return {accepted:reply.ok === true};
     } else if (event?.type === 'rui3-payload') {
       const {payload} = event;

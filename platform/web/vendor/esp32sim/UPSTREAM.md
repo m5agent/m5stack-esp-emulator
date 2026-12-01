@@ -1,7 +1,7 @@
 # esp32sim browser execution glue
 
 The ES modules and MIT license in this directory come from the
-[M5Stack esp32sim fork](https://github.com/m5agent/esp32sim/tree/2ae7f55af93b2a1bb5b8fd78121b025f438af5f0).
+[M5Stack esp32sim fork](https://github.com/m5agent/esp32sim/tree/c51955bc06e123b98a371208e12598a0152354ac).
 The browser runtime extends the
 [backend completion milestone](https://github.com/m5agent/esp32sim/tree/m5-milestone-backend-complete-20261201).
 It includes PaperMono and PaperColor timed PM1 input and PaperColor SPI SD.
