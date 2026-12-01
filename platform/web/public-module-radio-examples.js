@@ -80,6 +80,26 @@ const examples = {
     "path": "module/lora1262/cores3_lora1262_rx_example.py",
     "bytes": 2956,
     "sha256": "bbc0f21f67ebc0a94558849f22b60d24a71d0b152052858b04b421e98c2d8ad5"
+  },
+  "e220-433-unit-tx": {
+    "name": "LoRa E220-433 Unit",
+    "attachment": "e220-433-unit",
+    "board": "m5stack-cores3+e220-433",
+    "protocol": "e220-433",
+    "role": "tx",
+    "path": "unit/lora_e220_433/lora-e220-433-tx.py",
+    "bytes": 754,
+    "sha256": "320eab6bf7dd98a0637280b1958b0b7b970f0dec6e9b1578a40dbd4bdb450388"
+  },
+  "e220-433-unit-rx": {
+    "name": "LoRa E220-433 Unit",
+    "attachment": "e220-433-unit",
+    "board": "m5stack-cores3+e220-433",
+    "protocol": "e220-433",
+    "role": "rx",
+    "path": "unit/lora_e220_433/lora-e220-433-rx.py",
+    "bytes": 1242,
+    "sha256": "52eff20a4c4312f7f85f53d6721ed11373ee14399de2bdddbd57e9f026b3212f"
   }
 };
 

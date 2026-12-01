@@ -21,7 +21,7 @@ import urllib.request
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE_URL = "https://github.com/m5agent/esp32sim.git"
-SOURCE_COMMIT = "d1c930adffaa8d94d03856eb0276df17da668002"
+SOURCE_COMMIT = "c51955bc06e123b98a371208e12598a0152354ac"
 BOARD_PROFILES = json.loads((ROOT / "platform/web/esp32sim-browser-boards.json").read_text())
 SOURCE_PROFILES = [
     "m5stack-cores3", "m5stack-cores3+dual-kmeter",
@@ -29,7 +29,9 @@ SOURCE_PROFILES = [
     "m5stack-cores3+mini-scales", "m5stack-cores3+finger-unit", "m5stack-cores3+fingerprint2", "m5stack-cores3+8servos", "m5stack-cores3+rui3-module", "m5stack-cores3+hall-effect",
     "m5stack-cores3+dof6", "m5stack-cores3+dof9", "m5stack-cores3+dof10", "m5stack-cores3+bmm350",
     "m5stack-cores3+cc1101", "m5stack-cores3+lora868-sx1276", "m5stack-cores3+lora868-v12", "m5stack-cores3+lora1262",
-    "m5stack-cores3+usb-module-gpio", "m5stack-cores3+usb-module-mouse",
+    "m5stack-cores3+e220-433", "m5stack-cores3+espnow-echo",
+    "m5stack-cores3+usb-module-gpio", "m5stack-cores3+usb-module-mouse", "m5stack-cores3+lan-module",
+    "m5stack-cores3+gateway-h2-unit", "m5stack-cores3+gateway-h2-module", "m5stack-cores3+display-module",
     "m5stack-cores3+sim7020", "m5stack-cores3+sim7028",
     "m5stack-cores3+mqtt-unit", "m5stack-cores3+mqttpoe-unit",
     "m5stack-cores3+dc-motor-module", "m5stack-cores3+fan-module",

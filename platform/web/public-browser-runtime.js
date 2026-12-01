@@ -18,13 +18,15 @@ import { portBUnitExample } from './public-port-b-examples.js';
 import { pwmUnitExample } from './public-pwm-unit-examples.js';
 import { THERMAL_ID, thermalExample } from './public-thermal-example.js';
 import { cores3SensorExample } from './public-cores3-sensor-examples.js';
-import { displayUnitExample, hasDisplayUnitFrame } from './public-display-unit-examples.js';
+import { DISPLAY_MODULE_ID, displayUnitExample, hasDisplayUnitFrame } from './public-display-unit-examples.js';
 import { ASR_UNIT_ID, ECG_MODULE_ID, uartUnitExample } from './public-uart-unit-examples.js';
 import { isWeightSample, serialSensorExample } from './public-serial-sensor-examples.js';
 import { dofBoard } from './public-dof-examples.js';
 import { moduleRadioAttachment } from './public-module-radio-examples.js';
 import { instrumentExample,instrumentSamplesAvailable } from './public-instrument-examples.js';
 import { serialMqttAttachment } from './public-mqtt-unit-examples.js';
+import { espNowExample } from './public-espnow-example.js';
+import { gatewayH2Example } from './public-gateway-h2-examples.js';
 import { RUI3_MODULE_ID, RUI3_MODULE_BOARD } from './public-rui3-module-example.js';
 import { FINGER_BOARD, FINGER_ID, FINGERPRINT2_BOARD, FINGERPRINT2_ID } from './public-fingerprint2-examples.js';
 import { SERVOS8_ID, SERVOS8_BOARD } from './public-8servos-examples.js';
@@ -34,23 +36,25 @@ import { AUDIO_MODULE_BOARD, AUDIO_MODULE_ID, PDM_UNIT_BOARD, PDM_UNIT_ID } from
 import { envBoard } from './public-env-examples.js';
 import { facesModuleExample } from './public-faces-module.js';
 import { WLAN_AP_EXAMPLE_ID, TCP_SERVER_EXAMPLE_ID, MODBUS_TCP_SERVER_EXAMPLE_ID, EASY_TCP_SERVER_EXAMPLE_ID, ARDUINO_RTC_EXAMPLE_ID, ARDUINO_RTC_FIRMWARE,
-  ARDUINO_RTC_WIFI, LABEL_PLUS_EXAMPLE_ID, labelPlusEndpoint, networkFixtureSource, usesExampleStation, usesTextTcpPeer } from './public-network-fixtures.js';
+  ARDUINO_RTC_WIFI, LABEL_PLUS_EXAMPLE_ID, LAN_MODULE_EXAMPLE_ID, MQTT_SSL_EXAMPLE_ID, labelPlusEndpoint, networkFixtureSource,
+  usesExampleStation, usesTextTcpPeer, usesWorkbenchTls } from './public-network-fixtures.js';
 import { QRCODE_MODULE_ID, QRCODE_MODULE_BOARD, QRCODE_MODULE_FIRMWARE } from './public-qrcode-module.js';
 import { USB_HID_FIRMWARE, usbHidExample } from './public-usb-hid-examples.js';
 import { MODBUS_RTU_FIRMWARE, modbusRtuExample } from './public-modbus-rtu.js';
 import admittedBoards from './esp32sim-browser-boards.json' with {type:'json'};
 
-export const ESP32SIM_SOURCE_COMMIT = 'd1c930adffaa8d94d03856eb0276df17da668002';
+export const ESP32SIM_SOURCE_COMMIT = 'c51955bc06e123b98a371208e12598a0152354ac';
 export const ESP32SIM_LEGACY_COMMIT = '3cd3db3b7202e9fc559328c7247c11134c0437f9';
 export const ESP32SIM_DUAL_KMETER_BOARD = 'm5stack-cores3+dual-kmeter';
 const CAP_RADIO_KIND = Object.freeze({cc1101:'02',lora1262:'01',lora868:'01',sx1276:'03'});
+const PAIRED_RADIO_KIND = Object.freeze({...CAP_RADIO_KIND,'e220-433':'03'});
 export const ESP32SIM_CAP_RADIO_MAX_BYTES = 266;
 export function esp32simCapRadioBoard(protocol) {
   return protocol!=='sx1276' && Object.hasOwn(CAP_RADIO_KIND,protocol) ? `m5stack-cardputer-adv+${protocol}` : null;
 }
 export function validEsp32simCapRadioFrame(frame, protocol) {
-  return Object.hasOwn(CAP_RADIO_KIND,protocol) && typeof frame === 'string'
-    && frame.startsWith(CAP_RADIO_KIND[protocol]) && /^(?:[0-9a-f]{2}){11,266}$/.test(frame);
+  return Object.hasOwn(PAIRED_RADIO_KIND,protocol) && typeof frame === 'string'
+    && frame.startsWith(PAIRED_RADIO_KIND[protocol]) && /^(?:[0-9a-f]{2}){11,266}$/.test(frame);
 }
 
 const CURRENT_PROFILES = new Map(admittedBoards.map(profile => [profile.deviceId,profile]));
@@ -210,7 +214,7 @@ export class PublicBrowserRuntime {
         try { data = JSON.parse(message.text); } catch { this.onSerial(String(message.text)); }
         if (data?.t === 'serial') this.receiveSerial(data);
         else if (data?.t === 'emu') this.onSerial(`[emulator] ${data.msg}\n`);
-        else if (['mic-input','module-llm','ir-envelope','dual-kmeter-temperature','ultrasonic-distance','cap-radio-state','cap-radio-frame','cap-gps','qrcode-module-result','faces-input','env-sample','mini-scales-adc','finger-input','fingerprint2-input','hall-magnet','rui3-payload','drive-module-sample','nbiot-mqtt-message','mqtt-unit-message','instrument-sample','rs232-line','dof-sample','cores3-sensor-sample','usb-module-input','port-b-key','port-b-adc','weight-unit-sample','thermal-scene','uart-example-sample','unit-example-value','rtu-peer','cardkb-key','usb-hid-host','review-server-send','review-http-data'].includes(data?.t)) {
+        else if (['mic-input','module-llm','ir-envelope','dual-kmeter-temperature','ultrasonic-distance','cap-radio-state','cap-radio-frame','cap-gps','qrcode-module-result','faces-input','env-sample','mini-scales-adc','finger-input','fingerprint2-input','hall-magnet','rui3-payload','espnow-peer','gateway-h2-join','drive-module-sample','nbiot-mqtt-message','mqtt-unit-message','instrument-sample','rs232-line','dof-sample','cores3-sensor-sample','usb-module-input','port-b-key','port-b-adc','weight-unit-sample','thermal-scene','uart-example-sample','unit-example-value','rtu-peer','cardkb-key','usb-hid-host','review-server-send','review-http-data','review-tls-ready','display-module-frame'].includes(data?.t)) {
           const pending = this.pending.get(data.t);
           if (pending) {
             this.pending.delete(data.t);
@@ -320,10 +324,17 @@ export class PublicBrowserRuntime {
           if (serialMqttAttachment(data.unit) && typeof value?.['mqtt-listening'] === 'boolean') {
             this.lastUnitExampleState = {kind:data.unit,listening:value['mqtt-listening']};
           }
+          if (gatewayH2Example(data.unit) && ['ready','joined','bound','light-on'].every(key => typeof value?.[key] === 'boolean')) {
+            this.lastUnitExampleState={kind:data.unit,ready:value.ready,joined:value.joined,bound:value.bound,light:value['light-on']};
+          }
           if (data.unit === RUI3_MODULE_ID && typeof value?.listening === 'boolean') {
             this.lastUnitExampleState = {kind:data.unit, listening:value.listening};
           }
           const displayUnit = displayUnitExample(data.unit);
+          if (data.unit===DISPLAY_MODULE_ID && value?.width===displayUnit.width && value.height===displayUnit.height
+            && ['id-reads','i2c-read-bytes','i2c-write-bytes','timing-commands','draw-commands'].every(key=>count(value[key]))) {
+            this.lastUnitExampleState = {kind:data.unit,...value};
+          }
           if (displayUnit && hasDisplayUnitFrame(displayUnit, value)
             && count(value.commands) && count(value['data-bytes'])) {
             this.lastUnitExampleState = {kind:data.unit, ...value};
@@ -340,8 +351,8 @@ export class PublicBrowserRuntime {
           const portrait = this.profile.deviceId === 'cardputer-adv' && (rotation === -90 || rotation === 90);
           this.display = {orientation:portrait ? 'portrait' : 'landscape',deviceRotationDeg:portrait ? rotation : 0};
           this.onState(this.observe());
-          if (this.status === 'running' && (['relay','ultrasonic-i2c',SERVOS8_ID,RUI3_MODULE_ID,THERMAL_ID].includes(this.profile.unitExample)
-              || usbModuleExample(this.profile.unitExample) || displayUnitExample(this.profile.unitExample)
+          if (this.status === 'running' && (['relay','ultrasonic-i2c',SERVOS8_ID,RUI3_MODULE_ID,THERMAL_ID,LAN_MODULE_EXAMPLE_ID].includes(this.profile.unitExample)
+              || gatewayH2Example(this.profile.unitExample) || usbModuleExample(this.profile.unitExample) || displayUnitExample(this.profile.unitExample)
               || uartUnitExample(this.profile.unitExample) || driveModuleExample(this.profile.unitExample)
               || serialMqttAttachment(this.profile.unitExample)
               || pwmUnitExample(this.profile.unitExample) || portBUnitExample(this.profile.unitExample)
@@ -455,8 +466,9 @@ export class PublicBrowserRuntime {
     return value;
   }
 
-  async start({device, firmware, signal, audio, sidecarArchive, unitExample, capExample, sx1262Example, networkFixture} = {}) {
+  async start({device, firmware, signal, audio, sidecarArchive, unitExample, capExample, sx1262Example, networkFixture, peerImage} = {}) {
     this.stop();
+    this.fixtureCertificate = null;
     const generation = this.generation;
     const profile = getBrowserProfile(typeof device === 'string' ? device : device?.id, this.availableProfiles);
     requireValue(profile, 'browser_board_unsupported', '该设备尚未接入浏览器内核，请连接 Device Service。');
@@ -473,7 +485,7 @@ export class PublicBrowserRuntime {
     this.display = null; this.lastFrame = null; this.servo = null;
     this.lastUnitExampleState = null; this.nextUnitObservationAt = 0;
     this.advKeys = new Map(); this.advFnKeys = new Set();
-    this.saved = {device:profile.deviceId,firmware:firmware.slice(0),sidecarArchive,unitExample,capExample,sx1262Example,networkFixture};
+    this.saved = {device:profile.deviceId,firmware:firmware.slice(0),sidecarArchive,unitExample,capExample,sx1262Example,networkFixture,peerImage};
     this.controller = new AbortController();
     const cancel = () => this.stop();
     signal?.addEventListener('abort', cancel, {once:true});
@@ -499,6 +511,11 @@ export class PublicBrowserRuntime {
       if (documentedUnit && this.availableProfiles?.includes(`m5stack-cores3+${documentedUnit}`)) {
         profile.board = `m5stack-cores3+${documentedUnit}`;
         profile.unitExample = documentedUnit;
+      }
+      if (networkFixture === LAN_MODULE_EXAMPLE_ID) {
+        const board = 'm5stack-cores3+lan-module';
+        requireValue(this.availableProfiles?.includes(board), 'browser_fixture_mismatch', '浏览器内核缺少 LAN Module。');
+        Object.assign(profile, {board,unitExample:LAN_MODULE_EXAMPLE_ID});
       }
       const gps = capGpsExample(unitExample);
       const gpioUnit = gpioUnitBoard(unitExample);
@@ -612,6 +629,18 @@ export class PublicBrowserRuntime {
         requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(board)
           && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
           'browser_attachment_mismatch', '此 MQTT 例程需使用匹配的 CoreS3 编程固件和浏览器内核。');
+        Object.assign(profile,{board,unitExample});
+      } else if (espNowExample(unitExample)) {
+        const {board}=espNowExample(unitExample);
+        requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(board)
+          && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
+          'browser_attachment_mismatch', 'ESP-NOW 需使用匹配的 CoreS3 编程固件和浏览器内核。');
+        Object.assign(profile,{board,unitExample});
+      } else if (gatewayH2Example(unitExample)) {
+        const {board}=gatewayH2Example(unitExample);
+        requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(board)
+          && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
+          'browser_attachment_mismatch', 'Gateway H2 需使用匹配的 CoreS3 编程固件和浏览器内核。');
         Object.assign(profile,{board,unitExample});
       } else if (unitExample === RUI3_MODULE_ID) {
         requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(RUI3_MODULE_BOARD)
@@ -771,7 +800,29 @@ export class PublicBrowserRuntime {
         const address=labelPlusEndpoint(new TextDecoder('utf-8',{fatal:true}).decode(asset.bytes));
         requireValue(address, 'browser_attachment_mismatch', '官方 LabelPlus 例程缺少可用的虚拟对端。');
         worker.postMessage({op:'review-tcp',mode:networkFixture,address});
-      } else if (usesExampleStation(networkFixture)) worker.postMessage({op:'review-tcp',mode:networkFixture});
+      } else if (usesExampleStation(networkFixture)&&!usesWorkbenchTls(networkFixture)) {
+        worker.postMessage({op:'review-tcp',mode:networkFixture});
+      }
+      if (usesWorkbenchTls(networkFixture)) {
+        const runtimeUrl = assetUrl('platform/runtime/workbench-tls/runtime.json', this.root);
+        const descriptor = await this.fetchImpl(runtimeUrl, {signal:this.controller.signal});
+        requireValue(descriptor.ok, 'browser_fixture_unavailable', '缺少虚拟 TLS 对端。');
+        const tls = await descriptor.json();
+        const wasmSource = tls.schema_version === 1 && tls.assets?.['fixture.wasm'];
+        requireValue(wasmSource && Number.isInteger(wasmSource.bytes) && wasmSource.bytes > 0,
+          'browser_fixture_unavailable', 'HTTPS 对端信息无效。');
+        const fixture = await loadVerifiedRuntimeAsset(assetUrl('platform/runtime/workbench-tls/fixture.wasm', this.root), {
+          signal:this.controller.signal,fetchImpl:this.fetchImpl,maxBytes:12*1024*1024,
+          expectedSha256:wasmSource.sha256,expectedBytes:wasmSource.bytes,
+        });
+        active();
+        const image = peerImage?.slice(0);
+        const ready = await this.ask('review-tls-ready',
+          {op:'review-tls',mode:networkFixture,wasm:fixture.bytes,...(image ? {image} : {})},
+          image ? [fixture.bytes,image] : [fixture.bytes]);
+        requireValue(ready.ok, 'browser_fixture_unavailable', '无法启动虚拟 TLS 对端。');
+        if (networkFixture === MQTT_SSL_EXAMPLE_ID) this.fixtureCertificate = ready.certificate;
+      }
       if (arduinoRtc) worker.postMessage({op:'wifi',spec:ARDUINO_RTC_WIFI});
       if (profile.camera) await this.queueInput({t:'camera-pattern',enabled:1});
       requireValue((await this.ask('started', {op:'start',appDirect:false})).started, 'browser_boot_failed', '客体启动失败，请查看串口。'); active();
@@ -807,6 +858,7 @@ export class PublicBrowserRuntime {
     });
   }
   stop() {
+    this.fixtureCertificate = null;
     this.generation++; this.consoleEpoch++; this.uartOwner = null; this.controller?.abort(); this.signalCleanup?.(); this.signalCleanup = null;
     this.worker?.terminate(); this.worker = null;
     this.audioPlayer?.close(); this.audioPlayer = null;
@@ -961,6 +1013,14 @@ export class PublicBrowserRuntime {
         'invalid_port_b_adc', 'ADC 输入应为 0 到 4095 的整数。');
       const reply = await this.ask(t,{op:'text',data:JSON.stringify({t,raw})});
       return {accepted:reply.ok === true};
+    } else if (event?.type === 'display-module-frame') {
+      const t=event.type;
+      requireValue(this.status==='running' && this.profile.unitExample===DISPLAY_MODULE_ID,
+        'browser_attachment_mismatch', '此会话未连接 Display Module。');
+      const reply=await this.ask(t,{op:'text',data:JSON.stringify({t})});
+      requireValue(hasDisplayUnitFrame(displayUnitExample(DISPLAY_MODULE_ID),reply.value),
+        'invalid_display_frame', '显示模块尚无可读取的画面。');
+      return reply.value;
     } else if (event?.type === 'thermal-scene') {
       const {type:t,scene} = event;
       requireValue(this.status === 'running' && this.profile.unitExample === THERMAL_ID && ['left','right'].includes(scene),
@@ -1035,6 +1095,19 @@ export class PublicBrowserRuntime {
         'invalid_serial_mqtt_message', '请输入此 MQTT 例程接受的 1 到 64 个可打印 ASCII 字符。');
       const t = event.type;
       const reply = await this.ask(t,{op:'text',data:JSON.stringify({t,message})});
+      return {accepted:reply.ok === true};
+    } else if (event?.type === 'espnow-peer') {
+      const {action}=event;
+      requireValue(this.status === 'running' && espNowExample(this.profile.unitExample)
+        && ['attach','detach'].includes(action), 'invalid_espnow_peer', '请先运行 ESP-NOW 例程。');
+      const t=event.type;
+      const reply=await this.ask(t,{op:'text',data:JSON.stringify({t,action})});
+      return {accepted:reply.ok === true};
+    } else if (event?.type === 'gateway-h2-join') {
+      requireValue(this.status === 'running' && gatewayH2Example(this.profile.unitExample),
+        'invalid_gateway_h2_input', '请先运行 Gateway H2 例程。');
+      const t=event.type;
+      const reply=await this.ask(t,{op:'text',data:JSON.stringify({t})});
       return {accepted:reply.ok === true};
     } else if (event?.type === 'rui3-payload') {
       const {payload} = event;

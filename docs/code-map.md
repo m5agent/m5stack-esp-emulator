@@ -188,6 +188,7 @@ CLI、HTTP 或测试契约，而不是导入对方的内部实现细节。
 | `platform/tools/generate_catalog.py` | 从源 catalog 生成设备 JSON/README | 发布与 CI |
 | `platform/tools/export_bundle.py` | 导出可移植设备/运行时资产包 | 部署 |
 | `platform/tools/build_public_site.py` | 显式白名单导出 Pages 静态资源、项目子路径、站点配置及纯视觉目录；不自动部署 | 公众入口与 URL/下载契约测试；架构边界见[浏览器调研](browser-runtime-feasibility.md) |
+| `platform/tools/build_workbench_tls.py` | 构建浏览器 Workbench 隔离对端使用的 TLS WASM 和 Go 运行时许可 | `test_bootstrap_browser_runtime.py` 校验 Worker 模块来源，Pages 导出生成 TLS 资源摘要 |
 | `platform/tools/browser_docs_sd_fixture.py` | 从固定素材和 FAT 时间生成 CoreS3 Arduino WAV 原始 SD 种子及导出清单 | 完整种子与 WAV 摘要随生成校验，浏览器按固件摘要挂接 |
 | `platform/tools/bootstrap_browser_runtime.py` | 固定 esp32sim 源码与 lockfile 构建 WASM，校验 ROM 来源、许可和 SHA，生成可审计 runtime manifest | `test_bootstrap_browser_runtime.py`；构建产物仅存 ignored cache / 静态导出 |
 | `platform/tools/bootstrap_qemu_browser_runtime.py`、`scripts/qemu-wasm-build/` | 固定 C/QEMU、Emscripten 及依赖完整源码构建和对应源码归档；生产者路径映射、依赖策略与分发扫描，默认不打包 ROM/固件 | `test_bootstrap_qemu_browser_runtime.py`；[Pages 部署](pages-deployment.md) |

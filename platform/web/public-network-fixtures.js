@@ -6,12 +6,28 @@ export const TCP_SERVER_EXAMPLE_ID = 'tcp-server';
 export const EASY_TCP_SERVER_EXAMPLE_ID = 'easy-tcp-server';
 const EASY_TCP_CLIENT_EXAMPLE_ID = 'easy-tcp-client';
 export const LABEL_PLUS_EXAMPLE_ID = 'label-plus';
+export const LAN_MODULE_EXAMPLE_ID = 'lan-module';
+export const HTTPS_GET_EXAMPLE_ID = 'https-get';
+export const MQTT_SSL_EXAMPLE_ID = 'mqtt-over-ssl';
+export const IMAGEPLUS_HTTPS_EXAMPLE_ID = 'imageplus-https';
+export const IMAGEPLUS_PEER_IMAGE = Object.freeze({
+  url:'https://static-cdn.m5stack.com/resource/public/assets/aboutus/m5logo2022.png',
+  bytes:21772, sha256:'af67b4d946924504fafd390099638056ab7e6975f3fc920b20392e85e7114dc0',
+});
 export const MQTT_BASIC_EXAMPLE_ID = 'mqtt-basic';
 export const ARDUINO_RTC_EXAMPLE_ID = 'arduino-rtc';
 export const ARDUINO_RTC_FIRMWARE = 'cf450835c9b8d88f815272158040afee79f0d88cf32b1f46add9bd783b8ab00d';
 export const ARDUINO_RTC_WIFI = 'ssid=***********,psk=***********,epoch=1764000000';
 const officialSource = 'https://raw.githubusercontent.com/m5stack/uiflow-micropython/a61a29409f09f1f4bebae05e15c4bd6dcc4956b6/examples/';
 const examples = new Map([
+  [MQTT_SSL_EXAMPLE_ID,{name:'MQTT over TLS',url:officialSource+'software/mqtt/cores3_mqtt_over_ssl_example.py',
+    bytes:4838,sha256:'09e3ae4a9fb722ecb326e6f9469e9574968cf7dd937850fc7a1d545c6b7e9808'}],
+  [IMAGEPLUS_HTTPS_EXAMPLE_ID,{name:'Image+ HTTPS',url:officialSource+'widgets/imageplus/imageplus_cores3_example.py',
+    bytes:1108,sha256:'62761a141904aa6b1a176a2f5439b7263f1d310534c15632550530ea26d6e689'}],
+  [HTTPS_GET_EXAMPLE_ID,{name:'HTTPS GET',url:officialSource+'software/http/cores3_http_get_example.py',
+    bytes:900,sha256:'c95678ba87bb8b86bd4c7a247cfa2940b2f2bf689a1c20f34bb3ed4963702da8'}],
+  [LAN_MODULE_EXAMPLE_ID,{name:'LAN Module',url:officialSource+'module/lan/m5cores3_lan_module_example.py',
+    bytes:1815,sha256:'70774e7034937d020a6b9661a0d23ff6f07b267d0407d479cbc790ff68913c41'}],
   [EASY_TCP_CLIENT_EXAMPLE_ID,{name:'EasySocket TCP Client',url:officialSource+'software/easysocket/tcp_client/cores3_simple_client_example.py',
     bytes:12316,sha256:'84c03bc63992fb368113ce32b94f4e0236f39032f9c07942018c6bdcb80b3ece'}],
   [EASY_TCP_SERVER_EXAMPLE_ID,{name:'EasySocket TCP Server',url:officialSource+'software/easysocket/tcp_server/cores3_simple_server_example.py',
@@ -44,8 +60,11 @@ export function labelPlusEndpoint(source) {
 export function usesTextTcpPeer(id) {
   return id===TCP_SERVER_EXAMPLE_ID || id===EASY_TCP_SERVER_EXAMPLE_ID;
 }
+export function usesWorkbenchTls(id) {
+  return id===MQTT_SSL_EXAMPLE_ID || id===LAN_MODULE_EXAMPLE_ID || id===HTTPS_GET_EXAMPLE_ID || id===IMAGEPLUS_HTTPS_EXAMPLE_ID;
+}
 export function usesExampleStation(id) {
-  return [TCP_CLIENT_EXAMPLE_ID, TCP_SERVER_EXAMPLE_ID, MQTT_BASIC_EXAMPLE_ID, LABEL_PLUS_EXAMPLE_ID,
+  return [TCP_CLIENT_EXAMPLE_ID, TCP_SERVER_EXAMPLE_ID, MQTT_BASIC_EXAMPLE_ID, LABEL_PLUS_EXAMPLE_ID, HTTPS_GET_EXAMPLE_ID, MQTT_SSL_EXAMPLE_ID, IMAGEPLUS_HTTPS_EXAMPLE_ID,
     MODBUS_TCP_CLIENT_EXAMPLE_ID, MODBUS_TCP_SERVER_EXAMPLE_ID, EASY_TCP_CLIENT_EXAMPLE_ID, EASY_TCP_SERVER_EXAMPLE_ID].includes(id);
 }
 

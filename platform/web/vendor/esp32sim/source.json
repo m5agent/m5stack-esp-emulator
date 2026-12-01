@@ -2,14 +2,14 @@
   "schema_version": 1,
   "repository": "https://github.com/m5agent/esp32sim",
   "upstream": "https://github.com/mikroverk/esp32sim",
-  "commit": "d1c930adffaa8d94d03856eb0276df17da668002",
+  "commit": "c51955bc06e123b98a371208e12598a0152354ac",
   "license": "MIT",
   "scope": "WASM worker, pacing and block JIT glue only; no firmware or ROM",
   "files": {
     "worker.js": {
       "source_path": "web/wasm/worker.js",
-      "sha256": "715d1dd55eddd89b3f5de36cc8b1b42689fab42f12db958437bdf250c8686925",
-      "bytes": 26015
+      "sha256": "052eb060790b8e45188c6fb88d7e211a41fdde56eddd926136adf628477a6d75",
+      "bytes": 30564
     },
     "jit.mjs": {
       "source_path": "web/wasm/jit.mjs",
@@ -40,6 +40,16 @@
       "source_path": "web/wasm/review-modbus-tcp.mjs",
       "sha256": "1e3bbf557f274ee6f754b2d4954f3563d1a0392fd1a4a988a9f03427dee08298",
       "bytes": 3711
+    },
+    "https-app.mjs": {
+      "source_path": "web/wasm/https-app.mjs",
+      "sha256": "03c3627d90cb307286e32c9977fc234ef6fe66ee283695eb882b708428425a9e",
+      "bytes": 1986
+    },
+    "tls-worker-peer.mjs": {
+      "source_path": "web/wasm/tls-worker-peer.mjs",
+      "sha256": "0ed6c183d9a0fb7296859fd13802ae6ac393f80d299d4af80e840f6fee6df8e0",
+      "bytes": 1991
     }
   }
 }

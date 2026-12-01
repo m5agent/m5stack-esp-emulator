@@ -212,6 +212,8 @@
           </section>
           <section id="browserOledPanel" hidden>
             <h4 id="browserOledTitle"></h4>
+            <button id="browserDisplayModuleSnapshot" class="secondary-button" type="button" hidden disabled>读取显示画面</button>
+            <output id="browserDisplayModuleStatus" role="status" hidden></output>
             <canvas id="browserOledCanvas" role="img" aria-labelledby="browserOledTitle" hidden></canvas>
           </section>
           <section id="browserThermalPanel" class="console-content" hidden>
@@ -265,6 +267,14 @@
             <button id="browserNbiotSend" type="submit" disabled>发布</button>
             <p id="browserNbiotStatus" role="status"></p>
           </form>
+          <section id="browserEspNowPanel" hidden>
+            <button id="browserEspNowToggle" type="button" disabled>连接虚拟对端</button>
+            <p id="browserEspNowStatus" role="status"></p>
+          </section>
+          <section id="browserGatewayH2Panel" hidden>
+            <button id="browserGatewayH2Join" type="button" disabled>加入虚拟灯具</button>
+            <p id="browserGatewayH2Status" role="status"></p>
+          </section>
           <section id="browserRui3Panel" hidden>
             <label for="browserRui3Payload">发送给 RUI3 模块的消息</label>
             <input id="browserRui3Payload" type="text" maxlength="64" />
@@ -432,6 +442,7 @@ print("Hello, UIFlow!")
                 <option value="asr-unit" hidden>CoreS3 ASR Unit</option>
                 <option value="servo180" hidden>CoreS3 Servo180 Unit</option>
                 <option value="servo360" hidden>CoreS3 Servo360 Unit</option>
+                <option value="display-module" hidden>CoreS3 Display Module</option>
                 <option value="lcd-unit" hidden>CoreS3 LCD Unit</option>
                 <option value="glass" hidden>CoreS3 GLASS Unit</option>
                 <option value="glass2" hidden>CoreS3 GLASS2 Unit</option>
@@ -454,6 +465,8 @@ print("Hello, UIFlow!")
                 <option value="lora868-v12-module-rx" hidden>CoreS3 LoRa868 V1.2 Module 接收端</option>
                 <option value="lora1262-module-tx" hidden>CoreS3 LoRa1262 Module 发送端</option>
                 <option value="lora1262-module-rx" hidden>CoreS3 LoRa1262 Module 接收端</option>
+                <option value="e220-433-unit-tx" hidden>CoreS3 LoRa E220-433 Unit 发送端</option>
+                <option value="e220-433-unit-rx" hidden>CoreS3 LoRa E220-433 Unit 接收端</option>
                 <option value="byteswitch" hidden>CoreS3 ByteSwitch Unit</option>
                 <option value="step16" hidden>CoreS3 Step16 Unit</option>
                 <option value="ncir2" hidden>CoreS3 NCIR2 Unit</option>
@@ -467,6 +480,9 @@ print("Hello, UIFlow!")
                 <option value="sim7028-unit-mqtt" hidden>CoreS3 NB-IoT2 Unit MQTT</option>
                 <option value="mqtt-unit" hidden>CoreS3 MQTT Unit</option>
                 <option value="mqttpoe-unit" hidden>CoreS3 MQTTPoE Unit</option>
+                <option value="espnow-echo" hidden>CoreS3 ESP-NOW</option>
+                <option value="gateway-h2-unit" hidden>CoreS3 Gateway H2 Unit</option>
+                <option value="gateway-h2-module" hidden>CoreS3 Gateway H2 Module</option>
                 <option value="rui3-module" hidden>CoreS3 LoRaWAN 868 RUI3 Module</option>
                 <option value="mini-scales" hidden>CoreS3 Mini Scales</option>
                 <option value="mini-scales-calibrate" hidden>CoreS3 Mini Scales 校准</option>
@@ -487,6 +503,10 @@ print("Hello, UIFlow!")
                 <option value="tcp-client" hidden>CoreS3 TCP Client</option>
                 <option value="tcp-server" hidden>CoreS3 TCP Server</option>
                 <option value="label-plus" hidden>CoreS3 LabelPlus HTTP</option>
+                <option value="lan-module" hidden>CoreS3 LAN Module</option>
+                <option value="imageplus-https" hidden>CoreS3 Image+ HTTPS</option>
+                <option value="https-get" hidden>CoreS3 HTTPS GET</option>
+                <option value="mqtt-over-ssl" hidden>CoreS3 MQTT over TLS</option>
                 <option value="mqtt-basic" hidden>CoreS3 MQTT Client</option>
                 <option value="wlan-ap" hidden>CoreS3 WLAN AP</option>
                 <option value="qrcode-module-auto" hidden>CoreS3 QRCode Module · 自动</option>
@@ -576,6 +596,11 @@ print("Hello, UIFlow!")
           <div id="browserMicSetting" hidden>
             <label class="public-label" for="browserMicFile">麦克风输入（PCM16 WAV，最多 2 MiB）</label>
             <input id="browserMicFile" type="file" accept=".wav,audio/wav" />
+          </div>
+          <div id="browserImagePlusSetting" hidden>
+            <label class="public-label" for="browserImagePlusFile">Image+ 例程的原始 PNG</label>
+            <input id="browserImagePlusFile" type="file" accept="image/png,.png" />
+            <p><a id="browserImagePlusDownload" target="_blank" rel="noopener">打开官方原图</a></p>
           </div>
           <div id="browserSidecarSetting" hidden>
             <label class="public-label" for="browserSidecarFile">Tab5 C6 固件 ZIP</label>

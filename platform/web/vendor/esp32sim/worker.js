@@ -2,6 +2,8 @@ import { createJitHost } from './jit.mjs';
 import { createPacing } from './pacing.mjs';
 import { applyExperiments } from './experiments.mjs';
 import { serveReviewMqtt } from './review-mqtt.mjs';
+import { createTlsWorkerPeer } from './tls-worker-peer.mjs';
+import { serveHttpsFixture } from './https-app.mjs';
 import { makeModbusRequest, newModbusRegisters, readModbusStream, respondToModbus } from './review-modbus-tcp.mjs';
 let pacing = createPacing();
 // Optional host-stage diagnostics. Run entry is not controller consumption;
@@ -41,6 +43,23 @@ function reviewEndpoint(mode, address) {
       || first === 192 && second === 168)) return null;
   return {address,port:8000};
 }
+const reviewTlsEndpoints = Object.freeze({
+  'lan-module': {
+    address:[192,0,2,52], port:443, name:'wttr.in', wired:true,
+    path:'/?format=%22%C,%20%t%22', contentType:'text/plain', body:enc.encode('M5 weather fixture: Clear +19 C'),
+  },
+  'imageplus-https': {
+    address:[192,0,2,54], port:443, name:'static-cdn.m5stack.com',
+    path:'/resource/public/assets/aboutus/m5logo2022.png', contentType:'image/png',
+  },
+  'mqtt-over-ssl': {
+    address:[192,0,2,55], port:8883, name:'y90166f4.ala.cn-hangzhou.emqxsl.cn', mqtt:true,
+  },
+  'https-get': {
+    address:[192,0,2,53], port:443, name:'httpbin.org',
+    path:'/get', contentType:'application/json', body:enc.encode('{"M5 HTTPS":"fixture response","path":"/get"}'),
+  },
+});
 const emptyBytes = new Uint8Array();
 let reviewTcp = null;
 function reviewEvent(kind,id,arg=0,bytes=emptyBytes) {
@@ -89,11 +108,55 @@ function drainReviewTcp() {
         reviewTcp.denied++;
         reviewEvent(2,id,3);
       }else{
-        flows.set(id,{pending:emptyBytes,connected:false,subscribed:false});
+        const flow = {pending:emptyBytes,connected:false,subscribed:false,replied:false};
+        const tls = reviewTcp.tlsPeer;
+        if (tls && !tls.open(id, {
+          ciphertext(data) {
+            if (reviewEvent(3,id,0,data) !== data.length) throw new Error('TLS fixture response is full');
+          },
+          plaintext(data) {
+            if (endpoint.mqtt) {
+              const {responses,close} = serveReviewMqtt(flow,data,reviewTcp);
+              for (const chunk of responses) {
+                if (!tls.reply(id,chunk)) throw new Error('MQTT TLS fixture response queue is full');
+              }
+              if (close && !tls.finish(id)) throw new Error('MQTT TLS fixture close queue is full');
+              return;
+            }
+            const response = serveHttpsFixture(flow,data,endpoint);
+            if (!response) return;
+            for (const chunk of response) {
+              if (!tls.reply(id,chunk)) throw new Error('TLS fixture response queue is full');
+            }
+            if (!tls.finish(id)) throw new Error('TLS fixture close queue is full');
+            reviewTcp.exchanges++;
+          },
+          handshake() {
+            reviewTcp.tlsHandshakes++;
+            if (!endpoint.mqtt) reviewTcp.handshakes++;
+          },
+          closed() { flows.delete(id); reviewEvent(4,id); },
+          failed() { flows.delete(id); reviewTcp.denied++; reviewEvent(5,id); },
+        })) {
+          reviewTcp.denied++;
+          reviewEvent(2,id,3);
+          continue;
+        }
+        flows.set(id,flow);
         reviewTcp.connects++;
         reviewEvent(1,id,4096);
       }
     }else if(op===2&&flows.has(id)){
+      if (reviewTcp.tlsPeer) {
+        if (reviewTcp.tlsPeer.receive(id,bytes)) reviewEvent(6,id,size);
+        else {
+          reviewTcp.tlsPeer.close(id);
+          flows.delete(id);
+          reviewTcp.denied++;
+          reviewEvent(5,id);
+        }
+        continue;
+      }
       if (reviewTcp.mode === 'label-plus') {
         try {
           const response = respondReviewHttp(flows.get(id), bytes, reviewTcp.httpData);
@@ -168,6 +231,7 @@ function drainReviewTcp() {
     }else if(op===3&&flows.has(id)){
       reviewEvent(4,id);
     }else if(op===4){
+      reviewTcp.tlsPeer?.close(id);
       flows.delete(id);
     }else if(op===5||op===6){
       reviewTcp.denied++;
@@ -421,6 +485,39 @@ onmessage = async (ev) => {
       // the Network panel: the station's frames as type-5 messages (a module without the export has none)
       else if (m.netmon && wasm.esp32sim_netmon) wasm.esp32sim_netmon(emu);
     }
+    else if (m.op === 'review-tls') {
+      let ok = false;
+      let certificate;
+      const mode = m.mode;
+      const preset = Object.hasOwn(reviewTlsEndpoints,mode) ? reviewTlsEndpoints[mode] : null;
+      if (preset && m.wasm instanceof ArrayBuffer && !reviewTcp && !reviewServer && wasm.esp32sim_nat_relay) {
+        try {
+          let endpoint = preset;
+          if (mode === 'imageplus-https') {
+            if (!(m.image instanceof ArrayBuffer) || m.image.byteLength !== 21772) throw new Error('missing ImagePlus fixture PNG');
+            const digest = new Uint8Array(await crypto.subtle.digest('SHA-256',m.image));
+            const hex = Array.from(digest,byte=>byte.toString(16).padStart(2,'0')).join('');
+            if (hex !== 'af67b4d946924504fafd390099638056ab7e6975f3fc920b20392e85e7114dc0')
+              throw new Error('ImagePlus fixture PNG mismatch');
+            endpoint = {...preset,body:new Uint8Array(m.image)};
+          }
+          if (!endpoint.wired && withBytes(enc.encode('ssid=M5ExampleNet'),(p,n)=>wasm.esp32sim_wifi(emu,p,n)) !== 0)
+            throw new Error('restricted TLS Wi-Fi configuration is unavailable');
+          if (wasm.esp32sim_nat_relay(emu,3) !== 0) throw new Error('restricted TLS relay is unavailable');
+          await import('../../../runtime/workbench-tls/wasm_exec.js');
+          const tlsPeer = await createTlsWorkerPeer(m.wasm,globalThis.Go,endpoint.name);
+          reviewTcp = {
+            mode, endpoint, tlsPeer, flows:new Map(),
+            connects:0, exchanges:0, denied:0, handshakes:0, tlsHandshakes:0, subscriptions:0, last:null,
+          };
+          if (endpoint.mqtt) certificate = tlsPeer.pem;
+          ok = true;
+        } catch (error) {
+          setupError ||= String(error);
+        }
+      }
+      postMessage({text:JSON.stringify({t:'review-tls-ready',ok,certificate})});
+    }
     else if (m.op === 'review-tcp') {
       const mode=m.mode||'tcp-client';
       const endpoint=reviewEndpoint(mode,m.address);
@@ -441,7 +538,7 @@ onmessage = async (ev) => {
     }
     else if (m.op === 'review-tcp-state') {
       const value=reviewTcp&&{connects:reviewTcp.connects,exchanges:reviewTcp.exchanges,
-        handshakes:reviewTcp.handshakes,subscriptions:reviewTcp.subscriptions,denied:reviewTcp.denied,last:reviewTcp.last};
+        handshakes:reviewTcp.handshakes,tlsHandshakes:reviewTcp.tlsHandshakes,subscriptions:reviewTcp.subscriptions,denied:reviewTcp.denied,last:reviewTcp.last};
       postMessage({text:JSON.stringify({t:'review-tcp-state',value})});
     }
     else if (m.op === 'wifi-station') {
