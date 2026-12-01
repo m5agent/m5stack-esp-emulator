@@ -17,6 +17,7 @@ import {TAB5_C6_ARCHIVE_SHA256,TAB5_STOCK_FIXTURES} from './public_tab5_fixtures
 const repo=resolve(dirname(fileURLToPath(import.meta.url)),'../..');
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
 export const PUBLIC_QEMU_GATE_PHASES=Object.freeze(['all','uiflow','editor','buttons','fixed']);
+const corematrixStockScript='test_public_qemu_corematrix_stock.mjs';
 const lanes=['uiflow-editor','uiflow-buttons','cardputer-keyboard','stackchan-body-touch','fixed','esp32sim'];
 const esp32simFixtures={
   cores3:[
@@ -153,7 +154,9 @@ export function planPublicQemuGate({manifest,config,registry,runtime,c61Runtime,
     const available=config.browser_esp32sim_profiles||[];
     assert.ok(available.includes('m5stack-cores3')&&available.includes('m5stack-cardputer-adv'),
       'Publication requires the mixed export with the esp32sim runtime');
-    assert.ok(publicIds.includes('corematrix'),'Publication requires the CoreMatrix C61 runtime');
+    assert.ok(publicIds.includes('corematrix'),'Publication requires the CoreMatrix C61 QEMU runtime');
+    const corematrix=getBrowserProfile('corematrix',available);
+    assert.ok(corematrix&&!corematrix.preferQemu,'Publication requires the CoreMatrix esp32sim default');
     assert.ok(tab5&&!tab5.preferQemu,'Publication requires the esp32sim Tab5 runtime');
     for(const [id,profile] of atomProfiles)assert.ok(profile?.probeSha256&&!profile.preferQemu,
       `Publication requires the esp32sim ${id} runtime`);
@@ -174,6 +177,12 @@ export function planPublicQemuGate({manifest,config,registry,runtime,c61Runtime,
       script:'test_public_esp32sim_board_guest.mjs'});
   }
   if(['all','fixed'].includes(phase))for(const [device,profile] of defaults){
+    if(device==='corematrix'){
+      assert.match(profile.referenceSha256,/^[a-f0-9]{64}$/,'CoreMatrix needs pinned stock firmware');
+      cases.push({lane:'esp32sim',device,example:'stock-v2.5.4',firmwareSHA256:profile.referenceSha256,
+        script:corematrixStockScript});
+      continue;
+    }
     const fixtures=esp32simFixtures[device];
     if(fixtures)for(const fixture of fixtures)cases.push({lane:'esp32sim',device,...fixture,script:'test_public_esp32sim_guest.mjs'});
     else{
@@ -255,7 +264,35 @@ export function planPublicQemuGate({manifest,config,registry,runtime,c61Runtime,
   return {phase,devices:[...devices],publication_eligible:publicationEligible,cases};
 }
 
-function checkEsp32simCase(item,evidence,{runtime,manifestHash,scriptHash}){
+export function checkEsp32simCase(item,evidence,{runtime,manifestHash,scriptHash}){
+  if(item.script===corematrixStockScript){
+    assert.equal(item.device,'corematrix');
+    assert.equal(evidence.status,'PASS',evidence.failure);
+    assert.equal(evidence.device,item.device);
+    assert.equal(evidence.engine,'esp32sim');
+    assert.deepEqual(evidence.defaultSelection,{device:item.device,engine:'esp32sim'});
+    assert.equal(evidence.provenance?.site_manifest_sha256,manifestHash,'CoreMatrix stock receipt belongs to another export');
+    assert.deepEqual(evidence.provenance?.test_script,{path:'platform/tests/'+item.script,sha256:scriptHash});
+    assert.equal(evidence.firmware?.sha256,item.firmwareSHA256);
+    const receipt=evidence.runtime;
+    assert.equal(receipt?.deviceId,item.device);
+    assert.equal(receipt?.profile,'m5stack-corematrix');
+    assert.equal(receipt?.sourceCommit,runtime.source.commit);
+    assert.equal(receipt?.wasmSha256,runtime.wasm.sha256);
+    assert.equal(receipt?.romSha256,runtime.extra_roms.esp32c61.sha256);
+    assert.equal(receipt?.firmwareInputSha256,item.firmwareSHA256);
+    assert.match(evidence.firmware.flashSha256,/^[a-f0-9]{64}$/);
+    assert.equal(receipt?.firmwareRuntimeSha256,evidence.firmware.flashSha256);
+    assert.equal(receipt.stockRepl,true);
+    assert.equal(evidence.worker_targets?.observed,1);
+    assert.equal(evidence.worker_targets?.live,0);
+    const interaction=evidence.interaction;
+    assert.equal(interaction?.stock?.litPixels,36);
+    assert.equal(interaction?.usbTX?.payloadBytes,216);
+    assert.equal(interaction?.frames?.length,9);
+    assert.equal(interaction?.quickstart?.litPixels,38);
+    return;
+  }
   assert.equal(evidence.manifestSha256,manifestHash,'esp32sim receipt belongs to another export');
   assert.equal(evidence.scriptSha256,scriptHash,'esp32sim receipt belongs to another test script');
   assert.deepEqual(evidence.runtime,runtime,'esp32sim receipt belongs to another runtime');
@@ -390,6 +427,7 @@ async function run(){
     if(espRuntime){
       report.esp32sim_wasm_sha256=espRuntime.wasm.sha256;
       const inputs=[
+        [corematrixStockScript,process.env.M5_ESP32SIM_COREMATRIX_EVIDENCE],
         ['test_public_esp32sim_guest.mjs',process.env.M5_ESP32SIM_ACCEPTANCE_EVIDENCE],
         ['test_public_esp32sim_board_guest.mjs',process.env.M5_ESP32SIM_BOARD_EVIDENCE],
         ['test_public_esp32sim_stopwatch_guest.mjs',process.env.M5_ESP32SIM_STOPWATCH_EVIDENCE],

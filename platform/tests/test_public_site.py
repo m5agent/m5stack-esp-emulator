@@ -608,6 +608,8 @@ class PublicSiteTests(unittest.TestCase):
         steps = dict(re.findall(r"(?ms)^      - name: ([^\n]+)\n(.*?)(?=^      - |\Z)", build))
         stock = steps["Run the unmodified official CoreMatrix firmware on the browser default"]
         diagnostic = steps["Observe the frozen CoreMatrix QEMU-WASM profile"]
+        aggregate = steps["Run the browser default release gate and QEMU-WASM diagnostics"]
+        self.assertIn("          M5_ESP32SIM_COREMATRIX_EVIDENCE: .work/public-qemu-corematrix-stock/report.json\n", aggregate)
         self.assertIn("          M5_COREMATRIX_ENGINE: esp32sim\n", stock)
         self.assertIn('          M5_COREMATRIX_FOLLOW_DEFAULT: "1"\n', stock)
         self.assertNotIn("continue-on-error:", stock)
