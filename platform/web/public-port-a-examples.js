@@ -23,6 +23,17 @@ const examples = {
     "minimum": 0,
     "inputLabel": "编码器位置 (0–15)"
   },
+  "nfc-unit": {
+    "name": "NFC Unit",
+    "attachment": "nfc-unit",
+    "path": "unit/nfc/cores3_unit_nfc_example.py",
+    "bytes": 3655,
+    "sha256": "492bc7f4d718afa4cf73a7f20dfd7a1c88f88776c047f69a7a04f60d74ca13a7",
+    "defaultValue": 0,
+    "minimum": 0,
+    "maximum": 1,
+    "inputLabel": "模拟卡片 (0 移开，1 放置)"
+  },
   "ncir2": {
     "name": "NCIR2",
     "attachment": "ncir2",

@@ -11,7 +11,24 @@ const examples = {
     "name": "Fader",
     "file": "fader/cores3_fader_example.py",
     "sha256": "c3980d4f1144d22034421e15207793bdf3779e4aafd20af675a2d063c0ffa124",
-    "bytes": 1279
+    "bytes": 1279,
+    "adc": true
+  },
+  "watering-unit": {
+    "name": "Watering",
+    "file": "watering/cores3_watering_example.py",
+    "sha256": "1c4eda35aacd3bc415868b3d07638aa926596aad08c111893a4274b25db956d3",
+    "bytes": 1283,
+    "adc": true,
+    "output": "水泵 GPIO9"
+  },
+  "grove2grove-unit": {
+    "name": "Grove2Grove",
+    "file": "grove2grove/cores3_grove2_grove_example.py",
+    "sha256": "adcb39895493236639fd898d1e833290a02aacd4e03a01977e79e530a8b58789",
+    "bytes": 1027,
+    "adc": true,
+    "output": "使能 GPIO9"
   },
   "flashlight-unit": {
     "name": "FlashLight",

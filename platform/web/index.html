@@ -176,9 +176,9 @@
               <button id="browserPortBKeyRelease" class="secondary-button" type="button" disabled>松开 Key</button>
             </div>
             <div id="browserPortBFader" hidden>
-              <label for="browserPortBAdc">滑杆 ADC (0–4095)</label>
+              <label for="browserPortBAdc">ADC (0–4095)</label>
               <input id="browserPortBAdc" type="number" min="0" max="4095" step="1" value="2048">
-              <button id="browserPortBAdcApply" class="secondary-button" type="button" disabled>设置滑杆</button>
+              <button id="browserPortBAdcApply" class="secondary-button" type="button" disabled>设置 ADC</button>
             </div>
             <output id="browserPortBUnitState"></output>
             <div id="browserPortBUnitStatus" role="status"></div>
@@ -189,6 +189,11 @@
           <section id="browserOledPanel" hidden>
             <h4 id="browserOledTitle"></h4>
             <canvas id="browserOledCanvas" role="img" aria-labelledby="browserOledTitle" hidden></canvas>
+          </section>
+          <section id="browserThermalPanel" class="console-content" hidden>
+            <button id="browserThermalLeft" class="secondary-button" type="button" disabled>热源在左</button>
+            <button id="browserThermalRight" class="secondary-button" type="button" disabled>热源在右</button>
+            <output id="browserThermalStatus" aria-live="polite"></output>
           </section>
           <div id="browserDofPanel" class="console-content" hidden>
             <button id="browserDofA" class="secondary-button" type="button" disabled>传感器采样 A</button>
@@ -355,6 +360,13 @@ print("Hello, UIFlow!")
                 <option value="key-unit" hidden>CoreS3 Key Unit</option>
                 <option value="fader-unit" hidden>CoreS3 Fader Unit</option>
                 <option value="flashlight-unit" hidden>CoreS3 FlashLight Unit</option>
+                <option value="watering-unit" hidden>CoreS3 Watering Unit</option>
+                <option value="grove2grove-unit" hidden>CoreS3 Grove2Grove Unit</option>
+                <option value="catch-unit" hidden>CoreS3 Catch Unit</option>
+                <option value="thermal-unit" hidden>CoreS3 Thermal Unit</option>
+                <option value="cores3-board-als" hidden>CoreS3 板载光传感器</option>
+                <option value="cores3-board-imu" hidden>CoreS3 板载 IMU</option>
+                <option value="nfc-unit" hidden>CoreS3 NFC Unit</option>
                 <option value="servo180" hidden>CoreS3 Servo180 Unit</option>
                 <option value="servo360" hidden>CoreS3 Servo360 Unit</option>
                 <option value="glass" hidden>CoreS3 GLASS Unit</option>

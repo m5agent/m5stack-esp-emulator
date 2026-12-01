@@ -15,6 +15,8 @@ import { HALL_EFFECT_ID, gpioUnitBoard } from './public-gpio-unit-examples.js';
 import { isUsbModuleInput, usbModuleExample } from './public-usb-module-examples.js';
 import { portBUnitExample } from './public-port-b-examples.js';
 import { pwmUnitExample } from './public-pwm-unit-examples.js';
+import { THERMAL_ID, thermalExample } from './public-thermal-example.js';
+import { cores3SensorExample } from './public-cores3-sensor-examples.js';
 import { oledUnitExample } from './public-oled-unit-examples.js';
 import { dofBoard } from './public-dof-examples.js';
 import { moduleRadioAttachment } from './public-module-radio-examples.js';
@@ -33,7 +35,7 @@ import { USB_HID_FIRMWARE, usbHidExample } from './public-usb-hid-examples.js';
 import { MODBUS_RTU_FIRMWARE, modbusRtuExample } from './public-modbus-rtu.js';
 import admittedBoards from './esp32sim-browser-boards.json' with {type:'json'};
 
-export const ESP32SIM_SOURCE_COMMIT = '3d84a44a70543157ef7cdcff8963b2d3df3b2a96';
+export const ESP32SIM_SOURCE_COMMIT = 'd9b9e92bfc924aa2ac10ea540f516a3893fa96c8';
 export const ESP32SIM_LEGACY_COMMIT = '3cd3db3b7202e9fc559328c7247c11134c0437f9';
 export const ESP32SIM_DUAL_KMETER_BOARD = 'm5stack-cores3+dual-kmeter';
 const CAP_RADIO_KIND = Object.freeze({cc1101:'02',lora1262:'01',lora868:'01'});
@@ -203,7 +205,7 @@ export class PublicBrowserRuntime {
         try { data = JSON.parse(message.text); } catch { this.onSerial(String(message.text)); }
         if (data?.t === 'serial') this.receiveSerial(data);
         else if (data?.t === 'emu') this.onSerial(`[emulator] ${data.msg}\n`);
-        else if (['mic-input','module-llm','ir-envelope','dual-kmeter-temperature','ultrasonic-distance','cap-radio-state','cap-radio-frame','cap-gps','qrcode-module-result','faces-input','env-sample','mini-scales-adc','fingerprint2-input','hall-magnet','rui3-payload','dof-sample','usb-module-input','port-b-key','port-b-adc','unit-example-value','rtu-peer','cardkb-key','usb-hid-host','review-server-send'].includes(data?.t)) {
+        else if (['mic-input','module-llm','ir-envelope','dual-kmeter-temperature','ultrasonic-distance','cap-radio-state','cap-radio-frame','cap-gps','qrcode-module-result','faces-input','env-sample','mini-scales-adc','fingerprint2-input','hall-magnet','rui3-payload','dof-sample','cores3-sensor-sample','usb-module-input','port-b-key','port-b-adc','thermal-scene','unit-example-value','rtu-peer','cardkb-key','usb-hid-host','review-server-send'].includes(data?.t)) {
           const pending = this.pending.get(data.t);
           if (pending) {
             this.pending.delete(data.t);
@@ -257,15 +259,17 @@ export class PublicBrowserRuntime {
             && [value['spi-bytes'],value['usb-transfers'],value['hid-reports']].every(count)) {
             this.lastUnitExampleState = {kind:data.unit, ...value};
           }
-          if (portBUnitExample(data.unit)) {
+          const portB = portBUnitExample(data.unit);
+          if (portB) {
             const leds = size => Array.isArray(value?.leds) && value.leds.length === size
               && value.leds.every(rgb => Array.isArray(rgb) && rgb.length === 3 && rgb.every(n => count(n) && n <= 255));
+            const output = typeof value?.['output-high'] === 'boolean';
+            const adc = count(value?.['adc-raw']) && value['adc-raw'] <= 4095 && count(value['adc-conversions']);
             const valid = data.unit === 'key-unit'
               ? typeof value?.pressed === 'boolean' && count(value['led-frames']) && leds(1)
-              : data.unit === 'fader-unit'
-                ? count(value?.['adc-raw']) && value['adc-raw'] <= 4095 && count(value['adc-conversions']) && leds(14)
-                : typeof value?.['output-high'] === 'boolean' && count(value.flashes)
-                  && (value['last-high-us'] === null || count(value['last-high-us']));
+              : portB.adc
+                ? adc && (portB.output ? output : leds(14))
+                : output && count(value.flashes) && (value['last-high-us'] === null || count(value['last-high-us']));
             if (valid) this.lastUnitExampleState = {kind:data.unit,...value};
           }
           const pwm = pwmUnitExample(data.unit);
@@ -274,6 +278,10 @@ export class PublicBrowserRuntime {
             if (fields.every(key => value[key] === null || Number.isFinite(value[key]) && value[key] >= 0)) {
               this.lastUnitExampleState = {kind:data.unit,...Object.fromEntries(fields.map(key => [key,value[key]]))};
             }
+          }
+          if (data.unit === THERMAL_ID && ['left','right'].includes(value?.scene)
+            && ['subpages','eeprom-words-read','ram-words-read'].every(key => count(value[key]))) {
+            this.lastUnitExampleState = {kind:data.unit,...value};
           }
           if (data.unit === RUI3_MODULE_ID && typeof value?.listening === 'boolean') {
             this.lastUnitExampleState = {kind:data.unit, listening:value.listening};
@@ -293,7 +301,7 @@ export class PublicBrowserRuntime {
           const portrait = this.profile.deviceId === 'cardputer-adv' && (rotation === -90 || rotation === 90);
           this.display = {orientation:portrait ? 'portrait' : 'landscape',deviceRotationDeg:portrait ? rotation : 0};
           this.onState(this.observe());
-          if (this.status === 'running' && (['relay','ultrasonic-i2c',SERVOS8_ID,RUI3_MODULE_ID].includes(this.profile.unitExample)
+          if (this.status === 'running' && (['relay','ultrasonic-i2c',SERVOS8_ID,RUI3_MODULE_ID,THERMAL_ID].includes(this.profile.unitExample)
               || usbModuleExample(this.profile.unitExample) || oledUnitExample(this.profile.unitExample)
               || pwmUnitExample(this.profile.unitExample) || portBUnitExample(this.profile.unitExample))) {
             const now = performance.now();
@@ -453,6 +461,8 @@ export class PublicBrowserRuntime {
       const gps = capGpsExample(unitExample);
       const gpioUnit = gpioUnitBoard(unitExample);
       const dof = dofBoard(unitExample);
+      const cores3Sensor = cores3SensorExample(unitExample);
+      const thermal = thermalExample(unitExample);
       const usbModule = usbModuleExample(unitExample);
       const pwmUnit = pwmUnitExample(unitExample);
       const portBUnit = portBUnitExample(unitExample);
@@ -468,6 +478,11 @@ export class PublicBrowserRuntime {
           && firmwareInputSha256 === gps.firmware,
           'browser_attachment_mismatch', 'CAP 定位需使用匹配的 Cardputer-ADV 编程固件和浏览器内核。');
         Object.assign(profile,{board:gps.board,unitExample,gnssExample:unitExample});
+      } else if (cores3Sensor) {
+        requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(cores3Sensor.board)
+          && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
+          'browser_attachment_mismatch', '板载传感器例程需要匹配的 CoreS3 编程固件和浏览器内核。');
+        Object.assign(profile,{board:cores3Sensor.board,unitExample});
       } else if (dof) {
         requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(dof)
           && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
@@ -498,6 +513,11 @@ export class PublicBrowserRuntime {
           && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
           'browser_attachment_mismatch', '无线模块需使用匹配的 CoreS3 编程固件和浏览器内核。');
         Object.assign(profile,{board:moduleRadio.board,unitExample,capRadioProtocol:moduleRadio.protocol});
+      } else if (thermal) {
+        requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(thermal.board)
+          && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
+          'browser_attachment_mismatch', 'Thermal Unit 需使用匹配的 CoreS3 编程固件和浏览器内核。');
+        Object.assign(profile,{board:thermal.board,unitExample});
       } else if (portAUnit) {
         requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(portAUnit.board)
           && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
@@ -845,10 +865,23 @@ export class PublicBrowserRuntime {
       return {accepted:reply.ok === true};
     } else if (event?.type === 'port-b-adc') {
       const {type:t,raw} = event;
-      requireValue(this.status === 'running' && this.profile.unitExample === 'fader-unit'
+      requireValue(this.status === 'running' && portBUnitExample(this.profile.unitExample)?.adc
         && Number.isInteger(raw) && raw >= 0 && raw <= 4095,
-        'invalid_port_b_adc', '滑杆 ADC 输入应为 0 到 4095 的整数。');
+        'invalid_port_b_adc', 'ADC 输入应为 0 到 4095 的整数。');
       const reply = await this.ask(t,{op:'text',data:JSON.stringify({t,raw})});
+      return {accepted:reply.ok === true};
+    } else if (event?.type === 'thermal-scene') {
+      const {type:t,scene} = event;
+      requireValue(this.status === 'running' && this.profile.unitExample === THERMAL_ID && ['left','right'].includes(scene),
+        'invalid_thermal_scene', '请选择已连接的 Thermal Unit 的左侧或右侧热源。');
+      const reply = await this.ask(t,{op:'text',data:JSON.stringify({t,scene})});
+      return {accepted:reply.ok === true};
+    } else if (event?.type === 'cores3-sensor-sample') {
+      const {type:t,sample} = event;
+      const sensor = cores3SensorExample(this.profile.unitExample)?.sensor;
+      requireValue(this.status === 'running' && sensor && ['a','b'].includes(sample),
+        'invalid_cores3_sensor_sample', '请选择本例程的板载传感器采样。');
+      const reply = await this.ask(t,{op:'text',data:JSON.stringify({t,sensor,sample})});
       return {accepted:reply.ok === true};
     } else if (event?.type === 'dof-sample') {
       const {sample} = event;

@@ -30,6 +30,8 @@ import * as oledUnitExamples from '../web/public-oled-unit-examples.js';
 import * as gpioExamples from '../web/public-gpio-unit-examples.js';
 import * as portBUnitExamples from '../web/public-port-b-examples.js';
 import * as pwmUnitExamples from '../web/public-pwm-unit-examples.js';
+import * as thermalExamples from '../web/public-thermal-example.js';
+import * as cores3SensorExamples from '../web/public-cores3-sensor-examples.js';
 import * as moduleLlm from '../web/public-module-llm-example.js';
 import * as audioModule from '../web/public-audio-module.js';
 import * as envExamples from '../web/public-env-examples.js';
@@ -109,7 +111,7 @@ async function entry({search='',pageUrl=pageRoot,siteServiceUrl='',isolationErro
     throw new Error('Unexpected fetch '+url);
   };
   const dependencies=Object.fromEntries(required.map(name=>[name,()=>{throw new Error(`Unexpected execution boundary ${name}`);} ]));
-  Object.assign(dependencies,config,firmware,demoFirmware,uiflowFirmware,cloudStatus,qemuProfiles,qemuFrame,qemuServo,qemuPeerPair,qemuUnitExamples,qrcodeModule,facesModule,envExamples,moduleLlm,miniScales,servos8,capGps,rui3Module,dofExamples,moduleRadios,gpioExamples,portAUnitExamples,usbModuleExamples,oledUnitExamples,portBUnitExamples,pwmUnitExamples,fingerprint2,modbusRtu,networkFixtures,usbHidExamples,audioModule,{
+  Object.assign(dependencies,config,firmware,demoFirmware,uiflowFirmware,cloudStatus,qemuProfiles,qemuFrame,qemuServo,qemuPeerPair,qemuUnitExamples,qrcodeModule,facesModule,envExamples,moduleLlm,miniScales,servos8,capGps,rui3Module,dofExamples,moduleRadios,gpioExamples,portAUnitExamples,usbModuleExamples,oledUnitExamples,portBUnitExamples,pwmUnitExamples,thermalExamples,cores3SensorExamples,fingerprint2,modbusRtu,networkFixtures,usbHidExamples,audioModule,{
     siteRoot:()=>new URL(pageUrl),
     ensurePublicIsolation:async()=>{events.push('isolation');if(isolationError)throw isolationError;return isolation;},
     PublicMicroPythonRunner,deviceIdentityCapability,GNSS_EXAMPLE_ID,supportsQemuGnssWorkbench,

@@ -1,6 +1,14 @@
 const root = 'https://raw.githubusercontent.com/m5stack/uiflow-micropython/a61a29409f09f1f4bebae05e15c4bd6dcc4956b6/examples/';
 
 const examples = {
+  "catch-unit": {
+    "name": "Catch",
+    "attachment": "catch-unit",
+    "path": "unit/catch/cores3_catch_example.py",
+    "bytes": 767,
+    "sha256": "86a0928aa32877f82bc96e54bb5b6ecac02d84416a3d115c73f24f96c1d39c61",
+    "pin": 9
+  },
   "servo180": {
     "name": "Servo180",
     "attachment": "servo180",
