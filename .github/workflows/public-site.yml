@@ -322,6 +322,7 @@ jobs:
           M5_QEMU_READY_TIMEOUT_MS: "600000"
           M5_QEMU_GATE_REQUIRE_ALL: "1"
           M5_ESP32SIM_ACCEPTANCE_EVIDENCE: .work/public-esp32sim-acceptance/jit.json
+          M5_ESP32SIM_COREMATRIX_EVIDENCE: .work/public-qemu-corematrix-stock/report.json
           M5_ESP32SIM_BOARD_EVIDENCE: .work/public-esp32sim-board-guests/report.json
           M5_ESP32SIM_STOPWATCH_EVIDENCE: .work/public-esp32sim-stopwatch/report.json
           M5_ESP32SIM_STACKCHAN_EVIDENCE: .work/public-esp32sim-stackchan/report.json
