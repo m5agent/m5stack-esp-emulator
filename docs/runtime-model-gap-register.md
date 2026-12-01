@@ -161,6 +161,13 @@ side-channel、电气行为和真机仍为独立 `NOT RUN`。样本自身仍因�
 2026-11-27 的[同固件对照](esp32sim-backend-benchmark-2026-11-27.md#旧问题复验)
 记录 esp32sim 的独立执行结果。旧 QEMU/esp-emu 的失败和原运行时关闭条件保留。
 
+### PaperS3：FastEPD 最后一行锁存
+
+原生 esp32sim 的 ET047TC1 模型允许符合 FastEPD 时序的最后一行 DMA 数据在下一次
+SPV、面板断电或 2 ms 虚拟等待结束时生效。该兼容处理仍缺真机时序证据。
+关闭条件是在 ET047TC1 真机上捕获最后一行的 SPV、LE、DMA 与电源切换，
+并核对末行显示效果。虚拟帧验证不覆盖物理反射率。
+
 ### PaperS3：原厂应用间歇延后读取 GT911
 
 PaperS3 Factory V0.5 原 BIN 在浏览器 QEMU WASM 中已出现完整坐标与松手读回，

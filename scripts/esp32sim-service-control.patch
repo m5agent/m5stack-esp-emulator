@@ -1,8 +1,8 @@
 diff --git a/esp-soc/src/board.rs b/esp-soc/src/board.rs
-index 130314af..216df0c3 100644
+index e2e1feff..cbd5f2c2 100644
 --- a/esp-soc/src/board.rs
 +++ b/esp-soc/src/board.rs
-@@ -242,6 +242,8 @@ pub trait BoardModel {
+@@ -243,6 +243,8 @@ pub trait BoardModel {
      /// parse time so an unknown verb stays a script error.
      fn board_command(&mut self, _cycle: VirtualCycle, _verb: &str, _args: &[&str]) -> bool { false }
      fn accepts_command(&self, _verb: &str) -> bool { false }
@@ -112,7 +112,7 @@ index f47361bd..cf03e9f1 100644
          for (name, leds, updates) in board.led_grids() {
              nodes.push((format!("/board/leds/{name}"), led_state(leds, updates)));
 diff --git a/esp-soc/src/machine/web.rs b/esp-soc/src/machine/web.rs
-index 2746d851..780688f5 100644
+index 98d57252..93bb323c 100644
 --- a/esp-soc/src/machine/web.rs
 +++ b/esp-soc/src/machine/web.rs
 @@ -109,6 +109,19 @@ impl<S: Soc> Machine<S> {
@@ -135,7 +135,7 @@ index 2746d851..780688f5 100644
      pub(super) fn poll_camera_input(&mut self) {
          if let Some(input) = &self.camera_input {
              let picture = input.lock().unwrap().take();
-@@ -439,6 +452,30 @@ impl<S: Soc> Machine<S> {
+@@ -448,6 +461,30 @@ impl<S: Soc> Machine<S> {
          let args: Vec<_> = args.split_ascii_whitespace().collect();
          let op = field("op").unwrap_or_default();
          let ok = match (op.as_str(), args.as_slice()) {
@@ -166,7 +166,7 @@ index 2746d851..780688f5 100644
              ("hello", []) => {
                  let board = self.bus.board_ref().name();
                  w.send_text(&format!(r#"{{"t":"service","id":{id},"ok":true,"board":"{board}","protocol":1}}"#));
-@@ -478,6 +515,22 @@ impl<S: Soc> Machine<S> {
+@@ -487,6 +524,22 @@ impl<S: Soc> Machine<S> {
                      true
                  } else { false }
              }
@@ -189,7 +189,7 @@ index 2746d851..780688f5 100644
              ("gpio", [level]) if matches!(*level, "0" | "1") => {
                  if let Some(pin) = self.bus.board_ref().named_pin("g0") {
                      self.bus.gpio_set_input(pin, *level == "1");
-@@ -493,12 +546,35 @@ impl<S: Soc> Machine<S> {
+@@ -502,12 +555,35 @@ impl<S: Soc> Machine<S> {
              ("usb-report", bytes) if matches!(bytes.len(), 3 | 8) => self.bus.board_command(&op, &args),
              ("pwrkey" | "battery" | "imu" | "als" | "key" | "key-edge" | "module-llm" |
               "contact" | "usb-hid" | "usb-unplug", _) => self.bus.board_command(&op, &args),
@@ -349,15 +349,15 @@ index b4807571..0e51ece6 100644
      fn board_ref(&self) -> &dyn BoardModel { &*self.board }
      fn i2s_input(&mut self, port: usize) -> Option<&mut esp_periph::i2s::PcmInput> { if port == 0 { Some(self.periph.optional.i2s0.rx_input()) } else { None } }
 diff --git a/esp32s3/src/board/cores3.rs b/esp32s3/src/board/cores3.rs
-index b42b5c5b..f02ec9d5 100644
+index c4e59b44..e5416479 100644
 --- a/esp32s3/src/board/cores3.rs
 +++ b/esp32s3/src/board/cores3.rs
-@@ -473,6 +473,7 @@ impl BoardModel for Cores3 {
+@@ -499,6 +499,7 @@ impl BoardModel for Cores3 {
      fn name(&self) -> &'static str {
          if self.stackchan.is_some() { "m5stack-stackchan" } else { "m5stack-cores3" }
      }
 +    fn servo_angles(&self) -> Option<[f64; 2]> { self.stackchan.as_ref().map(StackChan::angles) }
-     fn uses_uart_pins(&self) -> bool { self.stackchan.is_some() || self.module_llm.is_some() || self.finger.is_some() || self.fingerprint2.is_some() || self.uart_example.is_some() || self.modbus.is_some() || self.rui3.is_some() || self.rs232.is_some() || self.nbiot.is_some() || self.hw.borrow().qrcode.is_some() }
+     fn uses_uart_pins(&self) -> bool { self.stackchan.is_some() || self.module_llm.is_some() || self.finger.is_some() || self.fingerprint2.is_some() || self.uart_example.is_some() || self.modbus.is_some() || self.rui3.is_some() || self.rs232.is_some() || self.mqtt_unit.is_some() || self.nbiot.is_some() || self.zigbee.is_some() || self.uhf_rfid.is_some() || self.hw.borrow().qrcode.is_some() }
      fn uart_tx(&mut self, cycle: u64, route: esp_soc::uart::UartRoute, byte: u8) {
          if matches!(route.port, 1 | 2) && route.transmits_on(cores3_qrcode::TX_PIN) && route.matches_baud(cores3_qrcode::BAUD) {
 diff --git a/esp32s3/src/board/stackchan.rs b/esp32s3/src/board/stackchan.rs

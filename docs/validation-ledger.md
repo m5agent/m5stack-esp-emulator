@@ -14,6 +14,24 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-12-01 PaperS3 FastEPD refresh
+
+Virtual-device validation exercised the FastEPD panel path on fork PR #3
+head `84f3c642bb48e98cee8711a27e156ce1969622de`, with the same tree as
+the pinned merge commit `aafa4dfa7da9e36e9deacdbf2683b47d7d4588c9`. The replay executable SHA-256
+was `764d8bac547cc6ef429beabf0596cb270267cc8e97d7c94528bbbf4f2d3703ee`.
+PaperS3 passed 9/9 with 19 byte-identical baseline PNG pairs. PaperDIY
+passed 6/6 with 16 byte-identical pairs. Rust tests passed 358 esp-soc
+and 336 esp32s3, including all four independent review suites.
+
+DeskFolio 2.1.0 (composed image SHA-256
+`d9fb632c7af8dff19a5a5b52198f882a1d21b75cb91270c91b45c8750d0fac30`)
+and 2.2.0 (merged image SHA-256
+`cc626c86a537cbe7175e187d2a6f344f9b24ffbd81666c62dc70b55aadfb916b`)
+showed the language picker. A tap at (270, 465) advanced each guest to
+Wi-Fi setup. Both panel publication counters advanced from one to two.
+Both isolated sessions were stopped with `purge=0`.
+
 ## 2026-12-01 esp32sim guest CPU progress
 
 Virtual-device validation used the native Device Service pin
