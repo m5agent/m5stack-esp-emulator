@@ -1,7 +1,7 @@
 {
   "repository": "https://github.com/m5agent/esp32sim.git",
-  "ref": "refs/tags/m5-milestone-255-cores3-sensors-20261201",
-  "commit": "d9b9e92bfc924aa2ac10ea540f516a3893fa96c8",
+  "ref": "refs/tags/m5-milestone-255-uart-units-20261201",
+  "commit": "8ab86940e20a3c87e00faafc6e09aa1812146431",
   "roms": {
     "esp32s3_rev0_rom.elf": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
     "esp32p4_rev0_rom.elf": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
@@ -36,7 +36,7 @@
       "sha256": "73fba21169b8a518b7cc9f46681446f8a1e1b769a9084301d7501a2347b487c2"
     }
   },
-  "service_patch_sha256": "85000d8fbe016fb4d808bfacf077c1ed9805367ab2a6e64101a7a3337a3ff5c6",
+  "service_patch_sha256": "0d92dd14f47c6d54edc2585fe7ddbf8542cf493dbf7a7aaed5ba0d901466e978",
   "service_features": [
     "state-snapshot",
     "flash-snapshot",
