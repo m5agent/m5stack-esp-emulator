@@ -170,6 +170,22 @@
             <output id="browserUsbModuleState"></output>
             <div id="browserUsbModuleStatus" role="status"></div>
           </section>
+          <section id="browserPortBUnitPanel" hidden>
+            <div id="browserPortBKey" hidden>
+              <button id="browserPortBKeyPress" class="secondary-button" type="button" disabled>按下 Key</button>
+              <button id="browserPortBKeyRelease" class="secondary-button" type="button" disabled>松开 Key</button>
+            </div>
+            <div id="browserPortBFader" hidden>
+              <label for="browserPortBAdc">滑杆 ADC (0–4095)</label>
+              <input id="browserPortBAdc" type="number" min="0" max="4095" step="1" value="2048">
+              <button id="browserPortBAdcApply" class="secondary-button" type="button" disabled>设置滑杆</button>
+            </div>
+            <output id="browserPortBUnitState"></output>
+            <div id="browserPortBUnitStatus" role="status"></div>
+          </section>
+          <section id="browserPwmUnitPanel" hidden>
+            <output id="browserPwmUnitState" aria-label="Unit PWM"></output>
+          </section>
           <div id="browserDofPanel" class="console-content" hidden>
             <button id="browserDofA" class="secondary-button" type="button" disabled>传感器采样 A</button>
             <button id="browserDofB" class="secondary-button" type="button" disabled>传感器采样 B</button>
@@ -332,6 +348,11 @@ print("Hello, UIFlow!")
                 <option value="ssr-unit" hidden>CoreS3 SSR Unit</option>
                 <option value="usb-module-gpio" hidden>CoreS3 USB Module GPIO</option>
                 <option value="usb-module-mouse" hidden>CoreS3 USB Module 鼠标</option>
+                <option value="key-unit" hidden>CoreS3 Key Unit</option>
+                <option value="fader-unit" hidden>CoreS3 Fader Unit</option>
+                <option value="flashlight-unit" hidden>CoreS3 FlashLight Unit</option>
+                <option value="servo180" hidden>CoreS3 Servo180 Unit</option>
+                <option value="servo360" hidden>CoreS3 Servo360 Unit</option>
                 <option value="dof6" hidden>CoreS3 DoF6 Unit</option>
                 <option value="dof9" hidden>CoreS3 DoF9 Unit</option>
                 <option value="dof10-accel" hidden>CoreS3 DoF10 Unit · 加速度</option>
