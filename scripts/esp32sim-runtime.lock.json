@@ -1,7 +1,7 @@
 {
   "repository": "https://github.com/m5agent/esp32sim.git",
-  "ref": "refs/tags/m5-milestone-issue-324-20261201",
-  "commit": "30539bf1a48bb1406716517ec763de9928da6fc1",
+  "ref": "refs/tags/m5-milestone-issue-345-20261201",
+  "commit": "f0c9dc2cb9f8aeaa2744c01e1dd859ab5d2937ea",
   "roms": {
     "esp32s3_rev0_rom.elf": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
     "esp32p4_rev0_rom.elf": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
@@ -36,7 +36,7 @@
       "sha256": "73fba21169b8a518b7cc9f46681446f8a1e1b769a9084301d7501a2347b487c2"
     }
   },
-  "service_patch_sha256": "6df418f41eb142463adff71fe63be92b2a3d37e6cdba43ef37be2eb1ea8384f0",
+  "service_patch_sha256": "3696dc38112cd257883564b0506f96a284a0aa6addf20a55a7782fd7cf87de41",
   "service_features": [
     "state-snapshot",
     "flash-snapshot",
