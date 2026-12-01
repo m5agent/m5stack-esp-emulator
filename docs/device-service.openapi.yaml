@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: M5Stack Device Service API
-  version: 1.102.0
+  version: 1.103.0
   description: >
     Leased, on-demand virtual M5Stack device service. QEMU unified sessions
     keep board and radio evidence in one guest; separate esp-emu network/BLE
@@ -2200,6 +2200,16 @@ paths:
                 type: object
                 additionalProperties: true
                 properties:
+                  guest_progress:
+                    $ref: "#/components/schemas/GuestProgress"
+                  reset_count:
+                    type: integer
+                    minimum: 0
+                    description: Mirrors guest_progress.reset_count when available.
+                  reset_reason:
+                    type: [integer, "null"]
+                    minimum: 0
+                    description: Mirrors guest_progress.last_reset_reason when available.
                   session_id:
                     type: string
                   device_id:
@@ -6637,11 +6647,54 @@ components:
             status: {type: string, enum: [complete, partial, unavailable]}
             reason: {type: [string, "null"]}
             capture_bytes: {type: integer, minimum: 0}
+    GuestProgress:
+      type: object
+      description: Fresh scheduler-boundary sample from a running esp32sim runtime with guest-progress support.
+      required: [schema_version, source, kind, value, cores, virtual_time_ns, reset_count, last_reset_reason]
+      properties:
+        schema_version: {type: integer, const: 1}
+        source: {type: string, const: runtime}
+        kind: {type: string, const: retired_instructions}
+        value:
+          type: integer
+          minimum: 0
+          description: Sum of cumulative per-core retired instructions since runtime launch.
+        cores:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [id, retired]
+            properties:
+              id: {type: integer, minimum: 0}
+              retired: {type: integer, minimum: 0}
+        virtual_time_ns:
+          type: integer
+          minimum: 0
+          description: Scheduler clock, which can advance during CPU sleep.
+        reset_count:
+          type: integer
+          minimum: 0
+          description: Number of completed whole-chip reboots after initial launch.
+        last_reset_reason:
+          type: [integer, "null"]
+          minimum: 0
+          description: Chip-specific SoC reset cause, or null before the first reboot.
     Session:
       type: object
       additionalProperties: true
       required: [session_id, device_id, state]
       properties:
+        guest_progress:
+          $ref: "#/components/schemas/GuestProgress"
+        reset_count:
+          type: integer
+          minimum: 0
+          description: Mirrors guest_progress.reset_count when available.
+        reset_reason:
+          type: [integer, "null"]
+          minimum: 0
+          description: Mirrors guest_progress.last_reset_reason when available.
         device_identity:
           $ref: "#/components/schemas/ResolvedDeviceIdentity"
           description: Frozen at admission and retained in history; absent for legacy session-scoped identity.

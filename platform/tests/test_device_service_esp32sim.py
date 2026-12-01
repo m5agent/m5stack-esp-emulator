@@ -10,13 +10,52 @@ import unittest
 from unittest.mock import Mock, patch
 
 import device_service_esp32sim as runtime
-from device_service import DeviceService, Esp32SimDeviceSession
+from device_service import DeviceService, DeviceSession, Esp32SimDeviceSession
 from device_service_errors import ServiceError
 from device_service_input import NAVIGATION_KEYS, board_controls
 from device_service_specs import load_device_specs
 
 
 class Esp32SimTests(unittest.TestCase):
+    def test_session_state_samples_only_a_supported_live_runtime(self):
+        session = Esp32SimDeviceSession.__new__(Esp32SimDeviceSession)
+        session._lock = threading.RLock()
+        session._stop_event = threading.Event()
+        session.state = "running"
+        session.snapshot = Mock(return_value={"session_id": "lease", "state": "running"})
+        session.flash_info = {"runtime_identity": {"service_features": ["guest-progress"]}}
+        session.control = Mock()
+        sample = {
+            "schema_version": 1, "source": "runtime", "kind": "retired_instructions",
+            "value": 26, "cores": [{"id": 0, "retired": 17}, {"id": 1, "retired": 9}],
+            "virtual_time_ns": 93, "reset_count": 1, "last_reset_reason": 12,
+        }
+        session.control.request.return_value = {"ok": True, "value": sample}
+        self.assertEqual(session.session_state(), {
+            "session_id": "lease", "state": "running", "guest_progress": sample,
+            "reset_count": 1, "reset_reason": 12,
+        })
+        session.control.request.assert_called_once_with("guest-progress")
+
+        session.snapshot.return_value = {"session_id": "lease", "state": "running"}
+        session.control.request.return_value = {"ok": True, "value": sample | {"value": True}}
+        self.assertNotIn("guest_progress", session.session_state())
+        session.control.request.side_effect = ServiceError("runtime_control_unavailable", "timed out", 503)
+        self.assertNotIn("guest_progress", session.session_state())
+
+        session.control.request.reset_mock()
+        session._stop_event.set()
+        self.assertNotIn("guest_progress", session.session_state())
+        session._stop_event.clear()
+        session.flash_info = {"runtime_identity": {"service_features": ["state-snapshot"]}}
+        self.assertNotIn("guest_progress", session.session_state())
+        session.control.request.assert_not_called()
+
+        qemu = DeviceSession.__new__(DeviceSession)
+        qemu.runtime = "qemu"
+        qemu.snapshot = Mock(return_value={"session_id": "qemu-lease", "state": "running"})
+        self.assertNotIn("guest_progress", qemu.session_state())
+
     def test_tab5_advertises_programming_only_on_esp32sim(self):
         service = DeviceService.__new__(DeviceService)
         service.specs = load_device_specs()
@@ -381,6 +420,17 @@ class Esp32SimTests(unittest.TestCase):
             self.assertEqual(set(imu["properties"]), set(session.spec.state_probes["imu"]["properties"]))
             self.assertEqual(imu["properties"]["accel-x"], -0.5)
             self.assertEqual(state["errors"], {})
+            sample = {"schema_version": 1, "source": "runtime", "kind": "retired_instructions",
+                      "value": 20, "cores": [{"id": 0, "retired": 20}], "virtual_time_ns": 100,
+                      "reset_count": 0, "last_reset_reason": None}
+            session._stop_event = threading.Event()
+            session.flash_info["runtime_identity"]["service_features"].append("guest-progress")
+            session.control.request.side_effect = [session.control.request.return_value, {"value": sample}]
+            live = session.device_state()
+            self.assertEqual(live["guest_progress"], sample)
+            self.assertEqual(live["reset_count"], 0)
+            self.assertNotIn("guest_progress", json.loads(session.device_state_path.read_text()))
+            state["captured_at"] = live["captured_at"]
             session.state = "stopped"
             session.control = None
             stored = session.device_state()

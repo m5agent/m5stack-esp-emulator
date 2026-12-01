@@ -14,6 +14,28 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-12-01 esp32sim guest CPU progress
+
+Virtual-device validation used the native Device Service pin
+`30539bf1a48bb1406716517ec763de9928da6fc1` with the guest-progress overlay.
+The esp32sim binary SHA-256 was
+`e82b7546c8c030b65ae6540c29eed0557c8d63511cb573fd513857aaee6159df`.
+The ESP32-S3 ROM SHA-256 was
+`c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd`.
+
+| Device and executed display firmware SHA-256 | Retired instructions across three samples | Interval | Delta |
+| --- | ---: | ---: | ---: |
+| CoreS3 `44c7912db911b32efb994e43bbb4ff7164265111e6c5efcfa8867bd86e2ff4c8` | 98,435,131 → 146,735,585 → 195,036,091 | 2.210 s | +96,600,960 |
+| Cardputer-ADV `b7ac8a5a71938f5432c59f0baa00836f766c92b6dbf7e417fed15c0bd9e227a9` | 79,836,975 → 142,629,967 → 195,762,554 | 2.120 s | +115,925,579 |
+
+Both examples rendered changing multicolor frames. The reviewer progress
+predicate passed on both sessions. An API reset reported count 0 → 1 and
+reason null → 1 (POWERON), with per-core counts preserved. Cardputer-ADV's
+normalized image is the archived 4 MiB image followed by 4 MiB of erased
+Flash bytes. Each lease exported evidence before stop and reached stopped
+history with `purge=0`. Application-initiated reset, QEMU and physical
+hardware were outside this live check.
+
 ## 2026-12-01 CoreMatrix esp32sim 候选
 
 官方 v2.5.4 的原始镜像通过 ESP32-C61 ROM 启动。隔离 Device Service 使用板型

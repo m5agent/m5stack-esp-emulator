@@ -700,6 +700,31 @@ def decode_frame(data, board):
     return width, height, data[5:]
 
 
+def read_guest_progress(control):
+    reply = control.request("guest-progress")
+    progress = reply.get("value") if isinstance(reply, dict) else None
+
+    def is_counter(value):
+        return type(value) is int and value >= 0
+
+    if (isinstance(progress, dict)
+            and type(progress.get("schema_version")) is int and progress["schema_version"] == 1
+            and progress.get("source") == "runtime" and progress.get("kind") == "retired_instructions"
+            and all(is_counter(progress.get(key)) for key in ("value", "virtual_time_ns", "reset_count"))
+            and "last_reset_reason" in progress):
+        reason = progress["last_reset_reason"]
+        cores = progress.get("cores")
+        if (((progress["reset_count"] == 0 and reason is None)
+             or (progress["reset_count"] > 0 and is_counter(reason)))
+                and isinstance(cores, list) and cores
+                and all(isinstance(core, dict) and is_counter(core.get("id"))
+                        and core["id"] == index and is_counter(core.get("retired"))
+                        for index, core in enumerate(cores))
+                and progress["value"] == sum(core["retired"] for core in cores)):
+            return progress
+    raise ServiceError("invalid_runtime_state", "Invalid esp32sim guest-progress sample", 502)
+
+
 def read_state(control):
     reply = control.request("state-snapshot")
     nodes = reply.get("value") if isinstance(reply, dict) else None
@@ -847,6 +872,8 @@ class Control:
     def request(self, op, args=(), *, allow_disconnect=False):
         # Frame observation can wait as long as the native transport stays open.
         reply_timeout = self.IDLE_TIMEOUT_SECONDS if op == "frame" else 10
+        if op == "guest-progress":
+            reply_timeout = 1
         deadline = time.monotonic() + reply_timeout
         with self.condition:
             if self.closed or len(self.pending) >= 32:

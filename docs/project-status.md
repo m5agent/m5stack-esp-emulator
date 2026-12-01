@@ -14,7 +14,7 @@ Tab5 的普通 Device Service 会话也默认使用 esp32sim，支持 GT911/ILI9
 Cardputer K132、StickS3、Core2、StamPLC 和两版 Atom Matrix 的[双内核来宾对照](validation-ledger.md#2026-11-27esp32sim-wasm-第二轮)
 输出一致且 esp32sim 更快，默认选择 esp32sim。Paper 系列、AtomU、初代 Atom Echo、AtomS3R 和 StickC Plus2 也默认使用 esp32sim，K132 门禁验证全部 56 键。[浏览器发布门禁](pages-deployment.md) CoreMatrix C158 候选通过原版 v2.5.4 隔离 Device Service 和本地浏览器默认后端对照。[同固件验证](validation-ledger.md#2026-12-01-corematrix-esp32sim-候选)
 [Device Service 候选取证](validation-ledger.md#2026-11-27esp32sim-device-service-控制候选验证)记录来宾 Flash、状态快照、SD 热插拔与 restricted STA。安装、输入、媒体、网络和证据边界见[后端迁移指南](esp32sim-migration.md)及
-[板载状态与受限 Wi-Fi 候选验证](validation-ledger.md#2026-11-27板载状态兼容候选)。
+[板载状态与受限 Wi-Fi 候选验证](validation-ledger.md#2026-11-27板载状态兼容候选)。原生 esp32sim 会话可实时读取[来宾 CPU 指令计数](device-service-api.md#guest-cpu-progress)与 SoC 复位原因。CoreS3 和 Cardputer-ADV 已通过[同会话虚拟设备验证](validation-ledger.md#2026-12-01-esp32sim-guest-cpu-progress)。
 
 本页维护当前能力和风险。[项目待办](project-backlog.md)保留未完成需求，
 [验证台账](validation-ledger.md)保存原版固件、运行时、操作和结果的精确身份。

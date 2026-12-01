@@ -36,7 +36,7 @@
       "sha256": "73fba21169b8a518b7cc9f46681446f8a1e1b769a9084301d7501a2347b487c2"
     }
   },
-  "service_patch_sha256": "23bad94bf31d60471d1a51aba2daa36dd7bc3885e4166d551b182972e1c2a1cf",
+  "service_patch_sha256": "6df418f41eb142463adff71fe63be92b2a3d37e6cdba43ef37be2eb1ea8384f0",
   "service_features": [
     "state-snapshot",
     "flash-snapshot",
@@ -61,6 +61,7 @@
     "review-sta",
     "tab5-tdm-microphone",
     "sticks3-provisioning",
-    "papercolor-unified"
+    "papercolor-unified",
+    "guest-progress"
   ]
 }
