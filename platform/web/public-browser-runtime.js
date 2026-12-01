@@ -18,7 +18,7 @@ import { portBUnitExample } from './public-port-b-examples.js';
 import { pwmUnitExample } from './public-pwm-unit-examples.js';
 import { THERMAL_ID, thermalExample } from './public-thermal-example.js';
 import { cores3SensorExample } from './public-cores3-sensor-examples.js';
-import { oledUnitExample } from './public-oled-unit-examples.js';
+import { displayUnitExample, hasDisplayUnitFrame } from './public-display-unit-examples.js';
 import { ASR_UNIT_ID, ECG_MODULE_ID, uartUnitExample } from './public-uart-unit-examples.js';
 import { dofBoard } from './public-dof-examples.js';
 import { moduleRadioAttachment } from './public-module-radio-examples.js';
@@ -39,7 +39,7 @@ import { USB_HID_FIRMWARE, usbHidExample } from './public-usb-hid-examples.js';
 import { MODBUS_RTU_FIRMWARE, modbusRtuExample } from './public-modbus-rtu.js';
 import admittedBoards from './esp32sim-browser-boards.json' with {type:'json'};
 
-export const ESP32SIM_SOURCE_COMMIT = 'cfdb0ae58c60568494264567196110718a395739';
+export const ESP32SIM_SOURCE_COMMIT = '81c5006cf3f58cdc5530513479668f45b3dfe6fa';
 export const ESP32SIM_LEGACY_COMMIT = '3cd3db3b7202e9fc559328c7247c11134c0437f9';
 export const ESP32SIM_DUAL_KMETER_BOARD = 'm5stack-cores3+dual-kmeter';
 const CAP_RADIO_KIND = Object.freeze({cc1101:'02',lora1262:'01',lora868:'01'});
@@ -300,10 +300,8 @@ export class PublicBrowserRuntime {
           if (data.unit === RUI3_MODULE_ID && typeof value?.listening === 'boolean') {
             this.lastUnitExampleState = {kind:data.unit, listening:value.listening};
           }
-          const oled = oledUnitExample(data.unit);
-          if (oled && value?.width === oled.width && value.height === oled.height
-            && Array.isArray(value.frame) && value.frame.length === oled.width * oled.height / 8
-            && value.frame.every(n => count(n) && n <= 255)
+          const displayUnit = displayUnitExample(data.unit);
+          if (displayUnit && hasDisplayUnitFrame(displayUnit, value)
             && count(value.commands) && count(value['data-bytes'])) {
             this.lastUnitExampleState = {kind:data.unit, ...value};
           }
@@ -320,7 +318,7 @@ export class PublicBrowserRuntime {
           this.display = {orientation:portrait ? 'portrait' : 'landscape',deviceRotationDeg:portrait ? rotation : 0};
           this.onState(this.observe());
           if (this.status === 'running' && (['relay','ultrasonic-i2c',SERVOS8_ID,RUI3_MODULE_ID,THERMAL_ID].includes(this.profile.unitExample)
-              || usbModuleExample(this.profile.unitExample) || oledUnitExample(this.profile.unitExample)
+              || usbModuleExample(this.profile.unitExample) || displayUnitExample(this.profile.unitExample)
               || uartUnitExample(this.profile.unitExample) || driveModuleExample(this.profile.unitExample)
               || nbiotBoard(this.profile.unitExample)
               || pwmUnitExample(this.profile.unitExample) || portBUnitExample(this.profile.unitExample))) {
@@ -486,7 +484,7 @@ export class PublicBrowserRuntime {
       const usbModule = usbModuleExample(unitExample);
       const pwmUnit = pwmUnitExample(unitExample);
       const portBUnit = portBUnitExample(unitExample);
-      const oled = oledUnitExample(unitExample);
+      const displayUnit = displayUnitExample(unitExample);
       const uartUnit = uartUnitExample(unitExample);
       const driveModule = driveModuleExample(unitExample);
       const moduleRadio = moduleRadioAttachment(unitExample);
@@ -510,11 +508,11 @@ export class PublicBrowserRuntime {
           && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
           'browser_attachment_mismatch', 'DoF 或 BMM350 Unit 需使用匹配的 CoreS3 编程固件和浏览器内核。');
         Object.assign(profile,{board:dof,unitExample});
-      } else if (oled) {
-        requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(oled.board)
+      } else if (displayUnit) {
+        requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(displayUnit.board)
           && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
           'browser_attachment_mismatch', '此屏幕 Unit 需要匹配的 CoreS3 编程固件和浏览器内核。');
-        Object.assign(profile,{board:oled.board,unitExample});
+        Object.assign(profile,{board:displayUnit.board,unitExample});
       } else if (driveModule) {
         requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(driveModule.board)
           && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
