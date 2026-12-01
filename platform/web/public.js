@@ -36,6 +36,7 @@ import {MODBUS_RTU_FIRMWARE,modbusRtuExample} from './public-modbus-rtu.js';
 import {USB_HID_FIRMWARE,usbHidExample} from './public-usb-hid-examples.js';
 import {PublicMicroPythonRunner} from './public-micropython.js';
 import {importWorkbenchFixtureCa,importWorkbenchResource} from './public-workbench-resources.js';
+import {EMBED_PROTOCOL_VERSION, parseEmbedCommand} from './public-embed.js';
 import {assetUrl, siteRoot, resolveDevice, parseLaunchConfig, buildShareUrl, normalizeServiceUrl, selectExecutionLane} from './public-config.js';
 import {downloadFirmware, normalizeFirmwareSha256, DEFAULT_MAX_FIRMWARE_BYTES, sha256Buffer} from './public-firmware.js';
 import {loadVerifiedRuntimeAsset} from './public-verified-assets.js';
@@ -62,6 +63,8 @@ import {PublicServiceProgram} from './public-service-program.js';
 const $ = (id) => document.getElementById(id),
   root = siteRoot();
 const state = {
+  embedMode: false,
+  embed: null,
   devices: [],
   units: [],
   config: {},
@@ -144,7 +147,10 @@ function message(id, text = '') {
   $(id).hidden = !text;
 }
 function error(error) {
-  if (error?.name !== 'AbortError') message('errorBanner', error?.message || String(error));
+  if (error?.name === 'AbortError') return;
+  const detail = error?.message || String(error);
+  message('errorBanner', detail);
+  reportEmbedStatus('error', detail);
 }
 function browserProfile(id) {
   if (state.config.browser_board_execution !== true || state.browserUnavailableReason) return null;
@@ -795,6 +801,8 @@ function status(status, detail, session = state.run?.controller?.current) {
   };
   $('runtimeStatus').replaceChildren(node('i'), document.createTextNode(labels[status] || status));
   $('runtimeStatus').dataset.status = status;
+  const embedStatus = {loading:'booting', booting:'booting', running:'running', stopped:'stopped', error:'error'}[status];
+  if (embedStatus) reportEmbedStatus(embedStatus, detail || labels[status]);
   if (detail) $('frameStatus').textContent = detail;
   renderUIFlowCloudStatus($('uiflowCloudStatus'), session, {cloudExpected: !!state.run?.cloudStartup});
   updatePythonControls(status);
@@ -807,8 +815,8 @@ function status(status, detail, session = state.run?.controller?.current) {
   updateBrowserGnssExample(state.run);
   updateBrowserRadioPair(state.run);
   updateBrowserEvidence();
-  $('stopBtn').hidden = !state.run;
-  $('stopBtn').textContent = state.stopUnconfirmed ? '重试停止' : state.run?.owned===false ? '停止查看' : '停止';
+  $('stopBtn').hidden = !state.run && !(state.embedMode && state.busy);
+  $('stopBtn').textContent = state.embedMode ? 'Stop' : state.stopUnconfirmed ? '重试停止' : state.run?.owned===false ? '停止查看' : '停止';
 }
 const pythonPhases={connecting:'正在连接 MicroPython…',uploading:'正在传输代码…',running:'代码正在运行',complete:'运行完成',error:'代码执行出现异常',interrupted:'已中断',failed:'运行未完成',noRepl:'当前固件未响应网页 MicroPython REPL 握手'};
 function browserEditor(controller) {
@@ -876,6 +884,13 @@ function updatePythonControls(currentStatus=state.run?.controller?.status || sta
     tcpInput.value='';
   }
   $('pythonRunBtn').disabled=!supported||currentStatus!=='running'||busy&&!replace;
+  if (state.embed) {
+    const codeReady = !!(programming && supported && currentStatus === 'running');
+    if (codeReady !== state.embed.codeReady) {
+      state.embed.codeReady = codeReady;
+      if (codeReady) reportEmbedStatus('running', 'MicroPython ready');
+    }
+  }
   const exampleButton=$('loadWorkbenchExampleBtn');
   const radio=browserRadio(run);
   const fixture=programming&&networkFixtureSource(receipt.networkFixture);
@@ -1083,7 +1098,9 @@ function updateCapability() {
   }
   $('openServiceBtn').hidden = !!selectedLane || !!modelOnly || mode === 'browser';
   $('startBtn').disabled = state.busy || state.stopUnconfirmed || invalidAssembly || !device || !state.shell || !selectedLane;
-  $('startBtn').textContent =
+  $('embedResetBtn').disabled = $('startBtn').disabled || !state.run;
+  if (state.embedMode) $('stopBtn').hidden = !state.run && !state.busy;
+  $('startBtn').textContent = state.embedMode ? 'Run' :
     selectedLane === 'model' ? '浏览设备模型 →' : state.busy ? '正在加载…' : state.run ? '重新运行 →' : '开始运行 →';
   $('cancelLoadBtn').hidden = !state.busy;
   const audioExample = browserAudioExample();
@@ -2255,7 +2272,57 @@ async function json(url, fallback) {
   }
   return response.json();
 }
+function sendEmbed(type, fields = {}) {
+  if (state.embed) {
+    window.parent.postMessage({type: `m5emu:${type}`, version: EMBED_PROTOCOL_VERSION, ...fields}, state.embed.origin);
+  }
+}
+
+function reportEmbedStatus(status, message, fields = {}) {
+  sendEmbed('status', {status, message: String(message || '').slice(0, 512), codeReady: !!state.embed?.codeReady, ...fields});
+}
+
+function configureEmbed(launch, programming) {
+  const toolbar = $('embedToolbar');
+  toolbar.prepend($('startBtn'), $('stopBtn'));
+  toolbar.append($('runtimeStatus'), $('openStandalone'));
+  $('startBtn').textContent = 'Run';
+  $('stopBtn').textContent = 'Stop';
+  $('openStandalone').textContent = 'Open full workbench ↗';
+  toolbar.hidden = false;
+  if (programming) document.body.classList.add('public-embed-python');
+  const serial = $('serialDrawer');
+  serial.addEventListener('toggle', () => $('embedSerialBtn').setAttribute('aria-expanded', String(serial.open)));
+  $('embedSerialBtn').addEventListener('click', () => {
+    serial.open = !serial.open;
+    if (serial.open) serial.scrollIntoView({block: 'nearest'});
+  });
+  $('embedResetBtn').addEventListener('click', () => {
+    if (!$('embedResetBtn').disabled) $('startBtn').click();
+  });
+
+  if (window.parent === window || !launch.parentOrigin) return;
+  state.embed = {origin: launch.parentOrigin, codeReady: false};
+  window.addEventListener('message', event => {
+    const command = parseEmbedCommand(event, window.parent, state.embed.origin);
+    if (!command) return;
+    if (command.type === 'm5emu:stop') {
+      void stopRun().then(() => reportEmbedStatus('stopped', '', {command: 'stop'})).catch(error);
+    } else if (command.type === 'm5emu:start') {
+      if (!state.run && !$('startBtn').disabled) $('startBtn').click();
+    } else if (programming && state.embed.codeReady && !$('pythonRunBtn').disabled
+      && state.run?.controller?.receipt?.firmwareInputSha256 === launch.sha256) {
+      $('pythonSource').value = command.code;
+      void runPython();
+    }
+  });
+  sendEmbed('ready');
+}
+
 async function init() {
+  const params = new URLSearchParams(location.search);
+  state.embedMode = params.get('embed') === '1';
+  if (state.embedMode) document.body.classList.add('public-embed');
   for (const item of document.querySelectorAll('[data-site-link]')) item.href = assetUrl(item.dataset.siteLink, root);
   updateServiceLinks();
   for (const item of document.querySelectorAll('[data-asset]')) item.src = assetUrl(item.dataset.asset, root);
@@ -2266,7 +2333,6 @@ async function init() {
     json(assetUrl('platform/web/site-config.json'), {}),
   ]);
   const engines = $('browserEngine');
-  const params = new URLSearchParams(location.search);
   const mixed = config.browser_qemu_available && config.browser_esp32sim_profiles?.length;
   if (mixed) {
     state.followBrowserDefaults = !['qemu-wasm','esp32sim'].includes(params.get('engine'));
@@ -2354,6 +2420,7 @@ async function init() {
     error(cause);
     launch = {device: null, warnings: [], mode: 'auto', serviceUrl: '', firmware: null};
   }
+  if (!launch.device && params.get('embed') === '1') return;
   $('runtimeMode').value = launch.mode;
   const configuredServiceUrl = launch.serviceUrl || config.service_url || '';
   $('serviceUrl').value = configuredServiceUrl;
@@ -2380,7 +2447,11 @@ async function init() {
     else if(state.qemuProfiles?.profiles.some(row=>row.deviceId===launch.device.id&&row.fixture?.firmwareSHA256===launch.sha256))$('referenceExample').value='probe';
     if(launch.sha256)$('firmwareSha').value=launch.sha256;
     renderDetails();updateCapability();
-    if (window.parent !== window) {
+    if (launch.embed && (config.browser_runtime_engine !== 'esp32sim' || !browserProfile(launch.device.id) || !(programming || launch.firmware))) {
+      throw new Error('该设备或固件尚未取得 esp32sim 浏览器嵌入准入。');
+    }
+    if (launch.embed) configureEmbed(launch, programming);
+    if (launch.embed || window.parent !== window) {
       const standalone = new URL(buildShareUrl({deviceId:launch.device.id, firmware:launch.firmware,
         sha256:launch.sha256, mode:launch.mode, autostart:launch.autostart}, location.href));
       if (['esp32sim','qemu-wasm'].includes(params.get('engine'))) standalone.searchParams.set('engine',params.get('engine'));
@@ -2401,6 +2472,7 @@ async function init() {
   const sharedReference = (reference()?.composed || reference()?.composedProbe || reference()?.composedWorkbench) && launch.sha256 === reference().sha256;
   if ((launch.firmware || sharedReference) && launch.autostart && launch.device) {
     if (lane()) await startRun();
+    else if (launch.embed) throw new Error('设备的浏览器运行环境不可用。');
     else message('launchNotice', '已读取链接中的设备与固件。此设备需要仿真服务，连接后点击开始运行。');
   }
 }

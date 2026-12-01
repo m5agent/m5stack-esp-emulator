@@ -1166,3 +1166,33 @@ summary {
     gap: var(--m5-space-s);
   }
 }
+
+/* The embedded page uses the same device shell and session controls. */
+.public-embed .public-header,
+.public-embed .intro-row,
+.public-embed .device-library,
+.public-embed .firmware-setup,
+.public-embed .unit-explorer,
+.public-embed #browserHistory,
+.public-embed #pauseBtn,
+.public-embed #stageSub,
+.public-embed #serialDrawer > summary,
+.public-embed:not(.public-embed-python) .python-workbench {
+  display: none;
+}
+.public-embed .public-main { padding: 0; }
+.public-embed .workbench-grid { display: block; }
+.public-embed .embed-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 8px 12px;
+  border-block-end: 1px solid var(--m5-line);
+}
+.public-embed .embed-toolbar .primary-button { width: auto; min-height: 36px; padding: 6px 14px; }
+.public-embed #openStandalone { margin-inline-start: auto; font-size: 12px; }
+.public-embed .stage-heading { padding: 4px 12px; }
+.public-embed .stage-heading h2 { font-size: 16px; }
+.public-embed .device-stage { height: clamp(270px, calc(100vh - 176px), 520px); }
+.public-embed .stage-status-bar { padding: 4px 12px; min-height: 34px; }

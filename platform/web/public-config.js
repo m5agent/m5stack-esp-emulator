@@ -1,3 +1,4 @@
+import { normalizeEmbedOrigin } from './public-embed.js';
 import { normalizeFirmwareUrl, normalizeFirmwareSha256, sensitiveQueryKey } from './public-firmware.js';
 
 export class PublicConfigError extends Error {
@@ -83,16 +84,27 @@ export function parseLaunchConfig(search, catalog, { pageUrl = globalThis.locati
   const params = new URLSearchParams(search);
   const warnings = [];
   if ([...params.keys()].some(sensitiveQueryKey)) warnings.push('分享链接中的凭据参数已忽略，请在连接面板中填写。');
-  for (const key of ['device', 'firmware', 'sha256', 'service', 'mode', 'autostart']) {
+  for (const key of ['device', 'firmware', 'sha256', 'service', 'mode', 'autostart', 'embed', 'parentOrigin']) {
     if (params.getAll(key).length > 1) throw new PublicConfigError('duplicate_parameter', '分享链接含重复参数，请重新生成。');
   }
   const mode = params.get('mode') || 'auto';
   if (!['auto', 'browser', 'service', 'model'].includes(mode)) throw new PublicConfigError('invalid_mode', '不支持的运行模式。');
   if (params.has('autostart') && !['0', '1'].includes(params.get('autostart'))) throw new PublicConfigError('invalid_autostart', 'autostart 只接受 0 或 1。');
+  const embed = params.get('embed') === '1';
+  const parentOrigin = normalizeEmbedOrigin(params.get('parentOrigin'));
+  if ((params.has('embed') && !['0', '1'].includes(params.get('embed')))
+    || (params.has('parentOrigin') && (!embed || !parentOrigin))) {
+    throw new PublicConfigError('invalid_embed', '嵌入链接的参数或父页面来源无效。');
+  }
+  const sha256 = normalizeFirmwareSha256(params.get('sha256'));
+  if (embed && (mode !== 'browser' || params.get('engine') !== 'esp32sim' || !sha256 || params.has('service'))) {
+    throw new PublicConfigError('invalid_embed_lane', '嵌入链接需要 esp32sim 浏览器模式和固件 SHA-256。');
+  }
   return {
+    ...(embed ? {embed, parentOrigin} : {}),
     device: resolveDevice(params.get('device'), catalog),
     firmware: params.has('firmware') ? normalizeFirmwareUrl(params.get('firmware'), { pageUrl }) : null,
-    sha256: normalizeFirmwareSha256(params.get('sha256')),
+    sha256,
     serviceUrl: normalizeServiceUrl(params.get('service'), { pageUrl }),
     mode, autostart: mode !== 'model' && params.get('autostart') !== '0', warnings,
   };

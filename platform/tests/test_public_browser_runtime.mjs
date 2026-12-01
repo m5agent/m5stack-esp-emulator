@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {mock} from 'node:test';
-import {PublicBrowserRuntime,getBrowserProfile,validateBrowserFirmware,decodeBrowserFrame,ESP32SIM_SOURCE_COMMIT,ESP32SIM_LEGACY_COMMIT} from '../web/public-browser-runtime.js';
+import {PublicBrowserRuntime,getBrowserProfile,resolveBrowserFirmwareProfile,validateBrowserFirmware,decodeBrowserFrame,ESP32SIM_SOURCE_COMMIT,ESP32SIM_LEGACY_COMMIT} from '../web/public-browser-runtime.js';
 import {createBrowserAudioPlayer} from '../web/public-browser-audio.js';
 import {sha256Bytes} from '../web/sha256.js';
 
@@ -37,6 +37,14 @@ assert.throws(()=>validateBrowserFirmware(overlap,getBrowserProfile('cores3')),{
 const corrupt = firmware(); new DataView(corrupt).setUint32(0x10000+28,0xfffffff,true);
 assert.throws(()=>validateBrowserFirmware(corrupt,getBrowserProfile('papers3')),{code:'truncated_firmware'});
 assert.equal(validateBrowserFirmware(firmware(0,0x1000),getBrowserProfile('stickc')),true);
+const basic = getBrowserProfile('basic-v27');
+const classicMerged = new Uint8Array(firmware(0,0x1000));
+classicMerged[0x1003] = 0x20;
+assert.equal(resolveBrowserFirmwareProfile(classicMerged,basic).flashMb,4);
+assert.equal(basic.flashMb,16);
+classicMerged[0x1003] = 0x30;
+assert.throws(()=>resolveBrowserFirmwareProfile(classicMerged,basic),{code:'flash_size_mismatch'});
+
 assert.equal(validateBrowserFirmware(firmware(13),getBrowserProfile('nanoc6')),true);
 assert.throws(()=>validateBrowserFirmware(firmware(0),getBrowserProfile('stickc')),{code:'merged_firmware_required'});
 assert.throws(()=>validateBrowserFirmware(firmware(9),getBrowserProfile('nanoc6')),{code:'firmware_chip_mismatch'});

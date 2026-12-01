@@ -486,6 +486,23 @@ Cardputer-ADV 使用 `device=cardputer-adv`，组合镜像 SHA-256 为
 父页 CSP 需要允许从模拟器站点加载 iframe。esp32sim 不依赖共享内存，
 工作台的「在新标签页打开模拟器」保留设备、引擎与固件选择。
 
+文档可以添加 `embed=1` 使用紧凑版，保留设备视图、运行、停止、重置、
+串口和完整工作台链接。紧凑版要求 `mode=browser&engine=esp32sim` 和
+`sha256`。指定 `firmware=<URL>` 时，工作台下载并校验镜像。省略该参数时，
+摘要必须匹配该设备已有的 UIFlow2 编程镜像。
+
+需要控制接口时，将父页精确 origin 作为编码后的 `parentOrigin` 参数传入。
+消息应携带 `version: 1`，并以 iframe 或父页的精确 origin 为目标。iframe
+校验请求来自直接父窗口且 origin 匹配：
+
+| 方向 | `type` | 数据 |
+| --- | --- | --- |
+| iframe → 父页 | `m5emu:ready` | 控制接口已经可用 |
+| iframe → 父页 | `m5emu:status` | `status` 为 `booting`、`running`、`stopped` 或 `error`，包含 `message` 和 `codeReady` |
+| 父页 → iframe | `m5emu:start` / `m5emu:stop` | 停止完成后收到带 `command: "stop"` 的 `stopped` 状态 |
+| 父页 → iframe | `m5emu:run-code` | `code` 为最多 64 KiB 的 UTF-8 文本，且同一 SHA 的 UIFlow2 编程来宾已就绪 |
+
+
 ### CoreS3 超声波和继电器例程
 
 使用 CoreS3 浏览器工作台加载验收过的 Arduino Ultrasonic-I2C 或 Unit Relay 完整

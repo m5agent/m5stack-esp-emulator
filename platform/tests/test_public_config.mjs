@@ -83,3 +83,38 @@ await assert.rejects(downloadFirmware('https://example.test/a.bin', {
   signal:during.signal, onProgress:()=>during.abort(), fetchImpl:async()=>new Response(payload),
 }), {name:'AbortError'});
 console.log('public URL, credential, streaming, hash, CORS and cancellation contracts passed');
+
+const { parseEmbedCommand, normalizeEmbedOrigin, MAX_EMBED_CODE_BYTES } = await import('../web/public-embed.js');
+{
+  const parent = {};
+  const parentOrigin = 'https://docs.example.org';
+  const sha256 = 'a'.repeat(64);
+  const query = `device=cores3&embed=1&mode=browser&engine=esp32sim&sha256=${sha256}`;
+  const catalog = [{ id: 'cores3' }];
+  const launch = parseLaunchConfig(`${query}&parentOrigin=${encodeURIComponent(parentOrigin)}`, catalog);
+  assert.equal(launch.embed, true);
+  assert.equal(launch.parentOrigin, parentOrigin);
+  assert.equal(launch.sha256, sha256);
+  for (const suffix of ['&parentOrigin=*', '&parentOrigin=null', '&parentOrigin=https://docs.example.org/', '&embed=1', '&service=']) {
+    assert.throws(() => parseLaunchConfig(query + suffix, catalog));
+  }
+  assert.throws(() => parseLaunchConfig(query.replace('mode=browser', 'mode=service'), catalog));
+  assert.throws(() => parseLaunchConfig(query.replace(`&sha256=${sha256}`, ''), catalog));
+  assert.equal(normalizeEmbedOrigin('http://127.0.0.1:18971'), 'http://127.0.0.1:18971');
+  assert.equal(normalizeEmbedOrigin('http://docs.example.org'), null);
+
+  const valid = { source: parent, origin: parentOrigin, data: { type: 'm5emu:stop', version: 1 } };
+  assert.deepEqual(parseEmbedCommand(valid, parent, parentOrigin), valid.data);
+  assert.equal(parseEmbedCommand({...valid, source: {}}, parent, parentOrigin), null);
+  assert.equal(parseEmbedCommand({...valid, origin: 'null'}, parent, parentOrigin), null);
+  assert.equal(parseEmbedCommand(valid, parent, null), null);
+  for (const data of [null, [], {...valid.data, version: 2}, {...valid.data, code: 'ignored'}, {type: 'm5emu:reset', version: 1}]) {
+    assert.equal(parseEmbedCommand({...valid, data}, parent, parentOrigin), null);
+  }
+  for (const code of ['', '\0', '界'.repeat(MAX_EMBED_CODE_BYTES / 2)]) {
+    assert.equal(parseEmbedCommand({...valid, data: {type: 'm5emu:run-code', version: 1, code}}, parent, parentOrigin), null);
+  }
+  const data = {type: 'm5emu:run-code', version: 1, code: 'print("你好")'};
+  assert.deepEqual(parseEmbedCommand({...valid, data}, parent, parentOrigin), data);
+}
+console.log('compact embed URL and parent message contracts passed');

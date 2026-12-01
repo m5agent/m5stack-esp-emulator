@@ -121,6 +121,17 @@ function requireValue(condition, code, message) {
   if (!condition) throw new BrowserRuntimeError(code, message);
 }
 
+export function resolveBrowserFirmwareProfile(firmware, profile) {
+  if (profile.flashSizes) {
+    const bytes = firmware instanceof ArrayBuffer ? new Uint8Array(firmware) : firmware;
+    const flashMb = 2 ** (bytes?.[CHIP_LAYOUT[profile.chip].bootloader + 3] >> 4);
+    requireValue(profile.flashSizes.includes(flashMb), 'flash_size_mismatch', '引导程序声明的 Flash 容量与板型不匹配。');
+    profile = {...profile, flashMb};
+  }
+  validateBrowserFirmware(firmware, profile);
+  return profile;
+}
+
 export function validateBrowserFirmware(firmware, profile) {
   const bytes = firmware instanceof ArrayBuffer ? new Uint8Array(firmware) : firmware;
   requireValue(bytes instanceof Uint8Array, 'invalid_firmware', '固件必须是二进制数据。');
@@ -472,15 +483,9 @@ export class PublicBrowserRuntime {
     this.stop();
     this.fixtureCertificate = null;
     const generation = this.generation;
-    const profile = getBrowserProfile(typeof device === 'string' ? device : device?.id, this.availableProfiles);
-    requireValue(profile, 'browser_board_unsupported', '该设备尚未接入浏览器内核，请连接 Device Service。');
-    if (profile.flashSizes) {
-      const image = firmware instanceof ArrayBuffer ? new Uint8Array(firmware) : firmware;
-      const size = 2 ** (image?.[CHIP_LAYOUT[profile.chip].bootloader + 3] >> 4);
-      requireValue(profile.flashSizes.includes(size), 'flash_size_mismatch', '引导程序声明的 Flash 容量与板型不匹配。');
-      profile.flashMb = size;
-    }
-    validateBrowserFirmware(firmware, profile);
+    const admitted = getBrowserProfile(typeof device === 'string' ? device : device?.id, this.availableProfiles);
+    requireValue(admitted, 'browser_board_unsupported', '该设备尚未接入浏览器内核，请连接 Device Service。');
+    const profile = resolveBrowserFirmwareProfile(firmware, admitted);
     this.profile = profile; this.sequence = 0; this.receipt = null; this.stats = {};
     this.sessionId = crypto.randomUUID(); this.workbench = null; this.replReadyMarker = null; this.readySerialTail = '';
     this.readyMarkerObserved = false; this.guestStarted = false;
