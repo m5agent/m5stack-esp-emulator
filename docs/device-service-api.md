@@ -4551,7 +4551,7 @@ and returns `timing.completion:"queued"`.
   a B click restored a lit frame on both wakes. Each later black frame
   coincided with a new guest suspension while the session still held its
   lease. Touch and the NanoC6 GPIO button also use synchronous host timing.
-- A chord presses two to four distinct model controls in one QMP input
+- A QEMU chord presses two to four distinct model controls in one QMP input
   batch, holds them for 0.45 host seconds by default, and releases them in
   reverse order in one batch. `target` defaults to `keyboard` on either
   Cardputer and to `button` elsewhere. Chords use physical key names. Core2
@@ -4562,6 +4562,11 @@ and returns `timing.completion:"queued"`.
   existing GPIO mappings using host-timed edges. The chord presses both
   controls before waiting and releases them in reverse order. The timing
   receipt describes dispatch. Check guest evidence for the application action.
+- Cardputer and Cardputer-ADV on esp32sim accept the same keyboard chord
+  payload. Keys go down in list order and up in reverse order through the
+  board's keyboard controller, followed by `settle_seconds`. For Fn+Left,
+  send `["fn", "comma"]`. Use `dot`, `slash` and `semicolon` for
+  Fn+Down, Fn+Right and Fn+Up.
 - Dial `encoder` accepts a signed nonzero integer between -128 and 128 and
   changes the native quadrature controller's detent target. A second
   request while movement is pending returns HTTP 409 `input_busy`. A

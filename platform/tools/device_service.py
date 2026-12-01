@@ -11761,13 +11761,17 @@ class Esp32SimDeviceSession(DeviceSession):
         return result
 
     def validate_input(self, payload):
-        if self.spec.id == "stopwatch" and isinstance(payload, dict) and (
-            payload.get("kind") == "chord"
-            or (payload.get("kind") == "button" and payload.get("action") == "double_click")
+        if isinstance(payload, dict) and (
+            (payload.get("kind") == "chord" and self.spec.id in {"stopwatch", "cardputer", "cardputer-adv"})
+            or (self.spec.id == "stopwatch" and payload.get("kind") == "button"
+                and payload.get("action") == "double_click")
         ):
             command = normalize_semantic_input(self, payload, native=True)
-            command.pop("qcodes")
-            command["op"] = "button-edges"
+            if command["target"] == "keyboard":
+                command["op"] = "key-edges"
+            else:
+                command.pop("qcodes")
+                command["op"] = "button-edges"
             return command
         op, args, settle = esp32sim.input_command(self.spec.id, payload, board=self.board)
         return {"kind": payload["kind"], "op": op, "args": args, "settle_seconds": settle}
@@ -11775,9 +11779,11 @@ class Esp32SimDeviceSession(DeviceSession):
     def inject(self, payload):
         acl = self._require_runtime_permission("input.write")
         command = self.validate_input(payload)
-        if command["op"] == "button-edges":
-            names = command["names"]
-            edges = self._input_edges(command["target"], "control", names)
+        if command["op"] in {"key-edges", "button-edges"}:
+            target = command["target"]
+            field = "key" if target == "keyboard" else "control"
+            names = command["qcodes"] if target == "keyboard" else command["names"]
+            edges = self._input_edges(target, field, names)
             presses = 2 if command["action"] == "double_click" else 1
             timing = {"clock": "host", "completion": "events_sent",
                       "hold_seconds": command["seconds"], "presses": presses}

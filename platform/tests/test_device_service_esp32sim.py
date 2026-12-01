@@ -144,6 +144,46 @@ class Esp32SimTests(unittest.TestCase):
                                  [("button", (name, level, 0)) for name, level in edges])
                 self.assertEqual([call.args[0] for call in session._stop_event.wait.call_args_list], waits)
 
+    def test_cardputer_keyboard_chords_use_physical_key_edges(self):
+        for device in ("cardputer", "cardputer-adv"):
+            with self.subTest(device=device):
+                session = Esp32SimDeviceSession.__new__(Esp32SimDeviceSession)
+                session.spec = load_device_specs()[device]
+                session.board = runtime.BOARDS[device]
+                session.state = "running"
+                session.control = Mock()
+                session._lock = threading.Lock()
+                session._stop_event = Mock()
+                session._check_cancelled = Mock()
+                session._require_runtime_permission = Mock()
+                session._record_event = Mock()
+                session.snapshot = Mock(return_value={})
+                payload = {"kind": "chord", "keys": ["Fn", "shift", "comma"], "settle_seconds": 0.2}
+                receipt = session.inject(payload)
+                self.assertTrue(receipt["accepted"])
+                self.assertEqual(receipt["input"]["target"], "keyboard")
+                self.assertEqual([call.args for call in session.control.request.call_args_list], [
+                    ("key-edge", ("fn", 1)), ("key-edge", ("shift", 1)), ("key-edge", (",", 1)),
+                    ("key-edge", (",", 0)), ("key-edge", ("shift", 0)), ("key-edge", ("fn", 0)),
+                ])
+                self.assertEqual([call.args for call in session._stop_event.wait.call_args_list],
+                                 [(0.45,), (0.2,)])
+                session.control.reset_mock()
+                for changes, code in [
+                    ({"keys": ["fn"]}, "invalid_input"),
+                    ({"keys": ["fn", "1", "2", "3", "4"]}, "invalid_input"),
+                    ({"keys": ["fn", "compose" if device == "cardputer-adv" else "menu"]}, "invalid_input"),
+                    ({"keys": ["fn", "left"]}, "invalid_input"),
+                    ({"keys": ["fn", "unknown"]}, "unsupported_input"),
+                    ({"target": []}, "invalid_input"),
+                    ({"seconds": True}, "invalid_input"),
+                    ({"action": "hold"}, "invalid_input"),
+                ]:
+                    with self.subTest(changes=changes), self.assertRaises(ServiceError) as error:
+                        session.inject({**payload, **changes})
+                    self.assertEqual(error.exception.code, code)
+                session.control.request.assert_not_called()
+
     def test_dual_kmeter_variant_preserves_control_board_and_bounds_fixture(self):
         board = runtime.BOARD_VARIANTS["cores3"]["dual-kmeter"]
         installation = runtime.Installation(Path("/asset/esp32sim"), Path("/asset/rom"), Path("/asset/manifest"))
