@@ -14,6 +14,7 @@ import {usbModuleExample} from './public-usb-module-examples.js';
 import {portBUnitExample} from './public-port-b-examples.js';
 import {pwmUnitExample} from './public-pwm-unit-examples.js';
 import {THERMAL_ID, thermalExample} from './public-thermal-example.js';
+import {ASR_UNIT_ID, uartUnitExample} from './public-uart-unit-examples.js';
 import {cores3SensorExample} from './public-cores3-sensor-examples.js';
 import {drawOledUnitFrame, oledUnitExample} from './public-oled-unit-examples.js';
 import {dofBoard,dofExample} from './public-dof-examples.js';
@@ -160,7 +161,7 @@ function availableDualKmeterSource(profile, workbench) {
   return dualKmeterExampleSource(getQemuBrowserProfile('cores3',state.qemuProfiles),workbench,state.config.browser_dual_kmeter_example);
 }
 function documentedAttachmentExample(id) {
-  return portAUnitExample(id) || moduleRadioExample(id) || usbModuleExample(id) || oledUnitExample(id) || pwmUnitExample(id) || portBUnitExample(id) || dofExample(id) || thermalExample(id) || cores3SensorExample(id) || audioModuleExample(id) || gpioUnitExample(id) || rui3ModuleExample(id) || capGpsExample(id) || moduleLlmExample(id) || fingerprint2Example(id) || miniScalesExample(id) || servos8Example(id) || envExample(id) || facesModuleExample(id) || qrcodeModuleExample(id);
+  return uartUnitExample(id) || portAUnitExample(id) || moduleRadioExample(id) || usbModuleExample(id) || oledUnitExample(id) || pwmUnitExample(id) || portBUnitExample(id) || dofExample(id) || thermalExample(id) || cores3SensorExample(id) || audioModuleExample(id) || gpioUnitExample(id) || rui3ModuleExample(id) || capGpsExample(id) || moduleLlmExample(id) || fingerprint2Example(id) || miniScalesExample(id) || servos8Example(id) || envExample(id) || facesModuleExample(id) || qrcodeModuleExample(id);
 }
 function availableAttachmentSource(profile, workbench, id) {
   const example=documentedAttachmentExample(id);
@@ -494,6 +495,17 @@ function updateBrowserUnitExample(run) {
   $('browserThermalLeft').disabled=$('browserThermalRight').disabled=!thermal||controller.status!=='running'||!!run.thermalPending;
   $('browserThermalStatus').textContent=!thermal?'':run.thermalError
     || (thermalState?.subpages ? `I²C 已读取 ${thermalState.subpages} 个子页` : '等待来宾读取图像');
+  const uartUnit = live && uartUnitExample(kind);
+  const uartState = uartUnit && reading?.kind === kind ? reading : null;
+  const asr = uartUnit && kind === ASR_UNIT_ID;
+  $('browserUartUnitPanel').hidden = !uartUnit;
+  $('browserAsrUnitControls').hidden = !asr;
+  $('browserAsrUnitHello').disabled = $('browserAsrUnitUp').disabled = !asr || controller.status !== 'running' || !!run.asrPending;
+  $('browserAsrUnitError').textContent = asr ? run.asrError || '' : '';
+  $('browserUartUnitState').textContent = uartState
+    ? 'TX ' + uartState['tx-bytes'] + ' B · RX ' + uartState['rx-bytes'] + ' B' +
+      (uartState['tx-tail-hex'] ? ' · ' + uartState['tx-tail-hex'] : '')
+    : uartUnit ? '等待来宾 UART 数据' : '';
   const cores3Sensor=live&&cores3SensorExample(kind);
   const sampling=live&&(!!dofBoard(kind)||!!cores3Sensor);
   $('browserDofPanel').hidden=!sampling;
@@ -559,7 +571,7 @@ function updateBrowserUnitExample(run) {
     $('browserEnvHumidity').value=$('browserEnvHumidity').defaultValue;
   }
   $('browserEnvStatus').textContent=env?run.envStatus||'':'';
-  panel.hidden=!live||qrcode||!!faces||!!env||!!modbusRtuExample(kind)||usb||scale||fingerprint||moduleLlm||usbModule||oled||pwm||portB||thermal||sampling||portAUnit||kind===AUDIO_MODULE_ID||!!moduleRadioAttachment(kind);
+  panel.hidden=!live||qrcode||!!faces||!!env||!!modbusRtuExample(kind)||usb||scale||fingerprint||moduleLlm||usbModule||oled||pwm||portB||thermal||uartUnit||sampling||portAUnit||kind===AUDIO_MODULE_ID||!!moduleRadioAttachment(kind);
   panel.dataset.kind=live?kind:'';
   $('browserExampleDistanceControl').hidden=!live||kind!=='ultrasonic-i2c';
   input.disabled=!reading||controller.status!=='running'||!!run?.unitDistancePending;
@@ -1100,6 +1112,8 @@ function renderDetails() {
       :pwmUnitExample(ref.moduleSource.attachment)?'运行官方例程，查看 Unit 引脚的 PWM 输出。'
       :oledUnitExample(ref.moduleSource.attachment)?'运行官方例程后，在工作台查看通过 I²C 绘制的 Unit 画面。'
       :thermalExample(ref.moduleSource.attachment)?'运行官方例程并切换模拟热源位置。'
+      :ref.moduleSource.attachment===ASR_UNIT_ID?'运行官方例程，发送模拟的 ASR 命令。'
+      :uartUnitExample(ref.moduleSource.attachment)?'运行官方例程，在工作台查看来宾 UART 数据。'
       :cores3SensorExample(ref.moduleSource.attachment)?'运行官方例程并切换板载传感器采样。'
       :dofBoard(ref.moduleSource.attachment)?'运行官方例程后选择采样 A 或 B，查看来宾的传感器读数。'
       :moduleRadioAttachment(ref.moduleSource.attachment)?'在两个标签页运行同一模块的发送端与接收端，使用相同配对码连接。'
@@ -2490,6 +2504,23 @@ for (const [id,scene] of [['browserThermalLeft','left'],['browserThermalRight','
     finally {
       run.thermalPending=false;
       if(active(run))updateBrowserUnitExample(run);
+    }
+  });
+}
+for (const [id, sample] of [['browserAsrUnitHello', 'hello'], ['browserAsrUnitUp', 'up']]) {
+  $(id).addEventListener('click', async () => {
+    const run = state.run;
+    if (!active(run) || $(id).disabled) return;
+    run.asrPending = true;
+    run.asrError = '';
+    updateBrowserUnitExample(run);
+    try {
+      const {accepted} = await run.controller.input({type:'uart-example-sample', sample});
+      if (!accepted) run.asrError = '无法发送命令';
+    } catch (cause) { run.asrError = cause.message; }
+    finally {
+      run.asrPending = false;
+      if (active(run)) updateBrowserUnitExample(run);
     }
   });
 }

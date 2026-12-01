@@ -195,6 +195,14 @@
             <button id="browserThermalRight" class="secondary-button" type="button" disabled>热源在右</button>
             <output id="browserThermalStatus" aria-live="polite"></output>
           </section>
+          <section id="browserUartUnitPanel" class="console-content" hidden>
+            <div id="browserAsrUnitControls" hidden>
+              <button id="browserAsrUnitHello" class="secondary-button" type="button" disabled>发送 Hello 命令</button>
+              <button id="browserAsrUnitUp" class="secondary-button" type="button" disabled>发送 Up 命令</button>
+              <output id="browserAsrUnitError" role="status"></output>
+            </div>
+            <output id="browserUartUnitState" aria-label="Unit UART"></output>
+          </section>
           <div id="browserDofPanel" class="console-content" hidden>
             <button id="browserDofA" class="secondary-button" type="button" disabled>传感器采样 A</button>
             <button id="browserDofB" class="secondary-button" type="button" disabled>传感器采样 B</button>
@@ -367,6 +375,10 @@ print("Hello, UIFlow!")
                 <option value="cores3-board-als" hidden>CoreS3 板载光传感器</option>
                 <option value="cores3-board-imu" hidden>CoreS3 板载 IMU</option>
                 <option value="nfc-unit" hidden>CoreS3 NFC Unit</option>
+                <option value="laser-tx" hidden>CoreS3 Laser TX Unit</option>
+                <option value="midi-unit" hidden>CoreS3 MIDI Unit</option>
+                <option value="synth-unit" hidden>CoreS3 Synth Unit</option>
+                <option value="asr-unit" hidden>CoreS3 ASR Unit</option>
                 <option value="servo180" hidden>CoreS3 Servo180 Unit</option>
                 <option value="servo360" hidden>CoreS3 Servo360 Unit</option>
                 <option value="glass" hidden>CoreS3 GLASS Unit</option>
