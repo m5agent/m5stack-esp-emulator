@@ -13913,7 +13913,12 @@ class DeviceService:
         if ("runtime" not in payload and runtime == esp32sim.RUNTIME
                 and spec.supported and "runtime_variant" not in payload):
             storage = payload.get("storage")
-            if (any(payload.get(field) for field in ("runtime_env", "device_identity", "units", "nvs"))
+            # Explicit runtimes still select the dedicated network lanes.
+            legacy_request = device_id == "sticks3" and (
+                "wifi_monitor_fixture" in payload or isinstance(payload.get("network"), dict)
+            )
+            if (legacy_request
+                    or any(payload.get(field) for field in ("runtime_env", "device_identity", "units", "nvs"))
                     or isinstance(storage, dict) and "filesystem" in storage
                     or program_mode == "uiflow-live" and device_id not in esp32sim.REPL_DEVICES):
                 runtime = "qemu"

@@ -35,7 +35,7 @@ class Esp32SimTests(unittest.TestCase):
             "atoms3", "atoms3r", "nanoc6", "nesso-n1", "paperdiy", "papermono", "papers3", "stamplc",
             "stickc", "stickc-plus", "stickc-plus2", "stickc-plus-se",
             "atom-echos3r", "atoms3-lite", "atoms3r-cam", "atoms3r-m12", "atoms3u", "basic-v27",
-            "papercolor", "stackchan", "tab5", "corematrix",
+            "papercolor", "stackchan", "tab5", "corematrix", "sticks3",
         })
         self.assertEqual(selected["stopwatch"], "qemu")
         self.assertEqual(set(runtime.BOARDS), set(selected) - {"cardputer-zero"})
@@ -402,6 +402,25 @@ class Esp32SimTests(unittest.TestCase):
                     "partitions": [{"offset": 0x10000, "size": 4 << 20}],
                 }), self.assertRaisesRegex(ServiceError, "Flash|flash"):
             runtime.validate_memory(core, b"firmware", 0)
+
+    def test_sticks3_default_leaves_legacy_network_selection_intact(self):
+        service = DeviceService.__new__(DeviceService)
+        service._stop = threading.Event()
+        installation = Mock()
+        installation.identity.side_effect = ServiceError("native_selected", "test preflight", 409)
+        service.specs = {"sticks3": SimpleNamespace(
+            default_runtime="esp32sim", supported=True, backend_ready=False,
+            missing_backend_files=[Path("/missing/qemu")], esp32sim_installation=installation,
+        )}
+        payload = {"device_id": "sticks3"}
+        with self.assertRaises(ServiceError) as ordinary:
+            service.create_session(payload)
+        self.assertEqual(ordinary.exception.code, "native_selected")
+        for options in ({"network": {}}, {"runtime": "qemu-wifi"}, {"wifi_monitor_fixture": "beacon"}):
+            with self.subTest(options=options), self.assertRaises(ServiceError) as legacy:
+                service.create_session(payload | options)
+            self.assertEqual(legacy.exception.code, "backend_not_ready")
+        installation.identity.assert_called_once_with(runtime.BOARDS["sticks3"])
 
     def test_evidence_identity_is_bound_to_pin_and_binary_bytes(self):
         with tempfile.TemporaryDirectory() as directory:
