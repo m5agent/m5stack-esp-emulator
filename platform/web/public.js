@@ -13,6 +13,8 @@ import {HALL_EFFECT_ID,SSR_GPIO_ATTACHMENT,gpioUnitExample} from './public-gpio-
 import {usbModuleExample} from './public-usb-module-examples.js';
 import {portBUnitExample} from './public-port-b-examples.js';
 import {pwmUnitExample} from './public-pwm-unit-examples.js';
+import {THERMAL_ID, thermalExample} from './public-thermal-example.js';
+import {cores3SensorExample} from './public-cores3-sensor-examples.js';
 import {drawOledUnitFrame, oledUnitExample} from './public-oled-unit-examples.js';
 import {dofBoard,dofExample} from './public-dof-examples.js';
 import {moduleRadioExample,moduleRadioAttachment} from './public-module-radio-examples.js';
@@ -158,7 +160,7 @@ function availableDualKmeterSource(profile, workbench) {
   return dualKmeterExampleSource(getQemuBrowserProfile('cores3',state.qemuProfiles),workbench,state.config.browser_dual_kmeter_example);
 }
 function documentedAttachmentExample(id) {
-  return portAUnitExample(id) || moduleRadioExample(id) || usbModuleExample(id) || oledUnitExample(id) || pwmUnitExample(id) || portBUnitExample(id) || dofExample(id) || audioModuleExample(id) || gpioUnitExample(id) || rui3ModuleExample(id) || capGpsExample(id) || moduleLlmExample(id) || fingerprint2Example(id) || miniScalesExample(id) || servos8Example(id) || envExample(id) || facesModuleExample(id) || qrcodeModuleExample(id);
+  return portAUnitExample(id) || moduleRadioExample(id) || usbModuleExample(id) || oledUnitExample(id) || pwmUnitExample(id) || portBUnitExample(id) || dofExample(id) || thermalExample(id) || cores3SensorExample(id) || audioModuleExample(id) || gpioUnitExample(id) || rui3ModuleExample(id) || capGpsExample(id) || moduleLlmExample(id) || fingerprint2Example(id) || miniScalesExample(id) || servos8Example(id) || envExample(id) || facesModuleExample(id) || qrcodeModuleExample(id);
 }
 function availableAttachmentSource(profile, workbench, id) {
   const example=documentedAttachmentExample(id);
@@ -450,19 +452,20 @@ function updateBrowserUnitExample(run) {
   const portB=live&&portBUnitExample(kind);
   const portBState=portB&&reading?.kind===kind?reading:null;
   const key=portB&&kind==='key-unit';
-  const fader=portB&&kind==='fader-unit';
+  const portBAdc=portB?.adc===true;
   const portBReady=portB&&controller.status==='running'&&!run.portBPending;
   $('browserPortBUnitPanel').hidden=!portB;
   $('browserPortBKey').hidden=!key;
-  $('browserPortBFader').hidden=!fader;
+  $('browserPortBFader').hidden=!portBAdc;
   $('browserPortBKeyPress').disabled=!portBReady||!key||portBState?.pressed===true;
   $('browserPortBKeyRelease').disabled=!portBReady||!key||portBState?.pressed!==true;
-  $('browserPortBAdcApply').disabled=!portBReady||!fader;
+  $('browserPortBAdcApply').disabled=!portBReady||!portBAdc;
   const led=portBState?.leds?.[0];
   const keyColor=led?.length===3?led.map(value=>value.toString(16).padStart(2,'0')).join(''):'';
   $('browserPortBUnitState').textContent=!portBState?''
     :key?`GPIO8 · ${portBState.pressed?'已按下':'已松开'}${keyColor ? ` · RGB #${keyColor}` : ''}`
-    :fader?`ADC ${portBState['adc-raw']} / 4095`
+    :portBAdc?`ADC ${portBState['adc-raw']} / 4095${portB.output
+      ? ` · ${portB.output} ${portBState['output-high']?'高电平':'低电平'}` : ''}`
     :`GPIO9 · ${portBState['output-high']?'高电平':'低电平'} · 上次脉冲 ${((portBState['last-high-us']??0)/1000).toFixed(1)} ms`;
   $('browserPortBUnitStatus').textContent=portB?run.portBStatus||'':'';
   const pwm=live&&pwmUnitExample(kind);
@@ -485,10 +488,19 @@ function updateBrowserUnitExample(run) {
       run.oledFrame=reading;
     }
   }
-  const dof=live&&!!dofBoard(kind);
-  $('browserDofPanel').hidden=!dof;
-  $('browserDofA').disabled=$('browserDofB').disabled=!dof||controller.status!=='running'||!!run?.dofPending;
-  $('browserDofStatus').textContent=dof?run.dofStatus||'':'';
+  const thermal=live&&kind===THERMAL_ID;
+  const thermalState=thermal&&reading?.kind===kind?reading:null;
+  $('browserThermalPanel').hidden=!thermal;
+  $('browserThermalLeft').disabled=$('browserThermalRight').disabled=!thermal||controller.status!=='running'||!!run.thermalPending;
+  $('browserThermalStatus').textContent=!thermal?'':run.thermalError
+    || (thermalState?.subpages ? `I²C 已读取 ${thermalState.subpages} 个子页` : '等待来宾读取图像');
+  const cores3Sensor=live&&cores3SensorExample(kind);
+  const sampling=live&&(!!dofBoard(kind)||!!cores3Sensor);
+  $('browserDofPanel').hidden=!sampling;
+  $('browserDofA').textContent=cores3Sensor?.labels[0]||'传感器采样 A';
+  $('browserDofB').textContent=cores3Sensor?.labels[1]||'传感器采样 B';
+  $('browserDofA').disabled=$('browserDofB').disabled=!sampling||controller.status!=='running'||!!run?.dofPending;
+  $('browserDofStatus').textContent=sampling?run.dofStatus||'':'';
   const portAUnit=live&&portAUnitExample(kind);
   const unitValue=$('browserPortAUnitValue');
   $('browserPortAUnitPanel').hidden=!portAUnit;
@@ -547,7 +559,7 @@ function updateBrowserUnitExample(run) {
     $('browserEnvHumidity').value=$('browserEnvHumidity').defaultValue;
   }
   $('browserEnvStatus').textContent=env?run.envStatus||'':'';
-  panel.hidden=!live||qrcode||!!faces||!!env||!!modbusRtuExample(kind)||usb||scale||fingerprint||moduleLlm||usbModule||oled||pwm||portB||dof||portAUnit||kind===AUDIO_MODULE_ID||!!moduleRadioAttachment(kind);
+  panel.hidden=!live||qrcode||!!faces||!!env||!!modbusRtuExample(kind)||usb||scale||fingerprint||moduleLlm||usbModule||oled||pwm||portB||thermal||sampling||portAUnit||kind===AUDIO_MODULE_ID||!!moduleRadioAttachment(kind);
   panel.dataset.kind=live?kind:'';
   $('browserExampleDistanceControl').hidden=!live||kind!=='ultrasonic-i2c';
   input.disabled=!reading||controller.status!=='running'||!!run?.unitDistancePending;
@@ -1085,8 +1097,10 @@ function renderDetails() {
       :ref.moduleSource.attachment===SSR_GPIO_ATTACHMENT?'运行官方例程后，在工作台查看 Port B 的 GPIO 输出。'
       :usbModuleExample(ref.moduleSource.attachment)?'运行例程后，设置 GPIO 输入或连接虚拟 USB 设备。'
       :portBUnitExample(ref.moduleSource.attachment)?'运行例程后操作可用的 Port B 输入，查看来宾读数或输出。'
-      :pwmUnitExample(ref.moduleSource.attachment)?'运行官方例程后操作来宾触屏，查看 Unit 引脚的 PWM 输出。'
+      :pwmUnitExample(ref.moduleSource.attachment)?'运行官方例程，查看 Unit 引脚的 PWM 输出。'
       :oledUnitExample(ref.moduleSource.attachment)?'运行官方例程后，在工作台查看通过 I²C 绘制的 Unit 画面。'
+      :thermalExample(ref.moduleSource.attachment)?'运行官方例程并切换模拟热源位置。'
+      :cores3SensorExample(ref.moduleSource.attachment)?'运行官方例程并切换板载传感器采样。'
       :dofBoard(ref.moduleSource.attachment)?'运行官方例程后选择采样 A 或 B，查看来宾的传感器读数。'
       :moduleRadioAttachment(ref.moduleSource.attachment)?'在两个标签页运行同一模块的发送端与接收端，使用相同配对码连接。'
       :portAUnitExample(ref.moduleSource.attachment)?'运行官方例程后调整附件输入，查看来宾画面。'
@@ -2462,6 +2476,23 @@ for (const [id,action] of [['browserPortBKeyPress','press'],['browserPortBKeyRel
     }
   });
 }
+for (const [id,scene] of [['browserThermalLeft','left'],['browserThermalRight','right']]) {
+  $(id).addEventListener('click',async()=>{
+    const run=state.run;
+    if(!active(run)||$(id).disabled)return;
+    run.thermalPending=true;
+    run.thermalError='';
+    updateBrowserUnitExample(run);
+    try {
+      const {accepted}=await run.controller.input({type:'thermal-scene',scene});
+      if(!accepted)run.thermalError='无法切换模拟热源';
+    } catch(cause) { run.thermalError=cause.message; }
+    finally {
+      run.thermalPending=false;
+      if(active(run))updateBrowserUnitExample(run);
+    }
+  });
+}
 for(const [id,sample] of [['browserDofA','a'],['browserDofB','b']]){
   $(id).addEventListener('click',async()=>{
     const run=state.run;
@@ -2469,7 +2500,9 @@ for(const [id,sample] of [['browserDofA','a'],['browserDofB','b']]){
     run.dofPending=true;
     updateBrowserUnitExample(run);
     try {
-      const {accepted}=await run.controller.input({type:'dof-sample',sample});
+      const sensor=cores3SensorExample(run.controller.receipt?.unitExample);
+      const type=sensor?'cores3-sensor-sample':'dof-sample';
+      const {accepted}=await run.controller.input({type,sample});
       run.dofStatus=accepted?`已设置采样 ${sample.toUpperCase()}`:'无法设置采样';
     } catch(cause) { run.dofStatus=cause.message; }
     finally {
