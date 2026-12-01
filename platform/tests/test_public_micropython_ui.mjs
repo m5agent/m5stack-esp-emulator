@@ -5,7 +5,7 @@ import fs from 'node:fs/promises';
 import vm from 'node:vm';
 import {PublicQemuRuntime} from '../web/public-qemu-runtime.js';
 import {PublicMicroPythonRunner} from '../web/public-micropython.js';
-import {MODBUS_TCP_SERVER_EXAMPLE_ID, usesExampleStation, usesTextTcpPeer} from '../web/public-network-fixtures.js';
+import {LABEL_PLUS_EXAMPLE_ID, MODBUS_TCP_SERVER_EXAMPLE_ID, usesExampleStation, usesTextTcpPeer} from '../web/public-network-fixtures.js';
 import {DUAL_KMETER_EXAMPLE_ID} from '../web/public-qemu-unit-examples.js';
 
 const source=await fs.readFile(new URL('../web/public.js',import.meta.url),'utf8');
@@ -32,7 +32,7 @@ function fixture(){
   const run={kind:'browser',generation:1,controller:runtime};
   const state={run,runGeneration:1};
   const context={state,$:id=>nodes[id],active:value=>value===state.run&&value.generation===state.runGeneration&&!value.stopping,
-    PublicQemuRuntime,PublicMicroPythonRunner,DUAL_KMETER_EXAMPLE_ID,MODBUS_TCP_SERVER_EXAMPLE_ID,usesExampleStation,usesTextTcpPeer,
+    PublicQemuRuntime,PublicMicroPythonRunner,DUAL_KMETER_EXAMPLE_ID,LABEL_PLUS_EXAMPLE_ID,MODBUS_TCP_SERVER_EXAMPLE_ID,usesExampleStation,usesTextTcpPeer,
     TextEncoder,Uint8Array,DOMException,
     error:error=>{if(error.name!=='AbortError')errors.push(error);}};
   vm.createContext(context);vm.runInContext(radio+'\n'+functions+'\n'+serial+'\n'+keyboard,context);

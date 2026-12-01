@@ -26,6 +26,18 @@
       "distribution": "fetch-only"
     },
     {
+      "id": "cores3-imageplus-default-png",
+      "deviceId": "cores3",
+      "firmwareSha256": "b9fe8334023c1b1f95e7c51b3a63724e621a6789812083848ed3ea7eaa332d49",
+      "exampleSha256": "62761a141904aa6b1a176a2f5439b7263f1d310534c15632550530ea26d6e689",
+      "sourcePackage": "m5stack/uiflow-micropython@a61a29409f09f1f4bebae05e15c4bd6dcc4956b6:m5stack/fs/user/res/img",
+      "url": "https://raw.githubusercontent.com/m5stack/uiflow-micropython/a61a29409f09f1f4bebae05e15c4bd6dcc4956b6/m5stack/fs/user/res/img/default.png",
+      "bytes": 1012,
+      "sha256": "a4ba28e1a06c072f0cc7cbc219e01b1aaa77a5df3a481206612b6c5d46de554b",
+      "guestPath": "/flash/res/img/default.png",
+      "distribution": "fetch-only"
+    },
+    {
       "id": "cores3-m5ui-image-uiflow-jpg",
       "deviceId": "cores3",
       "firmwareSha256": "b9fe8334023c1b1f95e7c51b3a63724e621a6789812083848ed3ea7eaa332d49",

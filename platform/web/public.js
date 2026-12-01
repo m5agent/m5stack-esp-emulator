@@ -4,24 +4,30 @@ import {composeUIFlowWorkbenchFirmware,loadUIFlowWorkbenchProfiles,getUIFlowWork
 import {openQemuPeerPair,newQemuPeerCode} from './public-qemu-peer-pair.js';
 import {capGpsExample} from './public-cap-gps-examples.js';
 import {GNSS_EXAMPLE_ID,supportsQemuGnssWorkbench} from './public-qemu-gnss-example.js';
-import {MODBUS_TCP_SERVER_EXAMPLE_ID,NETWORK_STATION_PREP,networkFixtureSource,usesExampleStation,usesTextTcpPeer} from './public-network-fixtures.js';
+import {MODBUS_TCP_SERVER_EXAMPLE_ID,LABEL_PLUS_EXAMPLE_ID,NETWORK_STATION_PREP,networkFixtureSource,usesExampleStation,usesTextTcpPeer} from './public-network-fixtures.js';
 import {QRCODE_MODULE_ID,QRCODE_MODULE_BOARD,QRCODE_MODULE_FIRMWARE,qrcodeModuleExample} from './public-qrcode-module.js';
-import {FINGERPRINT2_ID,fingerprint2Example} from './public-fingerprint2-examples.js';
+import {FINGER_ID,FINGERPRINT2_ID,fingerprint2Example} from './public-fingerprint2-examples.js';
 import {SERVOS8_ID,servos8Example} from './public-8servos-examples.js';
 import {portAUnitExample} from './public-port-a-examples.js';
 import {HALL_EFFECT_ID,SSR_GPIO_ATTACHMENT,gpioUnitExample} from './public-gpio-unit-examples.js';
+import {driveModuleExample} from './public-drive-module-examples.js';
 import {usbModuleExample} from './public-usb-module-examples.js';
 import {portBUnitExample} from './public-port-b-examples.js';
 import {pwmUnitExample} from './public-pwm-unit-examples.js';
 import {THERMAL_ID, thermalExample} from './public-thermal-example.js';
+import {ASR_UNIT_ID, ECG_MODULE_ID, uartUnitExample} from './public-uart-unit-examples.js';
 import {cores3SensorExample} from './public-cores3-sensor-examples.js';
-import {drawOledUnitFrame, oledUnitExample} from './public-oled-unit-examples.js';
+import {drawDisplayUnitFrame, displayUnitExample} from './public-display-unit-examples.js';
+import {serialSensorExample} from './public-serial-sensor-examples.js';
 import {dofBoard,dofExample} from './public-dof-examples.js';
 import {moduleRadioExample,moduleRadioAttachment} from './public-module-radio-examples.js';
+import {instrumentExample,instrumentSamplesAvailable} from './public-instrument-examples.js';
+import {nbiotExample} from './public-nbiot-examples.js';
+import {mqttUnitExample,serialMqttAttachment} from './public-mqtt-unit-examples.js';
 import {RUI3_MODULE_ID,rui3ModuleExample} from './public-rui3-module-example.js';
 import {MINI_SCALES_ID,miniScalesExample} from './public-mini-scales.js';
 import {MODULE_LLM_EXAMPLE_ID,moduleLlmExample} from './public-module-llm-example.js';
-import {AUDIO_MODULE_ID,audioModuleExample} from './public-audio-module.js';
+import {AUDIO_MODULE_ID,PDM_UNIT_ID,audioModuleExample} from './public-audio-module.js';
 import {envBoard,envExample} from './public-env-examples.js';
 import {facesModuleExample} from './public-faces-module.js';
 import {MODBUS_RTU_FIRMWARE,modbusRtuExample} from './public-modbus-rtu.js';
@@ -160,7 +166,7 @@ function availableDualKmeterSource(profile, workbench) {
   return dualKmeterExampleSource(getQemuBrowserProfile('cores3',state.qemuProfiles),workbench,state.config.browser_dual_kmeter_example);
 }
 function documentedAttachmentExample(id) {
-  return portAUnitExample(id) || moduleRadioExample(id) || usbModuleExample(id) || oledUnitExample(id) || pwmUnitExample(id) || portBUnitExample(id) || dofExample(id) || thermalExample(id) || cores3SensorExample(id) || audioModuleExample(id) || gpioUnitExample(id) || rui3ModuleExample(id) || capGpsExample(id) || moduleLlmExample(id) || fingerprint2Example(id) || miniScalesExample(id) || servos8Example(id) || envExample(id) || facesModuleExample(id) || qrcodeModuleExample(id);
+  return mqttUnitExample(id) || nbiotExample(id) || instrumentExample(id) || uartUnitExample(id) || portAUnitExample(id) || moduleRadioExample(id) || driveModuleExample(id) || usbModuleExample(id) || displayUnitExample(id) || pwmUnitExample(id) || portBUnitExample(id) || serialSensorExample(id) || dofExample(id) || thermalExample(id) || cores3SensorExample(id) || audioModuleExample(id) || gpioUnitExample(id) || rui3ModuleExample(id) || capGpsExample(id) || moduleLlmExample(id) || fingerprint2Example(id) || miniScalesExample(id) || servos8Example(id) || envExample(id) || facesModuleExample(id) || qrcodeModuleExample(id);
 }
 function availableAttachmentSource(profile, workbench, id) {
   const example=documentedAttachmentExample(id);
@@ -416,7 +422,7 @@ function updateBrowserUnitExample(run) {
     $(id).disabled=facesDisabled;
     $(id).setAttribute('aria-pressed',String(!!(faces&&run.facesButtons?.[button])));
   }
-  const fingerprint=live&&kind===FINGERPRINT2_ID;
+  const fingerprint=live&&[FINGER_ID,FINGERPRINT2_ID].includes(kind);
   const fingerprintReady=fingerprint&&controller.status==='running'&&!run.fingerprintPending;
   $('browserFingerprintPanel').hidden=!fingerprint;
   $('browserFingerprintA').disabled=$('browserFingerprintB').disabled=$('browserFingerprintRelease').disabled=!fingerprintReady;
@@ -432,6 +438,26 @@ function updateBrowserUnitExample(run) {
   $('browserHallPanel').hidden=!hall;
   $('browserHallPresent').disabled=$('browserHallRemove').disabled=!hall||controller.status!=='running'||!!run?.hallPending;
   $('browserHallStatus').textContent=hall?run.hallStatus||'':'';
+  const driveModule=live&&driveModuleExample(kind);
+  const driveState=driveModule&&reading?.kind===kind?reading:null;
+  const motor=driveModule&&kind==='dc-motor-module';
+  $('browserDriveModulePanel').hidden=!driveModule;
+  $('browserDriveEncoderControls').hidden=!motor;
+  $('browserDriveFanControls').hidden=!driveModule||!!motor;
+  $('browserDriveApply').disabled=!driveModule||controller.status!=='running'||!!run?.drivePending;
+  $('browserDriveModuleState').textContent=!driveState?'':motor
+    ? `通道 1 · 速度命令 ${driveState['motor-1-command']} · 计数 ${driveState['encoder-1-count']}`
+    : `风扇 ${driveState.enabled?'开启':'关闭'} · PWM ${driveState['pwm-duty-percent']}% · ${driveState['tach-rpm']} RPM`;
+  if(driveModule){
+    for(const id of ['browserDriveEncoderStep','browserDriveFanRpm','browserDriveFanFrequency']){
+      const input=$(id);
+      if(input.dataset.sessionId!==controller.sessionId){
+        input.dataset.sessionId=controller.sessionId;
+        input.value=input.defaultValue;
+      }
+    }
+  }
+  $('browserDriveModuleStatus').textContent=driveModule?run.driveStatus||'':'';
   const usbModule=live&&usbModuleExample(kind);
   const moduleState=usbModule&&reading?.kind===kind?reading:null;
   const moduleAvailable=usbModule&&controller.status==='running'&&!run.usbModulePending;
@@ -449,6 +475,25 @@ function updateBrowserUnitExample(run) {
     ? `GPIO 输入 ${moduleState['gpio-in']} · 输出 ${moduleState['gpio-out']}`
     : moduleState.configured?'USB 设备已就绪':moduleState.connected?'等待来宾配置 USB 设备':'USB 设备未连接';
   $('browserUsbModuleStatus').textContent=usbModule?run.usbModuleStatus||'':'';
+  const serialSensor=live&&serialSensorExample(kind);
+  const weight=serialSensor&&kind==='weight-unit';
+  $('browserSerialSensorPanel').hidden=!serialSensor;
+  $('browserWeightInput').hidden=!weight;
+  $('browserWeightApply').disabled=!weight||controller.status!=='running'||!!run.weightPending;
+  $('browserWeightStatus').textContent=weight?run.weightStatus||'':'';
+  if(serialSensor){
+    const sensorState=reading?.kind===kind?reading:null;
+    const payload=bytes=>String.fromCharCode(...bytes);
+    if(kind==='uhf-rfid-unit') {
+      $('browserSerialSensorState').textContent=sensorState?.inventories
+        ? `标签扫描 ${sensorState.inventories} · 读 ${sensorState.reads} · 写 ${sensorState.writes}`
+        : '等待标签扫描';
+    } else $('browserSerialSensorState').textContent=weight
+      ? (sensorState?.['last-transferred']!=null?`来宾已读取 ADC ${sensorState['last-transferred']}`:'等待 ADC 读数')
+      : sensorState?.configured
+        ? `UART${sensorState.uart} · 单播 ${sensorState.directed} ${payload(sensorState['last-directed'])} · 广播 ${sensorState.broadcasts} ${payload(sensorState['last-broadcast'])}`
+        : '等待来宾配置 Zigbee';
+  }
   const portB=live&&portBUnitExample(kind);
   const portBState=portB&&reading?.kind===kind?reading:null;
   const key=portB&&kind==='key-unit';
@@ -464,6 +509,7 @@ function updateBrowserUnitExample(run) {
   const keyColor=led?.length===3?led.map(value=>value.toString(16).padStart(2,'0')).join(''):'';
   $('browserPortBUnitState').textContent=!portBState?''
     :key?`GPIO8 · ${portBState.pressed?'已按下':'已松开'}${keyColor ? ` · RGB #${keyColor}` : ''}`
+    :portB.rmt?`GPIO9 · ${portBState.frames} 帧 · ${portBState.payload.map(value=>value.toString(16).padStart(2,'0')).join(' ')}`
     :portBAdc?`ADC ${portBState['adc-raw']} / 4095${portB.output
       ? ` · ${portB.output} ${portBState['output-high']?'高电平':'低电平'}` : ''}`
     :`GPIO9 · ${portBState['output-high']?'高电平':'低电平'} · 上次脉冲 ${((portBState['last-high-us']??0)/1000).toFixed(1)} ms`;
@@ -477,14 +523,14 @@ function updateBrowserUnitExample(run) {
   $('browserPwmUnitState').textContent=pwm&&frequency!=null
     ? `GPIO ${pwm.pin} · ${frequency.toFixed(1)} Hz · ${high.toFixed(1)} μs${burst!=null?` · ${burst.toFixed(1)} ms`:''}`
     : pwm?'等待 PWM 信号':'';
-  const oled=live&&oledUnitExample(kind);
-  $('browserOledPanel').hidden=!oled;
-  if(oled){
-    $('browserOledTitle').textContent=oled.name;
+  const displayUnit=live&&displayUnitExample(kind);
+  $('browserOledPanel').hidden=!displayUnit;
+  if(displayUnit){
+    $('browserOledTitle').textContent=displayUnit.name;
     const canvas=$('browserOledCanvas');
     canvas.hidden=reading?.kind!==kind;
     if(!canvas.hidden&&run.oledFrame!==reading){
-      drawOledUnitFrame(canvas,reading);
+      drawDisplayUnitFrame(canvas,reading);
       run.oledFrame=reading;
     }
   }
@@ -494,6 +540,21 @@ function updateBrowserUnitExample(run) {
   $('browserThermalLeft').disabled=$('browserThermalRight').disabled=!thermal||controller.status!=='running'||!!run.thermalPending;
   $('browserThermalStatus').textContent=!thermal?'':run.thermalError
     || (thermalState?.subpages ? `I²C 已读取 ${thermalState.subpages} 个子页` : '等待来宾读取图像');
+  const uartUnit = live && uartUnitExample(kind);
+  const uartState = uartUnit && reading?.kind === kind ? reading : null;
+  const asr = uartUnit && kind === ASR_UNIT_ID;
+  const ecg = uartUnit && kind === ECG_MODULE_ID;
+  $('browserUartUnitPanel').hidden = !uartUnit;
+  $('browserAsrUnitControls').hidden = !asr;
+  $('browserAsrUnitHello').disabled = $('browserAsrUnitUp').disabled = !asr || controller.status !== 'running' || !!run.uartSamplePending;
+  $('browserAsrUnitError').textContent = asr ? run.uartSampleError || '' : '';
+  $('browserEcgModuleControls').hidden = !ecg;
+  $('browserEcgModuleA').disabled = $('browserEcgModuleB').disabled = !ecg || controller.status !== 'running' || !!run.uartSamplePending;
+  $('browserEcgModuleStatus').textContent = ecg ? run.uartSampleError || '' : '';
+  $('browserUartUnitState').textContent = uartState
+    ? 'TX ' + uartState['tx-bytes'] + ' B · RX ' + uartState['rx-bytes'] + ' B' +
+      (uartState['tx-tail-hex'] ? ' · ' + uartState['tx-tail-hex'] : '')
+    : uartUnit ? '等待来宾 UART 数据' : '';
   const cores3Sensor=live&&cores3SensorExample(kind);
   const sampling=live&&(!!dofBoard(kind)||!!cores3Sensor);
   $('browserDofPanel').hidden=!sampling;
@@ -502,19 +563,45 @@ function updateBrowserUnitExample(run) {
   $('browserDofA').disabled=$('browserDofB').disabled=!sampling||controller.status!=='running'||!!run?.dofPending;
   $('browserDofStatus').textContent=sampling?run.dofStatus||'':'';
   const portAUnit=live&&portAUnitExample(kind);
+  const portAInput=portAUnit?.inputLabel;
   const unitValue=$('browserPortAUnitValue');
-  $('browserPortAUnitPanel').hidden=!portAUnit;
-  if(portAUnit&&unitValue.dataset.unit!==kind){
+  $('browserPortAUnitPanel').hidden=!portAInput;
+  if(portAInput&&unitValue.dataset.unit!==kind){
     unitValue.dataset.unit=kind;
     unitValue.min=portAUnit.minimum;
     unitValue.max=portAUnit.maximum;
     unitValue.value=portAUnit.defaultValue;
     $('browserPortAUnitLabel').textContent=portAUnit.inputLabel;
-  } else if(!portAUnit){
+  } else if(!portAInput){
     delete unitValue.dataset.unit;
   }
-  unitValue.disabled=$('browserPortAUnitApply').disabled=!portAUnit||controller.status!=='running'||!!run?.portAUnitPending;
-  $('browserPortAUnitStatus').textContent=portAUnit?run.portAUnitStatus||'':'';
+  unitValue.disabled=$('browserPortAUnitApply').disabled=!portAInput||controller.status!=='running'||!!run?.portAUnitPending;
+  $('browserPortAUnitStatus').textContent=portAInput?run.portAUnitStatus||'':'';
+  const instrument=live&&instrumentSamplesAvailable(kind);
+  const instrumentReady=instrument&&controller.status==='running'&&!run.instrumentPending;
+  $('browserInstrumentPanel').hidden=!instrument;
+  $('browserInstrumentSampleA').disabled=$('browserInstrumentSampleB').disabled=!instrumentReady;
+  $('browserInstrumentStatus').textContent=instrument?run.instrumentStatus||'':'';
+  const rs232=live&&kind==='rs232-module';
+  $('browserRs232Panel').hidden=!rs232;
+  $('browserRs232Send').disabled=!rs232||controller.status!=='running'||!!run.rs232Pending;
+  const rs232Line=$('browserRs232Line');
+  if(rs232&&rs232Line.dataset.sessionId!==controller.sessionId){
+    rs232Line.dataset.sessionId=controller.sessionId;
+    rs232Line.value='';
+  }
+  $('browserRs232Status').textContent=rs232?run.rs232Status||'':'';
+  const nbiot=live&&serialMqttAttachment(kind);
+  const subscribed=nbiot&&reading?.kind===kind&&reading.listening;
+  $('browserNbiotPanel').hidden=!nbiot;
+  if(nbiot)$('browserNbiotTopicLabel').textContent=`发布到 ${nbiot.topic}`;
+  const nbiotMessage=$('browserNbiotMessage');
+  if(nbiot&&nbiotMessage.dataset.sessionId!==controller.sessionId){
+    nbiotMessage.dataset.sessionId=controller.sessionId;
+    nbiotMessage.value='';
+  }
+  $('browserNbiotSend').disabled=!subscribed||controller.status!=='running'||!!run?.nbiotPending;
+  $('browserNbiotStatus').textContent=nbiot?run.nbiotStatus||(subscribed?'客体已订阅。':'等待客体订阅。'):'';
   const rui3=live&&kind===RUI3_MODULE_ID;
   const rui3Listening=rui3&&reading?.kind===RUI3_MODULE_ID&&reading.listening;
   const payload=$('browserRui3Payload');
@@ -559,7 +646,7 @@ function updateBrowserUnitExample(run) {
     $('browserEnvHumidity').value=$('browserEnvHumidity').defaultValue;
   }
   $('browserEnvStatus').textContent=env?run.envStatus||'':'';
-  panel.hidden=!live||qrcode||!!faces||!!env||!!modbusRtuExample(kind)||usb||scale||fingerprint||moduleLlm||usbModule||oled||pwm||portB||thermal||sampling||portAUnit||kind===AUDIO_MODULE_ID||!!moduleRadioAttachment(kind);
+  panel.hidden=!live||qrcode||!!faces||!!env||!!modbusRtuExample(kind)||usb||scale||fingerprint||moduleLlm||usbModule||driveModule||displayUnit||pwm||portB||serialSensor||thermal||uartUnit||sampling||portAUnit||[AUDIO_MODULE_ID,PDM_UNIT_ID].includes(kind)||!!moduleRadioAttachment(kind);
   panel.dataset.kind=live?kind:'';
   $('browserExampleDistanceControl').hidden=!live||kind!=='ultrasonic-i2c';
   input.disabled=!reading||controller.status!=='running'||!!run?.unitDistancePending;
@@ -749,11 +836,15 @@ function updatePythonControls(currentStatus=state.run?.controller?.status || sta
   const replace=pythonBusy&&run.python.canReplace===true&&run.pythonPhase==='running';
   const fixtureId=receipt?.networkFixture;
   const modbusTcp=fixtureId===MODBUS_TCP_SERVER_EXAMPLE_ID;
-  const tcpPeer=active(run)&&run.kind==='browser'&&(usesTextTcpPeer(fixtureId)||modbusTcp);
+  const httpData=fixtureId===LABEL_PLUS_EXAMPLE_ID;
+  const tcpPeer=active(run)&&run.kind==='browser'&&(usesTextTcpPeer(fixtureId)||modbusTcp||httpData);
   const tcpInput=$('browserTcpPeerText');
   const peerReady=tcpPeer&&pythonBusy&&run.pythonPhase==='running'&&!run.tcpPeerPending;
   $('browserTcpPeerPanel').hidden=!tcpPeer;
   $('browserTcpPeerTextLabel').hidden=tcpInput.hidden=$('browserTcpPeerSend').hidden=modbusTcp;
+  $('browserTcpPeerTextLabel').textContent=httpData?'虚拟 HTTP 响应数据':'虚拟 TCP 客户端';
+  tcpInput.maxLength=httpData?32:64;
+  $('browserTcpPeerSend').textContent=httpData?'设置数据':'发送';
   $('browserTcpPeerSend').disabled=!peerReady||modbusTcp;
   $('browserModbusTcpRead').hidden=$('browserModbusTcpWrite').hidden=!modbusTcp;
   $('browserModbusTcpRead').disabled=$('browserModbusTcpWrite').disabled=!peerReady||!modbusTcp;
@@ -881,7 +972,7 @@ async function runPython() {
 }
 function browserAudioExample() {
   const profile = browserProfile(state.selected?.id);
-  const moduleAudio = source()==='reference'&&reference()?.moduleSource?.attachment===AUDIO_MODULE_ID;
+  const moduleAudio = source()==='reference'&&[AUDIO_MODULE_ID,PDM_UNIT_ID].includes(reference()?.moduleSource?.attachment);
   if ((moduleAudio || profile?.referenceSha256 || profile?.speaker) && lane() === 'browser') return 'speaker';
   if (state.config.browser_cores3_audio !== true || state.selected?.id !== 'cores3' || lane() !== 'browser') return null;
   if (source() === 'reference' && $('referenceExample').value === 'uiflow' && reference()?.sha256 === CORES3_MIC_FIRMWARE_SHA) return 'mic';
@@ -1091,22 +1182,32 @@ function renderDetails() {
     : ref?.moduleSource
     ? (capGpsExample(ref.moduleSource.attachment)?'运行官方例程后，点击地点 A 或 B，查看来宾屏幕的坐标和时间。'
       :ref.moduleSource.attachment===MODULE_LLM_EXAMPLE_ID?'运行原语音助手例程后挂接模块，再发送模拟结果。'
-      :ref.moduleSource.attachment===FINGERPRINT2_ID?'运行官方例程后使用来宾屏幕选择操作，在提示时放置或移开合成样本。'
+      :[FINGER_ID,FINGERPRINT2_ID].includes(ref.moduleSource.attachment)?'运行官方例程后使用来宾屏幕选择操作，在提示时放置或移开合成样本。'
       :ref.moduleSource.attachment===SERVOS8_ID?'运行官方例程后，在工作台查看 I²C 控制的舵机角度或 RGB 颜色。'
       :ref.moduleSource.attachment===HALL_EFFECT_ID?'运行官方例程后，放置或移开模拟磁铁，查看来宾画面的颜色变化。'
       :ref.moduleSource.attachment===SSR_GPIO_ATTACHMENT?'运行官方例程后，在工作台查看 Port B 的 GPIO 输出。'
+      :driveModuleExample(ref.moduleSource.attachment)?'运行原例程后设置 M-Bus 反馈，查看来宾显示。'
       :usbModuleExample(ref.moduleSource.attachment)?'运行例程后，设置 GPIO 输入或连接虚拟 USB 设备。'
+      :portBUnitExample(ref.moduleSource.attachment)?.rmt?'运行原例程后按电源键，查看 Port B 的 RMT 输出。'
       :portBUnitExample(ref.moduleSource.attachment)?'运行例程后操作可用的 Port B 输入，查看来宾读数或输出。'
       :pwmUnitExample(ref.moduleSource.attachment)?'运行官方例程，查看 Unit 引脚的 PWM 输出。'
-      :oledUnitExample(ref.moduleSource.attachment)?'运行官方例程后，在工作台查看通过 I²C 绘制的 Unit 画面。'
+      :displayUnitExample(ref.moduleSource.attachment)?'运行官方例程后，在工作台查看通过 I²C 绘制的 Unit 画面。'
       :thermalExample(ref.moduleSource.attachment)?'运行官方例程并切换模拟热源位置。'
+      :ref.moduleSource.attachment===ASR_UNIT_ID?'运行官方例程，发送模拟的 ASR 命令。'
+      :ref.moduleSource.attachment===ECG_MODULE_ID?'运行官方例程后发送采样 A 或 B，查看波形和数值。'
+      :uartUnitExample(ref.moduleSource.attachment)?'运行官方例程，在工作台查看来宾 UART 数据。'
       :cores3SensorExample(ref.moduleSource.attachment)?'运行官方例程并切换板载传感器采样。'
+      :serialSensorExample(ref.moduleSource.attachment)?'运行官方例程并查看已连接附件的读写结果。'
       :dofBoard(ref.moduleSource.attachment)?'运行官方例程后选择采样 A 或 B，查看来宾的传感器读数。'
       :moduleRadioAttachment(ref.moduleSource.attachment)?'在两个标签页运行同一模块的发送端与接收端，使用相同配对码连接。'
-      :portAUnitExample(ref.moduleSource.attachment)?'运行官方例程后调整附件输入，查看来宾画面。'
+      :portAUnitExample(ref.moduleSource.attachment)?.inputLabel?'运行官方例程后调整附件输入，查看来宾画面。'
+      :portAUnitExample(ref.moduleSource.attachment)?'运行官方例程，查看来宾的速度显示。'
+      :instrumentSamplesAvailable(ref.moduleSource.attachment)?'选择虚拟采样，查看来宾画面读数。'
+      :ref.moduleSource.attachment==='rs232-module'?'从 RS232 发送一行，查看来宾串口输出。'
+      :serialMqttAttachment(ref.moduleSource.attachment)?'运行官方例程，待客体订阅后发布消息。'
       :ref.moduleSource.attachment===RUI3_MODULE_ID?'运行官方例程并触摸来宾屏幕。模块开始监听后，发送一条模拟消息。'
       :ref.moduleSource.attachment===MINI_SCALES_ID?'启动后载入并运行官方例程，再调整模拟 ADC 读数。'
-      :ref.moduleSource.attachment===AUDIO_MODULE_ID?'启动时打开声音，载入并运行官方例程。录音例程可先导入麦克风 WAV。'
+      :[AUDIO_MODULE_ID,PDM_UNIT_ID].includes(ref.moduleSource.attachment)?'启动时打开声音，载入并运行官方例程。录音例程可先导入麦克风 WAV。'
       :envBoard(ref.moduleSource.attachment)?'启动后载入并运行官方例程，再调整温度和湿度。'
       :ref.moduleSource.attachment?'启动后载入并运行官方例程，再使用 FACES 模块控件。'
       :'启动后载入并运行官方例程，再向模块呈现扫码结果。连续和脉冲模式使用电源键触发。')
@@ -2439,6 +2540,23 @@ for(const [id,action] of [['browserHallPresent','present'],['browserHallRemove',
     }
   });
 }
+$('browserDriveApply').addEventListener('click',async()=>{
+  const run=state.run;
+  if(!active(run)||$('browserDriveApply').disabled)return;
+  run.drivePending=true;
+  updateBrowserUnitExample(run);
+  try {
+    const sample=run.controller.profile.unitExample==='dc-motor-module'
+      ? {step:$('browserDriveEncoderStep').valueAsNumber}
+      : {rpm:$('browserDriveFanRpm').valueAsNumber,frequency:$('browserDriveFanFrequency').valueAsNumber};
+    const {accepted}=await run.controller.input({type:'drive-module-sample',...sample});
+    run.driveStatus=accepted?'已设置反馈':'无法设置反馈';
+  } catch(cause) { run.driveStatus=cause.message; }
+  finally {
+    run.drivePending=false;
+    if(active(run))updateBrowserUnitExample(run);
+  }
+});
 for (const [id,action,value] of [
   ['browserUsbModuleApply','gpio'],['browserUsbModuleConnect','attach'],['browserUsbModuleDisconnect','detach'],
   ['browserUsbModuleLeft','mouse','left'],['browserUsbModuleRight','mouse','right'],
@@ -2493,6 +2611,40 @@ for (const [id,scene] of [['browserThermalLeft','left'],['browserThermalRight','
     }
   });
 }
+for (const [id, sample] of [
+  ['browserAsrUnitHello', 'hello'], ['browserAsrUnitUp', 'up'],
+  ['browserEcgModuleA', 'sample-a'], ['browserEcgModuleB', 'sample-b'],
+]) {
+  $(id).addEventListener('click', async () => {
+    const run = state.run;
+    if (!active(run) || $(id).disabled) return;
+    run.uartSamplePending = true;
+    run.uartSampleError = '';
+    updateBrowserUnitExample(run);
+    try {
+      const {accepted} = await run.controller.input({type:'uart-example-sample', sample});
+      if (!accepted) run.uartSampleError = '无法发送命令';
+    } catch (cause) { run.uartSampleError = cause.message; }
+    finally {
+      run.uartSamplePending = false;
+      if (active(run)) updateBrowserUnitExample(run);
+    }
+  });
+}
+$('browserWeightApply').addEventListener('click',async()=>{
+  const run=state.run;
+  if(!active(run)||$('browserWeightApply').disabled)return;
+  run.weightPending=true;
+  updateBrowserUnitExample(run);
+  try {
+    const {accepted}=await run.controller.input({type:'weight-unit-sample',raw:$('browserWeightRaw').valueAsNumber});
+    run.weightStatus=accepted?'已设置 ADC 输入':'无法设置 ADC 输入';
+  } catch(cause) { run.weightStatus=cause.message; }
+  finally {
+    run.weightPending=false;
+    if(active(run))updateBrowserUnitExample(run);
+  }
+});
 for(const [id,sample] of [['browserDofA','a'],['browserDofB','b']]){
   $(id).addEventListener('click',async()=>{
     const run=state.run;
@@ -2524,6 +2676,56 @@ $('browserPortAUnitPanel').addEventListener('submit',async(event)=>{
   } catch(cause) { run.portAUnitStatus=cause.message; }
   finally {
     run.portAUnitPending=false;
+    if(active(run))updateBrowserUnitExample(run);
+  }
+});
+for(const [id,sample] of [['browserInstrumentSampleA','a'],['browserInstrumentSampleB','b']]){
+  $(id).addEventListener('click',async()=>{
+    const run=state.run;
+    if(!active(run)||$(id).disabled)return;
+    run.instrumentPending=true;
+    updateBrowserUnitExample(run);
+    try {
+      const {accepted}=await run.controller.input({type:'instrument-sample',sample});
+      run.instrumentStatus=accepted?`已设置采样 ${sample.toUpperCase()}`:'无法设置采样';
+    } catch(cause) { run.instrumentStatus=cause.message; }
+    finally {
+      run.instrumentPending=false;
+      if(active(run))updateBrowserUnitExample(run);
+    }
+  });
+}
+$('browserRs232Panel').addEventListener('submit',async(event)=>{
+  event.preventDefault();
+  const run=state.run;
+  if(!active(run)||$('browserRs232Send').disabled)return;
+  const line=$('browserRs232Line').value;
+  run.rs232Pending=true;
+  updateBrowserUnitExample(run);
+  try {
+    const {accepted}=await run.controller.input({type:'rs232-line',line});
+    run.rs232Status=accepted?'已排队发送。':'暂时无法发送。';
+  } catch(cause) { run.rs232Status=cause.message; }
+  finally {
+    run.rs232Pending=false;
+    if(active(run))updateBrowserUnitExample(run);
+  }
+});
+$('browserNbiotPanel').addEventListener('submit',async(event)=>{
+  event.preventDefault();
+  const run=state.run;
+  if(!active(run)||$('browserNbiotSend').disabled)return;
+  const attachment=serialMqttAttachment(run.controller.profile?.unitExample);
+  if(!attachment)return;
+  const message=$('browserNbiotMessage').value;
+  run.nbiotPending=true;
+  updateBrowserUnitExample(run);
+  try {
+    const {accepted}=await run.controller.input({type:attachment.event,message});
+    run.nbiotStatus=accepted?'已发布到本地对端。':'对端未接受消息。';
+  } catch(cause) { run.nbiotStatus=cause.message; }
+  finally {
+    run.nbiotPending=false;
     if(active(run))updateBrowserUnitExample(run);
   }
 });
@@ -2584,7 +2786,8 @@ for(const [id,action] of [['browserFingerprintA','sample-a'],['browserFingerprin
     run.fingerprintPending=true;
     updateBrowserUnitExample(run);
     try{
-      const {accepted}=await run.controller.input({type:'fingerprint2-input',action});
+      const type=run.controller.profile.unitExample===FINGER_ID?'finger-input':'fingerprint2-input';
+      const {accepted}=await run.controller.input({type,action});
       run.fingerprintStatus=accepted?$(id).textContent:'输入未送达。';
     }catch(cause){
       run.fingerprintStatus=cause.message;
@@ -2676,8 +2879,12 @@ for (const [id,payload] of [
   run.tcpPeerPending=true;
   updatePythonControls();
   try{
-    const {accepted}=await run.controller.input({type:'review-server-send',payload:payload??$('browserTcpPeerText').value});
-    run.tcpPeerStatus=accepted?'数据已进入虚拟客户端的发送队列。':'上一条消息尚未完成。';
+    const http=run.controller.receipt.networkFixture===LABEL_PLUS_EXAMPLE_ID;
+    const type=http?'review-http-data':'review-server-send';
+    const {accepted}=await run.controller.input({type,payload:payload??$('browserTcpPeerText').value});
+    run.tcpPeerStatus=http
+      ? (accepted?'下次请求将返回已设置的数据。':'无法设置响应数据。')
+      : (accepted?'数据已进入虚拟客户端的发送队列。':'上一条消息尚未完成。');
   }catch(cause){
     run.tcpPeerStatus=cause.message;
   }finally{

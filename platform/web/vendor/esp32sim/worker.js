@@ -30,6 +30,17 @@ const reviewEndpoints = {
   'easy-tcp-client': {address:[192,168,8,196],port:8000},
   'mqtt-basic': {address:[192,0,2,20],port:1883,name:'broker.emqx.io'},
 };
+function reviewEndpoint(mode, address) {
+  if (mode !== 'label-plus') {
+    return Object.hasOwn(reviewEndpoints, mode) ? reviewEndpoints[mode] : null;
+  }
+  if (!Array.isArray(address) || address.length !== 4
+      || !address.every(part => Number.isInteger(part) && part >= 0 && part <= 255)) return null;
+  const [first, second] = address;
+  if (!(first === 10 || first === 172 && second >= 16 && second <= 31
+      || first === 192 && second === 168)) return null;
+  return {address,port:8000};
+}
 const emptyBytes = new Uint8Array();
 let reviewTcp = null;
 function reviewEvent(kind,id,arg=0,bytes=emptyBytes) {
@@ -49,10 +60,29 @@ function* reviewRecords() {
   }
 }
 
+function respondReviewHttp(flow, bytes, data) {
+  if (flow.replied || flow.pending.length + bytes.length > 4096) throw new Error('invalid request length');
+  const pending = new Uint8Array(flow.pending.length + bytes.length);
+  pending.set(flow.pending);
+  pending.set(bytes, flow.pending.length);
+  flow.pending = pending;
+  const raw = dec.decode(pending);
+  const end = raw.indexOf('\r\n\r\n');
+  if (end === -1) return null;
+  const requestLine = raw.slice(0, raw.indexOf('\r\n'));
+  if (!/^GET \/data HTTP\/1\.[01]$/.test(requestLine) || end + 4 !== raw.length) {
+    throw new Error('unexpected HTTP request');
+  }
+  flow.replied = true;
+  const body = JSON.stringify({ data });
+  return enc.encode('HTTP/1.0 200 OK\r\nContent-Type: application/json\r\n'
+    + 'Connection: close\r\nContent-Length: ' + body.length + '\r\n\r\n' + body);
+}
+
 function drainReviewTcp() {
   if (!reviewTcp) return;
   const flows = reviewTcp.flows;
-  const endpoint = reviewEndpoints[reviewTcp.mode];
+  const {endpoint}=reviewTcp;
   for(const {op,port,id,bytes,size} of reviewRecords()){
     if(op===1){
       if(port!==endpoint.port||size!==4||flows.size>=8||!endpoint.address.every((part,i)=>part===bytes[i])){
@@ -64,6 +94,25 @@ function drainReviewTcp() {
         reviewEvent(1,id,4096);
       }
     }else if(op===2&&flows.has(id)){
+      if (reviewTcp.mode === 'label-plus') {
+        try {
+          const response = respondReviewHttp(flows.get(id), bytes, reviewTcp.httpData);
+          if (response && reviewEvent(3,id,0,response) !== response.length) {
+            throw new Error('restricted HTTP response is full');
+          }
+          reviewEvent(6,id,size);
+          if (response) {
+            reviewTcp.exchanges++;
+            reviewTcp.last = reviewTcp.httpData;
+            reviewEvent(4,id);
+          }
+        } catch {
+          reviewTcp.denied++;
+          flows.delete(id);
+          reviewEvent(5,id);
+        }
+        continue;
+      }
       if(reviewTcp.mode==='mqtt-basic'){
         try{
           const {responses,close}=serveReviewMqtt(flows.get(id),bytes,reviewTcp);
@@ -374,14 +423,21 @@ onmessage = async (ev) => {
     }
     else if (m.op === 'review-tcp') {
       const mode=m.mode||'tcp-client';
-      if (!Object.hasOwn(reviewEndpoints,mode)||!wasm.esp32sim_nat_relay || withBytes(enc.encode('ssid=M5ExampleNet'),(p,n)=>wasm.esp32sim_wifi(emu,p,n)) !== 0
+      const endpoint=reviewEndpoint(mode,m.address);
+      if (!endpoint||!wasm.esp32sim_nat_relay || withBytes(enc.encode('ssid=M5ExampleNet'),(p,n)=>wasm.esp32sim_wifi(emu,p,n)) !== 0
           || wasm.esp32sim_nat_relay(emu,3) !== 0) {
         setupError ||= 'restricted TCP fixture is unavailable';
       } else {
         reviewServer=null;
-        reviewTcp={mode,flows:new Map(),connects:0,exchanges:0,handshakes:0,subscriptions:0,denied:0,last:null,
+        reviewTcp={mode,endpoint,flows:new Map(),connects:0,exchanges:0,handshakes:0,subscriptions:0,denied:0,last:null,httpData:'M5-A',
           modbus:mode==='modbus-tcp-client'?newModbusRegisters():null};
       }
+    }
+    else if (m.op === 'review-http-data') {
+      const accepted = reviewTcp?.mode === 'label-plus'
+        && typeof m.data === 'string' && /^[A-Za-z0-9 -]{1,32}$/.test(m.data);
+      if (accepted) reviewTcp.httpData = m.data;
+      postMessage({text:JSON.stringify({t:'review-http-data',ok:accepted})});
     }
     else if (m.op === 'review-tcp-state') {
       const value=reviewTcp&&{connects:reviewTcp.connects,exchanges:reviewTcp.exchanges,

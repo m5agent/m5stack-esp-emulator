@@ -30,6 +30,13 @@ const examples = {
     "adc": true,
     "output": "使能 GPIO9"
   },
+  "rf433t-unit": {
+    "name": "RF433T",
+    "file": "rf433t/cores3_rf433t_send_example.py",
+    "sha256": "57b0534d1d4b31f9b524607b43b739dbb44f23accd62cc63286844adffa7c35c",
+    "bytes": 1559,
+    "rmt": true
+  },
   "flashlight-unit": {
     "name": "FlashLight",
     "file": "flashlight/cores3_flashlight_example.py",

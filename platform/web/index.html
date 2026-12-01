@@ -157,6 +157,21 @@
             <h4>8Servos 输出</h4>
             <p id="browser8ServosState"></p>
           </section>
+          <section id="browserDriveModulePanel" hidden>
+            <div id="browserDriveEncoderControls" hidden>
+              <label for="browserDriveEncoderStep">编码器增量</label>
+              <input id="browserDriveEncoderStep" type="number" min="-32768" max="32767" step="1" value="0">
+            </div>
+            <div id="browserDriveFanControls" hidden>
+              <label for="browserDriveFanRpm">转速 (RPM)</label>
+              <input id="browserDriveFanRpm" type="number" min="0" max="65535" step="1" value="1530">
+              <label for="browserDriveFanFrequency">反馈频率 (Hz)</label>
+              <input id="browserDriveFanFrequency" type="number" min="0" max="65535" step="1" value="51">
+            </div>
+            <button id="browserDriveApply" class="secondary-button" type="button" disabled>设置反馈</button>
+            <output id="browserDriveModuleState"></output>
+            <div id="browserDriveModuleStatus" role="status"></div>
+          </section>
           <section id="browserUsbModulePanel" hidden>
             <div id="browserUsbModuleGpio" hidden>
               <label for="browserUsbModuleBits">GPIO 输入 (0–255)</label>
@@ -169,6 +184,15 @@
             <button id="browserUsbModuleRight" class="secondary-button" type="button" disabled>向右移动并右击</button>
             <output id="browserUsbModuleState"></output>
             <div id="browserUsbModuleStatus" role="status"></div>
+          </section>
+          <section id="browserSerialSensorPanel" hidden>
+            <div id="browserWeightInput" hidden>
+              <label for="browserWeightRaw">HX711 ADC</label>
+              <input id="browserWeightRaw" type="number" min="-8388608" max="8388607" step="1" value="0">
+              <button id="browserWeightApply" class="secondary-button" type="button" disabled>设置输入</button>
+              <output id="browserWeightStatus" role="status"></output>
+            </div>
+            <output id="browserSerialSensorState"></output>
           </section>
           <section id="browserPortBUnitPanel" hidden>
             <div id="browserPortBKey" hidden>
@@ -195,6 +219,19 @@
             <button id="browserThermalRight" class="secondary-button" type="button" disabled>热源在右</button>
             <output id="browserThermalStatus" aria-live="polite"></output>
           </section>
+          <section id="browserUartUnitPanel" class="console-content" hidden>
+            <div id="browserAsrUnitControls" hidden>
+              <button id="browserAsrUnitHello" class="secondary-button" type="button" disabled>发送 Hello 命令</button>
+              <button id="browserAsrUnitUp" class="secondary-button" type="button" disabled>发送 Up 命令</button>
+              <output id="browserAsrUnitError" role="status"></output>
+            </div>
+            <div id="browserEcgModuleControls" hidden>
+              <button id="browserEcgModuleA" class="secondary-button" type="button" disabled>发送采样 A</button>
+              <button id="browserEcgModuleB" class="secondary-button" type="button" disabled>发送采样 B</button>
+              <output id="browserEcgModuleStatus" role="status"></output>
+            </div>
+            <output id="browserUartUnitState" aria-label="Unit UART"></output>
+          </section>
           <div id="browserDofPanel" class="console-content" hidden>
             <button id="browserDofA" class="secondary-button" type="button" disabled>传感器采样 A</button>
             <button id="browserDofB" class="secondary-button" type="button" disabled>传感器采样 B</button>
@@ -211,6 +248,23 @@
             <button id="browserHallRemove" type="button" class="secondary-button">移开模拟磁铁</button>
             <p id="browserHallStatus" role="status"></p>
           </section>
+          <section id="browserInstrumentPanel" aria-label="虚拟采样" hidden>
+            <button id="browserInstrumentSampleA" type="button" disabled>采样 A</button>
+            <button id="browserInstrumentSampleB" type="button" disabled>采样 B</button>
+            <p id="browserInstrumentStatus" role="status"></p>
+          </section>
+          <form id="browserRs232Panel" hidden>
+            <label for="browserRs232Line">RS232 输入</label>
+            <input id="browserRs232Line" type="text" maxlength="64" required />
+            <button id="browserRs232Send" type="submit" disabled>发送</button>
+            <p id="browserRs232Status" role="status"></p>
+          </form>
+          <form id="browserNbiotPanel" hidden>
+            <label id="browserNbiotTopicLabel" for="browserNbiotMessage">发布消息</label>
+            <input id="browserNbiotMessage" type="text" maxlength="64" required />
+            <button id="browserNbiotSend" type="submit" disabled>发布</button>
+            <p id="browserNbiotStatus" role="status"></p>
+          </form>
           <section id="browserRui3Panel" hidden>
             <label for="browserRui3Payload">发送给 RUI3 模块的消息</label>
             <input id="browserRui3Payload" type="text" maxlength="64" />
@@ -348,6 +402,7 @@ print("Hello, UIFlow!")
                 <option value="uiflow" selected>本地 MicroPython 编程</option>
                 <option value="cores3-display" hidden>CoreS3 绘图 · UIFlow2 v2.5.5</option>
                 <option value="cores3-dual-kmeter" hidden>CoreS3 Dual Kmeter · UIFlow2 v2.5.3</option>
+                <option value="finger-unit" hidden>CoreS3 Finger Unit</option>
                 <option value="fingerprint2-basic" hidden>CoreS3 Fingerprint2 · 基础</option>
                 <option value="fingerprint2-template" hidden>CoreS3 Fingerprint2 · 模板传输</option>
                 <option value="fingerprint2-image" hidden>CoreS3 Fingerprint2 · 图像传输</option>
@@ -355,11 +410,14 @@ print("Hello, UIFlow!")
                 <option value="8servos-rgb" hidden>CoreS3 8Servos RGB</option>
                 <option value="hall-effect" hidden>CoreS3 Hall Effect Unit</option>
                 <option value="ssr-unit" hidden>CoreS3 SSR Unit</option>
+                <option value="dc-motor-module" hidden>CoreS3 DC Motor Module</option>
+                <option value="fan-module" hidden>CoreS3 Fan Module</option>
                 <option value="usb-module-gpio" hidden>CoreS3 USB Module GPIO</option>
                 <option value="usb-module-mouse" hidden>CoreS3 USB Module 鼠标</option>
                 <option value="key-unit" hidden>CoreS3 Key Unit</option>
                 <option value="fader-unit" hidden>CoreS3 Fader Unit</option>
                 <option value="flashlight-unit" hidden>CoreS3 FlashLight Unit</option>
+                <option value="rf433t-unit" hidden>CoreS3 RF433T Unit</option>
                 <option value="watering-unit" hidden>CoreS3 Watering Unit</option>
                 <option value="grove2grove-unit" hidden>CoreS3 Grove2Grove Unit</option>
                 <option value="catch-unit" hidden>CoreS3 Catch Unit</option>
@@ -367,12 +425,22 @@ print("Hello, UIFlow!")
                 <option value="cores3-board-als" hidden>CoreS3 板载光传感器</option>
                 <option value="cores3-board-imu" hidden>CoreS3 板载 IMU</option>
                 <option value="nfc-unit" hidden>CoreS3 NFC Unit</option>
+                <option value="laser-tx" hidden>CoreS3 Laser TX Unit</option>
+                <option value="midi-unit" hidden>CoreS3 MIDI Unit</option>
+                <option value="synth-unit" hidden>CoreS3 Synth Unit</option>
+                <option value="ecg-module" hidden>CoreS3 ECG Module</option>
+                <option value="asr-unit" hidden>CoreS3 ASR Unit</option>
                 <option value="servo180" hidden>CoreS3 Servo180 Unit</option>
                 <option value="servo360" hidden>CoreS3 Servo360 Unit</option>
+                <option value="lcd-unit" hidden>CoreS3 LCD Unit</option>
                 <option value="glass" hidden>CoreS3 GLASS Unit</option>
                 <option value="glass2" hidden>CoreS3 GLASS2 Unit</option>
                 <option value="mini-oled" hidden>CoreS3 MiniOLED Unit</option>
                 <option value="oled" hidden>CoreS3 OLED Unit</option>
+                <option value="uhf-rfid-unit" hidden>CoreS3 UHF-RFID Unit</option>
+                <option value="weight-unit" hidden>CoreS3 Weight Unit</option>
+                <option value="zigbee-unit" hidden>CoreS3 Zigbee Unit 发送端</option>
+                <option value="zigbee-module" hidden>CoreS3 Zigbee Module 发送端</option>
                 <option value="dof6" hidden>CoreS3 DoF6 Unit</option>
                 <option value="dof9" hidden>CoreS3 DoF9 Unit</option>
                 <option value="dof10-accel" hidden>CoreS3 DoF10 Unit · 加速度</option>
@@ -380,6 +448,8 @@ print("Hello, UIFlow!")
                 <option value="bmm350" hidden>CoreS3 BMM350 Unit</option>
                 <option value="cc1101-module-tx" hidden>CoreS3 CC1101 Module 发送端</option>
                 <option value="cc1101-module-rx" hidden>CoreS3 CC1101 Module 接收端</option>
+                <option value="lora868-sx1276-module-tx" hidden>CoreS3 LoRa868 (SX1276) 发送端</option>
+                <option value="lora868-sx1276-module-rx" hidden>CoreS3 LoRa868 (SX1276) 接收端</option>
                 <option value="lora868-v12-module-tx" hidden>CoreS3 LoRa868 V1.2 Module 发送端</option>
                 <option value="lora868-v12-module-rx" hidden>CoreS3 LoRa868 V1.2 Module 接收端</option>
                 <option value="lora1262-module-tx" hidden>CoreS3 LoRa1262 Module 发送端</option>
@@ -387,12 +457,23 @@ print("Hello, UIFlow!")
                 <option value="byteswitch" hidden>CoreS3 ByteSwitch Unit</option>
                 <option value="step16" hidden>CoreS3 Step16 Unit</option>
                 <option value="ncir2" hidden>CoreS3 NCIR2 Unit</option>
+                <option value="bldc-driver" hidden>CoreS3 BLDC Driver Unit</option>
+                <option value="hbridge" hidden>CoreS3 HBridge Unit</option>
+                <option value="module-16340" hidden>CoreS3 16340 Battery Module</option>
+                <option value="pps-module" hidden>CoreS3 PPS Module</option>
+                <option value="rs232-module" hidden>CoreS3 RS232 Receive</option>
+                <option value="sim7020-unit-mqtt" hidden>CoreS3 NB-IoT Unit MQTT</option>
+                <option value="sim7020-module-mqtt" hidden>CoreS3 NB-IoT Module MQTT</option>
+                <option value="sim7028-unit-mqtt" hidden>CoreS3 NB-IoT2 Unit MQTT</option>
+                <option value="mqtt-unit" hidden>CoreS3 MQTT Unit</option>
+                <option value="mqttpoe-unit" hidden>CoreS3 MQTTPoE Unit</option>
                 <option value="rui3-module" hidden>CoreS3 LoRaWAN 868 RUI3 Module</option>
                 <option value="mini-scales" hidden>CoreS3 Mini Scales</option>
                 <option value="mini-scales-calibrate" hidden>CoreS3 Mini Scales 校准</option>
                 <option value="module-llm" hidden>CoreS3 Module LLM 语音助手</option>
                 <option value="audio-module-wav" hidden>CoreS3 Audio Module WAV</option>
                 <option value="audio-module-controls" hidden>CoreS3 Audio Module 暂停与继续</option>
+                <option value="pdm-unit" hidden>CoreS3 PDM Unit</option>
                 <option value="audio-module-record" hidden>CoreS3 Audio Module 录音</option>
                 <option value="env-chart" hidden>CoreS3 ENV III 折线图</option>
                 <option value="env-pro-bar" hidden>CoreS3 ENV Pro 温度计</option>
@@ -405,6 +486,7 @@ print("Hello, UIFlow!")
                 <option value="modbus-tcp-server" hidden>CoreS3 Modbus TCP Server</option>
                 <option value="tcp-client" hidden>CoreS3 TCP Client</option>
                 <option value="tcp-server" hidden>CoreS3 TCP Server</option>
+                <option value="label-plus" hidden>CoreS3 LabelPlus HTTP</option>
                 <option value="mqtt-basic" hidden>CoreS3 MQTT Client</option>
                 <option value="wlan-ap" hidden>CoreS3 WLAN AP</option>
                 <option value="qrcode-module-auto" hidden>CoreS3 QRCode Module · 自动</option>
