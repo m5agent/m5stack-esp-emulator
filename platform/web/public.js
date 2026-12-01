@@ -6,7 +6,7 @@ import {capGpsExample} from './public-cap-gps-examples.js';
 import {GNSS_EXAMPLE_ID,supportsQemuGnssWorkbench} from './public-qemu-gnss-example.js';
 import {MODBUS_TCP_SERVER_EXAMPLE_ID,NETWORK_STATION_PREP,networkFixtureSource,usesExampleStation,usesTextTcpPeer} from './public-network-fixtures.js';
 import {QRCODE_MODULE_ID,QRCODE_MODULE_BOARD,QRCODE_MODULE_FIRMWARE,qrcodeModuleExample} from './public-qrcode-module.js';
-import {FINGERPRINT2_ID,fingerprint2Example} from './public-fingerprint2-examples.js';
+import {FINGER_ID,FINGERPRINT2_ID,fingerprint2Example} from './public-fingerprint2-examples.js';
 import {SERVOS8_ID,servos8Example} from './public-8servos-examples.js';
 import {portAUnitExample} from './public-port-a-examples.js';
 import {HALL_EFFECT_ID,SSR_GPIO_ATTACHMENT,gpioUnitExample} from './public-gpio-unit-examples.js';
@@ -420,7 +420,7 @@ function updateBrowserUnitExample(run) {
     $(id).disabled=facesDisabled;
     $(id).setAttribute('aria-pressed',String(!!(faces&&run.facesButtons?.[button])));
   }
-  const fingerprint=live&&kind===FINGERPRINT2_ID;
+  const fingerprint=live&&[FINGER_ID,FINGERPRINT2_ID].includes(kind);
   const fingerprintReady=fingerprint&&controller.status==='running'&&!run.fingerprintPending;
   $('browserFingerprintPanel').hidden=!fingerprint;
   $('browserFingerprintA').disabled=$('browserFingerprintB').disabled=$('browserFingerprintRelease').disabled=!fingerprintReady;
@@ -1156,7 +1156,7 @@ function renderDetails() {
     : ref?.moduleSource
     ? (capGpsExample(ref.moduleSource.attachment)?'运行官方例程后，点击地点 A 或 B，查看来宾屏幕的坐标和时间。'
       :ref.moduleSource.attachment===MODULE_LLM_EXAMPLE_ID?'运行原语音助手例程后挂接模块，再发送模拟结果。'
-      :ref.moduleSource.attachment===FINGERPRINT2_ID?'运行官方例程后使用来宾屏幕选择操作，在提示时放置或移开合成样本。'
+      :[FINGER_ID,FINGERPRINT2_ID].includes(ref.moduleSource.attachment)?'运行官方例程后使用来宾屏幕选择操作，在提示时放置或移开合成样本。'
       :ref.moduleSource.attachment===SERVOS8_ID?'运行官方例程后，在工作台查看 I²C 控制的舵机角度或 RGB 颜色。'
       :ref.moduleSource.attachment===HALL_EFFECT_ID?'运行官方例程后，放置或移开模拟磁铁，查看来宾画面的颜色变化。'
       :ref.moduleSource.attachment===SSR_GPIO_ATTACHMENT?'运行官方例程后，在工作台查看 Port B 的 GPIO 输出。'
@@ -2743,7 +2743,8 @@ for(const [id,action] of [['browserFingerprintA','sample-a'],['browserFingerprin
     run.fingerprintPending=true;
     updateBrowserUnitExample(run);
     try{
-      const {accepted}=await run.controller.input({type:'fingerprint2-input',action});
+      const type=run.controller.profile.unitExample===FINGER_ID?'finger-input':'fingerprint2-input';
+      const {accepted}=await run.controller.input({type,action});
       run.fingerprintStatus=accepted?$(id).textContent:'输入未送达。';
     }catch(cause){
       run.fingerprintStatus=cause.message;

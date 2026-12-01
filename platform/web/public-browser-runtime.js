@@ -25,7 +25,7 @@ import { moduleRadioAttachment } from './public-module-radio-examples.js';
 import { instrumentExample,instrumentSamplesAvailable } from './public-instrument-examples.js';
 import { nbiotBoard } from './public-nbiot-examples.js';
 import { RUI3_MODULE_ID, RUI3_MODULE_BOARD } from './public-rui3-module-example.js';
-import { FINGERPRINT2_BOARD, FINGERPRINT2_ID } from './public-fingerprint2-examples.js';
+import { FINGER_BOARD, FINGER_ID, FINGERPRINT2_BOARD, FINGERPRINT2_ID } from './public-fingerprint2-examples.js';
 import { SERVOS8_ID, SERVOS8_BOARD } from './public-8servos-examples.js';
 import { MINI_SCALES_ID, MINI_SCALES_BOARD } from './public-mini-scales.js';
 import { MODULE_LLM_EXAMPLE_BOARD, MODULE_LLM_EXAMPLE_ID } from './public-module-llm-example.js';
@@ -209,7 +209,7 @@ export class PublicBrowserRuntime {
         try { data = JSON.parse(message.text); } catch { this.onSerial(String(message.text)); }
         if (data?.t === 'serial') this.receiveSerial(data);
         else if (data?.t === 'emu') this.onSerial(`[emulator] ${data.msg}\n`);
-        else if (['mic-input','module-llm','ir-envelope','dual-kmeter-temperature','ultrasonic-distance','cap-radio-state','cap-radio-frame','cap-gps','qrcode-module-result','faces-input','env-sample','mini-scales-adc','fingerprint2-input','hall-magnet','rui3-payload','drive-module-sample','nbiot-mqtt-message','instrument-sample','rs232-line','dof-sample','cores3-sensor-sample','usb-module-input','port-b-key','port-b-adc','thermal-scene','uart-example-sample','unit-example-value','rtu-peer','cardkb-key','usb-hid-host','review-server-send'].includes(data?.t)) {
+        else if (['mic-input','module-llm','ir-envelope','dual-kmeter-temperature','ultrasonic-distance','cap-radio-state','cap-radio-frame','cap-gps','qrcode-module-result','faces-input','env-sample','mini-scales-adc','finger-input','fingerprint2-input','hall-magnet','rui3-payload','drive-module-sample','nbiot-mqtt-message','instrument-sample','rs232-line','dof-sample','cores3-sensor-sample','usb-module-input','port-b-key','port-b-adc','thermal-scene','uart-example-sample','unit-example-value','rtu-peer','cardkb-key','usb-hid-host','review-server-send'].includes(data?.t)) {
           const pending = this.pending.get(data.t);
           if (pending) {
             this.pending.delete(data.t);
@@ -592,12 +592,12 @@ export class PublicBrowserRuntime {
           'browser_attachment_mismatch', 'RUI3 模块需使用匹配的 CoreS3 编程固件和浏览器内核。');
         profile.board = RUI3_MODULE_BOARD;
         profile.unitExample = unitExample;
-      } else if (unitExample === FINGERPRINT2_ID) {
-        requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(FINGERPRINT2_BOARD)
+      } else if ([FINGER_ID,FINGERPRINT2_ID].includes(unitExample)) {
+        const board = unitExample === FINGER_ID ? FINGER_BOARD : FINGERPRINT2_BOARD;
+        requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(board)
           && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
-          'browser_attachment_mismatch', 'Fingerprint2 需使用匹配的 CoreS3 编程固件和浏览器内核。');
-        profile.board = FINGERPRINT2_BOARD;
-        profile.unitExample = unitExample;
+          'browser_attachment_mismatch', '指纹附件需使用匹配的 CoreS3 编程固件和浏览器内核。');
+        Object.assign(profile,{board,unitExample});
       } else if (unitExample === SERVOS8_ID) {
         requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(SERVOS8_BOARD)
           && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
@@ -888,12 +888,12 @@ export class PublicBrowserRuntime {
       const t = 'cap-radio-frame';
       const reply = await this.ask(t,{op:'text',data:JSON.stringify({t,frameHex:event.frameHex})});
       return {accepted:reply.ok === true,delivery:'radio-packet'};
-    } else if (event?.type === 'fingerprint2-input') {
-      const {action} = event;
-      requireValue(this.status === 'running' && this.profile.unitExample === FINGERPRINT2_ID
+    } else if (event?.type === 'finger-input' || event?.type === 'fingerprint2-input') {
+      const {type:t,action} = event;
+      const attachment = t === 'finger-input' ? FINGER_ID : FINGERPRINT2_ID;
+      requireValue(this.status === 'running' && this.profile.unitExample === attachment
         && ['sample-a','sample-b','release'].includes(action),
         'invalid_fingerprint2_action', '请选择当前会话的合成指纹样本。');
-      const t = event.type;
       const reply = await this.ask(t,{op:'text',data:JSON.stringify({t,action})});
       return {accepted:reply.ok === true,delivery:'uart-peer'};
     } else if (event?.type === 'drive-module-sample') {
