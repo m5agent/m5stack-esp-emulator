@@ -36,7 +36,7 @@ import {MODBUS_RTU_FIRMWARE,modbusRtuExample} from './public-modbus-rtu.js';
 import {USB_HID_FIRMWARE,usbHidExample} from './public-usb-hid-examples.js';
 import {PublicMicroPythonRunner} from './public-micropython.js';
 import {importWorkbenchFixtureCa,importWorkbenchResource} from './public-workbench-resources.js';
-import {EMBED_PROTOCOL_VERSION, parseEmbedCommand} from './public-embed.js';
+import {EMBED_PROTOCOL_VERSION, parseEmbedCommand, preferredEmbedHeight, embedLabels} from './public-embed.js';
 import {assetUrl, siteRoot, resolveDevice, parseLaunchConfig, buildShareUrl, normalizeServiceUrl, selectExecutionLane} from './public-config.js';
 import {downloadFirmware, normalizeFirmwareSha256, DEFAULT_MAX_FIRMWARE_BYTES, sha256Buffer} from './public-firmware.js';
 import {loadVerifiedRuntimeAsset} from './public-verified-assets.js';
@@ -799,7 +799,7 @@ function status(status, detail, session = state.run?.controller?.current) {
     error: '运行未完成',
     model: '模型预览',
   };
-  $('runtimeStatus').replaceChildren(node('i'), document.createTextNode(labels[status] || status));
+  $('runtimeStatus').replaceChildren(node('i'), document.createTextNode(state.embedLabels?.[status] || labels[status] || status));
   $('runtimeStatus').dataset.status = status;
   const embedStatus = {loading:'booting', booting:'booting', running:'running', stopped:'stopped', error:'error'}[status];
   if (embedStatus) reportEmbedStatus(embedStatus, detail || labels[status]);
@@ -816,7 +816,7 @@ function status(status, detail, session = state.run?.controller?.current) {
   updateBrowserRadioPair(state.run);
   updateBrowserEvidence();
   $('stopBtn').hidden = !state.run && !(state.embedMode && state.busy);
-  $('stopBtn').textContent = state.embedMode ? 'Stop' : state.stopUnconfirmed ? '重试停止' : state.run?.owned===false ? '停止查看' : '停止';
+  $('stopBtn').textContent = state.embedMode ? state.embedLabels.stop : state.stopUnconfirmed ? '重试停止' : state.run?.owned===false ? '停止查看' : '停止';
 }
 const pythonPhases={connecting:'正在连接 MicroPython…',uploading:'正在传输代码…',running:'代码正在运行',complete:'运行完成',error:'代码执行出现异常',interrupted:'已中断',failed:'运行未完成',noRepl:'当前固件未响应网页 MicroPython REPL 握手'};
 function browserEditor(controller) {
@@ -1100,7 +1100,7 @@ function updateCapability() {
   $('startBtn').disabled = state.busy || state.stopUnconfirmed || invalidAssembly || !device || !state.shell || !selectedLane;
   $('embedResetBtn').disabled = $('startBtn').disabled || !state.run;
   if (state.embedMode) $('stopBtn').hidden = !state.run && !state.busy;
-  $('startBtn').textContent = state.embedMode ? 'Run' :
+  $('startBtn').textContent = state.embedMode ? state.embedLabels.run :
     selectedLane === 'model' ? '浏览设备模型 →' : state.busy ? '正在加载…' : state.run ? '重新运行 →' : '开始运行 →';
   $('cancelLoadBtn').hidden = !state.busy;
   const audioExample = browserAudioExample();
@@ -2286,16 +2286,17 @@ function configureEmbed(launch, programming) {
   const toolbar = $('embedToolbar');
   toolbar.prepend($('startBtn'), $('stopBtn'));
   toolbar.append($('runtimeStatus'), $('openStandalone'));
-  $('startBtn').textContent = 'Run';
-  $('stopBtn').textContent = 'Stop';
-  $('openStandalone').textContent = 'Open full workbench ↗';
+  const labels = state.embedLabels;
+  $('embedResetBtn').textContent = labels.reset;
+  $('embedSerialBtn').textContent = labels.serial;
+  $('openStandalone').textContent = labels.full;
   toolbar.hidden = false;
-  if (programming) document.body.classList.add('public-embed-python');
+  if (programming) $('serialDrawer').querySelector('.console-content').append($('pythonOutput'));
   const serial = $('serialDrawer');
   serial.addEventListener('toggle', () => $('embedSerialBtn').setAttribute('aria-expanded', String(serial.open)));
   $('embedSerialBtn').addEventListener('click', () => {
     serial.open = !serial.open;
-    if (serial.open) serial.scrollIntoView({block: 'nearest'});
+    if (serial.open) $('serialOutput').scrollTop = $('serialOutput').scrollHeight;
   });
   $('embedResetBtn').addEventListener('click', () => {
     if (!$('embedResetBtn').disabled) $('startBtn').click();
@@ -2317,12 +2318,26 @@ function configureEmbed(launch, programming) {
     }
   });
   sendEmbed('ready');
+  const reportSize = () => {
+    const width = document.documentElement.clientWidth;
+    const toolbarHeight = toolbar.getBoundingClientRect().height;
+    sendEmbed('resize', {height: preferredEmbedHeight(launch.device.id, width, toolbarHeight)});
+  };
+  const resize = new ResizeObserver(reportSize);
+  resize.observe(toolbar);
+  reportSize();
 }
 
 async function init() {
   const params = new URLSearchParams(location.search);
   state.embedMode = params.get('embed') === '1';
-  if (state.embedMode) document.body.classList.add('public-embed');
+  if (state.embedMode) {
+    const language = params.get('lang');
+    state.embedLabels = embedLabels(language);
+    document.documentElement.lang = language === 'zh_CN' ? 'zh-CN' : language === 'ja' ? 'ja' : 'en';
+    document.documentElement.classList.add('public-embed-root');
+    document.body.classList.add('public-embed');
+  }
   for (const item of document.querySelectorAll('[data-site-link]')) item.href = assetUrl(item.dataset.siteLink, root);
   updateServiceLinks();
   for (const item of document.querySelectorAll('[data-asset]')) item.src = assetUrl(item.dataset.asset, root);

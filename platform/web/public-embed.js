@@ -21,3 +21,33 @@ export function parseEmbedCommand(event, parent, origin) {
     && new TextEncoder().encode(data.code).length <= MAX_EMBED_CODE_BYTES) return data;
   return null;
 }
+
+// The viewer fits the actual model inside this preferred stage. Bound the
+// height so portrait devices still leave room for the parent documentation.
+export function preferredEmbedHeight(deviceId, width, toolbarHeight) {
+  const aspect = /^cardputer(?:-|$)/.test(deviceId) ? 1.65
+    : /^stick/.test(deviceId) ? 0.64 : 1.18;
+  const stageHeight = Math.min(430, Math.max(205, width / aspect));
+  return Math.ceil(stageHeight + toolbarHeight);
+}
+
+export function embedLabels(language) {
+  const messages = {
+    zh_CN: {
+      run: '运行', stop: '停止', reset: '重置', serial: '串口', full: '完整工作台 ↗',
+      model: '设备预览', loading: '加载固件', booting: '启动中', running: '运行中', stopped: '已停止',
+      stopping: '停止中', sleeping: '休眠中', error: '运行失败',
+    },
+    en: {
+      run: 'Run', stop: 'Stop', reset: 'Reset', serial: 'Serial', full: 'Full workbench ↗',
+      model: 'Device preview', loading: 'Loading firmware', booting: 'Booting', running: 'Running', stopped: 'Stopped',
+      stopping: 'Stopping', sleeping: 'Sleeping', error: 'Run failed',
+    },
+    ja: {
+      run: '実行', stop: '停止', reset: 'リセット', serial: 'シリアル', full: 'ワークベンチ ↗',
+      model: 'デバイス表示', loading: '読み込み中', booting: '起動中', running: '実行中', stopped: '停止済み',
+      stopping: '停止中', sleeping: 'スリープ中', error: '実行失敗',
+    },
+  };
+  return Object.hasOwn(messages, language) ? messages[language] : messages.en;
+}

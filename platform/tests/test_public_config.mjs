@@ -84,7 +84,7 @@ await assert.rejects(downloadFirmware('https://example.test/a.bin', {
 }), {name:'AbortError'});
 console.log('public URL, credential, streaming, hash, CORS and cancellation contracts passed');
 
-const { parseEmbedCommand, normalizeEmbedOrigin, MAX_EMBED_CODE_BYTES } = await import('../web/public-embed.js');
+const { parseEmbedCommand, normalizeEmbedOrigin, preferredEmbedHeight, MAX_EMBED_CODE_BYTES } = await import('../web/public-embed.js');
 {
   const parent = {};
   const parentOrigin = 'https://docs.example.org';
@@ -118,3 +118,9 @@ const { parseEmbedCommand, normalizeEmbedOrigin, MAX_EMBED_CODE_BYTES } = await 
   assert.deepEqual(parseEmbedCommand({...valid, data}, parent, parentOrigin), data);
 }
 console.log('compact embed URL and parent message contracts passed');
+
+assert.equal(preferredEmbedHeight('cardputer-adv', 330, 40), 245);
+assert.equal(preferredEmbedHeight('cores3', 330, 40), 320);
+assert.equal(preferredEmbedHeight('stickc-plus2', 330, 40), 470);
+assert.equal(preferredEmbedHeight('cores3', 2000, 40), 470);
+assert.equal(preferredEmbedHeight('cardputer-adv', 330, 72), 277);
