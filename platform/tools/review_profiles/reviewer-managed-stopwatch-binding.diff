@@ -194,10 +194,18 @@ index f4f9333..b8aec82 100644
              self.store.event(
                  jid,
 diff --git a/service/managed_linux_worker.py b/service/managed_linux_worker.py
-index 605529f..2cbb3ea 100644
+index 605529f..79e9974 100644
 --- a/service/managed_linux_worker.py
 +++ b/service/managed_linux_worker.py
-@@ -50,6 +50,7 @@ class ManagedLinuxWorker:
+@@ -1,6 +1,7 @@
+ """Admission and identity checks for the optional managed Linux snapshot worker."""
++from __future__ import annotations
+ from dataclasses import dataclass, field
+ from hashlib import sha256
+ from http.client import HTTPException
+ import json
+ import os
+@@ -50,6 +51,7 @@ class ManagedLinuxWorker:
      openapi_sha256: str
      admit: frozenset
      token: str = field(repr=False)
@@ -205,7 +213,7 @@ index 605529f..2cbb3ea 100644
 
      @classmethod
      def from_config(cls, config):
-@@ -75,6 +76,33 @@ class ManagedLinuxWorker:
+@@ -75,6 +77,33 @@ class ManagedLinuxWorker:
              raise ValueError("managed_linux_worker admit must list known distinct snapshot lanes")
          return cls(url.rstrip("/"), worker_id, digest, frozenset(admit), _token(value["token_file"]))
 
@@ -239,7 +247,7 @@ index 605529f..2cbb3ea 100644
      def select(self, job, profile, validation, *, network_override=False, network_required=False):
          if not self.admit or network_override or not isinstance(validation, dict):
              return None
-@@ -125,3 +153,8 @@ class ManagedLinuxWorker:
+@@ -125,3 +154,8 @@ class ManagedLinuxWorker:
          except (HTTPException, OSError, RuntimeError, TypeError, ValueError):
              return "worker_unavailable"
          return None
