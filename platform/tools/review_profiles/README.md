@@ -149,3 +149,22 @@ git apply --check "$profiles/reviewer-native-pacing.diff"
 git apply "$profiles/reviewer-native-pacing.diff"
 python3 -m unittest discover -s tests
 ```
+
+## CoreMatrix native startup
+
+Apply the CoreMatrix overlay after the pacing overlay on the same pinned
+reviewer checkout. It maps the CoreMatrix product code to the native startup
+job. Admission requires an enabled runtime-map entry and a ready esp32sim
+backend. The job accepts a merged firmware image for ordinary startup.
+Network claims and custom validation steps require their own qualification.
+
+```sh
+git apply --check "$profiles/reviewer-native-corematrix.diff"
+git apply "$profiles/reviewer-native-corematrix.diff"
+python3 -m unittest discover -s tests
+```
+
+After the stock and Arduino startup replays pass with submission disabled,
+merge the entry in `reviewer-native-corematrix.json` into the reviewer runtime
+map. Back up the installed application and configuration and wait for the
+review queue and worker leases to drain before restarting the control plane.
