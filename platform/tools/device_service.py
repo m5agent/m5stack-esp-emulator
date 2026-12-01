@@ -11761,13 +11761,20 @@ class Esp32SimDeviceSession(DeviceSession):
         return result
 
     def validate_input(self, payload):
-        if self.spec.id == "stopwatch" and isinstance(payload, dict) and (
-            payload.get("kind") == "chord"
-            or (payload.get("kind") == "button" and payload.get("action") == "double_click")
+        if isinstance(payload, dict) and (
+            (payload.get("kind") == "chord" and self.spec.id in {"stopwatch", "cardputer", "cardputer-adv"})
+            or (self.spec.id == "stopwatch" and payload.get("kind") == "button"
+                and payload.get("action") == "double_click")
         ):
             command = normalize_semantic_input(self, payload, native=True)
-            command.pop("qcodes")
-            command["op"] = "button-edges"
+            if command["target"] == "keyboard":
+                for key in command["qcodes"]:
+                    if esp32sim.KEY_ALIASES.get(key, key) not in esp32sim.KEYS:
+                        raise ServiceError("unsupported_input", f"keyboard key {key} has no esp32sim board mapping", 409)
+                command["op"] = "key-edges"
+            else:
+                command.pop("qcodes")
+                command["op"] = "button-edges"
             return command
         op, args, settle = esp32sim.input_command(self.spec.id, payload, board=self.board)
         return {"kind": payload["kind"], "op": op, "args": args, "settle_seconds": settle}
@@ -11775,18 +11782,24 @@ class Esp32SimDeviceSession(DeviceSession):
     def inject(self, payload):
         acl = self._require_runtime_permission("input.write")
         command = self.validate_input(payload)
-        if command["op"] == "button-edges":
-            names = command["names"]
-            edges = self._input_edges(command["target"], "control", names)
+        if command["op"] in {"key-edges", "button-edges"}:
+            target = command["target"]
+            field = "key" if target == "keyboard" else "control"
+            names = command["qcodes"] if target == "keyboard" else command["names"]
+            edges = self._input_edges(target, field, names)
+            receipt = (
+                {key: value for key, value in command.items() if key not in {"op", "qcodes"}}
+                if command["kind"] == "chord" else command
+            )
             presses = 2 if command["action"] == "double_click" else 1
             timing = {"clock": "host", "completion": "events_sent",
                       "hold_seconds": command["seconds"], "presses": presses}
             with self._lock:
                 self._send_input_edges(edges, command["seconds"], presses=presses)
                 self._check_cancelled()
-                self._record_event("input", **command, timing=timing, runtime_acl_policy_id=acl)
+                self._record_event("input", **receipt, timing=timing, runtime_acl_policy_id=acl)
             self._stop_event.wait(command["settle_seconds"])
-            return {**self.snapshot(), "input": command, "action": command["action"],
+            return {**self.snapshot(), "input": receipt, "action": command["action"],
                     "accepted": True, "timing": timing}
         controller = None
         with self._lock:

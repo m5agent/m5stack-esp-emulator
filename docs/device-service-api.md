@@ -118,7 +118,7 @@ accepted. Timed releases happen in guest time. The input kinds are:
 | Board | Inputs |
 | --- | --- |
 | CoreS3 | `touch` with panel coordinates and `tap`, `hold`, `down`, or `up`; `button` with `control="power"`; `battery` with integer `mv`, integer `percent`, boolean `charging` and optional boolean `vbus`; `als` with integer `ch0`, `ch1`, `proximity` |
-| Cardputer and Cardputer-ADV | `button` with `control="boot"` or `"g0"`; `keyboard` with a physical key name including `fn`, `del`, `enter`, `space` |
+| Cardputer and Cardputer-ADV | `button` with `control="boot"` or `"g0"`; `keyboard` with a physical key name including `fn`, `del`, `enter`, `space`; `chord` with two to four physical key names |
 | Nesso N1 | `button` with `control="a"` or `"b"`; actions include `tap`, `click`, `hold`, `down`, and `up` |
 | Tab5 | `touch` in raw 720 × 1280 panel space, `touch-contact` down/up with `contact_id` 0–4, `usb-hid` attach/report/detach, and `battery` with integer `mv`, signed integer `ma` and boolean `charging` |
 | Modeled IMU | `imu` with three-axis `accel` in g and `gyro` in degrees/s; optional `mag` in µT on CoreS3 and StackChan |
@@ -4517,9 +4517,9 @@ last-known frame.
 For independent native sessions, send a physical board control or a keyboard
 key by name. A board without the requested control returns HTTP 409
 `unsupported_input`. Cardputer and Cardputer-ADV expose Fn as `fn` and use
-their respective GPIO matrix and TCA8418 controller. The native ADV runtime
-must expose `/machine` property `keyboard-full-map`. The ADV's boot button
-still has no native input mapping.
+their respective GPIO matrix and TCA8418 controller. The QEMU ADV runtime
+must expose the `/machine` property `keyboard-full-map`. The ADV's boot button
+has no QEMU input mapping.
 
 On native AtomS3 (C123), both the default ST7735S and legacy GC9107 variants
 use `kind:"button"` with `control:"a"` (alias `"button"`) for a screen press.
@@ -4551,7 +4551,7 @@ and returns `timing.completion:"queued"`.
   a B click restored a lit frame on both wakes. Each later black frame
   coincided with a new guest suspension while the session still held its
   lease. Touch and the NanoC6 GPIO button also use synchronous host timing.
-- A chord presses two to four distinct model controls in one QMP input
+- A QEMU chord presses two to four distinct model controls in one QMP input
   batch, holds them for 0.45 host seconds by default, and releases them in
   reverse order in one batch. `target` defaults to `keyboard` on either
   Cardputer and to `button` elsewhere. Chords use physical key names. Core2
@@ -4562,6 +4562,13 @@ and returns `timing.completion:"queued"`.
   existing GPIO mappings using host-timed edges. The chord presses both
   controls before waiting and releases them in reverse order. The timing
   receipt describes dispatch. Check guest evidence for the application action.
+- Cardputer and Cardputer-ADV on esp32sim accept the same keyboard chord
+  payload. A key without an esp32sim mapping, such as `alt_r` on the original
+  Cardputer, returns HTTP 409 `unsupported_input`.
+  Keys go down in list order and up in reverse order through the
+  board's keyboard controller, followed by `settle_seconds`. For Fn+Left,
+  send `["fn", "comma"]`. Use `dot`, `slash` and `semicolon` for
+  Fn+Down, Fn+Right and Fn+Up.
 - Dial `encoder` accepts a signed nonzero integer between -128 and 128 and
   changes the native quadrature controller's detent target. A second
   request while movement is pending returns HTTP 409 `input_busy`. A

@@ -7503,6 +7503,10 @@ components:
                 properties:
                   action: {const: hold}
         - type: object
+          description: >-
+            Hold two to four distinct physical controls. Cardputer and
+            Cardputer-ADV keyboard chords are supported by QEMU and esp32sim.
+            Send physical keys for Fn combinations, for example [fn, comma].
           required: [kind, keys]
           additionalProperties: false
           properties:
