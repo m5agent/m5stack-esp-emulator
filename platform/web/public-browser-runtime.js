@@ -248,6 +248,14 @@ export class PublicBrowserRuntime {
             && (value['last-transferred'] === null || isWeightSample(value['last-transferred'])) && count(value.conversions)) {
             this.lastUnitExampleState = {kind:data.unit,...value};
           }
+          if (data.unit === 'uhf-rfid-unit' && value && typeof value.selected === 'boolean'
+            && [value.inventories,value.reads,value.writes].every(count)
+            && [null,0,1].includes(value['select-bank'])
+            && (value['last-error'] === null || count(value['last-error']) && value['last-error'] <= 255)
+            && Array.isArray(value.reserved) && value.reserved.length === 8
+            && value.reserved.every(byte=>count(byte)&&byte<=255)) {
+            this.lastUnitExampleState = {kind:data.unit,...value};
+          }
           if (sensor?.uart && value?.uart === sensor.uart && typeof value.configured === 'boolean'
             && [value.directed,value.broadcasts].every(count)
             && [value['last-directed'],value['last-broadcast']].every(bytes=>Array.isArray(bytes)

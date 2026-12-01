@@ -484,7 +484,11 @@ function updateBrowserUnitExample(run) {
   if(serialSensor){
     const sensorState=reading?.kind===kind?reading:null;
     const payload=bytes=>String.fromCharCode(...bytes);
-    $('browserSerialSensorState').textContent=weight
+    if(kind==='uhf-rfid-unit') {
+      $('browserSerialSensorState').textContent=sensorState?.inventories
+        ? `标签扫描 ${sensorState.inventories} · 读 ${sensorState.reads} · 写 ${sensorState.writes}`
+        : '等待标签扫描';
+    } else $('browserSerialSensorState').textContent=weight
       ? (sensorState?.['last-transferred']!=null?`来宾已读取 ADC ${sensorState['last-transferred']}`:'等待 ADC 读数')
       : sensorState?.configured
         ? `UART${sensorState.uart} · 单播 ${sensorState.directed} ${payload(sensorState['last-directed'])} · 广播 ${sensorState.broadcasts} ${payload(sensorState['last-broadcast'])}`

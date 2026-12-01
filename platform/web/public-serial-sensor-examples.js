@@ -1,5 +1,9 @@
 const root = 'https://raw.githubusercontent.com/m5stack/uiflow-micropython/a61a29409f09f1f4bebae05e15c4bd6dcc4956b6/examples/';
 const sources = {
+  'uhf-rfid-unit': {
+    name:'UHF-RFID Unit', path:'unit/uhf_rfid/cores3_uhf_rfid_example.py', bytes:1018,
+    sha256:'f775b33324253d7c2fca66be4ee9a35858f048836553b9395d98185b2acea879',
+  },
   'weight-unit': {
     name:'Weight Unit', path:'unit/weight/weight_cores3_example.py', bytes:1107,
     sha256:'250424223330169696c47a3a11063d9b0aab8cf31794e7880c071b70a30f9cf4',
