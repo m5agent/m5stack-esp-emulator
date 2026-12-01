@@ -213,37 +213,43 @@ class Esp32SimTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             runtime.spawn_command(installation, board, 12, Path("/session/flash"), network=network)
 
-    def test_stopwatch_semantic_inputs_drive_the_mapped_edges(self):
-        session = Esp32SimDeviceSession.__new__(Esp32SimDeviceSession)
-        session.spec = load_device_specs()["stopwatch"]
-        session.board = runtime.BOARDS["stopwatch"]
-        session.runtime = "esp32sim"
-        session.state = "running"
-        session.control = Mock()
-        session._lock = threading.Lock()
-        session._stop_event = Mock()
-        session._check_cancelled = Mock()
-        session._require_runtime_permission = Mock()
-        session._record_event = Mock()
-        session.snapshot = Mock(return_value={})
+    def test_semantic_button_inputs_drive_the_mapped_edges(self):
         cases = [
             ({"kind": "button", "control": "a", "action": "double_click"},
              [("a", 0), ("a", 1)] * 2, [0.12, 0.12, 0.12, 0], 2),
-            ({"kind": "chord", "target": "button", "keys": ["a", "b"], "seconds": 1},
-             [("a", 0), ("b", 0), ("b", 1), ("a", 1)], [1, 0], 1),
+            ({"kind": "button", "control": "b", "action": "double_click"},
+             [("b", 0), ("b", 1)] * 2, [0.12, 0.12, 0.12, 0], 2),
+            ({"kind": "chord", "target": "button", "keys": ["a", "b"]},
+             [("a", 0), ("b", 0), ("b", 1), ("a", 1)], [0.45, 0], 1),
         ]
-        for payload, edges, waits, presses in cases:
-            with self.subTest(payload=payload):
-                session.control.reset_mock()
-                session._stop_event.reset_mock()
-                result = session.inject({**payload, "settle_seconds": 0})
-                self.assertTrue(result["accepted"])
-                self.assertEqual(result["timing"]["presses"], presses)
-                self.assertEqual([call.args for call in session.control.request.call_args_list],
-                                 [("button", (name, level, 0)) for name, level in edges])
-                self.assertEqual([call.args[0] for call in session._stop_event.wait.call_args_list], waits)
+        for device in ("stopwatch", "stickc-plus2", "basic-v27", "stackchan"):
+            for payload, edges, waits, presses in cases:
+                with self.subTest(device=device, payload=payload):
+                    session = self._input_session(device)
+                    result = session.inject({**payload, "settle_seconds": 0})
+                    self.assertTrue(result["accepted"])
+                    self.assertEqual(result["timing"]["presses"], presses)
+                    self.assertEqual([call.args for call in session.control.request.call_args_list],
+                                     [("button", (name, level, 0)) for name, level in edges])
+                    self.assertEqual([call.args[0] for call in session._stop_event.wait.call_args_list], waits)
 
-    def _keyboard_session(self, device):
+    def test_semantic_buttons_reject_unavailable_or_shared_edges_before_dispatch(self):
+        chord = {"kind": "chord", "target": "button", "keys": ["a", "b"]}
+        for device, payload in (
+            ("papers3", chord),
+            ("atoms3", chord),
+            ("core2", chord),
+            ("stopwatch", {**chord, "keys": ["a", "power"]}),
+            ("cores3", {"kind": "button", "control": "power", "action": "double_click"}),
+        ):
+            with self.subTest(device=device, payload=payload):
+                session = self._input_session(device)
+                with self.assertRaises(ServiceError) as error:
+                    session.inject(payload)
+                self.assertEqual((error.exception.code, error.exception.status), ("unsupported_input", 409))
+                session.control.request.assert_not_called()
+
+    def _input_session(self, device):
         session = Esp32SimDeviceSession.__new__(Esp32SimDeviceSession)
         session.spec = load_device_specs()[device]
         session.board = runtime.BOARDS[device]
@@ -261,7 +267,7 @@ class Esp32SimTests(unittest.TestCase):
     def test_cardputer_keyboard_chords_use_physical_key_edges(self):
         for device in ("cardputer", "cardputer-adv"):
             with self.subTest(device=device):
-                session = self._keyboard_session(device)
+                session = self._input_session(device)
                 payload = {"kind": "chord", "keys": ["Fn", "shift", "comma"], "settle_seconds": 0.2}
                 receipt = session.inject(payload)
                 self.assertTrue(receipt["accepted"])
@@ -297,7 +303,7 @@ class Esp32SimTests(unittest.TestCase):
 
     def test_esp32sim_chords_check_every_qemu_profile_key(self):
         for device in ("cardputer", "cardputer-adv"):
-            session = self._keyboard_session(device)
+            session = self._input_session(device)
             for key in board_controls(session.spec)["keyboard"]:
                 with self.subTest(device=device, key=key):
                     session.control.reset_mock()
@@ -319,7 +325,7 @@ class Esp32SimTests(unittest.TestCase):
                         self.assertEqual(session.control.request.call_count, 4)
 
     def test_keyboard_chord_releases_on_partial_press_failure(self):
-        session = self._keyboard_session("cardputer-adv")
+        session = self._input_session("cardputer-adv")
         failure = ServiceError("runtime_input_rejected", "second press failed", 409)
         session.control.request.side_effect = [None, failure, None, None]
         with self.assertRaises(ServiceError) as error:
@@ -332,10 +338,10 @@ class Esp32SimTests(unittest.TestCase):
         session._record_event.assert_not_called()
 
     def test_chord_on_unmapped_board_returns_conflict(self):
-        session = self._keyboard_session("cores3")
+        session = self._input_session("cores3")
         with self.assertRaises(ServiceError) as error:
             session.inject({"kind": "chord", "keys": ["fn", "1"]})
-        self.assertEqual((error.exception.code, error.exception.status), ("not_supported_on_runtime", 409))
+        self.assertEqual((error.exception.code, error.exception.status), ("unsupported_input", 409))
         session.control.request.assert_not_called()
 
     def test_dual_kmeter_variant_preserves_control_board_and_bounds_fixture(self):

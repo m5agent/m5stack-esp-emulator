@@ -11795,11 +11795,13 @@ class Esp32SimDeviceSession(DeviceSession):
 
     def validate_input(self, payload):
         if isinstance(payload, dict) and (
-            (payload.get("kind") == "chord" and self.spec.id in {"stopwatch", "cardputer", "cardputer-adv"})
-            or (self.spec.id == "stopwatch" and payload.get("kind") == "button"
-                and payload.get("action") == "double_click")
+            payload.get("kind") == "chord"
+            or (payload.get("kind") == "button" and payload.get("action") == "double_click")
         ):
-            command = normalize_semantic_input(self, payload, native=True)
+            command = normalize_semantic_input(
+                self, payload, native=True,
+                native_button_code=lambda name: esp32sim.gpio_button(self.spec.id, name),
+            )
             if command["target"] == "keyboard":
                 for key in command["qcodes"]:
                     if esp32sim.KEY_ALIASES.get(key, key) not in esp32sim.KEYS:
@@ -11819,7 +11821,14 @@ class Esp32SimDeviceSession(DeviceSession):
             target = command["target"]
             field = "key" if target == "keyboard" else "control"
             names = command["qcodes"] if target == "keyboard" else command["names"]
-            edges = self._input_edges(target, field, names)
+            try:
+                edges = self._input_edges(target, field, names)
+            except ServiceError as error:
+                if target != "button" or error.code not in {"invalid_input", "not_supported_on_runtime"}:
+                    raise
+                raise ServiceError("unsupported_input",
+                                   "esp32sim requires an independent press and release mapping for each button",
+                                   409) from error
             receipt = (
                 {key: value for key, value in command.items() if key not in {"op", "qcodes"}}
                 if command["kind"] == "chord" else command
