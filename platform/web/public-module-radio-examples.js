@@ -21,6 +21,26 @@ const examples = {
     "bytes": 3159,
     "sha256": "c3fa10646051d60b8adace8e436c3c32bbb8035d26acbe8466a6960b0b1e58e0"
   },
+  "lora868-sx1276-module-tx": {
+    "name": "LoRa868 Module (SX1276)",
+    "attachment": "lora868-sx1276-module",
+    "board": "m5stack-cores3+lora868-sx1276",
+    "protocol": "sx1276",
+    "role": "tx",
+    "path": "module/lora/cores3_lora868_tx_example.py",
+    "bytes": 1565,
+    "sha256": "bba0bfcdadcaf75c75a210b08ab79b1638eb8b4146da0b48e8481c9d37a2f367"
+  },
+  "lora868-sx1276-module-rx": {
+    "name": "LoRa868 Module (SX1276)",
+    "attachment": "lora868-sx1276-module",
+    "board": "m5stack-cores3+lora868-sx1276",
+    "protocol": "sx1276",
+    "role": "rx",
+    "path": "module/lora/cores3_lora868_rx_example.py",
+    "bytes": 1765,
+    "sha256": "b684aa46a6fe79c6dd56ce565ec969bee3d0029ae6f4eebcf17f5e56f2998779"
+  },
   "lora868-v12-module-tx": {
     "name": "LoRa868 V1.2 Module",
     "attachment": "lora868-v12-module",

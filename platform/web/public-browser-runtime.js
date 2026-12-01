@@ -39,13 +39,13 @@ import { USB_HID_FIRMWARE, usbHidExample } from './public-usb-hid-examples.js';
 import { MODBUS_RTU_FIRMWARE, modbusRtuExample } from './public-modbus-rtu.js';
 import admittedBoards from './esp32sim-browser-boards.json' with {type:'json'};
 
-export const ESP32SIM_SOURCE_COMMIT = 'b95e24f26c27037430f6dca0f77ad7feba39e426';
+export const ESP32SIM_SOURCE_COMMIT = '877484e80f83371118305c457f0da70616ea75e9';
 export const ESP32SIM_LEGACY_COMMIT = '3cd3db3b7202e9fc559328c7247c11134c0437f9';
 export const ESP32SIM_DUAL_KMETER_BOARD = 'm5stack-cores3+dual-kmeter';
-const CAP_RADIO_KIND = Object.freeze({cc1101:'02',lora1262:'01',lora868:'01'});
+const CAP_RADIO_KIND = Object.freeze({cc1101:'02',lora1262:'01',lora868:'01',sx1276:'03'});
 export const ESP32SIM_CAP_RADIO_MAX_BYTES = 266;
 export function esp32simCapRadioBoard(protocol) {
-  return Object.hasOwn(CAP_RADIO_KIND,protocol) ? `m5stack-cardputer-adv+${protocol}` : null;
+  return protocol!=='sx1276' && Object.hasOwn(CAP_RADIO_KIND,protocol) ? `m5stack-cardputer-adv+${protocol}` : null;
 }
 export function validEsp32simCapRadioFrame(frame, protocol) {
   return Object.hasOwn(CAP_RADIO_KIND,protocol) && typeof frame === 'string'
