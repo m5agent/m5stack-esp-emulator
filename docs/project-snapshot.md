@@ -10,7 +10,7 @@
 
 - 设备登记：`37` 台；Device Service 可创建：`35` 台（后端类型登记）。
 - Device Service 可创建计数只表示源码后端登记，不查询当前主机的 `backend_ready`/`creatable`；实际可创建性以设备 API 返回为准。
-- 普通 Device Service 请求在源码中选择 `esp32sim` 的设备：`atom-echo`，`atom-echos3r`，`atom-lite`，`atom-matrix`，`atom-matrix-v11`，`atoms3`，`atoms3-lite`，`atoms3r`，`atoms3r-cam`，`atoms3r-m12`，`atoms3u`，`atomu`，`basic-v27`，`cardputer`，`cardputer-adv`，`core2`，`corematrix`，`cores3`，`dial`，`m5stick`，`nanoc6`，`nesso-n1`，`papercolor`，`paperdiy`，`papermono`，`papers3`，`stackchan`，`stamplc`，`stickc`，`stickc-plus`，`stickc-plus-se`，`stickc-plus2`，`sticks3`，`stickt2`，`tab5`。Tab5 根据固件与面板组合选择。
+- 普通 Device Service 请求在源码中选择 `esp32sim` 的设备：`atom-echo`，`atom-echos3r`，`atom-lite`，`atom-matrix`，`atom-matrix-v11`，`atoms3`，`atoms3-lite`，`atoms3r`，`atoms3r-cam`，`atoms3r-m12`，`atoms3u`，`atomu`，`basic-v27`，`cardputer`，`cardputer-adv`，`core2`，`corematrix`，`cores3`，`dial`，`m5stick`，`nanoc6`，`nesso-n1`，`papercolor`，`paperdiy`，`papermono`，`papers3`，`stackchan`，`stamplc`，`stickc`，`stickc-plus`，`stickc-plus-se`，`stickc-plus2`，`sticks3`，`stickt2`，`stopwatch`，`tab5`。Tab5 根据固件与面板组合选择。
 - 设备分组：`esp32-c6` 2，`esp32-c61` 1，`esp32-lx6` 13，`esp32-p4` 1，`esp32-s3` 19，`linux-arm64` 1。
 - 外设状态：`partial` 24，`simulated` 13。
 
@@ -155,11 +155,11 @@
 
 ## 代码与文档规模
 
-- `platform/tools`：`105` 个 Python 模块，`63128` 行；规模最大的模块如下。
+- `platform/tools`：`105` 个 Python 模块，`63129` 行；规模最大的模块如下。
 
 | 模块 | 行数 |
 | --- | ---: |
-| `device_service.py` | 16486 |
+| `device_service.py` | 16487 |
 | `firmware_manifest.py` | 3640 |
 | `user_firmware_matrix.py` | 2347 |
 | `network_sandbox.py` | 2171 |
@@ -172,7 +172,7 @@
 
 ## 文档与测试
 
-- 平台测试：`2607` 项。
+- 平台测试：`2608` 项。
 - Docs 新鲜度登记：`290` 行；其中非历史页 `269` 行，历史固定页 `21` 行。
 - 文档职责分布：待办 `3`，契约 `9`，证据/差异 `135`，历史固定 `21`，实现/设计 `15`，参考 `101`，工作流/导航 `6`。
 - 全量文档盘点：`762` 个 Markdown 页面；职责分布：权威/专题页 `290`，设备档案 `41`，示例 `1`，治理/入口 `9`，文档导航 `1`，其他 `10`，补丁说明 `22`，平台说明 `26`，仓内历史记录 `5`，测试/用例说明 `249`，未登记 docs 页面 `4`，第三方来源说明 `104`。

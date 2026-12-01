@@ -314,6 +314,7 @@
             466,
             466
           ],
+          "default": true,
           "touch": true
         }
       },

@@ -35,9 +35,8 @@ class Esp32SimTests(unittest.TestCase):
             "atoms3", "atoms3r", "nanoc6", "nesso-n1", "paperdiy", "papermono", "papers3", "stamplc",
             "stickc", "stickc-plus", "stickc-plus2", "stickc-plus-se",
             "atom-echos3r", "atoms3-lite", "atoms3r-cam", "atoms3r-m12", "atoms3u", "basic-v27",
-            "papercolor", "stackchan", "tab5", "corematrix", "sticks3",
+            "papercolor", "stackchan", "tab5", "corematrix", "sticks3", "stopwatch",
         })
-        self.assertEqual(selected["stopwatch"], "qemu")
         self.assertEqual(set(runtime.BOARDS), set(selected) - {"cardputer-zero"})
         self.assertEqual(runtime.BOARD_VARIANTS["basic-v27"]["flash-4mb"].flash, 4 << 20)
         self.assertEqual(runtime.BOARD_VARIANTS["core2"]["axp192"].name, "m5stack-core2-axp192")
@@ -62,6 +61,25 @@ class Esp32SimTests(unittest.TestCase):
                 self.assertFalse(row["creatable"])
                 self.assertFalse(row["features"]["flash"])
                 self.assertEqual(service.get_device_capabilities(dev)["model_status"], "unsupported")
+
+    def test_stopwatch_default_leaves_legacy_network_selection_intact(self):
+        service = DeviceService.__new__(DeviceService)
+        service._stop = threading.Event()
+        installation = Mock()
+        installation.identity.side_effect = ServiceError("native_selected", "test preflight", 409)
+        service.specs = {"stopwatch": SimpleNamespace(
+            default_runtime="esp32sim", supported=True, backend_ready=False,
+            missing_backend_files=[Path("/missing/qemu")], esp32sim_installation=installation,
+        )}
+        payload = {"device_id": "stopwatch"}
+        with self.assertRaises(ServiceError) as ordinary:
+            service.create_session(payload)
+        self.assertEqual(ordinary.exception.code, "native_selected")
+        for options in ({"network": {}}, {"runtime": "qemu-wifi"}):
+            with self.subTest(options=options), self.assertRaises(ServiceError) as legacy:
+                service.create_session(payload | options)
+            self.assertEqual(legacy.exception.code, "backend_not_ready")
+        installation.identity.assert_called_once_with(runtime.BOARDS["stopwatch"])
 
     def test_spawn_command_uses_owned_files_and_private_descriptor(self):
         installation = runtime.Installation(Path("/asset/esp32sim"), Path("/asset/rom"), Path("/asset/manifest"))
