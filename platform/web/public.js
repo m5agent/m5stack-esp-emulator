@@ -19,6 +19,7 @@ import {cores3SensorExample} from './public-cores3-sensor-examples.js';
 import {drawOledUnitFrame, oledUnitExample} from './public-oled-unit-examples.js';
 import {dofBoard,dofExample} from './public-dof-examples.js';
 import {moduleRadioExample,moduleRadioAttachment} from './public-module-radio-examples.js';
+import {instrumentExample,instrumentSamplesAvailable} from './public-instrument-examples.js';
 import {RUI3_MODULE_ID,rui3ModuleExample} from './public-rui3-module-example.js';
 import {MINI_SCALES_ID,miniScalesExample} from './public-mini-scales.js';
 import {MODULE_LLM_EXAMPLE_ID,moduleLlmExample} from './public-module-llm-example.js';
@@ -161,7 +162,7 @@ function availableDualKmeterSource(profile, workbench) {
   return dualKmeterExampleSource(getQemuBrowserProfile('cores3',state.qemuProfiles),workbench,state.config.browser_dual_kmeter_example);
 }
 function documentedAttachmentExample(id) {
-  return uartUnitExample(id) || portAUnitExample(id) || moduleRadioExample(id) || usbModuleExample(id) || oledUnitExample(id) || pwmUnitExample(id) || portBUnitExample(id) || dofExample(id) || thermalExample(id) || cores3SensorExample(id) || audioModuleExample(id) || gpioUnitExample(id) || rui3ModuleExample(id) || capGpsExample(id) || moduleLlmExample(id) || fingerprint2Example(id) || miniScalesExample(id) || servos8Example(id) || envExample(id) || facesModuleExample(id) || qrcodeModuleExample(id);
+  return instrumentExample(id) || uartUnitExample(id) || portAUnitExample(id) || moduleRadioExample(id) || usbModuleExample(id) || oledUnitExample(id) || pwmUnitExample(id) || portBUnitExample(id) || dofExample(id) || thermalExample(id) || cores3SensorExample(id) || audioModuleExample(id) || gpioUnitExample(id) || rui3ModuleExample(id) || capGpsExample(id) || moduleLlmExample(id) || fingerprint2Example(id) || miniScalesExample(id) || servos8Example(id) || envExample(id) || facesModuleExample(id) || qrcodeModuleExample(id);
 }
 function availableAttachmentSource(profile, workbench, id) {
   const example=documentedAttachmentExample(id);
@@ -527,6 +528,20 @@ function updateBrowserUnitExample(run) {
   }
   unitValue.disabled=$('browserPortAUnitApply').disabled=!portAUnit||controller.status!=='running'||!!run?.portAUnitPending;
   $('browserPortAUnitStatus').textContent=portAUnit?run.portAUnitStatus||'':'';
+  const instrument=live&&instrumentSamplesAvailable(kind);
+  const instrumentReady=instrument&&controller.status==='running'&&!run.instrumentPending;
+  $('browserInstrumentPanel').hidden=!instrument;
+  $('browserInstrumentSampleA').disabled=$('browserInstrumentSampleB').disabled=!instrumentReady;
+  $('browserInstrumentStatus').textContent=instrument?run.instrumentStatus||'':'';
+  const rs232=live&&kind==='rs232-module';
+  $('browserRs232Panel').hidden=!rs232;
+  $('browserRs232Send').disabled=!rs232||controller.status!=='running'||!!run.rs232Pending;
+  const rs232Line=$('browserRs232Line');
+  if(rs232&&rs232Line.dataset.sessionId!==controller.sessionId){
+    rs232Line.dataset.sessionId=controller.sessionId;
+    rs232Line.value='';
+  }
+  $('browserRs232Status').textContent=rs232?run.rs232Status||'':'';
   const rui3=live&&kind===RUI3_MODULE_ID;
   const rui3Listening=rui3&&reading?.kind===RUI3_MODULE_ID&&reading.listening;
   const payload=$('browserRui3Payload');
@@ -1118,6 +1133,8 @@ function renderDetails() {
       :dofBoard(ref.moduleSource.attachment)?'运行官方例程后选择采样 A 或 B，查看来宾的传感器读数。'
       :moduleRadioAttachment(ref.moduleSource.attachment)?'在两个标签页运行同一模块的发送端与接收端，使用相同配对码连接。'
       :portAUnitExample(ref.moduleSource.attachment)?'运行官方例程后调整附件输入，查看来宾画面。'
+      :instrumentSamplesAvailable(ref.moduleSource.attachment)?'选择虚拟采样，查看来宾画面读数。'
+      :ref.moduleSource.attachment==='rs232-module'?'从 RS232 发送一行，查看来宾串口输出。'
       :ref.moduleSource.attachment===RUI3_MODULE_ID?'运行官方例程并触摸来宾屏幕。模块开始监听后，发送一条模拟消息。'
       :ref.moduleSource.attachment===MINI_SCALES_ID?'启动后载入并运行官方例程，再调整模拟 ADC 读数。'
       :ref.moduleSource.attachment===AUDIO_MODULE_ID?'启动时打开声音，载入并运行官方例程。录音例程可先导入麦克风 WAV。'
@@ -2555,6 +2572,38 @@ $('browserPortAUnitPanel').addEventListener('submit',async(event)=>{
   } catch(cause) { run.portAUnitStatus=cause.message; }
   finally {
     run.portAUnitPending=false;
+    if(active(run))updateBrowserUnitExample(run);
+  }
+});
+for(const [id,sample] of [['browserInstrumentSampleA','a'],['browserInstrumentSampleB','b']]){
+  $(id).addEventListener('click',async()=>{
+    const run=state.run;
+    if(!active(run)||$(id).disabled)return;
+    run.instrumentPending=true;
+    updateBrowserUnitExample(run);
+    try {
+      const {accepted}=await run.controller.input({type:'instrument-sample',sample});
+      run.instrumentStatus=accepted?`已设置采样 ${sample.toUpperCase()}`:'无法设置采样';
+    } catch(cause) { run.instrumentStatus=cause.message; }
+    finally {
+      run.instrumentPending=false;
+      if(active(run))updateBrowserUnitExample(run);
+    }
+  });
+}
+$('browserRs232Panel').addEventListener('submit',async(event)=>{
+  event.preventDefault();
+  const run=state.run;
+  if(!active(run)||$('browserRs232Send').disabled)return;
+  const line=$('browserRs232Line').value;
+  run.rs232Pending=true;
+  updateBrowserUnitExample(run);
+  try {
+    const {accepted}=await run.controller.input({type:'rs232-line',line});
+    run.rs232Status=accepted?'已排队发送。':'暂时无法发送。';
+  } catch(cause) { run.rs232Status=cause.message; }
+  finally {
+    run.rs232Pending=false;
     if(active(run))updateBrowserUnitExample(run);
   }
 });

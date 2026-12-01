@@ -21,6 +21,7 @@ import { oledUnitExample } from './public-oled-unit-examples.js';
 import { ASR_UNIT_ID, uartUnitExample } from './public-uart-unit-examples.js';
 import { dofBoard } from './public-dof-examples.js';
 import { moduleRadioAttachment } from './public-module-radio-examples.js';
+import { instrumentExample,instrumentSamplesAvailable } from './public-instrument-examples.js';
 import { RUI3_MODULE_ID, RUI3_MODULE_BOARD } from './public-rui3-module-example.js';
 import { FINGERPRINT2_BOARD, FINGERPRINT2_ID } from './public-fingerprint2-examples.js';
 import { SERVOS8_ID, SERVOS8_BOARD } from './public-8servos-examples.js';
@@ -36,7 +37,7 @@ import { USB_HID_FIRMWARE, usbHidExample } from './public-usb-hid-examples.js';
 import { MODBUS_RTU_FIRMWARE, modbusRtuExample } from './public-modbus-rtu.js';
 import admittedBoards from './esp32sim-browser-boards.json' with {type:'json'};
 
-export const ESP32SIM_SOURCE_COMMIT = '8ab86940e20a3c87e00faafc6e09aa1812146431';
+export const ESP32SIM_SOURCE_COMMIT = '87b0abd4c4682be537ca51063769e4266c246eb2';
 export const ESP32SIM_LEGACY_COMMIT = '3cd3db3b7202e9fc559328c7247c11134c0437f9';
 export const ESP32SIM_DUAL_KMETER_BOARD = 'm5stack-cores3+dual-kmeter';
 const CAP_RADIO_KIND = Object.freeze({cc1101:'02',lora1262:'01',lora868:'01'});
@@ -206,7 +207,7 @@ export class PublicBrowserRuntime {
         try { data = JSON.parse(message.text); } catch { this.onSerial(String(message.text)); }
         if (data?.t === 'serial') this.receiveSerial(data);
         else if (data?.t === 'emu') this.onSerial(`[emulator] ${data.msg}\n`);
-        else if (['mic-input','module-llm','ir-envelope','dual-kmeter-temperature','ultrasonic-distance','cap-radio-state','cap-radio-frame','cap-gps','qrcode-module-result','faces-input','env-sample','mini-scales-adc','fingerprint2-input','hall-magnet','rui3-payload','dof-sample','cores3-sensor-sample','usb-module-input','port-b-key','port-b-adc','thermal-scene','uart-example-sample','unit-example-value','rtu-peer','cardkb-key','usb-hid-host','review-server-send'].includes(data?.t)) {
+        else if (['mic-input','module-llm','ir-envelope','dual-kmeter-temperature','ultrasonic-distance','cap-radio-state','cap-radio-frame','cap-gps','qrcode-module-result','faces-input','env-sample','mini-scales-adc','fingerprint2-input','hall-magnet','rui3-payload','instrument-sample','rs232-line','dof-sample','cores3-sensor-sample','usb-module-input','port-b-key','port-b-adc','thermal-scene','uart-example-sample','unit-example-value','rtu-peer','cardkb-key','usb-hid-host','review-server-send'].includes(data?.t)) {
           const pending = this.pending.get(data.t);
           if (pending) {
             this.pending.delete(data.t);
@@ -553,6 +554,12 @@ export class PublicBrowserRuntime {
           'browser_attachment_mismatch', 'Modbus RTU 需使用匹配的 CoreS3 编程固件和浏览器内核。');
         profile.board = rtu.board;
         profile.unitExample = unitExample;
+      } else if (instrumentExample(unitExample)) {
+        const {board} = instrumentExample(unitExample);
+        requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(board)
+          && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
+          'browser_attachment_mismatch', '此模块需要匹配的 CoreS3 编程固件和浏览器内核。');
+        Object.assign(profile,{board,unitExample});
       } else if (unitExample === RUI3_MODULE_ID) {
         requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(RUI3_MODULE_BOARD)
           && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
@@ -922,6 +929,21 @@ export class PublicBrowserRuntime {
         && ['present','remove'].includes(action), 'invalid_hall_input', '请在磁感应例程中放置或移开磁铁。');
       const t = 'hall-magnet';
       const reply = await this.ask(t,{op:'text',data:JSON.stringify({t,action})});
+      return {accepted:reply.ok === true};
+    } else if (event?.type === 'instrument-sample') {
+      const {sample} = event;
+      requireValue(this.status === 'running' && instrumentSamplesAvailable(this.profile.unitExample)
+        && ['a','b'].includes(sample), 'invalid_instrument_sample', '请选择采样 A 或 B。');
+      const t = event.type;
+      const reply = await this.ask(t,{op:'text',data:JSON.stringify({t,sample})});
+      return {accepted:reply.ok === true};
+    } else if (event?.type === 'rs232-line') {
+      const {line} = event;
+      requireValue(this.status === 'running' && this.profile.unitExample === 'rs232-module'
+        && typeof line === 'string' && /^[ -~]{1,64}$/.test(line),
+        'invalid_rs232_line', '请输入 1 到 64 个可打印 ASCII 字符。');
+      const t = event.type;
+      const reply = await this.ask(t,{op:'text',data:JSON.stringify({t,line})});
       return {accepted:reply.ok === true};
     } else if (event?.type === 'rui3-payload') {
       const {payload} = event;

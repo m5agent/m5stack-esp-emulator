@@ -219,6 +219,17 @@
             <button id="browserHallRemove" type="button" class="secondary-button">移开模拟磁铁</button>
             <p id="browserHallStatus" role="status"></p>
           </section>
+          <section id="browserInstrumentPanel" aria-label="虚拟采样" hidden>
+            <button id="browserInstrumentSampleA" type="button" disabled>采样 A</button>
+            <button id="browserInstrumentSampleB" type="button" disabled>采样 B</button>
+            <p id="browserInstrumentStatus" role="status"></p>
+          </section>
+          <form id="browserRs232Panel" hidden>
+            <label for="browserRs232Line">RS232 输入</label>
+            <input id="browserRs232Line" type="text" maxlength="64" required />
+            <button id="browserRs232Send" type="submit" disabled>发送</button>
+            <p id="browserRs232Status" role="status"></p>
+          </form>
           <section id="browserRui3Panel" hidden>
             <label for="browserRui3Payload">发送给 RUI3 模块的消息</label>
             <input id="browserRui3Payload" type="text" maxlength="64" />
@@ -399,6 +410,9 @@ print("Hello, UIFlow!")
                 <option value="byteswitch" hidden>CoreS3 ByteSwitch Unit</option>
                 <option value="step16" hidden>CoreS3 Step16 Unit</option>
                 <option value="ncir2" hidden>CoreS3 NCIR2 Unit</option>
+                <option value="module-16340" hidden>CoreS3 16340 Battery Module</option>
+                <option value="pps-module" hidden>CoreS3 PPS Module</option>
+                <option value="rs232-module" hidden>CoreS3 RS232 Receive</option>
                 <option value="rui3-module" hidden>CoreS3 LoRaWAN 868 RUI3 Module</option>
                 <option value="mini-scales" hidden>CoreS3 Mini Scales</option>
                 <option value="mini-scales-calibrate" hidden>CoreS3 Mini Scales 校准</option>
