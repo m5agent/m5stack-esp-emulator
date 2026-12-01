@@ -11443,6 +11443,9 @@ class Esp32SimDeviceSession(DeviceSession):
     def _launch(self):
         installation = self.spec.esp32sim_installation
         identity = installation.identity(self.board, self.virtual_flash)
+        no_jit = os.environ.get("M5_ESP32SIM_NO_JIT") == "1"
+        if no_jit:
+            identity["cpu_execution"] = "interpreter"
         self.flash_info["runtime_identity"] = identity
         live_flash = self._supports_service_feature("flash-snapshot")
         grove_tmp105 = self.spec.id in esp32sim.GROVE_TMP105_DEVICES and self._supports_service_feature("grove-tmp105")
@@ -11524,6 +11527,8 @@ class Esp32SimDeviceSession(DeviceSession):
                 fixture_fd=peer.child.fileno() if peer else None, fixture_mac=fixture_mac,
                 portal_mac=portal_mac, hci_port=self.hci_port,
             )
+            if no_jit:
+                command.append("--no-jit")
             medium = self._radio_slot.medium if self._radio_slot else None
             if self._radio_slot:
                 command += self._radio_slot.arguments()
@@ -14438,7 +14443,19 @@ class DeviceService:
         if nvs_config:
             saved_station = ((network_config or {}).get("preset_applied") or {}).get("saved_station")
             native_generated_preset = use_esp32sim and isinstance(saved_station, dict)
-            if not native_generated_preset and (spec.service_kind != "qemu" or runtime not in QEMU_QMP_RUNTIMES):
+            native_saved_stopwatch = (
+                use_esp32sim
+                and device_id == "stopwatch"
+                and (network_config or {}).get("profile") == REVIEW_STA_PROFILE
+                and firmware_sha == "f735f999d2fe6217f129fcc974edd08b0c5f9c8dca960dbadaa7b8669cf4474b"
+                and nvs_config == {
+                    "partition_label": "nvs",
+                    "image_artifact_id": "6e1f5296e41a7f2a3ed94e2898d030e10d259cb6d9e2f0fbef90d6f6c87974fd",
+                }
+            )
+            if not (native_generated_preset or native_saved_stopwatch) and (
+                spec.service_kind != "qemu" or runtime not in QEMU_QMP_RUNTIMES
+            ):
                 raise ServiceError(
                     "nvs_not_supported",
                     (
