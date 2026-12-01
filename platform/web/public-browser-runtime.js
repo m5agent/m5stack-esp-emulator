@@ -22,6 +22,7 @@ import { ASR_UNIT_ID, uartUnitExample } from './public-uart-unit-examples.js';
 import { dofBoard } from './public-dof-examples.js';
 import { moduleRadioAttachment } from './public-module-radio-examples.js';
 import { instrumentExample,instrumentSamplesAvailable } from './public-instrument-examples.js';
+import { nbiotBoard } from './public-nbiot-examples.js';
 import { RUI3_MODULE_ID, RUI3_MODULE_BOARD } from './public-rui3-module-example.js';
 import { FINGERPRINT2_BOARD, FINGERPRINT2_ID } from './public-fingerprint2-examples.js';
 import { SERVOS8_ID, SERVOS8_BOARD } from './public-8servos-examples.js';
@@ -37,7 +38,7 @@ import { USB_HID_FIRMWARE, usbHidExample } from './public-usb-hid-examples.js';
 import { MODBUS_RTU_FIRMWARE, modbusRtuExample } from './public-modbus-rtu.js';
 import admittedBoards from './esp32sim-browser-boards.json' with {type:'json'};
 
-export const ESP32SIM_SOURCE_COMMIT = '87b0abd4c4682be537ca51063769e4266c246eb2';
+export const ESP32SIM_SOURCE_COMMIT = '82af8445b699d13cd92e22c8c36629cef198a2af';
 export const ESP32SIM_LEGACY_COMMIT = '3cd3db3b7202e9fc559328c7247c11134c0437f9';
 export const ESP32SIM_DUAL_KMETER_BOARD = 'm5stack-cores3+dual-kmeter';
 const CAP_RADIO_KIND = Object.freeze({cc1101:'02',lora1262:'01',lora868:'01'});
@@ -207,7 +208,7 @@ export class PublicBrowserRuntime {
         try { data = JSON.parse(message.text); } catch { this.onSerial(String(message.text)); }
         if (data?.t === 'serial') this.receiveSerial(data);
         else if (data?.t === 'emu') this.onSerial(`[emulator] ${data.msg}\n`);
-        else if (['mic-input','module-llm','ir-envelope','dual-kmeter-temperature','ultrasonic-distance','cap-radio-state','cap-radio-frame','cap-gps','qrcode-module-result','faces-input','env-sample','mini-scales-adc','fingerprint2-input','hall-magnet','rui3-payload','instrument-sample','rs232-line','dof-sample','cores3-sensor-sample','usb-module-input','port-b-key','port-b-adc','thermal-scene','uart-example-sample','unit-example-value','rtu-peer','cardkb-key','usb-hid-host','review-server-send'].includes(data?.t)) {
+        else if (['mic-input','module-llm','ir-envelope','dual-kmeter-temperature','ultrasonic-distance','cap-radio-state','cap-radio-frame','cap-gps','qrcode-module-result','faces-input','env-sample','mini-scales-adc','fingerprint2-input','hall-magnet','rui3-payload','nbiot-mqtt-message','instrument-sample','rs232-line','dof-sample','cores3-sensor-sample','usb-module-input','port-b-key','port-b-adc','thermal-scene','uart-example-sample','unit-example-value','rtu-peer','cardkb-key','usb-hid-host','review-server-send'].includes(data?.t)) {
           const pending = this.pending.get(data.t);
           if (pending) {
             this.pending.delete(data.t);
@@ -285,6 +286,9 @@ export class PublicBrowserRuntime {
             && ['subpages','eeprom-words-read','ram-words-read'].every(key => count(value[key]))) {
             this.lastUnitExampleState = {kind:data.unit,...value};
           }
+          if (nbiotBoard(data.unit) && typeof value?.['mqtt-listening'] === 'boolean') {
+            this.lastUnitExampleState = {kind:data.unit,listening:value['mqtt-listening']};
+          }
           if (data.unit === RUI3_MODULE_ID && typeof value?.listening === 'boolean') {
             this.lastUnitExampleState = {kind:data.unit, listening:value.listening};
           }
@@ -310,6 +314,7 @@ export class PublicBrowserRuntime {
           if (this.status === 'running' && (['relay','ultrasonic-i2c',SERVOS8_ID,RUI3_MODULE_ID,THERMAL_ID].includes(this.profile.unitExample)
               || usbModuleExample(this.profile.unitExample) || oledUnitExample(this.profile.unitExample)
               || uartUnitExample(this.profile.unitExample)
+              || nbiotBoard(this.profile.unitExample)
               || pwmUnitExample(this.profile.unitExample) || portBUnitExample(this.profile.unitExample))) {
             const now = performance.now();
             if (now >= this.nextUnitObservationAt) {
@@ -559,6 +564,12 @@ export class PublicBrowserRuntime {
         requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(board)
           && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
           'browser_attachment_mismatch', '此模块需要匹配的 CoreS3 编程固件和浏览器内核。');
+        Object.assign(profile,{board,unitExample});
+      } else if (nbiotBoard(unitExample)) {
+        const board = nbiotBoard(unitExample);
+        requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(board)
+          && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
+          'browser_attachment_mismatch', 'NB-IoT 需使用匹配的 CoreS3 编程固件和浏览器内核。');
         Object.assign(profile,{board,unitExample});
       } else if (unitExample === RUI3_MODULE_ID) {
         requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(RUI3_MODULE_BOARD)
@@ -944,6 +955,14 @@ export class PublicBrowserRuntime {
         'invalid_rs232_line', '请输入 1 到 64 个可打印 ASCII 字符。');
       const t = event.type;
       const reply = await this.ask(t,{op:'text',data:JSON.stringify({t,line})});
+      return {accepted:reply.ok === true};
+    } else if (event?.type === 'nbiot-mqtt-message') {
+      const {message} = event;
+      requireValue(this.status === 'running' && nbiotBoard(this.profile.unitExample)
+        && typeof message === 'string' && /^[ -~]{1,64}$/.test(message),
+        'invalid_nbiot_message', '请输入 1 到 64 个可打印 ASCII 字符。');
+      const t = event.type;
+      const reply = await this.ask(t,{op:'text',data:JSON.stringify({t,message})});
       return {accepted:reply.ok === true};
     } else if (event?.type === 'rui3-payload') {
       const {payload} = event;
