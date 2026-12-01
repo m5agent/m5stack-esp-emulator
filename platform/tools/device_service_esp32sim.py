@@ -755,11 +755,13 @@ def state_type(value):
 class Control:
     """Single socket reader, bounded waits, and a reply ID for each scheduler sample."""
 
+    IDLE_TIMEOUT_SECONDS = 15
+
     def __init__(self, sock, on_text, on_audio, on_stereo=None):
         self.socket = sock
         # A busy host can leave a guest unscheduled for several seconds.
         # Keep the stream open through a bounded scheduling gap.
-        self.socket.settimeout(15)
+        self.socket.settimeout(self.IDLE_TIMEOUT_SECONDS)
         self.on_text = on_text
         self.on_audio = on_audio
         self.on_stereo = on_stereo
@@ -825,7 +827,9 @@ class Control:
             raise ServiceError("runtime_control_unavailable", "esp32sim control socket closed", 503) from error
 
     def request(self, op, args=(), *, allow_disconnect=False):
-        deadline = time.monotonic() + 10
+        # Frame observation can wait as long as the native transport stays open.
+        reply_timeout = self.IDLE_TIMEOUT_SECONDS if op == "frame" else 10
+        deadline = time.monotonic() + reply_timeout
         with self.condition:
             if self.closed or len(self.pending) >= 32:
                 raise ServiceError("runtime_control_unavailable", "esp32sim control unavailable", 503)
