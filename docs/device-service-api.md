@@ -4613,7 +4613,10 @@ and returns `timing.completion:"queued"`.
   Keys go down in list order and up in reverse order through the
   board's keyboard controller, followed by `settle_seconds`. For Fn+Left,
   send `["fn", "comma"]`. Use `dot`, `slash` and `semicolon` for
-  Fn+Down, Fn+Right and Fn+Up.
+  Fn+Down, Fn+Right and Fn+Up. Direct `kind:"key"` or `kind:"keyboard"`
+  inputs for `esc`, the arrow keys and `delete` use the mapped Fn chord.
+  Use `tap`, `click` or `hold` for these actions. Raw physical edges
+  continue to use their physical key names, such as `grave_accent` or `del`.
 - Dial `encoder` accepts a signed nonzero integer between -128 and 128 and
   changes the native quadrature controller's detent target. A second
   request while movement is pending returns HTTP 409 `input_busy`. A

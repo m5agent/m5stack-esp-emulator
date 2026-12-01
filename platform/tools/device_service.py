@@ -87,9 +87,12 @@ from device_service_tab5_dsi import (  # noqa: E402
 )
 from device_service_input import (  # noqa: E402
     CLICK_SECONDS,
+    KEYBOARD_BOARDS,
     NAVIGATION_KEYS,
     SEMANTIC_INPUT_KINDS,
     action_seconds,
+    board_controls,
+    keyboard_code,
     normalize_semantic_input,
     send_semantic_input,
 )
@@ -11794,6 +11797,24 @@ class Esp32SimDeviceSession(DeviceSession):
         return result
 
     def validate_input(self, payload):
+        if (self.spec.id in KEYBOARD_BOARDS and isinstance(payload, dict)
+                and payload.get("kind") in ("key", "keyboard")):
+            key = payload.get("key")
+            name = key.strip().lower() if isinstance(key, str) else None
+            action = payload.get("action", "tap")
+            if isinstance(action, str):
+                action = action.lower()
+            if (name in NAVIGATION_KEYS or name == "escape") and action in ("tap", "click", "hold"):
+                seconds = CLICK_SECONDS
+                if action == "hold":
+                    seconds = action_seconds(payload, "seconds", 1)
+                elif payload["kind"] == "key":
+                    seconds = action_seconds(payload, "hold_seconds", CLICK_SECONDS)
+                settle = action_seconds(payload, "settle_seconds", 0.3, minimum=0)
+                qcodes = keyboard_code(self.spec, board_controls(self.spec), name)
+                return {"kind": payload["kind"], "op": "key-edges", "target": "keyboard",
+                        "names": [name], "qcodes": qcodes, "action": action,
+                        "seconds": seconds, "settle_seconds": settle}
         if isinstance(payload, dict) and (
             payload.get("kind") == "chord"
             or (payload.get("kind") == "button" and payload.get("action") == "double_click")
@@ -11831,7 +11852,7 @@ class Esp32SimDeviceSession(DeviceSession):
                                    409) from error
             receipt = (
                 {key: value for key, value in command.items() if key not in {"op", "qcodes"}}
-                if command["kind"] == "chord" else command
+                if command["kind"] == "chord" or command["op"] == "key-edges" else command
             )
             presses = 2 if command["action"] == "double_click" else 1
             timing = {"clock": "host", "completion": "events_sent",
@@ -11885,20 +11906,13 @@ class Esp32SimDeviceSession(DeviceSession):
         return {**self.snapshot(), "input": command, "accepted": True}
 
     def _inject_review_setup(self, step: dict) -> dict:
-        key = step.get("key")
-        nav = NAVIGATION_KEYS.get(key.lower()) if isinstance(key, str) else None
-        if (nav and step["kind"] in {"key", "keyboard"} and self.spec.id in {"cardputer", "cardputer-adv"}
-                and step.get("action", "tap") in {"tap", "click", "hold"}):
-            duration = step.get("seconds", 1) if step.get("action") == "hold" else 0.12
-            step = {"kind": "chord", "target": "keyboard", "keys": ["fn", nav],
-                    "settle_seconds": step.get("settle_seconds", 0.3), "seconds": duration}
         if step["kind"] != "chord":
             return self.inject(step)
         self._require_runtime_permission("input.write")
         keys = step.get("keys")
         if not isinstance(keys, list) or not 2 <= len(keys) <= 4:
             raise ServiceError("invalid_input", "chord keys must be an array of 2 to 4 names", 400)
-        target = step.get("target", "keyboard" if self.spec.id in {"cardputer", "cardputer-adv"} else "button")
+        target = step.get("target", "keyboard" if self.spec.id in KEYBOARD_BOARDS else "button")
         if target not in {"keyboard", "button"}:
             raise ServiceError("invalid_input", "chord target must be button or keyboard", 400)
         field = "key" if target == "keyboard" else "control"
