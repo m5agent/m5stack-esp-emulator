@@ -74,7 +74,7 @@ assert edge == 9
 print('CM_DONE')
 `;
 
-const engine=process.env.M5_COREMATRIX_ENGINE || 'qemu-wasm';
+const engine=process.env.M5_COREMATRIX_ENGINE || 'esp32sim';
 assert.ok(['qemu-wasm','esp32sim'].includes(engine));
 const qemu=engine==='qemu-wasm';
 await runPublicStockGuest({device:'corematrix',board:qemu?'esp32c61,m5corematrix=on':'m5stack-corematrix',

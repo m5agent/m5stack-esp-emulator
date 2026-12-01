@@ -283,11 +283,13 @@ jobs:
         env:
           M5_CHROME: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
         run: node platform/tests/test_public_qemu_pixel_observer_browser.mjs
-      - name: Run the unmodified official CoreMatrix firmware
+      - name: Run the unmodified official CoreMatrix firmware on the browser default
         if: ${{ !cancelled() && steps.export.outcome == 'success' }}
         env:
           M5_PUBLIC_SITE: ${{ github.workspace }}/.work/public-site
           M5_PUBLIC_QEMU_OUT: ${{ github.workspace }}/.work/public-qemu-corematrix-stock
+          M5_COREMATRIX_ENGINE: esp32sim
+          M5_COREMATRIX_FOLLOW_DEFAULT: "1"
           M5_WASM_GPU: hardware
           M5_WASM_CHROME: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
           M5_QEMU_READY_TIMEOUT_MS: "600000"
@@ -296,6 +298,19 @@ jobs:
           firmware_path="$GITHUB_WORKSPACE/.work/corematrix-stock-ui-flow.bin"
           curl --fail --location --silent --show-error --retry 2 --output "$firmware_path" "$firmware_url"
           M5_QEMU_UPLOAD="$firmware_path" node platform/tests/test_public_qemu_corematrix_stock.mjs
+      - name: Observe the frozen CoreMatrix QEMU-WASM profile
+        if: ${{ !cancelled() && steps.export.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          M5_PUBLIC_SITE: ${{ github.workspace }}/.work/public-site
+          M5_PUBLIC_QEMU_OUT: ${{ github.workspace }}/.work/public-qemu-corematrix-qemu-diagnostic
+          M5_QEMU_UPLOAD: ${{ github.workspace }}/.work/corematrix-stock-ui-flow.bin
+          M5_COREMATRIX_ENGINE: qemu-wasm
+          M5_COREMATRIX_FOLLOW_DEFAULT: "0"
+          M5_WASM_GPU: hardware
+          M5_WASM_CHROME: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
+          M5_QEMU_READY_TIMEOUT_MS: "600000"
+        run: node platform/tests/test_public_qemu_corematrix_stock.mjs
       - name: Run the browser default release gate and QEMU-WASM diagnostics
         if: ${{ !cancelled() && steps.export.outcome == 'success' }}
         env:
@@ -326,6 +341,7 @@ jobs:
           path: |
             .work/public-qemu-admitted
             .work/public-qemu-corematrix-stock
+            .work/public-qemu-corematrix-qemu-diagnostic
             .work/wasm-typed-helper-control
             .work/public-qemu-pixel-observer-host-browser
             .work/public-esp32sim-acceptance
