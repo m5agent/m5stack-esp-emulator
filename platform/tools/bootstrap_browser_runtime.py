@@ -29,6 +29,7 @@ SOURCE_PROFILES = [
     "m5stack-cores3+mini-scales", "m5stack-cores3+finger-unit", "m5stack-cores3+fingerprint2", "m5stack-cores3+8servos", "m5stack-cores3+rui3-module", "m5stack-cores3+hall-effect",
     "m5stack-cores3+dof6", "m5stack-cores3+dof9", "m5stack-cores3+dof10", "m5stack-cores3+bmm350",
     "m5stack-cores3+cc1101", "m5stack-cores3+lora868-sx1276", "m5stack-cores3+lora868-v12", "m5stack-cores3+lora1262",
+    "m5stack-cores3+e220-433", "m5stack-cores3+espnow-echo",
     "m5stack-cores3+usb-module-gpio", "m5stack-cores3+usb-module-mouse",
     "m5stack-cores3+sim7020", "m5stack-cores3+sim7028",
     "m5stack-cores3+mqtt-unit", "m5stack-cores3+mqttpoe-unit",
