@@ -1,0 +1,5 @@
+{
+  "corematrix": {
+    "startup": "esp32sim"
+  }
+}
