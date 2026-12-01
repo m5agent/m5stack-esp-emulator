@@ -13914,8 +13914,9 @@ class DeviceService:
                 and spec.supported and "runtime_variant" not in payload):
             storage = payload.get("storage")
             # Explicit runtimes still select the dedicated network lanes.
-            legacy_request = device_id == "sticks3" and (
-                "wifi_monitor_fixture" in payload or isinstance(payload.get("network"), dict)
+            legacy_request = (
+                device_id in {"sticks3", "stopwatch"} and isinstance(payload.get("network"), dict)
+                or device_id == "sticks3" and "wifi_monitor_fixture" in payload
             )
             if (legacy_request
                     or any(payload.get(field) for field in ("runtime_env", "device_identity", "units", "nvs"))
