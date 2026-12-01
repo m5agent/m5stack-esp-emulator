@@ -157,6 +157,19 @@
             <h4>8Servos 输出</h4>
             <p id="browser8ServosState"></p>
           </section>
+          <section id="browserUsbModulePanel" hidden>
+            <div id="browserUsbModuleGpio" hidden>
+              <label for="browserUsbModuleBits">GPIO 输入 (0–255)</label>
+              <input id="browserUsbModuleBits" type="number" min="0" max="255" step="1" value="255">
+              <button id="browserUsbModuleApply" class="secondary-button" type="button" disabled>设置输入</button>
+            </div>
+            <button id="browserUsbModuleConnect" class="secondary-button" type="button" disabled>连接 USB 设备</button>
+            <button id="browserUsbModuleDisconnect" class="secondary-button" type="button" disabled>断开 USB 设备</button>
+            <button id="browserUsbModuleLeft" class="secondary-button" type="button" disabled>向左移动并左击</button>
+            <button id="browserUsbModuleRight" class="secondary-button" type="button" disabled>向右移动并右击</button>
+            <output id="browserUsbModuleState"></output>
+            <div id="browserUsbModuleStatus" role="status"></div>
+          </section>
           <div id="browserDofPanel" class="console-content" hidden>
             <button id="browserDofA" class="secondary-button" type="button" disabled>传感器采样 A</button>
             <button id="browserDofB" class="secondary-button" type="button" disabled>传感器采样 B</button>
@@ -317,6 +330,8 @@ print("Hello, UIFlow!")
                 <option value="8servos-rgb" hidden>CoreS3 8Servos RGB</option>
                 <option value="hall-effect" hidden>CoreS3 Hall Effect Unit</option>
                 <option value="ssr-unit" hidden>CoreS3 SSR Unit</option>
+                <option value="usb-module-gpio" hidden>CoreS3 USB Module GPIO</option>
+                <option value="usb-module-mouse" hidden>CoreS3 USB Module 鼠标</option>
                 <option value="dof6" hidden>CoreS3 DoF6 Unit</option>
                 <option value="dof9" hidden>CoreS3 DoF9 Unit</option>
                 <option value="dof10-accel" hidden>CoreS3 DoF10 Unit · 加速度</option>

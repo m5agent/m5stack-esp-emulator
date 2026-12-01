@@ -10,6 +10,7 @@ import {FINGERPRINT2_ID,fingerprint2Example} from './public-fingerprint2-example
 import {SERVOS8_ID,servos8Example} from './public-8servos-examples.js';
 import {portAUnitExample} from './public-port-a-examples.js';
 import {HALL_EFFECT_ID,SSR_GPIO_ATTACHMENT,gpioUnitExample} from './public-gpio-unit-examples.js';
+import {usbModuleExample} from './public-usb-module-examples.js';
 import {dofBoard,dofExample} from './public-dof-examples.js';
 import {moduleRadioExample,moduleRadioAttachment} from './public-module-radio-examples.js';
 import {RUI3_MODULE_ID,rui3ModuleExample} from './public-rui3-module-example.js';
@@ -154,7 +155,7 @@ function availableDualKmeterSource(profile, workbench) {
   return dualKmeterExampleSource(getQemuBrowserProfile('cores3',state.qemuProfiles),workbench,state.config.browser_dual_kmeter_example);
 }
 function documentedAttachmentExample(id) {
-  return portAUnitExample(id) || moduleRadioExample(id) || dofExample(id) || audioModuleExample(id) || gpioUnitExample(id) || rui3ModuleExample(id) || capGpsExample(id) || moduleLlmExample(id) || fingerprint2Example(id) || miniScalesExample(id) || servos8Example(id) || envExample(id) || facesModuleExample(id) || qrcodeModuleExample(id);
+  return portAUnitExample(id) || moduleRadioExample(id) || usbModuleExample(id) || dofExample(id) || audioModuleExample(id) || gpioUnitExample(id) || rui3ModuleExample(id) || capGpsExample(id) || moduleLlmExample(id) || fingerprint2Example(id) || miniScalesExample(id) || servos8Example(id) || envExample(id) || facesModuleExample(id) || qrcodeModuleExample(id);
 }
 function availableAttachmentSource(profile, workbench, id) {
   const example=documentedAttachmentExample(id);
@@ -426,6 +427,23 @@ function updateBrowserUnitExample(run) {
   $('browserHallPanel').hidden=!hall;
   $('browserHallPresent').disabled=$('browserHallRemove').disabled=!hall||controller.status!=='running'||!!run?.hallPending;
   $('browserHallStatus').textContent=hall?run.hallStatus||'':'';
+  const usbModule=live&&usbModuleExample(kind);
+  const moduleState=usbModule&&reading?.kind===kind?reading:null;
+  const moduleAvailable=usbModule&&controller.status==='running'&&!run.usbModulePending;
+  const usbGpio=usbModule&&kind==='usb-module-gpio';
+  const usbMouse=usbModule&&kind==='usb-module-mouse';
+  $('browserUsbModulePanel').hidden=!usbModule;
+  $('browserUsbModuleGpio').hidden=!usbGpio;
+  $('browserUsbModuleApply').disabled=!moduleAvailable||!usbGpio;
+  $('browserUsbModuleConnect').hidden=$('browserUsbModuleDisconnect').hidden=!usbModule||!!usbGpio;
+  $('browserUsbModuleConnect').disabled=!moduleAvailable||moduleState?.connected===true;
+  $('browserUsbModuleDisconnect').disabled=!moduleAvailable||moduleState?.connected!==true;
+  $('browserUsbModuleLeft').hidden=$('browserUsbModuleRight').hidden=!usbMouse;
+  $('browserUsbModuleLeft').disabled=$('browserUsbModuleRight').disabled=!moduleAvailable||moduleState?.configured!==true;
+  $('browserUsbModuleState').textContent=!moduleState?'':usbGpio
+    ? `GPIO 输入 ${moduleState['gpio-in']} · 输出 ${moduleState['gpio-out']}`
+    : moduleState.configured?'USB 设备已就绪':moduleState.connected?'等待来宾配置 USB 设备':'USB 设备未连接';
+  $('browserUsbModuleStatus').textContent=usbModule?run.usbModuleStatus||'':'';
   const dof=live&&!!dofBoard(kind);
   $('browserDofPanel').hidden=!dof;
   $('browserDofA').disabled=$('browserDofB').disabled=!dof||controller.status!=='running'||!!run?.dofPending;
@@ -488,7 +506,7 @@ function updateBrowserUnitExample(run) {
     $('browserEnvHumidity').value=$('browserEnvHumidity').defaultValue;
   }
   $('browserEnvStatus').textContent=env?run.envStatus||'':'';
-  panel.hidden=!live||qrcode||!!faces||!!env||!!modbusRtuExample(kind)||usb||scale||fingerprint||moduleLlm||dof||portAUnit||kind===AUDIO_MODULE_ID||!!moduleRadioAttachment(kind);
+  panel.hidden=!live||qrcode||!!faces||!!env||!!modbusRtuExample(kind)||usb||scale||fingerprint||moduleLlm||usbModule||dof||portAUnit||kind===AUDIO_MODULE_ID||!!moduleRadioAttachment(kind);
   panel.dataset.kind=live?kind:'';
   $('browserExampleDistanceControl').hidden=!live||kind!=='ultrasonic-i2c';
   input.disabled=!reading||controller.status!=='running'||!!run?.unitDistancePending;
@@ -1024,6 +1042,7 @@ function renderDetails() {
       :ref.moduleSource.attachment===SERVOS8_ID?'运行官方例程后，在工作台查看 I²C 控制的舵机角度或 RGB 颜色。'
       :ref.moduleSource.attachment===HALL_EFFECT_ID?'运行官方例程后，放置或移开模拟磁铁，查看来宾画面的颜色变化。'
       :ref.moduleSource.attachment===SSR_GPIO_ATTACHMENT?'运行官方例程后，在工作台查看 Port B 的 GPIO 输出。'
+      :usbModuleExample(ref.moduleSource.attachment)?'运行例程后，设置 GPIO 输入或连接虚拟 USB 设备。'
       :dofBoard(ref.moduleSource.attachment)?'运行官方例程后选择采样 A 或 B，查看来宾的传感器读数。'
       :moduleRadioAttachment(ref.moduleSource.attachment)?'在两个标签页运行同一模块的发送端与接收端，使用相同配对码连接。'
       :portAUnitExample(ref.moduleSource.attachment)?'运行官方例程后调整附件输入，查看来宾画面。'
@@ -2358,6 +2377,26 @@ for(const [id,action] of [['browserHallPresent','present'],['browserHallRemove',
       run.hallStatus=cause.message;
     }finally{
       run.hallPending=false;
+      if(active(run))updateBrowserUnitExample(run);
+    }
+  });
+}
+for (const [id,action,value] of [
+  ['browserUsbModuleApply','gpio'],['browserUsbModuleConnect','attach'],['browserUsbModuleDisconnect','detach'],
+  ['browserUsbModuleLeft','mouse','left'],['browserUsbModuleRight','mouse','right'],
+]) {
+  $(id).addEventListener('click',async()=>{
+    const run=state.run;
+    if(!active(run)||$(id).disabled)return;
+    run.usbModulePending=true;
+    updateBrowserUnitExample(run);
+    try {
+      const input=action==='gpio'?$('browserUsbModuleBits').valueAsNumber:value;
+      const {accepted}=await run.controller.input({type:'usb-module-input',action,value:input});
+      run.usbModuleStatus=accepted?'输入已送达 USB Module。':'USB Module 未接受输入。';
+    } catch(cause) { run.usbModuleStatus=cause.message; }
+    finally {
+      run.usbModulePending=false;
       if(active(run))updateBrowserUnitExample(run);
     }
   });
