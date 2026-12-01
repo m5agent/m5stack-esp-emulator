@@ -2,7 +2,7 @@
 
 Last reviewed: `2026-11-27`.
 
-Status: local MVP with unified-device runtime contract `1.102.0` and bounded
+Status: local MVP with unified-device runtime contract `1.103.0` and bounded
 storage retention implemented on `2026-10-24`.
 
 The service creates an on-demand virtual M5Stack device, initializes its isolated
@@ -192,6 +192,49 @@ to an esp32sim process.
 When the board model reports a guest power-off, the lease ends in `stopped`
 with `stop_reason="guest_poweroff"`. The evidence keeps the terminal panel
 frame and serial output.
+
+#### Guest CPU progress
+
+`GET /api/v1/sessions/{id}` returns a fresh `guest_progress` object for
+running esp32sim sessions with the `guest-progress` runtime feature and
+`serial.read` permission. A live `GET /api/v1/sessions/{id}/device-state`
+response can also include it on boards with device-state support.
+
+```json
+{
+  "guest_progress": {
+    "schema_version": 1,
+    "source": "runtime",
+    "kind": "retired_instructions",
+    "value": 123000,
+    "cores": [{"id": 0, "retired": 100000}, {"id": 1, "retired": 23000}],
+    "virtual_time_ns": 8000000,
+    "reset_count": 0,
+    "last_reset_reason": null
+  },
+  "reset_count": 0,
+  "reset_reason": null
+}
+```
+
+`value` sums cumulative per-core instruction retirement since runtime
+launch. A held core or a core waiting for an interrupt can stay flat.
+Idle time, trap entry, trapping instructions, synthetic function hooks
+and peripheral work contribute zero. ROM and idle-task instructions
+count when they retire, so compare successive samples from the same
+running session to establish CPU execution. Application readiness and
+forward progress in any particular task require additional evidence.
+
+`virtual_time_ns` is the scheduler clock and can advance while the cores
+sleep. `reset_count` counts completed whole-chip reboots after initial
+launch. `last_reset_reason` is the chip-specific numeric cause from the SoC
+reset model, or null until the first reboot. The top-level reset fields
+mirror those in the sample. Retired counts continue across guest resets.
+
+The fields are optional and omitted for stopped or persisted state,
+restricted observations, older runtimes, and failed runtime samples.
+QEMU and other backends currently omit them. See the
+[QEMU fallback boundary](qemu-backend-freeze.md#guest-cpu-progress).
 
 #### Board device state
 

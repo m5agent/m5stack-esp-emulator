@@ -1,3 +1,17 @@
+diff --git a/emu-core/src/core.rs b/emu-core/src/core.rs
+index 8e631786..3312ba68 100644
+--- a/emu-core/src/core.rs
++++ b/emu-core/src/core.rs
+@@ -102,6 +102,9 @@ pub trait Core {
+     /// Halted by `waiti`/`wfi` until an interrupt arrives.
+     fn waiting(&self) -> bool;
+     fn insn_count(&self) -> u64;
++    /// Cumulative instructions retired by the core, excluding idle time and trapping instructions.
++    /// Implementations preserve this counter across core reset.
++    fn retired_count(&self) -> u64;
+     /// Present the SoC's interrupt state. Called after the machine re-derives it; must be cheap.
+     fn set_irq(&mut self, irq: Self::Irq);
+     /// An interrupt could be taken now (the idle skip is only allowed when this is false).
 diff --git a/esp-soc/src/board.rs b/esp-soc/src/board.rs
 index 4f04490f..aad229f0 100644
 --- a/esp-soc/src/board.rs
@@ -12,7 +26,7 @@ index 4f04490f..aad229f0 100644
      fn soc_powered(&self) -> Option<bool> { None }
      /// Observe software pad routing without requesting instruction-sized GPIO timing.
 diff --git a/esp-soc/src/machine.rs b/esp-soc/src/machine.rs
-index 4fddd93c..dbc5e51b 100644
+index 4fddd93c..78ed08f7 100644
 --- a/esp-soc/src/machine.rs
 +++ b/esp-soc/src/machine.rs
 @@ -16,6 +16,7 @@ mod service;
@@ -51,7 +65,23 @@ index 4fddd93c..dbc5e51b 100644
  
  pub struct Machine<S: Soc> {
      pub mac: [u8; 6],
-@@ -184,9 +194,9 @@ impl<S: Soc> Machine<S> {
+@@ -156,6 +166,8 @@ pub struct Machine<S: Soc> {
+     /// at waiti, batches that ran the whole grant, granted rounds, batches the bound refused, reserved.
+     pub bb_stats: [u64; 8],
+     run_steps: u64,
++    synthetic_retirements: Vec<u64>,
++    last_reset_reason: Option<u32>,
+ }
+ 
+ /// Default scheduling quantum; `Machine::quantum` can change it (not bit-exact with the default). q256: 256 on wasm32,
+@@ -178,15 +190,15 @@ impl<S: Soc> Machine<S> {
+     pub fn new(mac: [u8; 6], bus: S::Bus) -> Self {
+         Machine {
+             web_restart: false, button_reset: false, mac, reboots: 0, stubs: HashMap::new(), stub_bloom: 0, probe_bloom: 0, stub_hits: 0, fn_probes: HashMap::new(),
+-            cores: (0..S::CORES).map(|i| S::new_core_with_bus(i, &bus)).collect(), core_held: (0..S::CORES).map(|i| i > 0).collect(), quantum: QUANTUM, run_steps: 0, vq_stats: [0; 4], vq_skip: 0, vq_penalty: 0, vq_max: std::env::var("ESP32SIM_VQ").ok().and_then(|v| v.parse().ok()).unwrap_or(VQ_DEFAULT),
++            cores: (0..S::CORES).map(|i| S::new_core_with_bus(i, &bus)).collect(), core_held: (0..S::CORES).map(|i| i > 0).collect(), quantum: QUANTUM, run_steps: 0, synthetic_retirements: vec![0; S::CORES], last_reset_reason: None, vq_stats: [0; 4], vq_skip: 0, vq_penalty: 0, vq_max: std::env::var("ESP32SIM_VQ").ok().and_then(|v| v.parse().ok()).unwrap_or(VQ_DEFAULT),
+             bb_max: std::env::var("ESP32SIM_BB").ok().and_then(|v| v.parse().ok()).unwrap_or(BB_DEFAULT).min(4096), bb_stats: [0; 8],
+             bus, symbols: BTreeMap::new(),
              dbg: Debug { stop_on_unimplemented: true, stop_after_exceptions: u64::MAX },
              observers: Vec::new(), probes: Wants::NONE, prev_irq: vec![0; S::CORES],
              exceptions: 0, interrupts: 0, irq_hist: vec![[0; 32]; S::CORES],
@@ -63,7 +93,55 @@ index 4fddd93c..dbc5e51b 100644
              rt: Realtime { enabled: false, wall_start: None, last_check: 0, behind: 0.0, resyncs: 0, speed: None, speed_mark: None, log: false, log_last: None, log_insns: (0, 0) },
              debug_rom: false, cost: None, model_accesses: Vec::new(), approximate_jit_timing: None, approximate_jit_frontiers: false, model_ready_at: vec![0; S::CORES], model_stop: None, model_attach_error: None,
          }
-@@ -655,6 +665,7 @@ impl<S: Soc> Machine<S> {
+@@ -345,6 +357,7 @@ impl<S: Soc> Machine<S> {
+         let cause = self.bus.reboot(self.mac);
+         for (i, c) in self.cores.iter_mut().enumerate() { S::reset_core_with_bus(c, &mut self.bus, i); if i > 0 { self.core_held[i] = true; } }
+         self.reboots += 1;
++        self.last_reset_reason = Some(cause);
+         self.model_ready_at.fill(self.bus.cycles());
+         if let Some(model) = &mut self.cost {
+             let facts = LifecycleFacts { kind: LifecycleKind::ChipReset, chip: S::NAME, cores: S::CORES, cpu_hz: S::CPU_HZ };
+@@ -470,8 +483,17 @@ impl<S: Soc> Machine<S> {
+                 let (args, ret) = (cpu.probe_args(&mut self.bus), cpu.return_address(&mut self.bus));
+                 eprintln!("[fn] i={} t={:.4}s c{} {}({}) ret={:#x}", cpu.insn_count(), self.bus.cycles() as f64 / S::CPU_HZ as f64, core, name, args, ret);
+             }
+-            if S::function_hook(cpu, &mut self.bus) { return (1, None); }
+-            if let Some(&ret) = self.stubs.get(&pc) { cpu.return_from_stub(&mut self.bus, ret); self.stub_hits += 1; return (1, None); }
++            let before = cpu.retired_count();
++            if S::function_hook(cpu, &mut self.bus) {
++                self.synthetic_retirements[core] += cpu.retired_count() - before;
++                return (1, None);
++            }
++            if let Some(&ret) = self.stubs.get(&pc) {
++                cpu.return_from_stub(&mut self.bus, ret);
++                self.synthetic_retirements[core] += cpu.retired_count() - before;
++                self.stub_hits += 1;
++                return (1, None);
++            }
+         }
+         let (used, trap) = cpu.run(&mut self.bus, budget);
+         self.finish_step(core, pc, used, trap)
+@@ -544,8 +566,17 @@ impl<S: Soc> Machine<S> {
+             }
+         }
+         if self.stub_bloom & pc_bit(pc) != 0 && !cpu.waiting() {
+-            if S::function_hook(cpu, &mut self.bus) { return None; }
+-            if let Some(&ret) = self.stubs.get(&pc) { cpu.return_from_stub(&mut self.bus, ret); self.stub_hits += 1; return None; }
++            let before = cpu.retired_count();
++            if S::function_hook(cpu, &mut self.bus) {
++                self.synthetic_retirements[core] += cpu.retired_count() - before;
++                return None;
++            }
++            if let Some(&ret) = self.stubs.get(&pc) {
++                cpu.return_from_stub(&mut self.bus, ret);
++                self.synthetic_retirements[core] += cpu.retired_count() - before;
++                self.stub_hits += 1;
++                return None;
++            }
+         }
+         {
+             let cx = Ctx { symbols: &self.symbols, cycles: self.bus.cycles(), cpu_hz: S::CPU_HZ };
+@@ -655,6 +686,7 @@ impl<S: Soc> Machine<S> {
              if self.bus.sw_reset() { self.drain_console(); return Stop::SwReset; }
              if self.bus.cycles() >= self.max_cycles { self.drain_console(); return Stop::Halted; }
              if BOARD_POWER && self.bus.soc_power_off() {
@@ -71,7 +149,7 @@ index 4fddd93c..dbc5e51b 100644
                  let chunk = self.idle_budget((max_insns - n).min(self.max_cycles - self.bus.cycles()), &[]);
                  n += chunk;
                  self.run_steps += chunk;
-@@ -1142,6 +1153,19 @@ impl<S: Soc> Machine<S> {
+@@ -1142,6 +1174,19 @@ impl<S: Soc> Machine<S> {
              if self.script.log { eprintln!("[script] t={:.3}s {:?}", t as f64 / S::CPU_HZ as f64, a); }
              match a {
                  ScriptAction::Gpio(pin, level) => { self.bus.gpio_set_input(pin, level); *self.bus.irq_dirty() = true; }
@@ -92,10 +170,66 @@ index 4fddd93c..dbc5e51b 100644
                  ScriptAction::Uart(n, text) => self.bus.uart_input(n, text.as_bytes()),
                  ScriptAction::Stop => { self.max_cycles = 0; stopped = true; }
 diff --git a/esp-soc/src/machine/service.rs b/esp-soc/src/machine/service.rs
-index d7b80d06..e871e921 100644
+index d7b80d06..f08f53c7 100644
 --- a/esp-soc/src/machine/service.rs
 +++ b/esp-soc/src/machine/service.rs
-@@ -136,6 +136,15 @@ impl<S: Soc> Machine<S> {
+@@ -6,14 +6,16 @@ impl<S: Soc> Machine<S> {
+     pub(super) fn service_state_command(&mut self, w: &WebServer, field: &impl Fn(&str) -> Option<String>) -> bool {
+         let Some(op) = field("op") else { return false };
+         if !matches!(op.as_str(), "flash-snapshot" | "flash-stop" | "state-snapshot" |
+-                     "state-get" | "state-set" | "checkpoint" | "controller-report" | "sd-media" | "network-fault") { return false; }
++                     "state-get" | "state-set" | "checkpoint" | "guest-progress" | "controller-report" | "sd-media" | "network-fault") { return false; }
+         let Some(id) = field("id").and_then(|value| value.parse::<u32>().ok()) else { return true };
+         let args = field("args").unwrap_or_default();
+         let mut args: Vec<_> = args.split_ascii_whitespace().collect();
+         if matches!(op.as_str(), "state-get" | "state-set") && args.first() == Some(&"/machine/m5-lcd-cam") {
+             args[0] = "/board/camera";
+         }
+-        self.bus.flush_ticks();
++        // This query reads counters already accounted for by the scheduler. In particular,
++        // it must not materialize deferred peripheral ticks or change an interrupt boundary.
++        if op != "guest-progress" { self.bus.flush_ticks(); }
+         let value = match (op.as_str(), args.as_slice()) {
+             ("flash-snapshot" | "flash-stop", []) => self.service_flash_snapshot().ok().map(|bytes| {
+                 Json::object([("bytes", Json::counter(bytes as u64)), ("cycle", Json::counter(self.bus.cycles()))])
+@@ -22,6 +24,7 @@ impl<S: Soc> Machine<S> {
+                 let applied = self.bus.wifi_link_mut().is_some_and(|link| link.set_fault(*target == "radio", *action == "up"));
+                 applied.then(|| self.service_network_state()).flatten()
+             }
++            ("guest-progress", []) => Some(self.guest_progress()),
+             ("checkpoint", []) => Some(self.service_checkpoint()),
+             ("controller-report", []) => Some(Json::object([
+                 ("checkpoint", self.service_checkpoint()),
+@@ -66,6 +69,28 @@ impl<S: Soc> Machine<S> {
+         true
+     }
+ 
++    /// Read scheduler-accounted CPU progress without changing the machine.
++    pub fn guest_progress(&self) -> Json {
++        let cores = self.cores.iter().zip(&self.synthetic_retirements).enumerate().map(|(id, (cpu, synthetic))| {
++            (id, cpu.retired_count() - synthetic)
++        }).collect::<Vec<_>>();
++        let value = cores.iter().fold(0u64, |total, (_, retired)| total.saturating_add(*retired));
++        let virtual_ns = u128::from(self.bus.cycles()) * 1_000_000_000 / u128::from(S::CPU_HZ);
++        Json::object([
++            ("schema_version", Json::Int(1)),
++            ("source", Json::Str("runtime".into())),
++            ("kind", Json::Str("retired_instructions".into())),
++            ("value", Json::counter(value)),
++            ("cores", Json::Arr(cores.into_iter().map(|(id, retired)| Json::object([
++                ("id", Json::counter(id as u64)),
++                ("retired", Json::counter(retired)),
++            ])).collect())),
++            ("virtual_time_ns", Json::counter(u64::try_from(virtual_ns).unwrap_or(u64::MAX))),
++            ("reset_count", Json::counter(self.reboots)),
++            ("last_reset_reason", self.last_reset_reason.map_or(Json::Null, |reason| Json::Int(i64::from(reason)))),
++        ])
++    }
++
+     fn service_checkpoint(&self) -> Json {
+         Json::object([
+             ("cycle", Json::counter(self.bus.cycles())),
+@@ -136,6 +161,15 @@ impl<S: Soc> Machine<S> {
          ];
          if let Some(net) = self.service_network_state() { nodes.push(("/soc/wifi".into(), net)); }
          if let Some(sd) = self.service_sd_state() { nodes.push(("/board/sd".into(), sd)); }
@@ -267,6 +401,18 @@ index 5981f6bd..d7096397 100644
                  shared.incoming.push_back(message);
              }
              // The emulator has no independent owner once the service socket closes.
+diff --git a/esp-soc/tests/cost_model.rs b/esp-soc/tests/cost_model.rs
+index 1b097fac..e353af4f 100644
+--- a/esp-soc/tests/cost_model.rs
++++ b/esp-soc/tests/cost_model.rs
+@@ -66,6 +66,7 @@ impl Core for TestCore {
+     fn set_pc(&mut self, pc: u32) { self.pc = pc; }
+     fn waiting(&self) -> bool { self.waiting }
+     fn insn_count(&self) -> u64 { self.insns }
++    fn retired_count(&self) -> u64 { self.insns }
+     fn set_irq(&mut self, irq: bool) { self.irq = irq; }
+     fn irq_pending(&self) -> bool { self.irq }
+     fn irq_bits(irq: &bool) -> u32 { *irq as u32 }
 diff --git a/esp32c6/src/board/nesso_n1.rs b/esp32c6/src/board/nesso_n1.rs
 index cc9cbf14..c29ae395 100644
 --- a/esp32c6/src/board/nesso_n1.rs
@@ -373,3 +519,103 @@ index 9aeb5236..1381237b 100644
          let positions = self.servo.positions();
          std::array::from_fn(|i| (f64::from(positions[i]) - f64::from(SERVO_ZERO[i])) * 0.3125)
      }
+diff --git a/riscv-rv32/src/core.rs b/riscv-rv32/src/core.rs
+index bb97139c..546a7b7f 100644
+--- a/riscv-rv32/src/core.rs
++++ b/riscv-rv32/src/core.rs
+@@ -18,6 +18,7 @@ impl emu_core::Core for Cpu {
+     fn set_pc(&mut self, pc: u32) { self.pc = pc; }
+     fn waiting(&self) -> bool { self.waiting }
+     fn insn_count(&self) -> u64 { self.insn_count }
++    fn retired_count(&self) -> u64 { self.retired_count }
+     fn set_irq(&mut self, line: Option<u32>) { self.irq = line; }
+     /// A CLIC core in CLINT mode takes nothing the SoC presents (`exec::step_outcome`).
+     fn irq_pending(&self) -> bool { self.irq.is_some() }   // CLINT mode on a CLIC core delivers too (exec.rs)
+diff --git a/xtensa-lx7/src/block.rs b/xtensa-lx7/src/block.rs
+index 4df6ec8e..70ce1273 100644
+--- a/xtensa-lx7/src/block.rs
++++ b/xtensa-lx7/src/block.rs
+@@ -644,6 +644,8 @@ fn retire<B: Bus>(cpu: &mut Cpu, bus: &mut B, r: u32, ei: u32, k: u32, end: u32)
+         done -= 1;
+         // EX172 s3: the refused instruction is dispatched again, usually from mid-block.
+         if ALIAS && ALIAS_SEQ { cpu.blocks.alias_pc = cpu.pc; }
++    } else if exit == crate::jit::CODE_TRAP {
++        cpu.trapping_insns += 1;
+     }
+ 
+     // EX171: instructions the chain loop interpreted in place are not compiled instructions.
+@@ -766,7 +768,7 @@ fn run_decoded_once<B: Bus>(cpu: &mut Cpu, bus: &mut B, budget: u32, ei: u32, mu
+             cpu.timing_extra += crate::exec::control_price(e.insn.op, taken) + cpu.blocks.extras[k as usize - 1] as u32
+                 + u32::from(taken && crate::exec::transfers(e.insn.op) && crate::exec::straddles(bus, cpu.pc));
+         }
+-        if let Err(t) = r { trap = Some(t); break; }
++        if let Err(t) = r { cpu.trapping_insns += 1; trap = Some(t); break; }
+         if cpu.pc != expected || bus.block_break() { broke = true; break; }
+     }
+     cpu.insn_count += done as u64;
+diff --git a/xtensa-lx7/src/core.rs b/xtensa-lx7/src/core.rs
+index a3809ef5..8a0f9c7d 100644
+--- a/xtensa-lx7/src/core.rs
++++ b/xtensa-lx7/src/core.rs
+@@ -17,6 +17,7 @@ impl emu_core::Core for Cpu {
+     fn set_pc(&mut self, pc: u32) { self.pc = pc; }
+     fn waiting(&self) -> bool { self.waiting }
+     fn insn_count(&self) -> u64 { self.insn_count }
++    fn retired_count(&self) -> u64 { self.insn_count - self.trapping_insns }
+     fn set_irq(&mut self, lines: u32) {
+         let rising = lines & !self.ext_irq_lines & (INTTYPE_EDGE | INTTYPE_NMI);
+         self.interrupt = (self.interrupt & !INTTYPE_LEVEL) | (lines & INTTYPE_LEVEL) | rising;
+diff --git a/xtensa-lx7/src/exec.rs b/xtensa-lx7/src/exec.rs
+index e35b421b..3cb7332b 100644
+--- a/xtensa-lx7/src/exec.rs
++++ b/xtensa-lx7/src/exec.rs
+@@ -282,6 +282,7 @@ fn step_outcome_inner<B: Bus>(cpu: &mut Cpu, bus: &mut B) -> StepOutcome {
+             + u32::from(taken && transfers(i.op) && straddles(bus, cpu.pc));
+     }
+     cpu.insn_count += 1;
++    if r.is_err() { cpu.trapping_insns += 1; }
+     cpu.advance_ccount(cpu.approximate_cpi);
+     let kind = match r { Ok(()) => StepKind::Retired, Err(trap) => StepKind::TrapDuring(trap) };
+     StepOutcome { pc, next_pc: cpu.pc, bytes: Some(bytes), length: i.len, kind, control }
+diff --git a/xtensa-lx7/src/lx106.rs b/xtensa-lx7/src/lx106.rs
+index 954be189..5e144591 100644
+--- a/xtensa-lx7/src/lx106.rs
++++ b/xtensa-lx7/src/lx106.rs
+@@ -223,6 +223,7 @@ impl Core for Lx106 {
+     fn set_pc(&mut self, pc: u32) { self.cpu.pc = pc; }
+     fn waiting(&self) -> bool { self.cpu.waiting }
+     fn insn_count(&self) -> u64 { self.cpu.insn_count }
++    fn retired_count(&self) -> u64 { self.cpu.retired_count() }
+     fn set_irq(&mut self, lines: u32) {
+         let rising = lines & !self.cpu.ext_irq_lines & (EDGE | NMI);
+         self.cpu.interrupt = (self.cpu.interrupt & !LEVEL) | (lines & LEVEL) | rising;
+@@ -257,6 +258,7 @@ impl Core for Lx106 {
+                     if supports(&i) { out.control = exec::control_event(&self.cpu, &i); }
+                     out.kind = match self.execute(bus, i) { Ok(()) => StepKind::Retired, Err(t) => StepKind::TrapDuring(t) };
+                     self.cpu.insn_count += 1;
++                    if matches!(out.kind, StepKind::TrapDuring(_)) { self.cpu.trapping_insns += 1; }
+                     self.advance_cycles(self.cpu.approximate_cpi);
+                 }
+             }
+diff --git a/xtensa-lx7/src/state.rs b/xtensa-lx7/src/state.rs
+index 1eef294e..e89e2ce2 100644
+--- a/xtensa-lx7/src/state.rs
++++ b/xtensa-lx7/src/state.rs
+@@ -147,6 +147,8 @@ pub struct Cpu {
+     /// Previous external interrupt input levels, used to detect rising edges.
+     pub ext_irq_lines: u32,
+     pub insn_count: u64,
++    // insn_count also charges instructions that trap during execution. Preserve both across reset.
++    pub(crate) trapping_insns: u64,
+     /// decoded-instruction cache: direct-mapped on pc, validated by the page write-version
+     pub icache: Vec<crate::decode::CacheEntry>,
+     /// basic-block cache used by `block::run_block` (the fast path)
+@@ -221,7 +223,7 @@ impl Cpu {
+             configid: [0xC2ECFAFE, 0x22F86EDF],   // reported by real S3 (informational)
+             fr: [0; 16], fcr: 0, fsr: 0,
+             qr: [0; 8], accx: [0; 2], qacc_h: [0; 5], qacc_l: [0; 5], sar_byte: 0, fft_bit_width: 0, ua_state: [0; 4], gpio_out: 0,
+-            waiting: false, ext_irq_lines: 0, insn_count: 0,
++            waiting: false, ext_irq_lines: 0, insn_count: 0, trapping_insns: 0,
+             icache: vec![crate::decode::CacheEntry::EMPTY; crate::decode::ICACHE_SIZE],
+             #[cfg(target_arch = "wasm32")]
+             jit_helped: false,

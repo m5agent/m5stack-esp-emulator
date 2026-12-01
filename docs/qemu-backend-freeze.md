@@ -52,3 +52,16 @@ rollout 目录位于本机
 产品文档 Arduino 示例（15 个，固件由文档源码编译）。逐例画面与输入结果、原始
 ZIP 留在 `.work/esp32sim-cores3-20261126/qemu-service/`（不入 Git），作为 QEMU 与
 esp32sim 的同一输入对照基线。
+
+## Guest CPU progress
+
+The frozen QEMU configurations currently omit `guest_progress`.
+[`query-cpus-fast`](https://github.com/qemu/qemu/blob/v9.2.2/qapi/machine.json)
+reports vCPU identity. [`query-stats`](https://github.com/qemu/qemu/blob/v9.2.2/qapi/stats.json)
+has no TCG retirement provider. QEMU's virtual clock can advance while
+all cores wait. [`query-replay.icount`](https://github.com/qemu/qemu/blob/v9.2.2/replay/replay.c#L159-L162)
+reads the aggregate raw TCG instruction count when instruction counting is
+active. Ordinary Device Service QEMU profiles run with icount disabled.
+The existing icount-enabled USB/HID lanes have no qualified Device Service
+retirement contract. Enabling icount on ordinary profiles changes their
+timing configuration and requires separate qualification.

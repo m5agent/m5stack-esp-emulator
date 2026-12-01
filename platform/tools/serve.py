@@ -742,7 +742,7 @@ class Handler(SimpleHTTPRequestHandler):
                 }
                 response = service.list_sessions(include_stopped=include_stopped)
             elif method == "GET" and len(parts) == 2 and parts[0] == "sessions":
-                response = service.get_session(parts[1]).snapshot()
+                response = service.get_session(parts[1]).session_state()
             elif (
                 method == "GET" and len(parts) == 3
                 and parts[0] == "sessions" and parts[2] == "units"

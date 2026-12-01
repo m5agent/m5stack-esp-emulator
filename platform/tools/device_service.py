@@ -3753,6 +3753,9 @@ class DeviceSession:
         power = (self.flash_info or {}).get("tab5", {}).get("power_model")
         return power == "esp-emu-tab5-standby-latch"
 
+    def session_state(self) -> dict:
+        return self.snapshot()
+
     def snapshot(self) -> dict:
         if self._stop_event.is_set() and not self._stop_complete.is_set():
             return self._pending_stop_snapshot()
@@ -11616,6 +11619,29 @@ class Esp32SimDeviceSession(DeviceSession):
             result["network"] = self.network_evidence()
         return result
 
+    def _guest_progress_fields(self):
+        if (not self._supports_service_feature("guest-progress") or self.state != "running"
+                or self.control is None or self._stop_event.is_set()
+                or not self._runtime_permission_allowed("serial.read")):
+            return {}
+        try:
+            progress = esp32sim.read_guest_progress(self.control)
+        except ServiceError:
+            # Session inspection remains available when live guest telemetry fails.
+            return {}
+        return {
+            "guest_progress": progress,
+            "reset_count": progress["reset_count"],
+            "reset_reason": progress["last_reset_reason"],
+        }
+
+    def session_state(self):
+        with self._lock:
+            result = self.snapshot()
+            if result["state"] == "running":
+                result.update(self._guest_progress_fields())
+            return result
+
     def network_evidence(self):
         if not self.network_config:
             return {"status": "DISABLED", "runtime": esp32sim.RUNTIME}
@@ -12297,6 +12323,7 @@ class Esp32SimDeviceSession(DeviceSession):
             }
             if components and (native_schema or self._supports_service_feature("board-device-state")):
                 atomic_write_json(self.device_state_path, response)
+            response.update(self._guest_progress_fields())
             return response
 
     def _encoder_state(self):
