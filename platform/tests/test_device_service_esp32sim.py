@@ -56,6 +56,65 @@ class Esp32SimTests(unittest.TestCase):
         qemu.snapshot = Mock(return_value={"session_id": "qemu-lease", "state": "running"})
         self.assertNotIn("guest_progress", qemu.session_state())
 
+    def test_slow_guest_progress_allows_input_and_discards_reply_after_stop(self):
+        session = Esp32SimDeviceSession.__new__(Esp32SimDeviceSession)
+        session._lock = threading.RLock()
+        session._stop_event = threading.Event()
+        session.state = "running"
+        session.snapshot = lambda: {"state": session.state}
+        session.flash_info = {"runtime_identity": {"service_features": ["guest-progress"]}}
+        session.board = SimpleNamespace(is_tab5=False)
+        session.control = Mock()
+        session.validate_input = Mock(return_value={"op": "touch", "args": (1, 2), "settle_seconds": 0})
+        session._require_runtime_permission = Mock(return_value=None)
+        session._record_event = Mock()
+        session._stop_request_lock = threading.Lock()
+        session._lifecycle_lock = threading.Lock()
+        session._stop_complete = threading.Event()
+        session._stop_purge = False
+        session._stop_retain_flash = None
+        session._stop_intent_version = 0
+        session._purged_snapshot = None
+        session._preview_frames = Mock()
+
+        def finish_stop(**options):
+            with session._lock:
+                session.state = "stopped"
+                return session.snapshot()
+
+        session._finish_stop = finish_stop
+        started = threading.Event()
+        release = threading.Event()
+        result = []
+
+        def request(op, args=()):
+            if op == "guest-progress":
+                started.set()
+                if not release.wait(5):
+                    raise AssertionError("test did not release the guest progress request")
+                return {"ok": True, "value": {
+                    "schema_version": 1, "source": "runtime", "kind": "retired_instructions",
+                    "value": 1, "cores": [{"id": 0, "retired": 1}],
+                    "virtual_time_ns": 2, "reset_count": 0, "last_reset_reason": None,
+                }}
+
+        session.control.request.side_effect = request
+        reader = threading.Thread(target=lambda: result.append(session.session_state()))
+        reader.start()
+        try:
+            self.assertTrue(started.wait(2))
+            self.assertTrue(session._lock.acquire(timeout=1), "sampling held the session lock")
+            try:
+                session.inject({})
+                session.control.request.assert_any_call("touch", (1, 2))
+                self.assertEqual(session.stop(retain_flash=False), {"state": "stopped"})
+            finally:
+                session._lock.release()
+        finally:
+            release.set()
+            reader.join(timeout=5)
+        self.assertEqual(result, [{"state": "stopped"}])
+
     def test_tab5_advertises_programming_only_on_esp32sim(self):
         service = DeviceService.__new__(DeviceService)
         service.specs = load_device_specs()

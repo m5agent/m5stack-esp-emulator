@@ -11619,13 +11619,17 @@ class Esp32SimDeviceSession(DeviceSession):
             result["network"] = self.network_evidence()
         return result
 
-    def _guest_progress_fields(self):
+    def _guest_progress_control(self):
         if (not self._supports_service_feature("guest-progress") or self.state != "running"
-                or self.control is None or self._stop_event.is_set()
-                or not self._runtime_permission_allowed("serial.read")):
+                or self._stop_event.is_set() or not self._runtime_permission_allowed("serial.read")):
+            return None
+        return self.control
+
+    def _guest_progress_fields(self, control):
+        if control is None:
             return {}
         try:
-            progress = esp32sim.read_guest_progress(self.control)
+            progress = esp32sim.read_guest_progress(control)
         except ServiceError:
             # Session inspection remains available when live guest telemetry fails.
             return {}
@@ -11637,9 +11641,12 @@ class Esp32SimDeviceSession(DeviceSession):
 
     def session_state(self):
         with self._lock:
+            control = self._guest_progress_control()
+        progress = self._guest_progress_fields(control)
+        with self._lock:
             result = self.snapshot()
-            if result["state"] == "running":
-                result.update(self._guest_progress_fields())
+            if result["state"] == "running" and control is self._guest_progress_control():
+                result.update(progress)
             return result
 
     def network_evidence(self):
@@ -12323,8 +12330,12 @@ class Esp32SimDeviceSession(DeviceSession):
             }
             if components and (native_schema or self._supports_service_feature("board-device-state")):
                 atomic_write_json(self.device_state_path, response)
-            response.update(self._guest_progress_fields())
-            return response
+            control = self._guest_progress_control()
+        progress = self._guest_progress_fields(control)
+        with self._lock:
+            if control is self._guest_progress_control():
+                response.update(progress)
+        return response
 
     def _encoder_state(self):
         reply = self.control.request("state-get", ("/board/encoder",))

@@ -1,6 +1,6 @@
 # Device Service API v1
 
-Last reviewed: `2026-11-27`.
+Last reviewed: `2026-12-01`.
 
 Status: local MVP with unified-device runtime contract `1.103.0` and bounded
 storage retention implemented on `2026-10-24`.
@@ -198,7 +198,8 @@ frame and serial output.
 `GET /api/v1/sessions/{id}` returns a fresh `guest_progress` object for
 running esp32sim sessions with the `guest-progress` runtime feature and
 `serial.read` permission. A live `GET /api/v1/sessions/{id}/device-state`
-response can also include it on boards with device-state support.
+response can also include it on boards with device-state support. The
+runtime ACL groups guest progress with serial diagnostics under `serial.read`.
 
 ```json
 {
@@ -219,8 +220,8 @@ response can also include it on boards with device-state support.
 
 `value` sums cumulative per-core instruction retirement since runtime
 launch. A held core or a core waiting for an interrupt can stay flat.
-Idle time, trap entry, trapping instructions, synthetic function hooks
-and peripheral work contribute zero. ROM and idle-task instructions
+Idle skipping, trap entry, trapping instructions, synthetic function hooks
+and peripheral work contribute zero. A wait instruction itself retires once. ROM and idle-task instructions
 count when they retire, so compare successive samples from the same
 running session to establish CPU execution. Application readiness and
 forward progress in any particular task require additional evidence.
@@ -229,7 +230,7 @@ forward progress in any particular task require additional evidence.
 sleep. `reset_count` counts completed whole-chip reboots after initial
 launch. `last_reset_reason` is the chip-specific numeric cause from the SoC
 reset model, or null until the first reboot. The top-level reset fields
-mirror those in the sample. Retired counts continue across guest resets.
+mirror those in the authoritative `guest_progress` sample. Retired counts continue across guest resets.
 
 The fields are optional and omitted for stopped or persisted state,
 restricted observations, older runtimes, and failed runtime samples.
