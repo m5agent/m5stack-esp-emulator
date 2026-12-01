@@ -7524,6 +7524,7 @@ components:
                 not:
                   required: [hold_seconds]
         - type: object
+          description: esp32sim double clicks require a mapped press and release for the selected control.
           required: [kind, control]
           additionalProperties: false
           properties:
@@ -7559,6 +7560,9 @@ components:
           description: >-
             Hold two to four distinct physical controls. Cardputer and
             Cardputer-ADV keyboard chords are supported by QEMU and esp32sim.
+            esp32sim button chords require independent press and release
+            mappings for all selected controls. Missing or shared edges
+            return HTTP 409 unsupported_input before any input is sent.
             Send physical keys for Fn combinations, for example [fn, comma].
           required: [kind, keys]
           additionalProperties: false

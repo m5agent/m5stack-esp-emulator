@@ -4601,10 +4601,11 @@ and returns `timing.completion:"queued"`.
   Cardputer and to `button` elsewhere. Chords use physical key names. Core2
   touch buttons share a single contact and cannot form a simultaneous
   chord. These host-timed controls are separate from the legacy virtual
-  key queue. Avoid overlapping queued and direct input on the same key. StopWatch
-  on esp32sim dispatches physical A/B chords and double clicks through its
-  existing GPIO mappings using host-timed edges. The chord presses both
-  controls before waiting and releases them in reverse order. The timing
+  key queue. Avoid overlapping queued and direct input on the same key.
+- esp32sim uses the board's press and release mappings for button chords and
+  double clicks. The chord presses all controls before waiting and releases
+  them in reverse order. A board with missing or shared button edges returns
+  HTTP 409 `unsupported_input` before any edges are sent. The host timing
   receipt describes dispatch. Check guest evidence for the application action.
 - Cardputer and Cardputer-ADV on esp32sim accept the same keyboard chord
   payload. A key without an esp32sim mapping, such as `alt_r` on the original

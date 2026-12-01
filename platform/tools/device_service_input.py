@@ -88,7 +88,7 @@ def keyboard_code(spec, controls, key, *, in_chord=False):
     return [key]
 
 
-def normalize_semantic_input(session, payload, *, native):
+def normalize_semantic_input(session, payload, *, native, native_button_code=None):
     kind = payload["kind"]
     if not native or getattr(session, "management_binding", None):
         raise unavailable("semantic actions require an independent native QMP session")
@@ -143,6 +143,8 @@ def normalize_semantic_input(session, payload, *, native):
             qcodes.extend(keyboard_code(session.spec, controls, name, in_chord=kind == "chord"))
         else:
             qcode = controls.get("buttons", {}).get(name)
+            if qcode is None and native_button_code is not None:
+                qcode = native_button_code(name)
             if qcode is None:
                 raise unavailable(f"button {name} has no model input on this board")
             qcodes.append(qcode)
