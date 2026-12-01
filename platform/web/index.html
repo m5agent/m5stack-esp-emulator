@@ -251,7 +251,7 @@
             <p id="browserRs232Status" role="status"></p>
           </form>
           <form id="browserNbiotPanel" hidden>
-            <label for="browserNbiotMessage">发布到 testtopic/a</label>
+            <label id="browserNbiotTopicLabel" for="browserNbiotMessage">发布消息</label>
             <input id="browserNbiotMessage" type="text" maxlength="64" required />
             <button id="browserNbiotSend" type="submit" disabled>发布</button>
             <p id="browserNbiotStatus" role="status"></p>
@@ -450,6 +450,8 @@ print("Hello, UIFlow!")
                 <option value="sim7020-unit-mqtt" hidden>CoreS3 NB-IoT Unit MQTT</option>
                 <option value="sim7020-module-mqtt" hidden>CoreS3 NB-IoT Module MQTT</option>
                 <option value="sim7028-unit-mqtt" hidden>CoreS3 NB-IoT2 Unit MQTT</option>
+                <option value="mqtt-unit" hidden>CoreS3 MQTT Unit</option>
+                <option value="mqttpoe-unit" hidden>CoreS3 MQTTPoE Unit</option>
                 <option value="rui3-module" hidden>CoreS3 LoRaWAN 868 RUI3 Module</option>
                 <option value="mini-scales" hidden>CoreS3 Mini Scales</option>
                 <option value="mini-scales-calibrate" hidden>CoreS3 Mini Scales 校准</option>

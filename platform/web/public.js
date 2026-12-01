@@ -21,7 +21,8 @@ import {drawDisplayUnitFrame, displayUnitExample} from './public-display-unit-ex
 import {dofBoard,dofExample} from './public-dof-examples.js';
 import {moduleRadioExample,moduleRadioAttachment} from './public-module-radio-examples.js';
 import {instrumentExample,instrumentSamplesAvailable} from './public-instrument-examples.js';
-import {nbiotBoard,nbiotExample} from './public-nbiot-examples.js';
+import {nbiotExample} from './public-nbiot-examples.js';
+import {mqttUnitExample,serialMqttAttachment} from './public-mqtt-unit-examples.js';
 import {RUI3_MODULE_ID,rui3ModuleExample} from './public-rui3-module-example.js';
 import {MINI_SCALES_ID,miniScalesExample} from './public-mini-scales.js';
 import {MODULE_LLM_EXAMPLE_ID,moduleLlmExample} from './public-module-llm-example.js';
@@ -164,7 +165,7 @@ function availableDualKmeterSource(profile, workbench) {
   return dualKmeterExampleSource(getQemuBrowserProfile('cores3',state.qemuProfiles),workbench,state.config.browser_dual_kmeter_example);
 }
 function documentedAttachmentExample(id) {
-  return nbiotExample(id) || instrumentExample(id) || uartUnitExample(id) || portAUnitExample(id) || moduleRadioExample(id) || driveModuleExample(id) || usbModuleExample(id) || displayUnitExample(id) || pwmUnitExample(id) || portBUnitExample(id) || dofExample(id) || thermalExample(id) || cores3SensorExample(id) || audioModuleExample(id) || gpioUnitExample(id) || rui3ModuleExample(id) || capGpsExample(id) || moduleLlmExample(id) || fingerprint2Example(id) || miniScalesExample(id) || servos8Example(id) || envExample(id) || facesModuleExample(id) || qrcodeModuleExample(id);
+  return mqttUnitExample(id) || nbiotExample(id) || instrumentExample(id) || uartUnitExample(id) || portAUnitExample(id) || moduleRadioExample(id) || driveModuleExample(id) || usbModuleExample(id) || displayUnitExample(id) || pwmUnitExample(id) || portBUnitExample(id) || dofExample(id) || thermalExample(id) || cores3SensorExample(id) || audioModuleExample(id) || gpioUnitExample(id) || rui3ModuleExample(id) || capGpsExample(id) || moduleLlmExample(id) || fingerprint2Example(id) || miniScalesExample(id) || servos8Example(id) || envExample(id) || facesModuleExample(id) || qrcodeModuleExample(id);
 }
 function availableAttachmentSource(profile, workbench, id) {
   const example=documentedAttachmentExample(id);
@@ -570,9 +571,10 @@ function updateBrowserUnitExample(run) {
     rs232Line.value='';
   }
   $('browserRs232Status').textContent=rs232?run.rs232Status||'':'';
-  const nbiot=live&&nbiotBoard(kind);
+  const nbiot=live&&serialMqttAttachment(kind);
   const subscribed=nbiot&&reading?.kind===kind&&reading.listening;
   $('browserNbiotPanel').hidden=!nbiot;
+  if(nbiot)$('browserNbiotTopicLabel').textContent=`发布到 ${nbiot.topic}`;
   const nbiotMessage=$('browserNbiotMessage');
   if(nbiot&&nbiotMessage.dataset.sessionId!==controller.sessionId){
     nbiotMessage.dataset.sessionId=controller.sessionId;
@@ -1177,7 +1179,7 @@ function renderDetails() {
       :portAUnitExample(ref.moduleSource.attachment)?'运行官方例程，查看来宾的速度显示。'
       :instrumentSamplesAvailable(ref.moduleSource.attachment)?'选择虚拟采样，查看来宾画面读数。'
       :ref.moduleSource.attachment==='rs232-module'?'从 RS232 发送一行，查看来宾串口输出。'
-      :nbiotBoard(ref.moduleSource.attachment)?'运行官方例程，待客体订阅后发布消息。'
+      :serialMqttAttachment(ref.moduleSource.attachment)?'运行官方例程，待客体订阅后发布消息。'
       :ref.moduleSource.attachment===RUI3_MODULE_ID?'运行官方例程并触摸来宾屏幕。模块开始监听后，发送一条模拟消息。'
       :ref.moduleSource.attachment===MINI_SCALES_ID?'启动后载入并运行官方例程，再调整模拟 ADC 读数。'
       :[AUDIO_MODULE_ID,PDM_UNIT_ID].includes(ref.moduleSource.attachment)?'启动时打开声音，载入并运行官方例程。录音例程可先导入麦克风 WAV。'
@@ -2674,11 +2676,13 @@ $('browserNbiotPanel').addEventListener('submit',async(event)=>{
   event.preventDefault();
   const run=state.run;
   if(!active(run)||$('browserNbiotSend').disabled)return;
+  const attachment=serialMqttAttachment(run.controller.profile?.unitExample);
+  if(!attachment)return;
   const message=$('browserNbiotMessage').value;
   run.nbiotPending=true;
   updateBrowserUnitExample(run);
   try {
-    const {accepted}=await run.controller.input({type:'nbiot-mqtt-message',message});
+    const {accepted}=await run.controller.input({type:attachment.event,message});
     run.nbiotStatus=accepted?'已发布到本地对端。':'对端未接受消息。';
   } catch(cause) { run.nbiotStatus=cause.message; }
   finally {
