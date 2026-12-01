@@ -12,6 +12,7 @@ import { capGpsExample } from './public-cap-gps-examples.js';
 import { gnssFixtureSentences } from './public-qemu-gnss-example.js';
 import { portAUnitExample } from './public-port-a-examples.js';
 import { HALL_EFFECT_ID, gpioUnitBoard } from './public-gpio-unit-examples.js';
+import { driveModuleExample } from './public-drive-module-examples.js';
 import { isUsbModuleInput, usbModuleExample } from './public-usb-module-examples.js';
 import { portBUnitExample } from './public-port-b-examples.js';
 import { pwmUnitExample } from './public-pwm-unit-examples.js';
@@ -38,7 +39,7 @@ import { USB_HID_FIRMWARE, usbHidExample } from './public-usb-hid-examples.js';
 import { MODBUS_RTU_FIRMWARE, modbusRtuExample } from './public-modbus-rtu.js';
 import admittedBoards from './esp32sim-browser-boards.json' with {type:'json'};
 
-export const ESP32SIM_SOURCE_COMMIT = '82af8445b699d13cd92e22c8c36629cef198a2af';
+export const ESP32SIM_SOURCE_COMMIT = 'be9e6254d75ba0c3977092b92299cede0eb16b01';
 export const ESP32SIM_LEGACY_COMMIT = '3cd3db3b7202e9fc559328c7247c11134c0437f9';
 export const ESP32SIM_DUAL_KMETER_BOARD = 'm5stack-cores3+dual-kmeter';
 const CAP_RADIO_KIND = Object.freeze({cc1101:'02',lora1262:'01',lora868:'01'});
@@ -208,7 +209,7 @@ export class PublicBrowserRuntime {
         try { data = JSON.parse(message.text); } catch { this.onSerial(String(message.text)); }
         if (data?.t === 'serial') this.receiveSerial(data);
         else if (data?.t === 'emu') this.onSerial(`[emulator] ${data.msg}\n`);
-        else if (['mic-input','module-llm','ir-envelope','dual-kmeter-temperature','ultrasonic-distance','cap-radio-state','cap-radio-frame','cap-gps','qrcode-module-result','faces-input','env-sample','mini-scales-adc','fingerprint2-input','hall-magnet','rui3-payload','nbiot-mqtt-message','instrument-sample','rs232-line','dof-sample','cores3-sensor-sample','usb-module-input','port-b-key','port-b-adc','thermal-scene','uart-example-sample','unit-example-value','rtu-peer','cardkb-key','usb-hid-host','review-server-send'].includes(data?.t)) {
+        else if (['mic-input','module-llm','ir-envelope','dual-kmeter-temperature','ultrasonic-distance','cap-radio-state','cap-radio-frame','cap-gps','qrcode-module-result','faces-input','env-sample','mini-scales-adc','fingerprint2-input','hall-magnet','rui3-payload','drive-module-sample','nbiot-mqtt-message','instrument-sample','rs232-line','dof-sample','cores3-sensor-sample','usb-module-input','port-b-key','port-b-adc','thermal-scene','uart-example-sample','unit-example-value','rtu-peer','cardkb-key','usb-hid-host','review-server-send'].includes(data?.t)) {
           const pending = this.pending.get(data.t);
           if (pending) {
             this.pending.delete(data.t);
@@ -255,6 +256,13 @@ export class PublicBrowserRuntime {
               && value.rgb.every(color => bytes(color, 3))) {
               this.lastUnitExampleState = {kind:data.unit, angle:value.angle, rgb:value.rgb};
             }
+          }
+          const readDriveState = driveModuleExample(data.unit);
+          if (readDriveState && count(value?.['read-bytes']) && count(value['written-bytes'])) {
+            const valid = data.unit === 'dc-motor-module'
+              ? Number.isInteger(value['motor-1-command']) && Number.isSafeInteger(value['encoder-1-count'])
+              : typeof value.enabled === 'boolean' && count(value['pwm-duty-percent']) && count(value['tach-rpm']);
+            if (valid) this.lastUnitExampleState = {kind:data.unit,...value};
           }
           if (usbModuleExample(data.unit)
             && typeof value?.connected === 'boolean' && typeof value.configured === 'boolean'
@@ -313,7 +321,7 @@ export class PublicBrowserRuntime {
           this.onState(this.observe());
           if (this.status === 'running' && (['relay','ultrasonic-i2c',SERVOS8_ID,RUI3_MODULE_ID,THERMAL_ID].includes(this.profile.unitExample)
               || usbModuleExample(this.profile.unitExample) || oledUnitExample(this.profile.unitExample)
-              || uartUnitExample(this.profile.unitExample)
+              || uartUnitExample(this.profile.unitExample) || driveModuleExample(this.profile.unitExample)
               || nbiotBoard(this.profile.unitExample)
               || pwmUnitExample(this.profile.unitExample) || portBUnitExample(this.profile.unitExample))) {
             const now = performance.now();
@@ -480,6 +488,7 @@ export class PublicBrowserRuntime {
       const portBUnit = portBUnitExample(unitExample);
       const oled = oledUnitExample(unitExample);
       const uartUnit = uartUnitExample(unitExample);
+      const driveModule = driveModuleExample(unitExample);
       const moduleRadio = moduleRadioAttachment(unitExample);
       const portAUnit = portAUnitExample(unitExample);
       const usb = usbHidExample(unitExample);
@@ -506,6 +515,11 @@ export class PublicBrowserRuntime {
           && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
           'browser_attachment_mismatch', '此屏幕 Unit 需要匹配的 CoreS3 编程固件和浏览器内核。');
         Object.assign(profile,{board:oled.board,unitExample});
+      } else if (driveModule) {
+        requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(driveModule.board)
+          && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
+          'browser_attachment_mismatch', '此 M-Bus 模块需要匹配的 CoreS3 编程固件和浏览器内核。');
+        Object.assign(profile,{board:driveModule.board,unitExample});
       } else if (usbModule) {
         requireValue(profile.deviceId === 'cores3' && this.availableProfiles?.includes(usbModule.board)
           && firmwareInputSha256 === QRCODE_MODULE_FIRMWARE,
@@ -881,6 +895,15 @@ export class PublicBrowserRuntime {
       const t = event.type;
       const reply = await this.ask(t,{op:'text',data:JSON.stringify({t,action})});
       return {accepted:reply.ok === true,delivery:'uart-peer'};
+    } else if (event?.type === 'drive-module-sample') {
+      const {type:t,step,rpm,frequency} = event;
+      const uint16 = value=>Number.isInteger(value) && value >= 0 && value <= 65535;
+      const valid = this.profile?.unitExample === 'dc-motor-module'
+        ? Number.isInteger(step) && step >= -32768 && step <= 32767 && rpm === undefined && frequency === undefined
+        : this.profile?.unitExample === 'fan-module' && step === undefined && uint16(rpm) && uint16(frequency);
+      requireValue(this.status === 'running' && valid, 'invalid_drive_sample', '请为当前 M-Bus 模块设置有效的反馈值。');
+      const reply = await this.ask(t,{op:'text',data:JSON.stringify({t,step,rpm,frequency})});
+      return {accepted:reply.ok === true};
     } else if (event?.type === 'usb-module-input') {
       const {type:t,action,value} = event;
       requireValue(this.status === 'running' && isUsbModuleInput(this.profile.unitExample,action,value),

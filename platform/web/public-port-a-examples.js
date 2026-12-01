@@ -1,6 +1,20 @@
 const root = 'https://raw.githubusercontent.com/m5stack/uiflow-micropython/a61a29409f09f1f4bebae05e15c4bd6dcc4956b6/examples/';
 
 const examples = {
+  "bldc-driver": {
+    "name": "BLDC Driver",
+    "attachment": "bldc-driver",
+    "path": "unit/bldc_driver/cores3_bldc_driver_example.py",
+    "bytes": 1629,
+    "sha256": "341a61ad46fae8340fa434773bc56444ceebfbe336d57bef73f11b8bb5134952"
+  },
+  "hbridge": {
+    "name": "HBridge",
+    "attachment": "hbridge",
+    "path": "unit/hbridge/cores3_hbridge_motor_control.py",
+    "bytes": 1671,
+    "sha256": "3bbfeaafddbdd150924b3149266d0a02370a6a2fc172840715019a13f013da85"
+  },
   "byteswitch": {
     "name": "ByteSwitch",
     "attachment": "byteswitch",

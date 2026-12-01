@@ -157,6 +157,21 @@
             <h4>8Servos 输出</h4>
             <p id="browser8ServosState"></p>
           </section>
+          <section id="browserDriveModulePanel" hidden>
+            <div id="browserDriveEncoderControls" hidden>
+              <label for="browserDriveEncoderStep">编码器增量</label>
+              <input id="browserDriveEncoderStep" type="number" min="-32768" max="32767" step="1" value="0">
+            </div>
+            <div id="browserDriveFanControls" hidden>
+              <label for="browserDriveFanRpm">转速 (RPM)</label>
+              <input id="browserDriveFanRpm" type="number" min="0" max="65535" step="1" value="1530">
+              <label for="browserDriveFanFrequency">反馈频率 (Hz)</label>
+              <input id="browserDriveFanFrequency" type="number" min="0" max="65535" step="1" value="51">
+            </div>
+            <button id="browserDriveApply" class="secondary-button" type="button" disabled>设置反馈</button>
+            <output id="browserDriveModuleState"></output>
+            <div id="browserDriveModuleStatus" role="status"></div>
+          </section>
           <section id="browserUsbModulePanel" hidden>
             <div id="browserUsbModuleGpio" hidden>
               <label for="browserUsbModuleBits">GPIO 输入 (0–255)</label>
@@ -380,6 +395,8 @@ print("Hello, UIFlow!")
                 <option value="8servos-rgb" hidden>CoreS3 8Servos RGB</option>
                 <option value="hall-effect" hidden>CoreS3 Hall Effect Unit</option>
                 <option value="ssr-unit" hidden>CoreS3 SSR Unit</option>
+                <option value="dc-motor-module" hidden>CoreS3 DC Motor Module</option>
+                <option value="fan-module" hidden>CoreS3 Fan Module</option>
                 <option value="usb-module-gpio" hidden>CoreS3 USB Module GPIO</option>
                 <option value="usb-module-mouse" hidden>CoreS3 USB Module 鼠标</option>
                 <option value="key-unit" hidden>CoreS3 Key Unit</option>
@@ -416,6 +433,8 @@ print("Hello, UIFlow!")
                 <option value="byteswitch" hidden>CoreS3 ByteSwitch Unit</option>
                 <option value="step16" hidden>CoreS3 Step16 Unit</option>
                 <option value="ncir2" hidden>CoreS3 NCIR2 Unit</option>
+                <option value="bldc-driver" hidden>CoreS3 BLDC Driver Unit</option>
+                <option value="hbridge" hidden>CoreS3 HBridge Unit</option>
                 <option value="module-16340" hidden>CoreS3 16340 Battery Module</option>
                 <option value="pps-module" hidden>CoreS3 PPS Module</option>
                 <option value="rs232-module" hidden>CoreS3 RS232 Receive</option>

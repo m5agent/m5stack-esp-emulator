@@ -10,6 +10,7 @@ import {FINGERPRINT2_ID,fingerprint2Example} from './public-fingerprint2-example
 import {SERVOS8_ID,servos8Example} from './public-8servos-examples.js';
 import {portAUnitExample} from './public-port-a-examples.js';
 import {HALL_EFFECT_ID,SSR_GPIO_ATTACHMENT,gpioUnitExample} from './public-gpio-unit-examples.js';
+import {driveModuleExample} from './public-drive-module-examples.js';
 import {usbModuleExample} from './public-usb-module-examples.js';
 import {portBUnitExample} from './public-port-b-examples.js';
 import {pwmUnitExample} from './public-pwm-unit-examples.js';
@@ -163,7 +164,7 @@ function availableDualKmeterSource(profile, workbench) {
   return dualKmeterExampleSource(getQemuBrowserProfile('cores3',state.qemuProfiles),workbench,state.config.browser_dual_kmeter_example);
 }
 function documentedAttachmentExample(id) {
-  return nbiotExample(id) || instrumentExample(id) || uartUnitExample(id) || portAUnitExample(id) || moduleRadioExample(id) || usbModuleExample(id) || oledUnitExample(id) || pwmUnitExample(id) || portBUnitExample(id) || dofExample(id) || thermalExample(id) || cores3SensorExample(id) || audioModuleExample(id) || gpioUnitExample(id) || rui3ModuleExample(id) || capGpsExample(id) || moduleLlmExample(id) || fingerprint2Example(id) || miniScalesExample(id) || servos8Example(id) || envExample(id) || facesModuleExample(id) || qrcodeModuleExample(id);
+  return nbiotExample(id) || instrumentExample(id) || uartUnitExample(id) || portAUnitExample(id) || moduleRadioExample(id) || driveModuleExample(id) || usbModuleExample(id) || oledUnitExample(id) || pwmUnitExample(id) || portBUnitExample(id) || dofExample(id) || thermalExample(id) || cores3SensorExample(id) || audioModuleExample(id) || gpioUnitExample(id) || rui3ModuleExample(id) || capGpsExample(id) || moduleLlmExample(id) || fingerprint2Example(id) || miniScalesExample(id) || servos8Example(id) || envExample(id) || facesModuleExample(id) || qrcodeModuleExample(id);
 }
 function availableAttachmentSource(profile, workbench, id) {
   const example=documentedAttachmentExample(id);
@@ -435,6 +436,26 @@ function updateBrowserUnitExample(run) {
   $('browserHallPanel').hidden=!hall;
   $('browserHallPresent').disabled=$('browserHallRemove').disabled=!hall||controller.status!=='running'||!!run?.hallPending;
   $('browserHallStatus').textContent=hall?run.hallStatus||'':'';
+  const driveModule=live&&driveModuleExample(kind);
+  const driveState=driveModule&&reading?.kind===kind?reading:null;
+  const motor=driveModule&&kind==='dc-motor-module';
+  $('browserDriveModulePanel').hidden=!driveModule;
+  $('browserDriveEncoderControls').hidden=!motor;
+  $('browserDriveFanControls').hidden=!driveModule||!!motor;
+  $('browserDriveApply').disabled=!driveModule||controller.status!=='running'||!!run?.drivePending;
+  $('browserDriveModuleState').textContent=!driveState?'':motor
+    ? `通道 1 · 速度命令 ${driveState['motor-1-command']} · 计数 ${driveState['encoder-1-count']}`
+    : `风扇 ${driveState.enabled?'开启':'关闭'} · PWM ${driveState['pwm-duty-percent']}% · ${driveState['tach-rpm']} RPM`;
+  if(driveModule){
+    for(const id of ['browserDriveEncoderStep','browserDriveFanRpm','browserDriveFanFrequency']){
+      const input=$(id);
+      if(input.dataset.sessionId!==controller.sessionId){
+        input.dataset.sessionId=controller.sessionId;
+        input.value=input.defaultValue;
+      }
+    }
+  }
+  $('browserDriveModuleStatus').textContent=driveModule?run.driveStatus||'':'';
   const usbModule=live&&usbModuleExample(kind);
   const moduleState=usbModule&&reading?.kind===kind?reading:null;
   const moduleAvailable=usbModule&&controller.status==='running'&&!run.usbModulePending;
@@ -516,19 +537,20 @@ function updateBrowserUnitExample(run) {
   $('browserDofA').disabled=$('browserDofB').disabled=!sampling||controller.status!=='running'||!!run?.dofPending;
   $('browserDofStatus').textContent=sampling?run.dofStatus||'':'';
   const portAUnit=live&&portAUnitExample(kind);
+  const portAInput=portAUnit?.inputLabel;
   const unitValue=$('browserPortAUnitValue');
-  $('browserPortAUnitPanel').hidden=!portAUnit;
-  if(portAUnit&&unitValue.dataset.unit!==kind){
+  $('browserPortAUnitPanel').hidden=!portAInput;
+  if(portAInput&&unitValue.dataset.unit!==kind){
     unitValue.dataset.unit=kind;
     unitValue.min=portAUnit.minimum;
     unitValue.max=portAUnit.maximum;
     unitValue.value=portAUnit.defaultValue;
     $('browserPortAUnitLabel').textContent=portAUnit.inputLabel;
-  } else if(!portAUnit){
+  } else if(!portAInput){
     delete unitValue.dataset.unit;
   }
-  unitValue.disabled=$('browserPortAUnitApply').disabled=!portAUnit||controller.status!=='running'||!!run?.portAUnitPending;
-  $('browserPortAUnitStatus').textContent=portAUnit?run.portAUnitStatus||'':'';
+  unitValue.disabled=$('browserPortAUnitApply').disabled=!portAInput||controller.status!=='running'||!!run?.portAUnitPending;
+  $('browserPortAUnitStatus').textContent=portAInput?run.portAUnitStatus||'':'';
   const instrument=live&&instrumentSamplesAvailable(kind);
   const instrumentReady=instrument&&controller.status==='running'&&!run.instrumentPending;
   $('browserInstrumentPanel').hidden=!instrument;
@@ -597,7 +619,7 @@ function updateBrowserUnitExample(run) {
     $('browserEnvHumidity').value=$('browserEnvHumidity').defaultValue;
   }
   $('browserEnvStatus').textContent=env?run.envStatus||'':'';
-  panel.hidden=!live||qrcode||!!faces||!!env||!!modbusRtuExample(kind)||usb||scale||fingerprint||moduleLlm||usbModule||oled||pwm||portB||thermal||uartUnit||sampling||portAUnit||kind===AUDIO_MODULE_ID||!!moduleRadioAttachment(kind);
+  panel.hidden=!live||qrcode||!!faces||!!env||!!modbusRtuExample(kind)||usb||scale||fingerprint||moduleLlm||usbModule||driveModule||oled||pwm||portB||thermal||uartUnit||sampling||portAUnit||kind===AUDIO_MODULE_ID||!!moduleRadioAttachment(kind);
   panel.dataset.kind=live?kind:'';
   $('browserExampleDistanceControl').hidden=!live||kind!=='ultrasonic-i2c';
   input.disabled=!reading||controller.status!=='running'||!!run?.unitDistancePending;
@@ -1133,6 +1155,7 @@ function renderDetails() {
       :ref.moduleSource.attachment===SERVOS8_ID?'运行官方例程后，在工作台查看 I²C 控制的舵机角度或 RGB 颜色。'
       :ref.moduleSource.attachment===HALL_EFFECT_ID?'运行官方例程后，放置或移开模拟磁铁，查看来宾画面的颜色变化。'
       :ref.moduleSource.attachment===SSR_GPIO_ATTACHMENT?'运行官方例程后，在工作台查看 Port B 的 GPIO 输出。'
+      :driveModuleExample(ref.moduleSource.attachment)?'运行原例程后设置 M-Bus 反馈，查看来宾显示。'
       :usbModuleExample(ref.moduleSource.attachment)?'运行例程后，设置 GPIO 输入或连接虚拟 USB 设备。'
       :portBUnitExample(ref.moduleSource.attachment)?'运行例程后操作可用的 Port B 输入，查看来宾读数或输出。'
       :pwmUnitExample(ref.moduleSource.attachment)?'运行官方例程，查看 Unit 引脚的 PWM 输出。'
@@ -1143,7 +1166,8 @@ function renderDetails() {
       :cores3SensorExample(ref.moduleSource.attachment)?'运行官方例程并切换板载传感器采样。'
       :dofBoard(ref.moduleSource.attachment)?'运行官方例程后选择采样 A 或 B，查看来宾的传感器读数。'
       :moduleRadioAttachment(ref.moduleSource.attachment)?'在两个标签页运行同一模块的发送端与接收端，使用相同配对码连接。'
-      :portAUnitExample(ref.moduleSource.attachment)?'运行官方例程后调整附件输入，查看来宾画面。'
+      :portAUnitExample(ref.moduleSource.attachment)?.inputLabel?'运行官方例程后调整附件输入，查看来宾画面。'
+      :portAUnitExample(ref.moduleSource.attachment)?'运行官方例程，查看来宾的速度显示。'
       :instrumentSamplesAvailable(ref.moduleSource.attachment)?'选择虚拟采样，查看来宾画面读数。'
       :ref.moduleSource.attachment==='rs232-module'?'从 RS232 发送一行，查看来宾串口输出。'
       :nbiotBoard(ref.moduleSource.attachment)?'运行官方例程，待客体订阅后发布消息。'
@@ -2482,6 +2506,23 @@ for(const [id,action] of [['browserHallPresent','present'],['browserHallRemove',
     }
   });
 }
+$('browserDriveApply').addEventListener('click',async()=>{
+  const run=state.run;
+  if(!active(run)||$('browserDriveApply').disabled)return;
+  run.drivePending=true;
+  updateBrowserUnitExample(run);
+  try {
+    const sample=run.controller.profile.unitExample==='dc-motor-module'
+      ? {step:$('browserDriveEncoderStep').valueAsNumber}
+      : {rpm:$('browserDriveFanRpm').valueAsNumber,frequency:$('browserDriveFanFrequency').valueAsNumber};
+    const {accepted}=await run.controller.input({type:'drive-module-sample',...sample});
+    run.driveStatus=accepted?'已设置反馈':'无法设置反馈';
+  } catch(cause) { run.driveStatus=cause.message; }
+  finally {
+    run.drivePending=false;
+    if(active(run))updateBrowserUnitExample(run);
+  }
+});
 for (const [id,action,value] of [
   ['browserUsbModuleApply','gpio'],['browserUsbModuleConnect','attach'],['browserUsbModuleDisconnect','detach'],
   ['browserUsbModuleLeft','mouse','left'],['browserUsbModuleRight','mouse','right'],
