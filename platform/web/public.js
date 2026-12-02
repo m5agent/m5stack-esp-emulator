@@ -37,7 +37,7 @@ import {USB_HID_FIRMWARE,usbHidExample} from './public-usb-hid-examples.js';
 import {PublicMicroPythonRunner} from './public-micropython.js';
 import {importWorkbenchFixtureCa,importWorkbenchResource} from './public-workbench-resources.js';
 import {EMBED_PROTOCOL_VERSION, parseEmbedCommand, preferredEmbedHeight, embedLabels} from './public-embed.js';
-import {assetUrl, siteRoot, resolveDevice, parseLaunchConfig, buildShareUrl, normalizeServiceUrl, selectExecutionLane} from './public-config.js';
+import {assetUrl, siteRoot, resolveDevice, parseLaunchConfig, buildStandaloneUrl, buildShareUrl, normalizeServiceUrl, selectExecutionLane} from './public-config.js';
 import {downloadFirmware, normalizeFirmwareSha256, DEFAULT_MAX_FIRMWARE_BYTES, sha256Buffer} from './public-firmware.js';
 import {loadVerifiedRuntimeAsset} from './public-verified-assets.js';
 import {PublicDeviceService, deviceIdentityCapability} from './public-service.js';
@@ -291,6 +291,10 @@ function selectedAttachments() {
 }
 function lane(device = state.selected) {
   const mode = $('runtimeMode').value;
+  if (state.docsNetworkKind !== undefined) {
+    return mode === 'browser' && state.config.browser_runtime_engine === 'esp32sim'
+      && browserProfile(device?.id) && !selectedAttachments().length ? 'browser' : null;
+  }
   const drawing = source()==='reference'&&$('referenceExample').value===drawingExampleId;
   if(drawing&&mode!=='model')return mode!=='service'&&drawingExample(device?.id)
     &&browserProfile(device?.id)&&!selectedAttachments().length?'browser':null;
@@ -801,7 +805,7 @@ function status(status, detail, session = state.run?.controller?.current) {
   };
   $('runtimeStatus').replaceChildren(node('i'), document.createTextNode(state.embedLabels?.[status] || labels[status] || status));
   $('runtimeStatus').dataset.status = status;
-  if (state.embedMode) {
+  if (state.embedMode || state.docsNetworkKind !== undefined) {
     const fixture = state.run?.controller?.receipt?.networkFixture;
     $('embedNetwork').hidden = !['running', 'paused'].includes(status)
       || ![WIFI_NTP_FIXTURE, ARDUINO_RTC_EXAMPLE_ID].includes(fixture);
@@ -2291,12 +2295,10 @@ function reportEmbedStatus(status, message, fields = {}) {
 function configureEmbed(launch, programming) {
   const toolbar = $('embedToolbar');
   toolbar.prepend($('startBtn'), $('stopBtn'));
-  toolbar.append($('runtimeStatus'), $('openStandalone'));
+  toolbar.append($('embedNetwork'), $('runtimeStatus'), $('openStandalone'));
   const labels = state.embedLabels;
   $('embedResetBtn').textContent = labels.reset;
   $('embedSerialBtn').textContent = labels.serial;
-  $('embedNetwork').textContent = labels.wifiNtp;
-  state.docsNetworkKind = launch.docsNetworkKind;
   $('openStandalone').textContent = labels.full;
   toolbar.hidden = false;
   if (programming) $('serialDrawer').querySelector('.console-content').append($('pythonOutput'));
@@ -2444,6 +2446,10 @@ async function init() {
     launch = {device: null, warnings: [], mode: 'auto', serviceUrl: '', firmware: null};
   }
   if (!launch.device && params.get('embed') === '1') return;
+  state.docsNetworkKind = launch.docsNetworkKind;
+  if (state.embedMode || launch.docsNetworkKind !== undefined) {
+    $('embedNetwork').textContent = (state.embedLabels || embedLabels(params.get('lang') ?? 'zh_CN')).wifiNtp;
+  }
   $('runtimeMode').value = launch.mode;
   const configuredServiceUrl = launch.serviceUrl || config.service_url || '';
   $('serviceUrl').value = configuredServiceUrl;
@@ -2475,10 +2481,9 @@ async function init() {
     }
     if (launch.embed) configureEmbed(launch, programming);
     if (launch.embed || window.parent !== window) {
-      const standalone = new URL(buildShareUrl({deviceId:launch.device.id, firmware:launch.firmware,
-        sha256:launch.sha256, mode:launch.mode, autostart:launch.autostart}, location.href));
-      if (['esp32sim','qemu-wasm'].includes(params.get('engine'))) standalone.searchParams.set('engine',params.get('engine'));
-      $('openStandalone').href = standalone.href;
+      $('openStandalone').href = buildStandaloneUrl(launch, {
+        engine:params.get('engine'), language:params.get('lang'), pageUrl:location.href,
+      });
       $('openStandalone').hidden = false;
     }
   }

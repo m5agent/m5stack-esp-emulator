@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {mock} from 'node:test';
 import {PublicBrowserRuntime,getBrowserProfile,resolveBrowserFirmwareProfile,validateBrowserFirmware,decodeBrowserFrame,ESP32SIM_SOURCE_COMMIT,ESP32SIM_LEGACY_COMMIT} from '../web/public-browser-runtime.js';
 import {createBrowserAudioPlayer} from '../web/public-browser-audio.js';
+import {parseLaunchConfig} from '../web/public-config.js';
 import {sha256Bytes} from '../web/sha256.js';
 
 const romSha = 'c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd';
@@ -167,6 +168,17 @@ for (const {fixtures,kind='wifi-ntp',serve=true} of [
     {code:'browser_fixture_mismatch'});
   assert.equal(worker.calls.length,0);
 }
+const unlistedFirmware = docsFirmware.slice(0);
+new Uint8Array(unlistedFirmware)[0x100ff] = 1;
+const standalone = parseLaunchConfig(new URLSearchParams({
+  device:'cores3', mode:'browser', engine:'esp32sim', firmware:'https://example.test/display.bin',
+  sha256:sha256Bytes(unlistedFirmware), network:'wifi-ntp',
+}), [{id:'cores3'}]);
+const standaloneRejected = docsRuntime(null,[docsFixture]);
+standaloneRejected.workerFactory = () => assert.fail('Unlisted standalone firmware must never create a Worker');
+await assert.rejects(standaloneRejected.start({
+  device:standalone.device.id, firmware:unlistedFirmware, docsNetworkKind:standalone.docsNetworkKind,
+}), {code:'browser_fixture_mismatch'});
 const noRequestWorker = new WorkerFixture();
 const noRequest = docsRuntime(noRequestWorker,[docsFixture]);
 await noRequest.start({device:'cores3',firmware:docsFirmware});

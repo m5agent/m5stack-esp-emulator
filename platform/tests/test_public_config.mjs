@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { assetUrl, siteRoot, resolveDevice, parseLaunchConfig, buildShareUrl, normalizeServiceUrl, selectExecutionLane } from '../web/public-config.js';
+import { assetUrl, siteRoot, resolveDevice, parseLaunchConfig, buildStandaloneUrl, buildShareUrl, normalizeServiceUrl, selectExecutionLane } from '../web/public-config.js';
 import { downloadFirmware, normalizeFirmwareUrl } from '../web/public-firmware.js';
 import { sha256Bytes } from '../web/sha256.js';
 
@@ -93,7 +93,21 @@ const { parseEmbedCommand, normalizeEmbedOrigin, preferredEmbedHeight, MAX_EMBED
   const catalog = [{ id: 'cores3' }];
   const launch = parseLaunchConfig(`${query}&parentOrigin=${encodeURIComponent(parentOrigin)}`, catalog);
   const networkQuery = '&firmware=https%3A%2F%2Fexample.test%2Ffirmware.bin&network=wifi-ntp';
-  assert.equal(parseLaunchConfig(query + networkQuery,catalog).docsNetworkKind,'wifi-ntp');
+  const networkLaunch = parseLaunchConfig(query + networkQuery + '&parentOrigin=' + parentOrigin, catalog);
+  assert.equal(networkLaunch.docsNetworkKind, 'wifi-ntp');
+  const standaloneUrl = new URL(buildStandaloneUrl(networkLaunch, {engine:'esp32sim', language:'zh_CN', pageUrl}));
+  assert.equal(standaloneUrl.searchParams.get('lang'), 'zh_CN');
+  assert(!standaloneUrl.searchParams.has('embed'));
+  assert(!standaloneUrl.searchParams.has('parentOrigin'));
+  const standalone = parseLaunchConfig(standaloneUrl.search, catalog);
+  assert.equal(standalone.docsNetworkKind, 'wifi-ntp');
+  assert.equal(standalone.firmware, networkLaunch.firmware);
+  assert.equal(standalone.sha256, networkLaunch.sha256);
+  for (const [key, value] of [['engine', 'qemu-wasm'], ['mode', 'service'], ['sha256', ''], ['service', '']]) {
+    const params = new URLSearchParams(standaloneUrl.search);
+    params.set(key, value);
+    assert.throws(() => parseLaunchConfig(params, catalog), {code:'invalid_embed_network'});
+  }
   assert.throws(()=>parseLaunchConfig(query + '&network=wifi-ntp',catalog),{code:'invalid_embed_network'});
   assert.throws(()=>parseLaunchConfig(query + networkQuery + '&network=wifi-ntp',catalog),{code:'duplicate_parameter'});
   assert.equal(launch.embed, true);

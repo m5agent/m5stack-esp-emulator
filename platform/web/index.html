@@ -80,7 +80,6 @@
           <div id="embedToolbar" class="embed-toolbar" hidden>
             <button id="embedResetBtn" class="text-button" type="button" disabled>Reset</button>
             <button id="embedSerialBtn" class="text-button" type="button" aria-controls="serialDrawer" aria-expanded="false">Serial</button>
-            <span id="embedNetwork" role="status" hidden></span>
           </div>
           <div class="stage-heading">
             <div>
@@ -119,6 +118,7 @@
           </section>
           <div class="stage-status-bar">
             <span id="runtimeStatus" role="status" aria-live="polite"><i aria-hidden="true"></i>模型预览</span
+            ><span id="embedNetwork" role="status" hidden></span
             ><span id="frameStatus">尚未运行固件</span
             ><button type="button" class="text-button" id="nativeScreenBtn" hidden>平面触屏</button
             ><button type="button" class="text-button" id="pauseBtn" hidden>暂停</button

@@ -101,8 +101,9 @@ export function parseLaunchConfig(search, catalog, { pageUrl = globalThis.locati
     throw new PublicConfigError('invalid_embed_lane', '嵌入链接需要 esp32sim 浏览器模式和固件 SHA-256。');
   }
   const docsNetworkKind = params.get('network');
-  if (docsNetworkKind !== null && (!embed || !params.has('firmware') || !/^[a-z][a-z0-9-]{0,31}$/.test(docsNetworkKind))) {
-    throw new PublicConfigError('invalid_embed_network', '文档模拟网络需要带固件链接的浏览器嵌入模式。');
+  if (docsNetworkKind !== null && (mode !== 'browser' || params.get('engine') !== 'esp32sim' || !sha256 || params.has('service')
+    || !params.has('firmware') || !/^[a-z][a-z0-9-]{0,31}$/.test(docsNetworkKind))) {
+    throw new PublicConfigError('invalid_embed_network', '文档模拟网络需要 esp32sim 浏览器模式、固件链接和 SHA-256。');
   }
   return {
     ...(embed ? {embed, parentOrigin} : {}),
@@ -130,4 +131,14 @@ export function buildShareUrl({ deviceId, firmware = null, sha256 = null, servic
   }
   if (!autostart) result.searchParams.set('autostart', '0');
   return result.href;
+}
+
+export function buildStandaloneUrl(launch, {engine, language, pageUrl}) {
+  const url = new URL(buildShareUrl({...launch, deviceId: launch.device.id, serviceUrl: ''}, pageUrl));
+  if (['esp32sim', 'qemu-wasm'].includes(engine)) url.searchParams.set('engine', engine);
+  if (launch.docsNetworkKind !== undefined) url.searchParams.set('network', launch.docsNetworkKind);
+  if (launch.embed || ['en', 'ja', 'zh_CN'].includes(language)) {
+    url.searchParams.set('lang', ['ja', 'zh_CN'].includes(language) ? language : 'en');
+  }
+  return url.href;
 }
