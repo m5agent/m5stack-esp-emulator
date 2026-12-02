@@ -36,7 +36,7 @@ import { AUDIO_MODULE_BOARD, AUDIO_MODULE_ID, PDM_UNIT_BOARD, PDM_UNIT_ID } from
 import { envBoard } from './public-env-examples.js';
 import { facesModuleExample } from './public-faces-module.js';
 import { WLAN_AP_EXAMPLE_ID, TCP_SERVER_EXAMPLE_ID, MODBUS_TCP_SERVER_EXAMPLE_ID, EASY_TCP_SERVER_EXAMPLE_ID, ARDUINO_RTC_EXAMPLE_ID, ARDUINO_RTC_FIRMWARE,
-  ARDUINO_RTC_WIFI, LABEL_PLUS_EXAMPLE_ID, LAN_MODULE_EXAMPLE_ID, MQTT_SSL_EXAMPLE_ID, labelPlusEndpoint, networkFixtureSource,
+  ARDUINO_RTC_WIFI, DOCS_NETWORK_MANIFEST, docsWifiNtpFixture, WIFI_NTP_FIXTURE, LABEL_PLUS_EXAMPLE_ID, LAN_MODULE_EXAMPLE_ID, MQTT_SSL_EXAMPLE_ID, labelPlusEndpoint, networkFixtureSource,
   usesExampleStation, usesTextTcpPeer, usesWorkbenchTls } from './public-network-fixtures.js';
 import { QRCODE_MODULE_ID, QRCODE_MODULE_BOARD, QRCODE_MODULE_FIRMWARE } from './public-qrcode-module.js';
 import { USB_HID_FIRMWARE, usbHidExample } from './public-usb-hid-examples.js';
@@ -479,7 +479,7 @@ export class PublicBrowserRuntime {
     return value;
   }
 
-  async start({device, firmware, signal, audio, sidecarArchive, unitExample, capExample, sx1262Example, networkFixture, peerImage} = {}) {
+  async start({device, firmware, signal, audio, sidecarArchive, unitExample, capExample, sx1262Example, networkFixture, peerImage, docsNetworkKind} = {}) {
     this.stop();
     this.fixtureCertificate = null;
     const generation = this.generation;
@@ -492,7 +492,7 @@ export class PublicBrowserRuntime {
     this.display = null; this.lastFrame = null; this.servo = null;
     this.lastUnitExampleState = null; this.nextUnitObservationAt = 0;
     this.advKeys = new Map(); this.advFnKeys = new Set();
-    this.saved = {device:profile.deviceId,firmware:firmware.slice(0),sidecarArchive,unitExample,capExample,sx1262Example,networkFixture,peerImage};
+    this.saved = {device:profile.deviceId,firmware:firmware.slice(0),sidecarArchive,unitExample,capExample,sx1262Example,networkFixture,peerImage,docsNetworkKind};
     this.controller = new AbortController();
     const cancel = () => this.stop();
     signal?.addEventListener('abort', cancel, {once:true});
@@ -513,6 +513,18 @@ export class PublicBrowserRuntime {
           && firmwareInputSha256===QRCODE_MODULE_FIRMWARE && unitExample===undefined
           && capExample===undefined && sx1262Example===undefined, 'browser_fixture_mismatch',
           '联网例程需使用匹配的 CoreS3 编程固件。');
+      }
+      let docsWifi;
+      if (docsNetworkKind !== undefined) {
+        requireValue(networkFixture === undefined && unitExample === undefined && capExample === undefined
+          && sx1262Example === undefined, 'browser_fixture_mismatch', '文档模拟网络不能与其他例程附件同时启用。');
+        const response = await this.fetchImpl(assetUrl(DOCS_NETWORK_MANIFEST, this.root),
+          {signal:this.controller.signal,credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'});
+        active();
+        requireValue(response.ok, 'browser_fixture_mismatch', '此导出没有文档模拟网络清单。');
+        docsWifi = docsWifiNtpFixture(await response.json(), docsNetworkKind, profile, firmwareInputSha256);
+        active();
+        requireValue(docsWifi, 'browser_fixture_mismatch', '此设备和固件未获准使用请求的文档模拟网络。');
       }
       const documentedUnit = profile.deviceId === 'cores3' && documentedCoreS3Unit(firmwareInputSha256);
       if (documentedUnit && this.availableProfiles?.includes(`m5stack-cores3+${documentedUnit}`)) {
@@ -768,7 +780,7 @@ export class PublicBrowserRuntime {
       if (stockRepl) this.receipt.stockRepl = true;
       if (profile.unitExample) this.receipt.unitExample = profile.unitExample;
       if (networkFixture) this.receipt.networkFixture = networkFixture;
-      if (arduinoRtc) this.receipt.networkFixture = ARDUINO_RTC_EXAMPLE_ID;
+      if (docsWifi || arduinoRtc) this.receipt.networkFixture = docsWifi ? WIFI_NTP_FIXTURE : ARDUINO_RTC_EXAMPLE_ID;
       if (profile.capRadioProtocol) this.receipt.capRadioProtocol = profile.capRadioProtocol;
       if (sd) this.receipt.sd = sd.identity;
       if (sidecar) this.receipt.sidecar = {archiveSha256:sidecar.archiveSHA256,flashSha256:sidecar.flashSHA256,romSha256:c6Rom.sha256};
@@ -830,7 +842,12 @@ export class PublicBrowserRuntime {
         requireValue(ready.ok, 'browser_fixture_unavailable', '无法启动虚拟 TLS 对端。');
         if (networkFixture === MQTT_SSL_EXAMPLE_ID) this.fixtureCertificate = ready.certificate;
       }
-      if (arduinoRtc) worker.postMessage({op:'wifi',spec:ARDUINO_RTC_WIFI});
+      if (docsWifi) {
+        // The local SNTP server advances this wall-clock seed using guest time.
+        const epoch = Math.floor(Date.now() / 1000);
+        worker.postMessage({op:'wifi',spec:`ssid=${docsWifi.ssid},psk=${docsWifi.psk},epoch=${epoch}`});
+        this.receipt.networkEpochSeconds = epoch;
+      } else if (arduinoRtc) worker.postMessage({op:'wifi',spec:ARDUINO_RTC_WIFI});
       if (profile.camera) await this.queueInput({t:'camera-pattern',enabled:1});
       requireValue((await this.ask('started', {op:'start',appDirect:false})).started, 'browser_boot_failed', '客体启动失败，请查看串口。'); active();
       this.guestStarted = true;

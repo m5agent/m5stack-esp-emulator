@@ -92,6 +92,10 @@ const { parseEmbedCommand, normalizeEmbedOrigin, preferredEmbedHeight, MAX_EMBED
   const query = `device=cores3&embed=1&mode=browser&engine=esp32sim&sha256=${sha256}`;
   const catalog = [{ id: 'cores3' }];
   const launch = parseLaunchConfig(`${query}&parentOrigin=${encodeURIComponent(parentOrigin)}`, catalog);
+  const networkQuery = '&firmware=https%3A%2F%2Fexample.test%2Ffirmware.bin&network=wifi-ntp';
+  assert.equal(parseLaunchConfig(query + networkQuery,catalog).docsNetworkKind,'wifi-ntp');
+  assert.throws(()=>parseLaunchConfig(query + '&network=wifi-ntp',catalog),{code:'invalid_embed_network'});
+  assert.throws(()=>parseLaunchConfig(query + networkQuery + '&network=wifi-ntp',catalog),{code:'duplicate_parameter'});
   assert.equal(launch.embed, true);
   assert.equal(launch.parentOrigin, parentOrigin);
   assert.equal(launch.sha256, sha256);

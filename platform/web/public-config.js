@@ -84,7 +84,7 @@ export function parseLaunchConfig(search, catalog, { pageUrl = globalThis.locati
   const params = new URLSearchParams(search);
   const warnings = [];
   if ([...params.keys()].some(sensitiveQueryKey)) warnings.push('分享链接中的凭据参数已忽略，请在连接面板中填写。');
-  for (const key of ['device', 'firmware', 'sha256', 'service', 'mode', 'autostart', 'embed', 'parentOrigin']) {
+  for (const key of ['device', 'firmware', 'sha256', 'service', 'mode', 'autostart', 'embed', 'parentOrigin', 'network']) {
     if (params.getAll(key).length > 1) throw new PublicConfigError('duplicate_parameter', '分享链接含重复参数，请重新生成。');
   }
   const mode = params.get('mode') || 'auto';
@@ -100,8 +100,13 @@ export function parseLaunchConfig(search, catalog, { pageUrl = globalThis.locati
   if (embed && (mode !== 'browser' || params.get('engine') !== 'esp32sim' || !sha256 || params.has('service'))) {
     throw new PublicConfigError('invalid_embed_lane', '嵌入链接需要 esp32sim 浏览器模式和固件 SHA-256。');
   }
+  const docsNetworkKind = params.get('network');
+  if (docsNetworkKind !== null && (!embed || !params.has('firmware') || !/^[a-z][a-z0-9-]{0,31}$/.test(docsNetworkKind))) {
+    throw new PublicConfigError('invalid_embed_network', '文档模拟网络需要带固件链接的浏览器嵌入模式。');
+  }
   return {
     ...(embed ? {embed, parentOrigin} : {}),
+    ...(docsNetworkKind !== null ? {docsNetworkKind} : {}),
     device: resolveDevice(params.get('device'), catalog),
     firmware: params.has('firmware') ? normalizeFirmwareUrl(params.get('firmware'), { pageUrl }) : null,
     sha256,

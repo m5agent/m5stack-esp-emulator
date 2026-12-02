@@ -18,6 +18,28 @@ export const MQTT_BASIC_EXAMPLE_ID = 'mqtt-basic';
 export const ARDUINO_RTC_EXAMPLE_ID = 'arduino-rtc';
 export const ARDUINO_RTC_FIRMWARE = 'cf450835c9b8d88f815272158040afee79f0d88cf32b1f46add9bd783b8ab00d';
 export const ARDUINO_RTC_WIFI = 'ssid=***********,psk=***********,epoch=1764000000';
+export const DOCS_NETWORK_MANIFEST = 'docs-network-fixtures.json';
+export const WIFI_NTP_FIXTURE = 'wifi-ntp';
+
+// The worker accepts a comma/newline-delimited spec. Keep manifest values
+// confined to a single SSID and passphrase, with no additional worker options.
+export function isWifiNtpFixture(fixture) {
+  return fixture?.kind === WIFI_NTP_FIXTURE
+    && typeof fixture.ssid === 'string' && /^[ -~]{1,32}$/.test(fixture.ssid)
+    && typeof fixture.psk === 'string' && /^[ -~]{8,63}$/.test(fixture.psk)
+    && !/[,\r\n]/.test(fixture.ssid + fixture.psk)
+    && fixture.ssid === fixture.ssid.trim() && fixture.psk === fixture.psk.trim();
+}
+
+export function docsWifiNtpFixture(manifest, kind, profile, firmwareSha256) {
+  if (manifest?.version !== 1 || !Array.isArray(manifest.fixtures)
+    || kind !== WIFI_NTP_FIXTURE || profile.legacy
+    || !['esp32', 'esp32s3'].includes(profile.chip)) return null;
+  const rows = manifest.fixtures.filter(row => row?.device === profile.deviceId
+    && row.firmwareSha256 === firmwareSha256);
+  return rows.length === 1 && isWifiNtpFixture(rows[0].network) ? rows[0].network : null;
+}
+
 const officialSource = 'https://raw.githubusercontent.com/m5stack/uiflow-micropython/a61a29409f09f1f4bebae05e15c4bd6dcc4956b6/examples/';
 const examples = new Map([
   [MQTT_SSL_EXAMPLE_ID,{name:'MQTT over TLS',url:officialSource+'software/mqtt/cores3_mqtt_over_ssl_example.py',

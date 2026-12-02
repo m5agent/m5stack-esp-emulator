@@ -125,6 +125,54 @@ const newLane = (worker) => options({availableProfiles:currentManifest.profiles,
   assert.match(url,/runtime\/esp32sim\/runtime.json$/);
   return new Response(JSON.stringify(currentManifest));
 }});
+const docsFirmware = firmware();
+const docsSha = sha256Bytes(docsFirmware);
+const docsNetwork = {kind:'wifi-ntp',ssid:'Docs Example',psk:'***********'};
+const docsFixture = {device:'cores3',firmwareSha256:docsSha,network:docsNetwork};
+function docsRuntime(worker, fixtures, serve = true) {
+  const normal = newLane(worker);
+  return new PublicBrowserRuntime({...normal,fetchImpl:async (url, init) => {
+    if (url.endsWith('/docs-network-fixtures.json')) {
+      assert.equal(url,'https://example.test/repo/docs-network-fixtures.json');
+      assert.equal(init.redirect,'error');
+      return serve ? Response.json({version:1,fixtures}) : new Response('',{status:404});
+    }
+    return normal.fetchImpl(url);
+  }});
+}
+const docsWorker = new WorkerFixture();
+const docs = docsRuntime(docsWorker,[docsFixture]);
+const beforeEpoch = Math.floor(Date.now()/1000);
+await docs.start({device:'cores3',firmware:docsFirmware,docsNetworkKind:'wifi-ntp'});
+const epoch = docs.receipt.networkEpochSeconds;
+assert(epoch >= beforeEpoch && epoch <= Math.floor(Date.now()/1000));
+assert.equal(docs.receipt.networkFixture,'wifi-ntp');
+assert.deepEqual(docsWorker.calls.slice(-2),[
+  {op:'wifi',spec:`ssid=Docs Example,psk=***********,epoch=${epoch}`},
+  {op:'start',appDirect:false},
+]);
+docs.stop();
+
+for (const {fixtures,kind='wifi-ntp',serve=true} of [
+  {fixtures:[{...docsFixture,firmwareSha256:'0'.repeat(64)}]},
+  {fixtures:[{...docsFixture,device:'cardputer-adv'}]},
+  {fixtures:[docsFixture,docsFixture]},
+  {fixtures:[{...docsFixture,network:{...docsNetwork,psk:'password,epoch=1'}}]},
+  {fixtures:[docsFixture],kind:'arbitrary-network'},
+  {fixtures:[docsFixture],serve:false},
+]) {
+  const worker = new WorkerFixture();
+  const rejected = docsRuntime(worker,fixtures,serve);
+  await assert.rejects(rejected.start({device:'cores3',firmware:docsFirmware,docsNetworkKind:kind}),
+    {code:'browser_fixture_mismatch'});
+  assert.equal(worker.calls.length,0);
+}
+const noRequestWorker = new WorkerFixture();
+const noRequest = docsRuntime(noRequestWorker,[docsFixture]);
+await noRequest.start({device:'cores3',firmware:docsFirmware});
+assert(!noRequestWorker.calls.some(call=>call.op==='wifi'));
+noRequest.stop();
+
 const c3Worker = new WorkerFixture(), pcm = [];
 const c3 = new PublicBrowserRuntime({...newLane(c3Worker)});
 const player = {push:packet=>pcm.push(packet),close:()=>pcm.push('closed')};

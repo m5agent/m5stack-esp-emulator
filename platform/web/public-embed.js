@@ -34,17 +34,17 @@ export function preferredEmbedHeight(deviceId, width, toolbarHeight) {
 export function embedLabels(language) {
   const messages = {
     zh_CN: {
-      run: '运行', stop: '停止', reset: '重置', serial: '串口', full: '完整工作台 ↗',
+      run: '运行', stop: '停止', reset: '重置', serial: '串口', full: '完整工作台 ↗', wifiNtp: '模拟 Wi-Fi + NTP',
       model: '设备预览', loading: '加载固件', booting: '启动中', running: '运行中', stopped: '已停止',
       stopping: '停止中', sleeping: '休眠中', error: '运行失败',
     },
     en: {
-      run: 'Run', stop: 'Stop', reset: 'Reset', serial: 'Serial', full: 'Full workbench ↗',
+      run: 'Run', stop: 'Stop', reset: 'Reset', serial: 'Serial', full: 'Full workbench ↗', wifiNtp: 'Simulated Wi-Fi + NTP',
       model: 'Device preview', loading: 'Loading firmware', booting: 'Booting', running: 'Running', stopped: 'Stopped',
       stopping: 'Stopping', sleeping: 'Sleeping', error: 'Run failed',
     },
     ja: {
-      run: '実行', stop: '停止', reset: 'リセット', serial: 'シリアル', full: 'ワークベンチ ↗',
+      run: '実行', stop: '停止', reset: 'リセット', serial: 'シリアル', full: 'ワークベンチ ↗', wifiNtp: '模擬 Wi-Fi + NTP',
       model: 'デバイス表示', loading: '読み込み中', booting: '起動中', running: '実行中', stopped: '停止済み',
       stopping: '停止中', sleeping: 'スリープ中', error: '実行失敗',
     },

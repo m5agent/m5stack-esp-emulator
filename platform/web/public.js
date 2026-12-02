@@ -4,7 +4,7 @@ import {composeUIFlowWorkbenchFirmware,loadUIFlowWorkbenchProfiles,getUIFlowWork
 import {openQemuPeerPair,newQemuPeerCode} from './public-qemu-peer-pair.js';
 import {capGpsExample} from './public-cap-gps-examples.js';
 import {GNSS_EXAMPLE_ID,supportsQemuGnssWorkbench} from './public-qemu-gnss-example.js';
-import {IMAGEPLUS_HTTPS_EXAMPLE_ID,IMAGEPLUS_PEER_IMAGE,LAN_MODULE_EXAMPLE_ID,MODBUS_TCP_SERVER_EXAMPLE_ID,LABEL_PLUS_EXAMPLE_ID,MQTT_SSL_EXAMPLE_ID,NETWORK_STATION_PREP,networkFixtureSource,usesExampleStation,usesTextTcpPeer,usesWorkbenchTls} from './public-network-fixtures.js';
+import {ARDUINO_RTC_EXAMPLE_ID,WIFI_NTP_FIXTURE,IMAGEPLUS_HTTPS_EXAMPLE_ID,IMAGEPLUS_PEER_IMAGE,LAN_MODULE_EXAMPLE_ID,MODBUS_TCP_SERVER_EXAMPLE_ID,LABEL_PLUS_EXAMPLE_ID,MQTT_SSL_EXAMPLE_ID,NETWORK_STATION_PREP,networkFixtureSource,usesExampleStation,usesTextTcpPeer,usesWorkbenchTls} from './public-network-fixtures.js';
 import {QRCODE_MODULE_ID,QRCODE_MODULE_BOARD,QRCODE_MODULE_FIRMWARE,qrcodeModuleExample} from './public-qrcode-module.js';
 import {FINGER_ID,FINGERPRINT2_ID,fingerprint2Example} from './public-fingerprint2-examples.js';
 import {SERVOS8_ID,servos8Example} from './public-8servos-examples.js';
@@ -801,6 +801,11 @@ function status(status, detail, session = state.run?.controller?.current) {
   };
   $('runtimeStatus').replaceChildren(node('i'), document.createTextNode(state.embedLabels?.[status] || labels[status] || status));
   $('runtimeStatus').dataset.status = status;
+  if (state.embedMode) {
+    const fixture = state.run?.controller?.receipt?.networkFixture;
+    $('embedNetwork').hidden = !['running', 'paused'].includes(status)
+      || ![WIFI_NTP_FIXTURE, ARDUINO_RTC_EXAMPLE_ID].includes(fixture);
+  }
   const embedStatus = {loading:'booting', booting:'booting', running:'running', stopped:'stopped', error:'error'}[status];
   if (embedStatus) reportEmbedStatus(embedStatus, detail || labels[status]);
   if (detail) $('frameStatus').textContent = detail;
@@ -1905,6 +1910,7 @@ async function startRun(audio) {
         ...(peerImage ? {peerImage} : {}),
         ...(run.dualKmeterSource ? {unitExample:DUAL_KMETER_EXAMPLE_ID} : {}),
         ...(run.networkFixture ? {networkFixture:run.networkFixture} : {}),
+        docsNetworkKind:state.docsNetworkKind,
         ...(run.moduleSource ? {unitExample:run.moduleSource.attachment||QRCODE_MODULE_ID} : {}),
         ...(run.modbusSource ? {unitExample:run.modbusId} : {}),
         ...(run.usbHidSource ? {unitExample:run.usbHidId} : {}),
@@ -2289,6 +2295,8 @@ function configureEmbed(launch, programming) {
   const labels = state.embedLabels;
   $('embedResetBtn').textContent = labels.reset;
   $('embedSerialBtn').textContent = labels.serial;
+  $('embedNetwork').textContent = labels.wifiNtp;
+  state.docsNetworkKind = launch.docsNetworkKind;
   $('openStandalone').textContent = labels.full;
   toolbar.hidden = false;
   if (programming) $('serialDrawer').querySelector('.console-content').append($('pythonOutput'));
