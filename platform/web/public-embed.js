@@ -22,6 +22,32 @@ export function parseEmbedCommand(event, parent, origin) {
   return null;
 }
 
+// Runtime stats can arrive every tick. The parent only needs changes to the
+// visible lifecycle, code readiness, and preferred viewport height.
+export function createEmbedReporter(send) {
+  let lastStatus;
+  let lastHeight;
+  return {
+    status(status, message, codeReady, {command} = {}) {
+      const detail = String(message || '').slice(0, 512);
+      const payload = {status, message: detail, codeReady};
+      // A stop acknowledgement completes a specific request in the parent.
+      if (command) {
+        send('status', {...payload, command});
+        return;
+      }
+      if (lastStatus && lastStatus.status === status && lastStatus.message === detail && lastStatus.codeReady === codeReady) return;
+      lastStatus = payload;
+      send('status', payload);
+    },
+    resize(height) {
+      if (height === lastHeight) return;
+      lastHeight = height;
+      send('resize', {height});
+    },
+  };
+}
+
 // The viewer fits the actual model inside this preferred stage. Bound the
 // height so portrait devices still leave room for the parent documentation.
 export function preferredEmbedHeight(deviceId, width, toolbarHeight) {

@@ -36,7 +36,7 @@ import {MODBUS_RTU_FIRMWARE,modbusRtuExample} from './public-modbus-rtu.js';
 import {USB_HID_FIRMWARE,usbHidExample} from './public-usb-hid-examples.js';
 import {PublicMicroPythonRunner} from './public-micropython.js';
 import {importWorkbenchFixtureCa,importWorkbenchResource} from './public-workbench-resources.js';
-import {EMBED_PROTOCOL_VERSION, parseEmbedCommand, preferredEmbedHeight, embedLabels} from './public-embed.js';
+import {EMBED_PROTOCOL_VERSION, parseEmbedCommand, createEmbedReporter, preferredEmbedHeight, embedLabels} from './public-embed.js';
 import {assetUrl, siteRoot, resolveDevice, parseLaunchConfig, buildStandaloneUrl, buildShareUrl, normalizeServiceUrl, selectExecutionLane} from './public-config.js';
 import {downloadFirmware, normalizeFirmwareSha256, DEFAULT_MAX_FIRMWARE_BYTES, sha256Buffer} from './public-firmware.js';
 import {loadVerifiedRuntimeAsset} from './public-verified-assets.js';
@@ -803,8 +803,11 @@ function status(status, detail, session = state.run?.controller?.current) {
     error: '运行未完成',
     model: '模型预览',
   };
-  $('runtimeStatus').replaceChildren(node('i'), document.createTextNode(state.embedLabels?.[status] || labels[status] || status));
-  $('runtimeStatus').dataset.status = status;
+  const badge = $('runtimeStatus');
+  if (badge.dataset.status !== status) {
+    badge.replaceChildren(node('i'), document.createTextNode(state.embedLabels?.[status] || labels[status] || status));
+    badge.dataset.status = status;
+  }
   if (state.embedMode || state.docsNetworkKind !== undefined) {
     const fixture = state.run?.controller?.receipt?.networkFixture;
     $('embedNetwork').hidden = !['running', 'paused'].includes(status)
@@ -2289,7 +2292,7 @@ function sendEmbed(type, fields = {}) {
 }
 
 function reportEmbedStatus(status, message, fields = {}) {
-  sendEmbed('status', {status, message: String(message || '').slice(0, 512), codeReady: !!state.embed?.codeReady, ...fields});
+  state.embed?.reporter.status(status, message, state.embed.codeReady, fields);
 }
 
 function configureEmbed(launch, programming) {
@@ -2313,7 +2316,7 @@ function configureEmbed(launch, programming) {
   });
 
   if (window.parent === window || !launch.parentOrigin) return;
-  state.embed = {origin: launch.parentOrigin, codeReady: false};
+  state.embed = {origin: launch.parentOrigin, codeReady: false, reporter: createEmbedReporter(sendEmbed)};
   window.addEventListener('message', event => {
     const command = parseEmbedCommand(event, window.parent, state.embed.origin);
     if (!command) return;
@@ -2331,7 +2334,7 @@ function configureEmbed(launch, programming) {
   const reportSize = () => {
     const width = document.documentElement.clientWidth;
     const toolbarHeight = toolbar.getBoundingClientRect().height;
-    sendEmbed('resize', {height: preferredEmbedHeight(launch.device.id, width, toolbarHeight)});
+    state.embed.reporter.resize(preferredEmbedHeight(launch.device.id, width, toolbarHeight));
   };
   const resize = new ResizeObserver(reportSize);
   resize.observe(toolbar);

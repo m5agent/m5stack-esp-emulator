@@ -84,7 +84,7 @@ await assert.rejects(downloadFirmware('https://example.test/a.bin', {
 }), {name:'AbortError'});
 console.log('public URL, credential, streaming, hash, CORS and cancellation contracts passed');
 
-const { parseEmbedCommand, normalizeEmbedOrigin, preferredEmbedHeight, MAX_EMBED_CODE_BYTES } = await import('../web/public-embed.js');
+const { parseEmbedCommand, normalizeEmbedOrigin, createEmbedReporter, preferredEmbedHeight, MAX_EMBED_CODE_BYTES } = await import('../web/public-embed.js');
 {
   const parent = {};
   const parentOrigin = 'https://docs.example.org';
@@ -142,3 +142,37 @@ assert.equal(preferredEmbedHeight('cores3', 330, 40), 320);
 assert.equal(preferredEmbedHeight('stickc-plus2', 330, 40), 470);
 assert.equal(preferredEmbedHeight('cores3', 2000, 40), 470);
 assert.equal(preferredEmbedHeight('cardputer-adv', 330, 72), 277);
+
+{
+  const messages = [];
+  const reporter = createEmbedReporter((type, payload) => messages.push([type, payload]));
+  reporter.status('booting', 'Starting', false);
+  for (let i = 0; i < 500; i++) {
+    reporter.status('running', 'Running', false);
+    reporter.resize(350);
+  }
+  reporter.status('running', 'Running', true);
+  reporter.resize(380);
+  reporter.resize(350);
+  reporter.status('stopped', '', false);
+  reporter.status('stopped', '', false, {command: 'stop'});
+  reporter.status('stopped', '', false, {command: 'stop'});
+  reporter.status('stopped', '', false);
+  reporter.status('error', 'x'.repeat(600), false);
+  reporter.status('error', 'x'.repeat(512), false);
+  reporter.status('running', 'Running', false);
+  assert.deepEqual(messages, [
+    ['status', {status: 'booting', message: 'Starting', codeReady: false}],
+    ['status', {status: 'running', message: 'Running', codeReady: false}],
+    ['resize', {height: 350}],
+    ['status', {status: 'running', message: 'Running', codeReady: true}],
+    ['resize', {height: 380}],
+    ['resize', {height: 350}],
+    ['status', {status: 'stopped', message: '', codeReady: false}],
+    ['status', {status: 'stopped', message: '', codeReady: false, command: 'stop'}],
+    ['status', {status: 'stopped', message: '', codeReady: false, command: 'stop'}],
+    ['status', {status: 'error', message: 'x'.repeat(512), codeReady: false}],
+    ['status', {status: 'running', message: 'Running', codeReady: false}],
+  ]);
+}
+console.log('compact embed status and resize deduplication contracts passed');
