@@ -2255,7 +2255,7 @@
     {
       "id": "unit-c6l",
       "name": "Unit C6L",
-      "sku": "U201",
+      "sku": "U202",
       "group": "esp32-c6",
       "group_label": "ESP32-C6",
       "category": "unit",
