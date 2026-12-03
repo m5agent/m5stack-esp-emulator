@@ -6,7 +6,7 @@ Core2、CoreS3、Cardputer、Cardputer-ADV、Dial、StickC Plus SE、Atom Lite�
 PaperDIY 的原生 ET047TC1 与 PaperS3 共用 FastEPD 流水行处理。原版 TRMNL 1.8.20-1 已通过原生出帧复验。见[前后证据](evidence/2026-12-03-paperdiy-fastepd/summary.json)。
 显式 `runtime=qemu` 和旧版身份、Unit、运行时环境、NVS 与文件系统夹具使用 QEMU 路径。StickS3 的普通离线会话使用 esp32sim。原版配网审查继续使用显式 `qemu-wifi`，Wi-Fi monitor 夹具使用 QEMU。讯飞 IAT 和 PC 助手仍待验证。StopWatch 专用网络和已保存托管审查沿用原有路径。
 Tab5 的普通 Device Service 会话默认使用 esp32sim。原生自动档案按来宾首次访问的触控地址选择 GT911/ILI9881C 或 ST7123，已知板型可以显式选择运行时变体。旧版音频等功能请求沿用 esp-emu。v2.5.4 已通过 USB Serial/JTAG REPL 运行 Python 源码、GT911 触摸和重绘。[验证台账](validation-ledger.md#2026-11-30-tab5-uiflow2-v254-实时编程)
-Fire v2.6 增加独立的原生 Device Service 档案。原版 Kids Clock 与官方 UIFlow2 均验证启动出帧和 A 键输入，板载外设覆盖仍为 partial。见[验证台账](validation-ledger.md#2026-12-03-fire-v26-原生设备档案)。
+Fire v2.6 增加独立的原生 Device Service 档案。原版 Kids Clock 与官方 UIFlow2 均验证启动出帧和 A 键输入，板载外设覆盖仍为 partial。见[验证台账](validation-ledger.md#2026-12-03-fire-v26-原生设备档案)。 Unit C6L 原生档案已用原版 MeshCore repeater v1.18.0 验证启动和 OLED 出帧，板载外设覆盖为 partial。[验证记录](evidence/2026-12-03-unit-c6l/summary.json)
 36 款 ESP32 目录设备提供原生 `runtime=esp32sim` 板型。其余双后端设备的普通会话保留
 原有后端选择。原生服务提供[双租约无线配对](device-service-api.md#paired-esp32sim-radios)，
 受支持的来宾断电会结束租约并保留最终帧。浏览器工作台在 CoreS3、Cardputer-ADV 和 Cardputer K132
@@ -448,5 +448,3 @@ CoreS3 无 DinBase、单层直连 HUB 的紧凑附件布局已加入全尺寸展
 - 文档契约：五个 `platform/tests/test_docs_*_contract.py` 领域模块，以及 `platform/tests/fixtures/stale_doc_claims.json` 结构化退役说法目录。
 
 详细运行轮次、旧失败 control 和 evidence 不回写本页；当前入口已推翻的旧说法应删除，历史页保留原日期并标明取代关系。
-
-- Unit C6L boots MeshCore repeater v1.18.0 and draws a nonuniform OLED frame in the native Device Service. Board peripheral coverage is partial. [Evidence](evidence/2026-12-03-unit-c6l/summary.json)
