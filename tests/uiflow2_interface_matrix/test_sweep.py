@@ -1,0 +1,44 @@
+import json
+import unittest
+
+import sweep
+
+
+class SweepTest(unittest.TestCase):
+    def test_explicit_values_and_invalid_variants(self):
+        row = dict(module="M5", **{"class": "BtnA"}, name="removeCallback",
+                   kind="method", params="type:int", doc="button.rst:12")
+        groups, skipped = sweep.generate(
+            [row], {"M5.BtnA.removeCallback": {"type": '0, -1, 255, "1" (str) -> TypeError'}}, True,
+        )
+        self.assertFalse(skipped)
+        variants = {(r["action"], tuple(r["args"]), r["invalid"]) for r in groups["M5"]}
+        for form in ("pos", "kw"):
+            self.assertIn((form, ("-1",), False), variants)
+            self.assertIn((form, ("255",), False), variants)
+            self.assertIn((form, ("'1'",), True), variants)
+
+    def test_blank_params_request_discovery(self):
+        row = dict(module="M5", **{"class": "Power"}, name="getPortCurrent",
+                   kind="method", params="", doc="power.rst:12")
+        groups, _ = sweep.generate([row], {}, True)
+        self.assertEqual(groups["M5"][0]["action"], "discover")
+        self.assertFalse(groups["M5"][0]["documented"])
+
+    def test_guest_output(self):
+        row = dict(module="json", **{"class": ""}, name="loads", kind="function",
+                   params="s:str='[]'", doc="json.rst:1")
+        groups, _ = sweep.generate([row], {}, True)
+        case = next(row for row in groups["json"] if row["args"] == ["'[]'"])
+        records = []
+        exec(sweep.GUEST, {"CASES": [case], "print": records.append})
+        start, invoke, result, done = [line.strip() for line in records]
+        self.assertEqual(json.loads(start.removeprefix("SWEEP_START ")), case["id"])
+        self.assertEqual(json.loads(invoke.removeprefix("SWEEP_INVOKE ")), case["id"])
+        self.assertEqual(json.loads(result.removeprefix("SWEEP_RESULT ")),
+                         [case["id"], "invoke", "", "[]"])
+        self.assertEqual(done, "MATRIX_PASS")
+
+
+if __name__ == "__main__":
+    unittest.main()
