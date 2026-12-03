@@ -14,6 +14,32 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-12-04 UIFlow2 v2.5.5 Canvas.drawArc and Power timeouts
+
+Virtual-device validation on an agent-owned native Device Service with
+esp32sim commit `4b3dc9c5e5a5`, binary SHA-256
+`8dfcee61f414cfdf72caea15ebbbc4d744e662d8da9cb577bdd40665384f37ae`, and the
+official v2.5.5 images for Core2 (`262ec17a…`), StickC Plus2 (`0186e475…`),
+AtomS3R (`7f21a506…`), CoreS3 (`60441fe0…`) and StickS3 (`b6e024fe…`).
+
+- `M5.Canvas.drawArc(1, 1, 1, 1, 1, 1)` returned None in fresh sessions on
+  Core2, StickC Plus2, AtomS3R and CoreS3. The phase-4 panic came from the
+  sweep's case order: `Canvas.delete()` ran first and freed the shared sprite.
+  `gfx_delete` (`mpy_m5gfx.cpp:1388`) sets the object's LGFX pointer to null.
+  Any later Canvas method then loads through that null pointer, and the guest
+  panics with `LoadProhibited` and `EXCVADDR 0x00000004`. `drawCircle` shows
+  the same panic after `delete()`. The emulator executed the firmware
+  faithfully. The sweep now gives `delete` a disposable canvas, and all 65
+  Canvas cases pass on Core2, StickC Plus2 and AtomS3R.
+- `M5.Power.setChargeCurrent` and `setExtOutput` returned in isolated sessions
+  and in Power-only and Speaker-plus-Power batches on CoreS3, Core2 and
+  StickS3, with both the phase-4 and the current sweep revisions. No PMIC
+  transaction stalls. The phase-4 timeouts were batch-level guest loss on the
+  pre-#395 runner. The current runner re-runs a stalled case alone.
+
+Physical panel output, charge current and PMIC electrical behavior were not
+asserted.
+
 ## 2026-12-03 UIFlow2 v2.5.5 StamPLC and Cardputer stimulus
 
 Virtual-device validation on native Device Service with esp32sim

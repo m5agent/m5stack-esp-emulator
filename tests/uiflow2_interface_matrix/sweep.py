@@ -189,7 +189,7 @@ def generate(rows, matrix, full_shared, source_root=None):
             skipped[key] = "requires isolated object lifecycle"
             continue
         if name in ISOLATED_OPERATIONS and (network_module or name not in {"get", "put", "delete", "close"}
-                                            or (module == "M5" and cls in {"Lcd", "Display", "Canvas"})):
+                                            or (module == "M5" and cls in {"Lcd", "Display"})):
             skipped[key] = "requires isolated lifecycle or external fixture"
             continue
         if name in {"map", "write", "writeblocks", "erase_key"} and module in {"esp32", "machine", "os"}:
@@ -317,6 +317,11 @@ def get_owner(case, module):
         return module
     key = (case["module"], cls)
     if key == ("M5", "Canvas"):
+        if case["name"] == "delete":
+            # delete() frees the sprite and leaves the object with a null
+            # LGFX pointer, as on hardware.  Give it a disposable canvas so
+            # later Canvas cases keep a live receiver.
+            return module.Lcd.newCanvas(16, 16)
         if key not in instances:
             instances[key] = (True, module.Lcd.newCanvas(16, 16))
         return instances[key][1]
