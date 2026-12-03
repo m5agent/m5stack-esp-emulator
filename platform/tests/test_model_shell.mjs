@@ -39,7 +39,7 @@ const controllerDevices = manifest.controllers.map(id => catalog.devices.find(de
 const physicalControls = {
   sticks3:{btnA:'a',btnB:'b',btnPWR:'p'}, cores3:{power:'p'}, 'cardputer-adv':{boot:'boot'},
   stopwatch:{a:'a',b:'b',power:'p'}, core2:{a:'a',b:'b',c:'c',power:'p'},
-  stackchan:{power:'p'}, papermono:{key1:'a',key2:'b',power:'p'},
+  'chain-captain':{a:'a',b:'b',c:'c'}, stackchan:{power:'p'}, papermono:{key1:'a',key2:'b',power:'p'},
   papercolor:{key1:'a',key2:'b',key3:'c',power:'p'}, nanoc6:{button:'a'},
   atoms3:{button:'a'}, 'atoms3-lite':{button:'a'}, atoms3r:{button:'a'},
   'atom-lite':{button:'a'}, 'atom-matrix':{button:'a'}, 'atom-matrix-v11':{button:'a'},
