@@ -18,6 +18,15 @@ SHARED = {"m5ui", "widgets", "M5.Widgets", "M5GFX", "network", "socket",
           "requests", "urequests", "umqtt", "umqtt.simple", "umqtt.robust",
           "json", "ujson", "time", "utime", "esp32"}
 ACCESSORY = {"unit", "hat", "base", "module", "chain", "network"}
+# Drivers that need an attached accessory, bus peer or radio.  Every callable
+# still gets one representative call; further parameter values cannot be
+# observed without the external stimulus and are recorded as such.
+REPRESENTATIVE = ACCESSORY | {"modbus", "usb", "m5ble", "m5audio2", "m5can",
+                              "bleuart", "m5espnow", "ezdata", "pid"}
+# Registering a Python callback currently resets the guest.  Confirm it once
+# per callable and record the remaining argument values as the same failure
+# instead of restarting the guest for every value.
+CRASH_ONCE = {"setCallback", "removeCallback", "recordWavFile"}
 # These operations can erase boot files, change persistent security state, or
 # terminate the program transport. They have separate fixture requirements.
 ISOLATED_OPERATIONS = {
@@ -25,6 +34,8 @@ ISOLATED_OPERATIONS = {
     "powerOff", "poweroff", "end", "erase", "erase_flash", "write_flash",
     "flash_user_start", "connect", "get", "post", "put", "patch", "delete",
     "request", "publish", "subscribe", "settimeofday",
+    # CamelCase board bindings that change power or reset state.
+    "deepSleep", "lightSleep", "softReset", "hardReset", "restart",
 }
 NETWORK_MODULES = {"network", "socket", "requests", "urequests", "umqtt"}
 
@@ -63,8 +74,12 @@ def literal(source):
 
 
 def parameters(row, examples):
+    signature = row["params"]
+    # These fixed-arity bindings are missing their signatures in the inventory.
+    if not signature and row["module"] == "M5" and not row["class"]:
+        signature = {"getDisplay": "index:int", "getDisplayIndex": "board:int"}.get(row["name"], "")
     result = []
-    for part in row["params"].split(";"):
+    for part in signature.split(";"):
         match = re.match(r"\s*(\w+)\s*(?::\s*([^={]+))?(?:=\s*([^{}]+))?(?:\s*\{([^{}]+)\})?", part)
         if not match:
             continue
@@ -79,6 +94,10 @@ def parameters(row, examples):
             "int": "1", "float": "1.0", "bool": "False", "str": "'sweep'",
             "bytes": "b'sweep'", "list": "[]", "tuple": "()", "dict": "{}",
         }.get(typ, "None")
+        if row["module"] == "M5" and not row["class"] and row["name"] in {"getDisplay", "getDisplayIndex"}:
+            baseline = "0"
+        if name in {"cb", "callback"} and row["name"] == "setCallback":
+            baseline = "sweep_callback"
         options = [(baseline, False)]
         if typ == "bool":
             options.extend((v, False) for v in ("True", "False"))
@@ -111,15 +130,11 @@ def generate(rows, matrix, full_shared):
                     if r["kind"] == "constructor"}
     groups = defaultdict(list)
     skipped = {}
-    smoke = set()
     for row in rows:
         module, cls, name, kind = (row[k] for k in ("module", "class", "name", "kind"))
         key = ".".join(filter(None, (module, cls, name)))
-        shared = module in SHARED or (module == "M5" and cls in {"Lcd", "Display", "Widgets"})
-        smoke_key = (module, cls if module == "M5" else "")
-        if not full_shared and shared and (smoke_key in smoke or kind in {"class", "constructor"}):
-            skipped[key] = "shared software coverage assigned to CoreS3"
-            continue
+        shared = module in SHARED or (module in {"M5", "M5GFX"} and cls in {
+            "Lcd", "Display", "UserDisplay", "Canvas", "Widgets", "Sprite"})
         network_module = module.split(".")[0] in NETWORK_MODULES
         if name in ISOLATED_OPERATIONS and (network_module or name not in {"get", "put", "delete"}):
             skipped[key] = "requires isolated lifecycle or external fixture"
@@ -145,14 +160,26 @@ def generate(rows, matrix, full_shared):
             baseline = [p[1] for p in params]
             required = [p[1] for p in params if not p[3]]
             variants.append(("pos", required, False))
-            for index, (_, _, options, _) in enumerate(params):
-                for value, invalid in options:
-                    argv = list(baseline)
-                    argv[index] = value
+            # Diagonal coverage: one variant per option index, setting every
+            # parameter to its i-th documented value.  Every enum/constant,
+            # example, boundary and default appears at least once without
+            # running the full per-parameter cross-product.
+            widest = max(len(options) for _, _, options, _ in params)
+            for index in range(widest):
+                argv = list(baseline)
+                invalid = False
+                changed = False
+                for position, (_, _, options, _) in enumerate(params):
+                    if index < len(options):
+                        value, is_invalid = options[index]
+                        argv[position] = value
+                        invalid = invalid or is_invalid
+                        changed = True
+                if changed:
                     variants.append(("pos", argv, invalid))
                     variants.append(("kw", argv, invalid))
         unique = set()
-        one = (module.split(".")[0] in ACCESSORY and kind == "constructor") or (shared and not full_shared)
+        one = module.split(".")[0] in REPRESENTATIVE or (shared and not full_shared)
         for action, args, invalid in variants:
             marker = (action, tuple(args), invalid)
             if marker in unique:
@@ -169,8 +196,6 @@ def generate(rows, matrix, full_shared):
             groups[module].append(case)
             if one:
                 break
-        if shared and not full_shared:
-            smoke.add(smoke_key)
     return groups, skipped
 
 
@@ -181,7 +206,10 @@ try:
 except ImportError:
     import ujson as json
 instances = {}
-env = {}
+def sweep_callback(*args):
+    print("SWEEP_CALLBACK")
+
+env = {"sweep_callback": sweep_callback}
 def emit(prefix, value):
     print("\\n" + prefix + json.dumps(value))
 def resolve(path):
@@ -204,10 +232,14 @@ def get_owner(case, module):
     cls = case["class"]
     if not cls:
         return module
+    key = (case["module"], cls)
+    if key == ("M5", "Canvas"):
+        if key not in instances:
+            instances[key] = (True, module.Lcd.newCanvas(16, 16))
+        return instances[key][1]
     owner = getattr(module, cls)
     if not isinstance(owner, type) or case["ctor"] is None:
         return owner
-    key = (case["module"], cls)
     if key not in instances:
         try:
             instances[key] = (True, owner(*[evaluate(v) for v in case["ctor"]]))
@@ -251,7 +283,18 @@ def discover(fn):
         if not 0 < missing <= 8:
             raise
         return fn(*([None] * missing))
-for case in CASES:
+FIELDS = ("id", "module", "class", "name", "kind", "action", "args", "names", "ctor")
+_roots = set()
+for _raw in CASES:
+    _case = _raw if isinstance(_raw, dict) else dict(zip(FIELDS, _raw))
+    _roots.add(_case["module"].split(".")[0])
+if _roots & {"M5", "M5GFX", "hardware", "m5ui", "widgets"}:
+    try:
+        resolve("M5").begin()
+    except Exception as _error:
+        print("SWEEP_INIT " + repr(_error)[:120])
+for raw in CASES:
+    case = raw if isinstance(raw, dict) else dict(zip(FIELDS, raw))
     key = case["id"]
     stage = "resolve"
     emit("SWEEP_START ", key)
@@ -370,6 +413,12 @@ def ready(service, path):
     raise RuntimeError("Guest program bootstrap unavailable")
 
 
+def case_payload(cases):
+    """Serialize cases compactly; the guest names the tuple fields."""
+    fields = ("id", "module", "class", "name", "kind", "action", "args", "names", "ctor")
+    return [ [case[name] for name in fields] for case in cases ]
+
+
 def execute(service, args, cases, output, prior):
     base = args.firmware.read_bytes()
     sha = hashlib.sha256(base).hexdigest()
@@ -384,6 +433,7 @@ def execute(service, args, cases, output, prior):
     runs = 0
     batch_limit = args.batch_size
     throttled = 0
+    conflict_retries = 0
     try:
         while pending:
             if path is None:
@@ -394,32 +444,49 @@ def execute(service, args, cases, output, prior):
                 path = session(service, args, firmware, segment)
                 status = ready(service, path)
                 dump(segment / "running.json", status)
-                execution = None
+                execution = (status.get("program") or {}).get("execution_id")
             module = pending[0]["module"]
             batch = []
             for case in pending[:batch_limit]:
                 if case["module"] != module:
                     break
                 batch.append(case)
-            source = "CASES = " + repr(batch) + "\n" + GUEST
+            source = "CASES = " + repr(case_payload(batch)) + "\n" + GUEST
+            source_bytes = len(source.encode("utf-8"))
             channels = [row["channel"] for row in status.get("serial_channels", [])] or ["console"]
             offsets = {ch: service.call(path + "/serial?channel=" + ch).get("next_offset", 0)
                        for ch in channels}
             transport_error = ""
             try:
-                response = service.call(path + "/program", {
-                    "source": source, "expected_execution_id": execution,
-                    "timeout_seconds": args.timeout,
-                }, timeout=args.timeout + 30)
+                payload = {"expected_execution_id": execution,
+                           "timeout_seconds": args.timeout}
+                if args.timeout > 30 or source_bytes > 60000:
+                    # Packages allow a 120 s execution budget and 256 KiB files.
+                    payload.update(files={"main.py": {"encoding": "utf8", "data": source}},
+                                   entrypoint="main.py", timeout_seconds=max(args.timeout, 65))
+                else:
+                    payload["source"] = source
+                response = service.call(path + "/program", payload, timeout=args.timeout + 40)
                 program = response.get("program") or {}
                 execution = program.get("execution_id", execution)
             except HTTPError as error:
                 detail = error.read().decode(errors="replace")
+                try:
+                    code = json.loads(detail).get("error", {}).get("code")
+                except (ValueError, AttributeError):
+                    code = None
+                if error.code == 409 and code == "program_generation_conflict":
+                    # No program started.  Adopt the guest's current execution
+                    # generation and retry on the same session.
+                    conflict_retries += 1
+                    if conflict_retries > 5:
+                        closing, path = path, None
+                        close(service, closing, segment)
+                    else:
+                        state = service.call(path)
+                        execution = (state.get("program") or {}).get("execution_id")
+                    continue
                 if error.code == 429:
-                    try:
-                        code = json.loads(detail).get("error", {}).get("code")
-                    except (ValueError, AttributeError):
-                        code = None
                     if code == "program_revision_quota_exceeded":
                         raise RuntimeError("Device Service program revision store is full") from error
                     if code == "program_quota_exceeded":
@@ -435,17 +502,23 @@ def execute(service, args, cases, output, prior):
             except OSError as error:
                 transport_error = str(error)
             throttled = 0
+            conflict_retries = 0
             result = {}
-            started = set()
+            started = []
             invoked = set()
             complete = False
+            reboot = False
             deadline = time.monotonic() + args.timeout
-            while time.monotonic() < deadline and not complete:
+            while time.monotonic() < deadline and not complete and not reboot:
                 previous = len(started) + len(result)
                 for ch in channels:
                     payload = service.call(path + "/serial?channel=" + ch + "&offset=" + str(offsets[ch]))
                     data = payload.get("data", "")
-                    complete |= "MATRIX_PASS" in data.splitlines()
+                    offsets[ch] = payload.get("next_offset", offsets[ch])
+                    if "MATRIX_PASS" in data.splitlines():
+                        complete = True
+                    if "Rebooting..." in data or "SW_CPU_RESET" in data or "Guru Meditation" in data:
+                        reboot = True
                     for line in data.splitlines():
                         match = re.search(r"SWEEP_(START|INVOKE|RESULT) (.+)", line)
                         if not match:
@@ -455,50 +528,77 @@ def execute(service, args, cases, output, prior):
                         except ValueError:
                             continue
                         if match[1] == "START":
-                            started.add(item)
+                            if item not in started:
+                                started.append(item)
                         elif match[1] == "INVOKE":
                             invoked.add(item)
                         else:
                             result[item[0]] = item[1:]
                 if len(started) + len(result) > previous:
                     deadline = time.monotonic() + args.timeout
-                if complete or len(result) == len(batch):
+                if complete or reboot or len(result) == len(batch):
                     break
-                time.sleep(0.25)
+                time.sleep(0.1)
             for case in batch:
                 key = case["id"]
                 if key in result:
                     prior[key] = result[key]
-                elif key in started:
-                    prior[key] = ["timeout" if key in invoked else "resolve", "Timeout",
-                                  transport_error or "Guest exited before result"]
-            if not any(case["id"] in prior for case in batch):
-                if batch_limit == 1:
-                    prior[batch[0]["id"]] = ["resolve", "TransportError",
-                                              transport_error or "No guest marker"]
-                    batch_limit = args.batch_size
+            missing = [case for case in batch if case["id"] not in prior]
+            if missing:
+                transfer_failed = bool(transport_error) and (
+                    not started or "504" in transport_error or "source transfer" in transport_error)
+                if transfer_failed:
+                    # The batch itself never reached the guest (or the console
+                    # dropped the paste).  Shrink it rather than blaming a
+                    # callable.
+                    if len(batch) == 1:
+                        prior[batch[0]["id"]] = ["resolve", "TransportError", transport_error]
+                        batch_limit = args.batch_size
+                    else:
+                        batch_limit = max(1, min(batch_limit, len(batch)) // 2)
                 else:
-                    batch_limit = max(1, batch_limit // 2)
-            else:
-                batch_limit = args.batch_size
+                    # The guest stopped while running one case.  That case is
+                    # the culprit; everything after it never ran and stays
+                    # pending.  One restart per culprit, not one per halving.
+                    started_ids = [key for key in started if key not in result
+                                   and any(row["id"] == key for row in batch)]
+                    culprit = started_ids[-1] if started_ids else missing[0]["id"]
+                    case = next((row for row in batch if row["id"] == culprit), missing[0])
+                    detail = (transport_error or ("Guest reset" if reboot
+                              else "Guest did not return before the batch deadline"))
+                    prior[culprit] = ["timeout" if culprit in invoked else "resolve", "Timeout", detail]
+                    if reboot or culprit in invoked or case["name"] in CRASH_ONCE:
+                        # A callable that resets or blocks the guest cannot be
+                        # probed value by value.  Record one attempt and keep
+                        # the remaining values visible as the same failure.
+                        for later in pending:
+                            if (later["key"] == case["key"] and later["id"] not in prior):
+                                prior[later["id"]] = ["timeout", "Timeout",
+                                                      "same callable reset the guest"
+                                                      if reboot else
+                                                      "same callable did not return"]
+                    batch_limit = args.batch_size
+                if not complete or reboot:
+                    closing, path = path, None
+                    close(service, closing, segment)
             temporary = output / "checkpoint.tmp"
             dump(temporary, prior)
             temporary.replace(output / "checkpoint.json")
             pending = [case for case in pending if case["id"] not in prior]
-            if any(case["id"] not in result for case in batch):
-                closing, path = path, None
-                close(service, closing, segment)
     finally:
         if path:
             close(service, path, segment)
 
 
 def close(service, path, directory):
+    directory.mkdir(parents=True, exist_ok=True)
     try:
-        evidence = service.call(path + "/evidence?include=manifest,serial,frames,logs,qom",
-                                binary=True, timeout=90)
-        (directory / "evidence.zip").write_bytes(evidence)
-    finally:
+        try:
+            evidence = service.call(path + "/evidence?include=manifest,serial,frames,logs,qom",
+                                    binary=True, timeout=90)
+            (directory / "evidence.zip").write_bytes(evidence)
+        except Exception as error:
+            (directory / "evidence-error.txt").write_text(str(error))
         dump(directory / "stop.json", service.call(path + "?purge=0", method="DELETE"))
         for _ in range(30):
             status = service.call(path)
@@ -506,7 +606,10 @@ def close(service, path, directory):
                 dump(directory / "terminal.json", status)
                 return
             time.sleep(0.5)
-        raise RuntimeError("Could not confirm guest cleanup")
+    except Exception as error:
+        (directory / "close-error.txt").write_text(str(error))
+        return
+    raise RuntimeError("Could not confirm guest cleanup")
 
 
 def reports(out, cases, skipped, checkpoint):
@@ -555,9 +658,9 @@ def main():
     parser.add_argument("--url", default="http://127.0.0.1:19743")
     parser.add_argument("--runtime", default="esp32sim")
     parser.add_argument("--runtime-variant")
-    parser.add_argument("--batch-size", type=int, default=8)
-    parser.add_argument("--timeout", type=int, default=12)
-    parser.add_argument("--max-sessions", type=int, default=12)
+    parser.add_argument("--batch-size", type=int, default=150)
+    parser.add_argument("--timeout", type=int, default=20)
+    parser.add_argument("--max-sessions", type=int, default=200)
     parser.add_argument("--full-shared", action="store_true")
     parser.add_argument("--plan-only", action="store_true")
     parser.add_argument("--skip-reason", help="Record a known device-wide blocker without creating a session")
