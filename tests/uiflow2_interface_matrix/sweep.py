@@ -424,7 +424,8 @@ def execute(service, args, cases, output, prior):
             try:
                 payload = {"expected_execution_id": execution, "timeout_seconds": args.timeout}
                 if args.timeout > 30:
-                    payload.update(files={"main.py": source}, entrypoint="main.py")
+                    payload.update(files={"main.py": {"encoding": "utf8", "data": source}},
+                                   entrypoint="main.py")
                 else:
                     payload["source"] = source
                 response = service.call(path + "/program", payload, timeout=args.timeout + 30)
