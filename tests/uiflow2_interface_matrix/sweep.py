@@ -383,6 +383,7 @@ def execute(service, args, cases, output, prior):
     execution = None
     runs = 0
     batch_limit = args.batch_size
+    throttled = 0
     try:
         while pending:
             if path is None:
@@ -412,8 +413,17 @@ def execute(service, args, cases, output, prior):
                 }, timeout=args.timeout + 30)
                 program = response.get("program") or {}
                 execution = program.get("execution_id", execution)
-            except (OSError, HTTPError) as error:
+            except HTTPError as error:
+                if error.code == 429:
+                    throttled += 1
+                    if throttled > 10:
+                        raise RuntimeError("Device Service continued throttling program delivery") from error
+                    time.sleep(30)
+                    continue
                 transport_error = str(error)
+            except OSError as error:
+                transport_error = str(error)
+            throttled = 0
             result = {}
             started = set()
             invoked = set()
