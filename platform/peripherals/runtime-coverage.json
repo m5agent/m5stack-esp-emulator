@@ -1191,6 +1191,11 @@
       "status": "candidate",
       "blocker": "SX1262 packet exchange and GPIO-expander button operation lack device-local guest evidence. RGB output and buzzer are not wired in the native board.",
       "models": []
+    },
+    "m5go-v26": {
+      "status": "candidate",
+      "blocker": "Device-local peripheral matrix and original guest data-plane evidence pending.",
+      "models": []
     }
   },
   "models": {

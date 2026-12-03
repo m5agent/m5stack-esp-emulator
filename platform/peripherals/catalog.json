@@ -110,6 +110,10 @@
       "unit-c6l": {
         "reason": "SX1262 packet exchange and GPIO-expander button operation lack device-local guest evidence. RGB output and buzzer are not wired in the native board.",
         "review_by": "2027-01-15"
+      },
+      "m5go-v26": {
+        "reason": "M5GO v2.6 device-local peripheral qualification is incomplete.",
+        "review_by": "2027-01-15"
       }
     }
   },
@@ -4574,6 +4578,114 @@
         {
           "model": "buzzer",
           "reason": "RGB output and buzzer are not wired in the native board."
+        }
+      ]
+    },
+    "m5go-v26": {
+      "board_model": "m5stack-m5go-v26",
+      "status": "partial",
+      "peripheral_status": "partial",
+      "evidence": [
+        "https://docs.m5stack.com/en/core/M5GO_IoT_Kit_v2.6"
+      ],
+      "components": [
+        {
+          "id": "button-a",
+          "model": "gpio-button",
+          "gpio": 39,
+          "status": "partial"
+        },
+        {
+          "id": "button-b",
+          "model": "gpio-button",
+          "gpio": 38,
+          "status": "partial"
+        },
+        {
+          "id": "button-c",
+          "model": "gpio-button",
+          "gpio": 37,
+          "status": "partial"
+        },
+        {
+          "id": "pmic",
+          "model": "ip5306",
+          "address": "0x75",
+          "pins": "sda=21,scl=22",
+          "qom_path": "/machine/ip5306",
+          "status": "partial"
+        },
+        {
+          "id": "speaker",
+          "model": "esp32-i2s-dac",
+          "interface": "i2s0",
+          "gpio": 25,
+          "status": "partial"
+        },
+        {
+          "id": "power-key",
+          "model": "pwr-button",
+          "source": "ip5306-key",
+          "status": "planned"
+        },
+        {
+          "id": "micro-sd",
+          "model": "sd-card-spi",
+          "pins": "clk=18,mosi=23,miso=19,cs=4",
+          "status": "planned"
+        },
+        {
+          "id": "imu",
+          "model": "mpu6886",
+          "status": "partial",
+          "address": "0x68",
+          "pins": "sda=21,scl=22"
+        },
+        {
+          "id": "led-bar",
+          "model": "rgb-led",
+          "status": "partial",
+          "gpio": 15
+        },
+        {
+          "id": "microphone",
+          "model": "bse3729",
+          "status": "planned",
+          "gpio": 34
+        }
+      ],
+      "peripheral_blockers": [
+        {
+          "model": "gpio-button",
+          "reason": "M5GO v2.6 needs device-local guest and peripheral data-plane validation."
+        },
+        {
+          "model": "ip5306",
+          "reason": "M5GO v2.6 needs device-local guest and peripheral data-plane validation."
+        },
+        {
+          "model": "esp32-i2s-dac",
+          "reason": "M5GO v2.6 needs device-local guest and peripheral data-plane validation."
+        },
+        {
+          "model": "pwr-button",
+          "reason": "M5GO v2.6 needs device-local guest and peripheral data-plane validation."
+        },
+        {
+          "model": "sd-card-spi",
+          "reason": "M5GO v2.6 needs device-local guest and peripheral data-plane validation."
+        },
+        {
+          "model": "mpu6886",
+          "reason": "M5GO v2.6 needs device-local guest and peripheral data-plane validation."
+        },
+        {
+          "model": "rgb-led",
+          "reason": "M5GO v2.6 needs device-local guest and peripheral data-plane validation."
+        },
+        {
+          "model": "bse3729",
+          "reason": "Analog microphone data plane is missing."
         }
       ]
     }

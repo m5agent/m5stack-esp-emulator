@@ -1,0 +1,95 @@
+{
+  "id": "m5go-v26",
+  "name": "M5GO v2.6",
+  "sku": "K006-V26",
+  "group": "esp32-lx6",
+  "category": "core",
+  "hardware": {
+    "soc": "ESP32-D0WDQ6-V3",
+    "architecture": "xtensa-lx6",
+    "flash_bytes": 16777216,
+    "psram_bytes": null,
+    "display": {
+      "type": "ips",
+      "width": 320,
+      "height": 240,
+      "shape": "rect",
+      "driver": "ILI9342C",
+      "touch": false,
+      "diagonal_in": 2.0
+    },
+    "controls": [
+      {
+        "id": "a",
+        "type": "button",
+        "label": "A",
+        "gpio": 39
+      },
+      {
+        "id": "b",
+        "type": "button",
+        "label": "B",
+        "gpio": 38
+      },
+      {
+        "id": "c",
+        "type": "button",
+        "label": "C",
+        "gpio": 37
+      },
+      {
+        "id": "power",
+        "type": "button",
+        "label": "PWR"
+      }
+    ],
+    "sensors": [
+      "speaker:dac",
+      "battery:ip5306",
+      "charger:ip5306",
+      "storage:sd-spi",
+      "accel:mpu6886",
+      "gyro:mpu6886",
+      "rgb-led",
+      "microphone:bse3729"
+    ],
+    "power": {
+      "pmic": "IP5306"
+    }
+  },
+  "shell": {
+    "preset": "core"
+  },
+  "runtime": {
+    "backend": "esp32sim-esp32lx6",
+    "chip": "esp32",
+    "status": "boot-capable",
+    "display_protocol": "spi-ili9342",
+    "execution": "native-esp32sim",
+    "peripheral_status": "partial",
+    "blockers": [
+      "Guest board-level peripheral validation is incomplete. Microphone capture and power-key state transitions are not modeled."
+    ],
+    "esp32sim": {
+      "board": "m5stack-m5go-v26",
+      "default": true,
+      "flash_bytes": 16777216,
+      "psram_bytes": 0,
+      "frame_size": [
+        320,
+        240
+      ]
+    },
+    "validation": {
+      "date": "2026-12-03",
+      "status": "native-boot-display-pass"
+    }
+  },
+  "uiflow2": {
+    "supported": false
+  },
+  "official_docs": "https://docs.m5stack.com/en/core/M5GO_IoT_Kit_v2.6",
+  "group_label": "ESP32 LX6",
+  "path": "devices/esp32-lx6/m5go-v26",
+  "status_label": "boot-capable：对应 QEMU 后端可启动固件并查看串口，板级显示/外设仍在收口"
+}

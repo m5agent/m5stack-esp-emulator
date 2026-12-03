@@ -2324,6 +2324,22 @@
         "RGB output and buzzer are not wired in the native board."
       ],
       "reason": "Unit C6L uses its native esp32sim board."
+    },
+    {
+      "id": "m5go-v26",
+      "name": "M5GO v2.6",
+      "group": "esp32-lx6",
+      "soc": "ESP32-D0WDQ6-V3",
+      "backend": "esp32sim-esp32lx6",
+      "qemu_status": "separate-backend",
+      "display": {
+        "driver": "ILI9342C",
+        "width": 320,
+        "height": 240,
+        "shape": "rect",
+        "touch": false
+      },
+      "reason": "M5GO v2.6 uses its native esp32sim board."
     }
   ]
 }
