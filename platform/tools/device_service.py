@@ -14176,7 +14176,13 @@ class DeviceService:
             # Keep idempotency bound to the original caller request above.
             # Initialization uses the established immutable source/Flash path
             # once; subsequent /program requests only use the live guest UART.
-            bootstrap = self.create_uiflow_firmware({"device_id": device_id, "files": live_bootstrap_files(device_id, native=use_esp32sim),
+            files = live_bootstrap_files(device_id, native=use_esp32sim)
+            if explicit_program_base:
+                # A cached reference and an uploaded manifest can contain
+                # identical Flash bytes. Keep their bootstraps distinct while
+                # retaining the immutable source/provenance comparison.
+                files["boot.py"] = f'# Device Service base {payload["base_firmware_id"]}\n' + files["boot.py"]
+            bootstrap = self.create_uiflow_firmware({"device_id": device_id, "files": files,
                 **({"base_firmware_id": payload["base_firmware_id"], "expected_base_sha256": payload["expected_base_sha256"]}
                    if explicit_program_base else
                    {"expected_base_sha256": _management_binding["expected_reference_sha256"]} if _management_binding is not None else {})})
