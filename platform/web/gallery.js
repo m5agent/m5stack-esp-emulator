@@ -57,16 +57,16 @@ async function init() {
 function renderNav() {
   const nav = $('deviceNav');
   nav.innerHTML = '';
-  for (const group of state.catalog.groups) {
-    const devices = state.catalog.devices.filter(item => item.group === group.id).filter(item => {
+  for (const [series, label] of Object.entries(state.catalog.series)) {
+    const devices = state.catalog.devices.filter(item => item.series === series).filter(item => {
       if (!state.filter) return true;
-      const haystack = `${item.name} ${item.sku || ''} ${item.path} ${item.display?.driver || ''}`.toLowerCase();
+      const haystack = `${item.name} ${item.sku || ''} ${item.path} ${item.display?.driver || ''} ${label} ${item.group_label}`.toLowerCase();
       return haystack.includes(state.filter);
     });
     if (!devices.length) continue;
     const section = document.createElement('section');
     section.className = 'nav-group';
-    section.innerHTML = `<h3 class="nav-group-title">${group.label}</h3>`;
+    section.innerHTML = `<h3 class="nav-group-title">${label}</h3>`;
     for (const device of devices) {
       const peripheral = state.peripheralById[device.id];
       const button = document.createElement('button');
@@ -76,7 +76,7 @@ function renderNav() {
           <span class="device-card-name">${device.name}</span>
           <span class="status-chip ${device.runtime.status}"></span>
         </div>
-        <div class="device-card-sku">${device.sku || ''} · ${device.runtime.status}</div>
+        <div class="device-card-sku">${device.sku || ''} · ${device.group_label} · ${device.runtime.status}</div>
         <div class="peripheral-badge ${peripheral?.complete ? 'ok' : 'partial'}">
           外设 ${peripheral?.complete ? '完整' : `${peripheral?.blocked_models?.length || '?'} 项待补`}
         </div>`;

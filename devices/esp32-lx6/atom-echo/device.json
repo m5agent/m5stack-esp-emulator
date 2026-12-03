@@ -4,6 +4,7 @@
   "sku": "C008-C",
   "group": "esp32-lx6",
   "category": "atom",
+  "series": "atom",
   "hardware": {
     "soc": "ESP32-PICO-D4",
     "architecture": "xtensa-lx6",

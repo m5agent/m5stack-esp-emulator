@@ -4,6 +4,7 @@
   "sku": "C152",
   "group": "esp32-s3",
   "category": "wearable",
+  "series": "other",
   "hardware": {
     "soc": "ESP32-S3R8",
     "architecture": "xtensa-lx7",

@@ -4,6 +4,7 @@
   "sku": "K159-B",
   "group": "esp32-s3",
   "category": "paper",
+  "series": "paper",
   "hardware": {
     "soc": "ESP32-S3-WROOM-1-N16R8",
     "architecture": "xtensa-lx7",

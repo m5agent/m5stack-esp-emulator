@@ -4,6 +4,7 @@
   "sku": "K132-Adv",
   "group": "esp32-s3",
   "category": "cardputer",
+  "series": "cardputer",
   "hardware": {
     "soc": "ESP32-S3FN8",
     "architecture": "xtensa-lx7",

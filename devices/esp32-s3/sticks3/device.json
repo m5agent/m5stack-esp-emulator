@@ -4,6 +4,7 @@
   "sku": "K150",
   "group": "esp32-s3",
   "category": "stick",
+  "series": "stick",
   "hardware": {
     "soc": "ESP32-S3-PICO-1-N8R8",
     "architecture": "xtensa-lx7",

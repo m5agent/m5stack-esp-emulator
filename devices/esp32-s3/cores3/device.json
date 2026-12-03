@@ -4,6 +4,7 @@
   "sku": "K128",
   "group": "esp32-s3",
   "category": "core",
+  "series": "core",
   "hardware": {
     "soc": "ESP32-S3",
     "architecture": "xtensa-lx7",

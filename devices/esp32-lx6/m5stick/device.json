@@ -4,6 +4,7 @@
   "sku": "K016",
   "group": "esp32-lx6",
   "category": "stick",
+  "series": "stick",
   "hardware": {
     "soc": "ESP32-WROOM32",
     "architecture": "xtensa-lx6",

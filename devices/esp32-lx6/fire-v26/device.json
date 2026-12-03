@@ -4,6 +4,7 @@
   "sku": "K007-V26",
   "group": "esp32-lx6",
   "category": "core",
+  "series": "core",
   "hardware": {
     "soc": "ESP32-D0WDQ6-V3",
     "architecture": "xtensa-lx6",

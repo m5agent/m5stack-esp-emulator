@@ -255,6 +255,11 @@ summary {
   overscroll-behavior: contain;
   scrollbar-width: thin;
 }
+.device-series-title {
+  grid-column: 1 / -1;
+  font-size: 0.875rem;
+  margin: 0.75rem 0 0.25rem;
+}
 .device-choice {
   display: block;
   width: 100%;
@@ -984,10 +989,12 @@ summary {
     padding: 0 var(--m5-space-l) var(--m5-space-l);
   }
   .device-list {
+    max-height: 160px;
+  }
+  .device-series {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
     gap: var(--m5-space-xs);
-    max-height: 160px;
   }
   .device-choice {
     margin: 0;

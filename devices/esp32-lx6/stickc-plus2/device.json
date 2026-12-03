@@ -4,6 +4,7 @@
   "sku": "K016-P2",
   "group": "esp32-lx6",
   "category": "stick",
+  "series": "stick",
   "hardware": {
     "soc": "ESP32-PICO-V3-02",
     "architecture": "xtensa-lx6",

@@ -4,6 +4,7 @@
   "sku": "C145 / K145",
   "group": "esp32-p4",
   "category": "tablet",
+  "series": "tab5",
   "hardware": {
     "soc": "ESP32-P4NRW32",
     "wireless_soc": "ESP32-C6-MINI-1U",

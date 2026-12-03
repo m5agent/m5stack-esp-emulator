@@ -630,6 +630,19 @@ print("Hello, UIFlow!")
             <button class="text-button" id="openServiceBtn" type="button" hidden>连接仿真服务 →</button>
           </section>
           <div id="unitAssemblyPanel"></div>
+          <form id="chainPanel" hidden>
+            <label for="chainAccessory">Chain Captain · UART</label>
+            <select id="chainAccessory">
+              <option value="encoder">Chain Encoder</option>
+              <option value="joystick">Chain Joystick</option>
+              <option value="key">Chain Key</option>
+              <option value="angle">Chain Angle</option>
+              <option value="tof">Chain ToF</option>
+            </select>
+            <div id="chainFields"></div>
+            <button type="submit" id="chainSend" disabled>发送配件输入</button>
+            <output id="chainStatus" aria-live="polite"></output>
+          </form>
           <button class="share-button" id="shareBtn" type="button">
             <span aria-hidden="true">↗</span> 复制分享链接
           </button>
