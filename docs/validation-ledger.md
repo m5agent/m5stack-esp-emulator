@@ -5158,3 +5158,7 @@ Fire Kids Clock v1.1.0 原始固件与官方 UIFlow2 Fire v2.5.5 在隔离原生
 ## 2026-12-03 Tab5 BMI270 I2C 地址
 
 使用原版 Monster Chat 镜像做虚拟设备验证。ST7123 在两次执行中均正常初始化。修正 BMI270 地址为 0x68 后，来宾首次探测即识别 IMU，并在无错误 259 的情况下完成初始化。[复现与哈希](https://github.com/m5agent/agent-work-logs/blob/ec4c7350926869fa04351fc46b464f7fc6b51408/records/esp32sim/2026-12-03-timercamera-tab5-review/report.md)。
+
+### 2026-12-03 Chain Captain browser-WASM
+
+官方 UserDemo V0.2 在隔离导出站点通过浏览器虚拟设备验证。固件产生 240×240 画面，枚举五个 Chain 配件。网页 UART 面板注入后，Encoder 详情从 0 更新为 192。停止后 CDP 中的专用 Worker 从 1 个降为 0 个。[哈希与结果](evidence/2026-12-03-chain-captain-browser/summary.json) · [复测步骤](../tests/firmware/chain_captain/README.md)

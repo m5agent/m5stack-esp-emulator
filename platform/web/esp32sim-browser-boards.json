@@ -887,5 +887,28 @@
     "referenceVersion": "v2.5.4",
     "referenceSha256": "0bfbe5a4acb467d93a7ded2186a4f73adea37511869328b563c15ab73163a018",
     "referenceUrl": "https://m5burner-cdn.m5stack.com/community/1/2104482080746106881/2116030913772818433/bin/2116030913772818434.bin"
+  },
+  {
+    "deviceId": "chain-captain",
+    "board": "m5stack-chain-captain",
+    "chip": "esp32s3",
+    "flashMb": 16,
+    "psramMb": 8,
+    "jit": true,
+    "display": {
+      "width": 240,
+      "height": 240
+    },
+    "panel": "jd9853a",
+    "inputs": {
+      "touch": false,
+      "buttons": {
+        "a": 1,
+        "b": 4,
+        "c": 5
+      }
+    },
+    "execution": "browser-wasm",
+    "preferQemu": false
   }
 ]

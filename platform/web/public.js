@@ -41,7 +41,7 @@ import {assetUrl, siteRoot, resolveDevice, parseLaunchConfig, buildStandaloneUrl
 import {downloadFirmware, normalizeFirmwareSha256, DEFAULT_MAX_FIRMWARE_BYTES, sha256Buffer} from './public-firmware.js';
 import {loadVerifiedRuntimeAsset} from './public-verified-assets.js';
 import {PublicDeviceService, deviceIdentityCapability} from './public-service.js';
-import {PublicBrowserRuntime, getBrowserProfile, getBrowserReference, ESP32SIM_DUAL_KMETER_BOARD, ESP32SIM_CAP_RADIO_MAX_BYTES, esp32simCapRadioBoard, validEsp32simCapRadioFrame} from './public-browser-runtime.js';
+import {PublicBrowserRuntime, CHAIN_INPUT_FIELDS, getBrowserProfile, getBrowserReference, ESP32SIM_DUAL_KMETER_BOARD, ESP32SIM_CAP_RADIO_MAX_BYTES, esp32simCapRadioBoard, validEsp32simCapRadioFrame} from './public-browser-runtime.js';
 import {PublicQemuRuntime, browserQemuHistory} from './public-qemu-runtime.js';
 import {DUAL_KMETER_EXAMPLE_ID,dualKmeterExampleSource} from './public-qemu-unit-examples.js';
 import {CORES3_MIC_FIRMWARE_SHA,CORES3_WAV_SHA,CORES3_WAV_SD_SHA} from './public-qemu-audio.js';
@@ -1034,20 +1034,17 @@ function browserAudioExample() {
     row.device === 'cores3' && row.firmware_sha256 === CORES3_WAV_SHA && row.sha256 === CORES3_WAV_SD_SHA)) return 'wav';
   return null;
 }
-const chainFields = {
-  encoder: {count: [-32768, 32767], delta: [-32768, 32767], button: [0, 1]},
-  joystick: {x: [0, 65535], y: [0, 65535], button: [0, 1]},
-  key: {button: [0, 1]},
-  angle: {value: [0, 4095]},
-  tof: {mm: [0, 65535]},
-};
 function chainSession() {
+  const controller = state.run?.controller;
+  if (controller instanceof PublicBrowserRuntime) {
+    return controller.profile?.deviceId === 'chain-captain' && controller.status === 'running';
+  }
   const session = state.run?.controller?.current;
   return session?.device_id === 'chain-captain' && session.runtime === 'esp32sim' &&
     session.state === 'running';
 }
 function renderChainFields() {
-  const fields = Object.entries(chainFields[$('chainAccessory').value]);
+  const fields = Object.entries(CHAIN_INPUT_FIELDS[$('chainAccessory').value]);
   $('chainFields').replaceChildren(...fields.map(([name, [min, max]]) => {
     const label = node('label', 'field-label', name);
     const input = node('input', 'field');
@@ -2174,11 +2171,12 @@ async function openServiceSession(id) {
 }
 function chainAccessory(id) {
   const accessory = id?.startsWith('chain-') ? id.slice(6) : '';
-  return Object.hasOwn(chainFields, accessory) ? accessory : null;
+  return Object.hasOwn(CHAIN_INPUT_FIELDS, accessory) ? accessory : null;
 }
 function unitAvailability(id) {
   if (chainAccessory(id)) {
     if (state.selected?.id !== 'chain-captain') return '本机未接入';
+    if (lane() === 'browser' && state.config.browser_runtime_engine === 'esp32sim') return '本机可运行';
     const device = state.serviceDevices.find(row => row.device_id === 'chain-captain');
     return device?.creatable && device.runtimes?.esp32sim?.backend_ready
       ? '本机可运行' : '需可用的 esp32sim 服务';
