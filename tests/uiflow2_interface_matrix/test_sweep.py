@@ -77,6 +77,44 @@ class SweepTest(unittest.TestCase):
         self.assertEqual(json.loads(records[-2].strip().removeprefix("SWEEP_RESULT "))[0],
                          case["id"])
 
+    def test_canvas_delete_does_not_invalidate_shared_canvas(self):
+        rows = [dict(module="M5", **{"class": "Canvas"}, name=name, kind="method",
+                     params=params, doc="display.rst:1")
+                for name, params in (("delete", ""), ("drawArc", "x:int=1"))]
+        groups, skipped = sweep.generate(rows, {}, True)
+        self.assertNotIn("M5.Canvas.delete", skipped)
+        made = []
+
+        class Sprite:
+            def __init__(self):
+                self.alive = True
+                made.append(self)
+
+            def delete(self):
+                self.alive = False
+
+            def drawArc(self, *args):
+                if not self.alive:
+                    raise RuntimeError("deleted canvas used")
+
+        class Lcd:
+            newCanvas = staticmethod(lambda w, h: Sprite())
+
+        fake = type("M5", (), {"Lcd": Lcd, "begin": staticmethod(lambda: None)})
+        records = []
+        real_import = __import__
+        builtins = dict(__builtins__) if isinstance(__builtins__, dict) else dict(vars(__builtins__))
+        builtins["__import__"] = lambda name, *a: fake if name == "M5" else real_import(name, *a)
+        exec(sweep.GUEST, {"CASES": sweep.case_payload(groups["M5"]),
+                           "print": records.append, "__builtins__": builtins})
+        results = [json.loads(line.strip().removeprefix("SWEEP_RESULT "))
+                   for line in records if line.strip().startswith("SWEEP_RESULT ")]
+        self.assertEqual(len(results), len(groups["M5"]))
+        self.assertTrue(all(row[2] == "" for row in results), results)
+        self.assertEqual(len(made), 2)
+        self.assertFalse(made[0].alive)
+        self.assertTrue(made[1].alive)
+
 
 if __name__ == "__main__":
     unittest.main()
