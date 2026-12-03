@@ -5154,3 +5154,7 @@ Fire Kids Clock v1.1.0 原始固件与官方 UIFlow2 Fire v2.5.5 在隔离原生
 ## 2026-12-03 TimerCamera 原厂 AP 与 OV3660
 
 虚拟设备验证使用原厂 AP 固件。基线可完成 WPA2 关联、DHCP 与 HTTP 握手，拍摄请求返回 500。修正经典 ESP32 I2S 的 HREF 路由后，原版 `/capture` 返回与输入完全一致的 320×240 JPEG，OV3660 记录 13 次取帧。RTC 唤醒与物理光学未验证。[复现与哈希](https://github.com/m5agent/agent-work-logs/blob/ec4c7350926869fa04351fc46b464f7fc6b51408/records/esp32sim/2026-12-03-timercamera-tab5-review/report.md)。
+
+## 2026-12-03 Tab5 BMI270 I2C 地址
+
+使用原版 Monster Chat 镜像做虚拟设备验证。ST7123 在两次执行中均正常初始化。修正 BMI270 地址为 0x68 后，来宾首次探测即识别 IMU，并在无错误 259 的情况下完成初始化。[复现与哈希](https://github.com/m5agent/agent-work-logs/blob/ec4c7350926869fa04351fc46b464f7fc6b51408/records/esp32sim/2026-12-03-timercamera-tab5-review/report.md)。
