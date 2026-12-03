@@ -90,11 +90,9 @@
     "supported": true,
     "m5ui": false,
     "firmware": {
-      "version": "v2.5.4",
+      "version": "v2.5.5",
       "firmware_id": "2104482080746106881",
-      "version_id": "2116030913772818433",
-      "download_url": "https://m5burner-cdn.m5stack.com/community/1/2104482080746106881/2116030913772818433/bin/2116030913772818434.bin",
-      "sha256": "0bfbe5a4acb467d93a7ded2186a4f73adea37511869328b563c15ab73163a018"
+      "download_url": "https://m5burner-cdn.m5stack.com/community/1/2104482080746106881/2122949518179647490/bin/2122949518179647491.bin"
     }
   },
   "group_label": "ESP32-C61",

@@ -1,0 +1,11 @@
+# UIFlow2 source micropython/docs/library/machine.PWM.rst:27, :66
+import time
+from machine import Pin, PWM
+pwm = PWM(Pin(MATRIX_CONFIG["gpio"]), freq=1000, duty_u16=32768)
+try:
+    assert pwm.freq() == 1000
+    assert abs(pwm.duty_u16() - 32768) < 512
+    time.sleep_ms(300)
+finally:
+    pwm.deinit()
+print("MATRIX_PASS")

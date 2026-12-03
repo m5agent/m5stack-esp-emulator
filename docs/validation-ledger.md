@@ -14,6 +14,17 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-12-03 UIFlow2 v2.5.5 stock firmware startup
+
+Native Device Service virtual-device validation covered the 44 catalog models.
+32 reached the stock startup screen or MicroPython prompt. Five candidate
+images remain partial and seven models lack an unambiguous official package
+in the reviewed sources. This establishes the stock boot gate for the catalog
+updates. Interface and physical validation remain separate.
+
+The [stock inventory and evidence summary](https://github.com/m5agent/agent-work-logs/blob/40b6467b76121c9e7877190d3e55095014694120/records/m5stack-esp-emulator/2026-12-03-uiflow2-255-stock-inventory/report.md)
+bind the tested images to the runtime, per-model outputs and cleanup.
+
 ## 2026-12-02 Virtual-device validation, browser-WASM
 
 These runs used the documentation site's locally exported esp32sim workbench.

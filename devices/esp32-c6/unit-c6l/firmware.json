@@ -2,7 +2,12 @@
   "schema_version": 1,
   "device_id": "unit-c6l",
   "uiflow2": {
-    "supported": false
+    "supported": true,
+    "firmware": {
+      "version": "v2.5.5",
+      "firmware_id": "1897200000000002059",
+      "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000002059/2122973546466459650/bin/2122973546466459651.bin"
+    }
   },
   "runtime": {
     "backend": "esp32sim-esp32c6",

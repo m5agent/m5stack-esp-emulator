@@ -63,7 +63,12 @@
     }
   },
   "uiflow2": {
-    "supported": false
+    "supported": true,
+    "firmware": {
+      "version": "v2.5.5",
+      "firmware_id": "2099000000000000006",
+      "download_url": "https://m5burner-cdn.m5stack.com/community/1/2099000000000000006/2122950124407570434/bin/2122950124407570435.bin"
+    }
   },
   "group_label": "ESP32 LX6",
   "path": "devices/esp32-lx6/tough",

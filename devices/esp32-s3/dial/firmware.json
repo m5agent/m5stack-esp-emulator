@@ -5,9 +5,9 @@
     "supported": true,
     "m5ui": true,
     "firmware": {
-      "version": "v2.5.3",
+      "version": "v2.5.5",
       "firmware_id": "1897200000000000879",
-      "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000000879/2098280307254054914/bin/2098280307254054915.bin"
+      "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000000879/2122949537481834498/bin/2122949537481834499.bin"
     }
   },
   "runtime": {

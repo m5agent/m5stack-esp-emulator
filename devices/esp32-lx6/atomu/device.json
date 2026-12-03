@@ -74,10 +74,9 @@
     "supported": true,
     "m5ui": false,
     "firmware": {
-      "version": "v2.5.4",
-      "source": "official-github-release",
-      "download_url": "https://github.com/m5stack/uiflow-micropython/releases/download/2.5.4/uiflow-e437118-esp32-4mb-atomu-v2.5.4-20261030.bin",
-      "sha256": "affa252d21f223bbe21cf1767604d345df97b2cb8dd62bc76993588d9bd9eda7"
+      "version": "v0.1",
+      "firmware_id": "2099000000000000001",
+      "download_url": "https://m5burner-cdn.m5stack.com/community/1/2099000000000000001/2117190240810143746/bin/2117190240810143747.bin"
     }
   },
   "group_label": "ESP32 LX6",

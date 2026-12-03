@@ -2,7 +2,12 @@
   "schema_version": 1,
   "device_id": "m5paper",
   "uiflow2": {
-    "supported": false
+    "supported": true,
+    "firmware": {
+      "version": "v2.5.5",
+      "firmware_id": "1897200000000002120",
+      "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000002120/2122949643413176321/bin/2122949643413176322.bin"
+    }
   },
   "runtime": {
     "backend": "esp32sim-esp32lx6",
