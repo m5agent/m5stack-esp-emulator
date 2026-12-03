@@ -16,7 +16,7 @@
     "wasm_sha256": "479cbd37b03746c7511d50e5e5194325744e7e12b0db65ae9c464863df977c78",
     "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd"
   },
-  "site_manifest_sha256": "19afb798f438db6f9de47f805f84dc393e426e67ea1ca48c1222dc0750293d30",
+  "site_manifest_sha256": "f2f20f8cab3e3c4b0cb3e096cf5c272d8a7f35cc444a7564b07aaf864b381744",
   "input": {
     "accessory": "encoder",
     "count": 192,
@@ -36,7 +36,7 @@
         ]
       },
       "enumeration": {
-        "sha256": "8e6f3365940323dfb8b338dae3fdd31e2ae7210e0c52e039c7d9c0b11f2c9b10",
+        "sha256": "b1f7bff8709dd9517de7c689db3543372a8d56c0e9bce5be4155c104cca2b9f0",
         "dimensions": [
           240,
           240
