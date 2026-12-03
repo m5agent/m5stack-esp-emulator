@@ -13400,9 +13400,10 @@ class DeviceService:
 
     def get_device_capabilities(self, device_id: str) -> dict:
         spec = self._device_spec(device_id)
+        native_features = json.loads(esp32sim.LOCK.read_text()).get("service_features", ())
         native_tab5_audio = (
             spec.id == "tab5"
-            and "tab5-stereo-capture" in json.loads(esp32sim.LOCK.read_text()).get("service_features", ())
+            and "tab5-stereo-capture" in native_features
             and spec.esp32sim_installation.ready(esp32sim.BOARDS["tab5"])
         )
         native_only = (not spec.supported and spec.default_runtime == esp32sim.RUNTIME
@@ -13503,7 +13504,9 @@ class DeviceService:
                         "sample_format": "s16le", "sample_rate_hz": MICROPHONE_RATE,
                         "channels": 1, "applies_on": "load",
                     },
-                }} if spec.id in CARDPUTER_AUDIO_DEVICES and "cardputer-microphone-load" in native_features else {}),
+                }} if spec.id in CARDPUTER_AUDIO_DEVICES
+                    and "cardputer-microphone-load" in native_features
+                    and spec.esp32sim_installation.ready(esp32sim.BOARDS[spec.id]) else {}),
                 **({"esp32sim_audio": {
                     "runtime": esp32sim.RUNTIME, "capture": TAB5_ESP32SIM_AUDIO_SOURCE,
                     "firmware_sha256": TAB5_USERDEMO_FLASH_SHA256,
