@@ -496,12 +496,12 @@ def execute(service, args, cases, output, prior):
                     prior[key] = ["timeout" if key in invoked else "resolve", "Timeout",
                                   transport_error or "Guest exited before result"]
             if not any(case["id"] in prior for case in batch):
-                if batch_limit == 1:
+                if len(batch) == 1:
                     prior[batch[0]["id"]] = ["resolve", "TransportError",
                                               transport_error or "No guest marker"]
                     batch_limit = args.batch_size
                 else:
-                    batch_limit = max(1, batch_limit // 2)
+                    batch_limit = max(1, len(batch) // 2)
             else:
                 batch_limit = args.batch_size
             temporary = output / "checkpoint.tmp"
