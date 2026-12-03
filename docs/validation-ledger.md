@@ -5142,3 +5142,7 @@ Fire Kids Clock v1.1.0 原始固件与官方 UIFlow2 Fire v2.5.5 在隔离原生
 ## 2026-12-03 初代 M5Paper 与 Unit C6L 按键
 
 初代 M5Paper 使用与原应用匹配的 Arduino 启动基底，Slow Draw v1.0.0 输出 960×540 画面且拨杆唤醒成功。同期修复的 Unit C6L 定时按键已用原版 MeshCore 镜像经 Device Service 验证接受。两个会话先保存 ZIP 后停止。[证据](evidence/2026-12-03-original-m5paper/summary.json)
+
+## 2026-12-03 M5Tough 截图与触摸坐标
+
+使用原版 Wifi_Rig_CTRL 4.21 进行虚拟设备验证。基线菜单倒置，候选版本菜单正向显示，点击左下角 Normal（79, 214）后进入正向的 Scanning 界面。两个会话均先保存证据 ZIP，再以 `purge=0` 停止。[固件与运行时哈希、复现步骤](https://github.com/m5agent/agent-work-logs/blob/39dcc8d923d62c829455abf3a54b6dd61aa811c3/records/esp32sim/2026-12-03-tough-capture-touch/report.md)。
