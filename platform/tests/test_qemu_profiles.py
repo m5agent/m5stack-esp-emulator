@@ -285,7 +285,7 @@ class QemuProfileTest(unittest.TestCase):
         esp32_ids = {
             row["id"]
             for row in self.registry["devices"]
-            if row["backend"].startswith(("qemu-esp32", "esp-emulator", "esp32sim-esp32c6", "esp32sim-esp32lx6"))
+            if row["backend"].startswith(("qemu-esp32", "esp-emulator", "esp32sim-esp32"))
             and row["id"] != "cardputer-zero"
             and not row.get("service_admission", {}).get("blocked", False)
         }
@@ -312,7 +312,7 @@ class QemuProfileTest(unittest.TestCase):
         groups = {}
         for row in self.registry["devices"]:
             groups[row["group"]] = groups.get(row["group"], 0) + 1
-        self.assertEqual(groups["esp32-s3"], 19)
+        self.assertEqual(groups["esp32-s3"], 20)
         self.assertEqual(groups["esp32-c6"], 3)
         self.assertEqual(groups["esp32-p4"], 1)
         self.assertEqual(groups["esp32-lx6"], 17)

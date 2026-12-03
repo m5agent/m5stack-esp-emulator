@@ -29,3 +29,10 @@ Original reconstruction code and checks use this repository's MIT license. Appro
 ## PaperDIY, PaperS3, Cardputer and CoreMatrix (2026-11-09)
 
 The K159-B, C139, K132 and C158 native structure derivatives use M5Stack/M5_Hardware at commit `ec351c516644b44defc145728cc029ced77381ff`. The pinned files, blob IDs and SHA-256 hashes are recorded in source-manifest.json. The license remains MIT, with the full notice in licenses/M5_Hardware-MIT.txt. Product artwork references retain their respective rights.
+
+## Chain Captain and Chain Joystick
+
+The C160 and U205 enclosure derivatives use the official M5_Hardware STL files
+at commit 98f478a296bf1cd28f1adf86e13a711c9ebe02fa. The original M5Stack MIT
+notice is retained in licenses/M5_Hardware-MIT.txt. Per-part face accounting
+and source hashes are recorded in the product research and source manifest.

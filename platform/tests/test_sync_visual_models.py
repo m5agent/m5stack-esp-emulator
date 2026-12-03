@@ -342,7 +342,7 @@ class VisualSnapshotImportTests(unittest.TestCase):
 
     def test_expanded_host_models_and_runtime_inventory_are_separately_pinned(self):
         manifest = json.loads((sync.DESTINATION / "vendor-manifest.json").read_text())
-        self.assertEqual(manifest["source_commit"], "dcb64c3e9dae4297854edaf2a2dfd3ec1db73bdf")
+        self.assertEqual(manifest["source_commit"], "edaf1d5a0e379dd0ff7cbc8124608c07fb2ef4ae")
         self.assertEqual(manifest["source_commit"], sync.PINNED_COMMIT)
         self.assertEqual(manifest["documentation_source_commit"],
                          "3681a6482aff96501d44659ba5a1603246f1fe1f")
@@ -353,7 +353,7 @@ class VisualSnapshotImportTests(unittest.TestCase):
             "m5stick", "stickv", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "stickt2", "sticks3",
         }
         added = families - {"atom-lite", "atom-matrix", "atoms3-lite", "atoms3r", "sticks3"}
-        added |= {"dial", "basic-v27", "paperdiy", "papers3", "cardputer", "corematrix"}
+        added |= {"dial", "basic-v27", "paperdiy", "papers3", "cardputer", "corematrix", "chain-captain"}
         self.assertTrue(families <= set(manifest["controllers"]))
         runtime_devices = {item["id"] for item in json.loads(sync.RUNTIME_DEVICE_CATALOG.read_text())["devices"]}
         self.assertEqual(added & set(manifest["visual_only_controllers"]), added - runtime_devices,

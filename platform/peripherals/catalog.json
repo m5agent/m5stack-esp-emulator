@@ -7,6 +7,7 @@
         "reason": "Factory AP JPEG capture passes. RTC wake and power remain unqualified.",
         "review_by": "2027-01-15"
       },
+      "chain-captain": {"reason": "Awaiting official UserDemo guest evidence for Chain Captain.", "review_by": "2027-02-01"},
       "tough": {
         "reason": "Tough device-local guest driver evidence is pending.",
         "review_by": "2027-01-15"
@@ -140,13 +141,28 @@
         "rtc"
       ],
       "status": "partial",
-      "injection": ["guest-i2c-register-write"],
+      "injection": [
+        "guest-i2c-register-write"
+      ],
       "evidence": [
         "https://github.com/m5stack/TimerCam-arduino"
       ],
       "data_plane": "ESP32 hardware I2C transactions against BM8563 registers",
       "tested_devices": [],
       "blocker": "TimerCamera RTC alarms and wake behavior are pending device-local tests."
+    },
+    "chain-uart": {
+      "kind": "accessory-bus",
+      "interface": "uart",
+      "capabilities": [
+        "chain-uart"
+      ],
+      "status": "simulated",
+      "injection": [
+        "chain-input"
+      ],
+      "data_plane": "ESP32-S3 UART TX GPIO18 and RX GPIO17 through the Chain byte protocol.",
+      "tested_devices": ["chain-captain"]
     },
     "touch-chsc6540": {
       "kind": "touch",
@@ -1723,6 +1739,122 @@
         {
           "model": "bm8563",
           "reason": "RTC alarm and wake loop remain unqualified."
+        }
+      ]
+    },
+    "chain-captain": {
+      "board_model": "m5stack-chain-captain",
+      "status": "partial",
+      "peripheral_status": "partial",
+      "evidence": [
+        "https://docs.m5stack.com/en/chain/Chain_Captain"
+      ],
+      "components": [
+        {
+          "id": "pmic",
+          "model": "m5pm1",
+          "status": "partial"
+        },
+        {
+          "id": "io-expander",
+          "model": "m5ioe1",
+          "status": "partial"
+        },
+        {
+          "id": "imu",
+          "model": "bmi270",
+          "status": "partial"
+        },
+        {
+          "id": "rtc",
+          "model": "rx8130",
+          "status": "partial"
+        },
+        {
+          "id": "audio-codec",
+          "model": "es8311",
+          "status": "partial"
+        },
+        {
+          "id": "buttons",
+          "model": "gpio-button",
+          "status": "partial"
+        },
+        {
+          "id": "power-key",
+          "model": "pwr-button",
+          "status": "partial"
+        },
+        {
+          "id": "microphone",
+          "model": "es8311",
+          "status": "partial"
+        },
+        {
+          "id": "speaker",
+          "model": "aw8737a",
+          "status": "partial"
+        },
+        {
+          "id": "battery",
+          "model": "m5pm1",
+          "status": "partial"
+        },
+        {
+          "id": "rgb",
+          "model": "rgb-led",
+          "status": "partial"
+        },
+        {
+          "id": "infrared",
+          "model": "ir-tx-rx",
+          "status": "partial"
+        },
+        {
+          "id": "chain",
+          "model": "chain-uart"
+        }
+      ],
+      "peripheral_blockers": [
+        {
+          "model": "m5pm1",
+          "reason": "Awaiting official UserDemo guest evidence for Chain Captain."
+        },
+        {
+          "model": "m5ioe1",
+          "reason": "Awaiting official UserDemo guest evidence for Chain Captain."
+        },
+        {
+          "model": "bmi270",
+          "reason": "Awaiting official UserDemo guest evidence for Chain Captain."
+        },
+        {
+          "model": "rx8130",
+          "reason": "Awaiting official UserDemo guest evidence for Chain Captain."
+        },
+        {
+          "model": "es8311",
+          "reason": "Awaiting official UserDemo guest evidence for Chain Captain."
+        },
+        {
+          "model": "gpio-button",
+          "reason": "Awaiting official UserDemo guest evidence for Chain Captain."
+        },
+        {
+          "model": "pwr-button",
+          "reason": "Awaiting official UserDemo guest evidence for Chain Captain."
+        },
+        {
+          "model": "aw8737a",
+          "reason": "Awaiting official UserDemo guest evidence for Chain Captain."
+        },
+        {
+          "model": "rgb-led",
+          "reason": "Awaiting official UserDemo guest evidence for Chain Captain."
+        },
+        {
+          "model": "ir-tx-rx",
+          "reason": "Awaiting official UserDemo guest evidence for Chain Captain."
         }
       ]
     },

@@ -6,6 +6,11 @@
     "m5cardputeradv": "cardputer-adv"
   },
   "external_cases": {
+    "chain-captain-userdemo": {
+      "device": "chain-captain",
+      "test": "tests/firmware/chain_captain/run_userdemo.py",
+      "evidence": "docs/evidence/2026-12-03-chain-captain/summary.json"
+    },
     "cardputer-zero-full": {
       "device": "cardputer-zero",
       "test": "tests/cardputer_zero/run_full_probe.py",
@@ -193,6 +198,7 @@
     }
   },
   "case_models": {
+    "chain-captain-userdemo": ["chain-uart"],
     "tab5-sdmmc-slot0": [
       "sd-card"
     ],
@@ -661,6 +667,10 @@
       "status": "candidate",
       "blocker": "The factory AP JPEG path passes. A reusable matrix case and RTC wake qualification are pending.",
       "models": []
+    },
+    "chain-captain": {
+      "external": ["chain-captain-userdemo"],
+      "models": ["chain-uart"]
     },
     "tough": {
       "status": "candidate",
@@ -1209,6 +1219,7 @@
     }
   },
   "models": {
+    "chain-uart": {"external": ["chain-captain-userdemo"]},
     "tab5-standby-latch": {
       "external": [
         "tab5-st7123-power-latch"

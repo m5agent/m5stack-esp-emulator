@@ -980,6 +980,12 @@
       "reason": "Native merged firmware target; no qualified UIFlow2 matrix case."
     },
     {
+      "id": "chain-captain",
+      "backend": "esp32sim-esp32s3",
+      "mode": "excluded",
+      "reason": "Native merged firmware target; no qualified UIFlow2 matrix case."
+    },
+    {
       "id": "m5paper",
       "backend": "esp32sim-esp32lx6",
       "mode": "excluded",

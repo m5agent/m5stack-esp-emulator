@@ -2364,6 +2364,27 @@
       "reason": "Original M5Paper uses its native esp32sim board."
     },
     {
+      "id": "chain-captain",
+      "name": "Chain Captain",
+      "group": "esp32-s3",
+      "soc": "ESP32-S3R8",
+      "backend": "esp32sim-esp32s3",
+      "qemu_status": "separate-backend",
+      "display": {
+        "driver": "JD9853A",
+        "width": 240,
+        "height": 240,
+        "shape": "rect",
+        "touch": false
+      },
+      "peripheral_status": "partial",
+      "blockers": [
+        "On-board peripheral qualification beyond the UserDemo startup path requires device-local probes.",
+        "IR and analog audio paths lack device-local validation."
+      ],
+      "reason": "Chain Captain uses its native esp32sim board."
+    },
+    {
       "id": "timercamera",
       "name": "TimerCamera",
       "group": "esp32-lx6",

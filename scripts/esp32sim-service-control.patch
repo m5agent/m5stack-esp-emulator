@@ -196,7 +196,7 @@ index 98d57252..93bb323c 100644
 +            ("mag" | "rfid" | "paper-tag" | "paper-battery" | "sht40" | "head-touch" |
 +             "nfc-tag" | "plc-key" | "plc-input" | "plc-temperature" | "plc-supply" |
 +             "pm1-gpio" | "ir-nec" | "enviii" | "battery-mv" | "vbus-mv" |
-+             "pmic-key" | "encoder-step" | "encoder-button", _)
++             "pmic-key" | "encoder-step" | "encoder-button" | "chain-input", _)
 +                if self.bus.board_ref().accepts_command(&op) => self.bus.board_command(&op, &args),
              _ => false,
          };

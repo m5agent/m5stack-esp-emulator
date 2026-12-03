@@ -24,6 +24,7 @@ const CONTROL_MAPS = {
   cardputer: { boot: 'f12' },
   corematrix: { btnA: 'a', btnB: 'b', btnC: 'c' },
   stackchan: { power: 'power' },
+  'chain-captain': { a: 'a', b: 'b', c: 'c' },
   papermono: { key1: 'key1', key2: 'key2', power: 'power' },
   paperdiy: { key1: 'a', key2: 'b', power: 'power' },
   papercolor: { key1: 'key1', key2: 'key2', key3: 'key3', power: 'power' },
