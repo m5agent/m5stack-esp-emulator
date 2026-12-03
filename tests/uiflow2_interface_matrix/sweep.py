@@ -284,6 +284,15 @@ def discover(fn):
             raise
         return fn(*([None] * missing))
 FIELDS = ("id", "module", "class", "name", "kind", "action", "args", "names", "ctor")
+_roots = set()
+for _raw in CASES:
+    _case = _raw if isinstance(_raw, dict) else dict(zip(FIELDS, _raw))
+    _roots.add(_case["module"].split(".")[0])
+if _roots & {"M5", "M5GFX", "hardware", "m5ui", "widgets"}:
+    try:
+        resolve("M5").begin()
+    except Exception as _error:
+        print("SWEEP_INIT " + repr(_error)[:120])
 for raw in CASES:
     case = raw if isinstance(raw, dict) else dict(zip(FIELDS, raw))
     key = case["id"]
