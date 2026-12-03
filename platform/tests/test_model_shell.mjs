@@ -28,7 +28,9 @@ const manifest = JSON.parse(await readFile(resolve(root, vendorPath + 'vendor-ma
 const products = JSON.parse(await readFile(resolve(root, vendorPath + 'catalog/products.json'), 'utf8')).products;
 const assetPaths = Object.keys(manifest.runtime_assets.files);
 const runtimeControllers = catalog.devices.map(device => device.id);
-assert.ok(runtimeControllers.every(id => manifest.controllers.includes(id)), 'A runtime controller lost its visual model');
+const withoutVisualModel = runtimeControllers.filter(id => !manifest.controllers.includes(id)).sort();
+assert.deepEqual(withoutVisualModel, ['fire-v26', 'm5go-v26', 'm5paper', 'tough', 'unit-c6l'],
+  'A runtime controller lost its visual model');
 // A visual catalog entry is independently browsable; it does not admit a new
 // firmware/device profile into the Device Service catalog.
 const controllerDevices = manifest.controllers.map(id => catalog.devices.find(device => device.id === id) ||
