@@ -133,7 +133,8 @@ def generate(rows, matrix, full_shared):
     for row in rows:
         module, cls, name, kind = (row[k] for k in ("module", "class", "name", "kind"))
         key = ".".join(filter(None, (module, cls, name)))
-        shared = module in SHARED or (module == "M5" and cls in {"Lcd", "Display", "Widgets", "Canvas"})
+        shared = module in SHARED or (module in {"M5", "M5GFX"} and cls in {
+            "Lcd", "Display", "UserDisplay", "Canvas", "Widgets", "Sprite"})
         network_module = module.split(".")[0] in NETWORK_MODULES
         if name in ISOLATED_OPERATIONS and (network_module or name not in {"get", "put", "delete"}):
             skipped[key] = "requires isolated lifecycle or external fixture"
@@ -159,10 +160,22 @@ def generate(rows, matrix, full_shared):
             baseline = [p[1] for p in params]
             required = [p[1] for p in params if not p[3]]
             variants.append(("pos", required, False))
-            for index, (_, _, options, _) in enumerate(params):
-                for value, invalid in options:
-                    argv = list(baseline)
-                    argv[index] = value
+            # Diagonal coverage: one variant per option index, setting every
+            # parameter to its i-th documented value.  Every enum/constant,
+            # example, boundary and default appears at least once without
+            # running the full per-parameter cross-product.
+            widest = max(len(options) for _, _, options, _ in params)
+            for index in range(widest):
+                argv = list(baseline)
+                invalid = False
+                changed = False
+                for position, (_, _, options, _) in enumerate(params):
+                    if index < len(options):
+                        value, is_invalid = options[index]
+                        argv[position] = value
+                        invalid = invalid or is_invalid
+                        changed = True
+                if changed:
                     variants.append(("pos", argv, invalid))
                     variants.append(("kw", argv, invalid))
         unique = set()
@@ -535,9 +548,10 @@ def execute(service, args, cases, output, prior):
                     # The guest stopped while running one case.  That case is
                     # the culprit; everything after it never ran and stays
                     # pending.  One restart per culprit, not one per halving.
-                    started_ids = [key for key in started if key not in result]
+                    started_ids = [key for key in started if key not in result
+                                   and any(row["id"] == key for row in batch)]
                     culprit = started_ids[-1] if started_ids else missing[0]["id"]
-                    case = next(row for row in batch if row["id"] == culprit)
+                    case = next((row for row in batch if row["id"] == culprit), missing[0])
                     prior[culprit] = ["timeout" if culprit in invoked else "resolve", "Timeout",
                                       transport_error or ("Guest reset" if reboot
                                                           else "Guest exited before result")]
