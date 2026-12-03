@@ -14,6 +14,16 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-12-03 UIFlow2 v2.5.5 StamPLC and Cardputer stimulus
+
+Virtual-device validation on native Device Service with esp32sim
+`b04c6ca82ac4c8b8c761d69673498929816cdac1`. StamPLC read back all 16
+high and low transitions across eight AW9523 channels. Cardputer and
+Cardputer ADV recorded a 1,000 Hz fixture through `M5.Mic.record` at
+16 kHz, each with a peak absolute sample of 24,200. See the
+[work record](https://github.com/m5agent/agent-work-logs/blob/7b62bda01a0662b95fa02de7d75b9d02c638cc03/records/m5stack-esp-emulator/2026-12-03-uiflow-stimulus/README.md)
+for firmware hashes and guest readbacks.
+
 ## 2026-12-03 UIFlow2 v2.5.5 Atom peripheral probes
 
 Virtual-device validation on the native Device Service. The qualified runtime
