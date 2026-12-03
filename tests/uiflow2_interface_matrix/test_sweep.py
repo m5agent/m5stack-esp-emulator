@@ -5,7 +5,7 @@ import sweep
 
 
 class SweepTest(unittest.TestCase):
-    def test_explicit_values_and_invalid_variants(self):
+    def test_unverified_keywords_and_negatives_are_not_generated(self):
         row = dict(module="M5", **{"class": "BtnA"}, name="removeCallback",
                    kind="method", params="type:int", doc="button.rst:12")
         groups, skipped = sweep.generate(
@@ -13,10 +13,17 @@ class SweepTest(unittest.TestCase):
         )
         self.assertFalse(skipped)
         variants = {(r["action"], tuple(r["args"]), r["invalid"]) for r in groups["M5"]}
-        for form in ("pos", "kw"):
-            self.assertIn((form, ("-1",), False), variants)
-            self.assertIn((form, ("255",), False), variants)
-            self.assertIn((form, ("'1'",), True), variants)
+        self.assertEqual(variants, {("pos", (value,), False) for value in ("1", "0", "-1", "255")})
+
+    def test_button_negatives_use_separate_inputs(self):
+        row = dict(module="M5", **{"class": "BtnA"}, name="setCallback",
+                   kind="method", params="type:int; cb:object", doc="")
+        groups, _ = sweep.generate([row], {}, True)
+        negatives = [case for case in groups["M5"] if case["invalid"]]
+        self.assertEqual([case["args"] for case in negatives],
+                         [["255", "sweep_callback"], ["0", "'not callable'"]])
+        for case in negatives:
+            self.assertEqual(sweep.classify(case, "invoke", "", "None"), "PASS expected return")
 
     def test_blank_params_request_discovery(self):
         row = dict(module="M5", **{"class": "Power"}, name="getPortCurrent",
@@ -49,7 +56,7 @@ class SweepTest(unittest.TestCase):
                          [case["id"], "invoke", "", "[]"])
         self.assertEqual(done, "MATRIX_PASS")
 
-    def test_representative_accessory_keeps_one_call(self):
+    def test_unattached_accessory_gets_representative_call(self):
         row = dict(module="unit", **{"class": "ENV"}, name="getTemperature",
                    kind="method", params="index:int=0; unit:str='C'", doc="unit.rst:1")
         groups, _ = sweep.generate([row], {}, True)

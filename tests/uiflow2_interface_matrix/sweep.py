@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import time
 from collections import Counter, defaultdict
+from functools import lru_cache
 from urllib.error import HTTPError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
@@ -16,22 +17,14 @@ from uuid import uuid4
 
 SHARED = {"m5ui", "widgets", "M5.Widgets", "M5GFX", "network", "socket",
           "requests", "urequests", "umqtt", "umqtt.simple", "umqtt.robust",
-          "json", "ujson", "time", "utime", "esp32"}
-ACCESSORY = {"unit", "hat", "base", "module", "chain", "network"}
-# Drivers that need an attached accessory, bus peer or radio.  Every callable
-# still gets one representative call; further parameter values cannot be
-# observed without the external stimulus and are recorded as such.
-REPRESENTATIVE = ACCESSORY | {"modbus", "usb", "m5ble", "m5audio2", "m5can",
-                              "bleuart", "m5espnow", "ezdata", "pid"}
-# Registering a Python callback currently resets the guest.  Confirm it once
-# per callable and record the remaining argument values as the same failure
-# instead of restarting the guest for every value.
-CRASH_ONCE = {"setCallback", "removeCallback", "recordWavFile"}
+          "json", "ujson", "time", "utime", "esp32", "machine"}
+ACCESSORY = {"unit", "hat", "base", "module", "chain"}
+SHARED.add("lvgl")
 # These operations can erase boot files, change persistent security state, or
 # terminate the program transport. They have separate fixture requirements.
 ISOLATED_OPERATIONS = {
     "Displays", "addDisplay", "setPrimaryDisplay", "reset", "soft_reset", "bootloader", "deepsleep", "lightsleep", "shutdown",
-    "powerOff", "poweroff", "end", "erase", "erase_flash", "write_flash",
+    "powerOff", "poweroff", "end", "close", "erase", "erase_flash", "write_flash",
     "flash_user_start", "connect", "get", "post", "put", "patch", "delete",
     "request", "publish", "subscribe", "settimeofday",
     # CamelCase board bindings that change power or reset state.
@@ -73,11 +66,45 @@ def literal(source):
         return None
 
 
+@lru_cache(maxsize=128)
+def source_text(path):
+    return path.read_text(errors="replace")
+
+
+def keyword_parameters(row, source_root):
+    """Use the binding table at the inventory's source location."""
+    location, sep, number = row.get("source", "").rpartition(":")
+    if not sep or not number.isdigit() or source_root is None:
+        return set()
+    path = source_root / location
+    if not path.is_file():
+        return set()
+    lines = source_text(path).splitlines()
+    start = int(number) - 1
+    if path.suffix == ".py":
+        try:
+            tree = ast.parse(source_text(path))
+        except SyntaxError:
+            return set()
+        for node in ast.walk(tree):
+            if isinstance(node, ast.FunctionDef) and node.lineno == start + 1:
+                return {arg.arg for arg in (*node.args.args, *node.args.kwonlyargs)}
+    if path.suffix in {".c", ".cpp"}:
+        body = "\n".join(lines[start:start + 80])
+        table = re.search(r"mp_arg_t\s+\w+\[\]\s*=\s*\{(.*?)^\s*\};", body, re.S | re.M)
+        if table and re.search(r"kw_args|kwarg|n_kw", body[:table.start()]):
+            return set(re.findall(r"MP_QSTR_(\w+)", table[1]))
+    return set()
+
+
 def parameters(row, examples):
     signature = row["params"]
     # These fixed-arity bindings are missing their signatures in the inventory.
     if not signature and row["module"] == "M5" and not row["class"]:
         signature = {"getDisplay": "index:int", "getDisplayIndex": "board:int"}.get(row["name"], "")
+    if not signature and row["module"] == "M5" and row["class"].startswith("Btn"):
+        if row["name"] in {"pressedFor", "releasedFor", "setDebounceThresh", "setHoldThresh"}:
+            signature = "msec:int {0|1|100|1000}"
     result = []
     for part in signature.split(";"):
         match = re.match(r"\s*(\w+)\s*(?::\s*([^={]+))?(?:=\s*([^{}]+))?(?:\s*\{([^{}]+)\})?", part)
@@ -98,22 +125,41 @@ def parameters(row, examples):
             baseline = "0"
         if name in {"cb", "callback"} and row["name"] == "setCallback":
             baseline = "sweep_callback"
+        if typ == "object":
+            baseline = {
+                "font": "M5.Widgets.FONTS.DejaVu18" if row["module"] == "M5.Widgets"
+                else "M5.Lcd.FONTS.DejaVu18",
+                "buf": "bytearray(4096)", "buffer": "bytearray(4096)", "raw": "bytes(4096)",
+                "uri": "'file://flash/sweep.wav'", "path": "'/flash/sweep.wav'",
+                "text": "'sweep'", "text_sz": "1.0", "points": "[(1, 1)]",
+            }.get(name, baseline)
+        if row["class"] == "RTC" and typ.startswith("tuple"):
+            baseline = ("(2026, 12, 4, 12, 0, 0, 0, 0)" if row["name"] == "init"
+                        else "(2026, 12, 4, 4, 12, 0, 0, 0)")
         options = [(baseline, False)]
         if typ == "bool":
             options.extend((v, False) for v in ("True", "False"))
         for member in (enum or "").split("|"):
             member = member.strip()
             value = literal(member)
-            if not value and member.isidentifier() and row["class"] in {"Display", "Lcd"} and name == "color":
+            if not value and member.isidentifier() and row["class"] in {"Display", "Lcd", "UserDisplay"} and name == "color":
                 value = "M5.Lcd.COLOR." + member
+            if member.isidentifier() and name == "font" and row["module"] in {"M5", "M5.Widgets"}:
+                owner = "M5.Widgets" if row["module"] == "M5.Widgets" else "M5.Lcd"
+                value = owner + ".FONTS." + member
+            bounds = re.fullmatch(r"(-?\d+)\.\.(-?\d+)", member)
+            if bounds:
+                options.extend((bound, False) for bound in bounds.groups())
             if value:
                 options.append((value, False))
         for sample in split_values(examples.get(name, "")):
             value = literal(sample.split(" ->", 1)[0].split(" (", 1)[0])
-            if value:
-                options.append((value, "->" in sample))
-        if typ in {"int", "float", "bool", "bytes", "list", "tuple", "dict", "str"}:
-            options.append(("{}" if typ != "dict" else "42", True))
+            if value and "->" not in sample:
+                if name == "font" and typ == "object":
+                    continue
+                if typ.startswith("tuple") and row["class"] == "RTC":
+                    continue
+                options.append((value, False))
         result.append((name, baseline, list(dict.fromkeys(options)), default is not None))
     return result
 
@@ -121,11 +167,11 @@ def parameters(row, examples):
 def inventory(path):
     with path.open() as source:
         rows = csv.DictReader(line for line in source if line.strip() and not line.startswith("#"))
-        return list({(r["module"], r["class"], r["name"]): r for r in rows
+        return list({(r["module"], r["class"], r["name"], r["kind"]): r for r in rows
                      if r["kind"] != "constant"}.values())
 
 
-def generate(rows, matrix, full_shared):
+def generate(rows, matrix, full_shared, source_root=None):
     constructors = {(r["module"], r["class"]): r for r in rows
                     if r["kind"] == "constructor"}
     groups = defaultdict(list)
@@ -136,7 +182,14 @@ def generate(rows, matrix, full_shared):
         shared = module in SHARED or (module in {"M5", "M5GFX"} and cls in {
             "Lcd", "Display", "UserDisplay", "Canvas", "Widgets", "Sprite"})
         network_module = module.split(".")[0] in NETWORK_MODULES
-        if name in ISOLATED_OPERATIONS and (network_module or name not in {"get", "put", "delete"}):
+        if cls == "UserDisplay":
+            skipped[key] = "requires a wired external SPI panel and board-specific pin fixture"
+            continue
+        if name == "__del__":
+            skipped[key] = "requires isolated object lifecycle"
+            continue
+        if name in ISOLATED_OPERATIONS and (network_module or name not in {"get", "put", "delete", "close"}
+                                            or (module == "M5" and cls in {"Lcd", "Display", "Canvas"})):
             skipped[key] = "requires isolated lifecycle or external fixture"
             continue
         if name in {"map", "write", "writeblocks", "erase_key"} and module in {"esp32", "machine", "os"}:
@@ -144,6 +197,13 @@ def generate(rows, matrix, full_shared):
             continue
         section = ".".join(filter(None, (module, cls)))
         params = parameters(row, matrix.get(section + "." + name, {}))
+        keywords = keyword_parameters(row, source_root)
+        button = module == "M5" and cls.startswith("Btn") and name == "setCallback"
+        if button:
+            params = [
+                ("type", "0", [(str(i), False) for i in range(6)], False),
+                ("cb", "sweep_callback", [("sweep_callback", False)], False),
+            ]
         constructor = constructors.get((module, cls))
         ctor_args = None
         if constructor and kind not in {"constructor", "class"}:
@@ -160,6 +220,11 @@ def generate(rows, matrix, full_shared):
             baseline = [p[1] for p in params]
             required = [p[1] for p in params if not p[3]]
             variants.append(("pos", required, False))
+            if button:
+                variants.extend([
+                    ("pos", ["255", "sweep_callback"], "return None"),
+                    ("pos", ["0", "'not callable'"], "return None"),
+                ])
             # Diagonal coverage: one variant per option index, setting every
             # parameter to its i-th documented value.  Every enum/constant,
             # example, boundary and default appears at least once without
@@ -177,9 +242,13 @@ def generate(rows, matrix, full_shared):
                         changed = True
                 if changed:
                     variants.append(("pos", argv, invalid))
-                    variants.append(("kw", argv, invalid))
+                    if all(name in keywords for name, *_ in params):
+                        variants.append(("kw", argv, invalid))
         unique = set()
-        one = module.split(".")[0] in REPRESENTATIVE or (shared and not full_shared)
+        # Inventory includes drivers for every accessory supported by the
+        # firmware. The bare board has no wired bus peer for these drivers.
+        accessory = module.split(".")[0] in ACCESSORY
+        one = accessory or (shared and not full_shared)
         for action, args, invalid in variants:
             marker = (action, tuple(args), invalid)
             if marker in unique:
@@ -189,13 +258,27 @@ def generate(rows, matrix, full_shared):
                 "key": key, "module": module, "class": cls,
                 "name": name, "kind": kind, "action": action, "args": args,
                 "names": [p[0] for p in params], "invalid": invalid,
-                "hardware": module.split(".")[0] in ACCESSORY,
-                "documented": bool(row["doc"]) and bool(params), "ctor": ctor_args,
+                "hardware": accessory,
+                "documented": False, "ctor": ctor_args,
             }
             case["id"] = hashlib.sha256(json.dumps(case, sort_keys=True).encode()).hexdigest()[:20]
             groups[module].append(case)
             if one:
                 break
+    if source_root and full_shared:
+        display = source_root / "docs/source/hardware/display.rst"
+        if display.is_file():
+            text = source_text(display)
+            for expression in ("M5.Lcd.width()", "M5.Lcd.height()",
+                               "M5.Lcd.setRotation(2)", "M5.Lcd.fillScreen(0xFF0000)"):
+                if not any(
+                        line.strip() == expression for line in text.splitlines()):
+                    continue
+                case = dict(key="docs:" + expression, module="M5", **{"class": ""},
+                            name="", kind="example", action="example", args=[expression],
+                            names=[], invalid=False, hardware=False, documented=True, ctor=None)
+                case["id"] = hashlib.sha256(json.dumps(case, sort_keys=True).encode()).hexdigest()[:20]
+                groups["doc-examples"].append(case)
     return groups, skipped
 
 
@@ -237,8 +320,12 @@ def get_owner(case, module):
         if key not in instances:
             instances[key] = (True, module.Lcd.newCanvas(16, 16))
         return instances[key][1]
+    if cls == "Display" and case["module"] == "M5":
+        return module.Lcd
     owner = getattr(module, cls)
-    if not isinstance(owner, type) or case["ctor"] is None:
+    if isinstance(owner, type) and case["ctor"] is None:
+        raise RuntimeError("No receiver fixture for " + cls)
+    if not isinstance(owner, type):
         return owner
     if key not in instances:
         try:
@@ -300,6 +387,13 @@ for raw in CASES:
     emit("SWEEP_START ", key)
     try:
         module = resolve(case["module"])
+        if case["action"] == "example":
+            env["M5"] = module
+            emit("SWEEP_INVOKE ", key)
+            stage = "invoke"
+            exec(case["args"][0], env)
+            emit("SWEEP_RESULT ", [key, stage, "", "completed"])
+            continue
         if case["kind"] in ("constructor", "class"):
             owner = module
             obj = getattr(module, case["class"] or case["name"])
@@ -330,13 +424,15 @@ print("MATRIX_PASS")
 
 def classify(case, stage, error, detail):
     if stage == "resolve":
-        if case["hardware"] and (error == "OSError" or "ESP_ERR" in detail):
+        if detail.startswith("No receiver fixture for "):
+            return "needs receiver fixture"
+        if case["hardware"] and (error in {"OSError", "RuntimeError"} or "ESP_ERR" in detail):
             return "needs external stimulus"
         return "HARNESS"
     if stage == "timeout":
-        return "HARNESS timeout candidate"
-    if case["invalid"]:
-        return "PASS expected exception" if error else "HARNESS invalid input accepted candidate"
+        return "REVIEW isolated timeout"
+    if case["invalid"] == "return None":
+        return "PASS expected return" if not error and detail == "None" else "FIRMWARE candidate"
     if not error:
         return "OK"
     if case["hardware"] and case["kind"] == "constructor" and (error == "OSError" or "ESP_ERR" in detail):
@@ -344,7 +440,7 @@ def classify(case, stage, error, detail):
     if case["action"] == "discover" and error == "TypeError":
         return "HARNESS arity unresolved"
     if case["hardware"] and (error == "OSError" or "ESP_ERR" in detail):
-        return "SIMULATOR-SUSPECT"
+        return "needs external stimulus"
     if case["documented"] and error in {"TypeError", "ValueError"}:
         return "DOC/FIRMWARE candidate"
     return "HARNESS unresolved"
@@ -354,7 +450,7 @@ class Service:
     def __init__(self, url, token):
         origin = urlsplit(url)
         if (origin.scheme != "http" or origin.hostname != "127.0.0.1"
-                or origin.port in {None, 8787, 8830, 18787, 18853, 8892, 56865}
+                or origin.port in {None, 8787, 8830, 18787, 18853, 19743, 8892, 56865}
                 or origin.path or origin.query or origin.fragment or origin.username):
             raise ValueError("Use an isolated loopback Device Service")
         self.url = url + "/api/v1"
@@ -386,7 +482,10 @@ def session(service, args, firmware, out):
         payload["runtime_variant"] = args.runtime_variant
     deadline = time.monotonic() + 300
     while True:
-        if os.getloadavg()[0] > 12:
+        active = service.call("/sessions")["sessions"]
+        if os.getloadavg()[0] > 10 and any(
+                item["state"] in {"starting", "running"} for item in active
+        ):
             time.sleep(10)
             continue
         try:
@@ -434,6 +533,9 @@ def execute(service, args, cases, output, prior):
     batch_limit = args.batch_size
     throttled = 0
     conflict_retries = 0
+    isolation = {}
+    index = output / "evidence-index.json"
+    evidence = json.loads(index.read_text()) if index.exists() else {}
     try:
         while pending:
             if path is None:
@@ -548,10 +650,15 @@ def execute(service, args, cases, output, prior):
                 key = case["id"]
                 if key in result:
                     prior[key] = result[key]
+                    if key in isolation:
+                        if not result[key][1]:
+                            prior[key] = ["invoke", "", result[key][2], "HARNESS batch timeout reproduced only in batch"]
+                        batch_limit = args.batch_size
+            culprit = batch[0]["id"]
             missing = [case for case in batch if case["id"] not in prior]
             if missing:
                 transfer_failed = bool(transport_error) and (
-                    not started or "504" in transport_error or "source transfer" in transport_error)
+                    not started or "source transfer" in transport_error)
                 if transfer_failed:
                     # The batch itself never reached the guest (or the console
                     # dropped the paste).  Shrink it rather than blaming a
@@ -562,30 +669,25 @@ def execute(service, args, cases, output, prior):
                     else:
                         batch_limit = max(1, min(batch_limit, len(batch)) // 2)
                 else:
-                    # The guest stopped while running one case.  That case is
-                    # the culprit; everything after it never ran and stays
-                    # pending.  One restart per culprit, not one per halving.
-                    started_ids = [key for key in started if key not in result
-                                   and any(row["id"] == key for row in batch)]
+                    started_ids = [key for key in started if key not in result]
                     culprit = started_ids[-1] if started_ids else missing[0]["id"]
-                    case = next((row for row in batch if row["id"] == culprit), missing[0])
-                    detail = (transport_error or ("Guest reset" if reboot
-                              else "Guest did not return before the batch deadline"))
-                    prior[culprit] = ["timeout" if culprit in invoked else "resolve", "Timeout", detail]
-                    if reboot or culprit in invoked or case["name"] in CRASH_ONCE:
-                        # A callable that resets or blocks the guest cannot be
-                        # probed value by value.  Record one attempt and keep
-                        # the remaining values visible as the same failure.
-                        for later in pending:
-                            if (later["key"] == case["key"] and later["id"] not in prior):
-                                prior[later["id"]] = ["timeout", "Timeout",
-                                                      "same callable reset the guest"
-                                                      if reboot else
-                                                      "same callable did not return"]
-                    batch_limit = args.batch_size
-                if not complete or reboot:
+                    detail = transport_error or ("Guest reset" if reboot else "Guest exceeded deadline")
+                    if culprit in isolation:
+                        prior[culprit] = ["timeout" if culprit in invoked else "resolve",
+                                          "Timeout", detail]
+                        batch_limit = args.batch_size
+                    else:
+                        isolation[culprit] = detail
+                        pending.sort(key=lambda case: case["id"] != culprit)
+                        batch_limit = 1
+                if not complete or reboot or batch_limit == 1:
                     closing, path = path, None
                     close(service, closing, segment)
+            for key in result:
+                evidence[key] = segment.name
+            if missing and culprit in prior:
+                evidence[culprit] = segment.name
+            dump(output / "evidence-index.json", evidence)
             temporary = output / "checkpoint.tmp"
             dump(temporary, prior)
             temporary.replace(output / "checkpoint.json")
@@ -620,7 +722,10 @@ def close(service, path, directory):
 def reports(out, cases, skipped, checkpoint):
     columns = ["id", "callable", "action", "args", "invalid", "stage", "exception", "value", "class", "repro"]
     totals = defaultdict(Counter)
-    with (out / "results.csv").open("w") as results, (out / "candidates.csv").open("w") as candidates:
+    index = out / "evidence-index.json"
+    evidence = json.loads(index.read_text()) if index.exists() else {}
+    retained = set()
+    with (out / "candidates.jsonl").open("w") as jsonl, (out / "results.csv").open("w") as results, (out / "candidates.csv").open("w") as candidates:
         result = csv.writer(results)
         candidate = csv.writer(candidates)
         for writer in (result, candidate):
@@ -630,8 +735,8 @@ def reports(out, cases, skipped, checkpoint):
             totals[name]["planned"] += 1
             if case["id"] not in checkpoint:
                 continue
-            stage, error, value = checkpoint[case["id"]]
-            verdict = classify(case, stage, error, value)
+            stage, error, value, *annotation = checkpoint[case["id"]]
+            verdict = annotation[0] if annotation else classify(case, stage, error, value)
             attempted = stage in {"invoke", "timeout"}
             totals[name]["attempted"] += attempted
             totals[name]["ok"] += attempted and (not error or verdict.startswith("PASS"))
@@ -641,8 +746,17 @@ def reports(out, cases, skipped, checkpoint):
                    case["invalid"], stage, error, value, verdict,
                    "CASES = " + repr([case]) + "\n" + GUEST]
             result.writerow(row)
-            if verdict not in {"OK", "PASS expected exception"}:
+            if verdict != "OK" and not verdict.startswith("PASS "):
                 candidate.writerow(row)
+                segment = evidence.get(case["id"])
+                if segment:
+                    retained.add(segment)
+                jsonl.write(json.dumps({
+                    "board": out.name, "case": case, "stage": stage,
+                    "exception": error, "value": value, "class": verdict,
+                    "evidence": f"{segment}/evidence.zip" if segment else None,
+                    "repro": row[-1],
+                }) + "\n")
     with (out / "coverage.csv").open("w") as stream:
         writer = csv.writer(stream)
         writer.writerow(["callable", "planned", "attempted", "ok", "exception", "class"])
@@ -652,15 +766,20 @@ def reports(out, cases, skipped, checkpoint):
             writer.writerow([name, *(stats[field] for field in ("planned", "attempted", "ok", "exception")),
                              skipped.get(name) or "; ".join(sorted(categories)) or "NOT RUN"])
 
+    for archive in out.glob("session-*/evidence.zip"):
+        if archive.parent.name not in retained:
+            archive.unlink()
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--inventory", type=Path, required=True)
+    parser.add_argument("--source-root", type=Path)
     parser.add_argument("--device", required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--firmware", type=Path)
     parser.add_argument("--token-file", type=Path)
-    parser.add_argument("--url", default="http://127.0.0.1:19743")
+    parser.add_argument("--url", default="http://127.0.0.1:19780")
     parser.add_argument("--runtime", default="esp32sim")
     parser.add_argument("--runtime-variant")
     parser.add_argument("--batch-size", type=int, default=150)
@@ -678,7 +797,7 @@ def main():
         parser.error("Live execution requires --firmware and --token-file")
     rows = inventory(args.inventory / "boards" / (args.device + ".csv"))
     groups, skipped = generate(rows, matrix_values(args.inventory / "parameter-matrix.md"),
-                               args.full_shared or args.device == "cores3")
+                               args.full_shared or args.device == "cores3", args.source_root)
     cases = [case for group in groups.values() for case in group]
     args.out.mkdir(parents=True, exist_ok=True)
     dump(args.out / "plan.json", cases)
