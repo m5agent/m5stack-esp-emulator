@@ -657,6 +657,11 @@
     ]
   },
   "device_case_groups": {
+    "timercamera": {
+      "status": "candidate",
+      "blocker": "The factory AP JPEG path passes. A reusable matrix case and RTC wake qualification are pending.",
+      "models": []
+    },
     "tough": {
       "status": "candidate",
       "blocker": "Tough needs an exact-firmware Device Service run with a nonblank frame and guest-observed touch.",

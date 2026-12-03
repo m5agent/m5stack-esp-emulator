@@ -151,6 +151,12 @@ same pinned runtimes. The emulator station joins the guest's access point.
 The guest provides its own DHCP service and the Device Service retains the
 virtual station's Ethernet PCAP.
 
+On TimerCamera, `esp32sim-softap` in restricted mode starts a virtual station
+that joins the guest AP and requests one JPEG from `/capture`. Supply the
+guest AP SSID and PSK in `network`, and optionally provide a JPEG through
+`camera_image_artifact_id`. The network evidence includes DHCP, ARP, HTTP,
+and the returned JPEG SHA-256 when capture succeeds.
+
 CoreS3 `program_mode="uiflow-live"` uses the existing UART0 bootstrap and
 same-guest source/package routes. The runtime sends and receives bytes through
 the guest UART model. Cloud startup and managed Preview continue to select

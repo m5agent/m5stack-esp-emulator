@@ -5146,3 +5146,7 @@ Fire Kids Clock v1.1.0 原始固件与官方 UIFlow2 Fire v2.5.5 在隔离原生
 ## 2026-12-03 M5Tough 截图与触摸坐标
 
 使用原版 Wifi_Rig_CTRL 4.21 进行虚拟设备验证。基线菜单倒置，候选版本菜单正向显示，点击左下角 Normal（79, 214）后进入正向的 Scanning 界面。两个会话均先保存证据 ZIP，再以 `purge=0` 停止。[固件与运行时哈希、复现步骤](https://github.com/m5agent/agent-work-logs/blob/39dcc8d923d62c829455abf3a54b6dd61aa811c3/records/esp32sim/2026-12-03-tough-capture-touch/report.md)。
+
+## 2026-12-03 TimerCamera 原厂 AP 与 OV3660
+
+虚拟设备验证使用原厂 AP 固件。基线可完成 WPA2 关联、DHCP 与 HTTP 握手，拍摄请求返回 500。修正经典 ESP32 I2S 的 HREF 路由后，原版 `/capture` 返回与输入完全一致的 320×240 JPEG，OV3660 记录 13 次取帧。RTC 唤醒与物理光学未验证。[复现与哈希](https://github.com/m5agent/agent-work-logs/blob/ec4c7350926869fa04351fc46b464f7fc6b51408/records/esp32sim/2026-12-03-timercamera-tab5-review/report.md)。

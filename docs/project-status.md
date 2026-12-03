@@ -16,6 +16,8 @@ Cardputer K132、StickS3、Core2、StamPLC 和两版 Atom Matrix 的[双内核�
 [Device Service 候选取证](validation-ledger.md#2026-11-27esp32sim-device-service-控制候选验证)记录来宾 Flash、状态快照、SD 热插拔与 restricted STA。安装、输入、媒体、网络和证据边界见[后端迁移指南](esp32sim-migration.md)及
 [板载状态与受限 Wi-Fi 候选验证](validation-ledger.md#2026-11-27板载状态兼容候选)。原生 esp32sim 会话可实时读取[来宾 CPU 指令计数](device-service-api.md#guest-cpu-progress)与 SoC 复位原因。CoreS3 和 Cardputer-ADV 已通过[同会话虚拟设备验证](validation-ledger.md#2026-12-01-esp32sim-guest-cpu-progress)。
 
+TimerCamera 原生档案已用原厂 AP 固件验证 DHCP 和 HTTP JPEG 拍摄，RTC 唤醒与电源行为仍待验证。
+
 [项目待办](project-backlog.md)保留未完成需求。[验证台账](validation-ledger.md)保存原版固件、运行时、操作和结果的精确身份。
 [工作流总台账](workstreams.md)提供领域分工及相关 Task ID。
 

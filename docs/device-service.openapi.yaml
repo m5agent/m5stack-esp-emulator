@@ -6070,7 +6070,7 @@ components:
         profile:
           enum: [esp32sim-sta, esp32sim-softap]
           default: esp32sim-sta
-          description: esp32sim-softap joins the guest access point on NanoC6 and Nesso N1 in restricted mode.
+          description: esp32sim-softap joins the guest access point in restricted mode on NanoC6, Nesso N1, and TimerCamera. TimerCamera requests one JPEG from the guest capture endpoint.
         mode:
           enum: [nat, restricted]
           default: nat

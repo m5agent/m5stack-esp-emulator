@@ -2362,6 +2362,20 @@
         "Battery ADC and FM24C02 data paths, and physical e-paper waveforms, are outside current coverage."
       ],
       "reason": "Original M5Paper uses its native esp32sim board."
+    },
+    {
+      "id": "timercamera",
+      "name": "TimerCamera",
+      "group": "esp32-lx6",
+      "soc": "ESP32-D0WDQ6-V3",
+      "backend": "esp32sim-esp32lx6",
+      "qemu_status": "separate-backend",
+      "display": null,
+      "peripheral_status": "partial",
+      "blockers": [
+        "RTC wake and battery/power behavior remain unqualified."
+      ],
+      "reason": "TimerCamera uses its native esp32sim OV3660 board."
     }
   ]
 }

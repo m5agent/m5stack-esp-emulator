@@ -150,6 +150,7 @@ from device_service_softap_peer import (  # noqa: E402
     STOPWATCH_PROVISION_PROFILE,
     STOPWATCH_QOM_PROPERTY,
     PortalStationPeer,
+    TimerCameraCapturePeer,
     SoftAPPeer,
     require_softap_backend,
 )
@@ -5084,6 +5085,8 @@ class DeviceSession:
             evidence["native_data_plane"] = native_sta_data_plane(evidence["packet_capture"])
         if self.network_config.get("profile") == REVIEW_STA_PROFILE:
             self._review_sta_evidence(evidence)
+        elif self.spec.id == "timercamera" and self.network_config.get("profile") == "esp32sim-softap":
+            evidence["softap_fixture"] = self._softap_receipt()
         elif self.network_config.get("profile") in SOFTAP_PROFILE_BOARDS:
             stopwatch = self.network_config["profile"] == STOPWATCH_PROVISION_PROFILE
             provisioning = self.network_config["profile"] in {STICKS3_PROVISION_PROFILE, STOPWATCH_PROVISION_PROFILE}
@@ -11496,7 +11499,13 @@ class Esp32SimDeviceSession(DeviceSession):
                     raise
             fixture_mac = None
             portal_mac = None
-            if self.network_config.get("profile") == STICKS3_PROVISION_PROFILE:
+            if self.spec.id == "timercamera" and self.network_config.get("profile") == "esp32sim-softap":
+                fixture_mac = qemu_station_mac(self.id)
+                portal_mac = qemu_station_mac(f"softap-peer:{self.id}")
+                self._unix_wifi_peer = TimerCameraCapturePeer(
+                    portal_mac, lambda receipt: atomic_write_json(self.softap_fixture_receipt, receipt),
+                )
+            elif self.network_config.get("profile") == STICKS3_PROVISION_PROFILE:
                 fixture_mac = qemu_station_mac(self.id)
                 portal_mac = qemu_station_mac(f"softap-peer:{self.id}")
                 self._unix_wifi_peer = PortalStationPeer(
@@ -13139,7 +13148,7 @@ class DeviceService:
 
     def _uses_legacy_review_catalog_for(self, spec: DeviceSpec) -> bool:
         # Tough has a dedicated native profile and no legacy review backend.
-        return getattr(self, "_legacy_review_catalog", False) and spec.id not in {"tough", "fire-v26", "unit-c6l", "m5go-v26", "m5paper"}
+        return getattr(self, "_legacy_review_catalog", False) and spec.id not in {"tough", "fire-v26", "unit-c6l", "m5go-v26", "m5paper", "timercamera"}
 
     def _public_device(self, spec: DeviceSpec) -> dict:
         reference_available = spec.reference_available
@@ -14299,7 +14308,7 @@ class DeviceService:
                 network_config = esp32sim.parse_network(
                     requested_network,
                     restricted_supported=restricted_supported,
-                    softap_supported=restricted_supported and spec.id in {"nanoc6", "nesso-n1"},
+                    softap_supported=restricted_supported and spec.id in {"nanoc6", "nesso-n1", "timercamera"},
                     review_sta_supported=(native_board.has_review_sta_radio
                                           and "review-sta" in native_identity.get("service_features", ())),
                 )

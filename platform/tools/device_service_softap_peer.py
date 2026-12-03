@@ -581,3 +581,40 @@ class PortalStationPeer(SoftAPPeer):
         if parsed is None or parsed["mac"] != self._station_mac.hex(":") or parsed["message_type"] not in (1, 3):
             return None
         return packet
+
+
+class TimerCameraCapturePeer(SoftAPPeer):
+    """Request a JPEG through the factory firmware's read-only capture route."""
+
+    @staticmethod
+    def _jpeg(response):
+        headers, separator, body = response.partition(b"\r\n\r\n")
+        if not separator:
+            return None
+        if not headers.startswith(b"HTTP/1.1 200 ") or b"content-type: image/jpeg" not in headers.lower():
+            raise ValueError("camera capture did not return JPEG")
+        if len(body) > 2 ** 20:
+            raise ValueError("camera capture exceeded fixture limit")
+        if not body.startswith(b"\xff\xd8"):
+            if len(body) < 2:
+                return None
+            raise ValueError("invalid JPEG start")
+        end = body.find(b"\xff\xd9", 2)
+        return body[:end + 2] if end >= 0 else None
+
+    def _run(self):
+        stage = "dhcp"
+        try:
+            lease, server = self._lease(secrets.token_bytes(4))
+            self._record(dhcp=True)
+            stage = "arp"
+            mac = self._arp(lease, server)
+            self._record(arp=True)
+            stage = "capture"
+            request = b"GET /capture HTTP/1.1\r\nHost: 192.168.4.1\r\nConnection: close\r\n\r\n"
+            jpeg = self._http(lease, server, mac, request, body_parser=self._jpeg, response_timeout=15)
+            self._record(status="PASS", http=True, jpeg_bytes=len(jpeg), jpeg_sha256=hashlib.sha256(jpeg).hexdigest())
+        except _PeerStopped:
+            self._record(status="INTERRUPTED", stage=stage)
+        except (OSError, ValueError):
+            self._record(status="PARTIAL", stage=stage)

@@ -3,6 +3,10 @@
   "completion_policy": {
     "rule": "A simulated model must declare its bus/controller data plane, an injection interface and at least one device on which the UIFlow2 path was exercised. A partial or planned model must declare a concrete blocker. Device manifests must expose the same blocker set. Hardware requirements and modeled components are checked in both directions so a new device cannot hide a peripheral outside its inventory. Every runtime case must declare the exact models it covers, and every simulated component must have a device-local case. A device with any unfinished component must be explicitly allowlisted for temporary backend work; all new devices must be peripheral-complete.",
     "incomplete_device_allowlist": {
+      "timercamera": {
+        "reason": "Factory AP JPEG capture passes. RTC wake and power remain unqualified.",
+        "review_by": "2027-01-15"
+      },
       "tough": {
         "reason": "Tough device-local guest driver evidence is pending.",
         "review_by": "2027-01-15"
@@ -128,6 +132,22 @@
     "not-applicable"
   ],
   "models": {
+    "bm8563": {
+      "kind": "sensor",
+      "interface": "i2c",
+      "address": "0x51",
+      "capabilities": [
+        "rtc"
+      ],
+      "status": "partial",
+      "injection": ["guest-i2c-register-write"],
+      "evidence": [
+        "https://github.com/m5stack/TimerCam-arduino"
+      ],
+      "data_plane": "ESP32 hardware I2C transactions against BM8563 registers",
+      "tested_devices": [],
+      "blocker": "TimerCamera RTC alarms and wake behavior are pending device-local tests."
+    },
     "touch-chsc6540": {
       "kind": "touch",
       "injection": [
@@ -1674,6 +1694,38 @@
     }
   },
   "devices": {
+    "timercamera": {
+      "board_model": "m5stack-timercamera",
+      "status": "partial",
+      "peripheral_status": "partial",
+      "evidence": [
+        "https://github.com/m5stack/TimerCam-arduino"
+      ],
+      "components": [
+        {
+          "id": "camera",
+          "model": "ov3660",
+          "address": "0x3c",
+          "status": "partial"
+        },
+        {
+          "id": "rtc",
+          "model": "bm8563",
+          "address": "0x51",
+          "status": "partial"
+        }
+      ],
+      "peripheral_blockers": [
+        {
+          "model": "ov3660",
+          "reason": "Factory AP JPEG at 320x240 passes. Other formats and sensor register behavior remain unqualified."
+        },
+        {
+          "model": "bm8563",
+          "reason": "RTC alarm and wake loop remain unqualified."
+        }
+      ]
+    },
     "tough": {
       "board_model": "m5stack-tough",
       "peripheral_status": "partial",
