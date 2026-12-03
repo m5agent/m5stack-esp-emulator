@@ -4,7 +4,7 @@
   "sku": "U201",
   "group": "esp32-c6",
   "category": "unit",
-  "series": "nano",
+  "series": "wireless-unit",
   "hardware": {
     "soc": "ESP32-C6",
     "architecture": "riscv32",
