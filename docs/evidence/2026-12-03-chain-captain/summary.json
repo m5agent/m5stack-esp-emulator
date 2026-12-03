@@ -1,0 +1,71 @@
+{
+  "status": "PASS",
+  "execution": "virtual-device validation",
+  "device": "chain-captain",
+  "firmware": {
+    "release": "https://github.com/m5stack/M5Chain-Captain-UserDemo/releases/tag/V0.2",
+    "sha256": "fe8404adc64c12638eeec92be6fd545ec456a257bd784509b6c269ee6edc67b0"
+  },
+  "runtime": {
+    "profile": "m5stack-chain-captain",
+    "commit": "463c0b763c7b4a8bbaff176008960feb18de5f86",
+    "binary_sha256": "0b8eeb38aa3abc1053dca5cd5d9030307e37a6b06de34e977e968a297b85014e",
+    "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+    "service_patch_sha256": "468322dd1dd465d74ad75d8716e19f39fec1558e8ec85dadcd9878747c139fe1"
+  },
+  "input": {
+    "kind": "chain-input",
+    "accessory": "encoder",
+    "count": 192,
+    "delta": 192,
+    "button": 0
+  },
+  "observations": {
+    "before": {
+      "display_sha256": "4b6d5c948b255c4af346f8da423df7207f035b1e988358024ac4a6804f664c41",
+      "display": "Encoder Value: 0",
+      "uart": {
+        "powered": true,
+        "enumerations": 15,
+        "type-reads": 75,
+        "encoder-reads": 15
+      }
+    },
+    "after": {
+      "display_sha256": "5748e36920a6ac45db8b0a74fe550784970abc122ce382e8fcc00334a571ca0a",
+      "display": "Encoder Value: 192",
+      "uart": {
+        "powered": true,
+        "enumerations": 19,
+        "type-reads": 95,
+        "encoder-reads": 20
+      }
+    }
+  },
+  "boot": [
+    "M5PM1 initialized at address 0x6E",
+    "RX8130 initialized",
+    "BMI270 initialized",
+    "HAL-DISP: display initialized",
+    "HAL-AUDIO: audio initialized"
+  ],
+  "preceding_attempts": [
+    {
+      "status": "FAIL",
+      "detail": "Native CLI defaulted to 8 MiB and refused the 16 MiB session image."
+    },
+    {
+      "status": "FAIL",
+      "detail": "UserDemo entered app_main and aborted on the PMIC read with SDA and SCL reversed."
+    }
+  ],
+  "limits": [
+    "The official UserDemo reports five attached nodes. Only encoder count injection was exercised by this case.",
+    "The firmware header declares 8 MiB flash. The board and session use 16 MiB flash and 8 MiB PSRAM.",
+    "Physical, analog, IR, and browser firmware execution were not run."
+  ],
+  "cleanup": {
+    "evidence_zip_sha256": "4ee239f1a412569811e7c980e971b3bf3eac82479149f4ab45b17e07d43e5ca4",
+    "stop": "purge=0"
+  }
+}

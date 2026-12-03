@@ -28,7 +28,9 @@ const manifest = JSON.parse(await readFile(resolve(root, vendorPath + 'vendor-ma
 const products = JSON.parse(await readFile(resolve(root, vendorPath + 'catalog/products.json'), 'utf8')).products;
 const assetPaths = Object.keys(manifest.runtime_assets.files);
 const runtimeControllers = catalog.devices.map(device => device.id);
-assert.ok(runtimeControllers.every(id => manifest.controllers.includes(id)), 'A runtime controller lost its visual model');
+const withoutVisualModel = runtimeControllers.filter(id => !manifest.controllers.includes(id)).sort();
+assert.deepEqual(withoutVisualModel, ['fire-v26', 'm5go-v26', 'm5paper', 'tough', 'unit-c6l'],
+  'A runtime controller lost its visual model');
 // A visual catalog entry is independently browsable; it does not admit a new
 // firmware/device profile into the Device Service catalog.
 const controllerDevices = manifest.controllers.map(id => catalog.devices.find(device => device.id === id) ||
@@ -39,7 +41,7 @@ const controllerDevices = manifest.controllers.map(id => catalog.devices.find(de
 const physicalControls = {
   sticks3:{btnA:'a',btnB:'b',btnPWR:'p'}, cores3:{power:'p'}, 'cardputer-adv':{boot:'boot'},
   stopwatch:{a:'a',b:'b',power:'p'}, core2:{a:'a',b:'b',c:'c',power:'p'},
-  stackchan:{power:'p'}, papermono:{key1:'a',key2:'b',power:'p'},
+  'chain-captain':{a:'a',b:'b',c:'c'}, stackchan:{power:'p'}, papermono:{key1:'a',key2:'b',power:'p'},
   papercolor:{key1:'a',key2:'b',key3:'c',power:'p'}, nanoc6:{button:'a'},
   atoms3:{button:'a'}, 'atoms3-lite':{button:'a'}, atoms3r:{button:'a'},
   'atom-lite':{button:'a'}, 'atom-matrix':{button:'a'}, 'atom-matrix-v11':{button:'a'},

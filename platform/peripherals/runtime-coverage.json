@@ -6,6 +6,11 @@
     "m5cardputeradv": "cardputer-adv"
   },
   "external_cases": {
+    "chain-captain-userdemo": {
+      "device": "chain-captain",
+      "test": "tests/firmware/chain_captain/run_userdemo.py",
+      "evidence": "docs/evidence/2026-12-03-chain-captain/summary.json"
+    },
     "cardputer-zero-full": {
       "device": "cardputer-zero",
       "test": "tests/cardputer_zero/run_full_probe.py",
@@ -193,6 +198,7 @@
     }
   },
   "case_models": {
+    "chain-captain-userdemo": ["chain-uart"],
     "tab5-sdmmc-slot0": [
       "sd-card"
     ],
@@ -657,6 +663,10 @@
     ]
   },
   "device_case_groups": {
+    "chain-captain": {
+      "external": ["chain-captain-userdemo"],
+      "models": ["chain-uart"]
+    },
     "tough": {
       "status": "candidate",
       "blocker": "Tough needs an exact-firmware Device Service run with a nonblank frame and guest-observed touch.",
@@ -1204,6 +1214,7 @@
     }
   },
   "models": {
+    "chain-uart": {"external": ["chain-captain-userdemo"]},
     "tab5-standby-latch": {
       "external": [
         "tab5-st7123-power-latch"

@@ -29,7 +29,7 @@ from urllib.parse import unquote, urlsplit
 ROOT = Path(__file__).resolve().parents[2]
 DESTINATION = ROOT / "platform/web/vendor/m5stack-models"
 RUNTIME_DEVICE_CATALOG = ROOT / "devices/catalog.source.json"
-PINNED_COMMIT = 'dcb64c3e9dae4297854edaf2a2dfd3ec1db73bdf'
+PINNED_COMMIT = 'edaf1d5a0e379dd0ff7cbc8124608c07fb2ef4ae'
 PUBLIC_REPOSITORY = "https://github.com/yuyun2000/m5stack-models"
 REVIEWED_LOCAL_RUNTIME_PATCHES = ({
     "id": "device-viewer-render-lifecycle-and-focus-v2",
@@ -48,7 +48,7 @@ REVIEWED_LOCAL_RUNTIME_PATCHES = ({
     "scope": "Preserve mainline boot-time pause/resume/dispose rendering and focused device input on the upstream hidden-viewport fit fix; no model, resource or firmware admission changes",
 }, {'id': 'cardputer-zero-rj45-liner-clearance',
  'adapted_from': {'issue': 'https://github.com/m5agent/m5stack-esp-emulator/issues/75', 'kind': 'local geometry correction'},
- 'source_commit': 'dcb64c3e9dae4297854edaf2a2dfd3ec1db73bdf',
+ 'source_commit': 'edaf1d5a0e379dd0ff7cbc8124608c07fb2ef4ae',
  'target': 'src/devices/cardputer-zero/ports.js',
  'upstream_sha256': 'aec19fdc527e90daf68844af0adbdfbf468edf1230f5df6d4d8e5c7b0f9cbccb',
  'effective_sha256': 'fbf7b53bbd0c878d447f8431700deede21bd8b11392eff4f9026546cf91dbbc1',
@@ -68,7 +68,7 @@ RASTER_SOURCE_COMMIT = PINNED_COMMIT
 # Guides remain a separately reviewed documentation snapshot. New visual models
 # do not pull upstream raw/browser evidence into this source distribution.
 GUIDE_SOURCE_COMMIT = '3681a6482aff96501d44659ba5a1603246f1fe1f'
-RASTER_NOTICE_SHA256 = 'c4f5fade34cae4bb06175d6f582755a8df0ed872b454ecec0fecf7bcd3a4d31c'
+RASTER_NOTICE_SHA256 = '36762ecf8c4bec0e686f81e6713a238733b4e36595ff58df9c6007fe276875ae'
 # Exact public Git objects reviewed with the provider-permission notice above.
 # New source commits/assets require an explicit review of this allowlist.
 REVIEWED_RUNTIME_PNGS = {'src/devices/atom-echo/artwork/compliance.png': 'e065c851da4496ef789cad6e56e2f69fd6dd8d1be858994a08ba016fca31ffcf',
@@ -112,16 +112,6 @@ REVIEWED_RUNTIME_PNGS = {'src/devices/atom-echo/artwork/compliance.png': 'e065c8
  'src/devices/basic-v27/artwork/rear-left.png': '4dc63dea6d9a231d43f9d6997f8790c60d6a51fa47b71ab8af329c777464f2c8',
  'src/devices/basic-v27/artwork/rear-right.png': 'fbdc5577a9d51e92d19d978343011eff2d76cbaea637df8c18201b62138a74bc',
  'src/devices/basic-v27/artwork/rear-top.png': '183e75126f95bec836ee56ae2524db39ad5973ab5f29013f56d0274f2e7c88a8',
- 'src/devices/cardputer/artwork/front-name.png': 'd369755a2d47d30f497a5564cadd0fefb78872d24f81e9787f7ec80c338c9021',
- 'src/devices/cardputer/artwork/grove-side.png': '472695bd9a1315c14a02ede8b698691e524bdb7d1cadf4768c23f026187165f6',
- 'src/devices/cardputer/artwork/keyboard-1.png': '5d4fb25325ba3ee87b91c8f89e53ceac40d0e102ded5ffaf835bcf61f25cf2db',
- 'src/devices/cardputer/artwork/keyboard-2.png': '5f38c32a4367bf50af74ab77a1c4b6e455bef0ce9f5d140e628d3aba59b25e40',
- 'src/devices/cardputer/artwork/keyboard-3.png': '20e7a692a5dcd46f354b9fa8f778a81cb868dc5fc779592e10dab422e2badb5a',
- 'src/devices/cardputer/artwork/keyboard-4.png': '14b1000ce28bf3bb60a8d7f4c900aedc07f1dfae3952b3dcb87524b27b83195e',
- 'src/devices/cardputer/artwork/rear-rail.png': '9f7a3ddd16b0a09c2cde8f7dd5054e0bc8c5b8bffba26421b8f34263f3f85167',
- 'src/devices/cardputer/artwork/rear.png': '9dce97ba2b226101904671d75b00ff6fb81461c0fe4e8d6f2ca6e7f11c246af0',
- 'src/devices/cardputer/artwork/stamp.png': 'f53b722a1223ec1448c7eece9cfa4bd6ae79311f2e29585a3263edb83cd5843c',
- 'src/devices/cardputer/artwork/top-edge.png': '3904a34a3ab0e1964da56a871a719181680c24a48b78bf2920753729e74fd645',
  'src/devices/cardputer-adv/artwork/back.png': 'd35128e9e158873df01d32d31bd230c20a5135fc6074ef3cfa4083e19f1db1ca',
  'src/devices/cardputer-adv/artwork/front-name.png': '05062fdb2753812e0e281fe0d8a5148ea2658f69d85548b9f46ac1bdd6dae431',
  'src/devices/cardputer-adv/artwork/grove-side.png': 'b6f7df4b1aad2d7125b6fe9da21acbea329d8a766396bed9aff645ddf1da1f0a',
@@ -143,11 +133,22 @@ REVIEWED_RUNTIME_PNGS = {'src/devices/atom-echo/artwork/compliance.png': 'e065c8
  'src/devices/cardputer-zero/artwork/right-display-audio-grove.png': '0ce068068b7907f90cecb421d8b7975198fdd0988881b976e10b1b3700bb22d4',
  'src/devices/cardputer-zero/artwork/top-gpio.png': 'fc31f3d3f4b4335209b9cba03a94eee00831ac52887608789359d1092359e4ca',
  'src/devices/cardputer-zero/artwork/top-sd.png': '673d71cafe58a14d8ee7a3a2f8ec9ae1e3bc84320b94e5a820c4b10feadd3fa9',
+ 'src/devices/cardputer/artwork/front-name.png': '6903733171c5b562528db4aedc80ad9d09789fffe00160dab4e345ded2d511de',
+ 'src/devices/cardputer/artwork/grove-side.png': '472695bd9a1315c14a02ede8b698691e524bdb7d1cadf4768c23f026187165f6',
+ 'src/devices/cardputer/artwork/keyboard-1.png': 'fe62497e9c5b949f81f08b1c929db66af11a5830baa28cab19a089ea75496463',
+ 'src/devices/cardputer/artwork/keyboard-2.png': '6f44d51ef473f062f831acd5a3d3ce9b453a1b3aa1eccfe5d9b75328ed61f84b',
+ 'src/devices/cardputer/artwork/keyboard-3.png': 'bc1bcdf003cfb82e8864b88ef2ca9318d8a0009be75ff2f7831fc419ba55414f',
+ 'src/devices/cardputer/artwork/keyboard-4.png': 'd727a38357745eb0a004dd43d805edf00ba42ef361b39f57ba9e5db7dd26f8ae',
+ 'src/devices/cardputer/artwork/m5-logo.png': 'ad64d88fc00041f03054cdd29356d7e9d1c1159a50d1da7e3621ef32bfb54368',
+ 'src/devices/cardputer/artwork/rear-rail.png': '9423a90ac07ad6667fa93a4e5a67d09895bd948555ce5a9eb151f1b951731a34',
+ 'src/devices/cardputer/artwork/rear.png': '0d5f2c4f0ff2cbc794f3175318140fc0f0390c6709f9170d46e61893a4373faa',
+ 'src/devices/cardputer/artwork/stamp.png': 'b22909aa8775a202be95d1bd17084b9da6d64824d6f853f58f8ad2eba080d99c',
+ 'src/devices/cardputer/artwork/top-edge.png': '6e828220e75fbec4bb440666ffebaa58bb8b69d63b9810911928fc8d992adc76',
  'src/devices/core2/artwork/certification.png': 'b3bf157041cedfd8efcf4b623b2b61033e6dd2542ce4d6d7882bb497f2fcdd81',
  'src/devices/core2/artwork/rear-main.png': '6861115ae897d09c28bdcfa66d0366e1a98b54d19daf2379d12e157369dc478d',
  'src/devices/core2/artwork/reference-redraw-ext.png': '76c8cee2c43a0ec9a533a78c4d155ffd2949537d33f6b9c507deccdabc29ffea',
- 'src/devices/corematrix/artwork/rear-reference-redraw.png': '85ea58de3ef9f224220323f7c53575abb4631e8914ed0bef32775122542632d8',
- 'src/devices/corematrix/artwork/side-reference-redraw.png': 'c5bf267e6c152640e62374a54ad6ad5ba2ea8872b1286c3536c95f702847a892',
+ 'src/devices/corematrix/artwork/rear-official.png': 'c645db2ad71c3ab6235d24e1fe1283ccffa47f74ce0f19a1f5ba1a1c5db9b4b9',
+ 'src/devices/corematrix/artwork/side-official.png': '37c3042fc924b58b3f718d22e01d712704236c0d37b412c5ae1506769133926b',
  'src/devices/cores3/artwork/certification.png': '964e5b906bc2e9d91c6ece331089bee131b1c662471234fe2260d0fa83d002c7',
  'src/devices/cores3/artwork/din-dc.png': '4e91a6d58842571519bed3cafcf25cea8c449c6d8b89e8f5eb3d8b6e353ef66c',
  'src/devices/cores3/artwork/din-name.png': '9e60e39962f93773f0da8e28e907912e35dc2ecc1801f0e4df4dc5499fec7e9c',
@@ -169,8 +170,10 @@ REVIEWED_RUNTIME_PNGS = {'src/devices/atom-echo/artwork/compliance.png': 'e065c8
  'src/devices/papercolor/artwork/bottom.png': 'ea59298cba7f6222a42783f84de57a5dbef9b90c6ea47df768afe88f468c696c',
  'src/devices/papercolor/artwork/rear-lower.png': 'b0839c0a100c3e67562a551aa372768047849a36c2a1e6f80871dbe437da6cae',
  'src/devices/papercolor/artwork/rear-upper.png': '02415ce1ccbc54770aa0159a43423cd4737893d2d6e53c1defe8f3855e780cc8',
+ 'src/devices/paperdiy/artwork/rear-official.png': '8753c80ef03a4e93f01ec3b2638c0a297ed5a73f113088c6350e3786727237a6',
  'src/devices/papermono/artwork/nfc-reference-redraw.png': '84418b1f8df02c9503c0c0aeec68f27485619837e772882873e2fc1d89b820fe',
  'src/devices/papermono/artwork/rear.png': '0dca37738f5ef4cd826e61952079341c4aaf1faf0a231667eb3bcf4283626fcd',
+ 'src/devices/papers3/artwork/rear-official.png': '4a9eaaee8ffe7f545505de850dd9c4ac777d975f2bc53a5a5c495edb9b7fd0c8',
  'src/devices/stackchan/artwork/bottom.png': '0deafe45a2d1b4d7ee704e91386bad17e388fec103cbb5db0294f3745fac0a29',
  'src/devices/stackchan/artwork/certification.png': 'a3ac70830eed4e5a018889519b67ee7d8c48b231de546c9b41fb38d6fc544635',
  'src/devices/stackchan/artwork/side.png': '1ddee7a66b1c6bbe9385013b49f07c3176914b23e2d52cbe3d5972b50e72cd17',
