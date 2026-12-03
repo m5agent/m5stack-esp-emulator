@@ -44,12 +44,13 @@ device uses QEMU for legacy `runtime_env`, persistent `device_identity`, Unit,
 NVS or filesystem fixtures. An explicit esp32sim filesystem request requires
 a runtime advertising `flash-snapshot` and uses the session-local image and
 stopped Flash readback.
-Tab5 accepts `runtime="esp32sim"` for GT911/ILI9881C and ST7123.
-Its qualified firmware and panel pairs default to esp32sim when pinned assets
-are ready and the request uses the basic app session path. Other Tab5 sessions
-use the legacy path. Explicit `"esp-emu"` aliases `"qemu"` on Tab5. Read
-`runtimes.esp32sim.default_firmware_sha256s` on the Tab5 device row for
-the operator's eligible normalized Flash digests.
+Tab5 native sessions default to the `auto` board variant. The first supported
+touch address the guest probes selects GT911/ILI9881C (0x14) or ST7123 (0x55)
+for the session. A generic address scan can select either controller according
+to probe order. Use `runtime_variant="gt911-ili9881c"` or
+`runtime_variant="st7123"` with `runtime="esp32sim"` to model a known board
+revision. ST7121 is outside this automatic selection. Special request features
+can still select the legacy path. Explicit `"esp-emu"` aliases `"qemu"` on Tab5.
 The device list reports `runtime`, `backend_ready`, `creatable` and
 per-runtime readiness. The other ESP32 catalog models accept explicit
 `runtime="esp32sim"` where the runtime is provisioned. The esp32sim entry

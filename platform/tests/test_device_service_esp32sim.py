@@ -742,24 +742,16 @@ class Esp32SimTests(unittest.TestCase):
                 path.write_bytes(bytes(0x2000) + header)
                 self.assertEqual(runtime.p4_rom_name(path), expected)
 
-    def test_tab5_default_respects_pinned_panels_legacy_inputs_and_assets(self):
+    def test_tab5_default_uses_native_unless_legacy_features_or_assets_require_qemu(self):
         service = DeviceService.__new__(DeviceService)
         service.specs = load_device_specs()
-        service.tab5_dsi_board = "gt911-ili9881c"
-        service.tab5_dsi_board_overrides = {}
-        digest = next(sha for sha, panel in runtime.TAB5_DEFAULT_FIRMWARE.items() if panel == "st7123")
+        self.assertEqual(runtime.TAB5_PANELS["auto"].name, "m5stack-tab5-auto")
         with patch.object(runtime.Installation, "ready", return_value=True):
-            self.assertEqual(service._esp32sim_board("tab5", digest).name, "m5stack-tab5")
-            self.assertEqual(service._default_tab5_runtime(digest, {}), "qemu")
-            service.tab5_dsi_board_overrides[digest] = "st7123"
-            self.assertEqual(service._esp32sim_board("tab5", digest).name, "m5stack-tab5-st7123")
-            self.assertEqual(service._default_tab5_runtime(digest, {}), "esp32sim")
-            self.assertEqual(service._default_tab5_runtime(digest, {"speaker_capture": True}), "qemu")
-            other = "0" * 64
-            self.assertEqual(service._default_tab5_runtime(other, {}), "esp32sim")
-            self.assertEqual(service._default_tab5_runtime(other, {"nvs": {"partition_label": "nvs"}}), "qemu")
+            self.assertEqual(service._default_tab5_runtime({}), "esp32sim")
+            self.assertEqual(service._default_tab5_runtime({"speaker_capture": True}), "qemu")
+            self.assertEqual(service._default_tab5_runtime({"nvs": {"partition_label": "nvs"}}), "qemu")
         with patch.object(runtime.Installation, "ready", return_value=False):
-            self.assertEqual(service._default_tab5_runtime(digest, {}), "qemu")
+            self.assertEqual(service._default_tab5_runtime({}), "qemu")
 
     def test_tab5_receipt_waits_for_the_guest_release_after_three_seconds(self):
         session = Esp32SimDeviceSession.__new__(Esp32SimDeviceSession)

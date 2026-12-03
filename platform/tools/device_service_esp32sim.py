@@ -100,6 +100,7 @@ def _load_boards():
 
 BOARDS, BOARD_VARIANTS = _load_boards()
 TAB5_PANELS = {
+    "auto": replace(BOARDS["tab5"], name="m5stack-tab5-auto"),
     "gt911-ili9881c": BOARDS["tab5"],
     **BOARD_VARIANTS["tab5"],
 }
@@ -174,14 +175,6 @@ def supports_device_state(device, features):
             or device in ATOM_IO_DEVICES and "state-snapshot" in features
             or device in NATIVE_BOARD_STATE_PATHS and "expanded-board-state" in features
             or device in BOARD_STATE_DEVICES and "board-device-state" in features)
-
-# Normalized Flash digests with same-firmware HTTP session comparison.
-# Keep unspecified images and legacy-only feature requests on esp-emu.
-TAB5_DEFAULT_FIRMWARE = {
-    "507f2aeeddfdd71357c019122cc76785b710ba24a4dc3adeb840d61c9ee8b1a7": "st7123",
-    "4da826b590d879ccb7728b20257c1847a8093868eb2752600994f1242438bdeb": "gt911-ili9881c",
-}
-
 
 def p4_rom_name(flash):
     # The CLI selects rev >= 3 from the P4 bootloader header at 0x2000.

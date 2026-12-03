@@ -5120,3 +5120,7 @@ P4 运行物为 `5010d7a39ba25306fbea7443ced7a0dfa73f968584bc84d93d30fadf0cfefc1
 `04a809b78b1bf8718ed68f501e6c6e5caa7a250484c102d69cf4fbb76a76068f`
 取得 1280×720、`(640,520)`→`(199,640)`、7900 个变化颜色通道和原三条串口标记。
 该旧基线的 VFS 无法由通用实时编程组合器挂载。
+
+## 2026-12-03 Tab5 原生自动面板选择
+
+隔离 Device Service 虚拟设备会话在同一 Flash 镜像上验证 Monster 和 Maker Fighter 选择 ST7123，官方 UserDemo 选择 GT911。三次均捕获非纯色帧、零重启，并在同一控制器收齐一次点按的按下与释放回执。Monster 仍输出 I²C invalid-state 诊断。固件、运行时和会话身份见[证据摘要](evidence/2026-12-03-tab5-auto-panel/summary.json)。

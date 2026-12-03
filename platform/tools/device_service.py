@@ -11371,7 +11371,7 @@ class Esp32SimDeviceSession(DeviceSession):
         self._audio_rate = None
         self._audio_finished = False
         super().__init__(*args, **kwargs)
-        self.board = board or self.service._esp32sim_board(self.spec.id, self.firmware_sha)
+        self.board = board or self.service._esp32sim_board(self.spec.id)
         self._audio_metadata = self.dir / "esp32sim-audio.json"
         self._flash_readback = self.dir / "esp32sim-flash-readback.bin"
 
@@ -13087,19 +13087,12 @@ class DeviceService:
     def _tab5_sd_board(self, firmware_sha: str) -> str:
         return self.tab5_dsi_board_overrides.get(firmware_sha, self.tab5_dsi_board)
 
-    def _esp32sim_board(self, device_id: str, firmware_sha: str):
-        if device_id == "tab5":
-            panel = self._tab5_sd_board(firmware_sha) or "gt911-ili9881c"
-            if panel not in esp32sim.TAB5_PANELS:
-                raise ServiceError("unsupported_tab5_panel", "Invalid operator Tab5 panel selection", 409)
-            return esp32sim.TAB5_PANELS[panel]
-        return esp32sim.BOARDS[device_id]
+    def _esp32sim_board(self, device_id: str):
+        return esp32sim.TAB5_PANELS["auto"] if device_id == "tab5" else esp32sim.BOARDS[device_id]
 
-    def _default_tab5_runtime(self, firmware_sha: str, payload: dict) -> str:
-        panel = self._tab5_sd_board(firmware_sha) or "gt911-ili9881c"
-        pinned_panel = esp32sim.TAB5_DEFAULT_FIRMWARE.get(firmware_sha)
+    def _default_tab5_runtime(self, payload: dict) -> str:
         spec = self.specs["tab5"]
-        native_default = pinned_panel == panel if pinned_panel else spec.default_runtime == esp32sim.RUNTIME
+        native_default = spec.default_runtime == esp32sim.RUNTIME
         if (native_default and not any(payload.get(field) for field in (
                     "audio_capture", "speaker_capture", "microphone_wav_artifact_id",
                     "runtime_env", "storage", "units", "program_mode", "program_transport",
@@ -13157,7 +13150,7 @@ class DeviceService:
         default_runtime = "qemu" if review_catalog else spec.default_runtime
         native_runtime = default_runtime == esp32sim.RUNTIME
         native_only = native_runtime and not spec.supported
-        board = esp32sim.BOARDS.get(spec.id)
+        board = self._esp32sim_board(spec.id) if spec.id in esp32sim.BOARDS else None
         native_ready = spec.esp32sim_installation.ready(board) if board else False
         native_features = json.loads(esp32sim.LOCK.read_text()).get("service_features", []) if native_ready else []
         readiness = native_ready if native_runtime else backend_ready
@@ -13193,10 +13186,6 @@ class DeviceService:
                                                   esp32sim.BOARD_VARIANTS.get(spec.id, {})),
                                  "radio_pair_modes": [mode for mode, device in radio_pair.PAIR_MODES.items()
                                                       if device == spec.id],
-                                 **({"default_firmware_sha256s": [
-                                     digest for digest, panel in esp32sim.TAB5_DEFAULT_FIRMWARE.items()
-                                     if (self._tab5_sd_board(digest) or "gt911-ili9881c") == panel
-                                 ] if native_ready else []} if board.is_tab5 else {}),
                              },
                              "qemu": {"backend_ready": backend_ready},
                              **({"esp-emu": {"backend_ready": backend_ready}} if board.is_tab5 else {})}}
@@ -14020,7 +14009,7 @@ class DeviceService:
         if "runtime" not in payload and device_id == "tab5" and isinstance(payload.get("firmware_id"), str):
             firmware = self.firmware.get(payload["firmware_id"])
             if firmware["device_id"] == device_id:
-                runtime = self._default_tab5_runtime(firmware["sha256"], payload)
+                runtime = self._default_tab5_runtime(payload)
         if runtime == "esp-emu" and device_id == "tab5":
             runtime = "qemu"
         if not isinstance(runtime, str) or runtime not in SESSION_RUNTIMES:
@@ -14028,7 +14017,7 @@ class DeviceService:
         use_esp32sim = runtime == esp32sim.RUNTIME
         if use_esp32sim and device_id not in esp32sim.BOARDS:
             raise ServiceError("not_supported_on_runtime", "No esp32sim model for this device", 409)
-        native_board = esp32sim.BOARDS.get(device_id) if use_esp32sim else None
+        native_board = self._esp32sim_board(device_id) if use_esp32sim else None
         if "runtime_variant" in payload:
             variant = payload["runtime_variant"]
             variants = esp32sim.TAB5_PANELS if device_id == "tab5" else esp32sim.BOARD_VARIANTS.get(device_id, {})
@@ -14410,8 +14399,6 @@ class DeviceService:
                 self.artifacts.get(str(elf_artifact_id))
                 if elf_artifact_id not in source_artifacts:
                     source_artifacts.append(str(elf_artifact_id))
-        if use_esp32sim and device_id == "tab5" and "runtime_variant" not in payload:
-            native_board = self._esp32sim_board(device_id, firmware_sha)
         if use_esp32sim and native_board.flash != spec.flash_size:
             # Merged uploads are stored at the legacy Flash size. Use the
             # immutable upload for a smaller board and validate it below.
