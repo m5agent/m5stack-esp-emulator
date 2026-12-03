@@ -960,6 +960,12 @@
       "base": "platform/.cache/firmware/corematrix/uiflow2.bin",
       "flash_size": "0x1000000",
       "expected_size": "16x16"
+    },
+    {
+      "id": "fire-v26",
+      "backend": "esp32sim-esp32lx6",
+      "mode": "excluded",
+      "reason": "Native merged firmware target; no qualified UIFlow2 matrix case."
     }
   ]
 }

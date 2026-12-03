@@ -550,6 +550,53 @@
       }
     },
     {
+      "id": "fire-v26",
+      "name": "Fire v2.6",
+      "sku": "K007-V26",
+      "group": "esp32-lx6",
+      "group_label": "ESP32 LX6",
+      "category": "core",
+      "path": "esp32-lx6/fire-v26",
+      "shell": "core",
+      "display": {
+        "type": "ips",
+        "width": 320,
+        "height": 240,
+        "shape": "rect",
+        "driver": "ILI9342C",
+        "touch": false,
+        "diagonal_in": 2.0
+      },
+      "runtime": {
+        "backend": "esp32sim-esp32lx6",
+        "chip": "esp32",
+        "status": "boot-capable",
+        "display_protocol": "spi-ili9342",
+        "execution": "native-esp32sim",
+        "peripheral_status": "partial",
+        "blockers": [
+          "Guest board-level peripheral validation is incomplete. Microphone capture and power-key state transitions are not modeled."
+        ],
+        "esp32sim": {
+          "board": "m5stack-fire-v26",
+          "default": true,
+          "flash_bytes": 16777216,
+          "psram_bytes": 8388608,
+          "frame_size": [
+            320,
+            240
+          ]
+        },
+        "validation": {
+          "date": "2026-12-03",
+          "status": "native-boot-display-pass"
+        }
+      },
+      "uiflow2": {
+        "supported": false
+      }
+    },
+    {
       "id": "m5stick",
       "name": "M5Stick",
       "sku": "K016",

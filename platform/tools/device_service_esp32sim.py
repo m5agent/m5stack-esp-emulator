@@ -105,7 +105,7 @@ TAB5_PANELS = {
     **BOARD_VARIANTS["tab5"],
 }
 SD_DEVICES = frozenset({
-    "cores3", "stackchan", "cardputer", "cardputer-adv", "tab5", "basic-v27",
+    "cores3", "stackchan", "cardputer", "cardputer-adv", "tab5", "basic-v27", "fire-v26",
     "core2", "paperdiy", "papermono", "papers3", "papercolor", "stamplc",
 })
 CAMERA_DEVICES = frozenset({"cores3", "stackchan", "atoms3r-cam", "atoms3r-m12"})
@@ -627,7 +627,7 @@ def gpio_button(device, name):
         return "a" if name == "a" else None
     if device == "stickc-plus2" and name in {"c", "pwr", "power"}:
         return "pwr"
-    if device == "basic-v27":
+    if device in {"basic-v27", "fire-v26"}:
         return name if name in {"a", "b", "c"} else None
     if device in {"papermono", "papercolor"}:
         return {
@@ -659,7 +659,7 @@ def battery_command(device, board, payload):
         if board.name == "m5stack-core2-axp192":
             return "battery", (number("mv", 65535), number("ma", 32767, -32768))
         return "battery", (number("mv", 16383), number("percent", 100), flag("charging"))
-    if device == "basic-v27":
+    if device in {"basic-v27", "fire-v26"}:
         return "battery", (number("bars", 4), flag("charging"), flag("full"))
     if device == "nesso-n1":
         return "battery", (number("mv", 65535), number("ma", 32767, -32768),

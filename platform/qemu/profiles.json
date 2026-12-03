@@ -2287,6 +2287,22 @@
         "原生来宾已验证 microSD、BMI270 中断与唤醒、数字蜂鸣器和 PM1。浏览器的存储、音频及断电重启尚未验收。"
       ],
       "qemu_status": "separate-backend"
+    },
+    {
+      "id": "fire-v26",
+      "name": "Fire v2.6",
+      "group": "esp32-lx6",
+      "soc": "ESP32-D0WDQ6-V3",
+      "backend": "esp32sim-esp32lx6",
+      "qemu_status": "separate-backend",
+      "display": {
+        "driver": "ILI9342C",
+        "width": 320,
+        "height": 240,
+        "shape": "rect",
+        "touch": false
+      },
+      "reason": "Fire v2.6 uses the native esp32sim board."
     }
   ]
 }

@@ -3,7 +3,10 @@
   "completion_policy": {
     "rule": "A simulated model must declare its bus/controller data plane, an injection interface and at least one device on which the UIFlow2 path was exercised. A partial or planned model must declare a concrete blocker. Device manifests must expose the same blocker set. Hardware requirements and modeled components are checked in both directions so a new device cannot hide a peripheral outside its inventory. Every runtime case must declare the exact models it covers, and every simulated component must have a device-local case. A device with any unfinished component must be explicitly allowlisted for temporary backend work; all new devices must be peripheral-complete.",
     "incomplete_device_allowlist": {
-      "tough": {"reason": "Tough device-local guest driver evidence is pending.", "review_by": "2027-01-15"},
+      "tough": {
+        "reason": "Tough device-local guest driver evidence is pending.",
+        "review_by": "2027-01-15"
+      },
       "cardputer": {
         "reason": "Stock K132 display and original GPIO keyboard passed. SPI microSD data, audio, IR, RGB, ADC calibration, USB, networking and power sequencing remain partial.",
         "review_by": "2026-12-31"
@@ -99,6 +102,10 @@
       "corematrix": {
         "reason": "The stock matrix and A/B/C keys have device-local evidence. Power, SD, IMU interrupt and PWM need separate guest cases.",
         "review_by": "2026-12-31"
+      },
+      "fire-v26": {
+        "reason": "Fire v2.6 device-local peripheral qualification is incomplete.",
+        "review_by": "2027-01-15"
       }
     }
   },
@@ -111,7 +118,9 @@
   "models": {
     "touch-chsc6540": {
       "kind": "touch",
-      "injection": ["esp32sim-touch"],
+      "injection": [
+        "esp32sim-touch"
+      ],
       "interface": "i2c",
       "address": "0x2e",
       "capabilities": [
@@ -1597,6 +1606,19 @@
       "tested_devices": [
         "corematrix"
       ]
+    },
+    "bse3729": {
+      "kind": "analog-microphone",
+      "interface": "adc",
+      "capabilities": [
+        "microphone"
+      ],
+      "status": "planned",
+      "injection": [
+        "No BSE3729 ADC sample source is available yet"
+      ],
+      "data_plane": "Analog microphone input is not modeled.",
+      "blocker": "Missing GPIO34 ADC audio injection and guest ADC sample readback."
     }
   },
   "devices": {
@@ -4376,6 +4398,114 @@
         {
           "model": "buzzer",
           "reason": "The original Arduino sketch produces ordered digital PWM tones. Browser audio and physical acoustics remain unverified."
+        }
+      ]
+    },
+    "fire-v26": {
+      "board_model": "m5stack-fire-v26",
+      "status": "partial",
+      "peripheral_status": "partial",
+      "evidence": [
+        "https://docs.m5stack.com/en/core/Fire_v2.6"
+      ],
+      "components": [
+        {
+          "id": "button-a",
+          "model": "gpio-button",
+          "gpio": 39,
+          "status": "partial"
+        },
+        {
+          "id": "button-b",
+          "model": "gpio-button",
+          "gpio": 38,
+          "status": "partial"
+        },
+        {
+          "id": "button-c",
+          "model": "gpio-button",
+          "gpio": 37,
+          "status": "partial"
+        },
+        {
+          "id": "pmic",
+          "model": "ip5306",
+          "address": "0x75",
+          "pins": "sda=21,scl=22",
+          "qom_path": "/machine/ip5306",
+          "status": "partial"
+        },
+        {
+          "id": "speaker",
+          "model": "esp32-i2s-dac",
+          "interface": "i2s0",
+          "gpio": 25,
+          "status": "partial"
+        },
+        {
+          "id": "power-key",
+          "model": "pwr-button",
+          "source": "ip5306-key",
+          "status": "planned"
+        },
+        {
+          "id": "micro-sd",
+          "model": "sd-card-spi",
+          "pins": "clk=18,mosi=23,miso=19,cs=4",
+          "status": "planned"
+        },
+        {
+          "id": "imu",
+          "model": "mpu6886",
+          "status": "partial",
+          "address": "0x68",
+          "pins": "sda=21,scl=22"
+        },
+        {
+          "id": "led-bar",
+          "model": "rgb-led",
+          "status": "partial",
+          "gpio": 15
+        },
+        {
+          "id": "microphone",
+          "model": "bse3729",
+          "status": "planned",
+          "gpio": 34
+        }
+      ],
+      "peripheral_blockers": [
+        {
+          "model": "gpio-button",
+          "reason": "Fire v2.6 needs device-local guest and peripheral data-plane validation."
+        },
+        {
+          "model": "ip5306",
+          "reason": "Fire v2.6 needs device-local guest and peripheral data-plane validation."
+        },
+        {
+          "model": "esp32-i2s-dac",
+          "reason": "Fire v2.6 needs device-local guest and peripheral data-plane validation."
+        },
+        {
+          "model": "pwr-button",
+          "reason": "Fire v2.6 needs device-local guest and peripheral data-plane validation."
+        },
+        {
+          "model": "sd-card-spi",
+          "reason": "Fire v2.6 needs device-local guest and peripheral data-plane validation."
+        },
+        {
+          "model": "mpu6886",
+          "reason": "Fire v2.6 needs device-local guest and peripheral data-plane validation."
+        },
+        {
+          "model": "rgb-led",
+          "reason": "Fire v2.6 needs device-local guest and peripheral data-plane validation."
+        },
+        {
+          "model": "bse3729",
+          "reason": "Analog microphone data plane is missing."
         }
       ]
     }

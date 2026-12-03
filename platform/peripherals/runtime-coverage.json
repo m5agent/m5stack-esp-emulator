@@ -1181,6 +1181,11 @@
         "corematrix-keys",
         "corematrix-tm1680"
       ]
+    },
+    "fire-v26": {
+      "status": "candidate",
+      "blocker": "Device-local peripheral matrix and original guest data-plane evidence pending.",
+      "models": []
     }
   },
   "models": {
