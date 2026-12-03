@@ -509,6 +509,8 @@ def execute(service, args, cases, output, prior):
             complete = False
             reboot = False
             deadline = time.monotonic() + args.timeout
+            idle_limit = args.timeout if args.timeout > 30 else min(10, args.timeout)
+            progress_at = time.monotonic()
             while time.monotonic() < deadline and not complete and not reboot:
                 previous = len(started) + len(result)
                 for ch in channels:
@@ -536,7 +538,10 @@ def execute(service, args, cases, output, prior):
                             result[item[0]] = item[1:]
                 if len(started) + len(result) > previous:
                     deadline = time.monotonic() + args.timeout
+                    progress_at = time.monotonic()
                 if complete or reboot or len(result) == len(batch):
+                    break
+                if time.monotonic() - progress_at > idle_limit:
                     break
                 time.sleep(0.1)
             for case in batch:
