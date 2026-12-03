@@ -12,6 +12,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import io
+import wave
 import ipaddress
 import json
 import math
@@ -11549,7 +11550,7 @@ class Esp32SimDeviceSession(DeviceSession):
                 mic=self.service.artifacts.path(self._mic) if self._mic else None,
                 network=self.network_config,
                 pcap=self.network_pcap if self.network_config else None,
-                flash_readback=self._flash_readback if live_flash else None,
+                flash_readback=self._flash_readback if live_flash or self._supports_service_feature("cardputer-microphone-load") else None,
                 sd_initially_ejected=self.storage_config.get("sd_initially_ejected", False),
                 grove_tmp105=grove_tmp105,
                 stereo_capture=stereo_capture,
@@ -12013,7 +12014,41 @@ class Esp32SimDeviceSession(DeviceSession):
     def _unsupported(self, *args, **kwargs):
         raise ServiceError("not_supported_on_runtime", "Operation is unavailable on esp32sim", 409)
 
-    audio_inject = _unsupported
+    def audio_inject(self, payload):
+        if (self.spec.id not in CARDPUTER_AUDIO_DEVICES
+                or not self._supports_service_feature("cardputer-microphone-load")):
+            return self._unsupported()
+        self._require_runtime_permission("audio.inject")
+        artifact_id = payload.get("artifact_id")
+        if set(payload) != {"artifact_id"} or not isinstance(artifact_id, str) or not _is_sha256(artifact_id):
+            raise ServiceError("invalid_audio_fixture", "provide the SHA-256 artifact_id of a WAV file", 400)
+        artifact = self.service.artifacts.path(artifact_id)
+        pcm = read_wave_artifact(artifact, artifact_id)
+        receipt = {
+            "session_id": self.id,
+            "status": "loaded",
+            "source_kind": "owned_wave_artifact",
+            "artifact_id": artifact_id,
+            "pcm_sha256": hashlib.sha256(pcm).hexdigest(),
+            "sample_format": "s16le",
+            "sample_rate_hz": MICROPHONE_RATE,
+            "channels": 1,
+            "frames": len(pcm) // 2,
+        }
+        with self._lock:
+            self._check_cancelled()
+            if self.state != "running" or self.control is None:
+                raise ServiceError("audio_session_not_running", "a live guest is required to load audio", 409)
+            fixture = self._flash_readback.with_name("microphone-source.wav")
+            try:
+                with wave.open(str(fixture), "wb") as stream:
+                    stream.setparams((1, 2, MICROPHONE_RATE, 0, "NONE", ""))
+                    stream.writeframes(pcm)
+                self.control.request("microphone-load")
+                self._record_event("audio_fixture_loaded", **receipt)
+            finally:
+                fixture.unlink(missing_ok=True)
+        return receipt
 
     def network_fault(self, payload):
         if not self._supports_service_feature("network-fault"):
@@ -13365,9 +13400,10 @@ class DeviceService:
 
     def get_device_capabilities(self, device_id: str) -> dict:
         spec = self._device_spec(device_id)
+        native_features = json.loads(esp32sim.LOCK.read_text()).get("service_features", ())
         native_tab5_audio = (
             spec.id == "tab5"
-            and "tab5-stereo-capture" in json.loads(esp32sim.LOCK.read_text()).get("service_features", ())
+            and "tab5-stereo-capture" in native_features
             and spec.esp32sim_installation.ready(esp32sim.BOARDS["tab5"])
         )
         native_only = (not spec.supported and spec.default_runtime == esp32sim.RUNTIME
@@ -13462,6 +13498,15 @@ class DeviceService:
                         "max_seconds": TAB5_MICROPHONE_SECONDS, "applies_on": "session_start",
                     },
                 }} if ready and spec.id == "tab5" and self.tab5_userdemo_codec_part else {}),
+                **({"esp32sim_audio": {
+                    "runtime": esp32sim.RUNTIME,
+                    "microphone": {
+                        "sample_format": "s16le", "sample_rate_hz": MICROPHONE_RATE,
+                        "channels": 1, "applies_on": "load",
+                    },
+                }} if spec.id in CARDPUTER_AUDIO_DEVICES
+                    and "cardputer-microphone-load" in native_features
+                    and spec.esp32sim_installation.ready(esp32sim.BOARDS[spec.id]) else {}),
                 **({"esp32sim_audio": {
                     "runtime": esp32sim.RUNTIME, "capture": TAB5_ESP32SIM_AUDIO_SOURCE,
                     "firmware_sha256": TAB5_USERDEMO_FLASH_SHA256,
