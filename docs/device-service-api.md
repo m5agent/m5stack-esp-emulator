@@ -3035,6 +3035,11 @@ required. `M5SW_ESPNOW_PEER_FABRIC=1` enables the three-guest fabric;
 is likewise redacted. `M5SW_ESPNOW_PEER_TX_PN_START` is a decimal 48-bit
 test seed used to validate fail-closed PN exhaustion and rekey behavior.
 
+A session that omits `storage` gets a fresh writable copy of an empty 64 MiB
+FAT32 card when its selected runtime supports the board's SD slot. Send
+`"storage": null` to start without a card. An explicit image or filesystem
+fixture takes precedence.
+
 Devices whose `features.storage` is true accept a content-addressed raw SD
 image through `storage.sd_image_artifact_id` in the session request:
 

@@ -3,7 +3,7 @@
   "scope": "Every documented Device Service HTTP operation; positive functionality and rejection-only coverage are distinct.",
   "contract": "docs/device-service.openapi.yaml",
   "contract_version": "1.103.0",
-  "contract_sha256": "22460745ac3d6d2edeb76853546aeeca680e85ecdf20cdf3591a8d57962a9834",
+  "contract_sha256": "23366eeca23c8597869c9a36fc3733f4c53ffef8ad67bfb79607b5b83dbb468f",
   "validation_category": "virtual-device and live HTTP; hardware NOT RUN",
   "operation_id_format": "METHOD /OpenAPI/path/{parameter}",
   "operations": [
