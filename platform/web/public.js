@@ -1401,6 +1401,7 @@ async function selectDevice(id, {openGeneration} = {}) {
   state.referenceExplicit=false;
   $('referenceExample').value='uiflow';
   state.selected = row;
+  if (id === 'chain-captain') renderChainFields();
   updateReferenceDefault();
   renderDevices();
   $('stageTitle').textContent = row.name;
@@ -2659,7 +2660,6 @@ $('cancelLoadBtn').addEventListener('click', () => void stopRun().catch(error));
 $('runtimeMode').addEventListener('change', ()=>{updateReferenceDefault();renderDetails();updateCapability();updatePythonControls();});
 $('refreshSessionsBtn').addEventListener('click',()=>void refreshServiceSessions());
 $('chainAccessory').addEventListener('change', renderChainFields);
-renderChainFields();
 $('chainPanel').addEventListener('submit', async event => {
   event.preventDefault();
   if (!chainSession()) return;
