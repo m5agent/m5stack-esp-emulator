@@ -140,7 +140,7 @@ class ServiceFixture:
 
     def session_for(self, firmware):
         payload = {"device_id": firmware["device_id"], "firmware_id": firmware["firmware_id"],
-                   "runtime": "qemu", "ttl_seconds": 120}
+                   "runtime": "qemu", "ttl_seconds": 120, "storage": None}
         if firmware.get("kind") == "uiflow":
             payload["uiflow_source_sha256"] = firmware["source"]["metadata"]["source_sha256"]
         with mock.patch.object(service_module.DeviceSession, "start") as start:

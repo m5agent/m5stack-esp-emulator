@@ -5877,7 +5877,10 @@ components:
             - $ref: "#/components/schemas/NetworkExecution"
             - $ref: "#/components/schemas/Esp32SimNetworkExecution"
         storage:
-          $ref: "#/components/schemas/StorageExecution"
+          description: Omit to attach an empty FAT32 card on supported runtimes. Set null to start without media.
+          anyOf:
+            - $ref: "#/components/schemas/StorageExecution"
+            - type: "null"
         nvs:
           $ref: "#/components/schemas/NvsExecution"
     StorageExecution:

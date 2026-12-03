@@ -228,7 +228,7 @@ class CloudStartupTests(unittest.TestCase):
         self.assertEqual(firmware_path.read_bytes(), firmware_before)
 
     def test_cloud_startup_changes_only_session_nvs_and_retains_identity(self):
-        body = self.request(idempotency_key="cloud-request-original")
+        body = self.request(idempotency_key="cloud-request-original", storage=None)
         body_before = json.loads(json.dumps(body))
         with mock.patch.object(service_module.DeviceSession, "start") as start:
             result = self.service.create_session(body)
