@@ -255,10 +255,59 @@ summary {
   overscroll-behavior: contain;
   scrollbar-width: thin;
 }
+.device-group-tools,
+.device-group-actions:not([hidden]),
+.device-group-jumps:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+.device-group-tools {
+  margin-bottom: 0.4rem;
+  font-size: 0.8rem;
+}
+.device-group-tools select {
+  width: auto;
+  max-width: 100%;
+  padding: 0.35rem;
+}
+.device-group-actions button,
+.device-group-jumps button,
+.device-group-toggle {
+  min-height: 32px;
+  border: 1px solid var(--m5-line);
+  border-radius: var(--m5-radius-md);
+  padding: 0.25rem 0.5rem;
+  background: var(--m5-surface-subtle);
+  color: var(--m5-ink);
+  font: inherit;
+  cursor: pointer;
+}
+.device-group-jumps {
+  font-size: 0.75rem;
+  margin-bottom: 0.35rem;
+}
+.device-group-toggle {
+  width: 100%;
+  text-align: left;
+}
+.device-group-toggle::before {
+  content: "";
+  display: inline-block;
+  width: 0.4em;
+  height: 0.4em;
+  margin: 0 0.55em 0.12em 0.1em;
+  border-top: 1px solid;
+  border-right: 1px solid;
+  transform: rotate(45deg);
+}
+.device-group-toggle[aria-expanded="true"]::before {
+  transform: rotate(135deg);
+}
 .device-series-title {
-  grid-column: 1 / -1;
   font-size: 0.875rem;
-  margin: 0.75rem 0 0.25rem;
+  margin: 0.5rem 0 0.25rem;
 }
 .device-choice {
   display: block;
@@ -991,7 +1040,7 @@ summary {
   .device-list {
     max-height: 160px;
   }
-  .device-series {
+  .device-group-items:not([hidden]) {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
     gap: var(--m5-space-xs);
