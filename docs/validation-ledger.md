@@ -5124,3 +5124,7 @@ P4 运行物为 `5010d7a39ba25306fbea7443ced7a0dfa73f968584bc84d93d30fadf0cfefc1
 ## 2026-12-03 Tab5 原生自动面板选择
 
 隔离 Device Service 虚拟设备会话在同一 Flash 镜像上验证 Monster 和 Maker Fighter 选择 ST7123，官方 UserDemo 选择 GT911。三次均捕获非纯色帧、零重启，并在同一控制器收齐一次点按的按下与释放回执。Monster 仍输出 I²C invalid-state 诊断。固件、运行时和会话身份见[证据摘要](evidence/2026-12-03-tab5-auto-panel/summary.json)。
+
+## 2026-12-03 Fire v2.6 原生设备档案
+
+Fire Kids Clock v1.1.0 原始固件与官方 UIFlow2 Fire v2.5.5 在隔离原生 Device Service 会话出帧，零重启，均接受 A 键。外设数据面仍为 partial。见[验证摘要](evidence/2026-12-03-fire-v26/summary.json)。

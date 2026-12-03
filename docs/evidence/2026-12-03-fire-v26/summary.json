@@ -1,0 +1,45 @@
+{
+  "validation": "virtual-device validation",
+  "scope": "native isolated Device Service",
+  "runs": [
+    {
+      "fixture": "job-22b5f9051ac8",
+      "runtime": "66a57f5805b9e85330f86cbf260861ef64097af8",
+      "board": "m5stack-fire-v26",
+      "binary_sha256": "88fde6610ab30b201bcd0a663fd36f545bf88321f26195c4ef6406a03a122a1f",
+      "rom_sha256": "920b70635440517866aab2230964a570d2cf2b676658d93c52fbac108c1cca31",
+      "session": "e68f540101d84c86b02994fed94a3eac",
+      "source_sha256": "a286a1e4491fce557eb3378d852adc08b67e6a480cdffa215179ee2063ea0129",
+      "flash_sha256": "ddc30f7881086a52ba15ec5f16da74aa1de6f76e9d24314736e1f0f5a3b97e3c",
+      "button_a": true,
+      "frame_sha256": "370af00459f013c5b43900996345440f1c8225601a310907903478a889ec0bca",
+      "after_input_frame_sha256": "a9c53852b13ade857cd87690dfaa92483ffb2fd16d5b9a0ff652dda8bea99bb4",
+      "cleanup": "stopped",
+      "virtual_seconds": 11.600449658,
+      "resets": 0,
+      "evidence_sha256": "5f46414de022b9cf77c2c1e05c3d721aea06c56130a2ad977059244643a28e21"
+    },
+    {
+      "fixture": "uiflow2-fire",
+      "runtime": "66a57f5805b9e85330f86cbf260861ef64097af8",
+      "board": "m5stack-fire-v26",
+      "binary_sha256": "88fde6610ab30b201bcd0a663fd36f545bf88321f26195c4ef6406a03a122a1f",
+      "rom_sha256": "920b70635440517866aab2230964a570d2cf2b676658d93c52fbac108c1cca31",
+      "session": "d620f7fb4dc74c5287ae1c127eb5405c",
+      "source_sha256": "d2485142c5cb3bf717ffeeda903ae222e6e37d7ee7bd0a90cc54add9ee6f7435",
+      "flash_sha256": "cd452688fd0dbffccf6c469704c29f33066e3c54f2ca7f40ea2197c0408b9855",
+      "button_a": true,
+      "frame_sha256": "c02b1ec2d33e84a7ad499311bd81e275e3c4c8758f4bb634575eebd687f62731",
+      "after_input_frame_sha256": "754b642593b97d1f469ecb1d4cc23b29b8eddc41f3b3f3aee84ee5f2c83f62a1",
+      "cleanup": "stopped",
+      "virtual_seconds": 11.960381954,
+      "resets": 0,
+      "evidence_sha256": "a435a69478d4a75ae6206a1c59bf3e60fdaf2a5f96402dafc024f37f25cf6e45"
+    }
+  ],
+  "limits": [
+    "No historical session for the Fire job because it had no profile.",
+    "Button A was accepted. A changed clock frame does not independently prove causation.",
+    "Microphone, IMU injection, battery, LED output and power-key end-to-end were not tested."
+  ]
+}

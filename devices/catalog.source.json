@@ -960,8 +960,13 @@
         "display_protocol": "spi-ili9342",
         "execution": "native-esp32sim",
         "peripheral_status": "partial",
-        "validation": {"date": "2026-12-03", "status": "native-boot-display-touch-pass"},
-        "blockers": ["The reviewed 4.21 firmware boots and accepts touch; physical orientation and other peripherals are unverified."],
+        "validation": {
+          "date": "2026-12-03",
+          "status": "native-boot-display-touch-pass"
+        },
+        "blockers": [
+          "The reviewed 4.21 firmware boots and accepts touch; physical orientation and other peripherals are unverified."
+        ],
         "esp32sim": {
           "board": "m5stack-tough",
           "default": true,
@@ -3511,6 +3516,98 @@
           "sha256": "0bfbe5a4acb467d93a7ded2186a4f73adea37511869328b563c15ab73163a018"
         }
       }
+    },
+    {
+      "id": "fire-v26",
+      "name": "Fire v2.6",
+      "sku": "K007-V26",
+      "group": "esp32-lx6",
+      "category": "core",
+      "hardware": {
+        "soc": "ESP32-D0WDQ6-V3",
+        "architecture": "xtensa-lx6",
+        "flash_bytes": 16777216,
+        "psram_bytes": 8388608,
+        "display": {
+          "type": "ips",
+          "width": 320,
+          "height": 240,
+          "shape": "rect",
+          "driver": "ILI9342C",
+          "touch": false,
+          "diagonal_in": 2.0
+        },
+        "controls": [
+          {
+            "id": "a",
+            "type": "button",
+            "label": "A",
+            "gpio": 39
+          },
+          {
+            "id": "b",
+            "type": "button",
+            "label": "B",
+            "gpio": 38
+          },
+          {
+            "id": "c",
+            "type": "button",
+            "label": "C",
+            "gpio": 37
+          },
+          {
+            "id": "power",
+            "type": "button",
+            "label": "PWR"
+          }
+        ],
+        "sensors": [
+          "speaker:dac",
+          "battery:ip5306",
+          "charger:ip5306",
+          "storage:sd-spi",
+          "accel:mpu6886",
+          "gyro:mpu6886",
+          "rgb-led",
+          "microphone:bse3729"
+        ],
+        "power": {
+          "pmic": "IP5306"
+        }
+      },
+      "shell": {
+        "preset": "core"
+      },
+      "runtime": {
+        "backend": "esp32sim-esp32lx6",
+        "chip": "esp32",
+        "status": "boot-capable",
+        "display_protocol": "spi-ili9342",
+        "execution": "native-esp32sim",
+        "peripheral_status": "partial",
+        "blockers": [
+          "Guest board-level peripheral validation is incomplete. Microphone capture and power-key state transitions are not modeled."
+        ],
+        "esp32sim": {
+          "board": "m5stack-fire-v26",
+          "default": true,
+          "flash_bytes": 16777216,
+          "psram_bytes": 8388608,
+          "frame_size": [
+            320,
+            240
+          ]
+        },
+        "validation": {
+          "date": "2026-12-03",
+          "status": "native-boot-display-pass"
+        }
+      },
+      "uiflow2": {
+        "supported": false
+      },
+      "official_docs": "https://docs.m5stack.com/en/core/Fire_v2.6"
     }
   ]
 }
