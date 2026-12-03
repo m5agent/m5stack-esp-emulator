@@ -53,3 +53,27 @@ Pins, bus number, slot and fixture values must match the exact board
 and session. Pass the service's Unit attachment array using `--assembly`.
 The harness currently accepts one board-input action per probe. Radio,
 audio, SD and output-oracle setup and interpretation remain manual.
+
+## Inventory-driven sweep
+
+Use `sweep.py` with a campaign API inventory directory containing
+`boards/<device>.csv` and `parameter-matrix.md`. Start with `--plan-only` or
+use `--limit` for a bounded pilot. Reuse the same output directory to resume
+the stored case IDs against the same device, firmware digest and runtime.
+
+```sh
+python3 tests/uiflow2_interface_matrix/sweep.py \
+  --inventory /path/to/api-inventory --device cores3 \
+  --firmware /path/to/cores3.bin --token-file /path/to/control.token \
+  --out /path/to/ignored-output/cores3
+```
+
+The output includes the generated plan, per-case results, per-callable
+coverage, and candidate rows with guest reproduction source. An invocation
+marker counts as an attempt even if the guest resets. Resolution failures,
+external stimuli, excluded lifecycle operations and unrun variants remain
+visible separately. The host watches guest progress, recovers stalled
+batches with a fresh session, and retains session evidence before stopping.
+Candidate categories require independent triage and functional oracles.
+Use `--skip-reason` to record a known device-wide blocker and
+`--full-shared` to expand shared modules on a board other than CoreS3.
