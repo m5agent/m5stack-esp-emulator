@@ -16,8 +16,7 @@ Cardputer K132、StickS3、Core2、StamPLC 和两版 Atom Matrix 的[双内核�
 [Device Service 候选取证](validation-ledger.md#2026-11-27esp32sim-device-service-控制候选验证)记录来宾 Flash、状态快照、SD 热插拔与 restricted STA。安装、输入、媒体、网络和证据边界见[后端迁移指南](esp32sim-migration.md)及
 [板载状态与受限 Wi-Fi 候选验证](validation-ledger.md#2026-11-27板载状态兼容候选)。原生 esp32sim 会话可实时读取[来宾 CPU 指令计数](device-service-api.md#guest-cpu-progress)与 SoC 复位原因。CoreS3 和 Cardputer-ADV 已通过[同会话虚拟设备验证](validation-ledger.md#2026-12-01-esp32sim-guest-cpu-progress)。
 
-本页维护当前能力和风险。[项目待办](project-backlog.md)保留未完成需求，
-[验证台账](validation-ledger.md)保存原版固件、运行时、操作和结果的精确身份。
+[项目待办](project-backlog.md)保留未完成需求。[验证台账](validation-ledger.md)保存原版固件、运行时、操作和结果的精确身份。
 [工作流总台账](workstreams.md)提供领域分工及相关 Task ID。
 
 | 入口 | 当前结果 |
@@ -29,6 +28,7 @@ Cardputer K132、StickS3、Core2、StamPLC 和两版 Atom Matrix 的[双内核�
 | StopWatch 原版首次配网与重启 | Demo Plus V0.6-OPT 从原始空 NVS 经真实设置、AP 门户 JSON 提交和退出配网取得 STA 地址，原应用保存凭据后同会话重启自动回连。独立 `stopwatch-open-softap-provisioning` 为零主机 IP backend 的固定开放实验网络；WPA2、外网、浏览器及物理 RF 未验证。 [原版冷启动证据](evidence/2026-11-23-stopwatch-factory-provisioning/summary.json) |
 | 已知原版边界 | M5TabOS 在 ST7123 通过连续触摸，98TAB5 无卡冷启仍复位。Core2 2048 真机对照、UIFlow2 云端控制帧 Pong 和 NC1020 原版完整画面仍需验证。 [待办与关闭条件](runtime-model-gap-register.md) |
 | esp32sim 浏览器工作台 | CoreS3 和 Cardputer-ADV 的本地导出在跨站无隔离 iframe 中通过 UIFlow2 编辑器运行、中断、重跑与 Worker 清理。双内核导出提供 QEMU-WASM 选项。 [浏览器实测与边界](validation-ledger.md#2026-11-30esp32sim-浏览器工作台-uart-与文档例程) |
+| 文档嵌入 | `embed=1` 提供 esp32sim 浏览器虚拟设备、固定固件及可选 Wi-Fi/NTP 夹具，正式 Pages 部署待验。Tab5 需要浏览器 C6 sidecar，当前未嵌入。Cardputer Zero 使用独立后端。多文件 Camera quickstart 尚未挂接。M5GFX 0.3.0 的方向变化使 17 个归档文档示例画面旋转，跟踪见 docs repo issue #820。 [部署契约](pages-deployment.md#跨站文档嵌入) · [验证记录](validation-ledger.md#2026-12-02-virtual-device-validation-browser-wasm) |
 | 线上浏览器 | GitHub Pages 使用独立发布的 WASM 产物。已验证的板型、正式站点版本与适用边界见 [Pages 指南](pages-deployment.md)。 |
 | 设备与 Unit | [设备目录](../devices/README.md)和[自动项目快照](project-snapshot.md)提供可用项。[视觉与 Unit 接入汇总](evidence/2026-11-03-visual-campaign-summary/README.md)保存历史里程碑。 |
 

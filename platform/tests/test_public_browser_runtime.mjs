@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import {mock} from 'node:test';
-import {PublicBrowserRuntime,getBrowserProfile,validateBrowserFirmware,decodeBrowserFrame,ESP32SIM_SOURCE_COMMIT,ESP32SIM_LEGACY_COMMIT} from '../web/public-browser-runtime.js';
+import {PublicBrowserRuntime,getBrowserProfile,resolveBrowserFirmwareProfile,validateBrowserFirmware,decodeBrowserFrame,ESP32SIM_SOURCE_COMMIT,ESP32SIM_LEGACY_COMMIT} from '../web/public-browser-runtime.js';
 import {createBrowserAudioPlayer} from '../web/public-browser-audio.js';
+import {parseLaunchConfig} from '../web/public-config.js';
 import {sha256Bytes} from '../web/sha256.js';
 
 const romSha = 'c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd';
@@ -37,6 +38,14 @@ assert.throws(()=>validateBrowserFirmware(overlap,getBrowserProfile('cores3')),{
 const corrupt = firmware(); new DataView(corrupt).setUint32(0x10000+28,0xfffffff,true);
 assert.throws(()=>validateBrowserFirmware(corrupt,getBrowserProfile('papers3')),{code:'truncated_firmware'});
 assert.equal(validateBrowserFirmware(firmware(0,0x1000),getBrowserProfile('stickc')),true);
+const basic = getBrowserProfile('basic-v27');
+const classicMerged = new Uint8Array(firmware(0,0x1000));
+classicMerged[0x1003] = 0x20;
+assert.equal(resolveBrowserFirmwareProfile(classicMerged,basic).flashMb,4);
+assert.equal(basic.flashMb,16);
+classicMerged[0x1003] = 0x30;
+assert.throws(()=>resolveBrowserFirmwareProfile(classicMerged,basic),{code:'flash_size_mismatch'});
+
 assert.equal(validateBrowserFirmware(firmware(13),getBrowserProfile('nanoc6')),true);
 assert.throws(()=>validateBrowserFirmware(firmware(0),getBrowserProfile('stickc')),{code:'merged_firmware_required'});
 assert.throws(()=>validateBrowserFirmware(firmware(9),getBrowserProfile('nanoc6')),{code:'firmware_chip_mismatch'});
@@ -117,6 +126,65 @@ const newLane = (worker) => options({availableProfiles:currentManifest.profiles,
   assert.match(url,/runtime\/esp32sim\/runtime.json$/);
   return new Response(JSON.stringify(currentManifest));
 }});
+const docsFirmware = firmware();
+const docsSha = sha256Bytes(docsFirmware);
+const docsNetwork = {kind:'wifi-ntp',ssid:'Docs Example',psk:'***********'};
+const docsFixture = {device:'cores3',firmwareSha256:docsSha,network:docsNetwork};
+function docsRuntime(worker, fixtures, serve = true) {
+  const normal = newLane(worker);
+  return new PublicBrowserRuntime({...normal,fetchImpl:async (url, init) => {
+    if (url.endsWith('/docs-network-fixtures.json')) {
+      assert.equal(url,'https://example.test/repo/docs-network-fixtures.json');
+      assert.equal(init.redirect,'error');
+      return serve ? Response.json({version:1,fixtures}) : new Response('',{status:404});
+    }
+    return normal.fetchImpl(url);
+  }});
+}
+const docsWorker = new WorkerFixture();
+const docs = docsRuntime(docsWorker,[docsFixture]);
+const beforeEpoch = Math.floor(Date.now()/1000);
+await docs.start({device:'cores3',firmware:docsFirmware,docsNetworkKind:'wifi-ntp'});
+const epoch = docs.receipt.networkEpochSeconds;
+assert(epoch >= beforeEpoch && epoch <= Math.floor(Date.now()/1000));
+assert.equal(docs.receipt.networkFixture,'wifi-ntp');
+assert.deepEqual(docsWorker.calls.slice(-2),[
+  {op:'wifi',spec:`ssid=Docs Example,psk=***********,epoch=${epoch}`},
+  {op:'start',appDirect:false},
+]);
+docs.stop();
+
+for (const {fixtures,kind='wifi-ntp',serve=true} of [
+  {fixtures:[{...docsFixture,firmwareSha256:'0'.repeat(64)}]},
+  {fixtures:[{...docsFixture,device:'cardputer-adv'}]},
+  {fixtures:[docsFixture,docsFixture]},
+  {fixtures:[{...docsFixture,network:{...docsNetwork,psk:'password,epoch=1'}}]},
+  {fixtures:[docsFixture],kind:'arbitrary-network'},
+  {fixtures:[docsFixture],serve:false},
+]) {
+  const worker = new WorkerFixture();
+  const rejected = docsRuntime(worker,fixtures,serve);
+  await assert.rejects(rejected.start({device:'cores3',firmware:docsFirmware,docsNetworkKind:kind}),
+    {code:'browser_fixture_mismatch'});
+  assert.equal(worker.calls.length,0);
+}
+const unlistedFirmware = docsFirmware.slice(0);
+new Uint8Array(unlistedFirmware)[0x100ff] = 1;
+const standalone = parseLaunchConfig(new URLSearchParams({
+  device:'cores3', mode:'browser', engine:'esp32sim', firmware:'https://example.test/display.bin',
+  sha256:sha256Bytes(unlistedFirmware), network:'wifi-ntp',
+}), [{id:'cores3'}]);
+const standaloneRejected = docsRuntime(null,[docsFixture]);
+standaloneRejected.workerFactory = () => assert.fail('Unlisted standalone firmware must never create a Worker');
+await assert.rejects(standaloneRejected.start({
+  device:standalone.device.id, firmware:unlistedFirmware, docsNetworkKind:standalone.docsNetworkKind,
+}), {code:'browser_fixture_mismatch'});
+const noRequestWorker = new WorkerFixture();
+const noRequest = docsRuntime(noRequestWorker,[docsFixture]);
+await noRequest.start({device:'cores3',firmware:docsFirmware});
+assert(!noRequestWorker.calls.some(call=>call.op==='wifi'));
+noRequest.stop();
+
 const c3Worker = new WorkerFixture(), pcm = [];
 const c3 = new PublicBrowserRuntime({...newLane(c3Worker)});
 const player = {push:packet=>pcm.push(packet),close:()=>pcm.push('closed')};

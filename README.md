@@ -31,6 +31,10 @@
 
 浏览器执行需要 HTTPS、Service Worker 和共享内存。首次启动会下载并校验 WASM、ROM 和固件。导入本地 BIN 前请核对[镜像和板型要求](docs/pages-deployment.md#访问者流程与浏览器要求)。
 
+## 嵌入文档
+
+将已适配的 esp32sim 固件固定到 `embed=1` 紧凑 iframe。静态 HTTPS 导出可独立运行。参数、消息协议和适用范围见[文档嵌入指南](docs/pages-deployment.md#跨站文档嵌入)。
+
 ## 本地运行
 
 使用 Python 3.12+，在终端启动工作台。

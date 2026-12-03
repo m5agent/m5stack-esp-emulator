@@ -1166,3 +1166,79 @@ summary {
     gap: var(--m5-space-s);
   }
 }
+
+
+/* The document is a fixed-size viewport. The model's existing resize
+   observer fits the device to the space left by the wrapping toolbar. */
+.public-embed-root,
+.public-embed { height: 100%; overflow: hidden; }
+.public-embed .public-main {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 0;
+}
+.public-embed .public-main > :not(.workbench-grid):not(#errorBanner),
+.public-embed .public-header,
+.public-embed .workbench-grid > :not(.simulator-stage),
+.public-embed .simulator-stage > :not(.embed-toolbar):not(.device-stage):not(#rawFramePanel):not(#serialDrawer),
+.public-embed #serialDrawer > summary {
+  display: none;
+}
+.public-embed #errorBanner {
+  margin: 0;
+  padding: 4px 8px;
+  max-height: 32%;
+  overflow: auto;
+}
+.public-embed .workbench-grid { display: flex; flex: 1; min-height: 0; align-items: stretch; }
+.public-embed .simulator-stage {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+}
+.public-embed .embed-toolbar {
+  z-index: 2;
+  display: flex;
+  flex: none;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  padding: 4px 8px;
+  border-block-end: 1px solid var(--m5-line);
+  background: var(--m5-surface);
+  font-size: 12px;
+}
+.public-embed .embed-toolbar button {
+  width: auto;
+  min-height: 32px;
+  margin: 0;
+  padding: 4px 7px;
+  font-size: inherit;
+}
+.public-embed #openStandalone { white-space: nowrap; }
+.public-embed .device-stage { flex: 1; min-height: 0; height: auto; }
+.public-embed .three-device-hint { display: none; }
+.public-embed #rawFramePanel { flex: 0 1 35%; min-height: 0; padding: 0; }
+.public-embed #rawFramePanel :is(h3, p) { display: none; }
+.public-embed #rawFrameCanvas { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+.public-embed #serialDrawer {
+  display: none;
+  position: absolute;
+  z-index: 1;
+  inset: auto 0 0;
+  max-height: 62%;
+  overflow: auto;
+  background: var(--m5-surface);
+  box-shadow: var(--m5-shadow-lg);
+}
+.public-embed #serialDrawer[open] { display: block; }
+.public-embed #serialDrawer .console-content { padding: 8px; }
+.public-embed #serialOutput,
+.public-embed #pythonOutput { min-height: 0; max-height: 24vh; }
+.public-embed #serialChannel { width: auto; margin-inline-start: 6px; }

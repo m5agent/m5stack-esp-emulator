@@ -31,6 +31,10 @@ Open the [workbench](https://m5agent.github.io/m5stack-esp-emulator/) in desktop
 
 Browser execution requires HTTPS, a Service Worker, and shared memory. The first startup downloads and verifies WASM, the ROM, and firmware. Review the [image and board requirements](docs/pages-deployment.md#访问者流程与浏览器要求) before importing a BIN.
 
+## Embed in documentation
+
+Use `embed=1` to run supported, SHA-pinned esp32sim firmware in a compact iframe. A static HTTPS export can run on its own. See the [documentation embed guide](docs/pages-deployment.md#跨站文档嵌入) for parameters, messaging, and limits.
+
 ## Run locally
 
 Use Python 3.12+ to start the workbench.
