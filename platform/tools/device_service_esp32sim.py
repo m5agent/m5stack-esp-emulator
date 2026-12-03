@@ -90,9 +90,11 @@ def _load_boards():
             native["board"], native["flash_bytes"], native["psram_bytes"],
             tuple(native["frame_size"]) if "frame_size" in native else None,
             groups[device["group"]], native.get("touch", False),
-            "usb" if device["group"] in {"esp32-c6", "esp32-c61", "esp32-p4"} else "uart0",
+            "usb" if device["group"] in {"esp32-c6", "esp32-c61"} else "uart0",
             device.get("uiflow2", {}).get("supported") is True,
-            device["group"] == "esp32-s3" and device_id not in {"atoms3", "atom-echos3r"},
+            # Tab5 v2.5.5 does not expose the MicroPython REPL on USB-JTAG.
+            device["group"] == "esp32-p4"
+            or (device["group"] == "esp32-s3" and device_id not in {"atoms3", "atom-echos3r"}),
         )
         boards[device_id] = board
         if native.get("variants"):

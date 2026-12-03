@@ -41,6 +41,17 @@ The probes used the official firmware with a guest-filesystem overlay.
 Physical hardware behavior was not run. Unmodeled camera optics and JPEG
 encoding are outside these fixture results.
 
+## 2026-12-03 UIFlow2 live program follow-up
+
+Native Device Service virtual-device validation returned a fresh serial nonce
+and rendered text on M5GO v2.6, Tab5 v2.5.4 and v2.5.5, PaperMono and PaperColor. The
+original PaperMono script completed with the longer observation window.
+PaperColor returned from `M5.begin()` and displayed text after the ED2208
+controller cleared busy. Tab5 v2.5.5 previously timed out on USB Serial/JTAG.
+Both Tab5 versions passed with the guest UART0 REPL.
+
+[Exact firmware and runtime hashes, session metadata and frames](https://github.com/m5agent/agent-work-logs/blob/44327e4832180f13ab6903e769aaeb5fae023b76/records/m5stack-esp-emulator/2026-12-03-live-uiflow2-core-paper/followups/tab5-uart0/README.md)
+
 ## 2026-12-03 UIFlow2 v2.5.5 stock firmware startup
 
 Native Device Service virtual-device validation covered the 44 catalog models.

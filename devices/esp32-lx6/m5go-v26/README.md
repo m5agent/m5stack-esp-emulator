@@ -5,7 +5,7 @@
 - 外壳：`核心主控`
 - 运行时：`boot-capable`
 - 外设仿真：`partial`
-- UIFlow2：`不支持`，m5ui：`不支持`
+- UIFlow2：`支持`，m5ui：`不支持`
 - UIFlow2 固件：不适用
 
 ## 硬件档案

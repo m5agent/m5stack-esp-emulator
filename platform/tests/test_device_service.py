@@ -356,7 +356,7 @@ class DeviceServiceUnitTests(unittest.TestCase):
 
     @mock.patch.object(device_service_module.esp32sim.Installation, "ready", return_value=True)
     def test_native_uiflow_profiles_advertise_live_programming(self, _ready):
-        for device_id in ("sticks3", "stickc-plus-se", "cardputer", "nanoc6", "corematrix"):
+        for device_id in ("sticks3", "stickc-plus-se", "cardputer", "nanoc6", "corematrix", "m5go-v26"):
             with self.subTest(device_id=device_id):
                 features = self.service.get_device(device_id)["program_features"]
                 self.assertIn("esp32sim", features["runtimes"])
@@ -368,6 +368,14 @@ class DeviceServiceUnitTests(unittest.TestCase):
                 files = device_service_module.live_bootstrap_files(device_id, native=True)
                 self.assertIn("M5EMU_UART_REPL_READY", files["boot.py"])
                 self.assertNotIn("from machine import UART", files["boot.py"])
+
+    def test_tab5_live_bootstrap_and_panel_variants_use_uart0(self):
+        runtime = device_service_module.esp32sim
+        for variant in runtime.TAB5_PANELS.values():
+            self.assertEqual(variant.repl_console, "uart0")
+        files = device_service_module.live_bootstrap_files("tab5", native=True)
+        self.assertIn("UART(0,", files["boot.py"])
+        self.assertIn("os.dupterm(_repl_uart, 0)", files["boot.py"])
 
     def test_unit_creation_uses_one_catalog_snapshot_for_wiring_and_contract(self):
         registry = device_service_module.UnitRegistry()
