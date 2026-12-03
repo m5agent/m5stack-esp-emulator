@@ -13144,12 +13144,16 @@ class DeviceService:
         if elf_bytes is not None:
             raise ServiceError("storage_not_supported", "Tab5 matching-ELF sessions use the legacy backend", 409)
 
+    def _uses_legacy_review_catalog_for(self, spec: DeviceSpec) -> bool:
+        # Tough has a dedicated native profile and no legacy review backend.
+        return getattr(self, "_legacy_review_catalog", False) and spec.id != "tough"
+
     def _public_device(self, spec: DeviceSpec) -> dict:
         reference_available = spec.reference_available
         backend_ready = spec.supported and spec.backend_ready
         # The pinned reviewer plans explicit QEMU and network sessions using
         # the top-level legacy catalog fields.
-        review_catalog = getattr(self, "_legacy_review_catalog", False)
+        review_catalog = self._uses_legacy_review_catalog_for(spec)
         default_runtime = "qemu" if review_catalog else spec.default_runtime
         native_runtime = default_runtime == esp32sim.RUNTIME
         native_only = native_runtime and not spec.supported
@@ -13355,7 +13359,7 @@ class DeviceService:
             and spec.esp32sim_installation.ready(esp32sim.BOARDS["tab5"])
         )
         native_only = (not spec.supported and spec.default_runtime == esp32sim.RUNTIME
-                       and not getattr(self, "_legacy_review_catalog", False))
+                       and not self._uses_legacy_review_catalog_for(spec))
         if native_only:
             board = esp32sim.BOARDS[device_id]
             local_status = "ready" if spec.esp32sim_installation.ready(board) else "files_missing"

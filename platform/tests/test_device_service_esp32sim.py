@@ -157,9 +157,10 @@ class Esp32SimTests(unittest.TestCase):
                 self.assertEqual(caps["runtime"]["default_mode"], "esp32sim")
                 service._legacy_review_catalog = True
                 row = service.get_device(dev)
-                self.assertFalse(row["creatable"])
-                self.assertFalse(row["features"]["flash"])
-                self.assertEqual(service.get_device_capabilities(dev)["model_status"], "unsupported")
+                self.assertEqual(row["creatable"], dev == "tough")
+                self.assertEqual(row["features"]["flash"], dev == "tough")
+                self.assertEqual(service.get_device_capabilities(dev)["model_status"],
+                                 "supported" if dev == "tough" else "unsupported")
 
     def test_stopwatch_default_leaves_legacy_network_selection_intact(self):
         service = DeviceService.__new__(DeviceService)
