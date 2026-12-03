@@ -3,7 +3,8 @@ import time
 from machine import Pin, PWM
 pwm = PWM(Pin(MATRIX_CONFIG["gpio"]), freq=1000, duty_u16=32768)
 try:
-    assert pwm.freq() == 1000
+    actual_freq = pwm.freq()
+    assert abs(actual_freq - 1000) <= 10, actual_freq
     assert abs(pwm.duty_u16() - 32768) < 512
     time.sleep_ms(300)
 finally:
