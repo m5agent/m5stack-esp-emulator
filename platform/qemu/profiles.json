@@ -1388,12 +1388,8 @@
       "peripheral_status": "partial",
       "priority": 1,
       "board_model": "m5atoms3rcam",
-      "display_model": "spi-gc9107",
-      "display": {
-        "driver": "GC9107",
-        "width": 128,
-        "height": 128
-      },
+      "display_model": "none",
+      "display": null,
       "input": [
         "gpio-button"
       ],
@@ -1420,7 +1416,7 @@
         }
       },
       "board_work": [
-        "Official UIFlow2 v2.5.4 boot, board id 144, 128x128 GC9107 init",
+        "Official UIFlow2 v2.5.4 boot, board id 144, historical virtual GC9107 init",
         "Software SCCB camera path: camera.init() True and capture() 153600-byte QVGA RGB565 frame",
         "LCD_CAM DVP geometry follows the GC0308 window/subsample registers: QQVGA, 240x240, QVGA, CIF and VGA frames match the reconstructed waveform",
         "QOM-driven five-frame QVGA stream: distinct digests, each a reconstructed scene frame"
@@ -1446,12 +1442,8 @@
       "peripheral_status": "partial",
       "priority": 1,
       "board_model": "m5atoms3rm12",
-      "display_model": "spi-gc9107",
-      "display": {
-        "driver": "GC9107",
-        "width": 128,
-        "height": 128
-      },
+      "display_model": "none",
+      "display": null,
       "input": [
         "gpio-button"
       ],
@@ -1485,7 +1477,7 @@
         }
       },
       "board_work": [
-        "Official UIFlow2 v2.5.4 shared image (M5Burner entry declares AtomS3R-CAM and AtomS3R-M12) boot, board id 144, 128x128 GC9107 init",
+        "Official UIFlow2 v2.5.4 shared image (M5Burner entry declares AtomS3R-CAM and AtomS3R-M12) boot, board id 144, historical virtual GC9107 init",
         "OV3660 16-bit SCCB model: guest scan reads PID 0x3660 at 0x3c; camera.init() True",
         "LCD_CAM DVP geometry follows OV3660 output-size registers (0x3808-0x380b): QQVGA, QVGA, VGA and HD frames match the reconstructed waveform",
         "QOM-driven five-frame QVGA stream: distinct digests, each a reconstructed scene frame",
