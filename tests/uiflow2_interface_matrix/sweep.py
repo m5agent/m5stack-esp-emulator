@@ -545,14 +545,17 @@ def execute(service, args, cases, output, prior):
                     prior[key] = result[key]
             missing = [case for case in batch if case["id"] not in prior]
             if missing:
-                if transport_error and not started:
-                    # The batch itself never reached the guest.  Shrink it
-                    # rather than blaming a callable.
+                transfer_failed = bool(transport_error) and (
+                    not started or "504" in transport_error or "source transfer" in transport_error)
+                if transfer_failed:
+                    # The batch itself never reached the guest (or the console
+                    # dropped the paste).  Shrink it rather than blaming a
+                    # callable.
                     if len(batch) == 1:
                         prior[batch[0]["id"]] = ["resolve", "TransportError", transport_error]
                         batch_limit = args.batch_size
                     else:
-                        batch_limit = max(1, len(batch) // 2)
+                        batch_limit = max(1, min(batch_limit, len(batch)) // 2)
                 else:
                     # The guest stopped while running one case.  That case is
                     # the culprit; everything after it never ran and stays
@@ -655,8 +658,8 @@ def main():
     parser.add_argument("--url", default="http://127.0.0.1:19743")
     parser.add_argument("--runtime", default="esp32sim")
     parser.add_argument("--runtime-variant")
-    parser.add_argument("--batch-size", type=int, default=200)
-    parser.add_argument("--timeout", type=int, default=25)
+    parser.add_argument("--batch-size", type=int, default=150)
+    parser.add_argument("--timeout", type=int, default=20)
     parser.add_argument("--max-sessions", type=int, default=200)
     parser.add_argument("--full-shared", action="store_true")
     parser.add_argument("--plan-only", action="store_true")
