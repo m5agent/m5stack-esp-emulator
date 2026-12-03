@@ -7523,8 +7523,22 @@ class DeviceSession:
         if self._console is None or not self._program_lock.acquire(blocking=False):
             raise UIFlowRuntimeError("program_loader_probe_unavailable", "bootstrap console ownership is unavailable")
         try:
-            record = probe_main_loader(self._console, timeout=min(20.0, self.ready_timeout),
-                                       cancelled=self._stop_event.is_set)
+            timeout = min(20.0, self.ready_timeout)
+            if self.runtime == esp32sim.RUNTIME and self.spec.id == "corematrix":
+                from micropython_repl import RawREPL
+
+                # This board's bytecode loader canary times out after source
+                # transfer. Admit source only after a complete guest exchange.
+                nonce = uuid.uuid4().hex
+                client = RawREPL(self._console, timeout=timeout, cancelled=self._stop_event.is_set)
+                client.synchronize()
+                response = client.execute(f"print({nonce!r})")
+                if response["stdout"].strip() != nonce.encode():
+                    raise UIFlowRuntimeError("program_source_probe_unconfirmed", "guest did not return the source probe nonce")
+                record = {"schema_version": 1, "status": "unsupported", "mpy_entrypoint": False,
+                          "reason": "source-only-bootstrap", "probe": {"owner_restored": True, "nonce": nonce}}
+            else:
+                record = probe_main_loader(self._console, timeout=timeout, cancelled=self._stop_event.is_set)
             self._check_cancelled()
             if (not isinstance(record, dict) or record.get("status") not in {"verified", "unsupported"}
                     or record.get("probe", {}).get("owner_restored") is not True
@@ -14117,7 +14131,7 @@ class DeviceService:
             # Keep idempotency bound to the original caller request above.
             # Initialization uses the established immutable source/Flash path
             # once; subsequent /program requests only use the live guest UART.
-            bootstrap = self.create_uiflow_firmware({"device_id": device_id, "files": live_bootstrap_files(device_id),
+            bootstrap = self.create_uiflow_firmware({"device_id": device_id, "files": live_bootstrap_files(device_id, native=use_esp32sim),
                 **({"base_firmware_id": payload["base_firmware_id"], "expected_base_sha256": payload["expected_base_sha256"]}
                    if explicit_program_base else
                    {"expected_base_sha256": _management_binding["expected_reference_sha256"]} if _management_binding is not None else {})})

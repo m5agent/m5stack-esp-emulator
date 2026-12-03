@@ -13,8 +13,8 @@ firmware initialization.
 
 UIFlow2 live programming can use `program_mode="uiflow-live"` at session
 creation on admitted reference devices, including AtomS3 and StickC Plus2 on
-both QEMU and esp32sim. It initializes the guest UART REPL
-route once, then `POST /sessions/{id}/program` interrupts and executes each new complete
+both QEMU and esp32sim. Native UIFlow2 profiles use the board’s emulated UART0
+or USB Serial/JTAG controller. The service initializes the guest REPL route once, then `POST /sessions/{id}/program` interrupts and executes each new complete
 Python source checkpoint or complete file package inside that same guest, without reflashing
 or resetting the VM. `GET /sessions/{id}/program` returns execution and immutable
 source revision identities. Source is limited to 64 KiB UTF-8; submissions require
@@ -183,8 +183,11 @@ The Cardputer-ADV GPIO44 readback is available on supporting runtimes at
 normalized duty. Up to four completed single-block RMT transmissions include
 the virtual timestamps, symbol data and controller settings.
 
-Tab5 live programming selects esp32sim and uses the guest's existing USB
-Serial/JTAG REPL. The API still accepts `program_transport="uart-repl"`.
+Tab5 live programming selects esp32sim. The service uses the existing USB
+Serial/JTAG REPL on ESP32-C6, ESP32-C61, and ESP32-P4 profiles. ESP32-S3 profiles
+can configure a UART0 REPL with MicroPython’s `os.dupterm` at bootstrap.
+The API uses `program_transport="uart-repl"` for both console types.
+CoreMatrix verifies live source execution at bootstrap and exposes `main.py`.
 Use `base_firmware_id` and `expected_base_sha256` to pin an uploaded UIFlow2
 base. The one-time filesystem bootstrap preserves the application partition.
 
