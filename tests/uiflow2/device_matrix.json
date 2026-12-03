@@ -634,6 +634,12 @@
       "timeout": 150
     },
     {
+      "id": "tough",
+      "backend": "esp32sim-esp32lx6",
+      "mode": "excluded",
+      "reason": "Native esp32sim target for merged user firmware. No UIFlow2 matrix image."
+    },
+    {
       "id": "stickt2",
       "backend": "qemu-esp32lx6",
       "network_status": "unverified",

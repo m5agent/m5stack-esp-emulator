@@ -134,7 +134,7 @@ class Esp32SimTests(unittest.TestCase):
             "atoms3", "atoms3r", "nanoc6", "nesso-n1", "paperdiy", "papermono", "papers3", "stamplc",
             "stickc", "stickc-plus", "stickc-plus2", "stickc-plus-se",
             "atom-echos3r", "atoms3-lite", "atoms3r-cam", "atoms3r-m12", "atoms3u", "basic-v27",
-            "papercolor", "stackchan", "tab5", "corematrix", "sticks3", "stopwatch",
+            "papercolor", "stackchan", "tab5", "corematrix", "sticks3", "stopwatch", "tough",
         })
         self.assertEqual(set(runtime.BOARDS), set(selected) - {"cardputer-zero"})
         self.assertEqual(runtime.BOARD_VARIANTS["basic-v27"]["flash-4mb"].flash, 4 << 20)
@@ -144,7 +144,7 @@ class Esp32SimTests(unittest.TestCase):
     def test_native_only_defaults_advertise_their_session_capabilities(self):
         service = DeviceService.__new__(DeviceService)
         service.specs = load_device_specs()
-        for dev in ("m5stick", "stickt2", "corematrix"):
+        for dev in ("m5stick", "stickt2", "corematrix", "tough"):
             with self.subTest(device=dev), patch.object(runtime.Installation, "ready", return_value=True):
                 service._legacy_review_catalog = False
                 row = service.get_device(dev)

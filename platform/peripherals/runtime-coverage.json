@@ -657,6 +657,11 @@
     ]
   },
   "device_case_groups": {
+    "tough": {
+      "status": "candidate",
+      "blocker": "Tough needs an exact-firmware Device Service run with a nonblank frame and guest-observed touch.",
+      "models": []
+    },
     "sticks3": {
       "matrix": [
         "sticks3-peripherals",

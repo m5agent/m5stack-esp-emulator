@@ -3,6 +3,7 @@
   "completion_policy": {
     "rule": "A simulated model must declare its bus/controller data plane, an injection interface and at least one device on which the UIFlow2 path was exercised. A partial or planned model must declare a concrete blocker. Device manifests must expose the same blocker set. Hardware requirements and modeled components are checked in both directions so a new device cannot hide a peripheral outside its inventory. Every runtime case must declare the exact models it covers, and every simulated component must have a device-local case. A device with any unfinished component must be explicitly allowlisted for temporary backend work; all new devices must be peripheral-complete.",
     "incomplete_device_allowlist": {
+      "tough": {"reason": "Tough device-local guest driver evidence is pending.", "review_by": "2027-01-15"},
       "cardputer": {
         "reason": "Stock K132 display and original GPIO keyboard passed. SPI microSD data, audio, IR, RGB, ADC calibration, USB, networking and power sequencing remain partial.",
         "review_by": "2026-12-31"
@@ -108,6 +109,17 @@
     "not-applicable"
   ],
   "models": {
+    "touch-chsc6540": {
+      "kind": "touch",
+      "injection": ["esp32sim-touch"],
+      "interface": "i2c",
+      "address": "0x2e",
+      "capabilities": [
+        "touch"
+      ],
+      "status": "partial",
+      "blocker": "Tough device-local guest driver evidence is pending."
+    },
     "gpio-button": {
       "kind": "button",
       "interface": "gpio",
@@ -1588,6 +1600,63 @@
     }
   },
   "devices": {
+    "tough": {
+      "board_model": "m5stack-tough",
+      "peripheral_status": "partial",
+      "evidence": [
+        "https://docs.m5stack.com/en/core/Tough"
+      ],
+      "components": [
+        {
+          "id": "touch",
+          "model": "touch-chsc6540",
+          "status": "partial"
+        },
+        {
+          "id": "pmic",
+          "model": "axp192",
+          "status": "partial",
+          "compatibility": true
+        },
+        {
+          "id": "rtc",
+          "model": "pcf8563",
+          "status": "partial"
+        },
+        {
+          "id": "speaker",
+          "model": "ns4168",
+          "status": "partial"
+        },
+        {
+          "id": "sd",
+          "model": "sd-card-spi",
+          "status": "partial"
+        }
+      ],
+      "peripheral_blockers": [
+        {
+          "model": "touch-chsc6540",
+          "reason": "Tough device-local guest driver evidence is pending."
+        },
+        {
+          "model": "axp192",
+          "reason": "Tough device-local guest driver evidence is pending."
+        },
+        {
+          "model": "pcf8563",
+          "reason": "Tough device-local guest driver evidence is pending."
+        },
+        {
+          "model": "ns4168",
+          "reason": "Tough device-local guest driver evidence is pending."
+        },
+        {
+          "model": "sd-card-spi",
+          "reason": "Tough device-local guest driver evidence is pending."
+        }
+      ]
+    },
     "sticks3": {
       "board_model": "m5sticks3",
       "evidence": [
