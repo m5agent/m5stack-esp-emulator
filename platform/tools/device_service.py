@@ -280,6 +280,7 @@ from firmware_filesystems import inventory_sd_filesystems  # noqa: E402
 from esp32_freertos_task_details import annotate_task_metadata  # noqa: E402
 from device_service_audio import (  # noqa: E402
     CARDPUTER_AUDIO_DEVICES, MICROPHONE_RATE, PCM_MAX_READ_BYTES,
+    native_microphone_feature as _native_microphone_feature,
     TAB5_AUDIO_EVIDENCE_BYTES, TAB5_AUDIO_MAX_LEASE_SECONDS, TAB5_AUDIO_SOURCE,
     TAB5_ESP32SIM_AUDIO_SOURCE, TAB5_PCM_FRAME_BYTES, TAB5_WAV_HEADER_BYTES, TAB5_WAV_PLACEHOLDER,
     TAB5_AUDIO_WINDOW_EVIDENCE_BYTES, TAB5_MICROPHONE_CHANNELS, TAB5_MICROPHONE_RATE,
@@ -11550,7 +11551,7 @@ class Esp32SimDeviceSession(DeviceSession):
                 mic=self.service.artifacts.path(self._mic) if self._mic else None,
                 network=self.network_config,
                 pcap=self.network_pcap if self.network_config else None,
-                flash_readback=self._flash_readback if live_flash or self._supports_service_feature("cardputer-microphone-load") else None,
+                flash_readback=self._flash_readback if live_flash or self._supports_service_feature(_native_microphone_feature(self.spec.id)) else None,
                 sd_initially_ejected=self.storage_config.get("sd_initially_ejected", False),
                 grove_tmp105=grove_tmp105,
                 stereo_capture=stereo_capture,
@@ -12015,8 +12016,8 @@ class Esp32SimDeviceSession(DeviceSession):
         raise ServiceError("not_supported_on_runtime", "Operation is unavailable on esp32sim", 409)
 
     def audio_inject(self, payload):
-        if (self.spec.id not in CARDPUTER_AUDIO_DEVICES
-                or not self._supports_service_feature("cardputer-microphone-load")):
+        feature = _native_microphone_feature(self.spec.id)
+        if feature is None or not self._supports_service_feature(feature):
             return self._unsupported()
         self._require_runtime_permission("audio.inject")
         artifact_id = payload.get("artifact_id")
@@ -13504,8 +13505,7 @@ class DeviceService:
                         "sample_format": "s16le", "sample_rate_hz": MICROPHONE_RATE,
                         "channels": 1, "applies_on": "load",
                     },
-                }} if spec.id in CARDPUTER_AUDIO_DEVICES
-                    and "cardputer-microphone-load" in native_features
+                }} if _native_microphone_feature(spec.id) in native_features
                     and spec.esp32sim_installation.ready(esp32sim.BOARDS[spec.id]) else {}),
                 **({"esp32sim_audio": {
                     "runtime": esp32sim.RUNTIME, "capture": TAB5_ESP32SIM_AUDIO_SOURCE,
