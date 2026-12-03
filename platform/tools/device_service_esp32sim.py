@@ -108,7 +108,7 @@ SD_DEVICES = frozenset({
     "cores3", "stackchan", "cardputer", "cardputer-adv", "tab5", "basic-v27", "fire-v26", "m5go-v26", "m5paper",
     "core2", "paperdiy", "papermono", "papers3", "papercolor", "stamplc",
 })
-CAMERA_DEVICES = frozenset({"cores3", "stackchan", "atoms3r-cam", "atoms3r-m12"})
+CAMERA_DEVICES = frozenset({"timercamera", "cores3", "stackchan", "atoms3r-cam", "atoms3r-m12"})
 CAMERA_SEQUENCE_DEVICES = frozenset({"atoms3r-cam", "atoms3r-m12"})
 GROVE_TMP105_DEVICES = frozenset({"atom-echo", "basic-v27"})
 ATOM_IO_DEVICES = frozenset({"atom-echo", "atomu", "atom-lite", "atom-matrix", "atom-matrix-v11"})
@@ -341,13 +341,22 @@ def spawn_command(installation, board, fd, flash, *, sd=None, cam=None, mic=None
         "--boot", "rom", "--flash-image", str(flash), "--console", "none",
         "--service-fd", str(fd),
     ]
-    uses_fixture = network and (
+    timer_capture = (network and network["profile"] == "esp32sim-softap"
+                     and board.name == "m5stack-timercamera")
+    uses_fixture = timer_capture or network and (
         network["profile"] in {REVIEW_STA_PROFILE, STICKS3_PROVISION_PROFILE, CARDPUTER_SOFTAP_PROFILE} or hci_port is not None
     )
     if fixture_fd is not None:
         if (not uses_fixture
                 or network["mode"] != "restricted" or board.is_tab5 or fixture_mac is None or fixture_fd == fd):
             raise ValueError("esp32sim requires a separate restricted fixture socket")
+        if timer_capture:
+            if portal_mac is None:
+                raise ValueError("TimerCamera capture requires a virtual station")
+            settings = f"ssid={network['ssid']},mac={portal_mac}"
+            if network["psk"]:
+                settings += f",psk={network['psk']}"
+            command += ["--wifi-sta", settings]
         if network["profile"] == STICKS3_PROVISION_PROFILE:
             if board.name != "m5stack-sticks3" or portal_mac is None:
                 raise ValueError("esp32sim provisioning requires the StickS3 portal station")
@@ -398,7 +407,9 @@ def spawn_command(installation, board, fd, flash, *, sd=None, cam=None, mic=None
         settings = f"ssid={network['ssid']}"
         if network["psk"]:
             settings += f",psk={network['psk']}"
-        if network.get("profile") == "esp32sim-softap":
+        if timer_capture:
+            command += ["--wifi", "ssid=timer-camera-validation-fixture", "--net", "restricted"]
+        elif network.get("profile") == "esp32sim-softap":
             command += ["--wifi-sta", settings]
         else:
             command += ["--wifi", settings, "--net", network.get("mode", "nat")]

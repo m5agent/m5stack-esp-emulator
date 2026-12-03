@@ -5150,3 +5150,7 @@ Fire Kids Clock v1.1.0 原始固件与官方 UIFlow2 Fire v2.5.5 在隔离原生
 ## 2026-12-03 Chain Captain UserDemo V0.2
 
 原生 Device Service 启动官方合并镜像，输出 240×240 画面。Chain IoT 显示 5 个节点，编码器详情的 Value 经 GPIO18/17 UART 注入从 0 变为 192。同一会话保存证据 ZIP 后以 `purge=0` 停止。[镜像、运行时与前后证据](evidence/2026-12-03-chain-captain/summary.json)
+
+## 2026-12-03 TimerCamera 原厂 AP 与 OV3660
+
+虚拟设备验证使用原厂 AP 固件。基线可完成 WPA2 关联、DHCP 与 HTTP 握手，拍摄请求返回 500。修正经典 ESP32 I2S 的 HREF 路由后，原版 `/capture` 返回与输入完全一致的 320×240 JPEG，OV3660 记录 13 次取帧。RTC 唤醒与物理光学未验证。[复现与哈希](https://github.com/m5agent/agent-work-logs/blob/ec4c7350926869fa04351fc46b464f7fc6b51408/records/esp32sim/2026-12-03-timercamera-tab5-review/report.md)。

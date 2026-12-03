@@ -1101,6 +1101,41 @@
       }
     },
     {
+      "id": "timercamera",
+      "name": "TimerCamera",
+      "sku": "U082",
+      "group": "esp32-lx6",
+      "group_label": "ESP32 LX6",
+      "category": "unit",
+      "path": "esp32-lx6/timercamera",
+      "shell": "core",
+      "display": null,
+      "runtime": {
+        "backend": "esp32sim-esp32lx6",
+        "chip": "esp32",
+        "status": "boot-capable",
+        "display_protocol": "none",
+        "execution": "native-esp32sim",
+        "peripheral_status": "partial",
+        "blockers": [
+          "Factory AP JPEG capture is validated. RTC wake and battery/power behavior remain unqualified."
+        ],
+        "esp32sim": {
+          "board": "m5stack-timercamera",
+          "default": true,
+          "flash_bytes": 4194304,
+          "psram_bytes": 8388608
+        },
+        "validation": {
+          "date": "2026-12-03",
+          "status": "native-factory-ap-jpeg-pass"
+        }
+      },
+      "uiflow2": {
+        "supported": false
+      }
+    },
+    {
       "id": "tough",
       "name": "Tough",
       "sku": "K034",

@@ -663,6 +663,11 @@
     ]
   },
   "device_case_groups": {
+    "timercamera": {
+      "status": "candidate",
+      "blocker": "The factory AP JPEG path passes. A reusable matrix case and RTC wake qualification are pending.",
+      "models": []
+    },
     "chain-captain": {
       "external": ["chain-captain-userdemo"],
       "models": ["chain-uart"]
