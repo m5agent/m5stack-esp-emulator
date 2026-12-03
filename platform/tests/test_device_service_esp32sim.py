@@ -134,7 +134,7 @@ class Esp32SimTests(unittest.TestCase):
             "atoms3", "atoms3r", "nanoc6", "nesso-n1", "paperdiy", "papermono", "papers3", "stamplc",
             "stickc", "stickc-plus", "stickc-plus2", "stickc-plus-se",
             "atom-echos3r", "atoms3-lite", "atoms3r-cam", "atoms3r-m12", "atoms3u", "basic-v27",
-            "papercolor", "stackchan", "tab5", "corematrix", "sticks3", "stopwatch", "tough", "fire-v26", "unit-c6l",
+            "papercolor", "stackchan", "tab5", "corematrix", "sticks3", "stopwatch", "tough", "fire-v26", "unit-c6l", "m5go-v26",
         })
         self.assertEqual(set(runtime.BOARDS), set(selected) - {"cardputer-zero"})
         self.assertEqual(runtime.BOARD_VARIANTS["basic-v27"]["flash-4mb"].flash, 4 << 20)

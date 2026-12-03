@@ -1,0 +1,81 @@
+{
+  "m5go-v26": {
+    "source_sha256": "032a8be8144847f79e000f9330b1b181b9424575bc1daac53bfb022dd1b48509",
+    "flash_sha256": "db4095f704abb5820bc1f384934f78789bb2bbd39ee89483e855c53dc310beb4",
+    "nonblank": true,
+    "cleanup": "stopped",
+    "progress": {
+      "schema_version": 1,
+      "source": "runtime",
+      "kind": "retired_instructions",
+      "value": 2159139046,
+      "cores": [
+        {
+          "id": 0,
+          "retired": 550842655
+        },
+        {
+          "id": 1,
+          "retired": 1608296391
+        }
+      ],
+      "virtual_time_ns": 11720119112,
+      "reset_count": 0,
+      "last_reset_reason": null
+    },
+    "firmware": "M5GO v0.16",
+    "source": "https://github.com/m5stack/M5GO/tree/084e878dfdeabe3de883809db79bfb94b3a067b4/firmware/v0.16",
+    "assembly": {
+      "firmware_offset": "0x1000",
+      "spiffs_offset": "0x170000",
+      "erased_byte": "0xff"
+    },
+    "boundary": "Official M5GO v0.16 boot and frame, with the v2.6 board profile. Historical Burner packages remain untested.",
+    "runtime": {
+      "board": "m5stack-m5go-v26",
+      "binary_sha256": "ca0baae33ead83b049d2450c188049baaf7fb7f6509a4c51ad4d0a7e04502e53",
+      "rom_sha256": "920b70635440517866aab2230964a570d2cf2b676658d93c52fbac108c1cca31",
+      "commit": "b668d08ca05d67f2874f47795753992fb048f273"
+    }
+  },
+  "cardputer-adv": {
+    "source_sha256": "4a3cc46a1794fde3faca70e6fab62e6f3799333a181813a0f61c9d938d4e07d7",
+    "flash_sha256": "8e6317bce1c7736abf80d80cc2cd8092aaa111ef31d9a7ef936b4b0f6305bc8a",
+    "nonblank": true,
+    "cleanup": "stopped",
+    "progress": {
+      "schema_version": 1,
+      "source": "runtime",
+      "kind": "retired_instructions",
+      "value": 215407304,
+      "cores": [
+        {
+          "id": 0,
+          "retired": 72167432
+        },
+        {
+          "id": 1,
+          "retired": 143239872
+        }
+      ],
+      "virtual_time_ns": 11660128504,
+      "reset_count": 0,
+      "last_reset_reason": null
+    },
+    "firmware": "FeiyuOS v0.7.7",
+    "source": "https://github.com/hedykan/FeiyuOS/releases/tag/v0.7.7",
+    "prior_fault": {
+      "pc": "0x421211b6",
+      "address": "0x3c000024",
+      "function": "control_construct",
+      "cause": "internal heap backed by occupied DCache lines"
+    },
+    "boundary": "Original firmware boots and draws with zero resets. App networking and peripheral features remain untested.",
+    "runtime": {
+      "board": "m5stack-cardputer-adv",
+      "binary_sha256": "91377b32ec1c28de047dfa94f5f6afed6fd3767fe9f6d4d68d3c3a113136f3dd",
+      "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+      "commit": "1ec8d87bdb4436fed7407e77506bbfd35cf0dbb5"
+    }
+  }
+}
