@@ -123,7 +123,7 @@ def generate(rows, matrix, full_shared):
     for row in rows:
         module, cls, name, kind = (row[k] for k in ("module", "class", "name", "kind"))
         key = ".".join(filter(None, (module, cls, name)))
-        shared = module in SHARED or (module == "M5" and cls in {"Lcd", "Display", "Widgets"})
+        shared = module in SHARED or (module == "M5" and cls in {"Lcd", "Display", "Widgets", "Canvas"})
         smoke_key = (module, cls if module == "M5" else "")
         if not full_shared and shared and (smoke_key in smoke or kind in {"class", "constructor"}):
             skipped[key] = "shared software coverage assigned to CoreS3"
@@ -215,10 +215,14 @@ def get_owner(case, module):
     cls = case["class"]
     if not cls:
         return module
+    key = (case["module"], cls)
+    if key == ("M5", "Canvas"):
+        if key not in instances:
+            instances[key] = (True, module.Lcd.newCanvas(16, 16))
+        return instances[key][1]
     owner = getattr(module, cls)
     if not isinstance(owner, type) or case["ctor"] is None:
         return owner
-    key = (case["module"], cls)
     if key not in instances:
         try:
             instances[key] = (True, owner(*[evaluate(v) for v in case["ctor"]]))
