@@ -10,7 +10,7 @@
 
 - 设备登记：`39` 台；Device Service 可创建：`35` 台（后端类型登记）。
 - Device Service 可创建计数只表示源码后端登记，不查询当前主机的 `backend_ready`/`creatable`；实际可创建性以设备 API 返回为准。
-- 普通 Device Service 请求在源码中选择 `esp32sim` 的设备：`atom-echo`，`atom-echos3r`，`atom-lite`，`atom-matrix`，`atom-matrix-v11`，`atoms3`，`atoms3-lite`，`atoms3r`，`atoms3r-cam`，`atoms3r-m12`，`atoms3u`，`atomu`，`basic-v27`，`cardputer`，`cardputer-adv`，`core2`，`corematrix`，`cores3`，`dial`，`fire-v26`，`m5stick`，`nanoc6`，`nesso-n1`，`papercolor`，`paperdiy`，`papermono`，`papers3`，`stackchan`，`stamplc`，`stickc`，`stickc-plus`，`stickc-plus-se`，`stickc-plus2`，`sticks3`，`stickt2`，`stopwatch`，`tab5`，`tough`。Tab5 根据固件与面板组合选择。
+- 普通 Device Service 请求在源码中选择 `esp32sim` 的设备：`atom-echo`，`atom-echos3r`，`atom-lite`，`atom-matrix`，`atom-matrix-v11`，`atoms3`，`atoms3-lite`，`atoms3r`，`atoms3r-cam`，`atoms3r-m12`，`atoms3u`，`atomu`，`basic-v27`，`cardputer`，`cardputer-adv`，`core2`，`corematrix`，`cores3`，`dial`，`fire-v26`，`m5stick`，`nanoc6`，`nesso-n1`，`papercolor`，`paperdiy`，`papermono`，`papers3`，`stackchan`，`stamplc`，`stickc`，`stickc-plus`，`stickc-plus-se`，`stickc-plus2`，`sticks3`，`stickt2`，`stopwatch`，`tab5`，`tough`。Tab5 原生自动档案根据触控 I²C 探测选择面板。
 - 设备分组：`esp32-c6` 2，`esp32-c61` 1，`esp32-lx6` 15，`esp32-p4` 1，`esp32-s3` 19，`linux-arm64` 1。
 - 外设状态：`partial` 26，`simulated` 13。
 
@@ -170,7 +170,7 @@
 
 - `tests/`：`184` 个可执行 Python 测试文件，分布在 `85` 个目录；`253` 个 evidence JSON。
 - `patches/`：`17` 个补丁组，`386` 个 patch 文件。
-- 文档：`764` 个 Markdown 页面；除本生成页外共 `84606` 行。
+- 文档：`764` 个 Markdown 页面；除本生成页外共 `84607` 行。
 
 ## 文档与测试
 

@@ -315,7 +315,7 @@ class QemuProfileTest(unittest.TestCase):
         self.assertEqual(groups["esp32-s3"], 19)
         self.assertEqual(groups["esp32-c6"], 2)
         self.assertEqual(groups["esp32-p4"], 1)
-        self.assertEqual(groups["esp32-lx6"], 14)
+        self.assertEqual(groups["esp32-lx6"], 15)
         self.assertEqual(groups["linux-arm64"], 1)
         qemu_count = sum(
             row["backend"].startswith("qemu-esp32")
