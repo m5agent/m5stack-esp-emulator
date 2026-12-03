@@ -1,10 +1,10 @@
 {
   "id": "unit-c6l",
   "name": "Unit C6L",
-  "sku": "U201",
+  "sku": "U202",
   "group": "esp32-c6",
   "category": "unit",
-  "series": "nano",
+  "series": "wireless-unit",
   "hardware": {
     "soc": "ESP32-C6",
     "architecture": "riscv32",

@@ -43,9 +43,21 @@
     "dial": "Dial",
     "chain": "Chain",
     "stamp": "Stamp",
-    "nano": "Nano / C6",
-    "camera": "Camera",
+    "matrix": "CoreMatrix / LED Matrix",
+    "arduino": "Arduino / Nesso",
+    "nano": "Nano",
+    "camera": "Camera Unit",
+    "wireless-unit": "Wireless Unit",
+    "wearable": "Wearables",
+    "robot": "Hobby / Robotics",
     "other": "其他"
+  },
+  "series_featured": {
+    "core": "cores3",
+    "stick": "sticks3",
+    "atom": "atoms3r",
+    "cardputer": "cardputer-adv",
+    "paper": "papercolor"
   },
   "devices": [
     {
@@ -250,7 +262,7 @@
       "sku": "C152",
       "group": "esp32-s3",
       "category": "wearable",
-      "series": "other",
+      "series": "wearable",
       "hardware": {
         "soc": "ESP32-S3R8",
         "architecture": "xtensa-lx7",
@@ -1294,7 +1306,7 @@
       "sku": "K151 / K151-R",
       "group": "esp32-s3",
       "category": "robot",
-      "series": "other",
+      "series": "robot",
       "hardware": {
         "soc": "ESP32-S3",
         "architecture": "xtensa-lx7",
@@ -1691,7 +1703,7 @@
       "sku": "DK001",
       "group": "esp32-c6",
       "category": "core",
-      "series": "core",
+      "series": "arduino",
       "hardware": {
         "soc": "ESP32-C6",
         "architecture": "riscv32",
@@ -3475,7 +3487,7 @@
       "sku": "C158",
       "group": "esp32-c61",
       "category": "core",
-      "series": "core",
+      "series": "matrix",
       "hardware": {
         "soc": "ESP32-C61HR8",
         "architecture": "riscv-rv32",
@@ -3665,10 +3677,10 @@
     {
       "id": "unit-c6l",
       "name": "Unit C6L",
-      "sku": "U201",
+      "sku": "U202",
       "group": "esp32-c6",
       "category": "unit",
-      "series": "nano",
+      "series": "wireless-unit",
       "hardware": {
         "soc": "ESP32-C6",
         "architecture": "riscv32",

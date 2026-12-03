@@ -4,7 +4,7 @@
   "sku": "K151 / K151-R",
   "group": "esp32-s3",
   "category": "robot",
-  "series": "other",
+  "series": "robot",
   "hardware": {
     "soc": "ESP32-S3",
     "architecture": "xtensa-lx7",

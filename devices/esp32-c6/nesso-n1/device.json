@@ -4,7 +4,7 @@
   "sku": "DK001",
   "group": "esp32-c6",
   "category": "core",
-  "series": "core",
+  "series": "arduino",
   "hardware": {
     "soc": "ESP32-C6",
     "architecture": "riscv32",

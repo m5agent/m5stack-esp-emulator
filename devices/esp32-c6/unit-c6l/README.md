@@ -1,6 +1,6 @@
 # Unit C6L
 
-- SKU：`U201`
+- SKU：`U202`
 - 分组：`ESP32-C6`
 - 外壳：`核心主控`
 - 运行时：`boot-capable`

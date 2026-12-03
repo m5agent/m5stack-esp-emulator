@@ -4,7 +4,7 @@
   "sku": "C158",
   "group": "esp32-c61",
   "category": "core",
-  "series": "core",
+  "series": "matrix",
   "hardware": {
     "soc": "ESP32-C61HR8",
     "architecture": "riscv-rv32",
