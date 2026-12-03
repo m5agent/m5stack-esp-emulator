@@ -27,7 +27,7 @@ def live_bootstrap_files(device_id: str = "cores3", *, native: bool = False) -> 
     These files are packaged by the existing source composer, never host-exec'd.
     Native sessions can use the firmware’s built-in REPL when it is available.
     """
-    builtin_repl = {"core2", "atoms3", "stickc-plus2", "atom-lite", "atom-matrix", "atom-matrix-v11", "tab5"}
+    builtin_repl = {"core2", "atoms3", "stickc-plus2", "atom-lite", "atom-matrix", "atom-matrix-v11"}
     if device_id in builtin_repl or (native and not BOARDS[device_id].needs_uart_dupterm):
         boot = (
             "_uiflow_run_main = False\n"

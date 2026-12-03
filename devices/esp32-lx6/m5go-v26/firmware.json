@@ -2,7 +2,7 @@
   "schema_version": 1,
   "device_id": "m5go-v26",
   "uiflow2": {
-    "supported": false
+    "supported": true
   },
   "runtime": {
     "backend": "esp32sim-esp32lx6",
