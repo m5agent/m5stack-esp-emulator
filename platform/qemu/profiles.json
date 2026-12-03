@@ -47,6 +47,22 @@
   },
   "devices": [
     {
+      "id": "tough",
+      "name": "Tough",
+      "group": "esp32-lx6",
+      "soc": "ESP32-D0WDQ6-V3",
+      "backend": "esp32sim-esp32lx6",
+      "qemu_status": "separate-backend",
+      "display": {
+        "driver": "ILI9342C",
+        "width": 320,
+        "height": 240,
+        "shape": "rect",
+        "touch": true
+      },
+      "reason": "Tough uses the native esp32sim board; no QEMU profile is available."
+    },
+    {
       "id": "atoms3",
       "name": "AtomS3",
       "group": "esp32-s3",

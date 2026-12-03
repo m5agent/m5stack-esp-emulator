@@ -1,7 +1,7 @@
 {
   "repository": "https://github.com/m5agent/esp32sim.git",
-  "ref": "refs/tags/m5-milestone-issue-363-20261202",
-  "commit": "55fb180ee98ba8881c1465b58cf143fa35a506e0",
+  "ref": "refs/heads/fix/tough-profile",
+  "commit": "5fb9ae18c3554edb1c89603b4ef7f068882b39e5",
   "roms": {
     "esp32s3_rev0_rom.elf": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
     "esp32p4_rev0_rom.elf": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
