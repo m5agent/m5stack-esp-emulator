@@ -153,6 +153,7 @@ BOARD_STATE_DEVICES = frozenset({
     "stickc-plus2", "sticks3", "stopwatch",
 })
 NATIVE_BOARD_STATE_PATHS = {
+    "chain-captain": {name: f"/machine/board/{name}" for name in ("pmic", "chain", "rgb")},
     "corematrix": {name: f"/machine/board/{path}" for name, path in (
         ("pm1", "pmic"), ("ioe1", "ioe1"), ("matrix", "matrix"), ("imu", "imu"),
     )},
@@ -366,6 +367,8 @@ def spawn_command(installation, board, fd, flash, *, sd=None, cam=None, mic=None
     chip = {0: "esp32", 13: "c6", 0x14: "c61"}.get(board.chip_id)
     if chip:
         command += ["--chip", chip, "--flash-mb", str(board.flash >> 20)]
+    if board.name == "m5stack-chain-captain":
+        command += ["--flash-mb", str(board.flash >> 20), "--psram-mb", str(board.psram >> 20)]
     if chip == "c61":
         command += ["--psram-mb", str(board.psram >> 20)]
     if board.is_tab5:
@@ -426,6 +429,21 @@ def input_command(device, payload, *, board=None):
     action = action.lower()
     settle = action_seconds(payload, "settle_seconds", 0.3, minimum=0)
     board = board or BOARDS[device]
+    if kind == "chain-input" and device == "chain-captain":
+        accessory = payload.get("accessory")
+        layouts = {
+            "encoder": (1, (("count", -32768, 32767), ("delta", -32768, 32767), ("button", 0, 1))),
+            "joystick": (2, (("x", 0, 65535), ("y", 0, 65535), ("button", 0, 1))),
+            "key": (3, (("button", 0, 1),)),
+            "angle": (4, (("value", 0, 4095),)),
+            "tof": (5, (("mm", 0, 65535),)),
+        }
+        if not isinstance(accessory, str) or accessory not in layouts:
+            raise ServiceError("invalid_input", "Unknown Chain accessory", 400)
+        index, fields = layouts[accessory]
+        values = tuple(bounded_int(payload.get(field), field, maximum, minimum=minimum)
+                       for field, minimum, maximum in fields)
+        return "chain-input", (index, accessory, *values), settle
     if kind == "module-llm" and device == "cores3":
         if action in {"attach", "detach"}:
             return "module-llm", (action,), settle
@@ -524,7 +542,7 @@ def input_command(device, payload, *, board=None):
         if kind in {"button", "key"}:
             if device in {"cores3", "stackchan", "corematrix"} and name in {"power", "pwr"}:
                 return "pwrkey", (hold,), settle
-            if device in {"papercolor", "papermono", "sticks3", "stopwatch"} and name in {"power", "pwr"}:
+            if device in {"papercolor", "papermono", "sticks3", "stopwatch", "chain-captain"} and name in {"power", "pwr"}:
                 if action == "hold":
                     raise ServiceError("not_supported_on_runtime", "This PM1 model exposes a power-key pulse", 409)
                 return "pwrkey", (), settle
@@ -629,7 +647,7 @@ def gpio_button(device, name):
         return "a" if name == "a" else None
     if device == "stickc-plus2" and name in {"c", "pwr", "power"}:
         return "pwr"
-    if device in {"basic-v27", "fire-v26", "m5go-v26", "m5paper"}:
+    if device in {"basic-v27", "fire-v26", "m5go-v26", "m5paper", "chain-captain"}:
         return name if name in {"a", "b", "c"} else None
     if device in {"papermono", "papercolor"}:
         return {

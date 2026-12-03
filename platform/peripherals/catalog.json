@@ -3,6 +3,7 @@
   "completion_policy": {
     "rule": "A simulated model must declare its bus/controller data plane, an injection interface and at least one device on which the UIFlow2 path was exercised. A partial or planned model must declare a concrete blocker. Device manifests must expose the same blocker set. Hardware requirements and modeled components are checked in both directions so a new device cannot hide a peripheral outside its inventory. Every runtime case must declare the exact models it covers, and every simulated component must have a device-local case. A device with any unfinished component must be explicitly allowlisted for temporary backend work; all new devices must be peripheral-complete.",
     "incomplete_device_allowlist": {
+      "chain-captain": {"reason": "Awaiting official UserDemo guest evidence for Chain Captain.", "review_by": "2027-02-01"},
       "tough": {
         "reason": "Tough device-local guest driver evidence is pending.",
         "review_by": "2027-01-15"
@@ -128,6 +129,19 @@
     "not-applicable"
   ],
   "models": {
+    "chain-uart": {
+      "kind": "accessory-bus",
+      "interface": "uart",
+      "capabilities": [
+        "chain-uart"
+      ],
+      "status": "simulated",
+      "injection": [
+        "chain-input"
+      ],
+      "data_plane": "ESP32-S3 UART TX GPIO18 and RX GPIO17 through the Chain byte protocol.",
+      "tested_devices": ["chain-captain"]
+    },
     "touch-chsc6540": {
       "kind": "touch",
       "injection": [
@@ -1674,6 +1688,122 @@
     }
   },
   "devices": {
+    "chain-captain": {
+      "board_model": "m5stack-chain-captain",
+      "status": "partial",
+      "peripheral_status": "partial",
+      "evidence": [
+        "https://docs.m5stack.com/en/chain/Chain_Captain"
+      ],
+      "components": [
+        {
+          "id": "pmic",
+          "model": "m5pm1",
+          "status": "partial"
+        },
+        {
+          "id": "io-expander",
+          "model": "m5ioe1",
+          "status": "partial"
+        },
+        {
+          "id": "imu",
+          "model": "bmi270",
+          "status": "partial"
+        },
+        {
+          "id": "rtc",
+          "model": "rx8130",
+          "status": "partial"
+        },
+        {
+          "id": "audio-codec",
+          "model": "es8311",
+          "status": "partial"
+        },
+        {
+          "id": "buttons",
+          "model": "gpio-button",
+          "status": "partial"
+        },
+        {
+          "id": "power-key",
+          "model": "pwr-button",
+          "status": "partial"
+        },
+        {
+          "id": "microphone",
+          "model": "es8311",
+          "status": "partial"
+        },
+        {
+          "id": "speaker",
+          "model": "aw8737a",
+          "status": "partial"
+        },
+        {
+          "id": "battery",
+          "model": "m5pm1",
+          "status": "partial"
+        },
+        {
+          "id": "rgb",
+          "model": "rgb-led",
+          "status": "partial"
+        },
+        {
+          "id": "infrared",
+          "model": "ir-tx-rx",
+          "status": "partial"
+        },
+        {
+          "id": "chain",
+          "model": "chain-uart"
+        }
+      ],
+      "peripheral_blockers": [
+        {
+          "model": "m5pm1",
+          "reason": "Awaiting official UserDemo guest evidence for Chain Captain."
+        },
+        {
+          "model": "m5ioe1",
+          "reason": "Awaiting official UserDemo guest evidence for Chain Captain."
+        },
+        {
+          "model": "bmi270",
+          "reason": "Awaiting official UserDemo guest evidence for Chain Captain."
+        },
+        {
+          "model": "rx8130",
+          "reason": "Awaiting official UserDemo guest evidence for Chain Captain."
+        },
+        {
+          "model": "es8311",
+          "reason": "Awaiting official UserDemo guest evidence for Chain Captain."
+        },
+        {
+          "model": "gpio-button",
+          "reason": "Awaiting official UserDemo guest evidence for Chain Captain."
+        },
+        {
+          "model": "pwr-button",
+          "reason": "Awaiting official UserDemo guest evidence for Chain Captain."
+        },
+        {
+          "model": "aw8737a",
+          "reason": "Awaiting official UserDemo guest evidence for Chain Captain."
+        },
+        {
+          "model": "rgb-led",
+          "reason": "Awaiting official UserDemo guest evidence for Chain Captain."
+        },
+        {
+          "model": "ir-tx-rx",
+          "reason": "Awaiting official UserDemo guest evidence for Chain Captain."
+        }
+      ]
+    },
     "tough": {
       "board_model": "m5stack-tough",
       "peripheral_status": "partial",

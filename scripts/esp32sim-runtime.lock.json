@@ -1,7 +1,7 @@
 {
   "repository": "https://github.com/m5agent/esp32sim.git",
-  "ref": "refs/heads/fix/original-m5paper",
-  "commit": "8289350812553ec2d812a4bad0f0b9ed5f4e5a20",
+  "ref": "refs/heads/t3/chain-captain",
+  "commit": "463c0b763c7b4a8bbaff176008960feb18de5f86",
   "roms": {
     "esp32s3_rev0_rom.elf": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
     "esp32p4_rev0_rom.elf": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
@@ -36,7 +36,7 @@
       "sha256": "73fba21169b8a518b7cc9f46681446f8a1e1b769a9084301d7501a2347b487c2"
     }
   },
-  "service_patch_sha256": "15f1fdd8a2beec941bcd796982a450d388646b6ac314350586eb6d247c861b8f",
+  "service_patch_sha256": "468322dd1dd465d74ad75d8716e19f39fec1558e8ec85dadcd9878747c139fe1",
   "service_features": [
     "state-snapshot",
     "flash-snapshot",

@@ -5142,3 +5142,7 @@ Fire Kids Clock v1.1.0 原始固件与官方 UIFlow2 Fire v2.5.5 在隔离原生
 ## 2026-12-03 初代 M5Paper 与 Unit C6L 按键
 
 初代 M5Paper 使用与原应用匹配的 Arduino 启动基底，Slow Draw v1.0.0 输出 960×540 画面且拨杆唤醒成功。同期修复的 Unit C6L 定时按键已用原版 MeshCore 镜像经 Device Service 验证接受。两个会话先保存 ZIP 后停止。[证据](evidence/2026-12-03-original-m5paper/summary.json)
+
+## 2026-12-03 Chain Captain UserDemo V0.2
+
+原生 Device Service 启动官方合并镜像，输出 240×240 画面。Chain IoT 显示 5 个节点，编码器详情的 Value 经 GPIO18/17 UART 注入从 0 变为 192。同一会话保存证据 ZIP 后以 `purge=0` 停止。[镜像、运行时与前后证据](evidence/2026-12-03-chain-captain/summary.json)

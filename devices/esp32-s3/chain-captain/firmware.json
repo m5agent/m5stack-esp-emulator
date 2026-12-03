@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "device_id": "chain-captain",
+  "uiflow2": {
+    "supported": false
+  },
+  "runtime": {
+    "backend": "esp32sim-esp32s3",
+    "chip": "esp32s3",
+    "status": "boot-capable",
+    "validation": {
+      "date": "2026-12-03",
+      "status": "native-userdemo-chain-pass"
+    },
+    "display_protocol": "spi-jd9853a",
+    "execution": "native-esp32sim",
+    "peripheral_status": "partial",
+    "blockers": [
+      "On-board peripheral qualification beyond the UserDemo startup path requires device-local probes.",
+      "IR and analog audio paths lack device-local validation."
+    ],
+    "esp32sim": {
+      "board": "m5stack-chain-captain",
+      "default": true,
+      "flash_bytes": 16777216,
+      "psram_bytes": 8388608,
+      "frame_size": [
+        240,
+        240
+      ],
+      "touch": false
+    }
+  },
+  "cache_path": "platform/.cache/firmware/chain-captain/uiflow2.bin"
+}
