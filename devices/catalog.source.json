@@ -2569,7 +2569,8 @@
         "firmware": {
           "version": "v2.5.5",
           "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000003037/2122950031046557698/bin/2122950031046557699.bin",
-          "firmware_id": "1897200000000003037"
+          "firmware_id": "1897200000000003037",
+          "sha256": "6b4f0d8d6743d07bd5b9895d51da39c8d5593d2356e54b9e9a391d218e250e74"
         }
       }
     },
