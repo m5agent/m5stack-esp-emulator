@@ -156,11 +156,11 @@
 
 ## 代码与文档规模
 
-- `platform/tools`：`106` 个 Python 模块，`63353` 行；规模最大的模块如下。
+- `platform/tools`：`106` 个 Python 模块，`63357` 行；规模最大的模块如下。
 
 | 模块 | 行数 |
 | --- | ---: |
-| `device_service.py` | 16578 |
+| `device_service.py` | 16582 |
 | `firmware_manifest.py` | 3640 |
 | `user_firmware_matrix.py` | 2347 |
 | `network_sandbox.py` | 2171 |
