@@ -49,6 +49,27 @@ class SweepTest(unittest.TestCase):
                          [case["id"], "invoke", "", "[]"])
         self.assertEqual(done, "MATRIX_PASS")
 
+    def test_representative_accessory_keeps_one_call(self):
+        row = dict(module="unit", **{"class": "ENV"}, name="getTemperature",
+                   kind="method", params="index:int=0; unit:str='C'", doc="unit.rst:1")
+        groups, _ = sweep.generate([row], {}, True)
+        self.assertEqual(len(groups["unit"]), 1)
+        case = groups["unit"][0]
+        self.assertEqual(case["action"], "pos")
+        self.assertEqual(case["args"], [])
+
+    def test_compact_payload_round_trip(self):
+        row = dict(module="json", **{"class": ""}, name="loads", kind="function",
+                   params="s:str='[]'", doc="json.rst:1")
+        groups, _ = sweep.generate([row], {}, True)
+        case = groups["json"][0]
+        payload = sweep.case_payload([case])
+        self.assertIsInstance(payload[0], list)
+        records = []
+        exec(sweep.GUEST, {"CASES": payload, "print": records.append})
+        self.assertEqual(json.loads(records[-2].strip().removeprefix("SWEEP_RESULT "))[0],
+                         case["id"])
+
 
 if __name__ == "__main__":
     unittest.main()
