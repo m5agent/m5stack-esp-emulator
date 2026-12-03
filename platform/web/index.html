@@ -72,6 +72,20 @@
               <button type="button" data-device-filter="all" aria-pressed="true">全部</button
               ><button type="button" data-device-filter="browser" aria-pressed="false">浏览器可运行</button>
             </div>
+            <div class="device-group-tools">
+              <label for="deviceGrouping">分组</label>
+              <select class="public-field" id="deviceGrouping">
+                <option value="series">产品系列</option>
+                <option value="chip">芯片</option>
+                <option value="runtime">运行能力</option>
+                <option value="flat">名称 A–Z</option>
+              </select>
+              <div class="device-group-actions" id="deviceGroupActions">
+                <button type="button" id="expandDeviceGroups">全部展开</button>
+                <button type="button" id="collapseDeviceGroups">全部折叠</button>
+              </div>
+            </div>
+            <div class="device-group-jumps" id="deviceGroupJumps" role="group" aria-label="跳转到产品系列"></div>
             <p class="sr-only" id="deviceResults" role="status"></p>
             <div id="deviceNav" class="device-list" aria-label="设备列表"></div>
           </div>
