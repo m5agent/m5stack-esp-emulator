@@ -26,7 +26,7 @@
     "frame_sha256": "baa4569e516dbac6c572988a401a678b06b0d24ca6d3cbfab726eeceba95ecd0",
     "board": "m5stack-m5paper",
     "binary_sha256": "59f576d1dd38e0cb4de339668561a40774c74e59fb880009cbb247c293e949d6",
-    "runtime_commit": "17d278d93b6bb77d41e09ef189b03e8522ae28e9",
+    "runtime_commit": "8289350812553ec2d812a4bad0f0b9ed5f4e5a20",
     "button_accepted": true,
     "firmware": "Slow Draw v1.0.0",
     "app_sha256": "804c009867a603b034cbe7a83595b0e1656f8ba849a16f90014ba1f640f13b54",
@@ -66,7 +66,7 @@
     "frame_sha256": "caf4878281b2fdf333932fc1a995707d2fff1d7062b565465a4582eaca3b0fd8",
     "board": "m5stack-unit-c6l",
     "binary_sha256": "59f576d1dd38e0cb4de339668561a40774c74e59fb880009cbb247c293e949d6",
-    "runtime_commit": "17d278d93b6bb77d41e09ef189b03e8522ae28e9",
+    "runtime_commit": "8289350812553ec2d812a4bad0f0b9ed5f4e5a20",
     "button_accepted": true,
     "firmware": "MeshCore repeater v1.18.0",
     "input": "SYS KEY timed tap"
