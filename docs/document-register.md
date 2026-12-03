@@ -160,14 +160,14 @@
 | [工程交接总览](engineering-handoff.md) | 人读交接 | `2026-11-03` | 先按本轮 P0 区分已完成、在推进和未开始，再给出产品边界、代码盘点、成熟度、阅读顺序、工作流、下一步和文档职责；新增“本轮收口”节（158 implemented/2 DEFER/41 层/模型 bug 入口）；动态事实仍链接权威入口 |
 | [工作流总台账](workstreams.md) | 工作流导航与当前在途 | `2026-11-03` | 维护已交付代码面、当前在途、推进顺序、下一验收门禁、稳定代码入口和未完成 Task ID；`UNIT-01` 标记为已完成（virtual-device），`UI-01` 外壳保真仍开放 |
 | [自动项目快照](project-snapshot.md) | 生成事实 | `2026-11-03` | 分别记录 catalog 日期、当前事实复核和最新 evidence；从 profile/evidence/Backlog 自动生成设备、样本、缺口、Task、测试规模，并盘点权威页和委派文档的新鲜度 |
-| [项目当前状态](project-status.md) | 当前结论 | `2026-11-23` | 运行时、设备和已验证范围、风险及复核后的当前版本 |
-| [项目 Backlog](project-backlog.md) | 待办 | `2026-11-23` | 开放问题、P0–P2 任务、依赖及验收条件 |
-| [代码与验证入口地图](code-map.md) | 实现地图 | `2026-11-14` | 当前源码、FirmwareManifest/Secure Boot、runtime priority、Core2 flash-IPC/timer/stateful-SSI/cross-core、CIDR/domain/CNAME、multicast/unicast discovery、worker-local QEMU 与 `qemu-unified` partition fencing、namespace/container-local execution、Unit、测试/evidence/文档生成入口；包含 `SVC-03` 的低风险拆分顺序 |
-| [验证证据台账](validation-ledger.md) | 证据历史 | `2026-11-03` | 按日期追加当时结论、检查项和 evidence，不反向定义当前能力 |
+| [项目当前状态](project-status.md) | 当前结论 | `2026-12-03` | 运行时、设备和已验证范围、风险及复核后的当前版本 |
+| [项目 Backlog](project-backlog.md) | 待办 | `2026-12-03` | 开放问题、P0–P2 任务、依赖及验收条件 |
+| [代码与验证入口地图](code-map.md) | 实现地图 | `2026-12-03` | 当前源码、FirmwareManifest/Secure Boot、runtime priority、Core2 flash-IPC/timer/stateful-SSI/cross-core、CIDR/domain/CNAME、multicast/unicast discovery、worker-local QEMU 与 `qemu-unified` partition fencing、namespace/container-local execution、Unit、测试/evidence/文档生成入口；包含 `SVC-03` 的低风险拆分顺序 |
+| [验证证据台账](validation-ledger.md) | 证据历史 | `2026-12-03` | 按日期追加当时结论、检查项和 evidence，不反向定义当前能力 |
 | [GitHub issues #2–#10 顺序复测](evidence/2026-10-27-issues-2-10/README.md) | 历史证据 | `2026-10-27` | 固定最终 runtime、session、固件、串口/QOM/帧/evidence 哈希；#2/#3 失败保持 open，#4–#10 的限定虚拟设备结论不转授物理硬件 |
 | [证据保留规则](evidence-retention.md) | 交付契约 | `2026-10-27` | 必要 fixture、哈希、精简总结和复现入口；历史 raw 外置，普通 CI 与显式归档审计分开 |
 | [纯浏览器执行调研](browser-runtime-feasibility.md) | 架构调查 | `2026-10-28` | esp-online-tester 固定源码、体积与板级范围；独立源码构建的当前浏览器实验及不可继承边界 |
-| [GitHub Pages 虚拟设备部署](pages-deployment.md) | 部署契约 | `2026-11-19` | 正式 Pages 产物身份、发布门禁和浏览器范围 |
+| [GitHub Pages 虚拟设备部署](pages-deployment.md) | 部署契约 | `2026-12-03` | 正式 Pages 产物身份、发布门禁和浏览器范围 |
 | [WASM 性能与多设备计划](plans/2026-10-29-wasm-performance-devices.md) | 本轮交付计划 | `2026-10-29` | 共享帧、宿主等待、正常时钟候选和四板逐例准入；归档、验证和 PR 交付范围 |
 | [运动、电源与复位修复](plans/2026-10-29-motion-power-device-adaptation.md) | 当前交付计划 | `2026-10-29` | Arduino/UIFlow 舵机输出、板级 PMIC 与保持供电、同实例复位、剩余 Atom/Stick 接入 |
 | [StackChan Arduino 浏览器兼容性](stackchan-arduino-browser.md) | 固件行为与实现边界 | `2026-10-29` | 固定 Dance 的扭矩策略、真实串口/位置诊断、S3 Flash QIOR 相位与同实例复位 |

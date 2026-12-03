@@ -14,6 +14,115 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-12-02 Virtual-device validation, browser-WASM
+
+These runs used the documentation site's locally exported esp32sim workbench.
+They span the compact workbench implementation (`9574fd7c93283eed5614eb8294137fe0240af375`)
+and its viewport, network, and status-message follow-ups through `cfdb69d2`.
+Browser runtime source `d9b9e92bfc924aa2ac10ea540f516a3893fa96c8`,
+WASM SHA-256 `25f6ff561be80e494aa8c245fa38d28207708a99e75c89215577b4d3b0e7ce8e`,
+firmware archive `9803a2ebb182082470cf9bc8485822e93bfd5a8e`,
+Chrome 158.0.8127.37. These are the recorded execution identities for the local
+export. The rebased source has a newer runtime pin and uses the host contract gate.
+
+**Phase 1 PASS.** Eight original examples, with controls on their three localized
+routes. CDP observed one DedicatedWorker during execution and zero after each
+iframe closed. Reset created a new Worker and client navigation removed the
+iframe and left zero Workers.
+
+| Device / example | Firmware SHA-256 | Observation |
+| --- | --- | --- |
+| cores3 / display | `44c7912db911b32efb994e43bbb4ff7164265111e6c5efcfa8867bd86e2ff4c8` | Live LCD pixels changed. |
+| cores3 / touch | `a3b1a46231ade128d44c0f1394febcadcb236d86d68ab67008fc19ab4be48c27` | Touch changed guest pixels. Stop released the Worker with the iframe mounted. |
+| cores3 / button | `58ea9e954d59f110737b02c776bfd290fe03f0e3d6dd51fc6a07607fcc16eb98` | Guest LCD frame. |
+| cores3 / imu | `c56bf2ca6e37edfb2e1c1e02002a5a07d9ff0a301b8fbf9264f1819053bfefba` | Guest LCD frame. |
+| cores3 / quickstart-bargraph | `5812186674963e0ba558e0ee8f65941cce49a7ab1b05a23c2b12046a5c7a1e58` | Guest LCD frame. |
+| cardputer-adv / display | `67bbe34e0e965f6d0491668d45b8007f153ba80be6ab3f8ec2e31e0223ee7972` | Guest LCD frame. |
+| cardputer-adv / keyboard | `ff5b8b152ba201852ded8684ca517bdf63ea155961ff99e9ff19fad11f4fcf78` | Typing a, b and Enter changed guest pixels. |
+| cardputer-adv / button | `00bd60f455a211d68b397e7008ff3c212acb420a0869e2deea5ee6d8ee601e2e` | F12 produced guest UART press and release markers. |
+
+**Phase 2 PASS, 24/24 after the targeted retry.** One smoke example per enumerated
+device. The oracle was a nonblank guest frame, guest RGB output, or a guest UART
+button marker after browser input. The first NanoC6 LED smoke used the RGB oracle
+for a separate GPIO LED and failed. The follow-up scrolled the iframe into view
+and verified real Space press/release in guest UART. The Tab5 candidate required
+an ESP-Hosted C6 sidecar and was excluded from the final manifest.
+
+| Device / example | Firmware SHA-256 |
+| --- | --- |
+| atom-echos3r / button | `c0c666a30bf166401b149826820b590af94b44513c8dd750fa58bb2d6cf6411f` |
+| atom-lite / rgb | `002863666c861410a2ca43fec61811cee45c55b73314005734d5ee56f5edb3f6` |
+| atom-matrix / rgb | `3636b82c2a742466081ea786fb7fa192889b65e8c9e3cf8e38ae553c2e3bab96` |
+| atom-matrix-v11 / rgb | `54b86776080603d07ba2b5d948f3f20864338abc0cebe8027a289acf5924c9d7` |
+| atoms3 / display | `e1b0b1e5eedbb105088a07b46e2fadfa1a7df64d428cf7d5d3889380b306d3ee` |
+| atoms3-lite / lite_led | `74be402f6120241c5975250ca618ccb1a8678269f508c1b224a3793c104ecd69` |
+| atoms3r / display | `94973de851ba9ba1c5fe6a00fac73dd3541d9e66f6f47ee7bfad2f6ec696cc55` |
+| atoms3u / rgb_led | `4598d11854762aa2d2239fe8be84de42ce986e97c43ee257bb29af8cc8e0ec3f` |
+| basic-v27 / display | `6bd906a0804663ac96ad0d9a6afa3b60107abe4f27030c3e67c4a6ea6026a56e` |
+| cardputer / display | `bace5348fc88939903b37b2327a7b0bf539d4788e720646a000503dad910e8a5` |
+| core2 / display | `f75c7cb023042badaaeacd29c5e4a3ee725020f5c0d66ceabadce4015d98d6d4` |
+| dial / display | `23901efd1b0a5254e9caedf801249785dd5845b853b6c96eed426b699604a29c` |
+| nanoc6 / button | `ac568cc422f53259cba4d57bcd0e1633ae3e9dde3ec733c47f1ea211c0871fb9` |
+| nesso-n1 / display | `1c32bb0880f5810b2d229fbdbf31356bd45cf6de3c0fb7263be5b4a7627a47cb` |
+| papercolor / display | `e4a5b443d96bf5e347300a622c9cfc03a9610c63a4e629d31edbb83ca591650c` |
+| paperdiy / display-1 | `28d0a82f1f9cfe95141463a96342abc3f931c5cf574dfa0b33e7a9ef46bb7627` |
+| papermono / display-1 | `ae936e626d1fa6563e3a328263f300f148eba9b00a3b63634d6acd7db0f91dbf` |
+| papers3 / imu | `ad53e1fd6f86f390476e22f0803860748540d4c76bcbf761f34f5969403c7998` |
+| stackchan / display | `5e4b5ea08b398396f7d1accec14df2e4f5c711ee3f73476e247a51b870603215` |
+| stamplc / button | `c45085189c9e8e70d6cdbe1fbbad73af50b1c9ff42dd2cd10a2a31f3079e2a9a` |
+| stickc-plus-se / display | `96277973d6280e5e1fabf52badf0d4579eb1919c69e2d191270b19bcce3f888b` |
+| stickc-plus2 / display | `675c04ecc3ec3cfce6b42841506f3f08f71cdade248d34096cb2a792f015d1e7` |
+| sticks3 / display | `a01ac25a1df0cdda4f15c546e625fba53ac5f54beeefcd1738b19a0cca062c78` |
+| stopwatch / display | `9fa714f4ef1833334510f684104730ec534273f9d3d2c3ea386eb9f2b0a09fca` |
+
+**Iframe fit PASS.** At a 1440 px viewport, iframe document scroll/client
+heights in CSS px were 388/388 (CoreS3), 295/295 (Cardputer-ADV),
+and 493/493 (StickC Plus2). The initial CoreS3 viewport overflowed.
+The fitted run kept the canvas within the viewport.
+
+**Modeled Wi-Fi and SNTP PASS.** Nine firmware identities showed DHCP ACK,
+DNS reply, and SNTP request/reply in the browser packet tap, plus RTC framebuffer
+readback. Seven second-resolution readings were within 3.507 s of host time
+(3.5 s rounded). PaperColor and PaperMono displayed minute-resolution values
+and emitted serial sync markers. Their displayed offsets below reflect that
+resolution and provide no second-level accuracy measurement.
+
+| Device / example | Firmware SHA-256 | Displayed minus host time | Display resolution |
+| --- | --- | ---: | ---: |
+| cores3/rtc | `70e500981e57fef904e8c941865fffee9d2dcf0045fa4a9255acaa516f0d68c0` | -1.512 s | 1 s |
+| dial/rtc | `99c2732bcb2d109f4dece63576b4cb13c95b272c3f364ea570959cf22e58bcb3` | -0.636 s | 1 s |
+| core2/rtc | `79f24ead838b6195dee63b1acda88b8e5f56c61bd0c8af874e40818b667e81f0` | -1.715 s | 1 s |
+| papers3/rtc | `558f632ef63e60efaac440ef8ac5c7fdffc46446a68002ed19c424428bf116a9` | -3.507 s | 1 s |
+| papercolor/rtc-2 | `ac6f85e6861accd3d74936c567bcc4d215da674ed98dc13c4831fc1623b08e6c` | -39.799 s | 60 s |
+| papermono/rtc-2 | `1022cf0ded2ac16addd2d9f8bfa37264068ddd34208b3a8cc150e9f0d3e5ae99` | -50.644 s | 60 s |
+| stopwatch/rtc-2 | `ce53d33b70ae855099bb520e001515c88af651a7066dc1b2bdad55b64fd659ed` | -2.239 s | 1 s |
+| stackchan/rtc | `049c07bd57ba654ca78dccae3f3310e20ffade2240b87bcb2580a50b539a1244` | -1.768 s | 1 s |
+| stickc-plus2/rtc | `37ad3745c6437bd5426440ce1cbc0c17007f2536a186ac8b1421238828c21abc` | -1.898 s | 1 s |
+
+The early CoreS3 serial-only oracle missed a sketch-level sync marker.
+The packet and frame checks passed, including an untapped follow-up.
+Core2 first hit an OCR line-wrap error, then passed on rerun. CoreS3 RTC
+through the full-workbench link retained the fixture and verified a −1.932 s
+offset, compared with −1.798 s in that follow-up's iframe.
+An unlisted device/firmware combination and deliberately mismatched image
+both blocked guest startup. RTC iframe closure left zero Workers.
+
+**Four-minute performance.** With same-origin session replay active, CoreS3
+Touch reached 765.6 MB renderer JS heap and 9.6 rAF/s at 60 s.
+Disabling replay removed the sustained listener and heap growth. The iframe
+also deduplicates status and resize messages.
+
+| Case | rAF/s at 240 s | Renderer JS heap (MB) | Guest seconds per wall second |
+| --- | ---: | ---: | ---: |
+| CoreS3 Touch | 60.0 | 35.4 | 1.000 |
+| CoreS3 RTC | 55.5 | 36.2 | 1.000 |
+| Cardputer-ADV Keyboard | 60.0 | 37.1 | 1.000 |
+
+**NOT RUN.** Physical hardware, a separate LAN client, hosted Pages deployment
+of compact mode, and full device/example catalog coverage. No native guest
+matrix or fresh browser guest matrix ran for the rebase. The recorded guest
+results apply to the pinned local export above.
+
 ## 2026-12-01 PaperS3 FastEPD refresh
 
 Virtual-device validation exercised the FastEPD panel path on fork PR #3

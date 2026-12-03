@@ -486,22 +486,50 @@ Cardputer-ADV 使用 `device=cardputer-adv`，组合镜像 SHA-256 为
 父页 CSP 需要允许从模拟器站点加载 iframe。esp32sim 不依赖共享内存，
 工作台的「在新标签页打开模拟器」保留设备、引擎与固件选择。
 
-文档可以添加 `embed=1` 使用紧凑版，保留设备视图、运行、停止、重置、
-串口和完整工作台链接。紧凑版要求 `mode=browser&engine=esp32sim` 和
-`sha256`。指定 `firmware=<URL>` 时，工作台下载并校验镜像。省略该参数时，
-摘要必须匹配该设备已有的 UIFlow2 编程镜像。
+文档可为自托管导出添加 `embed=1`，以紧凑模式显示设备、运行、停止、重置、串口和
+完整工作台链接。模型视图适配 iframe 高度。上述示例保留完整工作台布局，
+紧凑模式的参数如下。
 
-需要控制接口时，将父页精确 origin 作为编码后的 `parentOrigin` 参数传入。
-消息应携带 `version: 1`，并以 iframe 或父页的精确 origin 为目标。iframe
-校验请求来自直接父窗口且 origin 匹配：
+| 参数 | 用途 |
+| --- | --- |
+| `device` | 目录设备 ID，如 `cores3`、`cardputer-adv` |
+| `mode=browser`、`engine=esp32sim`、`embed=1` | 选择紧凑浏览器模式 |
+| `sha256` | 固件 SHA-256。浏览器校验 HTTP 解压后的实际镜像字节 |
+| `firmware` | Arduino 等外部镜像的 URL。跨源下载需允许 CORS。省略时摘要必须匹配该设备的 UIFlow2 编程镜像 |
+| `parentOrigin` | 可选，URL 编码后的单个精确父页 origin，包含 scheme、host 和非默认端口。支持 HTTPS 及本地开发的 loopback HTTP |
+| `network=wifi-ntp` | 可选，外部固件请求已准入的虚拟 Wi-Fi + SNTP |
+| `lang` | 紧凑工具栏语言，支持 `en`、`zh_CN`、`ja`，默认 `en` |
+| `autostart=0` | 可选，等待运行按钮或 `m5emu:start`，默认自动启动 |
+
+消息使用 `postMessage` 对象和 `version: 1`。双方发送时指定对方的精确
+`targetOrigin`。iframe 同时校验发送方 origin 与直接父窗口 `event.source`；
+父页应同时校验模拟器 origin 与当前 iframe 的 `contentWindow`。省略
+`parentOrigin` 时，仍可通过 iframe 工具栏控制。
 
 | 方向 | `type` | 数据 |
 | --- | --- | --- |
-| iframe → 父页 | `m5emu:ready` | 控制接口已经可用 |
+| iframe → 父页 | `m5emu:ready` | 消息接口已启用 |
 | iframe → 父页 | `m5emu:status` | `status` 为 `booting`、`running`、`stopped` 或 `error`，包含 `message` 和 `codeReady` |
+| iframe → 父页 | `m5emu:resize` | `height` 为建议的 iframe 高度，单位为 CSS 像素 |
 | 父页 → iframe | `m5emu:start` / `m5emu:stop` | 停止完成后收到带 `command: "stop"` 的 `stopped` 状态 |
-| 父页 → iframe | `m5emu:run-code` | `code` 为最多 64 KiB 的 UTF-8 文本，且同一 SHA 的 UIFlow2 编程来宾已就绪 |
+| 父页 → iframe | `m5emu:run-code` | `code` 为最多 64 KiB 的 UTF-8 文本，同一 SHA 的 UIFlow2 编程来宾已就绪时才执行 |
 
+重复的状态和高度合并发送，停止确认逐次发送。完整工作台链接保留设备、
+固件及网络请求，移除 iframe 控制参数。
+
+文档的发布流程在模拟器导出根目录提供 `docs-network-fixtures.json`。
+运行时在创建 Worker 前要求 `version: 1` 清单中存在唯一的
+`device` + `firmwareSha256` 匹配项，并检查 `network.kind`、
+`network.ssid` 和 `network.psk` 的格式。单独设置 URL 参数不能启用夹具。
+仅支持通过准入的非 legacy ESP32/ESP32-S3 配置。虚拟 AP 的 SNTP 初始
+epoch 取自 `Math.floor(Date.now() / 1000)`，随后按来宾时间推进。
+来宾网络仅在浏览器内模拟，无 NAT、无互联网访问。
+
+静态 HTTPS 托管即可，供 `crypto.subtle` 和 Service Worker 使用，无需
+Device Service。父页与模拟器同源时，第三方会话回放脚本可以访问 iframe
+并记录持续刷新的设备视图，造成内存上涨和帧率下降。请停用同源页面的会话回放，
+或将模拟器部署到独立 origin。紧凑模式已有本地浏览器验证，正式 Pages 部署待验。
+[验证记录](validation-ledger.md#2026-12-02-virtual-device-validation-browser-wasm)
 
 ### CoreS3 超声波和继电器例程
 
