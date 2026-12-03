@@ -13139,7 +13139,7 @@ class DeviceService:
 
     def _uses_legacy_review_catalog_for(self, spec: DeviceSpec) -> bool:
         # Tough has a dedicated native profile and no legacy review backend.
-        return getattr(self, "_legacy_review_catalog", False) and spec.id not in {"tough", "fire-v26", "unit-c6l", "m5go-v26"}
+        return getattr(self, "_legacy_review_catalog", False) and spec.id not in {"tough", "fire-v26", "unit-c6l", "m5go-v26", "m5paper"}
 
     def _public_device(self, spec: DeviceSpec) -> dict:
         reference_available = spec.reference_available

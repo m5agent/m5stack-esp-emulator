@@ -105,7 +105,7 @@ TAB5_PANELS = {
     **BOARD_VARIANTS["tab5"],
 }
 SD_DEVICES = frozenset({
-    "cores3", "stackchan", "cardputer", "cardputer-adv", "tab5", "basic-v27", "fire-v26", "m5go-v26",
+    "cores3", "stackchan", "cardputer", "cardputer-adv", "tab5", "basic-v27", "fire-v26", "m5go-v26", "m5paper",
     "core2", "paperdiy", "papermono", "papers3", "papercolor", "stamplc",
 })
 CAMERA_DEVICES = frozenset({"cores3", "stackchan", "atoms3r-cam", "atoms3r-m12"})
@@ -629,7 +629,7 @@ def gpio_button(device, name):
         return "a" if name == "a" else None
     if device == "stickc-plus2" and name in {"c", "pwr", "power"}:
         return "pwr"
-    if device in {"basic-v27", "fire-v26", "m5go-v26"}:
+    if device in {"basic-v27", "fire-v26", "m5go-v26", "m5paper"}:
         return name if name in {"a", "b", "c"} else None
     if device in {"papermono", "papercolor"}:
         return {

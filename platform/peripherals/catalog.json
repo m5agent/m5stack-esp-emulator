@@ -114,6 +114,10 @@
       "m5go-v26": {
         "reason": "M5GO v2.6 device-local peripheral qualification is incomplete.",
         "review_by": "2027-01-15"
+      },
+      "m5paper": {
+        "reason": "Slow Draw artwork and rocker wake pass. Touch, RTC alarms, SHT30 readings and SD media still require their device-local tests. Battery ADC and FM24C02 data paths, and physical e-paper waveforms, are outside current coverage.",
+        "review_by": "2027-01-15"
       }
     }
   },
@@ -1627,6 +1631,46 @@
       ],
       "data_plane": "Analog microphone input is not modeled.",
       "blocker": "Missing GPIO34 ADC audio injection and guest ADC sample readback."
+    },
+    "sht30": {
+      "kind": "temperature-humidity",
+      "interface": "i2c",
+      "address": "0x44",
+      "capabilities": [
+        "temperature",
+        "humidity"
+      ],
+      "status": "partial",
+      "injection": [
+        "nominal-model-sample"
+      ],
+      "data_plane": "SHT30 measurement words and CRC-8 over native board I2C.",
+      "blocker": "Dynamic samples and a same-board guest readback remain unvalidated."
+    },
+    "m5paper-battery-adc": {
+      "kind": "power-monitor",
+      "interface": "gpio-adc",
+      "capabilities": [
+        "battery"
+      ],
+      "status": "planned",
+      "injection": [
+        "unavailable"
+      ],
+      "blocker": "Original Paper GPIO35 battery divider has no board analog source."
+    },
+    "fm24c02": {
+      "kind": "eeprom",
+      "interface": "i2c",
+      "address": "0x50",
+      "capabilities": [
+        "eeprom"
+      ],
+      "status": "planned",
+      "injection": [
+        "unavailable"
+      ],
+      "blocker": "The FM24C02 I2C register and storage path is not implemented."
     }
   },
   "devices": {
@@ -4686,6 +4730,88 @@
         {
           "model": "bse3729",
           "reason": "Analog microphone data plane is missing."
+        }
+      ]
+    },
+    "m5paper": {
+      "board_model": "m5stack-m5paper",
+      "status": "partial",
+      "peripheral_status": "partial",
+      "evidence": [
+        "https://docs.m5stack.com/en/core/Paper"
+      ],
+      "components": [
+        {
+          "id": "rocker",
+          "model": "gpio-button",
+          "pins": "left=37,push=38,right=39",
+          "status": "partial"
+        },
+        {
+          "id": "touch",
+          "model": "touch-gt911",
+          "pins": "sda=21,scl=22,irq=36",
+          "status": "partial"
+        },
+        {
+          "id": "rtc",
+          "model": "pcf8563",
+          "pins": "sda=21,scl=22",
+          "status": "partial"
+        },
+        {
+          "id": "environment",
+          "model": "sht30",
+          "pins": "sda=21,scl=22",
+          "status": "partial"
+        },
+        {
+          "id": "sd",
+          "model": "sd-card-spi",
+          "pins": "sck=14,mosi=12,miso=13,cs=4",
+          "status": "partial"
+        },
+        {
+          "id": "battery",
+          "model": "m5paper-battery-adc",
+          "gpio": 35,
+          "status": "planned"
+        },
+        {
+          "id": "eeprom",
+          "model": "fm24c02",
+          "pins": "sda=21,scl=22",
+          "status": "planned"
+        }
+      ],
+      "peripheral_blockers": [
+        {
+          "model": "gpio-button",
+          "reason": "Slow Draw artwork and rocker wake pass. Touch, RTC alarms, SHT30 readings and SD media still require their device-local tests."
+        },
+        {
+          "model": "touch-gt911",
+          "reason": "Slow Draw artwork and rocker wake pass. Touch, RTC alarms, SHT30 readings and SD media still require their device-local tests."
+        },
+        {
+          "model": "pcf8563",
+          "reason": "Slow Draw artwork and rocker wake pass. Touch, RTC alarms, SHT30 readings and SD media still require their device-local tests."
+        },
+        {
+          "model": "sht30",
+          "reason": "Slow Draw artwork and rocker wake pass. Touch, RTC alarms, SHT30 readings and SD media still require their device-local tests."
+        },
+        {
+          "model": "sd-card-spi",
+          "reason": "Slow Draw artwork and rocker wake pass. Touch, RTC alarms, SHT30 readings and SD media still require their device-local tests."
+        },
+        {
+          "model": "m5paper-battery-adc",
+          "reason": "Battery ADC and FM24C02 data paths, and physical e-paper waveforms, are outside current coverage."
+        },
+        {
+          "model": "fm24c02",
+          "reason": "Battery ADC and FM24C02 data paths, and physical e-paper waveforms, are outside current coverage."
         }
       ]
     }
