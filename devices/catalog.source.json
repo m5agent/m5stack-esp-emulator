@@ -3822,7 +3822,7 @@
         }
       },
       "uiflow2": {
-        "supported": false
+        "supported": true
       },
       "official_docs": "https://docs.m5stack.com/en/core/M5GO_IoT_Kit_v2.6"
     },
