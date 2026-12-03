@@ -789,6 +789,7 @@ function connectBrowserRadioPair(){
   }
 }
 function status(status, detail, session = state.run?.controller?.current) {
+  $('chainSend').disabled = !chainSession();
   const labels = {
     loading: '正在加载固件',
     booting: '设备启动中',
@@ -1996,7 +1997,6 @@ async function startRun(audio) {
         onState: (value) => {
           if (active(run)) {
             run.python?.bindSession(value.session);
-            $('chainSend').disabled = !chainSession();
             if (['stopped', 'failed'].includes(value.status)) clearBrowserOutputs(outputProfile);
             status(value.status, value.frameReady ? '实际会话屏幕已更新' : '等待应用显示帧', value.session);
           }
