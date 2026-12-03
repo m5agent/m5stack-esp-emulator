@@ -14,6 +14,33 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-12-03 UIFlow2 v2.5.5 Atom peripheral probes
+
+Virtual-device validation on the native Device Service. The qualified runtime
+SHA-256 was `17ca41ee3181fa0a296ecb548eb0c6d7a3cf5a772fa02c94f5fb8466f04a7151`.
+The probes used the official firmware with a guest-filesystem overlay.
+
+- AtomS3's GPIO5 PWM read 1000 Hz and duty 0 immediately after the update,
+  then duty 32768 after the timer advanced. The interface probe passed when
+  it sampled after its existing dwell.
+- AtomS3R's LP5562 acknowledged at I²C address 0x30 and returned the three
+  PWM values written by the guest. The firmware returned zero from
+  `M5.Led.getCount()`, which counts registered M5Unified LED instances.
+- AtomS3R-CAM and M12 both exposed a GPIO41 press and release. Their firmware
+  reported board ID 144 and left `M5.BtnA` idle throughout both edges.
+- M12 captured a 320×240 baseline JPEG supplied via
+  `camera_image_artifact_id`. The guest returned 1,828 bytes with SHA-256
+  `287a35eff56635f6c4253a3110e06c59fc1c47df358c95b2d56d5ad7351b0db6`,
+  equal to the host fixture. CAM and StackChan use GC0308 raw-output sensors.
+- On candidate runtime SHA-256
+  `1d595bf960cbbf3f1723928023373db60c532736c23874b39347f34d13ebe729`,
+  AtomS3 decoded a guest NeoPixel write on GPIO35 into one RMT update
+  with RGB `[51, 34, 17]`. The firmware still reported zero registered
+  `M5.Led` instances.
+
+Physical hardware behavior was not run. Unmodeled camera optics and JPEG
+encoding are outside these fixture results.
+
 ## 2026-12-03 UIFlow2 v2.5.5 stock firmware startup
 
 Native Device Service virtual-device validation covered the 44 catalog models.
