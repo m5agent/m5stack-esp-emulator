@@ -13286,7 +13286,7 @@ class DeviceService:
             if not has_sd:
                 applied["sd_card"] = "not_modeled"
             else:
-                blank = self._review_sta_blank_sd()
+                blank = self._blank_sd()
                 payload = {**payload, "storage": {"sd_image_artifact_id": blank["artifact_id"]}}
                 applied["sd_card"] = {"artifact_id": blank["artifact_id"], "format": "fat32-mbr",
                                       "bytes": blank["size"]}
@@ -13310,8 +13310,8 @@ class DeviceService:
         network_config["preset_applied"] = applied
         return payload
 
-    def _review_sta_blank_sd(self) -> dict:
-        cached = getattr(self, "_review_sta_blank_sd_artifact", None)
+    def _blank_sd(self) -> dict:
+        cached = getattr(self, "_blank_sd_artifact", None)
         if cached:
             try:
                 self.artifacts.path(cached["artifact_id"])
@@ -13322,7 +13322,7 @@ class DeviceService:
             image = Path(directory) / "blank.img"
             create_fat32_mbr_image(image, size_mib=64, label="M5REVIEW")
             artifact = self.upload_artifact(image.read_bytes(), name="review-sta-blank-fat32.img")
-        self._review_sta_blank_sd_artifact = artifact
+        self._blank_sd_artifact = artifact
         return artifact
 
     def _review_sta_native_ready(self, spec: DeviceSpec) -> bool:
@@ -14417,6 +14417,26 @@ class DeviceService:
             filesystem_request = parse_fs_fixture(storage_payload["filesystem"])
             storage_payload = {name: value for name, value in storage_payload.items() if name != "filesystem"} or None
         tab5_storage = spec.service_kind == "tab5"
+        tab5_sd_admitted = False
+        if "storage" not in payload:
+            if use_esp32sim:
+                attach_blank_sd = device_id in esp32sim.SD_DEVICES and "sd-media" in native_identity.get(
+                    "service_features", ()
+                )
+            elif tab5_storage:
+                try:
+                    self._admit_tab5_sd(spec, source, firmware_path, firmware_sha, runtime)
+                except ServiceError as exc:
+                    if exc.code != "storage_not_supported":
+                        raise
+                else:
+                    tab5_sd_admitted = True
+                attach_blank_sd = tab5_sd_admitted
+            else:
+                attach_blank_sd = (spec.has_sd_card and spec.service_kind == "qemu"
+                                   and runtime in QEMU_QMP_RUNTIMES)
+            if attach_blank_sd:
+                storage_payload = {"sd_image_artifact_id": self._blank_sd()["artifact_id"]}
         storage_config = parse_storage_execution(
             spec, storage_payload, has_sd_card=(device_id in esp32sim.SD_DEVICES if use_esp32sim else
                                                 True if tab5_storage else None),
@@ -14426,7 +14446,8 @@ class DeviceService:
             if storage_config.get("sd_initially_ejected") and runtime != "qemu" and not native_eject:
                 raise ServiceError("sd_hotplug_not_supported", "SD hot-plug requires the plain native QEMU runtime", 409)
             if tab5_storage and not use_esp32sim:
-                self._admit_tab5_sd(spec, source, firmware_path, firmware_sha, runtime)
+                if not tab5_sd_admitted:
+                    self._admit_tab5_sd(spec, source, firmware_path, firmware_sha, runtime)
             elif not use_esp32sim and (spec.service_kind != "qemu" or runtime not in QEMU_QMP_RUNTIMES):
                 raise ServiceError(
                     "storage_not_supported",
