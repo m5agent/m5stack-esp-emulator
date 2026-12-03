@@ -16,6 +16,17 @@ import wave
 from device_service_errors import ServiceError
 
 CARDPUTER_AUDIO_DEVICES = frozenset({"cardputer", "cardputer-adv"})
+ATOM_STACKCHAN_AUDIO_DEVICES = frozenset({"atom-echo", "atom-echos3r", "atomu", "stackchan"})
+
+
+def native_microphone_feature(device_id: str) -> str | None:
+    if device_id in CARDPUTER_AUDIO_DEVICES:
+        return "cardputer-microphone-load"
+    if device_id in ATOM_STACKCHAN_AUDIO_DEVICES:
+        return "atom-stackchan-microphone-load"
+    return None
+
+
 MICROPHONE_RATE = 16_000
 MICROPHONE_MAX_FRAMES = 10 * MICROPHONE_RATE
 WAV_MAX_BYTES = MICROPHONE_MAX_FRAMES * 2 + 64 * 1024
