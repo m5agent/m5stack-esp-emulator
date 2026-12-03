@@ -414,13 +414,24 @@ def execute(service, args, cases, output, prior):
                 program = response.get("program") or {}
                 execution = program.get("execution_id", execution)
             except HTTPError as error:
+                detail = error.read().decode(errors="replace")
                 if error.code == 429:
+                    try:
+                        code = json.loads(detail).get("error", {}).get("code")
+                    except (ValueError, AttributeError):
+                        code = None
+                    if code == "program_revision_quota_exceeded":
+                        raise RuntimeError("Device Service program revision store is full") from error
+                    if code == "program_quota_exceeded":
+                        closing, path = path, None
+                        close(service, closing, segment)
+                        continue
                     throttled += 1
                     if throttled > 10:
                         raise RuntimeError("Device Service continued throttling program delivery") from error
                     time.sleep(30)
                     continue
-                transport_error = str(error)
+                transport_error = f"{error}: {detail[:300]}"
             except OSError as error:
                 transport_error = str(error)
             throttled = 0
