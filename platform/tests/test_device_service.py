@@ -338,7 +338,8 @@ class DeviceServiceUnitTests(unittest.TestCase):
                 compose.assert_not_called()
                 self.assertEqual(self.service.capacity()["active_sessions"], 0)
 
-    def test_program_modes_are_advertised_only_on_admitted_devices(self):
+    @mock.patch.object(device_service_module.esp32sim.Installation, "ready", return_value=False)
+    def test_program_modes_are_advertised_only_on_admitted_devices(self, _ready):
         for device_id in ("cores3", "atoms3r", "sticks3", "stopwatch", "core2"):
             self.assertEqual(self.service.get_device(device_id)["program_modes"], ["uiflow-live"])
             features = self.service.get_device(device_id)["program_features"]
@@ -352,6 +353,21 @@ class DeviceServiceUnitTests(unittest.TestCase):
         for device_id in ("tab5", "nanoc6"):
             self.assertEqual(self.service.get_device(device_id)["program_modes"], [])
             self.assertEqual(self.service.get_device(device_id)["program_features"], {})
+
+    @mock.patch.object(device_service_module.esp32sim.Installation, "ready", return_value=True)
+    def test_native_uiflow_profiles_advertise_live_programming(self, _ready):
+        for device_id in ("sticks3", "stickc-plus-se", "cardputer", "nanoc6", "corematrix"):
+            with self.subTest(device_id=device_id):
+                features = self.service.get_device(device_id)["program_features"]
+                self.assertIn("esp32sim", features["runtimes"])
+                self.assertEqual(features["entrypoints"], ["main.py"])
+
+    def test_native_builtin_repl_is_not_reopened_as_a_uart_driver(self):
+        for device_id in ("atom-echo", "atomu", "atom-echos3r"):
+            with self.subTest(device_id=device_id):
+                files = device_service_module.live_bootstrap_files(device_id, native=True)
+                self.assertIn("M5EMU_UART_REPL_READY", files["boot.py"])
+                self.assertNotIn("from machine import UART", files["boot.py"])
 
     def test_unit_creation_uses_one_catalog_snapshot_for_wiring_and_contract(self):
         registry = device_service_module.UnitRegistry()
@@ -459,7 +475,8 @@ class DeviceServiceUnitTests(unittest.TestCase):
                 self.assertEqual(rows[device_id]["machine"], f"m5{device_id}")
                 self.assertTrue(rows[device_id]["creatable"])
                 self.assertEqual(rows[device_id]["peripheral_status"], "partial")
-        self.assertEqual(original["program_modes"], [])
+        self.assertEqual(original["program_modes"], ["uiflow-live"] if
+                         original["runtimes"]["esp32sim"]["backend_ready"] else [])
         for candidate in (
             "atoms3", "atoms3-lite", "dial", "stickc", "stickc-plus-se",
             "stickc-plus2", "atom-lite", "atom-matrix", "atom-matrix-v11",

@@ -47,6 +47,9 @@ class Board:
     size: tuple[int, int] | None
     chip_id: int = 9
     touch: bool = False
+    repl: str = "uart0"
+    uiflow2: bool = False
+    needs_uart_dupterm: bool = False
 
     @property
     def control_name(self):
@@ -63,7 +66,7 @@ class Board:
 
     @property
     def repl_console(self):
-        return "usb" if self.chip_id in {0x12, 0x14} else "uart0"
+        return self.repl
 
     @property
     def backend(self):
@@ -87,6 +90,9 @@ def _load_boards():
             native["board"], native["flash_bytes"], native["psram_bytes"],
             tuple(native["frame_size"]) if "frame_size" in native else None,
             groups[device["group"]], native.get("touch", False),
+            "usb" if device["group"] in {"esp32-c6", "esp32-c61", "esp32-p4"} else "uart0",
+            device.get("uiflow2", {}).get("supported") is True,
+            device["group"] == "esp32-s3" and device_id not in {"atoms3", "atom-echos3r"},
         )
         boards[device_id] = board
         if native.get("variants"):
@@ -112,7 +118,7 @@ CAMERA_DEVICES = frozenset({"timercamera", "cores3", "stackchan", "atoms3r-cam",
 CAMERA_SEQUENCE_DEVICES = frozenset({"atoms3r-cam", "atoms3r-m12"})
 GROVE_TMP105_DEVICES = frozenset({"atom-echo", "basic-v27"})
 ATOM_IO_DEVICES = frozenset({"atom-echo", "atomu", "atom-lite", "atom-matrix", "atom-matrix-v11"})
-REPL_DEVICES = ATOM_IO_DEVICES | {"atoms3", "cores3", "core2", "stickc-plus2", "tab5", "corematrix"}
+REPL_DEVICES = frozenset(device_id for device_id, board in BOARDS.items() if board.uiflow2)
 S3_ATOM_IO_PINS = {
     "atoms3-lite": 41, "atoms3u": 41, "atom-echos3r": 41,
     "atoms3r-cam": 41, "atoms3r-m12": 41,
