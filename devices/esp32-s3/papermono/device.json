@@ -98,9 +98,9 @@
     "supported": true,
     "m5ui": false,
     "firmware": {
-      "version": "v2.5.3",
+      "version": "v2.5.5",
       "firmware_id": "2089633464953118721",
-      "download_url": "https://m5burner-cdn.m5stack.com/community/1/2089633464953118721/2098280529426337794/bin/2098280529426337795.bin"
+      "download_url": "https://m5burner-cdn.m5stack.com/community/1/2089633464953118721/2122949752049844225/bin/2122949752049844226.bin"
     }
   },
   "group_label": "ESP32-S3",

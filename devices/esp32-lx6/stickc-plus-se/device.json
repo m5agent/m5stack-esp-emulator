@@ -89,9 +89,9 @@
     "supported": true,
     "m5ui": false,
     "firmware": {
-      "version": "v2.5.3",
+      "version": "v2.5.5",
       "firmware_id": "1897200000000003037",
-      "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000003037/2098280835014938626/bin/2098280835014938627.bin"
+      "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000003037/2122950031046557698/bin/2122950031046557699.bin"
     }
   },
   "group_label": "ESP32 LX6",

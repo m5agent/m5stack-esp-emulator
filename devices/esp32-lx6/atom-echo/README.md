@@ -6,7 +6,7 @@
 - 运行时：`candidate`
 - 外设仿真：`partial`
 - UIFlow2：`支持`，m5ui：`不支持`
-- UIFlow2 固件：v2.5.4 / official GitHub release / `sha256:8bae873945e85eff…`
+- UIFlow2 固件：v2.5.5 / official GitHub release / `sha256:974ceda3d692f6c8…`
 
 ## 硬件档案
 

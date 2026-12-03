@@ -104,9 +104,9 @@
         "supported": true,
         "m5ui": true,
         "firmware": {
-          "version": "v2.5.3",
+          "version": "v2.5.5",
           "firmware_id": "1897200000000001950",
-          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000001950/2102696305989775362/bin/2102696305989775363.bin"
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000001950/2122962394541932546/bin/2122962394541932547.bin"
         }
       }
     },
@@ -166,9 +166,9 @@
         "supported": true,
         "m5ui": false,
         "firmware": {
-          "version": "v2.5.4",
+          "version": "v2.5.5",
           "firmware_id": "1897200000000000786",
-          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000000786/2116030764468178946/bin/2116030764468178947.bin"
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000000786/2122949343558189058/bin/2122949343558189059.bin"
         }
       }
     },
@@ -228,9 +228,9 @@
         "supported": true,
         "m5ui": true,
         "firmware": {
-          "version": "v2.5.3",
+          "version": "v2.5.5",
           "firmware_id": "1897200000000003470",
-          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000003470/2098280227356758018/bin/2098280227356758019.bin"
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000003470/2122949474026209282/bin/2122949474026209283.bin"
         }
       }
     },
@@ -279,7 +279,12 @@
         }
       },
       "uiflow2": {
-        "supported": false
+        "supported": true,
+        "firmware": {
+          "version": "v2.5.5",
+          "firmware_id": "1897200000000003412",
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000003412/2122949597049339905/bin/2122949597049339906.bin"
+        }
       }
     },
     {
@@ -377,7 +382,12 @@
         }
       },
       "uiflow2": {
-        "supported": false
+        "supported": true,
+        "firmware": {
+          "version": "v2.5.5",
+          "firmware_id": "2099000000000000006",
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/2099000000000000006/2122950124407570434/bin/2122950124407570435.bin"
+        }
       }
     },
     {
@@ -429,9 +439,9 @@
         "supported": true,
         "m5ui": false,
         "firmware": {
-          "version": "v2.5.3",
+          "version": "v2.5.5",
           "firmware_id": "1897200000000001693",
-          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000001693/2098280886097367041/bin/2098280886097367042.bin"
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000001693/2122962646011428866/bin/2122962646011428867.bin"
         }
       }
     },
@@ -612,9 +622,9 @@
         "supported": true,
         "m5ui": false,
         "firmware": {
-          "version": "v2.5.3",
+          "version": "v2.5.5",
           "firmware_id": "1897200000000002182",
-          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000002182/2098280813573656577/bin/2098280813573656578.bin"
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000002182/2122950005327085569/bin/2122950005327085570.bin"
         }
       }
     },
@@ -673,17 +683,10 @@
         "supported": true,
         "m5ui": false,
         "firmware": {
-          "version": "v2.5.2",
+          "version": "v2.5.5",
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000003037/2122950031046557698/bin/2122950031046557699.bin",
           "firmware_id": "1897200000000003037",
-          "version_id": "2094351510644318209",
-          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000003037/2094351510644318209/bin/2094351510644318210.bin",
-          "sha256": "6e82447cc87695703dc973a3d2bac00e34619bd5d011970df19f548923241cb2",
-          "bytes": 4186112,
-          "source_type": "OFFICIAL",
-          "supported_device_code": "STICKC_PLUS",
-          "metadata_url": "https://burner.m5stack.com/api/v1/firmwares/1897200000000003037/versions",
-          "official_product_url": "https://docs.m5stack.com/en/core/StickC-Plus",
-          "official_uiflow2_url": "https://docs.m5stack.com/en/uiflow2/m5stickcplus/program"
+          "sha256": "6b4f0d8d6743d07bd5b9895d51da39c8d5593d2356e54b9e9a391d218e250e74"
         }
       }
     },
@@ -738,9 +741,9 @@
         "supported": true,
         "m5ui": false,
         "firmware": {
-          "version": "v2.5.3",
+          "version": "v2.5.5",
           "firmware_id": "1897200000000003037",
-          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000003037/2098280835014938626/bin/2098280835014938627.bin"
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000003037/2122950031046557698/bin/2122950031046557699.bin"
         }
       }
     },
@@ -795,9 +798,9 @@
         "supported": true,
         "m5ui": false,
         "firmware": {
-          "version": "v2.5.3",
+          "version": "v2.5.5",
           "firmware_id": "1897200000000000742",
-          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000000742/2098280860075905026/bin/2098280860075905027.bin"
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000000742/2122950056795389954/bin/2122950056795389955.bin"
         }
       }
     },
@@ -852,9 +855,9 @@
         "supported": true,
         "m5ui": false,
         "firmware": {
-          "version": "v2.5.3",
+          "version": "v2.5.5",
           "firmware_id": "1897200000000001772",
-          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000001772/2098279973173547010/bin/2098279973173547011.bin"
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000001772/2122949224620310530/bin/2122949224620310531.bin"
         }
       }
     },
@@ -901,10 +904,10 @@
         "supported": true,
         "m5ui": false,
         "firmware": {
-          "version": "v2.5.4",
+          "version": "v2.5.5",
+          "download_url": "https://github.com/m5stack/uiflow-micropython/releases/download/2.5.5/uiflow-a61a294-esp32-4mb-atomecho-v2.5.5-20261118.bin",
           "source": "official-github-release",
-          "download_url": "https://github.com/m5stack/uiflow-micropython/releases/download/2.5.4/uiflow-e437118-esp32-4mb-atomecho-v2.5.4-20261030.bin",
-          "sha256": "8bae873945e85eff496670b9fbddcf7b5fecf31c99eba786fc15cce8c8e89472"
+          "sha256": "974ceda3d692f6c88bf8417ba6dc6c4692e5218b9d9f98952a44cf605498b7cd"
         }
       }
     },
@@ -951,9 +954,9 @@
         "supported": true,
         "m5ui": false,
         "firmware": {
-          "version": "v2.5.3",
+          "version": "v2.5.5",
           "firmware_id": "1897200000000002571",
-          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000002571/2098279874229915649/bin/2098279874229915650.bin"
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000002571/2122949122090549250/bin/2122949122090549251.bin"
         }
       }
     },
@@ -1000,9 +1003,9 @@
         "supported": true,
         "m5ui": false,
         "firmware": {
-          "version": "v2.5.3",
+          "version": "v2.5.5",
           "firmware_id": "2099000000000000002",
-          "download_url": "https://m5burner-cdn.m5stack.com/community/1/2099000000000000002/2098279897621549057/bin/2098279897621549058.bin"
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/2099000000000000002/2122949144702042114/bin/2122949144702042115.bin"
         }
       }
     },
@@ -1049,9 +1052,9 @@
         "supported": true,
         "m5ui": false,
         "firmware": {
-          "version": "v2.5.3",
+          "version": "v2.5.5",
           "firmware_id": "2099000000000000002",
-          "download_url": "https://m5burner-cdn.m5stack.com/community/1/2099000000000000002/2098279897621549057/bin/2098279897621549058.bin"
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/2099000000000000002/2122949144702042114/bin/2122949144702042115.bin"
         }
       }
     },
@@ -1102,9 +1105,9 @@
         "supported": true,
         "m5ui": false,
         "firmware": {
-          "version": "v2.5.4",
+          "version": "v2.5.5",
           "firmware_id": "1897200000000000775",
-          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000000775/2116030550617395201/bin/2116030550617395202.bin"
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000000775/2122949101580402689/bin/2122949101580402690.bin"
         }
       }
     },
@@ -1165,9 +1168,9 @@
         "supported": true,
         "m5ui": false,
         "firmware": {
-          "version": "v2.5.3",
+          "version": "v2.5.5",
           "firmware_id": "1897200000000002444",
-          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000002444/2098279922749624321/bin/2098279922749624322.bin"
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000002444/2122955576574951425/bin/2122955576574951426.bin"
         }
       }
     },
@@ -1411,10 +1414,10 @@
         "supported": true,
         "m5ui": false,
         "firmware": {
-          "version": "v2.5.4",
+          "version": "v2.5.5",
+          "download_url": "https://github.com/m5stack/uiflow-micropython/releases/download/2.5.5/uiflow-a61a294-esp32-4mb-atomu-v2.5.5-20261118.bin",
           "source": "official-github-release",
-          "download_url": "https://github.com/m5stack/uiflow-micropython/releases/download/2.5.4/uiflow-e437118-esp32-4mb-atomu-v2.5.4-20261030.bin",
-          "sha256": "affa252d21f223bbe21cf1767604d345df97b2cb8dd62bc76993588d9bd9eda7"
+          "sha256": "300e47d2afd672d3ed9212c2f0fe5d16667fb1b85b175ebb736c80b5fbf5e8a4"
         }
       }
     },
@@ -1463,9 +1466,9 @@
         "supported": true,
         "m5ui": false,
         "firmware": {
-          "version": "v2.5.3",
+          "version": "v2.5.5",
           "firmware_id": "1897200000000000936",
-          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000000936/2098280200634847233/bin/2098280200634847234.bin"
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000000936/2122949439364481025/bin/2122949439364481026.bin"
         }
       }
     },
@@ -1516,9 +1519,9 @@
         "supported": true,
         "m5ui": false,
         "firmware": {
-          "version": "v2.5.4",
+          "version": "v2.5.5",
           "firmware_id": "1897200000000000718",
-          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000000718/2116030814376202242/bin/2116030814376202243.bin"
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000000718/2122949414366429186/bin/2122949414366429187.bin"
         }
       }
     },
@@ -1606,9 +1609,9 @@
         "supported": true,
         "m5ui": false,
         "firmware": {
-          "version": "v2.5.3",
+          "version": "v2.5.5",
           "firmware_id": "1897200000000002033",
-          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000002033/2098280498975690753/bin/2098280498975690754.bin"
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000002033/2122949696710197249/bin/2122949696710197250.bin"
         }
       }
     },
@@ -1659,7 +1662,12 @@
         }
       },
       "uiflow2": {
-        "supported": false
+        "supported": true,
+        "firmware": {
+          "version": "v2.5.5",
+          "firmware_id": "1897200000000002120",
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000002120/2122949643413176321/bin/2122949643413176322.bin"
+        }
       }
     },
     {
@@ -1715,9 +1723,9 @@
         "supported": true,
         "m5ui": false,
         "firmware": {
-          "version": "v2.5.4",
+          "version": "v2.5.5",
           "firmware_id": "2110563172188712962",
-          "download_url": "https://m5burner-cdn.m5stack.com/community/1/2110563172188712962/2116031166261530625/bin/2116031166261530626.bin"
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/2110563172188712962/2122949726909186050/bin/2122949726909186051.bin"
         }
       }
     },
@@ -1769,9 +1777,9 @@
         "supported": true,
         "m5ui": false,
         "firmware": {
-          "version": "v2.5.3",
+          "version": "v2.5.5",
           "firmware_id": "2089633464953118721",
-          "download_url": "https://m5burner-cdn.m5stack.com/community/1/2089633464953118721/2098280529426337794/bin/2098280529426337795.bin"
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/2089633464953118721/2122949752049844225/bin/2122949752049844226.bin"
         }
       }
     },
@@ -1832,9 +1840,9 @@
         "supported": true,
         "m5ui": false,
         "firmware": {
-          "version": "v2.5.4",
+          "version": "v2.5.5",
           "firmware_id": "1897200000000000284",
-          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000000284/2116031112826097666/bin/2116031112826097667.bin"
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000000284/2122953662202331137/bin/2122953662202331138.bin"
         }
       }
     },
@@ -1897,9 +1905,9 @@
         "supported": true,
         "m5ui": true,
         "firmware": {
-          "version": "v2.5.3",
+          "version": "v2.5.5",
           "firmware_id": "1897200000000002379",
-          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000002379/2098280943676772353/bin/2098280943676772354.bin"
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000002379/2122950087187316737/bin/2122950087187316738.bin"
         }
       }
     },
@@ -1955,9 +1963,9 @@
         "supported": true,
         "m5ui": true,
         "firmware": {
-          "version": "v2.5.3",
+          "version": "v2.5.5",
           "firmware_id": "1897200000000000879",
-          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000000879/2098280307254054914/bin/2098280307254054915.bin"
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000000879/2122949537481834498/bin/2122949537481834499.bin"
         }
       }
     },
@@ -2008,7 +2016,12 @@
         }
       },
       "uiflow2": {
-        "supported": false
+        "supported": true,
+        "firmware": {
+          "version": "v2.5.5",
+          "firmware_id": "2122581188923047937",
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/2122581188923047937/2122961956027449345/bin/2122961956027449346.bin"
+        }
       }
     },
     {
@@ -2056,9 +2069,9 @@
         "supported": true,
         "m5ui": false,
         "firmware": {
-          "version": "v2.5.3",
+          "version": "v2.5.5",
           "firmware_id": "1897200000000001222",
-          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000001222/2098280653347049473/bin/2098280653347049474.bin"
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000001222/2122949834350477314/bin/2122949834350477315.bin"
         }
       }
     },
@@ -2111,11 +2124,9 @@
         "supported": true,
         "m5ui": false,
         "firmware": {
-          "version": "v2.5.4",
+          "version": "v2.5.5",
           "firmware_id": "2104482080746106881",
-          "version_id": "2116030913772818433",
-          "download_url": "https://m5burner-cdn.m5stack.com/community/1/2104482080746106881/2116030913772818433/bin/2116030913772818434.bin",
-          "sha256": "0bfbe5a4acb467d93a7ded2186a4f73adea37511869328b563c15ab73163a018"
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/2104482080746106881/2122949518179647490/bin/2122949518179647491.bin"
         }
       }
     },
@@ -2166,9 +2177,9 @@
         "supported": true,
         "m5ui": false,
         "firmware": {
-          "version": "v2.5.3",
+          "version": "v2.5.5",
           "firmware_id": "1897200000000002638",
-          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000002638/2098281060085485570/bin/2098281060085485571.bin"
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000002638/2122950196969029633/bin/2122950196969029634.bin"
         }
       }
     },
@@ -2210,9 +2221,9 @@
         "supported": true,
         "m5ui": false,
         "firmware": {
-          "version": "v2.5.3",
+          "version": "v2.5.5",
           "firmware_id": "1897200000000001159",
-          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000001159/2098280414426910722/bin/2098280414426910723.bin"
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000001159/2122949615055486978/bin/2122949615055486979.bin"
         }
       }
     },
@@ -2298,7 +2309,12 @@
         }
       },
       "uiflow2": {
-        "supported": false
+        "supported": true,
+        "firmware": {
+          "version": "v2.5.5",
+          "firmware_id": "1897200000000002059",
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000002059/2122973546466459650/bin/2122973546466459651.bin"
+        }
       }
     },
     {
@@ -2348,9 +2364,9 @@
         "supported": true,
         "m5ui": true,
         "firmware": {
-          "version": "v2.5.3",
+          "version": "v2.5.5",
           "firmware_id": "1897200000000002172",
-          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000002172/2098280916376047618/bin/2098280916376047619.bin"
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000002172/2122962770586451969/bin/2122962770586451970.bin"
         }
       }
     },

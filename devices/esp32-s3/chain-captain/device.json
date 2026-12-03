@@ -85,7 +85,12 @@
     }
   },
   "uiflow2": {
-    "supported": false
+    "supported": true,
+    "firmware": {
+      "version": "v2.5.5",
+      "firmware_id": "2122581188923047937",
+      "download_url": "https://m5burner-cdn.m5stack.com/community/1/2122581188923047937/2122961956027449345/bin/2122961956027449346.bin"
+    }
   },
   "official_docs": "https://docs.m5stack.com/en/chain/Chain_Captain",
   "group_label": "ESP32-S3",
