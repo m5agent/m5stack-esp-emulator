@@ -5085,7 +5085,7 @@ class DeviceSession:
             evidence["native_data_plane"] = native_sta_data_plane(evidence["packet_capture"])
         if self.network_config.get("profile") == REVIEW_STA_PROFILE:
             self._review_sta_evidence(evidence)
-        elif self.spec.id == "timercamera" and self.network_config.get("profile") == "esp32sim-softap":
+        elif self.network_config.get("profile") == "esp32sim-softap" and self.spec.id == "timercamera":
             evidence["softap_fixture"] = self._softap_receipt()
         elif self.network_config.get("profile") in SOFTAP_PROFILE_BOARDS:
             stopwatch = self.network_config["profile"] == STOPWATCH_PROVISION_PROFILE
