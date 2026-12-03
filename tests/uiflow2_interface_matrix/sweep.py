@@ -119,15 +119,10 @@ def generate(rows, matrix, full_shared):
                     if r["kind"] == "constructor"}
     groups = defaultdict(list)
     skipped = {}
-    smoke = set()
     for row in rows:
         module, cls, name, kind = (row[k] for k in ("module", "class", "name", "kind"))
         key = ".".join(filter(None, (module, cls, name)))
         shared = module in SHARED or (module == "M5" and cls in {"Lcd", "Display", "Widgets", "Canvas"})
-        smoke_key = (module, cls if module == "M5" else "")
-        if not full_shared and shared and (smoke_key in smoke or kind in {"class", "constructor"}):
-            skipped[key] = "shared software coverage assigned to CoreS3"
-            continue
         network_module = module.split(".")[0] in NETWORK_MODULES
         if name in ISOLATED_OPERATIONS and (network_module or name not in {"get", "put", "delete"}):
             skipped[key] = "requires isolated lifecycle or external fixture"
@@ -177,8 +172,6 @@ def generate(rows, matrix, full_shared):
             groups[module].append(case)
             if one:
                 break
-        if shared and not full_shared:
-            smoke.add(smoke_key)
     return groups, skipped
 
 

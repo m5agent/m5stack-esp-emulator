@@ -25,6 +25,16 @@ class SweepTest(unittest.TestCase):
         self.assertEqual(groups["M5"][0]["action"], "discover")
         self.assertFalse(groups["M5"][0]["documented"])
 
+    def test_shared_smoke_keeps_each_callable(self):
+        rows = [
+            dict(module="json", **{"class": ""}, name=name,
+                 kind="function", params="value:str", doc="")
+            for name in ("loads", "dumps")
+        ]
+        groups, skipped = sweep.generate(rows, {}, False)
+        self.assertFalse(skipped)
+        self.assertEqual([case["key"] for case in groups["json"]], ["json.loads", "json.dumps"])
+
     def test_guest_output(self):
         row = dict(module="json", **{"class": ""}, name="loads", kind="function",
                    params="s:str='[]'", doc="json.rst:1")
