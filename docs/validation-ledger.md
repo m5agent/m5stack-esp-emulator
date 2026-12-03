@@ -17,12 +17,12 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 ## 2026-12-03 UIFlow2 v2.5.5 stock firmware startup
 
 Native Device Service virtual-device validation covered the 44 catalog models.
-32 reached the stock startup screen or MicroPython prompt. Five candidate
-images remain partial and seven models lack an unambiguous official package
+34 reached the stock startup screen or MicroPython prompt. Five candidate
+images remain partial and five models lack an unambiguous official package
 in the reviewed sources. This establishes the stock boot gate for the catalog
 updates. Interface and physical validation remain separate.
 
-The [stock inventory and evidence summary](https://github.com/m5agent/agent-work-logs/blob/40b6467b76121c9e7877190d3e55095014694120/records/m5stack-esp-emulator/2026-12-03-uiflow2-255-stock-inventory/report.md)
+The [stock inventory and evidence summary](https://github.com/m5agent/agent-work-logs/blob/4bdc4a841e5700ff5e985413b5d292798f8fb931/records/m5stack-esp-emulator/2026-12-03-uiflow2-255-stock-inventory/followups/2026-12-03-official-release-cross-check/README.md)
 bind the tested images to the runtime, per-model outputs and cleanup.
 
 ## 2026-12-02 Virtual-device validation, browser-WASM
@@ -5169,3 +5169,7 @@ Fire Kids Clock v1.1.0 原始固件与官方 UIFlow2 Fire v2.5.5 在隔离原生
 ## 2026-12-03 Tab5 BMI270 I2C 地址
 
 使用原版 Monster Chat 镜像做虚拟设备验证。ST7123 在两次执行中均正常初始化。修正 BMI270 地址为 0x68 后，来宾首次探测即识别 IMU，并在无错误 259 的情况下完成初始化。[复现与哈希](https://github.com/m5agent/agent-work-logs/blob/ec4c7350926869fa04351fc46b464f7fc6b51408/records/esp32sim/2026-12-03-timercamera-tab5-review/report.md)。
+
+### 2026-12-03 Chain Captain browser-WASM
+
+官方 UserDemo V0.2 在隔离导出站点通过浏览器虚拟设备验证。固件产生 240×240 画面，枚举五个 Chain 配件。网页 UART 面板注入后，Encoder 详情从 0 更新为 192。停止后 CDP 中的专用 Worker 从 1 个降为 0 个。[哈希与结果](evidence/2026-12-03-chain-captain-browser/summary.json) · [复测步骤](../tests/firmware/chain_captain/README.md)

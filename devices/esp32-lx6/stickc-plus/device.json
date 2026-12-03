@@ -94,17 +94,9 @@
     "supported": true,
     "m5ui": false,
     "firmware": {
-      "version": "v2.5.2",
-      "firmware_id": "1897200000000003037",
-      "version_id": "2094351510644318209",
-      "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000003037/2094351510644318209/bin/2094351510644318210.bin",
-      "sha256": "6e82447cc87695703dc973a3d2bac00e34619bd5d011970df19f548923241cb2",
-      "bytes": 4186112,
-      "source_type": "OFFICIAL",
-      "supported_device_code": "STICKC_PLUS",
-      "metadata_url": "https://burner.m5stack.com/api/v1/firmwares/1897200000000003037/versions",
-      "official_product_url": "https://docs.m5stack.com/en/core/StickC-Plus",
-      "official_uiflow2_url": "https://docs.m5stack.com/en/uiflow2/m5stickcplus/program"
+      "version": "v2.5.5",
+      "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000003037/2122950031046557698/bin/2122950031046557699.bin",
+      "firmware_id": "1897200000000003037"
     }
   },
   "group_label": "ESP32 LX6",

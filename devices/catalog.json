@@ -683,17 +683,9 @@
         "supported": true,
         "m5ui": false,
         "firmware": {
-          "version": "v2.5.2",
-          "firmware_id": "1897200000000003037",
-          "version_id": "2094351510644318209",
-          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000003037/2094351510644318209/bin/2094351510644318210.bin",
-          "sha256": "6e82447cc87695703dc973a3d2bac00e34619bd5d011970df19f548923241cb2",
-          "bytes": 4186112,
-          "source_type": "OFFICIAL",
-          "supported_device_code": "STICKC_PLUS",
-          "metadata_url": "https://burner.m5stack.com/api/v1/firmwares/1897200000000003037/versions",
-          "official_product_url": "https://docs.m5stack.com/en/core/StickC-Plus",
-          "official_uiflow2_url": "https://docs.m5stack.com/en/uiflow2/m5stickcplus/program"
+          "version": "v2.5.5",
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000003037/2122950031046557698/bin/2122950031046557699.bin",
+          "firmware_id": "1897200000000003037"
         }
       }
     },
@@ -911,10 +903,10 @@
         "supported": true,
         "m5ui": false,
         "firmware": {
-          "version": "v2.5.4",
+          "version": "v2.5.5",
+          "download_url": "https://github.com/m5stack/uiflow-micropython/releases/download/2.5.5/uiflow-a61a294-esp32-4mb-atomecho-v2.5.5-20261118.bin",
           "source": "official-github-release",
-          "download_url": "https://github.com/m5stack/uiflow-micropython/releases/download/2.5.4/uiflow-e437118-esp32-4mb-atomecho-v2.5.4-20261030.bin",
-          "sha256": "8bae873945e85eff496670b9fbddcf7b5fecf31c99eba786fc15cce8c8e89472"
+          "sha256": "974ceda3d692f6c88bf8417ba6dc6c4692e5218b9d9f98952a44cf605498b7cd"
         }
       }
     },
@@ -1421,9 +1413,10 @@
         "supported": true,
         "m5ui": false,
         "firmware": {
-          "version": "v0.1",
-          "firmware_id": "2099000000000000001",
-          "download_url": "https://m5burner-cdn.m5stack.com/community/1/2099000000000000001/2117190240810143746/bin/2117190240810143747.bin"
+          "version": "v2.5.5",
+          "download_url": "https://github.com/m5stack/uiflow-micropython/releases/download/2.5.5/uiflow-a61a294-esp32-4mb-atomu-v2.5.5-20261118.bin",
+          "source": "official-github-release",
+          "sha256": "300e47d2afd672d3ed9212c2f0fe5d16667fb1b85b175ebb736c80b5fbf5e8a4"
         }
       }
     },

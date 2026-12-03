@@ -43,7 +43,7 @@ import { USB_HID_FIRMWARE, usbHidExample } from './public-usb-hid-examples.js';
 import { MODBUS_RTU_FIRMWARE, modbusRtuExample } from './public-modbus-rtu.js';
 import admittedBoards from './esp32sim-browser-boards.json' with {type:'json'};
 
-export const ESP32SIM_SOURCE_COMMIT = '22e198350d26498d38f29fc63ecbf55ee8040dfd';
+export const ESP32SIM_SOURCE_COMMIT = '6b5335bdc34bb4a2ddd65a3785f197936c4794af';
 export const ESP32SIM_LEGACY_COMMIT = '3cd3db3b7202e9fc559328c7247c11134c0437f9';
 export const ESP32SIM_DUAL_KMETER_BOARD = 'm5stack-cores3+dual-kmeter';
 const CAP_RADIO_KIND = Object.freeze({cc1101:'02',lora1262:'01',lora868:'01',sx1276:'03'});
@@ -186,6 +186,13 @@ export function decodeBrowserFrame(buffer, sequence) {
   return {width, height, pixels:bytes.slice(5), sequence, format:'rgb565le', source:'emulator'};
 }
 
+export const CHAIN_INPUT_FIELDS = {
+  encoder: {count: [-32768, 32767], delta: [-32768, 32767], button: [0, 1]},
+  joystick: {x: [0, 65535], y: [0, 65535], button: [0, 1]},
+  key: {button: [0, 1]},
+  angle: {value: [0, 4095]},
+  tof: {mm: [0, 65535]},
+};
 export class PublicBrowserRuntime {
   constructor({onSerial = () => {}, onFrame = () => {}, onCamera = () => {}, onLeds = () => {}, onServo = () => {}, onState = () => {}, onError = () => {}, availableProfiles,
     root = siteRoot(), fetchImpl = globalThis.fetch, workbenchProfiles, sdExamples = [],
@@ -895,7 +902,16 @@ export class PublicBrowserRuntime {
     const release = (event?.type === 'touch' && event.down === false) || (event?.type === 'button' && (event.down ?? event.pressed) === false);
     requireValue(this.worker && (this.status === 'running' || this.status === 'paused' && release), 'not_running', '请先启动或继续浏览器固件。');
     let message;
-    if (event?.type === 'touch') {
+    if (event?.kind === 'chain-input') {
+      requireValue(this.profile.deviceId === 'chain-captain', 'unsupported_control', '该设备没有 Chain UART 接口。');
+      requireValue(Object.hasOwn(CHAIN_INPUT_FIELDS, event.accessory), 'invalid_input', '未知的 Chain 配件。');
+      message = {t:'chain-input',accessory:event.accessory};
+      for (const [name, [min, max]] of Object.entries(CHAIN_INPUT_FIELDS[event.accessory])) {
+        const value = event[name];
+        requireValue(Number.isInteger(value) && value >= min && value <= max, 'invalid_input', `${name} 必须是 ${min} 到 ${max} 之间的整数。`);
+        message[name] = value;
+      }
+    } else if (event?.type === 'touch') {
       requireValue(this.profile.inputs?.touch !== false && this.profile.display, 'unsupported_control', '该设备没有触摸屏。');
       const {width,height} = this.profile.display;
       requireValue(Number.isInteger(event.x) && Number.isInteger(event.y) && event.x >= 0 && event.y >= 0 && event.x < width && event.y < height && typeof event.down === 'boolean', 'invalid_input', '触摸坐标必须位于设备原生屏幕内。');
