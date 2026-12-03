@@ -106,6 +106,10 @@
       "fire-v26": {
         "reason": "Fire v2.6 device-local peripheral qualification is incomplete.",
         "review_by": "2027-01-15"
+      },
+      "unit-c6l": {
+        "reason": "SX1262 packet exchange and GPIO-expander button operation lack device-local guest evidence. RGB output and buzzer are not wired in the native board.",
+        "review_by": "2027-01-15"
       }
     }
   },
@@ -4506,6 +4510,70 @@
         {
           "model": "bse3729",
           "reason": "Analog microphone data plane is missing."
+        }
+      ]
+    },
+    "unit-c6l": {
+      "board_model": "m5stack-unit-c6l",
+      "status": "partial",
+      "peripheral_status": "partial",
+      "evidence": [
+        "https://docs.m5stack.com/en/unit/Unit_C6L"
+      ],
+      "components": [
+        {
+          "id": "sys-key",
+          "model": "gpio-button",
+          "source": "pi4ioe5v6408-p0",
+          "status": "partial"
+        },
+        {
+          "id": "io-expander",
+          "model": "pi4ioe5v6408",
+          "address": "0x43",
+          "pins": "sda=10,scl=8,irq=3",
+          "qom_path": "/board/pi4ioe-43",
+          "status": "partial"
+        },
+        {
+          "id": "lora",
+          "model": "lora-sx1262",
+          "pins": "sclk=20,mosi=21,miso=22,cs=23,busy=19,irq=7",
+          "status": "partial"
+        },
+        {
+          "id": "rgb",
+          "model": "rgb-led",
+          "gpio": 2,
+          "status": "planned"
+        },
+        {
+          "id": "buzzer",
+          "model": "buzzer",
+          "gpio": 11,
+          "status": "planned"
+        }
+      ],
+      "peripheral_blockers": [
+        {
+          "model": "gpio-button",
+          "reason": "SX1262 packet exchange and GPIO-expander button operation lack device-local guest evidence."
+        },
+        {
+          "model": "pi4ioe5v6408",
+          "reason": "SX1262 packet exchange and GPIO-expander button operation lack device-local guest evidence."
+        },
+        {
+          "model": "lora-sx1262",
+          "reason": "SX1262 packet exchange and GPIO-expander button operation lack device-local guest evidence."
+        },
+        {
+          "model": "rgb-led",
+          "reason": "RGB output and buzzer are not wired in the native board."
+        },
+        {
+          "model": "buzzer",
+          "reason": "RGB output and buzzer are not wired in the native board."
         }
       ]
     }

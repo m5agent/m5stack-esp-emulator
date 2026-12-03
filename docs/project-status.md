@@ -448,3 +448,5 @@ CoreS3 无 DinBase、单层直连 HUB 的紧凑附件布局已加入全尺寸展
 - 文档契约：五个 `platform/tests/test_docs_*_contract.py` 领域模块，以及 `platform/tests/fixtures/stale_doc_claims.json` 结构化退役说法目录。
 
 详细运行轮次、旧失败 control 和 evidence 不回写本页；当前入口已推翻的旧说法应删除，历史页保留原日期并标明取代关系。
+
+- Unit C6L boots MeshCore repeater v1.18.0 and draws a nonuniform OLED frame in the native Device Service. Board peripheral coverage is partial. [Evidence](evidence/2026-12-03-unit-c6l/summary.json)

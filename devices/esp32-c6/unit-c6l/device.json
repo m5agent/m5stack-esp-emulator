@@ -1,0 +1,71 @@
+{
+  "id": "unit-c6l",
+  "name": "Unit C6L",
+  "sku": "U201",
+  "group": "esp32-c6",
+  "category": "unit",
+  "hardware": {
+    "soc": "ESP32-C6",
+    "architecture": "riscv32",
+    "flash_bytes": 16777216,
+    "psram_bytes": null,
+    "display": {
+      "type": "oled",
+      "driver": "SSD1306",
+      "width": 64,
+      "height": 48,
+      "shape": "rect",
+      "touch": false
+    },
+    "controls": [
+      {
+        "id": "a",
+        "type": "button",
+        "label": "SYS KEY"
+      }
+    ],
+    "sensors": [
+      "lora",
+      "io-expander:pi4ioe5v6408",
+      "rgb-led",
+      "buzzer"
+    ]
+  },
+  "shell": {
+    "preset": "core"
+  },
+  "runtime": {
+    "backend": "esp32sim-esp32c6",
+    "chip": "esp32c6",
+    "status": "boot-capable",
+    "display_protocol": "spi-ssd1306",
+    "execution": "native-esp32sim",
+    "peripheral_status": "partial",
+    "blockers": [
+      "SX1262 packet exchange and GPIO-expander button operation lack device-local guest evidence.",
+      "RGB output and buzzer are not wired in the native board."
+    ],
+    "esp32sim": {
+      "board": "m5stack-unit-c6l",
+      "default": true,
+      "flash_bytes": 16777216,
+      "psram_bytes": 0,
+      "frame_size": [
+        64,
+        48
+      ],
+      "touch": false
+    },
+    "validation": {
+      "date": "2026-12-03",
+      "status": "native-boot-display-pass"
+    }
+  },
+  "uiflow2": {
+    "supported": false
+  },
+  "official_docs": "https://docs.m5stack.com/en/unit/Unit_C6L",
+  "group_label": "ESP32-C6",
+  "path": "devices/esp32-c6/unit-c6l",
+  "status_label": "boot-capable：对应 QEMU 后端可启动固件并查看串口，板级显示/外设仍在收口"
+}
