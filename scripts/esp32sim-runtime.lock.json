@@ -1,7 +1,7 @@
 {
   "repository": "https://github.com/m5agent/esp32sim.git",
-  "ref": "refs/heads/fix/s3-cache-sram",
-  "commit": "1ec8d87bdb4436fed7407e77506bbfd35cf0dbb5",
+  "ref": "refs/heads/fix/original-m5paper",
+  "commit": "8289350812553ec2d812a4bad0f0b9ed5f4e5a20",
   "roms": {
     "esp32s3_rev0_rom.elf": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
     "esp32p4_rev0_rom.elf": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",

@@ -1196,6 +1196,11 @@
       "status": "candidate",
       "blocker": "Device-local peripheral matrix and original guest data-plane evidence pending.",
       "models": []
+    },
+    "m5paper": {
+      "status": "candidate",
+      "blocker": "Slow Draw artwork and rocker wake pass. Touch, RTC alarms, SHT30 readings and SD media still require their device-local tests. Battery ADC and FM24C02 data paths, and physical e-paper waveforms, are outside current coverage.",
+      "models": []
     }
   },
   "models": {

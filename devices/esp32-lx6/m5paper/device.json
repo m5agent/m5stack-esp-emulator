@@ -1,0 +1,92 @@
+{
+  "id": "m5paper",
+  "name": "M5Paper",
+  "sku": "K049",
+  "group": "esp32-lx6",
+  "category": "core",
+  "hardware": {
+    "soc": "ESP32-D0WDQ6-V3",
+    "architecture": "xtensa-lx6",
+    "flash_bytes": 16777216,
+    "psram_bytes": 8388608,
+    "display": {
+      "type": "epd",
+      "driver": "IT8951",
+      "width": 960,
+      "height": 540,
+      "shape": "rect",
+      "touch": true,
+      "touch_driver": "GT911"
+    },
+    "controls": [
+      {
+        "id": "touch",
+        "type": "touch",
+        "label": "Touch"
+      },
+      {
+        "id": "a",
+        "type": "button",
+        "label": "Left",
+        "gpio": 37
+      },
+      {
+        "id": "b",
+        "type": "button",
+        "label": "Push",
+        "gpio": 38
+      },
+      {
+        "id": "c",
+        "type": "button",
+        "label": "Right",
+        "gpio": 39
+      }
+    ],
+    "sensors": [
+      "rtc:bm8563",
+      "temperature:sht30",
+      "humidity:sht30",
+      "storage:sd-spi",
+      "battery:adc",
+      "eeprom:fm24c02"
+    ]
+  },
+  "shell": {
+    "preset": "core"
+  },
+  "runtime": {
+    "backend": "esp32sim-esp32lx6",
+    "chip": "esp32",
+    "status": "boot-capable",
+    "display_protocol": "spi-it8951",
+    "execution": "native-esp32sim",
+    "peripheral_status": "partial",
+    "blockers": [
+      "Slow Draw artwork and rocker wake pass. Touch, RTC alarms, SHT30 readings and SD media still require their device-local tests.",
+      "Battery ADC and FM24C02 data paths, and physical e-paper waveforms, are outside current coverage."
+    ],
+    "esp32sim": {
+      "board": "m5stack-m5paper",
+      "default": true,
+      "flash_bytes": 16777216,
+      "psram_bytes": 8388608,
+      "frame_size": [
+        960,
+        540
+      ],
+      "touch": true
+    },
+    "validation": {
+      "date": "2026-12-03",
+      "status": "native-boot-display-wake-pass"
+    }
+  },
+  "uiflow2": {
+    "supported": false
+  },
+  "official_docs": "https://docs.m5stack.com/en/core/Paper",
+  "group_label": "ESP32 LX6",
+  "path": "devices/esp32-lx6/m5paper",
+  "status_label": "boot-capable：对应 QEMU 后端可启动固件并查看串口，板级显示/外设仍在收口"
+}
