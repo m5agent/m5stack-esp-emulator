@@ -418,10 +418,12 @@ def execute(service, args, cases, output, prior):
                        for ch in channels}
             transport_error = ""
             try:
-                response = service.call(path + "/program", {
-                    "source": source, "expected_execution_id": execution,
-                    "timeout_seconds": args.timeout,
-                }, timeout=args.timeout + 30)
+                payload = {"expected_execution_id": execution, "timeout_seconds": args.timeout}
+                if args.timeout > 30:
+                    payload.update(files={"main.py": source}, entrypoint="main.py")
+                else:
+                    payload["source"] = source
+                response = service.call(path + "/program", payload, timeout=args.timeout + 30)
                 program = response.get("program") or {}
                 execution = program.get("execution_id", execution)
             except HTTPError as error:
