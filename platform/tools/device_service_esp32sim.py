@@ -92,7 +92,7 @@ def _load_boards():
             groups[device["group"]], native.get("touch", False),
             "usb" if device["group"] in {"esp32-c6", "esp32-c61", "esp32-p4"} else "uart0",
             device.get("uiflow2", {}).get("supported") is True,
-            device["group"] == "esp32-s3" and device_id != "atoms3" or device_id in {"atom-echo", "atomu"},
+            device["group"] == "esp32-s3" and device_id not in {"atoms3", "atom-echos3r"},
         )
         boards[device_id] = board
         if native.get("variants"):

@@ -362,6 +362,13 @@ class DeviceServiceUnitTests(unittest.TestCase):
                 self.assertIn("esp32sim", features["runtimes"])
                 self.assertEqual(features["entrypoints"], ["main.py"])
 
+    def test_native_builtin_repl_is_not_reopened_as_a_uart_driver(self):
+        for device_id in ("atom-echo", "atomu", "atom-echos3r"):
+            with self.subTest(device_id=device_id):
+                files = device_service_module.live_bootstrap_files(device_id, native=True)
+                self.assertIn("M5EMU_UART_REPL_READY", files["boot.py"])
+                self.assertNotIn("from machine import UART", files["boot.py"])
+
     def test_unit_creation_uses_one_catalog_snapshot_for_wiring_and_contract(self):
         registry = device_service_module.UnitRegistry()
         with mock.patch.object(device_service_module, "UnitRegistry", side_effect=[registry]) as factory, mock.patch.object(DeviceSession, "start"):
