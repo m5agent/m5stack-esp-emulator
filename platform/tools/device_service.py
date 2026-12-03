@@ -13527,7 +13527,7 @@ class DeviceService:
         spec = self.specs.get(device_id)
         if spec is None:
             raise ServiceError("unknown_device", "device_id is required", 400)
-        if not spec.supported:
+        if not spec.supported and device_id not in esp32sim.BOARDS:
             raise ServiceError(
                 "unsupported_device",
                 spec.reason or "device is not enabled for this service",

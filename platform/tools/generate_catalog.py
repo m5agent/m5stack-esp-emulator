@@ -169,6 +169,7 @@ def write_device(device: dict, groups: dict[str, dict]) -> dict:
         "group": device["group"],
         "group_label": group["label"],
         "category": device["category"],
+        "series": device["series"],
         "path": f"{group['path']}/{device['id']}",
         "shell": device["shell"]["preset"],
         "display": hardware.get("display"),
@@ -213,12 +214,15 @@ def main() -> None:
     for device in source["devices"]:
         if device["group"] not in groups:
             raise SystemExit(f"unknown group: {device['group']}")
+        if device["series"] not in source["series"]:
+            raise SystemExit(f'unknown series: {device["series"]}')
         entries.append(write_device(device, groups))
 
     catalog = {
         "schema_version": source["schema_version"],
         "generated_at": source["generated_at"],
         "groups": source["groups"],
+        "series": source["series"],
         "devices": sorted(entries, key=lambda item: (item["group"], item["name"])),
     }
     CATALOG.write_text(json.dumps(catalog, ensure_ascii=False, indent=2) + "\n")

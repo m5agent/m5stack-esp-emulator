@@ -33,6 +33,20 @@
       "path": "linux-arm64"
     }
   ],
+  "series": {
+    "core": "Core",
+    "stick": "Stick",
+    "atom": "Atom",
+    "cardputer": "Cardputer",
+    "paper": "Paper / E-ink",
+    "tab5": "Tab5",
+    "dial": "Dial",
+    "chain": "Chain",
+    "stamp": "Stamp",
+    "nano": "Nano / C6",
+    "camera": "Camera",
+    "other": "其他"
+  },
   "devices": [
     {
       "id": "nesso-n1",
@@ -41,6 +55,7 @@
       "group": "esp32-c6",
       "group_label": "ESP32-C6",
       "category": "core",
+      "series": "core",
       "path": "esp32-c6/nesso-n1",
       "shell": "core",
       "display": {
@@ -93,6 +108,7 @@
       "group": "esp32-c6",
       "group_label": "ESP32-C6",
       "category": "nano",
+      "series": "nano",
       "path": "esp32-c6/nanoc6",
       "shell": "console-only",
       "display": null,
@@ -136,6 +152,7 @@
       "group": "esp32-c6",
       "group_label": "ESP32-C6",
       "category": "unit",
+      "series": "nano",
       "path": "esp32-c6/unit-c6l",
       "shell": "core",
       "display": {
@@ -184,6 +201,7 @@
       "group": "esp32-c61",
       "group_label": "ESP32-C61",
       "category": "core",
+      "series": "core",
       "path": "esp32-c61/corematrix",
       "shell": "core",
       "display": {
@@ -240,6 +258,7 @@
       "group": "esp32-lx6",
       "group_label": "ESP32 LX6",
       "category": "atom",
+      "series": "atom",
       "path": "esp32-lx6/atom-echo",
       "shell": "atom",
       "display": null,
@@ -289,6 +308,7 @@
       "group": "esp32-lx6",
       "group_label": "ESP32 LX6",
       "category": "atom",
+      "series": "atom",
       "path": "esp32-lx6/atom-lite",
       "shell": "atom",
       "display": null,
@@ -337,6 +357,7 @@
       "group": "esp32-lx6",
       "group_label": "ESP32 LX6",
       "category": "atom",
+      "series": "atom",
       "path": "esp32-lx6/atom-matrix",
       "shell": "atom",
       "display": null,
@@ -385,6 +406,7 @@
       "group": "esp32-lx6",
       "group_label": "ESP32 LX6",
       "category": "atom",
+      "series": "atom",
       "path": "esp32-lx6/atom-matrix-v11",
       "shell": "atom",
       "display": null,
@@ -433,6 +455,7 @@
       "group": "esp32-lx6",
       "group_label": "ESP32 LX6",
       "category": "atom",
+      "series": "atom",
       "path": "esp32-lx6/atomu",
       "shell": "atom",
       "display": null,
@@ -482,6 +505,7 @@
       "group": "esp32-lx6",
       "group_label": "ESP32 LX6",
       "category": "core",
+      "series": "core",
       "path": "esp32-lx6/basic-v27",
       "shell": "core",
       "display": {
@@ -543,6 +567,7 @@
       "group": "esp32-lx6",
       "group_label": "ESP32 LX6",
       "category": "core",
+      "series": "core",
       "path": "esp32-lx6/core2",
       "shell": "core",
       "display": {
@@ -604,6 +629,7 @@
       "group": "esp32-lx6",
       "group_label": "ESP32 LX6",
       "category": "core",
+      "series": "core",
       "path": "esp32-lx6/fire-v26",
       "shell": "core",
       "display": {
@@ -651,6 +677,7 @@
       "group": "esp32-lx6",
       "group_label": "ESP32 LX6",
       "category": "core",
+      "series": "core",
       "path": "esp32-lx6/m5go-v26",
       "shell": "core",
       "display": {
@@ -698,6 +725,7 @@
       "group": "esp32-lx6",
       "group_label": "ESP32 LX6",
       "category": "core",
+      "series": "paper",
       "path": "esp32-lx6/m5paper",
       "shell": "core",
       "display": {
@@ -747,6 +775,7 @@
       "group": "esp32-lx6",
       "group_label": "ESP32 LX6",
       "category": "stick",
+      "series": "stick",
       "path": "esp32-lx6/m5stick",
       "shell": "stick",
       "display": {
@@ -808,6 +837,7 @@
       "group": "esp32-lx6",
       "group_label": "ESP32 LX6",
       "category": "stick",
+      "series": "stick",
       "path": "esp32-lx6/stickt2",
       "shell": "stick",
       "display": {
@@ -871,6 +901,7 @@
       "group": "esp32-lx6",
       "group_label": "ESP32 LX6",
       "category": "stick",
+      "series": "stick",
       "path": "esp32-lx6/stickc",
       "shell": "stick",
       "display": {
@@ -927,6 +958,7 @@
       "group": "esp32-lx6",
       "group_label": "ESP32 LX6",
       "category": "stick",
+      "series": "stick",
       "path": "esp32-lx6/stickc-plus",
       "shell": "stick",
       "display": {
@@ -995,6 +1027,7 @@
       "group": "esp32-lx6",
       "group_label": "ESP32 LX6",
       "category": "stick",
+      "series": "stick",
       "path": "esp32-lx6/stickc-plus-se",
       "shell": "stick",
       "display": {
@@ -1051,6 +1084,7 @@
       "group": "esp32-lx6",
       "group_label": "ESP32 LX6",
       "category": "stick",
+      "series": "stick",
       "path": "esp32-lx6/stickc-plus2",
       "shell": "stick",
       "display": {
@@ -1107,6 +1141,7 @@
       "group": "esp32-lx6",
       "group_label": "ESP32 LX6",
       "category": "unit",
+      "series": "camera",
       "path": "esp32-lx6/timercamera",
       "shell": "core",
       "display": null,
@@ -1142,6 +1177,7 @@
       "group": "esp32-lx6",
       "group_label": "ESP32 LX6",
       "category": "core",
+      "series": "core",
       "path": "esp32-lx6/tough",
       "shell": "core",
       "display": {
@@ -1191,6 +1227,7 @@
       "group": "esp32-p4",
       "group_label": "ESP32-P4",
       "category": "tablet",
+      "series": "tab5",
       "path": "esp32-p4/tab5",
       "shell": "tab",
       "display": {
@@ -1255,6 +1292,7 @@
       "group": "esp32-s3",
       "group_label": "ESP32-S3",
       "category": "atom",
+      "series": "atom",
       "path": "esp32-s3/atom-echos3r",
       "shell": "atom",
       "display": {
@@ -1307,6 +1345,7 @@
       "group": "esp32-s3",
       "group_label": "ESP32-S3",
       "category": "atom",
+      "series": "atom",
       "path": "esp32-s3/atoms3",
       "shell": "atom",
       "display": {
@@ -1369,6 +1408,7 @@
       "group": "esp32-s3",
       "group_label": "ESP32-S3",
       "category": "atom",
+      "series": "atom",
       "path": "esp32-s3/atoms3-lite",
       "shell": "atom",
       "display": null,
@@ -1413,6 +1453,7 @@
       "group": "esp32-s3",
       "group_label": "ESP32-S3",
       "category": "atom",
+      "series": "atom",
       "path": "esp32-s3/atoms3r",
       "shell": "atom",
       "display": {
@@ -1469,6 +1510,7 @@
       "group": "esp32-s3",
       "group_label": "ESP32-S3",
       "category": "atom",
+      "series": "atom",
       "path": "esp32-s3/atoms3r-cam",
       "shell": "atom",
       "display": {
@@ -1521,6 +1563,7 @@
       "group": "esp32-s3",
       "group_label": "ESP32-S3",
       "category": "atom",
+      "series": "atom",
       "path": "esp32-s3/atoms3r-m12",
       "shell": "atom",
       "display": {
@@ -1574,6 +1617,7 @@
       "group": "esp32-s3",
       "group_label": "ESP32-S3",
       "category": "atom",
+      "series": "atom",
       "path": "esp32-s3/atoms3u",
       "shell": "atom",
       "display": null,
@@ -1618,6 +1662,7 @@
       "group": "esp32-s3",
       "group_label": "ESP32-S3",
       "category": "cardputer",
+      "series": "cardputer",
       "path": "esp32-s3/cardputer",
       "shell": "cardputer",
       "display": {
@@ -1670,6 +1715,7 @@
       "group": "esp32-s3",
       "group_label": "ESP32-S3",
       "category": "cardputer",
+      "series": "cardputer",
       "path": "esp32-s3/cardputer-adv",
       "shell": "cardputer",
       "display": {
@@ -1720,6 +1766,7 @@
       "group": "esp32-s3",
       "group_label": "ESP32-S3",
       "category": "controller",
+      "series": "chain",
       "path": "esp32-s3/chain-captain",
       "shell": "core",
       "display": {
@@ -1769,6 +1816,7 @@
       "group": "esp32-s3",
       "group_label": "ESP32-S3",
       "category": "core",
+      "series": "core",
       "path": "esp32-s3/cores3",
       "shell": "core",
       "display": {
@@ -1825,6 +1873,7 @@
       "group": "esp32-s3",
       "group_label": "ESP32-S3",
       "category": "dial",
+      "series": "dial",
       "path": "esp32-s3/dial",
       "shell": "watch-round",
       "display": {
@@ -1882,6 +1931,7 @@
       "group": "esp32-s3",
       "group_label": "ESP32-S3",
       "category": "paper",
+      "series": "paper",
       "path": "esp32-s3/papercolor",
       "shell": "paper",
       "display": {
@@ -1932,6 +1982,7 @@
       "group": "esp32-s3",
       "group_label": "ESP32-S3",
       "category": "paper",
+      "series": "paper",
       "path": "esp32-s3/paperdiy",
       "shell": "paper",
       "display": {
@@ -1990,6 +2041,7 @@
       "group": "esp32-s3",
       "group_label": "ESP32-S3",
       "category": "paper",
+      "series": "paper",
       "path": "esp32-s3/papermono",
       "shell": "paper",
       "display": {
@@ -2043,6 +2095,7 @@
       "group": "esp32-s3",
       "group_label": "ESP32-S3",
       "category": "paper",
+      "series": "paper",
       "path": "esp32-s3/papers3",
       "shell": "paper",
       "display": {
@@ -2105,6 +2158,7 @@
       "group": "esp32-s3",
       "group_label": "ESP32-S3",
       "category": "robot",
+      "series": "other",
       "path": "esp32-s3/stackchan",
       "shell": "robot",
       "display": {
@@ -2159,6 +2213,7 @@
       "group": "esp32-s3",
       "group_label": "ESP32-S3",
       "category": "industrial",
+      "series": "stamp",
       "path": "esp32-s3/stamplc",
       "shell": "industrial",
       "display": {
@@ -2209,6 +2264,7 @@
       "group": "esp32-s3",
       "group_label": "ESP32-S3",
       "category": "stick",
+      "series": "stick",
       "path": "esp32-s3/sticks3",
       "shell": "stick",
       "display": {
@@ -2263,6 +2319,7 @@
       "group": "esp32-s3",
       "group_label": "ESP32-S3",
       "category": "wearable",
+      "series": "other",
       "path": "esp32-s3/stopwatch",
       "shell": "watch-round",
       "display": {
@@ -2315,6 +2372,7 @@
       "group": "linux-arm64",
       "group_label": "Linux ARM64",
       "category": "cardputer",
+      "series": "cardputer",
       "path": "linux-arm64/cardputer-zero",
       "shell": "cardputer",
       "display": {

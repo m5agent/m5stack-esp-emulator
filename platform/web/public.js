@@ -789,6 +789,7 @@ function connectBrowserRadioPair(){
   }
 }
 function status(status, detail, session = state.run?.controller?.current) {
+  $('chainSend').disabled = !chainSession();
   const labels = {
     loading: '正在加载固件',
     booting: '设备启动中',
@@ -1033,7 +1034,31 @@ function browserAudioExample() {
     row.device === 'cores3' && row.firmware_sha256 === CORES3_WAV_SHA && row.sha256 === CORES3_WAV_SD_SHA)) return 'wav';
   return null;
 }
+const chainFields = {
+  encoder: {count: [-32768, 32767], delta: [-32768, 32767], button: [0, 1]},
+  joystick: {x: [0, 65535], y: [0, 65535], button: [0, 1]},
+  key: {button: [0, 1]},
+  angle: {value: [0, 4095]},
+  tof: {mm: [0, 65535]},
+};
+function chainSession() {
+  const session = state.run?.controller?.current;
+  return session?.device_id === 'chain-captain' && session.runtime === 'esp32sim' &&
+    session.state === 'running';
+}
+function renderChainFields() {
+  const fields = Object.entries(chainFields[$('chainAccessory').value]);
+  $('chainFields').replaceChildren(...fields.map(([name, [min, max]]) => {
+    const label = node('label', 'field-label', name);
+    const input = node('input', 'field');
+    Object.assign(input, {name, type: 'number', min, max, step: 1, value: 0, required: true});
+    label.append(input);
+    return label;
+  }));
+}
 function updateCapability() {
+  $('chainPanel').hidden = state.selected?.id !== 'chain-captain';
+  $('chainSend').disabled = !chainSession();
   const device = state.selected,
     mode = $('runtimeMode').value,
     selectedLane = lane(),
@@ -1135,7 +1160,7 @@ function updateCapability() {
   $('browserAudioHelp').textContent = audioExample === 'speaker' ? '播放虚拟设备扬声器的 PCM 输出。' : audioExample === 'mic'
     ? '仅原始官方麦克风 Python 例程使用合成测试音。'
     : '需要原始 Arduino WAV 固件和匹配的示例 microSD 素材。';
-  $('addSelectedUnitBtn').disabled=!state.selectedUnit||state.busy||!!state.run;
+  $('addSelectedUnitBtn').disabled = unitAddDisabled();
   const identitySupported=serviceCloudIdentity();
   $('cloudIdentityFields').hidden = source() !== 'reference' || !reference()?.nativeCloud || selectedLane !== 'service' || !identitySupported;
   $('cloudIdentityMac').disabled = state.busy || !!state.run || !identitySupported;
@@ -1144,33 +1169,40 @@ function renderDevices() {
   const query = $('search').value.trim().toLowerCase();
   const filtered = state.devices.filter(
     (d) =>
-      `${d.name} ${d.id} ${d.sku || ''} ${d.hardware?.soc || d.group_label || ''}`.toLowerCase().includes(query) &&
+      `${d.name} ${d.id} ${d.sku || ''} ${d.hardware?.soc || d.group_label || ''} ${state.series[d.series] || state.series.other}`.toLowerCase().includes(query) &&
       (state.deviceFilter !== 'browser' || browserProfile(d.id)),
   );
   $('deviceNav').replaceChildren();
-  for (const device of filtered) {
-    const item = node('button', 'device-choice');
-    const runtimeLabel = deviceRuntimeLabel(device);
-    item.type = 'button';
-    item.dataset.deviceId = device.id;
-    item.setAttribute('aria-pressed', String(state.selected?.id === device.id));
-    item.append(node('strong', '', device.name));
-    item.append(
-      node(
-        'small',
-        browserProfile(device.id) ? 'browser-marker' : '',
-        `${device.sku || device.group_label || 'M5Stack'} · ${runtimeLabel}`,
-      ),
-    );
-    item.addEventListener('click', () => {
-      if (state.followBrowserDefaults && defaultBrowserEngine(device.id) !== state.config.browser_runtime_engine) {
-        const url = new URL(location.href);
-        url.searchParams.set('device',device.id);
-        for (const key of ['firmware','sha256','autostart']) url.searchParams.delete(key);
-        location.assign(url);
-      } else void selectDevice(device.id).catch(error);
-    });
-    $('deviceNav').append(item);
+  for (const [series, label] of Object.entries(state.series)) {
+    const devices = filtered.filter(device => (device.series || 'other') === series);
+    if (!devices.length) continue;
+    const section = node('section', 'device-series');
+    section.append(node('h3', 'device-series-title', label));
+    for (const device of devices) {
+      const item = node('button', 'device-choice');
+      const runtimeLabel = deviceRuntimeLabel(device);
+      item.type = 'button';
+      item.dataset.deviceId = device.id;
+      item.setAttribute('aria-pressed', String(state.selected?.id === device.id));
+      item.append(node('strong', '', device.name));
+      item.append(
+        node(
+          'small',
+          browserProfile(device.id) ? 'browser-marker' : '',
+          `${[device.sku, device.group_label || device.hardware?.soc, runtimeLabel].filter(Boolean).join(' · ')}`,
+        ),
+      );
+      item.addEventListener('click', () => {
+        if (state.followBrowserDefaults && defaultBrowserEngine(device.id) !== state.config.browser_runtime_engine) {
+          const url = new URL(location.href);
+          url.searchParams.set('device',device.id);
+          for (const key of ['firmware','sha256','autostart']) url.searchParams.delete(key);
+          location.assign(url);
+        } else void selectDevice(device.id).catch(error);
+      });
+      section.append(item);
+    }
+    $('deviceNav').append(section);
   }
   if (!filtered.length) $('deviceNav').append(node('p', 'empty-list', '没有匹配设备。试试产品名或 SKU。'));
   $('deviceResults').textContent = `${filtered.length} 个匹配设备`;
@@ -1361,12 +1393,15 @@ async function selectDevice(id, {openGeneration} = {}) {
   state.inventory = state.localUnitInventory;
   await state.picker?.attachShell(null);
   if(selection!==state.selection)return;
+  await state.picker?.updateInventory(state.localUnitInventory);
+  if(selection!==state.selection)return;
   await state.picker?.setDevice(id);
   if(selection!==state.selection)return;
   if(state.selected?.id!==row.id){$('firmwareSha').value='';$('cloudIdentityMac').value='';}
   state.referenceExplicit=false;
   $('referenceExample').value='uiflow';
   state.selected = row;
+  if (id === 'chain-captain') renderChainFields();
   updateReferenceDefault();
   renderDevices();
   $('stageTitle').textContent = row.name;
@@ -2137,12 +2172,30 @@ async function openServiceSession(id) {
   $('stopBtn').textContent='停止查看';
   $('deviceMount').scrollIntoView({block:'center'});
 }
+function chainAccessory(id) {
+  const accessory = id?.startsWith('chain-') ? id.slice(6) : '';
+  return Object.hasOwn(chainFields, accessory) ? accessory : null;
+}
+function unitAvailability(id) {
+  if (chainAccessory(id)) {
+    if (state.selected?.id !== 'chain-captain') return '本机未接入';
+    const device = state.serviceDevices.find(row => row.device_id === 'chain-captain');
+    return device?.creatable && device.runtimes?.esp32sim?.backend_ready
+      ? '本机可运行' : '需可用的 esp32sim 服务';
+  }
+  const unit = state.inventory?.units?.find(row => row.id === id);
+  if (!['implemented', 'validated'].includes(unit?.runtime?.status)) return '仅模型';
+  const deviceId = state.selected?.id;
+  if (!unit.runtime.hosts?.includes(deviceId) || unit.host_admission?.admitted === false) return '本机未接入';
+  const device = state.serviceDevices.find(row => row.device_id === deviceId);
+  if (!state.service || !device?.creatable ||
+      !(device.runtimes?.qemu?.backend_ready ?? (device.runtime === 'qemu' && device.backend_ready))) {
+    return '需可用的 QEMU 服务';
+  }
+  return '本机可运行';
+}
 function runnableUnit(id) {
-  if(!state.service||!state.serviceDevices.some(d=>d.device_id===state.selected?.id&&d.creatable))return false;
-  const unit = state.inventory?.units?.find((unit) => unit.id === id);
-  return (
-    ['implemented', 'validated'].includes(unit?.runtime?.status) && unit.runtime.hosts?.includes(state.selected?.id)
-  );
+  return unitAvailability(id) === '本机可运行';
 }
 function renderUnits() {
   const query = $('unitSearch').value.trim().toLowerCase(),
@@ -2161,7 +2214,7 @@ function renderUnits() {
     button.setAttribute('aria-pressed', String(state.selectedUnit === unit.id));
     button.append(
       node('strong', '', unit.name),
-      node('small', '', `${unit.sku || unit.id} · ${runnableUnit(unit.id) ? '本机可运行' : '模型预览'}`),
+      node('small', '', `${unit.sku || unit.id} · ${unitAvailability(unit.id)}`),
     );
     button.addEventListener('click', () => void selectUnit(unit.id).catch(error));
     $('unitList').append(button);
@@ -2178,12 +2231,18 @@ function renderUnits() {
     );
   renderSelectedUnit();
 }
+function unitAddDisabled() {
+  if (!state.selectedUnit || state.busy) return true;
+  if (chainAccessory(state.selectedUnit)) return state.selected?.id !== 'chain-captain';
+  return !state.picker || !!state.run;
+}
 function renderSelectedUnit() {
   const unit = state.units.find(row => row.id === state.selectedUnit);
   if (!unit) return;
   $('unitTitle').textContent = unit.name;
-  $('unitCapability').textContent = runnableUnit(unit.id) ? '当前服务支持此主机' : '运行能力待确认';
-  $('addSelectedUnitBtn').disabled = !state.picker || !!state.run || state.busy;
+  $('unitCapability').textContent = unitAvailability(unit.id);
+  $('addSelectedUnitBtn').disabled = unitAddDisabled();
+  $('addSelectedUnitBtn').textContent = chainAccessory(unit.id) ? '打开 Chain 配件控制' : '添加到当前设备';
   $('unitPreviewNote').textContent = `下方为独立目录模型，不连接运行中的设备。添加到 ${state.selected?.name || '所选设备'} 后可在上方主机模型中查看连线；运行能力以所选后端为准。`;
 }
 function setBrowserModelsPaused(paused) {
@@ -2428,6 +2487,7 @@ async function init() {
       rows.set(profile.id, profile);
     }
   }
+  state.series = catalog.series;
   state.devices = [...rows.values()];
   state.units = visual.products.filter((model) => model.category === 'unit');
   const [unitCatalog,hostPorts,runtimeProfiles]=await Promise.all([
@@ -2599,7 +2659,28 @@ $('browserCameraFile').addEventListener('change', async event => {
 $('cancelLoadBtn').addEventListener('click', () => void stopRun().catch(error));
 $('runtimeMode').addEventListener('change', ()=>{updateReferenceDefault();renderDetails();updateCapability();updatePythonControls();});
 $('refreshSessionsBtn').addEventListener('click',()=>void refreshServiceSessions());
+$('chainAccessory').addEventListener('change', renderChainFields);
+$('chainPanel').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!chainSession()) return;
+  const run = state.run;
+  const fields = Object.fromEntries(Array.from(new FormData(event.currentTarget), ([name, value]) => [name, Number(value)]));
+  try {
+    const receipt = await run.controller.input({kind: 'chain-input', accessory: $('chainAccessory').value, ...fields});
+    if (active(run)) message('chainStatus', receipt ? '已发送 UART 配件输入' : '');
+  } catch (cause) {
+    if (active(run)) message('chainStatus', cause.message);
+  }
+});
 $('addSelectedUnitBtn').addEventListener('click',async()=>{
+  const accessory = chainAccessory(state.selectedUnit);
+  if (accessory && state.selected?.id === 'chain-captain') {
+    $('chainAccessory').value = accessory;
+    renderChainFields();
+    $('chainPanel').scrollIntoView({block: 'center'});
+    $('chainAccessory').focus({preventScroll: true});
+    return;
+  }
   try {await state.picker?.addUnit(state.selectedUnit);$('unitAssemblyPanel').scrollIntoView({block:'center'});}
   catch(cause){error(cause);}
 });

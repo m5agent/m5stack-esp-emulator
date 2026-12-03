@@ -33,6 +33,20 @@
       "path": "linux-arm64"
     }
   ],
+  "series": {
+    "core": "Core",
+    "stick": "Stick",
+    "atom": "Atom",
+    "cardputer": "Cardputer",
+    "paper": "Paper / E-ink",
+    "tab5": "Tab5",
+    "dial": "Dial",
+    "chain": "Chain",
+    "stamp": "Stamp",
+    "nano": "Nano / C6",
+    "camera": "Camera",
+    "other": "其他"
+  },
   "devices": [
     {
       "id": "sticks3",
@@ -40,6 +54,7 @@
       "sku": "K150",
       "group": "esp32-s3",
       "category": "stick",
+      "series": "stick",
       "hardware": {
         "soc": "ESP32-S3-PICO-1-N8R8",
         "architecture": "xtensa-lx7",
@@ -136,6 +151,7 @@
       "sku": "K128",
       "group": "esp32-s3",
       "category": "core",
+      "series": "core",
       "hardware": {
         "soc": "ESP32-S3",
         "architecture": "xtensa-lx7",
@@ -234,6 +250,7 @@
       "sku": "C152",
       "group": "esp32-s3",
       "category": "wearable",
+      "series": "other",
       "hardware": {
         "soc": "ESP32-S3R8",
         "architecture": "xtensa-lx7",
@@ -334,6 +351,7 @@
       "sku": "K132",
       "group": "esp32-s3",
       "category": "cardputer",
+      "series": "cardputer",
       "hardware": {
         "soc": "ESP32-S3FN8",
         "architecture": "xtensa-lx7",
@@ -440,6 +458,7 @@
       "sku": "K132-Adv",
       "group": "esp32-s3",
       "category": "cardputer",
+      "series": "cardputer",
       "hardware": {
         "soc": "ESP32-S3FN8",
         "architecture": "xtensa-lx7",
@@ -529,6 +548,7 @@
       "sku": "C154",
       "group": "linux-arm64",
       "category": "cardputer",
+      "series": "cardputer",
       "hardware": {
         "soc": "RP3A0 (BCM2837)",
         "architecture": "arm64",
@@ -609,6 +629,7 @@
       "sku": "C153",
       "group": "esp32-s3",
       "category": "paper",
+      "series": "paper",
       "hardware": {
         "soc": "ESP32-S3R8",
         "architecture": "xtensa-lx7",
@@ -714,6 +735,7 @@
       "sku": "K001-V27",
       "group": "esp32-lx6",
       "category": "core",
+      "series": "core",
       "hardware": {
         "soc": "ESP32-D0WDQ6-V3",
         "architecture": "xtensa-lx6",
@@ -824,6 +846,7 @@
       "sku": "K010-V11",
       "group": "esp32-lx6",
       "category": "core",
+      "series": "core",
       "hardware": {
         "soc": "ESP32-D0WDQ6-V3",
         "architecture": "xtensa-lx6",
@@ -922,6 +945,7 @@
       "sku": "K034",
       "group": "esp32-lx6",
       "category": "core",
+      "series": "core",
       "hardware": {
         "soc": "ESP32-D0WDQ6-V3",
         "architecture": "xtensa-lx6",
@@ -989,6 +1013,7 @@
       "sku": "K016-P2",
       "group": "esp32-lx6",
       "category": "stick",
+      "series": "stick",
       "hardware": {
         "soc": "ESP32-PICO-V3-02",
         "architecture": "xtensa-lx6",
@@ -1095,6 +1120,7 @@
       "sku": "C151",
       "group": "esp32-s3",
       "category": "paper",
+      "series": "paper",
       "hardware": {
         "soc": "ESP32-S3R8",
         "architecture": "xtensa-lx7",
@@ -1194,6 +1220,7 @@
       "sku": "C125",
       "group": "esp32-c6",
       "category": "nano",
+      "series": "nano",
       "hardware": {
         "soc": "ESP32-C6FH4",
         "architecture": "riscv32",
@@ -1267,6 +1294,7 @@
       "sku": "K151 / K151-R",
       "group": "esp32-s3",
       "category": "robot",
+      "series": "other",
       "hardware": {
         "soc": "ESP32-S3",
         "architecture": "xtensa-lx7",
@@ -1374,6 +1402,7 @@
       "sku": "C145 / K145",
       "group": "esp32-p4",
       "category": "tablet",
+      "series": "tab5",
       "hardware": {
         "soc": "ESP32-P4NRW32",
         "wireless_soc": "ESP32-C6-MINI-1U",
@@ -1483,6 +1512,7 @@
       "sku": "C123",
       "group": "esp32-s3",
       "category": "atom",
+      "series": "atom",
       "hardware": {
         "soc": "ESP32-S3FN8",
         "architecture": "xtensa-lx7",
@@ -1573,6 +1603,7 @@
       "sku": "C126",
       "group": "esp32-s3",
       "category": "atom",
+      "series": "atom",
       "hardware": {
         "soc": "ESP32-S3-PICO-1-N8R8",
         "architecture": "xtensa-lx7",
@@ -1660,6 +1691,7 @@
       "sku": "DK001",
       "group": "esp32-c6",
       "category": "core",
+      "series": "core",
       "hardware": {
         "soc": "ESP32-C6",
         "architecture": "riscv32",
@@ -1751,6 +1783,7 @@
       "sku": "K141",
       "group": "esp32-s3",
       "category": "industrial",
+      "series": "stamp",
       "hardware": {
         "soc": "ESP32-S3FN8",
         "architecture": "xtensa-lx7",
@@ -1845,6 +1878,7 @@
       "sku": "C124",
       "group": "esp32-s3",
       "category": "atom",
+      "series": "atom",
       "hardware": {
         "soc": "ESP32-S3FN8",
         "architecture": "xtensa-lx7",
@@ -1915,6 +1949,7 @@
       "sku": "K125",
       "group": "esp32-s3",
       "category": "atom",
+      "series": "atom",
       "hardware": {
         "soc": "ESP32-S3FN8",
         "architecture": "xtensa-lx7",
@@ -1987,6 +2022,7 @@
       "sku": "C126-ECHO",
       "group": "esp32-s3",
       "category": "atom",
+      "series": "atom",
       "hardware": {
         "soc": "ESP32-S3-PICO-1-N8R8",
         "architecture": "xtensa-lx7",
@@ -2070,6 +2106,7 @@
       "sku": "C126-CAM",
       "group": "esp32-s3",
       "category": "atom",
+      "series": "atom",
       "hardware": {
         "soc": "ESP32-S3-PICO-1-N8R8",
         "architecture": "xtensa-lx7",
@@ -2151,6 +2188,7 @@
       "sku": "C126-M12",
       "group": "esp32-s3",
       "category": "atom",
+      "series": "atom",
       "hardware": {
         "soc": "ESP32-S3-PICO-1-N8R8",
         "architecture": "xtensa-lx7",
@@ -2229,6 +2267,7 @@
       "sku": "K130",
       "group": "esp32-s3",
       "category": "dial",
+      "series": "dial",
       "hardware": {
         "soc": "ESP32-S3FN8",
         "architecture": "xtensa-lx7",
@@ -2324,6 +2363,7 @@
       "sku": "K016-C",
       "group": "esp32-lx6",
       "category": "stick",
+      "series": "stick",
       "hardware": {
         "soc": "ESP32-PICO-D4",
         "architecture": "xtensa-lx6",
@@ -2420,6 +2460,7 @@
       "sku": "K016-P",
       "group": "esp32-lx6",
       "category": "stick",
+      "series": "stick",
       "hardware": {
         "soc": "ESP32-PICO-D4",
         "architecture": "xtensa-lx6",
@@ -2529,6 +2570,7 @@
       "sku": "K016-P-SE",
       "group": "esp32-lx6",
       "category": "stick",
+      "series": "stick",
       "hardware": {
         "soc": "ESP32-PICO-D4",
         "architecture": "xtensa-lx6",
@@ -2625,6 +2667,7 @@
       "sku": "C008",
       "group": "esp32-lx6",
       "category": "atom",
+      "series": "atom",
       "hardware": {
         "soc": "ESP32-PICO-D4",
         "architecture": "xtensa-lx6",
@@ -2699,6 +2742,7 @@
       "sku": "C008-B",
       "group": "esp32-lx6",
       "category": "atom",
+      "series": "atom",
       "hardware": {
         "soc": "ESP32-PICO-D4",
         "architecture": "xtensa-lx6",
@@ -2774,6 +2818,7 @@
       "sku": "C008-B-V11",
       "group": "esp32-lx6",
       "category": "atom",
+      "series": "atom",
       "hardware": {
         "soc": "ESP32-PICO-D4",
         "architecture": "xtensa-lx6",
@@ -2849,6 +2894,7 @@
       "sku": "K117",
       "group": "esp32-lx6",
       "category": "atom",
+      "series": "atom",
       "hardware": {
         "soc": "ESP32-PICO-D4",
         "architecture": "xtensa-lx6",
@@ -2931,6 +2977,7 @@
       "sku": "C008-C",
       "group": "esp32-lx6",
       "category": "atom",
+      "series": "atom",
       "hardware": {
         "soc": "ESP32-PICO-D4",
         "architecture": "xtensa-lx6",
@@ -3014,6 +3061,7 @@
       "sku": "K016",
       "group": "esp32-lx6",
       "category": "stick",
+      "series": "stick",
       "hardware": {
         "soc": "ESP32-WROOM32",
         "architecture": "xtensa-lx6",
@@ -3112,6 +3160,7 @@
       "sku": "K016-T2",
       "group": "esp32-lx6",
       "category": "stick",
+      "series": "stick",
       "hardware": {
         "soc": "ESP32-PICO-D4",
         "architecture": "xtensa-lx6",
@@ -3223,6 +3272,7 @@
       "sku": "C139",
       "group": "esp32-s3",
       "category": "paper",
+      "series": "paper",
       "hardware": {
         "soc": "ESP32-S3R8",
         "architecture": "xtensa-lx7",
@@ -3323,6 +3373,7 @@
       "sku": "K159-B",
       "group": "esp32-s3",
       "category": "paper",
+      "series": "paper",
       "hardware": {
         "soc": "ESP32-S3-WROOM-1-N16R8",
         "architecture": "xtensa-lx7",
@@ -3424,6 +3475,7 @@
       "sku": "C158",
       "group": "esp32-c61",
       "category": "core",
+      "series": "core",
       "hardware": {
         "soc": "ESP32-C61HR8",
         "architecture": "riscv-rv32",
@@ -3523,6 +3575,7 @@
       "sku": "K007-V26",
       "group": "esp32-lx6",
       "category": "core",
+      "series": "core",
       "hardware": {
         "soc": "ESP32-D0WDQ6-V3",
         "architecture": "xtensa-lx6",
@@ -3615,6 +3668,7 @@
       "sku": "U201",
       "group": "esp32-c6",
       "category": "unit",
+      "series": "nano",
       "hardware": {
         "soc": "ESP32-C6",
         "architecture": "riscv32",
@@ -3683,6 +3737,7 @@
       "sku": "K006-V26",
       "group": "esp32-lx6",
       "category": "core",
+      "series": "core",
       "hardware": {
         "soc": "ESP32-D0WDQ6-V3",
         "architecture": "xtensa-lx6",
@@ -3775,6 +3830,7 @@
       "sku": "K049",
       "group": "esp32-lx6",
       "category": "core",
+      "series": "paper",
       "hardware": {
         "soc": "ESP32-D0WDQ6-V3",
         "architecture": "xtensa-lx6",
@@ -3864,6 +3920,7 @@
       "sku": "C160",
       "group": "esp32-s3",
       "category": "controller",
+      "series": "chain",
       "hardware": {
         "soc": "ESP32-S3R8",
         "architecture": "xtensa-lx7",
@@ -3951,6 +4008,7 @@
       "sku": "U082",
       "group": "esp32-lx6",
       "category": "unit",
+      "series": "camera",
       "hardware": {
         "soc": "ESP32-D0WDQ6-V3",
         "architecture": "xtensa-lx6",

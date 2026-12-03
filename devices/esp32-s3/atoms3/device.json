@@ -4,6 +4,7 @@
   "sku": "C123",
   "group": "esp32-s3",
   "category": "atom",
+  "series": "atom",
   "hardware": {
     "soc": "ESP32-S3FN8",
     "architecture": "xtensa-lx7",

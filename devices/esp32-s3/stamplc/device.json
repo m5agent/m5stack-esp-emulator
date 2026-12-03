@@ -4,6 +4,7 @@
   "sku": "K141",
   "group": "esp32-s3",
   "category": "industrial",
+  "series": "stamp",
   "hardware": {
     "soc": "ESP32-S3FN8",
     "architecture": "xtensa-lx7",

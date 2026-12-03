@@ -4,6 +4,7 @@
   "sku": "K130",
   "group": "esp32-s3",
   "category": "dial",
+  "series": "dial",
   "hardware": {
     "soc": "ESP32-S3FN8",
     "architecture": "xtensa-lx7",

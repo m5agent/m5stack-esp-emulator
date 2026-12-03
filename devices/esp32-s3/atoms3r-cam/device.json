@@ -4,6 +4,7 @@
   "sku": "C126-CAM",
   "group": "esp32-s3",
   "category": "atom",
+  "series": "atom",
   "hardware": {
     "soc": "ESP32-S3-PICO-1-N8R8",
     "architecture": "xtensa-lx7",

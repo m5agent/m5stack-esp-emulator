@@ -4,6 +4,7 @@
   "sku": "C154",
   "group": "linux-arm64",
   "category": "cardputer",
+  "series": "cardputer",
   "hardware": {
     "soc": "RP3A0 (BCM2837)",
     "architecture": "arm64",
