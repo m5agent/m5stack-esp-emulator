@@ -173,9 +173,9 @@
 | `serve.py` | 2028 |
 | `firmware_filesystems.py` | 1532 |
 
-- `tests/`：`185` 个可执行 Python 测试文件，分布在 `86` 个目录；`253` 个 evidence JSON。
+- `tests/`：`186` 个可执行 Python 测试文件，分布在 `87` 个目录；`253` 个 evidence JSON。
 - `patches/`：`17` 个补丁组，`386` 个 patch 文件。
-- 文档：`771` 个 Markdown 页面；除本生成页外共 `84965` 行。
+- 文档：`771` 个 Markdown 页面；除本生成页外共 `84989` 行。
 
 ## 文档与测试
 
