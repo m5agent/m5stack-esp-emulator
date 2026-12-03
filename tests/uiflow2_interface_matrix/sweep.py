@@ -561,17 +561,19 @@ def execute(service, args, cases, output, prior):
                                    and any(row["id"] == key for row in batch)]
                     culprit = started_ids[-1] if started_ids else missing[0]["id"]
                     case = next((row for row in batch if row["id"] == culprit), missing[0])
-                    prior[culprit] = ["timeout" if culprit in invoked else "resolve", "Timeout",
-                                      transport_error or ("Guest reset" if reboot
-                                                          else "Guest exited before result")]
-                    if reboot or case["name"] in CRASH_ONCE:
-                        # A full guest reset is a property of the binding in
-                        # this image, not of one argument value.  Record the
-                        # remaining values as the same failure.
+                    detail = (transport_error or ("Guest reset" if reboot
+                              else "Guest did not return before the batch deadline"))
+                    prior[culprit] = ["timeout" if culprit in invoked else "resolve", "Timeout", detail]
+                    if reboot or culprit in invoked or case["name"] in CRASH_ONCE:
+                        # A callable that resets or blocks the guest cannot be
+                        # probed value by value.  Record one attempt and keep
+                        # the remaining values visible as the same failure.
                         for later in pending:
                             if (later["key"] == case["key"] and later["id"] not in prior):
                                 prior[later["id"]] = ["timeout", "Timeout",
-                                                      "same callable reset the guest"]
+                                                      "same callable reset the guest"
+                                                      if reboot else
+                                                      "same callable did not return"]
                     batch_limit = args.batch_size
                 if not complete or reboot:
                     closing, path = path, None
