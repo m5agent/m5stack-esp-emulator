@@ -63,8 +63,12 @@ def literal(source):
 
 
 def parameters(row, examples):
+    signature = row["params"]
+    # These fixed-arity bindings are missing their signatures in the inventory.
+    if not signature and row["module"] == "M5" and not row["class"]:
+        signature = {"getDisplay": "index:int", "getDisplayIndex": "board:int"}.get(row["name"], "")
     result = []
-    for part in row["params"].split(";"):
+    for part in signature.split(";"):
         match = re.match(r"\s*(\w+)\s*(?::\s*([^={]+))?(?:=\s*([^{}]+))?(?:\s*\{([^{}]+)\})?", part)
         if not match:
             continue
@@ -79,6 +83,10 @@ def parameters(row, examples):
             "int": "1", "float": "1.0", "bool": "False", "str": "'sweep'",
             "bytes": "b'sweep'", "list": "[]", "tuple": "()", "dict": "{}",
         }.get(typ, "None")
+        if row["module"] == "M5" and not row["class"] and row["name"] in {"getDisplay", "getDisplayIndex"}:
+            baseline = "0"
+        if name in {"cb", "callback"} and row["name"] == "setCallback":
+            baseline = "sweep_callback"
         options = [(baseline, False)]
         if typ == "bool":
             options.extend((v, False) for v in ("True", "False"))
@@ -181,7 +189,10 @@ try:
 except ImportError:
     import ujson as json
 instances = {}
-env = {}
+def sweep_callback(*args):
+    print("SWEEP_CALLBACK")
+
+env = {"sweep_callback": sweep_callback}
 def emit(prefix, value):
     print("\\n" + prefix + json.dumps(value))
 def resolve(path):
@@ -415,11 +426,16 @@ def execute(service, args, cases, output, prior):
                 execution = program.get("execution_id", execution)
             except HTTPError as error:
                 detail = error.read().decode(errors="replace")
+                try:
+                    code = json.loads(detail).get("error", {}).get("code")
+                except (ValueError, AttributeError):
+                    code = None
+                if error.code == 409 and code == "program_generation_conflict":
+                    # No program started. Preserve the pending batch for a fresh guest.
+                    closing, path = path, None
+                    close(service, closing, segment)
+                    continue
                 if error.code == 429:
-                    try:
-                        code = json.loads(detail).get("error", {}).get("code")
-                    except (ValueError, AttributeError):
-                        code = None
                     if code == "program_revision_quota_exceeded":
                         raise RuntimeError("Device Service program revision store is full") from error
                     if code == "program_quota_exceeded":
