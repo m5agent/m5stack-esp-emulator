@@ -5132,3 +5132,5 @@ Fire Kids Clock v1.1.0 原始固件与官方 UIFlow2 Fire v2.5.5 在隔离原生
 ## 2026-12-03 PaperDIY TRMNL FastEPD 刷新
 
 同一原版 Flash 在诊断会话中访问 M5PM1 并锁存 45,814 行，旧运行时未完成扫描。启用同一 ET047TC1 面板已有的 FastEPD 行处理后，新会话完成 84 次扫描、3 次刷新并出帧，零重启。见[前后证据](evidence/2026-12-03-paperdiy-fastepd/summary.json)。
+
+- Unit C6L, MeshCore repeater v1.18.0. Native Device Service produced a nonuniform 64×48 OLED frame and reached the repeater banner with zero resets. [Evidence](evidence/2026-12-03-unit-c6l/summary.json)

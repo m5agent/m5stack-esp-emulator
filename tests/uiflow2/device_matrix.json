@@ -966,6 +966,12 @@
       "backend": "esp32sim-esp32lx6",
       "mode": "excluded",
       "reason": "Native merged firmware target; no qualified UIFlow2 matrix case."
+    },
+    {
+      "id": "unit-c6l",
+      "backend": "esp32sim-esp32c6",
+      "mode": "excluded",
+      "reason": "Native merged firmware target; no qualified UIFlow2 matrix case."
     }
   ]
 }

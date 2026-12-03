@@ -2303,6 +2303,27 @@
         "touch": false
       },
       "reason": "Fire v2.6 uses the native esp32sim board."
+    },
+    {
+      "id": "unit-c6l",
+      "name": "Unit C6L",
+      "group": "esp32-c6",
+      "soc": "ESP32-C6",
+      "backend": "esp32sim-esp32c6",
+      "qemu_status": "separate-backend",
+      "display": {
+        "driver": "SSD1306",
+        "width": 64,
+        "height": 48,
+        "shape": "rect",
+        "touch": false
+      },
+      "peripheral_status": "partial",
+      "blockers": [
+        "SX1262 packet exchange and GPIO-expander button operation lack device-local guest evidence.",
+        "RGB output and buzzer are not wired in the native board."
+      ],
+      "reason": "Unit C6L uses its native esp32sim board."
     }
   ]
 }

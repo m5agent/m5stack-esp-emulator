@@ -506,10 +506,12 @@ def input_command(device, payload, *, board=None):
         mapped = gpio_button(device, name) if kind in {"button", "key"} else None
         if mapped and action in {"down", "up"}:
             return "button", (mapped, int(action == "up"), 0), settle
-        nesso_key = ({"key1": "A", "key2": "B", "a": "A", "b": "B"}.get(name)
+        expander_key = ({"key1": "A", "key2": "B", "a": "A", "b": "B"}.get(name)
                      if kind in {"button", "key"} and device == "nesso-n1" else None)
-        if nesso_key and action in {"down", "up"}:
-            return "key", (nesso_key, action), settle
+        if device == "unit-c6l" and kind in {"button", "key"} and name in {"a", "key1"}:
+            expander_key = "A"
+        if expander_key and action in {"down", "up"}:
+            return "key", (expander_key, action), settle
         if action not in ("tap", "click", "hold"):
             raise ServiceError("invalid_input", "Expected tap, click or hold", 400)
         duration = action_seconds(payload, "seconds", 1, maximum=10 if kind == "button" else 5) if action == "hold" else (
@@ -517,8 +519,8 @@ def input_command(device, payload, *, board=None):
         hold = math.ceil(duration * 1000)
         if mapped:
             return "button", (mapped, 0, hold), settle
-        if nesso_key:
-            return "key", (nesso_key, "down", hold), settle
+        if expander_key:
+            return "key", (expander_key, "down", hold), settle
         if kind in {"button", "key"}:
             if device in {"cores3", "stackchan", "corematrix"} and name in {"power", "pwr"}:
                 return "pwrkey", (hold,), settle
