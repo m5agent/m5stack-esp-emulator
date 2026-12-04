@@ -5673,8 +5673,10 @@ components:
         units:
           type: array
           description: >
-            With port-a-unit, esp32sim supports one joystick2, ncir2 or 4relay
-            on port-a for Core2 and CoreS3. The Dual Kmeter variant is excluded.
+            With i2c-unit, esp32sim supports distinct-address joystick2, ncir2
+            and 4relay attachments on port-a for Core2 and CoreS3. Runtimes
+            with only port-a-unit support a single attachment. Address conflicts
+            return 409. The Dual Kmeter variant is excluded.
             Fixture inputs are creation-only. For a nonempty attachment list,
             omit runtime only on a native default with supported attachments.
             Other combinations must specify runtime explicitly.
