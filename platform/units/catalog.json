@@ -21870,6 +21870,8 @@
         "keys": {
           "type": "array",
           "label": "键值序列",
+          "items": {"type": "integer", "minimum": 0, "maximum": 255},
+          "maxItems": 63,
           "default": [],
           "default_source": "synthetic-test-fixture",
           "readOnly": false

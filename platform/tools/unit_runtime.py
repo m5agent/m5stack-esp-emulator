@@ -48,7 +48,21 @@ NATIVE_SENSOR_DEFAULTS = {
     "scales": {"weight-g": 0, "adc-raw": 0, "button-status": 0},
     "mini-scales": {"weight-g": 0, "adc-raw": 1000},
 }
-NATIVE_REGISTER_DEFAULTS = NATIVE_CONTROL_DEFAULTS | NATIVE_SENSOR_DEFAULTS
+NATIVE_INSTRUMENT_DEFAULTS = {
+    "cardkb": {'keycode': 0, 'keys': []},
+    "cardkb-original": {'keycode': 0, 'keys': []},
+    "thermal": {},
+    "env-pro": {'temperature-c': 25, 'humidity-pct': 50, 'pressure-pa': 101325, 'gas-resistance-ohm': 100000, 'data-ready': True},
+    "mini-imu": {'accel-x-g': 0, 'accel-y-g': 0, 'accel-z-g': 1, 'gyro-x-dps': 0, 'gyro-y-dps': 0, 'gyro-z-dps': 0, 'temperature-c': 25, 'accel-range': 2, 'gyro-range': 250},
+    "mini-imu-pro": {'acceleration-x': 0, 'acceleration-y': 0, 'acceleration-z': 1, 'gyroscope-x': 0, 'gyroscope-y': 0, 'gyroscope-z': 0, 'magnetic-x': 0, 'magnetic-y': 0, 'magnetic-z': 0, 'temperature-c': 25, 'pressure-pa': 101325},
+    "heart": {'ir-sample': 0, 'red-sample': 0},
+    "kmeter-iso-v11": {'thermocouple-temperature-c': 25, 'internal-temperature-c': 25, 'data-ready': True},
+    "encoder": {'counter': 0, 'pressed': False},
+    "scroll": {'source-count': 0, 'pressed': False},
+    "dds": {'waveform': 1, 'frequency-hz': 1000, 'phase-deg': 0, 'freq-reg': 0, 'phase-reg': 0},
+    "acssr": {'fw-version': 1},
+}
+NATIVE_REGISTER_DEFAULTS = NATIVE_CONTROL_DEFAULTS | NATIVE_SENSOR_DEFAULTS | NATIVE_INSTRUMENT_DEFAULTS
 NATIVE_MQ_RANGES = {"sensor-mv": (0, 3300), "ref-mv": (1, 3300), "ntc-mv": (0, 3300),
                     "ntc-ohm": (0, 65535), "mq-mode": (0, 2), "led": (0, 1)}
 NATIVE_TIMERPWR_MAXIMUMS = {"usb-v": 24, "usb-i": 5000, "grove-v": 24, "grove-i": 5000,
@@ -56,8 +70,38 @@ NATIVE_TIMERPWR_MAXIMUMS = {"usb-v": 24, "usb-i": 5000, "grove-v": 24, "grove-i"
                             "trigger-bits": 7, "cycle": 1}
 
 
+def native_cardkb_fixture(unit_id: str, keycode: int, keys: list) -> str:
+    if unit_id == "cardkb" and keys:
+        if len(keys) != 50 or any(type(pressed) is not bool for pressed in keys):
+            raise UnitError("invalid_unit_input", "CardKB v1.1 requires 50 physical key switches")
+        layout = json.loads((UNIT_ROOT / "fixtures/cardkb-keymap.json").read_text())["keys"]
+        down = [entry for entry, pressed in zip(layout, keys) if pressed]
+        modifiers = [entry["modifier"] for entry in down if entry["modifier"]]
+        mode = modifiers[-1] if modifiers else "normal"
+        keys = []
+        for entry in down:
+            if not entry["modifier"]:
+                keys.append(entry[mode])
+                mode = "normal"
+    if len(keys) > 63 or any(type(key) is not int or not 0 <= key <= 255 for key in keys):
+        raise UnitError("invalid_unit_input", "CardKB key sequence must carry at most 63 key bytes")
+    return ",".join([unit_id, "1", *(str(key) for key in [keycode, *keys] if key)])
+
+
 def native_register_fixture(unit_id: str, initial: dict) -> str:
     values = NATIVE_REGISTER_DEFAULTS[unit_id] | initial
+    if unit_id in {"cardkb", "cardkb-original"}:
+        return native_cardkb_fixture(unit_id, values["keycode"], values["keys"])
+    if unit_id == "thermal":
+        example = json.loads((UNIT_ROOT / "fixtures/mlx90640-public-example/fixture.json").read_text())
+        values = example["initial"] | initial
+        values = {key: values[key] for key in ("control-word", "eeprom-hex", "frame0-hex", "frame1-hex")}
+        if any(not re.fullmatch(r"[0-9a-fA-F]{3328}", value)
+               for key, value in values.items() if key.endswith("-hex")):
+            raise UnitError("invalid_unit_input", "MLX90640 calibration and each subpage require 832 hex words")
+    if unit_id == "mini-imu" and (values["accel-range"] not in (2, 4, 8, 16)
+                                  or values["gyro-range"] not in (250, 500, 1000, 2000)):
+        raise UnitError("invalid_unit_input", "Mini IMU range must match an MPU6886 scale setting")
     if unit_id == "timerpwr":
         for field in ("schedule-on", "schedule-off"):
             parts = (values[field] or "0:0").split(":")

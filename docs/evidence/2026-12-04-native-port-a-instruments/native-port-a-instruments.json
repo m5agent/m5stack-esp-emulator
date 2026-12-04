@@ -1,0 +1,27 @@
+{
+  "validation": "virtual-device validation",
+  "device": "cores3",
+  "firmware": "UIFlow2 v2.5.5",
+  "firmware_sha256": "9867ac7fc10f1a419a932c8369c80dbae2aa88faa2d53f22e66dfb2c9620f091",
+  "runtime_commit": "9c4f672512025a8c4025658ed5280c1f40f5db28",
+  "runtime_sha256": "3d566b8bf442f8892bc4c5ad815489ffce8112666d521806be7e4afff101f2df",
+  "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+  "padded_flash_sha256": "a7121772af9616927f472032dac6146581dcdde824a8c2932ee1d216c704cd2a",
+  "zip_sha256": "80c1f4e359cd6f15ed19ba85713dfef280b1eb0b2dd89364915bfc0a7aedb922",
+  "frame_sha256": "57580743a08a3f4ebdf57240cbcc997002ef63b7234531f946127f1495973f43",
+  "pins": {
+    "sda": 2,
+    "scl": 1
+  },
+  "readback": [
+    "NATIVE_INSTRUMENTS cardkb [81] 1",
+    "NATIVE_INSTRUMENTS cardkb-original [97, 98] 1",
+    "NATIVE_INSTRUMENTS encoder -16 True",
+    "NATIVE_INSTRUMENTS scroll 0 True",
+    "NATIVE_INSTRUMENTS dds c032914cc200",
+    "NATIVE_INSTRUMENTS acssr 3 0",
+    "NATIVE_INSTRUMENTS kmeter-iso-v11 -12.5 30.0",
+    "MATRIX_PASS"
+  ],
+  "stop": "stopped, purge=0, Flash released"
+}

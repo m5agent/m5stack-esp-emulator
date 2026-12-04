@@ -1,0 +1,69 @@
+[
+  {
+    "id": "hub",
+    "unit_id": "pahub-v20",
+    "port_id": "port-a"
+  },
+  {
+    "id": "cardkb",
+    "unit_id": "cardkb",
+    "port_id": "channel-0",
+    "initial": {
+      "keycode": 81
+    },
+    "parent_id": "hub"
+  },
+  {
+    "id": "cardkb-original",
+    "unit_id": "cardkb-original",
+    "port_id": "channel-1",
+    "initial": {
+      "keys": [
+        97,
+        98
+      ]
+    },
+    "parent_id": "hub"
+  },
+  {
+    "id": "encoder",
+    "unit_id": "encoder",
+    "port_id": "channel-2",
+    "initial": {
+      "pressed": true
+    },
+    "parent_id": "hub"
+  },
+  {
+    "id": "scroll",
+    "unit_id": "scroll",
+    "port_id": "channel-3",
+    "initial": {
+      "pressed": true
+    },
+    "parent_id": "hub"
+  },
+  {
+    "id": "dds",
+    "unit_id": "dds",
+    "port_id": "port-a",
+    "initial": {}
+  },
+  {
+    "id": "acssr",
+    "unit_id": "acssr",
+    "port_id": "port-a",
+    "initial": {
+      "fw-version": 3
+    }
+  },
+  {
+    "id": "kmeter-iso-v11",
+    "unit_id": "kmeter-iso-v11",
+    "port_id": "port-a",
+    "initial": {
+      "thermocouple-temperature-c": -12.5,
+      "internal-temperature-c": 30
+    }
+  }
+]
