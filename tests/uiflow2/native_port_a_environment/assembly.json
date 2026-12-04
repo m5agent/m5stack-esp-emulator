@@ -22,7 +22,7 @@
     "unit_id": "env",
     "port_id": "channel-1",
     "initial": {
-      "temperature-c": 22.4,
+      "temperature-c": -5.3,
       "humidity-pct": 56.8,
       "pressure-pa": 99500
     },
