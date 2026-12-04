@@ -10,5 +10,6 @@
   "new_address": "0x56",
   "old_address_nack": true,
   "readback": "0xff",
-  "marker": "MATRIX_PASS"
+  "marker": "MATRIX_PASS",
+  "pin_note": "runtime_commit fde1924c matches this PR's pinned runtime; this run is recorded at the pin."
 }
