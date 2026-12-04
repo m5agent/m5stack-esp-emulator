@@ -14,6 +14,25 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-12-04 Native Port A model expansion
+
+Virtual-device validation used official UIFlow2 v2.5.5 through isolated Device
+Service sessions. The bounded summaries bind each probe to its firmware hash,
+native binary hash, board GPIO route, serial readback and session stop.
+
+- [ByteButton, ByteSwitch and Basic v2.7/Dial spot checks](evidence/2026-12-04-native-byte-unit/summary.json)
+- [Thermal2](evidence/2026-12-04-native-thermal2/summary.json) and [BMM350](evidence/2026-12-04-native-bmm350/summary.json)
+- [PaHub channel isolation](evidence/2026-12-04-native-pahub/summary.json) and [Nesso N1/Tab5 spot checks](evidence/2026-12-04-native-pahub/cross-chip.json)
+- [DoF6, DoF9 and DoF10](evidence/2026-12-04-native-dof/summary.json)
+- [Servos8 V2 and INA226](evidence/2026-12-04-native-servo-ina/summary.json)
+- [BLDC Driver and AC Measure](evidence/2026-12-04-native-drive-ac/summary.json)
+- [8Angle and CardKB2](evidence/2026-12-04-native-input-unit/summary.json)
+
+The 16 MiB Basic v2.7 image was rejected against the 4 MiB board profile.
+The spot check passed with the 4 MiB image after selecting the explicit Unit
+peers for the Port A session. The initial 15-second DoF probe expired before
+the third device finished initialization. The 45-second probe passed all three.
+
 ## 2026-12-04 Native Port A Units
 
 Virtual-device validation passed 6/6 cases through isolated esp32sim Device

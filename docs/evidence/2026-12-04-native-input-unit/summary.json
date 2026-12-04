@@ -1,0 +1,17 @@
+{
+  "validation": "virtual-device validation",
+  "device": "cores3",
+  "pins": [
+    2,
+    1
+  ],
+  "runtime_commit": "8e37c86c73ce8dfd9c0f0f1b807e0ab9f98b9df5",
+  "runtime_sha256": "c16753c72d90daf9f16ddf04433e007c8f972ae87db3918091cb893478a092f1",
+  "firmware_sha256": "9867ac7fc10f1a419a932c8369c80dbae2aa88faa2d53f22e66dfb2c9620f091",
+  "readback": [
+    "NATIVE_ANGLE8 2048 4095 128 True",
+    "NATIVE_CARDKB2 A 1",
+    "MATRIX_PASS"
+  ],
+  "stop": "stopped; purge=0"
+}
