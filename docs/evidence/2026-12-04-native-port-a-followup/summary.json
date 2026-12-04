@@ -9,12 +9,12 @@
  "cases": [
   {
    "case": "sensors-qr-custom",
-   "session_id": "8b0cd384285b4f7cbb857dea9336b245",
-   "runtime_commit": "3fce88523bd40916616687bc65ee7c9790cdfd0e",
-   "runtime_sha256": "8d5c72f8e0c1f2baaf733930d0b13a422dc6c33e6e0d06b309593a091b6dc2cb",
+   "session_id": "8d1b8bdedc044188b960ff6c53088a68",
+   "runtime_commit": "0e29bcf535d93aa069f396361c2a7cb1b5edc736",
+   "runtime_sha256": "ccc59506b5e2580a6f672c36f002dec568754ae083d6567710d4a2074948181c",
    "firmware_sha256": "c985f73bc51301c9b608694c04937651b321dd0d44bcc27d4febfba418cbdfc0",
    "readback": [
-    "NATIVE_SENSORS rtc 4 6",
+    "NATIVE_SENSORS rtc 3 6",
     "NATIVE_SENSORS ameter 1250.08 -8000",
     "NATIVE_SENSORS vmeter -5001.898 1274",
     "NATIVE_SENSORS accel (-5.021005, 2.5105026, 10.04201)",
@@ -27,9 +27,9 @@
   },
   {
    "case": "port-a-controls",
-   "session_id": "67704cb05d6d4c04aa3828d414c64481",
-   "runtime_commit": "3fce88523bd40916616687bc65ee7c9790cdfd0e",
-   "runtime_sha256": "8d5c72f8e0c1f2baaf733930d0b13a422dc6c33e6e0d06b309593a091b6dc2cb",
+   "session_id": "c89e7e74bfed4494b3152b762bb923dc",
+   "runtime_commit": "0e29bcf535d93aa069f396361c2a7cb1b5edc736",
+   "runtime_sha256": "ccc59506b5e2580a6f672c36f002dec568754ae083d6567710d4a2074948181c",
    "firmware_sha256": "c985f73bc51301c9b608694c04937651b321dd0d44bcc27d4febfba418cbdfc0",
    "readback": [
     "NATIVE_CONTROLS step16 13 73 (18, 52, 86)",
@@ -45,9 +45,9 @@
   },
   {
    "case": "roller",
-   "session_id": "76e6c716e13e4f039c2699f25ff508c5",
-   "runtime_commit": "3fce88523bd40916616687bc65ee7c9790cdfd0e",
-   "runtime_sha256": "8d5c72f8e0c1f2baaf733930d0b13a422dc6c33e6e0d06b309593a091b6dc2cb",
+   "session_id": "67727ba4610a4fc3bc3f232a1e251306",
+   "runtime_commit": "0e29bcf535d93aa069f396361c2a7cb1b5edc736",
+   "runtime_sha256": "ccc59506b5e2580a6f672c36f002dec568754ae083d6567710d4a2074948181c",
    "firmware_sha256": "c985f73bc51301c9b608694c04937651b321dd0d44bcc27d4febfba418cbdfc0",
    "readback": [
     "NATIVE_ROLLER roller485 1 -146 -111 101",
@@ -60,9 +60,9 @@
   },
   {
    "case": "port-a-environment",
-   "session_id": "4154a7fafca14bc794ec85487a1efe8a",
-   "runtime_commit": "3fce88523bd40916616687bc65ee7c9790cdfd0e",
-   "runtime_sha256": "8d5c72f8e0c1f2baaf733930d0b13a422dc6c33e6e0d06b309593a091b6dc2cb",
+   "session_id": "12f184cdc1c74280b1b2dc4d58de6eb1",
+   "runtime_commit": "0e29bcf535d93aa069f396361c2a7cb1b5edc736",
+   "runtime_sha256": "ccc59506b5e2580a6f672c36f002dec568754ae083d6567710d4a2074948181c",
    "firmware_sha256": "c985f73bc51301c9b608694c04937651b321dd0d44bcc27d4febfba418cbdfc0",
    "readback": [
     "NATIVE_ENVIRONMENT bps 24.0 997.0",
@@ -77,9 +77,9 @@
   },
   {
    "case": "port-a-displays",
-   "session_id": "0aeb06cc84694e44940dab1b45f999a7",
-   "runtime_commit": "3fce88523bd40916616687bc65ee7c9790cdfd0e",
-   "runtime_sha256": "8d5c72f8e0c1f2baaf733930d0b13a422dc6c33e6e0d06b309593a091b6dc2cb",
+   "session_id": "0aff884ec9c2414d937555676a288f3c",
+   "runtime_commit": "0e29bcf535d93aa069f396361c2a7cb1b5edc736",
+   "runtime_sha256": "ccc59506b5e2580a6f672c36f002dec568754ae083d6567710d4a2074948181c",
    "firmware_sha256": "c985f73bc51301c9b608694c04937651b321dd0d44bcc27d4febfba418cbdfc0",
    "readback": [
     "NATIVE_DISPLAYS glass 61 (128, 64)",
@@ -93,9 +93,9 @@
   },
   {
    "case": "port-a-mixed",
-   "session_id": "80e8c989803a4349b99f7da47bcf470d",
-   "runtime_commit": "3fce88523bd40916616687bc65ee7c9790cdfd0e",
-   "runtime_sha256": "8d5c72f8e0c1f2baaf733930d0b13a422dc6c33e6e0d06b309593a091b6dc2cb",
+   "session_id": "4085803d879e4fc7aaf8dcfd6f80d891",
+   "runtime_commit": "0e29bcf535d93aa069f396361c2a7cb1b5edc736",
+   "runtime_sha256": "ccc59506b5e2580a6f672c36f002dec568754ae083d6567710d4a2074948181c",
    "firmware_sha256": "c985f73bc51301c9b608694c04937651b321dd0d44bcc27d4febfba418cbdfc0",
    "readback": [
     "NATIVE_MIXED adc 1.7499024",
@@ -111,9 +111,9 @@
   },
   {
    "case": "port-a-instruments",
-   "session_id": "a5d340f6f8114a58af631bd78b915cbe",
-   "runtime_commit": "3fce88523bd40916616687bc65ee7c9790cdfd0e",
-   "runtime_sha256": "8d5c72f8e0c1f2baaf733930d0b13a422dc6c33e6e0d06b309593a091b6dc2cb",
+   "session_id": "93b13c71f2ff4bc994dafd05ca3a3672",
+   "runtime_commit": "0e29bcf535d93aa069f396361c2a7cb1b5edc736",
+   "runtime_sha256": "ccc59506b5e2580a6f672c36f002dec568754ae083d6567710d4a2074948181c",
    "firmware_sha256": "c985f73bc51301c9b608694c04937651b321dd0d44bcc27d4febfba418cbdfc0",
    "readback": [
     "NATIVE_INSTRUMENTS cardkb [81] 1",
@@ -129,9 +129,9 @@
   },
   {
    "case": "port-a-motion",
-   "session_id": "de4f2eb8f236491db316aed1dd65e0da",
-   "runtime_commit": "3fce88523bd40916616687bc65ee7c9790cdfd0e",
-   "runtime_sha256": "8d5c72f8e0c1f2baaf733930d0b13a422dc6c33e6e0d06b309593a091b6dc2cb",
+   "session_id": "d7bde81504574a47be268bfce46ff489",
+   "runtime_commit": "0e29bcf535d93aa069f396361c2a7cb1b5edc736",
+   "runtime_sha256": "ccc59506b5e2580a6f672c36f002dec568754ae083d6567710d4a2074948181c",
    "firmware_sha256": "c985f73bc51301c9b608694c04937651b321dd0d44bcc27d4febfba418cbdfc0",
    "readback": [
     "NATIVE_MOTION mini-imu (-4.903325, 0.0, 9.80665)",
@@ -145,9 +145,9 @@
   },
   {
    "case": "port-a-ranging",
-   "session_id": "1823c3a146f542bca6759cddf9cdb7f2",
-   "runtime_commit": "3fce88523bd40916616687bc65ee7c9790cdfd0e",
-   "runtime_sha256": "8d5c72f8e0c1f2baaf733930d0b13a422dc6c33e6e0d06b309593a091b6dc2cb",
+   "session_id": "3bb13490d19e4496993370684c4f4a79",
+   "runtime_commit": "0e29bcf535d93aa069f396361c2a7cb1b5edc736",
+   "runtime_sha256": "ccc59506b5e2580a6f672c36f002dec568754ae083d6567710d4a2074948181c",
    "firmware_sha256": "c985f73bc51301c9b608694c04937651b321dd0d44bcc27d4febfba418cbdfc0",
    "readback": [
     "NATIVE_RANGING tof 734",
@@ -159,9 +159,9 @@
   },
   {
    "case": "port-a-air-tags",
-   "session_id": "12f0aea504d1415180519e65568e3ad5",
-   "runtime_commit": "3fce88523bd40916616687bc65ee7c9790cdfd0e",
-   "runtime_sha256": "8d5c72f8e0c1f2baaf733930d0b13a422dc6c33e6e0d06b309593a091b6dc2cb",
+   "session_id": "22263b5af1134d17a03ea6859586c432",
+   "runtime_commit": "0e29bcf535d93aa069f396361c2a7cb1b5edc736",
+   "runtime_sha256": "ccc59506b5e2580a6f672c36f002dec568754ae083d6567710d4a2074948181c",
    "firmware_sha256": "c985f73bc51301c9b608694c04937651b321dd0d44bcc27d4febfba418cbdfc0",
    "readback": [
     "NATIVE_AIR_TAGS co2 660 -5.64 -5.500496 41.0",
@@ -175,9 +175,9 @@
   },
   {
    "case": "port-a-nfc-tag",
-   "session_id": "57e0f6e0cf1e4935900da274519635cb",
-   "runtime_commit": "3fce88523bd40916616687bc65ee7c9790cdfd0e",
-   "runtime_sha256": "8d5c72f8e0c1f2baaf733930d0b13a422dc6c33e6e0d06b309593a091b6dc2cb",
+   "session_id": "fbbcad89ce9d4e089e47fc58ff7e31c9",
+   "runtime_commit": "0e29bcf535d93aa069f396361c2a7cb1b5edc736",
+   "runtime_sha256": "ccc59506b5e2580a6f672c36f002dec568754ae083d6567710d4a2074948181c",
    "firmware_sha256": "c985f73bc51301c9b608694c04937651b321dd0d44bcc27d4febfba418cbdfc0",
    "readback": [
     "NATIVE_PORT_A_NFC_TAG F1256072 MIFARE_Classic_1K 4 8",
@@ -187,9 +187,9 @@
   },
   {
    "case": "gpio",
-   "session_id": "d06332cb73bf4fd287325c6e9db02692",
-   "runtime_commit": "3fce88523bd40916616687bc65ee7c9790cdfd0e",
-   "runtime_sha256": "8d5c72f8e0c1f2baaf733930d0b13a422dc6c33e6e0d06b309593a091b6dc2cb",
+   "session_id": "6ea2d327894048f19b8e431e9f22fe59",
+   "runtime_commit": "0e29bcf535d93aa069f396361c2a7cb1b5edc736",
+   "runtime_sha256": "ccc59506b5e2580a6f672c36f002dec568754ae083d6567710d4a2074948181c",
    "firmware_sha256": "c985f73bc51301c9b608694c04937651b321dd0d44bcc27d4febfba418cbdfc0",
    "readback": [
     "NATIVE_GPIO color (1024, 234, 65, 1000)",
@@ -205,9 +205,9 @@
   },
   {
    "case": "byte-unit",
-   "session_id": "6eb75cf87b374f2ab315dcb51223ea5a",
-   "runtime_commit": "3fce88523bd40916616687bc65ee7c9790cdfd0e",
-   "runtime_sha256": "8d5c72f8e0c1f2baaf733930d0b13a422dc6c33e6e0d06b309593a091b6dc2cb",
+   "session_id": "f199b9b23a634ef8805726515d1970f5",
+   "runtime_commit": "0e29bcf535d93aa069f396361c2a7cb1b5edc736",
+   "runtime_sha256": "ccc59506b5e2580a6f672c36f002dec568754ae083d6567710d4a2074948181c",
    "firmware_sha256": "c985f73bc51301c9b608694c04937651b321dd0d44bcc27d4febfba418cbdfc0",
    "readback": [
     "NATIVE_BYTE bytebutton 165 1 87 67 1 (False, True, False, True, True, False, True, False)",
@@ -218,9 +218,9 @@
   },
   {
    "case": "port-a-actuators",
-   "session_id": "ac27b8a40d3c4714977a54b092affeba",
-   "runtime_commit": "3fce88523bd40916616687bc65ee7c9790cdfd0e",
-   "runtime_sha256": "8d5c72f8e0c1f2baaf733930d0b13a422dc6c33e6e0d06b309593a091b6dc2cb",
+   "session_id": "a2d78a1a2b044a8eab8354233ba4c3ca",
+   "runtime_commit": "0e29bcf535d93aa069f396361c2a7cb1b5edc736",
+   "runtime_sha256": "ccc59506b5e2580a6f672c36f002dec568754ae083d6567710d4a2074948181c",
    "firmware_sha256": "c985f73bc51301c9b608694c04937651b321dd0d44bcc27d4febfba418cbdfc0",
    "readback": [
     "NATIVE_ACTUATORS hbridge 2048 0.25",
@@ -234,9 +234,9 @@
   },
   {
    "case": "legacy",
-   "session_id": "6d89d33b2b0e46f18b4225d1e7309247",
-   "runtime_commit": "3fce88523bd40916616687bc65ee7c9790cdfd0e",
-   "runtime_sha256": "8d5c72f8e0c1f2baaf733930d0b13a422dc6c33e6e0d06b309593a091b6dc2cb",
+   "session_id": "8ce34ebb04404750ad52d1c735c5d0ef",
+   "runtime_commit": "0e29bcf535d93aa069f396361c2a7cb1b5edc736",
+   "runtime_sha256": "ccc59506b5e2580a6f672c36f002dec568754ae083d6567710d4a2074948181c",
    "firmware_sha256": "c985f73bc51301c9b608694c04937651b321dd0d44bcc27d4febfba418cbdfc0",
    "readback": [
     "NATIVE_LEGACY_JOYSTICK 0 (35, 207, True)",
@@ -259,7 +259,7 @@
   "reason": "The TCA9548A switches the upstream bus to the selected channel; the hub controller and a downstream device at the same address both answer, so the configuration is rejected instead of modeled."
  },
  "notes": [
-  "Every summary was re-run at runtime 3fce8852 (binary 8d5c72f8); runtime_commit and runtime_sha256 are the observed values.",
+  "Every summary was re-run at runtime 0e29bcf5 (binary ccc59506); runtime_commit and runtime_sha256 are the observed values.",
   "ENV-I is injected at -5.3 C. The guest driver returns +5.3 C for the DHT12 bytes 0x38 0x08 0x05 0x83; the sign is bit 7 of byte 3 and the stock driver only inspects the integer byte (uiflow_micropython issue #193).",
   "The sensors session used a custom QRCode payload (CUSTOM-QR-2026) and read it back through QRCodeUnit.",
   "Physical RF, optics, acoustics, electrical and sensor accuracy behavior are NOT RUN."
