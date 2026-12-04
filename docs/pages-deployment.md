@@ -817,6 +817,13 @@ StackChan 后台 UART 示例。该包的 Cardputer/StackChan 在本地相同导�
 
 Core P4X selects `m5stack-corep4x` with the ECO5 P4 ROM and a 480 × 480 touch surface. The stock board has no C6 module, so the workbench loads only the P4 ROM and the uploaded application image. The six Arduino archive examples use a partition table at `0x8000`. The hash-pinned factory UserDemo uses `0x9000`.
 
+The workbench releases held contacts when the window loses focus or the page
+becomes hidden. The visibility change leaves the guest running. Stop, Restart
+and device changes wait for release acknowledgements before terminating the
+Worker, with a 250 ms timeout. On navigation, the `pagehide` handler dispatches
+releases immediately. Acknowledgement is best-effort because the browser may
+freeze the page before the Worker replies or the timeout fires.
+
 For isolated validation, build with `bootstrap_browser_runtime.py`, then pass that runtime to `build_public_site.py`. Run the [Core P4X headless guest check](../platform/tests/test_public_esp32sim_corep4x_guest.mjs) with `M5_BROWSER_SITE`, `M5_COREP4X_CASE`, `M5_COREP4X_FIRMWARE` and `M5_BROWSER_EVIDENCE`. The firmware hashes are in the [archive case list](../tests/firmware/corep4x/cases.json).
 
 The isolated export passed all three Core P4X browser checks, including the factory Function swipe with Chrome CPU throttling. The build, firmware, input and cleanup receipts are in the [Core P4X browser evidence](evidence/2026-12-04-corep4x/browser.json).

@@ -3559,6 +3559,11 @@ for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 
     });
   });
 window.addEventListener('blur', () => void releaseInputs());
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') void releaseInputs();
+});
+// Stop, Restart and device changes can wait for release acknowledgements up to
+// the timeout. Navigation is best-effort because the page can freeze first.
 window.addEventListener('pagehide', () => {
   state.selection++;
   const {shell, picker} = state;

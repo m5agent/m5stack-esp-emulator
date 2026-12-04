@@ -102,7 +102,7 @@ async function entry({search='',pageUrl=pageRoot,siteServiceUrl='',isolationErro
   element('referenceExample').options=[...html.matchAll(/<option value="([^"]+)"/g)]
     .map(([,value])=>({value,hidden:false,textContent:''}));
   const radios=new Map(['reference','url','local'].map(value=>[value,{value,checked:value==='reference'}]));
-  const document={getElementById:element,querySelectorAll:()=>[],
+  const document={addEventListener(){},getElementById:element,querySelectorAll:()=>[],
     querySelector(selector){if(selector.includes(':checked'))return [...radios.values()].find(item=>item.checked);
       const match=selector.match(/\[value="([^"]+)"\]/);return match?radios.get(match[1]):null;},
     createElement:makeElement,createTextNode:text=>({textContent:text})};

@@ -7,10 +7,10 @@ const section = (start, end) => source.slice(source.indexOf(start), source.index
 const code = [
   section('const contacts = new Map()', 'async function deliverInput'),
   section('async function stopRun()', 'async function firmware('),
-  section("window.addEventListener('pagehide'", "\n$('serialChannel')"),
+  section("window.addEventListener('blur'", "\n$('serialChannel')"),
 ];
 const restart = section('async function startRun(audio)', "  message('errorBanner');");
-for (const mode of ['stop', 'restart', 'pagehide', 'pending release', 'timeout', 'worker gone']) {
+for (const mode of ['stop', 'restart', 'pagehide', 'hidden', 'pending release', 'timeout', 'worker gone']) {
   const events = [], receipts = [];
   const controller = {
     status: 'running',
@@ -37,7 +37,8 @@ for (const mode of ['stop', 'restart', 'pagehide', 'pending release', 'timeout',
     message: noop, status: noop, updateCapability: noop, setBrowserModelsPaused: noop,
     closeBrowserRadioPair: noop, clearBrowserOutputs: noop, disposeUnitPreview: noop,
     PublicQemuRuntime: class {}, error: cause => { throw cause; },
-    window: {addEventListener(name, listener) { ctx.hide = listener; }}};
+    window: {addEventListener(name, listener) { ctx[name] = listener; }},
+    document: {visibilityState: 'visible', addEventListener(name, listener) { ctx[name] = listener; }}};
   // Use one context so calls share the contact map and teardown state.
   ctx.events = events;
   runInNewContext(code.join('\n') + '\n' + restart + " events.push('start'); }", ctx);
@@ -45,7 +46,22 @@ for (const mode of ['stop', 'restart', 'pagehide', 'pending release', 'timeout',
   if (mode === 'pending release') {
     runInNewContext("updateContact('raw', 1, 'end', {x:1,y:1});", ctx);
   }
-  const stopped = mode === 'pagehide' ? (ctx.hide(), state.stopping)
+  if (mode === 'hidden') {
+    const run = state.run;
+    ctx.visibilitychange();
+    assert.deepEqual(events, [[true, 0], [true, 1]]);
+    ctx.document.visibilityState = 'hidden';
+    ctx.visibilitychange();
+    assert.deepEqual(events, [[true, 0], [true, 1], [false, 0], [false, 1]]);
+    assert.equal(receipts.length, 2);
+    receipts.forEach(resolve => resolve());
+    await Promise.resolve();
+    assert.deepEqual(events.slice(4), [['queued', 0], ['queued', 1]]);
+    assert.equal(state.run, run);
+    assert.equal(state.stopping, undefined);
+    continue;
+  }
+  const stopped = mode === 'pagehide' ? (ctx.pagehide(), state.stopping)
     : mode === 'restart' ? ctx.startRun() : ctx.stopRun();
   const dispatched = [[true, 0], [true, 1], [false, 0], [false, 1]];
   if (mode === 'pagehide') dispatched.push('dispose picker');
