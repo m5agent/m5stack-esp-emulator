@@ -681,7 +681,8 @@
         "touch"
       ],
       "injection": [
-        "pointer input"
+        "Browser WASM pointer input (one contact)",
+        "Device Service board contact command (up to five indexed contacts)"
       ],
       "data_plane": "P4 I2C touch frames and GPIO interrupt",
       "tested_devices": [

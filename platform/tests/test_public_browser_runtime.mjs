@@ -384,8 +384,8 @@ console.log('browser adapter image admission, worker lifecycle, native-frame, in
   runInNewContext(source.slice(start, end), {
     state, $: () => canvas, deliverInput: event => touches.push([event.x, event.down]),
   });
-  const emit = (type, pointerId, isPrimary = true) =>
-    handlers.get(type)({pointerId, isPrimary, clientX: pointerId, clientY: 40, buttons: 1});
+  const emit = (type, pointerId, isPrimary = true, pointerType = 'mouse') =>
+    handlers.get(type)({pointerId, isPrimary, pointerType, clientX: pointerId, clientY: 40, buttons: 1});
   emit('pointerdown', 1);
   emit('pointerdown', 2, false);
   emit('pointermove', 2, false);
@@ -396,6 +396,15 @@ console.log('browser adapter image admission, worker lifecycle, native-frame, in
   emit('pointercancel', 3);
   emit('lostpointercapture', 3);
   assert.deepEqual(touches, [[1, true], [1, true], [1, false], [3, true], [3, false]]);
+  touches.length = 0;
+  emit('pointerdown', 4);
+  emit('pointerdown', 5, true, 'touch');
+  emit('pointermove', 5, true, 'touch');
+  emit('pointerup', 5, true, 'touch');
+  emit('pointermove', 4);
+  emit('pointerup', 4);
+  assert.deepEqual(touches, [[4, true], [4, true], [4, false]]);
+
   for (const id of ['cores3', 'core2', 'tab5']) {
     touches.length = 0;
     state.selected.id = id;
