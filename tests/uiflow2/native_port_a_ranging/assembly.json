@@ -1,0 +1,34 @@
+[
+  {
+    "id": "hub",
+    "unit_id": "pahub-v20",
+    "port_id": "port-a"
+  },
+  {
+    "id": "tof",
+    "unit_id": "tof",
+    "port_id": "channel-0",
+    "initial": {
+      "distance-mm": 734
+    },
+    "parent_id": "hub"
+  },
+  {
+    "id": "mini-tof-90",
+    "unit_id": "mini-tof-90",
+    "port_id": "channel-1",
+    "initial": {
+      "distance-mm": 1250
+    },
+    "parent_id": "hub"
+  },
+  {
+    "id": "tof4m",
+    "unit_id": "tof4m",
+    "port_id": "channel-2",
+    "initial": {
+      "distance-mm": 2800
+    },
+    "parent_id": "hub"
+  }
+]

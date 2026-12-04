@@ -120,6 +120,7 @@
       }
     },
     "nfc": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -923,6 +924,7 @@
       }
     },
     "tof": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3",
@@ -2920,6 +2922,7 @@
       }
     },
     "rfid2": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3",
@@ -6890,6 +6893,7 @@
       }
     },
     "co2": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "sticks3"
@@ -7216,6 +7220,7 @@
       }
     },
     "co2l": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -7414,6 +7419,7 @@
       }
     },
     "tof4m": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -8416,6 +8422,7 @@
       }
     },
     "tmos-pir": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -9726,6 +9733,7 @@
       }
     },
     "mini-tof-90": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3"
