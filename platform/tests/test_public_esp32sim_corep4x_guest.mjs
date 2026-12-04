@@ -28,7 +28,10 @@ const cases = JSON.parse(await readFile(new URL('../../tests/firmware/corep4x/ca
 const fixture = cases.find(row=>row.case===kind);
 assert(fixture, `Unsupported Core P4X case: ${kind}`);
 assert.equal(report.firmwareSha256,fixture.sha256);
-const browser = await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const args = ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'];
+// The synthetic CDP path reconciles the active pointer set on touchMove.
+if (kind === 'multi-touch') args.push('--enable-features=SyntheticPointerActions');
+const browser = await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE,args});
 const cdp = await browser.newBrowserCDPSession();
 const workers = async () => (await cdp.send('Target.getTargets')).targetInfos.filter(x=>x.type==='worker'&&x.url.includes('/vendor/esp32sim/'));
 report.browser = browser.version();
@@ -102,20 +105,30 @@ try {
     const waitForFrame = previous => page.waitForFunction(
       previous => document.querySelector('#rawFrameCanvas').toDataURL() !== previous,
       previous,{timeout:30000});
-    await input.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:points});
-    await page.waitForFunction(()=>/Touch points: 1\b/.test(guest.serial),null,{timeout:30000});
+    let eventNumber = 0;
+    const step = async (type, count) => {
+      await input.send('Input.dispatchTouchEvent',{type,touchPoints:points.slice(0,count)});
+      await page.waitForFunction(({count, eventNumber}) => {
+        const values = [...guest.serial.matchAll(/Touch points: (\d+)/g)].map(row=>Number(row[1]));
+        return values.length >= eventNumber && values[eventNumber - 1] === count;
+      }, {count,eventNumber:++eventNumber},{timeout:30000});
+    };
+    await step('touchStart',1);
+    await step('touchMove',2);
+    await step('touchMove',3);
     await waitForFrame(idleFrame);
     await capture('held');
     const heldFrame = await frameUrl();
-    await input.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-    await page.waitForFunction(()=>/Touch points: 1[\s\S]*Touch points: 0\b/.test(guest.serial),null,{timeout:30000});
+    await step('touchMove',2);
+    await step('touchMove',1);
+    await step('touchEnd',0);
     await waitForFrame(heldFrame);
     await capture('after');
     report.pointer = await page.evaluate(()=>guest.pointer);
-    report.inputs = await page.evaluate(()=>guest.inputs.filter(row=>row.t==='touch'));
+    report.inputs = await page.evaluate(()=>guest.inputs.filter(row=>row.t==='touch-contact'));
     assert.equal(new Set(report.pointer.filter(row=>row.type==='pointerdown' &&
       row.target==='rawFrameCanvas').map(row=>row.id)).size,3);
-    assert.deepEqual(report.inputs.map(row=>row.down),[1,0]);
+    assert.deepEqual(report.inputs.filter(row=>row.down===0).map(row=>row.slot),[2,1,0]);
   }
   if (kind === 'touch' || kind === 'user-demo') {
     const cdpPage = await page.context().newCDPSession(page);
@@ -144,7 +157,7 @@ try {
     await cdpPage.send('Emulation.setCPUThrottlingRate',{rate:1});
     await waitTime(2);
     await capture('after');
-    report.inputs = await page.evaluate(()=>guest.inputs.filter(row=>row.t==='touch')
+    report.inputs = await page.evaluate(()=>guest.inputs.filter(row=>row.t==='touch-contact')
       .map(row=>({...row,guestTime:guest.queued[row.inputId]})));
     report.pointer = await page.evaluate(()=>guest.pointer);
   }
@@ -169,7 +182,7 @@ try {
     assert.match(report.serial,/Touch clicked at/);
     assert.notEqual(report.frames.before.sha256,report.frames.after.sha256);
   } else if (kind === 'multi-touch') {
-    assert.deepEqual([...report.serial.matchAll(/Touch points: (\d+)/g)].map(match=>Number(match[1])),[1,0]);
+    assert.deepEqual([...report.serial.matchAll(/Touch points: (\d+)/g)].map(match=>Number(match[1])),[1,2,3,2,1,0]);
   } else if (kind === 'rtc') {
     assert.match(report.serial,/RTC time set to 2026\/11\/04 12:34:56/);
     assert.doesNotMatch(report.serial,/RTC not found/);
@@ -185,8 +198,11 @@ try {
       pixel.forEach((channel,i)=>assert.ok(Math.abs(channel-expected[index][i])<=1, 'Function screen marker differs')));
   }
 } finally {
-  if (!report.workersAfterStop && report.workersAfterStop !== 0)
+  if (report.workersAfterStop === undefined) {
+    const trace = await page.evaluate(()=>({serial:guest.serial,pointer:guest.pointer,inputs:guest.inputs})).catch(()=>({}));
+    Object.assign(report,trace);
     await page.screenshot({path:join(out,'diagnostic.png')}).catch(()=>{});
+  }
   await browser.close();
   await writeFile(join(out,'report.json'),JSON.stringify(report,null,2));
 }

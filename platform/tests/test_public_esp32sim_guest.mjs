@@ -300,6 +300,10 @@ await new Promise(resolve=>parent.listen(0,'127.0.0.1',resolve));
         for(let i=0;i<100&&(await workers()).length;i++)await page.waitForTimeout(50);
         row.workersAfter = (await workers()).length;
         assert.equal(row.workersAfter,0);
+        if (label === 'cores3-touch') {
+          row.iframesAfter = await frame.locator('iframe').count();
+          assert.equal(row.iframesAfter,0);
+        }
         row.result = 'PASS';
       } catch (error) {
         row.result = 'FAIL'; row.failure = error.stack;

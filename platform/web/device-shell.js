@@ -135,22 +135,25 @@ export class M5DeviceShell {
       body.append(frame);
       drawIdle(this.canvas, device);
       if (display.touch) {
-        const emitTouch = (event, down) => {
+        const indexedPointer = device.id === 'corep4x';
+        if (indexedPointer) this.canvas.style.touchAction = 'none';
+        const emitTouch = (event, down, phase) => {
           const rect = this.canvas.getBoundingClientRect();
           const x = Math.max(0, Math.min(display.width - 1, Math.round((event.clientX - rect.left) * display.width / rect.width)));
           const y = Math.max(0, Math.min(display.height - 1, Math.round((event.clientY - rect.top) * display.height / rect.height)));
-          for (const cb of this.listeners.touch) cb({ x, y, down });
+          for (const cb of this.listeners.touch) cb({ x, y, down, ...(indexedPointer ? {pointerId:event.pointerId, phase} : {}) });
         };
         this.canvas.addEventListener('pointerdown', event => {
           this.canvas.setPointerCapture(event.pointerId);
-          emitTouch(event, true);
+          emitTouch(event, true, 'start');
         });
         this.canvas.addEventListener('pointermove', event => {
-          if (event.buttons) emitTouch(event, true);
+          if (event.buttons) emitTouch(event, true, 'move');
         });
-        this.canvas.addEventListener('pointerup', event => emitTouch(event, false));
-        this.canvas.addEventListener('pointercancel', () => {
-          for (const cb of this.listeners.touch) cb({ x: 0, y: 0, down: false });
+        this.canvas.addEventListener('pointerup', event => emitTouch(event, false, 'end'));
+        if (indexedPointer) this.canvas.addEventListener('lostpointercapture', event => emitTouch(event, false, 'lost'));
+        this.canvas.addEventListener('pointercancel', event => {
+          for (const cb of this.listeners.touch) cb({ x: 0, y: 0, down: false, ...(indexedPointer ? {pointerId:event.pointerId, phase:'end'} : {}) });
         });
       }
     }
