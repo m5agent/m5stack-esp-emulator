@@ -5325,3 +5325,11 @@ On the pinned native build, the six Arduino examples reported board ID 31 and pr
 ### Browser WASM
 
 An isolated Pages export ran the display, touch and factory UserDemo in Chrome. The factory 300 px drag at 2× CPU throttle delivered 61 down samples over 1,031 ms of wall time and 594 ms of guest time. The median and longest guest gaps were 10.5 ms and 16.2 ms. The Function screen matched the reference pixels. The workbench fixes an overlapping placeholder so pointer events reach the live canvas. The measured gesture passed with the existing forwarding cadence. Each run stopped its Worker and ended with zero iframes. [Browser evidence](evidence/2026-12-04-corep4x/browser.json)
+
+The review follow-up uses a fresh isolated export of the same pinned WASM.
+Core P4X browser input accepts one pointer at a time. Chrome delivered three
+simultaneous contacts to the canvas, and the guest reported one active contact
+followed by zero. The RTC, fixed fuel-gauge fixture and stationary IMU each
+have their own guest assertion in the archive replay harness. The regression
+summary includes firmware, export, runtime and framebuffer hashes and cleanup
+observations. [Browser review evidence](evidence/2026-12-04-corep4x/browser-review-summary.json)

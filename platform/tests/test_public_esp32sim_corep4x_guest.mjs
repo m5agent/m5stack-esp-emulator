@@ -97,11 +97,19 @@ try {
     const rect = await canvas.boundingBox();
     const points = [0,1,2].map(id=>({id,x:Math.round(rect.x+rect.width*(id+1)/4),
       y:Math.round(rect.y+rect.height/2)}));
+    const frameUrl = () => canvas.evaluate(element=>element.toDataURL());
+    const idleFrame = await frameUrl();
+    const waitForFrame = previous => page.waitForFunction(
+      previous => document.querySelector('#rawFrameCanvas').toDataURL() !== previous,
+      previous,{timeout:30000});
     await input.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:points});
     await page.waitForFunction(()=>/Touch points: 1\b/.test(guest.serial),null,{timeout:30000});
+    await waitForFrame(idleFrame);
     await capture('held');
+    const heldFrame = await frameUrl();
     await input.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
     await page.waitForFunction(()=>/Touch points: 1[\s\S]*Touch points: 0\b/.test(guest.serial),null,{timeout:30000});
+    await waitForFrame(heldFrame);
     await capture('after');
     report.pointer = await page.evaluate(()=>guest.pointer);
     report.inputs = await page.evaluate(()=>guest.inputs.filter(row=>row.t==='touch'));
