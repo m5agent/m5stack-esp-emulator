@@ -2408,7 +2408,7 @@
         "control-word": {
           "type": "integer",
           "label": "控制寄存器",
-          "default": 0,
+          "default": 6401,
           "default_source": "power-on-register-state",
           "minimum": 0,
           "maximum": 65535,
