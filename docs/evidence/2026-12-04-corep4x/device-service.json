@@ -1,0 +1,305 @@
+{
+  "validation": "virtual-device validation",
+  "lane": "Device Service native esp32sim",
+  "source_commit": "28f532aa4a137dc37cabb4912bb3ffac7f52d023",
+  "cases": [
+    {
+      "case": "battery",
+      "device": "corep4x",
+      "firmware_sha256": "c625881e476f7b6c95ab83884a954b14a050e3e5c2eb3c2d19bd87452bf00ea9",
+      "source_sha256": "c625881e476f7b6c95ab83884a954b14a050e3e5c2eb3c2d19bd87452bf00ea9",
+      "runtime_sha256": "99e6a70fa8b49737d32f74514d9abfef52309cd940f7edfbb9d64a45d31b33b5",
+      "rom_sha256": "90e723f71fe4701adee7e40bfab6971d8ecf5e356f4d5a81e77743248abc3a97",
+      "frames": {
+        "before.png": "fed8fdacd9d247a344908a264aabb671a7b592e7de4f8e312cface5c1d0ab0da"
+      },
+      "frame_size": [
+        480,
+        480
+      ],
+      "serial_marker": "Battery: 3900 mV, level: 75%, state: Not charging",
+      "board_31": true,
+      "evidence_zip_sha256": "fe77c294ae8a00c2914c063413cde78439f2b3a5fccfb1436492bf8a95b76e09",
+      "outcome": "PASS"
+    },
+    {
+      "case": "display",
+      "device": "corep4x",
+      "firmware_sha256": "37de37e35da548ad3ba05336cc9b503e42438a436f932c5c30f88feba6657ac9",
+      "source_sha256": "37de37e35da548ad3ba05336cc9b503e42438a436f932c5c30f88feba6657ac9",
+      "runtime_sha256": "99e6a70fa8b49737d32f74514d9abfef52309cd940f7edfbb9d64a45d31b33b5",
+      "rom_sha256": "90e723f71fe4701adee7e40bfab6971d8ecf5e356f4d5a81e77743248abc3a97",
+      "frames": {
+        "before.png": "96667b1599798260b0d856caecffca9178df9d5347165aa301cc2d6068d17f4c"
+      },
+      "frame_size": [
+        480,
+        480
+      ],
+      "serial_marker": "display: 480 x 480",
+      "board_31": true,
+      "evidence_zip_sha256": "e9d2b23b9635ef3b3bcb8ae5ddd78e1b93671c4c3cf1a892abd784f2b1c607e5",
+      "outcome": "PASS"
+    },
+    {
+      "case": "imu",
+      "device": "corep4x",
+      "firmware_sha256": "ef9537c479e1dbbf9ecc2a8a3f9f5558753faab54e71b12899e161bf27dda991",
+      "source_sha256": "ef9537c479e1dbbf9ecc2a8a3f9f5558753faab54e71b12899e161bf27dda991",
+      "runtime_sha256": "99e6a70fa8b49737d32f74514d9abfef52309cd940f7edfbb9d64a45d31b33b5",
+      "rom_sha256": "90e723f71fe4701adee7e40bfab6971d8ecf5e356f4d5a81e77743248abc3a97",
+      "frames": {
+        "before.png": "da4ac0a0a9135717f6f72e0a8d0fa9edfcbf37a78cfc8fd5e1b40449ac9a8e17"
+      },
+      "frame_size": [
+        480,
+        480
+      ],
+      "serial_marker": "A: 0.000 0.000 -1.000 | G: 0.000 0.000 0.000",
+      "board_31": true,
+      "evidence_zip_sha256": "962a5d7ae9385fa18c4f4d196876630d19141779c2ec6d91f4840b26c59f4697",
+      "outcome": "PASS"
+    },
+    {
+      "case": "multi-touch",
+      "device": "corep4x",
+      "firmware_sha256": "bf74435f2baed7f944d3a6f789b76526f1c9dcd01bee5f4b7a23a8c95da3ab77",
+      "source_sha256": "bf74435f2baed7f944d3a6f789b76526f1c9dcd01bee5f4b7a23a8c95da3ab77",
+      "runtime_sha256": "99e6a70fa8b49737d32f74514d9abfef52309cd940f7edfbb9d64a45d31b33b5",
+      "rom_sha256": "90e723f71fe4701adee7e40bfab6971d8ecf5e356f4d5a81e77743248abc3a97",
+      "frames": {
+        "after.png": "43bd481e5e85553e8b14e132643c2381173a8fd512f256b27d5a751978c35093",
+        "before.png": "9ec601c90b97e38245a420ba36bb21d6399c3e2daa91dc73fa5a185d8f5a3e86"
+      },
+      "frame_size": [
+        480,
+        480
+      ],
+      "serial_marker": "Touch points: 3",
+      "board_31": true,
+      "evidence_zip_sha256": "ea54a2401b50d9d800b3e6e47126bf36c2429c163b1018c907cccfdc56fde1ba",
+      "outcome": "PASS",
+      "inputs": [
+        {
+          "kind": "touch-contact",
+          "op": "contact",
+          "args": [
+            0,
+            120,
+            220,
+            1
+          ],
+          "settle_seconds": 0.3
+        },
+        {
+          "kind": "touch-contact",
+          "op": "contact",
+          "args": [
+            1,
+            240,
+            220,
+            1
+          ],
+          "settle_seconds": 0.3
+        },
+        {
+          "kind": "touch-contact",
+          "op": "contact",
+          "args": [
+            2,
+            360,
+            220,
+            1
+          ],
+          "settle_seconds": 0.3
+        },
+        {
+          "kind": "touch-contact",
+          "op": "contact",
+          "args": [
+            0,
+            120,
+            220,
+            0
+          ],
+          "settle_seconds": 0.3
+        },
+        {
+          "kind": "touch-contact",
+          "op": "contact",
+          "args": [
+            1,
+            240,
+            220,
+            0
+          ],
+          "settle_seconds": 0.3
+        },
+        {
+          "kind": "touch-contact",
+          "op": "contact",
+          "args": [
+            2,
+            360,
+            220,
+            0
+          ],
+          "settle_seconds": 0.3
+        }
+      ]
+    },
+    {
+      "case": "rtc",
+      "device": "corep4x",
+      "firmware_sha256": "3315af77d6e88abb64425f5b500273454b485ede61c0a36de8c2678340883666",
+      "source_sha256": "3315af77d6e88abb64425f5b500273454b485ede61c0a36de8c2678340883666",
+      "runtime_sha256": "99e6a70fa8b49737d32f74514d9abfef52309cd940f7edfbb9d64a45d31b33b5",
+      "rom_sha256": "90e723f71fe4701adee7e40bfab6971d8ecf5e356f4d5a81e77743248abc3a97",
+      "frames": {
+        "before.png": "4a53210462563378be1018dc4d883e7647bd50521efaec15cd62db90e368f90e"
+      },
+      "frame_size": [
+        480,
+        480
+      ],
+      "serial_marker": "RTC time set to 2026/11/04 12:34:56",
+      "board_31": true,
+      "evidence_zip_sha256": "031c0b589cd8c15cf925496d0e8e182cdbc9c9558b4230b36d62d4ebb3f4b73f",
+      "outcome": "PASS"
+    },
+    {
+      "case": "touch",
+      "device": "corep4x",
+      "firmware_sha256": "ed2f533f17c3e44d41d23457c1b55c8479ea77a8c4f75de3f185f21da9e26332",
+      "source_sha256": "ed2f533f17c3e44d41d23457c1b55c8479ea77a8c4f75de3f185f21da9e26332",
+      "runtime_sha256": "99e6a70fa8b49737d32f74514d9abfef52309cd940f7edfbb9d64a45d31b33b5",
+      "rom_sha256": "90e723f71fe4701adee7e40bfab6971d8ecf5e356f4d5a81e77743248abc3a97",
+      "frames": {
+        "after.png": "f5e3338d127cad836cfe17ac9a92b3692c312e42572413174c4dc979b77dc7dc",
+        "before.png": "681a785f6e28dd46ed1ee695a562d100eb46a6ee96609236ae4a60f4fa7b9504",
+        "drag.png": "d65034491a81f6ec3ff3624cfec21bc7afdd24aa3464cfac0ea5a5334249e8ee"
+      },
+      "frame_size": [
+        480,
+        480
+      ],
+      "serial_marker": "Touch clicked at 240, 240",
+      "board_31": true,
+      "evidence_zip_sha256": "b748b3fcc4b985d070c8923b3b95218c02229bcd6c80726602be7b68b3d85187",
+      "outcome": "PASS",
+      "inputs": [
+        {
+          "kind": "touch",
+          "op": "touch",
+          "args": [
+            240,
+            240,
+            1,
+            120
+          ],
+          "settle_seconds": 0.3
+        },
+        {
+          "kind": "drag",
+          "op": "drag",
+          "args": [
+            180,
+            245,
+            275,
+            245
+          ],
+          "settle_seconds": 0.3
+        }
+      ]
+    },
+    {
+      "case": "user-demo",
+      "device": "corep4x",
+      "firmware_sha256": "858b1c2194a9be201731c141ce87f4887149affef36b343cbc9761fddb278970",
+      "source_sha256": "858b1c2194a9be201731c141ce87f4887149affef36b343cbc9761fddb278970",
+      "runtime_sha256": "99e6a70fa8b49737d32f74514d9abfef52309cd940f7edfbb9d64a45d31b33b5",
+      "rom_sha256": "90e723f71fe4701adee7e40bfab6971d8ecf5e356f4d5a81e77743248abc3a97",
+      "frames": {
+        "after.png": "a8d82b5c4a81a98b5098c7a8110dfb5d5c4dd0ce73e44125a470864bbd4f4134",
+        "before.png": "dca62dd3f53443c5451915a217e32cc9f54be758b4d5eddd3c0c66b635bbebf0"
+      },
+      "frame_size": [
+        480,
+        480
+      ],
+      "serial_marker": "Ethernet initialization failed: ESP_FAIL",
+      "board_31": false,
+      "evidence_zip_sha256": "8f575a4cb35aa70756aecec486b1197eaca378db99205f4bc4453bf87c564196",
+      "outcome": "PASS",
+      "inputs": [
+        {
+          "kind": "drag",
+          "op": "drag",
+          "args": [
+            390,
+            245,
+            90,
+            245
+          ],
+          "settle_seconds": 0.3
+        }
+      ]
+    },
+    {
+      "case": "tab5",
+      "device": "tab5",
+      "firmware_sha256": "06831c107905850a32fff5846693daa4a68f272c413016baee672cc11b0e7b63",
+      "source_sha256": "aab238d8d3abb70e96eb158a40eeadfdf7659d80e153461b71003f59edb9289a",
+      "runtime_sha256": "99e6a70fa8b49737d32f74514d9abfef52309cd940f7edfbb9d64a45d31b33b5",
+      "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+      "frames": {
+        "after.png": "ba793262546b89834310a0ad92b6503f28872d914aa376058d7996a2948a14d5",
+        "before.png": "650d6948c45e5a58afb3823f0be865a79a46cf6a7a661de3747d42255c067386"
+      },
+      "frame_size": [
+        720,
+        1280
+      ],
+      "serial_marker": "entry 0x",
+      "board_31": false,
+      "evidence_zip_sha256": "63d1fa3f88c0759e52ac2490aae7e0740247642c325c8f05eece2465bf1d2b75",
+      "outcome": "PASS",
+      "scope": "Native boot, DSI frame and accepted tap. Guest tap semantics were not asserted."
+    },
+    {
+      "case": "cores3",
+      "device": "cores3",
+      "firmware_sha256": "44c7912db911b32efb994e43bbb4ff7164265111e6c5efcfa8867bd86e2ff4c8",
+      "source_sha256": "fac0b54a78a429c23b6b13eeed4ca97943a1618c873debf529906735e15f9dc9",
+      "runtime_sha256": "32aefee3c9ba1d8ebd435d8bc308248a5aaddf1d31fa64066beaa4f4dd2e6fe6",
+      "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+      "frames": {
+        "before.png": "551a2c59ae5bf77e9d814b19293cd7216a23311b3032cebd5f389cc12c5377ab"
+      },
+      "frame_size": [
+        320,
+        240
+      ],
+      "serial_marker": "entry 0x",
+      "board_31": false,
+      "evidence_zip_sha256": "d90f9cca7a33ad65af8152a71cf3e2f196b4b1c3a63a47da53124496562f18e5",
+      "outcome": "PASS",
+      "scope": "Native boot and nonblank display output."
+    }
+  ],
+  "prior_attempts": [
+    {
+      "case": "user-demo",
+      "outcome": "FAIL",
+      "stage": "firmware admission",
+      "reason": "Factory partition table at 0x9000 was parsed as 0x8000."
+    },
+    {
+      "case": "user-demo",
+      "outcome": "FAIL",
+      "stage": "drag",
+      "runtime_sha256": "9a5f9c9069acc2671c4cf658db67e3a1232584afe57496b0fbfe3ed6d2d218ae",
+      "reason": "Baseline drag scheduled six moves at 80-ms intervals. The final frame remained on Startup."
+    }
+  ]
+}

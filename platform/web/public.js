@@ -821,7 +821,7 @@ function status(status, detail, session = state.run?.controller?.current) {
   updatePythonControls(status);
   $('pauseBtn').hidden = !state.run || state.run.kind !== 'browser' || !['running', 'paused'].includes(status);
   $('pauseBtn').textContent = status === 'paused' ? '继续' : '暂停';
-  $('nativeScreenBtn').hidden = !(state.run?.controller?.profile?.display && (state.run.controller instanceof PublicQemuRuntime || state.run.controller instanceof PublicBrowserRuntime));
+  $('nativeScreenBtn').hidden = state.selected?.id === 'corep4x' || !(state.run?.controller?.profile?.display && (state.run.controller instanceof PublicQemuRuntime || state.run.controller instanceof PublicBrowserRuntime));
   $('browserPirPanel').hidden = !(state.run?.controller instanceof PublicQemuRuntime && !!state.run.controller.profile?.inputs.pir);
   $('browserPir').disabled = status !== 'running';
   updateBrowserUnitExample(state.run);
@@ -1149,7 +1149,7 @@ function updateCapability() {
   $('browserImagePlusSetting').hidden = selectedLane !== 'browser' || reference()?.networkFixture !== IMAGEPLUS_HTTPS_EXAMPLE_ID;
   $('browserImagePlusDownload').href = IMAGEPLUS_PEER_IMAGE.url;
   $('browserImagePlusFile').disabled = state.busy;
-  $('browserSidecarSetting').hidden = selectedLane !== 'browser' || browserProfile(device?.id)?.chip !== 'esp32p4'
+  $('browserSidecarSetting').hidden = selectedLane !== 'browser' || device?.id !== 'tab5'
     || state.config.browser_runtime_engine !== 'esp32sim';
   $('browserSidecarFile').disabled = state.busy;
   $('browserAudioOptIn').disabled = state.busy;
@@ -1871,7 +1871,7 @@ function applyBrowserFrame(frame, run) {
     $('rawFrameDescription').textContent = portrait
       ? `竖屏应用 · ${frame.height} × ${frame.width} · 设备视图已同步旋转`
       : `完整 ${frame.width} × ${frame.height} 固件帧 · ${touch?'支持触摸':'请使用设备按键'}`;
-    if (state.selected.id === 'stopwatch' && !(run.controller instanceof PublicQemuRuntime)) {
+    if (['stopwatch', 'corep4x'].includes(state.selected.id) && !(run.controller instanceof PublicQemuRuntime)) {
       const first = $('rawFramePanel').hidden;
       $('rawFramePanel').hidden = false;
       $('deviceMount').classList.add('has-raw-frame');
@@ -2051,7 +2051,7 @@ async function startRun(audio) {
       const gnssOptions=source()==='reference'&&ref?.gnssExample?{gnssExample:ref.gnssExample}:{};
       const radioOptions=run.cc1101Role?{capExample:`cc1101-rf-${run.cc1101Role}`,capPeer:true}:
         run.sx1262Example?{sx1262Example:run.sx1262Example}:{};
-      const sidecarFile = browserProfile(state.selected.id)?.chip === 'esp32p4' && $('browserSidecarFile').files[0];
+      const sidecarFile = state.selected.id === 'tab5' && $('browserSidecarFile').files[0];
       if (sidecarFile && sidecarFile.size > 1024 * 1024) throw new Error('Tab5 C6 ZIP 文件超过 1 MiB。');
       const sidecarArchive = sidecarFile ? await sidecarFile.arrayBuffer() : undefined;
       let peerImage;

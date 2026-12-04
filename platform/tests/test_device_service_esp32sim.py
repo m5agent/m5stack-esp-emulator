@@ -211,7 +211,7 @@ class Esp32SimTests(unittest.TestCase):
             "atoms3", "atoms3r", "nanoc6", "nesso-n1", "paperdiy", "papermono", "papers3", "stamplc",
             "stickc", "stickc-plus", "stickc-plus2", "stickc-plus-se",
             "atom-echos3r", "atoms3-lite", "atoms3r-cam", "atoms3r-m12", "atoms3u", "basic-v27",
-            "papercolor", "stackchan", "tab5", "corematrix", "sticks3", "stopwatch", "tough", "fire-v26", "unit-c6l", "m5go-v26", "m5paper", "chain-captain", "timercamera",
+            "papercolor", "stackchan", "tab5", "corep4x", "corematrix", "sticks3", "stopwatch", "tough", "fire-v26", "unit-c6l", "m5go-v26", "m5paper", "chain-captain", "timercamera",
         })
         self.assertEqual(set(runtime.BOARDS), set(selected) - {"cardputer-zero"})
         self.assertEqual(runtime.BOARD_VARIANTS["basic-v27"]["flash-4mb"].flash, 4 << 20)
@@ -808,6 +808,17 @@ class Esp32SimTests(unittest.TestCase):
                 })
                 installation.rom.write_bytes(b"changed ROM")
                 self.assertFalse(installation.ready(board))
+
+    def test_corep4x_uses_only_the_p4_binary_and_eco5_rom(self):
+        board = runtime.BOARDS["corep4x"]
+        folder = Path("/runtime")
+        installation = runtime.Installation(folder / "esp32sim", folder / "roms" / runtime.ROM_NAME,
+                                            folder / "runtime.json")
+        self.assertTrue(board.is_p4)
+        self.assertFalse(board.is_tab5)
+        self.assertEqual(installation.runtime_paths(board, {}), [
+            folder / "esp32sim-p4", folder / "roms" / runtime.P4_REV3_ROM_NAME,
+        ])
 
     def test_tab5_chooses_revision_rom_from_p4_bootloader(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -38,6 +38,18 @@ assert.throws(()=>validateBrowserFirmware(overlap,getBrowserProfile('cores3')),{
 const corrupt = firmware(); new DataView(corrupt).setUint32(0x10000+28,0xfffffff,true);
 assert.throws(()=>validateBrowserFirmware(corrupt,getBrowserProfile('papers3')),{code:'truncated_firmware'});
 assert.equal(validateBrowserFirmware(firmware(0,0x1000),getBrowserProfile('stickc')),true);
+const corep4x = getBrowserProfile('corep4x');
+assert.equal(corep4x.board, 'm5stack-corep4x');
+assert.equal(corep4x.romChip, 'esp32p4-rev3');
+assert.deepEqual(corep4x.display, {width:480, height:480});
+const factoryLayout = new Uint8Array(firmware(0x12, 0x2000));
+factoryLayout.copyWithin(0x9000, 0x8000, 0x8040);
+factoryLayout.fill(0, 0x8000, 0x8040);
+assert.throws(()=>validateBrowserFirmware(factoryLayout,corep4x),{code:'merged_firmware_required'});
+assert.equal(validateBrowserFirmware(factoryLayout, {
+  ...corep4x, referenceSha256:sha256Bytes(factoryLayout),
+}),true);
+
 const basic = getBrowserProfile('basic-v27');
 const classicMerged = new Uint8Array(firmware(0,0x1000));
 classicMerged[0x1003] = 0x20;
