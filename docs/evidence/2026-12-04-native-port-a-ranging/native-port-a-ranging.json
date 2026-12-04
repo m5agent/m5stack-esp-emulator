@@ -1,23 +1,44 @@
 {
   "validation": "virtual-device validation",
   "device": "cores3",
-  "firmware": "UIFlow2 v2.5.5",
-  "firmware_sha256": "9867ac7fc10f1a419a932c8369c80dbae2aa88faa2d53f22e66dfb2c9620f091",
-  "runtime_commit": "f9c58ecf331a4476da62e8c65bf5f95a360e3d01",
-  "runtime_sha256": "3d267a8cca49e290fd34c240a197ddff7fe2668b04ae2065f7cc6a36bab46b08",
-  "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
-  "padded_flash_sha256": "a7121772af9616927f472032dac6146581dcdde824a8c2932ee1d216c704cd2a",
-  "zip_sha256": "8724a7a8957a85677ef43f846a4fb5d23c62b4491a37c182cebcfa00c7b89228",
-  "frame_sha256": "57580743a08a3f4ebdf57240cbcc997002ef63b7234531f946127f1495973f43",
+  "firmware": "UIFlow2 v2.5.5 stock merged image, Device Service uiflow-live source bootstrap",
+  "source_firmware_sha256": "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833",
+  "firmware_sha256": "c985f73bc51301c9b608694c04937651b321dd0d44bcc27d4febfba418cbdfc0",
+  "runtime_commit": "11d55b27e8f19a878cca741a25d051235e65be1a",
+  "runtime_sha256": "fe89642f8727e695464decfa644c11d8b6c818a5f58a52b81fc65787ace1ea1a",
+  "service_patch_sha256": "468322dd1dd465d74ad75d8716e19f39fec1558e8ec85dadcd9878747c139fe1",
+  "session_id": "57e2f1533eb74efe8bd43cde696db565",
   "pins": {
     "sda": 2,
     "scl": 1
   },
+  "units": [
+    {
+      "id": "hub",
+      "unit_id": "pahub-v20"
+    },
+    {
+      "id": "tof",
+      "unit_id": "tof",
+      "parent_id": "hub"
+    },
+    {
+      "id": "mini-tof-90",
+      "unit_id": "mini-tof-90",
+      "parent_id": "hub"
+    },
+    {
+      "id": "tof4m",
+      "unit_id": "tof4m",
+      "parent_id": "hub"
+    }
+  ],
   "readback": [
     "NATIVE_RANGING tof 734",
     "NATIVE_RANGING mini-tof-90 1250",
     "NATIVE_RANGING tof4m 2800 42",
     "MATRIX_PASS"
   ],
-  "stop": "stopped, purge=0, Flash released"
+  "stop": "stopped, purge=0, Flash released",
+  "physical_hardware": "NOT RUN"
 }

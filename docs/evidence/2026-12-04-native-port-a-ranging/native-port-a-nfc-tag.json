@@ -3,18 +3,19 @@
   "device": "cores3",
   "firmware": "UIFlow2 v2.5.5 stock merged image, Device Service uiflow-live source bootstrap",
   "source_firmware_sha256": "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833",
-  "runtime_commit": "74a842443c71ef3db04fe479b287cca74ab5fb76",
-  "runtime_sha256": "f2f3a3bd3cc37e8d491956bc4544a643a63353c7469405fc6fcd131207389740",
+  "firmware_sha256": "c985f73bc51301c9b608694c04937651b321dd0d44bcc27d4febfba418cbdfc0",
+  "runtime_commit": "11d55b27e8f19a878cca741a25d051235e65be1a",
+  "runtime_sha256": "fe89642f8727e695464decfa644c11d8b6c818a5f58a52b81fc65787ace1ea1a",
   "service_patch_sha256": "468322dd1dd465d74ad75d8716e19f39fec1558e8ec85dadcd9878747c139fe1",
-  "session_id": "547edc44631c4cfab8caa90d81ba6ef6",
+  "session_id": "b465de5871254e36a83d16f29c5ba6c1",
+  "pins": {
+    "sda": 2,
+    "scl": 1
+  },
   "units": [
     {
       "id": "nfc",
-      "unit_id": "nfc",
-      "port_id": "port-a",
-      "initial": {
-        "tag-present": true
-      }
+      "unit_id": "nfc"
     }
   ],
   "readback": [

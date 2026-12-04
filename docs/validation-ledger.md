@@ -27,10 +27,11 @@ negative-temperature driver value.
 
 ENV-I injected at −5.3 °C reads back as +5.3 °C through the stock driver: the
 DHT12 wire bytes are `38 08 05 83` with the sign in bit 7 of byte 3, and the
-driver inspects only the integer byte (uiflow_micropython issue #193). The
-0x70 PaHub session admits ENV-III behind the hub and reads its SHT30 at 0x44;
-the QMP6988 pressure register at 0x70 remains real address contention and is
-not claimed.
+driver inspects only the integer byte (uiflow_micropython issue #193). A PaHub
+child at the hub's own upstream address (ENV-III's QMP6988 and a 0x70 hub) is
+rejected with 409 rather than modeled: the TCA9548A connects the upstream bus
+to the selected channel, so both devices answer the same address. The error
+names the conflict and asks for a different hub DIP address.
 
 ## 2026-12-04 CoreS3 native Roller and Port A controls
 
