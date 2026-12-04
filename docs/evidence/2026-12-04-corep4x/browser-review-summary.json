@@ -1,0 +1,680 @@
+{
+  "execution": "virtual-device validation",
+  "lane": "browser-wasm",
+  "browser": "158.0.8127.108",
+  "runtimeSource": {
+    "commit": "28f532aa4a137dc37cabb4912bb3ffac7f52d023",
+    "license": "MIT",
+    "repository": "https://github.com/m5agent/esp32sim"
+  },
+  "wasmSha256": "725e1a9a8608ac5c12dcf50bbbbb682a1ba34eb909e07f5585cdddc92265825d",
+  "coreP4xRomSha256": "90e723f71fe4701adee7e40bfab6971d8ecf5e356f4d5a81e77743248abc3a97",
+  "manifestSha256": "e8e61fab5af79e2911a503aeb803b4099b3778db51f390c810e7e5e25639376c",
+  "frontendSha256": {
+    "platform/web/public.js": "f26326a9db4d88d021535668f3f10737a9b2383f6c5a0242fd0c8c6272eecd27",
+    "platform/web/public.css": "2709d9aace6db1bf594f7afdd1c681385644fa1ea1c03d53be809f90c44cfed7",
+    "platform/web/public-browser-runtime.js": "c15a1e6cc23d548a0b1f5c2c0244b58958146bc419bcd0bfe966deda9072e5d9",
+    "platform/web/vendor/esp32sim/worker.js": "052eb060790b8e45188c6fb88d7e211a41fdde56eddd926136adf628477a6d75"
+  },
+  "cases": [
+    {
+      "case": "display",
+      "status": "PASS",
+      "observed": "Board 31 and six expected color bars",
+      "firmwareSha256": "37de37e35da548ad3ba05336cc9b503e42438a436f932c5c30f88feba6657ac9",
+      "frames": {
+        "before": {
+          "sha256": "1ee64cbd86d6286d76d695fba10fdc46bbb587a5b35ade5ae3c471303bda7c30",
+          "dimensions": [
+            480,
+            480
+          ],
+          "pixels": [
+            [
+              255,
+              255,
+              255
+            ],
+            [
+              255,
+              255,
+              255
+            ],
+            [
+              255,
+              0,
+              0
+            ],
+            [
+              255,
+              255,
+              0
+            ],
+            [
+              0,
+              255,
+              0
+            ],
+            [
+              0,
+              255,
+              255
+            ],
+            [
+              0,
+              0,
+              255
+            ],
+            [
+              255,
+              0,
+              255
+            ]
+          ]
+        }
+      },
+      "iframeAfterStop": 0,
+      "workersAfterStop": 0
+    },
+    {
+      "case": "touch",
+      "status": "PASS",
+      "observed": "Touch clicked at; drag changed framebuffer",
+      "firmwareSha256": "ed2f533f17c3e44d41d23457c1b55c8479ea77a8c4f75de3f185f21da9e26332",
+      "frames": {
+        "before": {
+          "sha256": "9a98a2249ad060cc4d3b2aea3a7ad7fc5683a0ae45140ad9ab8e5da9bab1cfd6",
+          "dimensions": [
+            480,
+            480
+          ],
+          "pixels": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              123,
+              125,
+              123
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "after": {
+          "sha256": "b1cc86a2ec6415cc09694dba2979ca3640af87484e4634b5a7fdd32e11853f54",
+          "dimensions": [
+            480,
+            480
+          ],
+          "pixels": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              123,
+              125,
+              123
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        }
+      },
+      "iframeAfterStop": 0,
+      "workersAfterStop": 0
+    },
+    {
+      "case": "multi-touch",
+      "status": "PASS",
+      "observed": "Three simultaneous canvas pointers; guest Touch points: 1 then 0",
+      "firmwareSha256": "bf74435f2baed7f944d3a6f789b76526f1c9dcd01bee5f4b7a23a8c95da3ab77",
+      "frames": {
+        "before": {
+          "sha256": "68cc35c2b573b9b853f3677c601457bc11a865486649e0433533e216df9cb7a1",
+          "dimensions": [
+            480,
+            480
+          ],
+          "pixels": [
+            [
+              255,
+              255,
+              255
+            ],
+            [
+              255,
+              255,
+              255
+            ],
+            [
+              230,
+              227,
+              230
+            ],
+            [
+              230,
+              227,
+              230
+            ],
+            [
+              230,
+              227,
+              230
+            ],
+            [
+              230,
+              227,
+              230
+            ],
+            [
+              230,
+              227,
+              230
+            ],
+            [
+              230,
+              227,
+              230
+            ]
+          ]
+        },
+        "held": {
+          "sha256": "2fd45ed2f8723e48b5e3f58ed55c4677a6bcd8756b1200c31d7db78cfc67177d",
+          "dimensions": [
+            480,
+            480
+          ],
+          "pixels": [
+            [
+              255,
+              255,
+              255
+            ],
+            [
+              255,
+              255,
+              255
+            ],
+            [
+              230,
+              227,
+              230
+            ],
+            [
+              230,
+              227,
+              230
+            ],
+            [
+              230,
+              227,
+              230
+            ],
+            [
+              230,
+              227,
+              230
+            ],
+            [
+              230,
+              227,
+              230
+            ],
+            [
+              230,
+              227,
+              230
+            ]
+          ]
+        },
+        "after": {
+          "sha256": "68cc35c2b573b9b853f3677c601457bc11a865486649e0433533e216df9cb7a1",
+          "dimensions": [
+            480,
+            480
+          ],
+          "pixels": [
+            [
+              255,
+              255,
+              255
+            ],
+            [
+              255,
+              255,
+              255
+            ],
+            [
+              230,
+              227,
+              230
+            ],
+            [
+              230,
+              227,
+              230
+            ],
+            [
+              230,
+              227,
+              230
+            ],
+            [
+              230,
+              227,
+              230
+            ],
+            [
+              230,
+              227,
+              230
+            ],
+            [
+              230,
+              227,
+              230
+            ]
+          ]
+        }
+      },
+      "iframeAfterStop": 0,
+      "workersAfterStop": 0,
+      "canvasPointerDownCount": 3,
+      "workerTouch": [
+        {
+          "x": 120,
+          "y": 240,
+          "down": 1
+        },
+        {
+          "x": 120,
+          "y": 240,
+          "down": 0
+        }
+      ],
+      "guestContactCounts": [
+        1,
+        0
+      ]
+    },
+    {
+      "case": "rtc",
+      "status": "PASS",
+      "observed": "RTC time set to 2026/11/04 12:34:56",
+      "firmwareSha256": "3315af77d6e88abb64425f5b500273454b485ede61c0a36de8c2678340883666",
+      "frames": {
+        "before": {
+          "sha256": "1591eb78ec83d54730519e2766201b77327bf6b250d77176dd78a8541def2bd2",
+          "dimensions": [
+            480,
+            480
+          ],
+          "pixels": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        }
+      },
+      "iframeAfterStop": 0,
+      "workersAfterStop": 0
+    },
+    {
+      "case": "battery",
+      "status": "PASS",
+      "observed": "Battery: 3900 mV, level: 75%, state: Not charging",
+      "firmwareSha256": "c625881e476f7b6c95ab83884a954b14a050e3e5c2eb3c2d19bd87452bf00ea9",
+      "frames": {
+        "before": {
+          "sha256": "ee07438502f4b20c7cc8158eaf2aaf9bd7414b0bac01574a4403fc37890754cb",
+          "dimensions": [
+            480,
+            480
+          ],
+          "pixels": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        }
+      },
+      "iframeAfterStop": 0,
+      "workersAfterStop": 0
+    },
+    {
+      "case": "imu",
+      "status": "PASS",
+      "observed": "A: 0.000 0.000 -1.000 | G: 0.000 0.000 0.000",
+      "firmwareSha256": "ef9537c479e1dbbf9ecc2a8a3f9f5558753faab54e71b12899e161bf27dda991",
+      "frames": {
+        "before": {
+          "sha256": "11b20321c741e666acb3fbfe785c85081d9d6de613edd882cc36c185880c8ee5",
+          "dimensions": [
+            480,
+            480
+          ],
+          "pixels": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        }
+      },
+      "iframeAfterStop": 0,
+      "workersAfterStop": 0
+    },
+    {
+      "case": "user-demo",
+      "status": "PASS",
+      "observed": "300-pixel drag at 2x CPU throttle reached reference Function pixels",
+      "firmwareSha256": "858b1c2194a9be201731c141ce87f4887149affef36b343cbc9761fddb278970",
+      "frames": {
+        "before": {
+          "sha256": "484299ece68d0c774d5ffaa9ec54a3f025885e0e02e5eb0c89107e79f391824e",
+          "dimensions": [
+            480,
+            480
+          ],
+          "pixels": [
+            [
+              247,
+              243,
+              247
+            ],
+            [
+              247,
+              243,
+              247
+            ],
+            [
+              247,
+              243,
+              247
+            ],
+            [
+              247,
+              243,
+              247
+            ],
+            [
+              247,
+              243,
+              247
+            ],
+            [
+              247,
+              243,
+              247
+            ],
+            [
+              247,
+              243,
+              247
+            ],
+            [
+              247,
+              243,
+              247
+            ]
+          ]
+        },
+        "after": {
+          "sha256": "465da31dc15e0e159941fb0b62fef8e603c1126ea9d7387e675b9344435f26de",
+          "dimensions": [
+            480,
+            480
+          ],
+          "pixels": [
+            [
+              230,
+              223,
+              230
+            ],
+            [
+              99,
+              93,
+              99
+            ],
+            [
+              247,
+              243,
+              247
+            ],
+            [
+              247,
+              243,
+              247
+            ],
+            [
+              49,
+              45,
+              41
+            ],
+            [
+              247,
+              243,
+              247
+            ],
+            [
+              247,
+              243,
+              247
+            ],
+            [
+              247,
+              243,
+              247
+            ]
+          ]
+        }
+      },
+      "iframeAfterStop": 0,
+      "workersAfterStop": 0
+    },
+    {
+      "case": "tab5",
+      "status": "PASS",
+      "firmwareSha256": "787d5e3c282bc3d200be941a48d7b7ff24acdbe0d9e682a2cfc14796b392feec",
+      "sidecar": {
+        "archiveSha256": "73fba21169b8a518b7cc9f46681446f8a1e1b769a9084301d7501a2347b487c2",
+        "flashSha256": "d5116b386cbe1e6d52432bb79231c97e21b487773ee4866c92676c323b336495",
+        "romSha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551"
+      },
+      "observed": {
+        "slaveVersion": "2.0.13",
+        "request": "0x116",
+        "response": "0x216"
+      },
+      "touch": {
+        "x": 83,
+        "y": 755,
+        "before": 74,
+        "after": 255
+      },
+      "frameSha256": "be3cb55e2fed59b41ee8959ae79667003c9ad5b91d467feb1a9680219cddedde",
+      "iframeAfterStop": 0,
+      "workersAfterStop": 0
+    },
+    {
+      "case": "cores3",
+      "status": "PASS",
+      "firmwareSha256": "a3b1a46231ade128d44c0f1394febcadcb236d86d68ab67008fc19ab4be48c27",
+      "observed": "Single-finger raw-canvas touch changed the LCD framebuffer",
+      "frameSha256": "e60bd14d96e2251c554f9db50f42d43da623ca857594b177e3615c9b59a514a8",
+      "iframeAfterStop": 0,
+      "workersAfterStop": 0
+    }
+  ]
+}

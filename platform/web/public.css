@@ -451,6 +451,9 @@ summary {
 .device-stage.has-raw-frame {
   height: 260px;
 }
+#deviceMount[data-device-id="corep4x"].has-raw-frame {
+  display: none;
+}
 .raw-frame-panel {
   display: grid;
   justify-items: center;
