@@ -24012,7 +24012,17 @@
           "A0-A2 DIP/electrical/PCA9548A 8-vs-6 channel exposure NOT RUN."
         ]
       },
-      "inputs": {},
+      "inputs": {
+        "i2c-address": {
+          "type": "integer",
+          "label": "DIP I2C address",
+          "default": 112,
+          "default_source": "synthetic-test-fixture",
+          "minimum": 112,
+          "maximum": 119,
+          "creation_only": true
+        }
+      },
       "outputs": {
         "channel-mask": {
           "type": "integer",
