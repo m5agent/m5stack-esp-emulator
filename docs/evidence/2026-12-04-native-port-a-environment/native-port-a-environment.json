@@ -21,5 +21,6 @@
     "NATIVE_ENVIRONMENT env-iv (28.25, 64.4, 998.0)",
     "MATRIX_PASS"
   ],
-  "stop": "stopped, purge=0, Flash released"
+  "stop": "stopped, purge=0, Flash released",
+  "pin_note": "runtime_commit 433037d8eb9830f99da5b1b5191d354ddcac828b is an ancestor of this PR's pinned runtime; this run predates the pin."
 }
