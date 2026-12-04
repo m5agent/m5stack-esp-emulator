@@ -85,16 +85,30 @@ Use `--skip-reason` to record a known device-wide blocker and
 ### Image probe
 
 The inventory is a source-level inventory. Before the first batch the sweep
-reads the module surface the guest exposes (`dir(module)` plus the package
-`_attrs` tables that UIFlow resolves lazily) and stores it in
-`<out>/image.json`, keyed by the firmware artifact digest. Rows the image does
-not expose are dropped from the plan and recorded as `not in this image` in
-`coverage.csv`; they are not firmware failures. A module import that crashes
-the guest is isolated and left unfiltered, and a module that imports but
-enumerates no names stays unfiltered, so the probe never guesses. A cached
-image file is reused only for the same firmware. `--no-image-probe` restores
-the unfiltered plan. A `--module` run writes a partial image that a later full
-run does not reuse.
+resolves each planned path on the guest with the same `resolve()` function the
+run uses (`lv` maps to `lvgl`, and a dotted path falls back to importing the
+submodule). `dir(module)` plus the package `_attrs` tables are only a fast
+path; a name they do not list is resolved directly before it can be dropped.
+Only an `ImportError`/`AttributeError` absence is recorded as
+`not in this image`; a module or name whose import raises another exception is
+left unfiltered and its error recorded, and an import that crashes the guest
+is isolated and also left unfiltered. The surface is stored in
+`<out>/image.json`, keyed by the firmware artifact digest and the probe
+identity. `--no-image-probe` restores the unfiltered plan (and removes a stale
+`image-skips.json`). A `--module` run writes a partial image that a later full
+run does not reuse; `--exclude-module` removes a module from the probe scope
+while keeping its rows in the plan.
+
+## Resume identity
+
+`input.json` records the firmware/device/runtime, a hash of this runner, a hash
+of the board fixture configuration (pins included) and a hash of the probe.
+A checkpoint written under a different identity is archived as
+`checkpoint-replaced-*.json` and the run starts fresh, so changed fixtures or
+probe logic cannot inherit old results. A checkpoint entry whose case is no
+longer in the filtered plan is written to `unplanned-checkpoint.json` and
+counted in `coverage.csv`, so image filtering cannot hide it. Reproducer rows
+include the `FIXTURES` setup so a fixture-based case replays as it ran.
 
 ### Bus and receiver fixtures
 

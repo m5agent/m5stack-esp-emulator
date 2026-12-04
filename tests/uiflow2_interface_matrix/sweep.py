@@ -476,6 +476,24 @@ def generate(rows, matrix, full_shared, source_root=None, fixtures=None):
     return groups, skipped
 
 
+RESOLVE = """\
+def resolve(path):
+    parts = path.split(".")
+    root = parts[0]
+    if root == "lv":
+        # UIFlow sources import `lvgl as lv`; the guest module is `lvgl`.
+        parts[0] = "lvgl"
+    obj = __import__(parts[0])
+    for index, part in enumerate(parts[1:], 1):
+        try:
+            obj = getattr(obj, part)
+        except AttributeError:
+            __import__(".".join(parts[:index + 1]))
+            obj = getattr(obj, part)
+    return obj
+"""
+
+
 GUEST = """\
 import sys
 try:
@@ -549,20 +567,7 @@ def fixture(name):
     return value
 def emit(prefix, value):
     print("\\n" + prefix + json.dumps(value))
-def resolve(path):
-    parts = path.split(".")
-    root = parts[0]
-    if root == "lv":
-        # UIFlow sources import `lvgl as lv`; the guest module is `lvgl`.
-        parts[0] = "lvgl"
-    obj = __import__(parts[0])
-    for index, part in enumerate(parts[1:], 1):
-        try:
-            obj = getattr(obj, part)
-        except AttributeError:
-            __import__(".".join(parts[:index + 1]))
-            obj = getattr(obj, part)
-    return obj
+""" + RESOLVE + """\
 def evaluate(text):
     if text in FIXTURE_NAMES:
         return fixture(text)
@@ -831,6 +836,40 @@ def case_payload(cases):
     return [ [case[name] for name in fields] for case in cases ]
 
 
+def fixture_hash(fixtures):
+    return hashlib.sha256(json.dumps(fixtures, sort_keys=True).encode()).hexdigest()
+
+
+def probe_hash():
+    return hashlib.sha256((RESOLVE + IMAGE_GUEST).encode()).hexdigest()
+
+
+def sweep_identity(args, fixtures, artifact_sha):
+    """Identity that a resume checkpoint is bound to."""
+    return {
+        "base_sha256": artifact_sha,
+        "device": args.device,
+        "runtime": args.runtime,
+        "runtime_variant": args.runtime_variant,
+        "runner_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+        "fixtures_sha256": fixture_hash(fixtures),
+        "probe_sha256": probe_hash(),
+    }
+
+
+def resume_checkpoint(output, identity, checkpoint):
+    """Drop a checkpoint written by a different runner, fixture set or probe."""
+    manifest = output / "input.json"
+    previous = json.loads(manifest.read_text()) if manifest.exists() else None
+    if checkpoint and previous is not None and previous != identity:
+        archive = output / ("checkpoint-replaced-" + uuid4().hex[:8] + ".json")
+        archive.write_text(json.dumps(checkpoint) + "\n")
+        print("RESUME_RESET", archive.name, flush=True)
+        checkpoint = {}
+    dump(manifest, identity)
+    return checkpoint
+
+
 def upload_firmware(service, args, output):
     base = args.firmware.read_bytes()
     sha = hashlib.sha256(base).hexdigest()
@@ -853,14 +892,20 @@ except ImportError:
     import ujson as json
 def emit(value):
     print("\\nIMAGE " + json.dumps(value))
+""" + RESOLVE + """\
+_names = {}
 for path in MODULES:
-    parts = path.split(".")
     try:
-        module = __import__(parts[0])
-        for part in parts[1:]:
-            module = getattr(module, part)
+        module = resolve(path)
+    except AttributeError as error:
+        emit({"module": path, "absent": True, "error": repr(error)[:100]})
+        continue
+    except ImportError as error:
+        emit({"module": path, "absent": True, "error": repr(error)[:100]})
+        continue
     except Exception as error:
-        emit({"module": path, "ok": False, "error": repr(error)[:80]})
+        # A module that fails to initialise is unknown, never absent.
+        emit({"module": path, "error": repr(error)[:100]})
         continue
     names = []
     try:
@@ -873,7 +918,28 @@ for path in MODULES:
         names.extend(list(getattr(module, "_attrs", {}).keys()))
     except Exception:
         pass
+    _names[path] = names
     emit({"module": path, "ok": True, "names": names})
+for item in PATHS:
+    module_path, suffix = item
+    names = _names.get(module_path)
+    if names is None:
+        continue
+    full = module_path + "." + suffix
+    if suffix.split(".")[0] in names:
+        emit({"path": full, "present": True})
+        continue
+    try:
+        resolve(full)
+    except AttributeError as error:
+        emit({"path": full, "absent": True, "error": repr(error)[:100]})
+    except ImportError as error:
+        emit({"path": full, "absent": True, "error": repr(error)[:100]})
+    except Exception as error:
+        # A name whose import raises is unknown: keep its plan rows.
+        emit({"path": full, "present": True, "error": repr(error)[:100]})
+    else:
+        emit({"path": full, "present": True})
 print("IMAGEPASS")
 """
 
@@ -882,28 +948,45 @@ def image_modules(cases):
     return sorted({case["module"] for case in cases})
 
 
-def filter_plan(cases, image):
-    """Drop planned cases for names the board image does not expose."""
-    absent_modules = set(image.get("absent_modules", []))
-    names = {module: set(values) for module, values in (image.get("names") or {}).items()}
+def case_probe_path(case):
+    """The attribute path the sweep resolves before it can build a receiver."""
+    if case["kind"] in {"constructor", "class"}:
+        suffix = case["class"] or case["name"]
+    elif case["class"]:
+        # The sweep resolves method names on the receiver instance; the class
+        # is the safe boundary the probe can prove without constructing it.
+        suffix = case["class"]
+    else:
+        suffix = case["name"]
+    return case["module"] + ("." + suffix if suffix else "")
 
-    def absent(case):
-        if case["module"] in absent_modules:
-            return True
-        known = names.get(case["module"])
-        if not known:
-            return False
+
+def probe_plan(cases):
+    """Group the module surface and paths the probe must resolve."""
+    scope = {}
+    for case in cases:
+        module = case["module"]
         if case["kind"] in {"constructor", "class"}:
-            return (case["class"] or case["name"]) not in known
-        if case["class"]:
-            # Method names on an exposed class are not enumerated without
-            # importing the driver; the class check is the safe boundary.
-            return case["class"] not in known
-        return case["name"] not in known
+            suffix = case["class"] or case["name"]
+        elif case["class"]:
+            suffix = case["class"]
+        else:
+            suffix = case["name"]
+        if not suffix:
+            continue
+        suffixes = scope.setdefault(module, [])
+        if suffix not in suffixes:
+            suffixes.append(suffix)
+    return {module: sorted(suffixes) for module, suffixes in scope.items()}
 
+
+def filter_plan(cases, image):
+    """Drop planned cases for paths the board image does not expose."""
+    absent_modules = set(image.get("absent_modules", []))
+    absent_paths = set(image.get("absent_paths", []))
     kept, dropped = [], {}
     for case in cases:
-        if absent(case):
+        if case["module"] in absent_modules or case_probe_path(case) in absent_paths:
             dropped[case["key"]] = "not in this image"
         else:
             kept.append(case)
@@ -917,26 +1000,69 @@ def image_skips(dropped):
     return dict(sorted(counts.items(), key=lambda item: -item[1]))
 
 
+def probe_scope(cases, modules, excluded):
+    """Cases the probe may import: selected modules minus excluded ones."""
+    excluded = set(excluded or ())
+    return [case for case in cases
+            if case["module"] not in excluded
+            and (not modules or case["module"] in modules)]
+
+
 def probe(service, args, cases, output, firmware, artifact_sha):
-    """Read the module surface the image exposes without importing drivers."""
-    pending = image_modules(cases)
+    """Resolve the planned paths on the guest with the sweep's own resolver."""
+    scope = probe_plan(cases)
+    pending = [[module, list(scope[module])] for module in sorted(scope)]
     names = {}
     absent_modules = []
+    absent_paths = []
+    present_paths = []
+    errors = {}
     unknown = 0
     retries = Counter()
     segment = output / ("probe-" + uuid4().hex[:10])
     path = None
+
+    def unresolved_paths(module, suffixes):
+        prefix = module + "."
+        return [suffix for suffix in suffixes
+                if prefix + suffix not in present_paths
+                and prefix + suffix not in absent_paths
+                and prefix + suffix not in errors]
+
+    def chunk_done(chunk):
+        for module, suffixes in chunk:
+            if module in names:
+                if unresolved_paths(module, suffixes):
+                    return False
+            elif module not in absent_modules and module not in errors:
+                return False
+        return True
+
+    def requeue(chunk):
+        result = []
+        for module, suffixes in chunk:
+            if module in names:
+                missing = unresolved_paths(module, suffixes)
+                if missing:
+                    result.append([module, missing])
+            elif module not in absent_modules and module not in errors:
+                result.append([module, suffixes])
+        return result
+
     try:
         path = session(service, args, firmware, segment)
         status = ready(service, path)
         channels = [row["channel"] for row in status.get("serial_channels", [])] or ["console"]
         execution = (status.get("program") or {}).get("execution_id")
-        batch = 10
+        batch = 4
         while pending:
             chunk, pending = pending[:batch], pending[batch:]
             offsets = {channel: service.call(
                 path + "/serial?channel=" + channel).get("next_offset", 0) for channel in channels}
-            source = "MODULES = " + repr(chunk) + "\n" + IMAGE_GUEST
+            modules = [module for module, _ in chunk]
+            paths = [[module, suffix] for module, suffixes in chunk for suffix in suffixes]
+            source = ("MODULES = " + repr(modules) + "\nPATHS = " + repr(paths)
+                      + "\n" + IMAGE_GUEST)
             complete = False
             try:
                 response = service.call(path + "/program", {
@@ -956,8 +1082,6 @@ def probe(service, args, cases, output, firmware, artifact_sha):
                             path + "/serial?channel=" + channel + "&offset=" + str(offsets[channel]))
                         data = payload.get("data", "")
                         offsets[channel] = payload.get("next_offset", offsets[channel])
-                        if "IMAGEPASS" in data.splitlines():
-                            complete = True
                         for line in data.splitlines():
                             if "IMAGE " not in line:
                                 continue
@@ -965,17 +1089,27 @@ def probe(service, args, cases, output, firmware, artifact_sha):
                                 entry = json.loads(line.split("IMAGE ", 1)[1])
                             except ValueError:
                                 continue
-                            if not entry.get("ok"):
-                                absent_modules.append(entry["module"])
-                            elif entry.get("names"):
-                                names[entry["module"]] = entry["names"]
-                            # An import that succeeded but enumerated no names
-                            # is unknown, not empty: keep its plan rows.
-                    if complete:
+                            if "module" in entry:
+                                if entry.get("absent"):
+                                    absent_modules.append(entry["module"])
+                                elif entry.get("ok"):
+                                    names[entry["module"]] = entry.get("names", [])
+                                else:
+                                    # Import raised a non-absence exception.
+                                    errors[entry["module"]] = entry.get("error", "")
+                            elif "path" in entry:
+                                if entry.get("absent"):
+                                    absent_paths.append(entry["path"])
+                                else:
+                                    present_paths.append(entry["path"])
+                                    if entry.get("error"):
+                                        errors[entry["path"]] = entry["error"]
+                    if chunk_done(chunk):
+                        complete = True
                         break
                     time.sleep(0.1)
             if complete:
-                batch = 10
+                batch = 4
                 continue
             # A module import crashed or wedged the guest; isolate it.
             close(service, path, segment)
@@ -984,33 +1118,49 @@ def probe(service, args, cases, output, firmware, artifact_sha):
             status = ready(service, path)
             channels = [row["channel"] for row in status.get("serial_channels", [])] or ["console"]
             execution = (status.get("program") or {}).get("execution_id")
-            unresolved = [module for module in chunk
-                          if module not in names and module not in absent_modules]
+            retry = requeue(chunk)
+            print("PROBE_BATCH", len(chunk), len(retry), len(pending), flush=True)
             if len(chunk) <= 1:
-                unknown += len(unresolved)
-                batch = 10
+                unknown += len(retry)
+                batch = 4
                 continue
             batch = max(1, batch // 2)
-            for module in unresolved:
+            for item in retry:
+                module = item[0]
                 retries[module] += 1
                 if retries[module] <= 3:
-                    pending.append(module)
+                    pending.append(item)
                 else:
                     unknown += 1
     finally:
         if path:
             close(service, path, segment)
     image = {
+        "schema": 2,
+        "probe_sha256": probe_hash(),
         "device": args.device,
         "sha256": artifact_sha,
         "modules": image_modules(cases),
         "names": {module: sorted(set(values)) for module, values in names.items()},
         "absent_modules": sorted(set(absent_modules)),
+        "absent_paths": sorted(set(absent_paths)),
+        "probe_errors": dict(sorted(errors.items())),
         "unknown": unknown,
         "partial": bool(args.module),
     }
     dump(output / "image.json", image)
     return image
+
+
+def batch_limit_after(current, configured, missing, reboot):
+    """Return the batch size after a batch result.
+
+    A completed batch ends the isolated-retry window; without this reset every
+    later batch would stay single-case after one timeout.
+    """
+    if not missing and not reboot:
+        return configured
+    return current
 
 
 def execute(service, args, cases, output, prior, firmware, fixtures):
@@ -1145,10 +1295,8 @@ def execute(service, args, cases, output, prior, firmware, fixtures):
                         batch_limit = args.batch_size
             culprit = batch[0]["id"]
             missing = [case for case in batch if case["id"] not in prior]
-            if not missing and not reboot:
-                # A completed batch ends the isolated retry window.  Without
-                # this reset every later batch would stay single-case.
-                batch_limit = args.batch_size
+            batch_limit = batch_limit_after(
+                batch_limit, args.batch_size, missing, reboot)
             if missing:
                 transfer_failed = bool(transport_error) and (
                     not started or "source transfer" in transport_error)
@@ -1215,7 +1363,7 @@ def close(service, path, directory):
     raise RuntimeError("Could not confirm guest cleanup")
 
 
-def reports(out, cases, skipped, checkpoint):
+def reports(out, cases, skipped, checkpoint, fixtures):
     columns = ["id", "callable", "action", "args", "invalid", "stage", "exception", "value", "class", "repro"]
     totals = defaultdict(Counter)
     index = out / "evidence-index.json"
@@ -1240,7 +1388,8 @@ def reports(out, cases, skipped, checkpoint):
             totals[name][verdict] += 1
             row = [case["id"], name, case["action"], json.dumps(case["args"]),
                    case["invalid"], stage, error, value, verdict,
-                   "CASES = " + repr([case]) + "\n" + GUEST]
+                   "FIXTURES = " + repr(fixtures) + "\nCASES = "
+                   + repr([case]) + "\n" + GUEST]
             result.writerow(row)
             if verdict != "OK" and not verdict.startswith("PASS "):
                 candidate.writerow(row)
@@ -1253,6 +1402,11 @@ def reports(out, cases, skipped, checkpoint):
                     "evidence": f"{segment}/evidence.zip" if segment else None,
                     "repro": row[-1],
                 }) + "\n")
+    planned = {case["id"] for case in cases}
+    unplanned = {key: value for key, value in checkpoint.items() if key not in planned}
+    dump(out / "unplanned-checkpoint.json", unplanned)
+    if unplanned:
+        print("REPORTS_UNPLANNED", len(unplanned), flush=True)
     with (out / "coverage.csv").open("w") as stream:
         writer = csv.writer(stream)
         writer.writerow(["callable", "planned", "attempted", "ok", "exception", "class"])
@@ -1261,6 +1415,13 @@ def reports(out, cases, skipped, checkpoint):
             categories = set(stats) - {"planned", "attempted", "ok", "exception"}
             writer.writerow([name, *(stats[field] for field in ("planned", "attempted", "ok", "exception")),
                              skipped.get(name) or "; ".join(sorted(categories)) or "NOT RUN"])
+        if unplanned:
+            attempted = sum(1 for value in unplanned.values() if value[0] in {"invoke", "timeout"})
+            ok = sum(1 for value in unplanned.values()
+                     if value[0] in {"invoke", "timeout"} and not value[1])
+            raised = sum(1 for value in unplanned.values() if value[1])
+            writer.writerow(["(checkpointed outside the filtered plan)", len(unplanned),
+                             attempted, ok, raised, "checkpointed outside filtered plan"])
 
     for archive in out.glob("session-*/evidence.zip"):
         if archive.parent.name not in retained:
@@ -1313,14 +1474,9 @@ def main():
             dump(args.out / "plan.json", cases)
             skipped.update({case["key"]: args.skip_reason for case in cases})
         elif not args.plan_only:
-            identity = {
-                "base_sha256": hashlib.sha256(args.firmware.read_bytes()).hexdigest(),
-                "device": args.device, "runtime": args.runtime, "runtime_variant": args.runtime_variant,
-            }
-            manifest = args.out / "input.json"
-            if manifest.exists() and json.loads(manifest.read_text()) != identity:
-                raise RuntimeError("Output directory belongs to a different firmware or runtime")
-            dump(manifest, identity)
+            identity = sweep_identity(
+                args, fixtures, hashlib.sha256(args.firmware.read_bytes()).hexdigest())
+            checkpoint = resume_checkpoint(args.out, identity, checkpoint)
             service = Service(args.url, args.token_file.read_text().strip(),
                               allow_agent_service=args.allow_agent_service)
             firmware = upload_firmware(service, args, args.out)
@@ -1329,18 +1485,21 @@ def main():
                 image_file = args.out / "image.json"
                 if image_file.exists():
                     cached = json.loads(image_file.read_text())
-                    if (cached.get("sha256") == identity["base_sha256"]
+                    if (cached.get("schema") == 2
+                            and cached.get("sha256") == identity["base_sha256"]
+                            and cached.get("probe_sha256") == identity["probe_sha256"]
                             and not cached.get("partial")
                             and isinstance(cached.get("names"), dict)):
                         image = cached
                 if image is None:
-                    probed = [case for case in cases if not args.module
-                              or case["module"] in args.module]
+                    probed = probe_scope(cases, args.module, args.exclude_module)
                     image = probe(service, args, probed, args.out, firmware,
                                   identity["base_sha256"])
                 cases, dropped = filter_plan(cases, image)
                 skipped.update(dropped)
                 dump(args.out / "image-skips.json", image_skips(dropped))
+            else:
+                (args.out / "image-skips.json").unlink(missing_ok=True)
             dump(args.out / "plan.json", cases)
             excluded = set(args.exclude_module)
             pending = [case for case in cases if case["id"] not in checkpoint
@@ -1351,14 +1510,19 @@ def main():
             image_file = args.out / "image.json"
             if image_file.exists() and not args.no_image_probe:
                 image = json.loads(image_file.read_text())
-                if (image.get("device") == args.device and not image.get("partial")
+                if (image.get("schema") == 2
+                        and image.get("device") == args.device
+                        and image.get("probe_sha256") == probe_hash()
+                        and not image.get("partial")
                         and isinstance(image.get("names"), dict)):
                     cases, dropped = filter_plan(cases, image)
                     skipped.update(dropped)
                     dump(args.out / "image-skips.json", image_skips(dropped))
+            else:
+                (args.out / "image-skips.json").unlink(missing_ok=True)
             dump(args.out / "plan.json", cases)
     finally:
-        reports(args.out, cases, skipped, checkpoint)
+        reports(args.out, cases, skipped, checkpoint, fixtures)
 
 
 if __name__ == "__main__":

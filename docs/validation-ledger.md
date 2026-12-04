@@ -24,24 +24,30 @@ official v2.5.5 images for CoreS3 (`60441fe0…`), Core2 and Atom Lite. The
 phase-5 baseline used esp32sim `4b3dc9c5e5a5`; per-board firmware digests are
 unchanged.
 
-- The sweep now probes the image surface before planning, drops names the
-  image does not expose as `not in this image`, and builds I2C/UART/Chain/pin
-  fixtures from `platform/units/host-ports.json`. Blocks that remain are
-  classified as `needs peripheral model`, `needs bus fixture` or
-  `invalid pin fixture`.
-- Invoked at least once across the two runs: CoreS3 `6,687 / 8,838` planned
-  after filtering (75.7%, from 42.2%), Atom Lite `2,493 / 4,889` (51.0%, from
-  32.1%), Core2 `2,343 / 5,552` (42.2% of plan, 55.8% of the 76% measured;
-  from 31.3%).
-- 960 / 304 / 216 callables were dropped per board as not present in that
-  image. 2,797 cases still stop on an attached peer; 37 driver groups have an
+- The sweep probes the image surface before planning with the same resolver
+  the run uses (`lv`→`lvgl`, dotted submodule import). A name is dropped as
+  `not in this image` only when that resolver raises `ImportError` or
+  `AttributeError`; any other exception leaves the module or path unfiltered
+  and records the error. `dir()`/`_attrs` are a fast path, not proof of
+  absence. I2C/UART/Chain/pin fixtures come from
+  `platform/units/host-ports.json`; remaining blocks are classified as
+  `needs peripheral model`, `needs bus fixture` or `invalid pin fixture`.
+- CoreS3 re-run on the post-review harness: filtered plan `8,863`; `7,729`
+  measured; `5,983` invoked (`67.5%` of plan, `77.4%` of measured; the
+  executed non-chain scope is `5,980 / 8,270 = 72.3%`). `935` callables were
+  dropped as not present in that image. The `chain` module (`593` rows) and
+  the last `485` `unit` cases were NOT RUN in this pass; they are counted as
+  not invoked in the plan share.
+- Core2 and Atom Lite were measured only before the review; their earlier
+  figures (`2,343 / 5,552` and `2,493 / 4,889`) came from the pre-review probe
+  and are not carried forward as current.
+- 2,797 cases still stop on an attached peer; 37 driver groups have an
   implemented host Unit model, but the esp32sim lane rejects `units`
   attachments (`409 units_not_supported`, "Units require a QEMU guest").
-- The after run used 3–8 s batch deadlines and excluded `chain` on the full
-  boards; a `chain` pilot invoked 60/60 cases (14 isolated timeouts). Timeouts
-  count as invocation, not as functional PASS. `hardware`/`hat` abort the image
-  probe and stay unfiltered on CoreS3. No SPI fixture is built because no board
-  catalog in this tree declares the pins. Not physical-hardware evidence.
+- The run used 6 s batch deadlines. Timeouts count as invocation, not as
+  functional PASS. `hardware`/`hat` keep unfiltered after an import abort. No
+  SPI fixture is built because no board catalog in this tree declares the
+  pins. Not physical-hardware evidence.
 
 ## 2026-12-04 UIFlow2 v2.5.5 Canvas.drawArc and Power timeouts
 
