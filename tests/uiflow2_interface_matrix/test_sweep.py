@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 import unittest
 
 import sweep
@@ -114,6 +115,389 @@ class SweepTest(unittest.TestCase):
         self.assertEqual(len(made), 2)
         self.assertFalse(made[0].alive)
         self.assertTrue(made[1].alive)
+
+
+class FixtureTest(unittest.TestCase):
+    def test_board_bus_fixtures_follow_the_registered_port_map(self):
+        fixtures = sweep.board_fixtures("cores3")
+        self.assertEqual(fixtures["i2c"], {"id": 0, "scl": 1, "sda": 2})
+        self.assertEqual(fixtures["uart"]["tx"], 2)
+        self.assertIn(1, fixtures["gpio"])
+        self.assertIn(2, fixtures["gpio"])
+        self.assertEqual(sweep.board_fixtures("unknown-board"), {})
+
+    def test_bus_parameter_uses_a_fixture_instead_of_none(self):
+        row = dict(module="unit", **{"class": "ENVUnit"}, name="read_temperature",
+                   kind="method", params="", doc="")
+        constructor = dict(module="unit", **{"class": "ENVUnit"}, name="ENVUnit",
+                           kind="constructor", params="i2c:I2C | PAHUBUnit; type:int=3",
+                           doc="")
+        groups, _ = sweep.generate([constructor, row], {}, True, None,
+                                   {"i2c": {"scl": 1, "sda": 2}, "gpio": [1, 2]})
+        case = next(item for item in groups["unit"]
+                    if item["key"] == "unit.ENVUnit.read_temperature")
+        self.assertEqual(case["ctor"], ["sweep_i2c", "3"])
+
+    def test_pin_parameter_uses_a_board_pin(self):
+        row = dict(module="hardware", **{"class": "Button"}, name="Button",
+                   kind="constructor", params="pin_num; active_low=True", doc="")
+        groups, _ = sweep.generate([row], {}, True, None,
+                                   {"i2c": {"scl": 1, "sda": 2}, "gpio": [7, 8]})
+        self.assertEqual(groups["hardware"][0]["args"], ["7"])
+
+    def test_inherited_constructor_is_used_for_a_subclass(self):
+        rows = [
+            dict(module="chain", **{"class": "ChainDevice"}, name="ChainDevice",
+                 kind="constructor", params="bus:ChainBus; device_id:int", doc="",
+                 notes=""),
+            dict(module="chain", **{"class": "KeyChain"}, name="KeyChain", kind="class",
+                 params="", doc="", notes="no explicit __init__; bases: ChainDevice"),
+            dict(module="chain", **{"class": "KeyChain"}, name="get_button_status",
+                 kind="method", params="", doc="", notes=""),
+        ]
+        groups, _ = sweep.generate(rows, {}, True, None,
+                                   {"i2c": {"scl": 1, "sda": 2}, "gpio": [1, 2]})
+        case = next(item for item in groups["chain"]
+                    if item["key"] == "chain.KeyChain.get_button_status")
+        self.assertEqual(case["ctor"], ["sweep_chain", "1"])
+
+    def test_filter_plan_reports_image_skips(self):
+        rows = [
+            dict(module="modbus", **{"class": ""}, name="ModbusMaster",
+                 kind="class", params="", doc=""),
+            dict(module="modbus", **{"class": ""}, name="ModbusRTUMaster",
+                 kind="constructor", params="uart", doc=""),
+            dict(module="usb", **{"class": ""}, name="Mouse", kind="class",
+                 params="", doc=""),
+        ]
+        groups, _ = sweep.generate(rows, {}, True)
+        cases = [case for group in groups.values() for case in group]
+        image = {"absent_paths": ["modbus.ModbusMaster"], "absent_modules": ["usb"]}
+        kept, dropped = sweep.filter_plan(cases, image)
+        self.assertEqual([case["key"] for case in kept], ["modbus.ModbusRTUMaster"])
+        self.assertEqual(set(dropped.values()), {"not in this image"})
+        self.assertEqual(sweep.image_skips(dropped), {"modbus": 1, "usb": 1})
+
+    def test_resolution_failures_classify_by_blocker(self):
+        case = dict(module="unit", **{"class": "AccelUnit"}, name="get_accel",
+                    kind="method", action="pos", args=[], invalid=False,
+                    hardware=True, documented=False, ctor=["sweep_i2c"])
+        self.assertEqual(sweep.classify(case, "resolve", "UnitError",
+                                        "A unit maybe not connect"),
+                         "needs peripheral model")
+        self.assertEqual(sweep.classify(case, "resolve", "AttributeError",
+                                        "'NoneType' object has no attribute 'scan'"),
+                         "needs peripheral model")
+        self.assertEqual(sweep.classify(case, "resolve", "OSError",
+                                        "sweep fixture sweep_i2c: unavailable"),
+                         "needs bus fixture")
+        self.assertEqual(sweep.classify(case, "resolve", "ValueError",
+                                        "invalid pin"),
+                         "invalid pin fixture")
+
+    def test_guest_builds_the_receiver_with_the_bus_fixture(self):
+        made = []
+
+        class Bus:
+            def scan(self):
+                return [0x44]
+
+        class I2C:
+            def __init__(self, bus, scl=None, sda=None, freq=None):
+                self.pins = (scl, sda)
+                made.append(self)
+
+            def scan(self):
+                return [0x44]
+
+        class Pin:
+            OUT = 1
+
+            def __init__(self, number, mode=None):
+                self.number = number
+
+        class ENVUnit:
+            def __init__(self, i2c, kind=3):
+                self.i2c = i2c
+                self.kind = kind
+
+            def read_temperature(self):
+                return self.i2c.scan()[0]
+
+        machine = type("machine", (), {"I2C": I2C, "Pin": Pin})
+        unit = type("unit", (), {"ENVUnit": ENVUnit})
+        case = dict(key="unit.ENVUnit.read_temperature", module="unit",
+                    **{"class": "ENVUnit"}, name="read_temperature", kind="method",
+                    action="pos", args=[], names=[], invalid=False,
+                    hardware=True, documented=False, ctor=["sweep_i2c", "3"])
+        case["id"] = "fixturecase"
+        records = []
+        real_import = __import__
+        builtins = dict(__builtins__) if isinstance(__builtins__, dict) else dict(vars(__builtins__))
+        fakes = {"machine": machine, "unit": unit}
+
+        def fake_import(name, *args):
+            return fakes[name] if name in fakes else real_import(name, *args)
+
+        builtins["__import__"] = fake_import
+        exec(sweep.GUEST, {"CASES": [[case[field] for field in (
+            "id", "module", "class", "name", "kind", "action", "args", "names", "ctor")]],
+            "FIXTURES": {"i2c": {"id": 0, "scl": 2, "sda": 1}, "gpio": [2, 1]},
+            "print": records.append, "__builtins__": builtins})
+        result = json.loads(next(line for line in records
+                                 if line.strip().startswith("SWEEP_RESULT "))[len("SWEEP_RESULT "):])
+        self.assertEqual(result[:3], ["fixturecase", "invoke", ""])
+        self.assertEqual(len(made), 1)
+        self.assertEqual(made[0].pins[0].number, 2)
+
+
+class ProbeTest(unittest.TestCase):
+    def _run_probe(self, modules, paths, fakes):
+        records = []
+        real_import = __import__
+        builtins = dict(__builtins__) if isinstance(__builtins__, dict) else dict(vars(__builtins__))
+
+        def fake_import(name, *args):
+            if name in fakes:
+                value = fakes[name]
+                if isinstance(value, Exception):
+                    raise value
+                return value
+            return real_import(name, *args)
+
+        builtins["__import__"] = fake_import
+        exec(sweep.IMAGE_GUEST, {"MODULES": modules, "PATHS": paths,
+                                 "print": records.append, "__builtins__": builtins})
+        entries = []
+        for record in records:
+            for line in record.splitlines():
+                if "IMAGE " in line:
+                    entries.append(json.loads(line.split("IMAGE ", 1)[1]))
+        return entries
+
+    def test_resolver_maps_lv_and_imports_the_submodule(self):
+        from types import SimpleNamespace
+
+        arc = SimpleNamespace(MODE=SimpleNamespace(NORMAL="NORMAL"))
+        lvgl = SimpleNamespace(arc=arc)
+        pkg = SimpleNamespace()
+        sub = SimpleNamespace(Thing=object)
+
+        def fake_import(name, *args):
+            if name == "lvgl":
+                return lvgl
+            if name == "pkg":
+                return pkg
+            if name == "pkg.sub":
+                pkg.sub = sub
+                return sub
+            raise ImportError(name)
+
+        namespace = {}
+        exec(sweep.RESOLVE, {"__import__": fake_import}, namespace)
+        resolve = namespace["resolve"]
+        self.assertIs(resolve("lv.arc.MODE"), arc.MODE)
+        self.assertIs(resolve("pkg.sub.Thing"), sub.Thing)
+        # The sweep and the probe must share one resolver.
+        self.assertIn("def resolve(path):", sweep.GUEST)
+        self.assertIn("def resolve(path):", sweep.IMAGE_GUEST)
+
+    def test_probe_import_error_is_absence_but_runtime_error_is_unknown(self):
+        from types import SimpleNamespace
+
+        pkg = SimpleNamespace(Thing=object)
+        fakes = {"bad": RuntimeError("init failed"), "gone": ImportError("absent"),
+                 "pkg": pkg}
+        entries = self._run_probe(["bad", "gone", "pkg"],
+                                  [["pkg", "Thing"], ["pkg", "Missing"]], fakes)
+        by_module = {entry["module"]: entry for entry in entries if "module" in entry}
+        by_path = {entry["path"]: entry for entry in entries if "path" in entry}
+        self.assertFalse(by_module["bad"].get("absent"))
+        self.assertIn("init failed", by_module["bad"]["error"])
+        self.assertTrue(by_module["gone"].get("absent"))
+        self.assertTrue(by_path["pkg.Thing"]["present"])
+        self.assertTrue(by_path["pkg.Missing"].get("absent"))
+
+    def test_filter_keeps_modules_with_probe_errors(self):
+        rows = [
+            dict(module="bad", **{"class": ""}, name="Wobbly", kind="class",
+                 params="", doc=""),
+            dict(module="gone", **{"class": ""}, name="Missing", kind="class",
+                 params="", doc=""),
+        ]
+        groups, _ = sweep.generate(rows, {}, True)
+        cases = [case for group in groups.values() for case in group]
+        image = {"absent_modules": ["gone"], "absent_paths": [],
+                 "probe_errors": {"bad": "init failed"}}
+        kept, dropped = sweep.filter_plan(cases, image)
+        self.assertEqual([case["key"] for case in kept], ["bad.Wobbly"])
+        self.assertEqual(list(dropped), ["gone.Missing"])
+
+    def test_excluded_modules_are_never_probed(self):
+        cases = [{"module": "unit"}, {"module": "chain"}]
+        scope = sweep.probe_scope(cases, None, ["chain"])
+        self.assertEqual([case["module"] for case in scope], ["unit"])
+        self.assertEqual([case["module"] for case in sweep.probe_scope(cases, ["unit"], [])],
+                         ["unit"])
+
+
+class ResumeTest(unittest.TestCase):
+    def test_batch_limit_resets_when_a_batch_completes(self):
+        self.assertEqual(sweep.batch_limit_after(1, 150, [], False), 150)
+        self.assertEqual(sweep.batch_limit_after(1, 150, ["case"], False), 1)
+        self.assertEqual(sweep.batch_limit_after(150, 150, [], True), 150)
+
+    def test_changed_identity_moves_the_checkpoint_before_the_manifest(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            identity = {"base_sha256": "f", "device": "board", "runtime": "esp32sim",
+                        "runtime_variant": None, "runner_sha256": "r1",
+                        "fixtures_sha256": "x", "probe_sha256": "p"}
+            checkpoint = {"case": ["invoke", "", "0"]}
+            (out / "input.json").write_text(json.dumps(identity))
+            (out / "checkpoint.json").write_text(json.dumps(checkpoint))
+            self.assertEqual(sweep.resume_checkpoint(out, identity, dict(checkpoint)),
+                             checkpoint)
+            self.assertTrue((out / "checkpoint.json").exists())
+
+            changed = dict(identity, fixtures_sha256="y")
+            self.assertEqual(sweep.resume_checkpoint(out, changed, dict(checkpoint)), {})
+            self.assertFalse((out / "checkpoint.json").exists())
+            archive = list(out.glob("checkpoint-replaced-*.json"))
+            self.assertEqual(len(archive), 1)
+            self.assertEqual(json.loads(archive[0].read_text()), checkpoint)
+            self.assertEqual(json.loads((out / "input.json").read_text()), changed)
+
+    def test_missing_manifest_is_an_identity_mismatch(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            identity = {"base_sha256": "f", "device": "board", "runtime": "esp32sim",
+                        "runtime_variant": None, "runner_sha256": "r1",
+                        "fixtures_sha256": "x", "probe_sha256": "p"}
+            checkpoint = {"case": ["invoke", "", "0"]}
+            (out / "checkpoint.json").write_text(json.dumps(checkpoint))
+            self.assertEqual(sweep.resume_checkpoint(out, identity, dict(checkpoint)), {})
+            self.assertFalse((out / "checkpoint.json").exists())
+            self.assertEqual(len(list(out.glob("checkpoint-replaced-*.json"))), 1)
+            self.assertTrue((out / "input.json").exists())
+
+
+class CliTest(unittest.TestCase):
+    def test_plan_only_no_image_probe_and_excluded_modules(self):
+        import subprocess
+        import sys
+        import tempfile
+
+        header = "module,class,name,kind,params,returns,source,doc,boards_included,notes\n"
+        rows = (
+            "json,,loads,function,s:str='[]',None,,,,\n"
+            "unit,ENVUnit,ENVUnit,constructor,i2c,None,,,,\n"
+            "unit,ENVUnit,getValue,method,,None,,,,\n"
+            "chain,KeyChain,KeyChain,constructor,bus:ChainBus; device_id:int,None,,,,\n"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            inventory = Path(tmp) / "inventory"
+            (inventory / "boards").mkdir(parents=True)
+            (inventory / "parameter-matrix.md").write_text("")
+            (inventory / "boards" / "comboboard.csv").write_text(header + rows)
+            out = Path(tmp) / "out"
+            out.mkdir()
+            image = {"schema": 2, "device": "comboboard", "sha256": "f",
+                     "probe_sha256": sweep.probe_hash(),
+                     "names": {"json": ["loads"], "unit": []},
+                     "absent_modules": ["chain"], "absent_paths": ["unit.ENVUnit"],
+                     "probe_errors": {}, "unknown": 0, "partial": False}
+            (out / "image.json").write_text(json.dumps(image))
+            (out / "image-skips.json").write_text("{}")
+            command = [sys.executable, str(Path(sweep.__file__)),
+                       "--inventory", str(inventory), "--device", "comboboard",
+                       "--out", str(out), "--plan-only",
+                       "--exclude-module", "chain"]
+            subprocess.run(command, check=True, capture_output=True)
+            plan = json.loads((out / "plan.json").read_text())
+            keys = {case["key"] for case in plan}
+            self.assertIn("json.loads", keys)
+            self.assertIn("chain.KeyChain.KeyChain", keys)
+            self.assertNotIn("unit.ENVUnit.getValue", keys)
+            self.assertTrue((out / "image-skips.json").exists())
+
+            subprocess.run(command + ["--no-image-probe"], check=True, capture_output=True)
+            plan = json.loads((out / "plan.json").read_text())
+            keys = {case["key"] for case in plan}
+            self.assertIn("unit.ENVUnit.getValue", keys)
+            self.assertFalse((out / "image-skips.json").exists())
+
+    def test_reproducer_carries_the_fixture_setup(self):
+        import csv
+        import tempfile
+
+        case = dict(key="json.loads", module="json", **{"class": ""}, name="loads",
+                    kind="function", action="pos", args=["'[]'"], names=[],
+                    invalid=False, hardware=False, documented=False, ctor=None)
+        case["id"] = "reprocase"
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            sweep.reports(out, [case], {},
+                          {"reprocase": ["invoke", "", "[]"],
+                           "orphan": ["invoke", "", "1"]},
+                          {"i2c": {"scl": 1, "sda": 2}, "gpio": [1, 2]})
+            with (out / "results.csv").open() as stream:
+                rows = list(csv.DictReader(stream))
+            self.assertIn("FIXTURES = ", rows[0]["repro"])
+            self.assertIn("'sda': 2", rows[0]["repro"])
+            with (out / "coverage.csv").open() as stream:
+                coverage = list(csv.DictReader(stream))
+            orphan = next(row for row in coverage
+                          if row["callable"].startswith("(checkpointed outside"))
+            self.assertEqual((orphan["planned"], orphan["attempted"]),
+                             ("1", "1"))
+            self.assertEqual(json.loads((out / "unplanned-checkpoint.json").read_text()),
+                             {"orphan": ["invoke", "", "1"]})
+
+    def test_skip_reason_removes_stale_image_report(self):
+        import subprocess
+        import sys
+        import tempfile
+
+        header = "module,class,name,kind,params,returns,source,doc,boards_included,notes\n"
+        rows = ("json,,loads,function,s:str='[]',None,,,,\n"
+                "unit,ENVUnit,ENVUnit,constructor,i2c,None,,,,\n")
+        with tempfile.TemporaryDirectory() as tmp:
+            inventory = Path(tmp) / "inventory"
+            (inventory / "boards").mkdir(parents=True)
+            (inventory / "parameter-matrix.md").write_text("")
+            (inventory / "boards" / "comboboard.csv").write_text(header + rows)
+            out = Path(tmp) / "out"
+            out.mkdir()
+            (out / "image-skips.json").write_text("{}")
+            subprocess.run([sys.executable, str(Path(sweep.__file__)),
+                            "--inventory", str(inventory), "--device", "comboboard",
+                            "--out", str(out), "--skip-reason", "blocked"],
+                           check=True, capture_output=True)
+            self.assertFalse((out / "image-skips.json").exists())
+
+    def test_unplanned_checkpoint_keeps_its_evidence_zip(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            segment = out / "session-orphan"
+            segment.mkdir()
+            (segment / "evidence.zip").write_bytes(b"zip")
+            (out / "evidence-index.json").write_text(json.dumps({"orphan": "session-orphan"}))
+            case = dict(key="json.loads", module="json", **{"class": ""}, name="loads",
+                        kind="function", action="pos", args=["'[]'"], names=[],
+                        invalid=False, hardware=False, documented=False, ctor=None)
+            case["id"] = "reprocase"
+            sweep.reports(out, [case], {},
+                          {"orphan": ["invoke", "", "0"]},
+                          {"i2c": {"scl": 1, "sda": 2}, "gpio": [1, 2]})
+            self.assertTrue((segment / "evidence.zip").exists())
+            self.assertEqual(len(json.loads((out / "unplanned-checkpoint.json").read_text())), 1)
 
 
 if __name__ == "__main__":
