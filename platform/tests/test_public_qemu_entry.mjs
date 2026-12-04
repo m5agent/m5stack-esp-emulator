@@ -140,7 +140,7 @@ async function entry({search='',pageUrl=pageRoot,siteServiceUrl='',isolationErro
   windowFixture.parent=embedded?{}:windowFixture;
   const context=vm.createContext({...dependencies,document,window:windowFixture,
     navigator:{clipboard:{writeText:async url=>clipboard.push(url)}},location:{href:new URL(search,pageUrl).href,search},
-    URL:TestURL,URLSearchParams,Map,TextEncoder,TextDecoder,AbortController,DOMException,Blob,console,setTimeout,BroadcastChannel,
+    URL:TestURL,URLSearchParams,Map,TextEncoder,TextDecoder,AbortController,DOMException,Blob,console,setTimeout,clearTimeout,BroadcastChannel,
     fetch:fetchFixture,events,serviceRows,
   });
   vm.runInContext(body+`
@@ -331,6 +331,8 @@ cc1101Cleanup.state.picker=null;
 cc1101Cleanup.windowListeners.get('pagehide')();
 assert.equal(closeCount,2,'navigation closes the pair before the guest stop');
 assert.equal(pairOptions.canUse(),false);
+await cc1101Cleanup.state.stopping;
+
 assert.equal(stopped,true);
 const cc1101WrongBoard=await entry({search:'?device=cores3&autostart=0',cc1101Examples});
 cc1101WrongBoard.element('referenceExample').value='cc1101-rf-rx';
