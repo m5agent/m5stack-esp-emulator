@@ -414,10 +414,12 @@ class UnitRegistry:
                 if address in onboard_addresses:
                     raise UnitError("unit_address_conflict", f"I2C address 0x{address:02x} is occupied by a board device", 409)
                 if unit_id in muxes:
-                    # The hub controller sits on the upstream bus with the root
-                    # Units; a channel child is isolated behind its own segment.
-                    if address in upstream_addresses or address in hub_addresses:
-                        raise UnitError("unit_address_conflict", f"I2C address 0x{address:02x} overlaps PaHub {row['id']}", 409)
+                    # The hub controller shares the bus with root Units and any
+                    # selected channel child, so none of them may reuse its address.
+                    if address in upstream_addresses or address in hub_addresses or occupied.get(address, 0):
+                        raise UnitError(
+                            "unit_address_conflict",
+                            f"I2C address 0x{address:02x} overlaps PaHub {row['id']}; set a different PaHub DIP address", 409)
                     hub_addresses[address] = row["id"]
                 elif channel is None:
                     if address in hub_addresses:
@@ -426,6 +428,15 @@ class UnitRegistry:
                         raise UnitError("unit_address_conflict", "I2C Units share an address on the same bus", 409)
                     upstream_addresses.add(address)
                 else:
+                    # The PaHub does not isolate the hub controller from the
+                    # selected channel, so a child cannot reuse the hub's
+                    # upstream address; both devices would answer. The hub DIP
+                    # switch (0x70..0x77) moves the hub away from such a Unit.
+                    if address in hub_addresses:
+                        raise UnitError(
+                            "unit_address_conflict",
+                            f"I2C address 0x{address:02x} conflicts with PaHub {hub_addresses[address]} upstream address; "
+                            "set a different PaHub DIP address", 409)
                     if address in upstream_addresses or occupied.get(address, 0) & mask:
                         raise UnitError("unit_address_conflict", "I2C Units share an address on the same bus", 409)
                     occupied[address] = occupied.get(address, 0) | mask
