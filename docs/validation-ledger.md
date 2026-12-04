@@ -14,6 +14,32 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-12-04 CoreS3 native Roller and Port A controls
+
+Stock UIFlow2 v2.5.5 ran four Roller variants on separate PaHub channels and
+seven additional Unit models in a second native Device Service session.
+Both sessions stopped with `purge=0` after evidence export. The summaries
+bind each run to its base firmware, padded Flash, ROM and runtime hashes.
+
+- [Roller485, Roller485 Lite, RollerCAN and RollerCAN Lite](evidence/2026-12-04-native-port-a-controls/native-roller.json)
+- [Step16, TimerPWR, PbHub, PbHub v1.1, 8Encoder, ExtEncoder and 8Servos](evidence/2026-12-04-native-port-a-controls/native-port-a-controls.json)
+
+The first 8Servos probe expected a 1500 µs pulse from the high-level getter
+and failed. The hardware protocol defines the register in microseconds.
+The stock driver writes 1500 but divides the register value by ten on read.
+The replay checked both the raw 1500 and driver readback 150. TimerPWR idle
+buttons read high per the vendor protocol and stock driver's active-low
+test. Its separate wake and sleep registers retain independent values.
+PbHub v1 uses the resistor-selected address and PbHub v1.1 accepts a register
+address change. [8Servos protocol](https://docs.m5stack.com/en/unit/Unit_8Servos) ·
+[TimerPWR protocol](https://docs.m5stack.com/en/unit/Unit_TimerPWR) ·
+[PbHub](https://docs.m5stack.com/en/unit/pbhub) ·
+[PbHub v1.1](https://docs.m5stack.com/en/unit/pbhub_1.1)
+
+Roller CAN/RS485 transports, physical motor behavior, TimerPWR power
+switching, physical encoder motion and servo waveforms were outside these
+virtual-device checks.
+
 ## 2026-12-04 Native Port A model expansion
 
 Virtual-device validation used official UIFlow2 v2.5.5 through isolated Device

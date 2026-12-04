@@ -1,0 +1,26 @@
+{
+  "validation": "virtual-device validation",
+  "device": "cores3",
+  "firmware": "UIFlow2 v2.5.5",
+  "firmware_sha256": "9867ac7fc10f1a419a932c8369c80dbae2aa88faa2d53f22e66dfb2c9620f091",
+  "runtime_commit": "11f9183dbea3f9a192c58163fe0ed97597c9c611",
+  "runtime_sha256": "2f00fd45760378e537c99563d79db87bb4eab232d03559ddc242658afe96b4f8",
+  "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+  "padded_flash_sha256": "a7121772af9616927f472032dac6146581dcdde824a8c2932ee1d216c704cd2a",
+  "zip_sha256": "ba4ceb7057fd4dbf4251710f7c1e90bd17b1bb5ac48dadf4afdbc91e82f9c396",
+  "pins": {
+    "sda": 2,
+    "scl": 1
+  },
+  "readback": [
+    "NATIVE_CONTROLS step16 13 73 (18, 52, 86)",
+    "NATIVE_CONTROLS timerpwr 5010 3770 True",
+    "NATIVE_CONTROLS pbhub 1 511 80",
+    "NATIVE_CONTROLS pbhub-v11 2 1023 80",
+    "NATIVE_CONTROLS 8encoder 0 True",
+    "NATIVE_CONTROLS extencoder 310 2048 8192",
+    "NATIVE_CONTROLS 8servos 76 150",
+    "MATRIX_PASS"
+  ],
+  "stop": "stopped; purge=0; Flash released"
+}

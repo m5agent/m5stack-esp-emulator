@@ -6,6 +6,8 @@
     "m5cardputeradv": "cardputer-adv"
   },
   "external_cases": {
+    "cores3-native-port-a-controls": {"device": "cores3", "test": "tests/uiflow2/native_port_a_controls/main.py", "evidence": "docs/evidence/2026-12-04-native-port-a-controls/native-port-a-controls.json"},
+    "cores3-native-roller": {"device": "cores3", "test": "tests/uiflow2/native_roller/main.py", "evidence": "docs/evidence/2026-12-04-native-port-a-controls/native-roller.json"},
     "cores3-native-legacy": {"device": "cores3", "test": "tests/uiflow2/native_legacy/main.py", "evidence": "docs/evidence/2026-12-04-native-legacy/summary.json"},
     "stopwatch-native-port-a-units": {"device": "stopwatch", "test": "tests/uiflow2/native_byte_unit/shared_bus.py", "evidence": "docs/evidence/2026-12-04-native-port-a/board-review.json"},
     "stamplc-native-port-a-units": {"device": "stamplc", "test": "tests/uiflow2/native_byte_unit/shared_bus.py", "evidence": "docs/evidence/2026-12-04-native-port-a/board-review.json"},
@@ -217,6 +219,8 @@
     }
   },
   "case_models": {
+    "cores3-native-port-a-controls": ["unit-step16", "unit-timerpwr", "unit-pbhub", "unit-pbhub-v11", "unit-8encoder", "unit-extencoder", "unit-8servos"],
+    "cores3-native-roller": ["unit-roller485", "unit-roller485-lite", "unit-rollercan", "unit-rollercan-lite"],
     "cores3-native-legacy": ["unit-joystick", "unit-joystick-v11", "unit-ncir", "unit-unit-id"],
     "stopwatch-native-port-a-units": ["unit-joystick2", "unit-ncir2", "unit-4relay"],
     "stamplc-native-port-a-units": ["unit-joystick2", "unit-ncir2", "unit-4relay"],
@@ -797,6 +801,8 @@
         "cores3-aw9523-full"
       ],
       "external": [
+        "cores3-native-roller",
+        "cores3-native-port-a-controls",
         "cores3-native-legacy",
         "cores3-native-input-unit",
         "cores3-native-drive-ac",
@@ -810,6 +816,17 @@
         "cores3-unified"
       ],
       "models": [
+        "unit-roller485",
+        "unit-roller485-lite",
+        "unit-rollercan",
+        "unit-rollercan-lite",
+        "unit-step16",
+        "unit-timerpwr",
+        "unit-pbhub",
+        "unit-pbhub-v11",
+        "unit-8encoder",
+        "unit-extencoder",
+        "unit-8servos",
         "unit-joystick",
         "unit-joystick-v11",
         "unit-ncir",
@@ -1314,6 +1331,17 @@
     }
   },
   "models": {
+    "unit-roller485": {"external": ["cores3-native-roller"]},
+    "unit-roller485-lite": {"external": ["cores3-native-roller"]},
+    "unit-rollercan": {"external": ["cores3-native-roller"]},
+    "unit-rollercan-lite": {"external": ["cores3-native-roller"]},
+    "unit-step16": {"external": ["cores3-native-port-a-controls"]},
+    "unit-timerpwr": {"external": ["cores3-native-port-a-controls"]},
+    "unit-pbhub": {"external": ["cores3-native-port-a-controls"]},
+    "unit-pbhub-v11": {"external": ["cores3-native-port-a-controls"]},
+    "unit-8encoder": {"external": ["cores3-native-port-a-controls"]},
+    "unit-extencoder": {"external": ["cores3-native-port-a-controls"]},
+    "unit-8servos": {"external": ["cores3-native-port-a-controls"]},
     "unit-joystick": {"external": ["cores3-native-legacy"]},
     "unit-joystick-v11": {"external": ["cores3-native-legacy"]},
     "unit-ncir": {"external": ["cores3-native-legacy"]},

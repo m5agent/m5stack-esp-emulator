@@ -373,7 +373,10 @@ from run_tab5_ui_test import (
     write_png as write_tab5_png,
 )
 from storage_policy import StoragePolicy, directory_size_bytes  # noqa: E402
-from unit_runtime import NATIVE_SERVOS8_HEX_FIELDS, UnitError, UnitRegistry  # noqa: E402
+from unit_runtime import (  # noqa: E402
+    NATIVE_CONTROL_DEFAULTS, NATIVE_SERVOS8_HEX_FIELDS, UnitError, UnitRegistry,
+    native_control_fixture,
+)
 from unit_adc_fixture import (  # noqa: E402
     CARDPUTER_FIXTURE,
     FIXTURE as UNIT_ADC_FIXTURE,
@@ -11597,6 +11600,10 @@ class Esp32SimDeviceSession(DeviceSession):
                     address = values.get("i2c-address", 0x70)
                     command += ["--i2c-unit", f"{route},pahub,{address},0"]
                     continue
+                if kind in NATIVE_CONTROL_DEFAULTS:
+                    fixture = native_control_fixture(kind, values)
+                    command += ["--i2c-unit", f"{route},{fixture}"]
+                    continue
                 if kind == "unit-id":
                     command += ["--i2c-unit", f"{route},{kind}"]
                     continue
@@ -14273,6 +14280,10 @@ class DeviceService:
                 "i2c-pahub" not in native_features
             ):
                 raise ServiceError("units_not_supported", "Runtime lacks PaHub support", 409)
+            if any(unit["unit_id"] in NATIVE_CONTROL_DEFAULTS for unit in units) and (
+                "i2c-port-a-controls" not in native_features
+            ):
+                raise ServiceError("units_not_supported", "Runtime lacks Port A control fixtures", 409)
             if any(unit["unit_id"] in {"joystick", "joystick-v11", "ncir", "unit-id"} for unit in units) and (
                 "i2c-legacy" not in native_features
             ):

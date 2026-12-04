@@ -34,6 +34,7 @@
     },
     "8servos": {
       "status": "implemented",
+      "esp32sim_hosts": ["cores3"],
       "hosts": [
         "cores3"
       ],
@@ -3746,6 +3747,7 @@
     },
     "8encoder": {
       "status": "implemented",
+      "esp32sim_hosts": ["cores3"],
       "hosts": [
         "cores3",
         "atoms3r",
@@ -5965,6 +5967,7 @@
     },
     "extencoder": {
       "status": "implemented",
+      "esp32sim_hosts": ["cores3"],
       "hosts": [
         "cores3"
       ],
@@ -6936,6 +6939,7 @@
     },
     "pbhub": {
       "status": "implemented",
+      "esp32sim_hosts": ["cores3"],
       "hosts": [
         "cores3"
       ],
@@ -7904,6 +7908,7 @@
     },
     "pbhub-v11": {
       "status": "implemented",
+      "esp32sim_hosts": ["cores3"],
       "hosts": [
         "cores3"
       ],
@@ -12743,6 +12748,7 @@
     },
     "rollercan": {
       "status": "implemented",
+      "esp32sim_hosts": ["cores3"],
       "hosts": [
         "cores3"
       ],
@@ -13623,6 +13629,7 @@
     },
     "roller485": {
       "status": "implemented",
+      "esp32sim_hosts": ["cores3"],
       "hosts": [
         "cores3"
       ],
@@ -13752,6 +13759,7 @@
     },
     "roller485-lite": {
       "status": "implemented",
+      "esp32sim_hosts": ["cores3"],
       "hosts": [
         "cores3"
       ],
@@ -13881,6 +13889,7 @@
     },
     "rollercan-lite": {
       "status": "implemented",
+      "esp32sim_hosts": ["cores3"],
       "hosts": [
         "cores3"
       ],
@@ -14236,6 +14245,7 @@
     },
     "step16": {
       "status": "implemented",
+      "esp32sim_hosts": ["cores3"],
       "hosts": [
         "cores3"
       ],
@@ -14357,6 +14367,7 @@
     },
     "timerpwr": {
       "status": "implemented",
+      "esp32sim_hosts": ["cores3"],
       "hosts": [
         "cores3"
       ],

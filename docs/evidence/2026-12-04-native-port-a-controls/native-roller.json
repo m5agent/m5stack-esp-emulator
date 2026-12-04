@@ -1,0 +1,23 @@
+{
+  "validation": "virtual-device validation",
+  "device": "cores3",
+  "firmware": "UIFlow2 v2.5.5",
+  "firmware_sha256": "9867ac7fc10f1a419a932c8369c80dbae2aa88faa2d53f22e66dfb2c9620f091",
+  "runtime_commit": "11f9183dbea3f9a192c58163fe0ed97597c9c611",
+  "runtime_sha256": "2f00fd45760378e537c99563d79db87bb4eab232d03559ddc242658afe96b4f8",
+  "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+  "padded_flash_sha256": "a7121772af9616927f472032dac6146581dcdde824a8c2932ee1d216c704cd2a",
+  "zip_sha256": "8a57a0b87a5f344f2742d456be0c79d38fe5d76f382ab857461b990f8b21afda",
+  "pins": {
+    "sda": 2,
+    "scl": 1
+  },
+  "readback": [
+    "NATIVE_ROLLER roller485 1 -146 -111 101",
+    "NATIVE_ROLLER roller485-lite 1 -147 -111 102",
+    "NATIVE_ROLLER rollercan 2 -148 -111 103",
+    "NATIVE_ROLLER rollercan-lite 2 -149 -111 104",
+    "MATRIX_PASS"
+  ],
+  "stop": "stopped; purge=0; Flash released"
+}
