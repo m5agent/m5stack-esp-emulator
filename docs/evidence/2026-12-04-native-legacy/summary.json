@@ -1,20 +1,16 @@
 {
- "validation": "virtual-device validation",
- "device": "cores3",
- "firmware": "UIFlow2 v2.5.5 stock merged image, Device Service uiflow-live source bootstrap",
- "source_firmware_sha256": "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833",
- "firmware_sha256": "c985f73bc51301c9b608694c04937651b321dd0d44bcc27d4febfba418cbdfc0",
- "runtime_commit": "0e29bcf535d93aa069f396361c2a7cb1b5edc736",
- "runtime_sha256": "ccc59506b5e2580a6f672c36f002dec568754ae083d6567710d4a2074948181c",
- "service_patch_sha256": "468322dd1dd465d74ad75d8716e19f39fec1558e8ec85dadcd9878747c139fe1",
- "session_id": "8ce34ebb04404750ad52d1c735c5d0ef",
- "readback": [
-  "NATIVE_LEGACY_JOYSTICK 0 (35, 207, True)",
-  "NATIVE_LEGACY_JOYSTICK 1 (201, 49, False)",
-  "NATIVE_NCIR 23.25 37.649992",
-  "NATIVE_ID 0x260 20",
-  "MATRIX_PASS"
- ],
- "stop": "stopped, purge=0, Flash released",
- "physical_hardware": "NOT RUN"
+  "validation": "virtual-device validation",
+  "device": "cores3",
+  "firmware_sha256": "9867ac7fc10f1a419a932c8369c80dbae2aa88faa2d53f22e66dfb2c9620f091",
+  "runtime_commit": "854fefe823f8c83f12643c834caa4196a8a3898b",
+  "runtime_sha256": "418cc22b5e12c0516541805af9b761b48e2aaa9231e5cb32814b6d01fc6881a5",
+  "readback": [
+    "NATIVE_LEGACY_JOYSTICK 0 (35, 207, True)",
+    "NATIVE_LEGACY_JOYSTICK 1 (201, 49, False)",
+    "NATIVE_NCIR 23.25 37.649992",
+    "NATIVE_ID 0x260 20",
+    "MATRIX_PASS"
+  ],
+  "stop": "stopped; purge=0",
+  "pin_note": "runtime_commit 854fefe8 is an ancestor of this PR's pinned runtime fde1924c; this run predates the pin."
 }
