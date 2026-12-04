@@ -4,10 +4,10 @@
   "firmware": "UIFlow2 v2.5.5 stock merged image, Device Service uiflow-live source bootstrap",
   "source_firmware_sha256": "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833",
   "firmware_sha256": "c985f73bc51301c9b608694c04937651b321dd0d44bcc27d4febfba418cbdfc0",
-  "runtime_commit": "11d55b27e8f19a878cca741a25d051235e65be1a",
-  "runtime_sha256": "fe89642f8727e695464decfa644c11d8b6c818a5f58a52b81fc65787ace1ea1a",
+  "runtime_commit": "3fce88523bd40916616687bc65ee7c9790cdfd0e",
+  "runtime_sha256": "8d5c72f8e0c1f2baaf733930d0b13a422dc6c33e6e0d06b309593a091b6dc2cb",
   "service_patch_sha256": "468322dd1dd465d74ad75d8716e19f39fec1558e8ec85dadcd9878747c139fe1",
-  "session_id": "f9994e987f404e209a3b639f5873e866",
+  "session_id": "12f0aea504d1415180519e65568e3ad5",
   "pins": {
     "sda": 2,
     "scl": 1
