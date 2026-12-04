@@ -68,6 +68,10 @@ python3 tests/uiflow2_interface_matrix/sweep.py \
   --out /path/to/ignored-output/cores3
 ```
 
+`--module` narrows the plan to selected modules; `--exclude-module` keeps a
+module in the plan but skips its execution, which is useful when a module needs
+a fixture that the lane cannot provide yet.
+
 The output includes the generated plan, per-case results, per-callable
 coverage, and candidate rows with guest reproduction source. An invocation
 marker counts as an attempt even if the guest resets. Resolution failures,
@@ -77,3 +81,71 @@ batches with a fresh session, and retains session evidence before stopping.
 Candidate categories require independent triage and functional oracles.
 Use `--skip-reason` to record a known device-wide blocker and
 `--full-shared` to expand shared modules on a board other than CoreS3.
+
+### Image probe
+
+The inventory is a source-level inventory. Before the first batch the sweep
+resolves each planned path on the guest with the same `resolve()` function the
+run uses (`lv` maps to `lvgl`, and a dotted path falls back to importing the
+submodule). `dir(module)` plus the package `_attrs` tables are only a fast
+path; a name they do not list is resolved directly before it can be dropped.
+Only an `ImportError`/`AttributeError` absence is recorded as
+`not in this image`; a module or name whose import raises another exception is
+left unfiltered and its error recorded, and an import that crashes the guest
+is isolated and also left unfiltered. The surface is stored in
+`<out>/image.json`, keyed by the firmware artifact digest and the probe
+identity. `--no-image-probe` restores the unfiltered plan (and removes a stale
+`image-skips.json`). A `--module` run writes a partial image that a later full
+run does not reuse; `--exclude-module` removes a module from the probe scope
+and keeps its rows in the plan even when a cached image marks the module
+absent.
+
+## Resume identity
+
+`input.json` records the firmware/device/runtime, a hash of this runner, a hash
+of the board fixture configuration (pins included) and a hash of the probe.
+A checkpoint written under a different identity, or one with no manifest at
+all, is archived as `checkpoint-replaced-*.json` and the run starts fresh. The
+live `checkpoint.json` is moved out of the way before the new manifest is
+written, so a run that stops before its first checkpoint write cannot leave old
+rows accepted under the new identity. A checkpoint entry whose case is no
+longer in the filtered plan is written to `unplanned-checkpoint.json`, counted
+in `coverage.csv`, and its evidence ZIP is retained. Reproducer rows
+include the `FIXTURES` setup so a fixture-based case replays as it ran.
+
+### Bus and receiver fixtures
+
+`board_fixtures()` reads the board's registered Grove pins from
+`platform/units/host-ports.json` and builds the guest fixtures used for
+constructor arguments:
+
+| Fixture | Guest object |
+| --- | --- |
+| `sweep_i2c` | `machine.I2C` (or `SoftI2C`) on the board's Port A SCL/SDA |
+| `sweep_uart` | `machine.UART` on the same pins |
+| `sweep_chain` | `chain.ChainBus` over that UART |
+| `sweep_pin` | `machine.Pin` on a registered board GPIO |
+
+A parameter whose type is `I2C`, `UART`, `SPI`, `ChainBus`, `CAN`, `Pin` or
+`PAHUBUnit`, or whose name is `i2c`, `uart`, `spi`, `bus`, `port` or a pin
+name, receives the fixture instead of `None`. Classes without an explicit
+constructor inherit the constructor recorded for their `bases:` note, so the
+receiver can be built. Boards missing from `host-ports.json` use a short
+documented fallback table; an unregistered board gets no bus fixture rather
+than invented pin numbers. An SPI fixture is only built for a board whose
+fixture table declares the pins.
+
+Drivers that need an attached peer still stop while constructing the
+receiver. Those rows are reported as `needs peripheral model` and identify
+the driver, not a firmware failure. The esp32sim lane does not admit `units`
+attachments (only the QEMU lanes do), so a modeled Unit cannot answer on the
+sweep's bus; run the same inventory on a QEMU session with an admitted Unit
+when that peer must be exercised.
+
+### Shared agent service
+
+`--url` defaults to `127.0.0.1:19780`. The shared agent service on `19743`,
+and the user's `8787`/`8830`/`18787`/`18853` services, stay refused unless a
+run explicitly passes `--allow-agent-service`. Prefer an agent-owned port,
+state directory and token, and raise `--max-program-revisions` above the
+default 256 for a multi-board run.
