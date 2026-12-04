@@ -5856,7 +5856,7 @@
       "hosts": [
         "atoms3r"
       ],
-      "blocker": "The stock UIFlow2 v2.5.5 driver checks the integer byte for the sign. The DHT12 wire sign is in bit 7 of the decimal byte. Guest/Device Service evidence covers the frozen ENVUnit(ENV_I) on AtomS3R: one Grove pair served DHT12 0x5C and BMP280 0x76; injected 25.5C/60.5%/100000Pa read back as 25.5/60.5/1000.0 and QOM fixtures. Only this host/firmware combination is admitted; ENV-II/III/IV, sensor accuracy/self-heating, product-page +/-0.2 vs +/-0.5C and DHT12 power-up/checksum semantics remain unresolved; physical sensor behavior is NOT RUN.",
+      "blocker": "The stock UIFlow2 v2.5.5 driver checks the integer byte for the sign. The DHT12 wire sign is in bit 7 of the decimal byte. A -5.3 C injection therefore reads back as +5.3 C through the stock driver (GitLab uiflow_micropython issue #193); the environment case asserts the raw wire bytes and records the driver value. Guest/Device Service evidence covers the frozen ENVUnit(ENV_I) on AtomS3R: one Grove pair served DHT12 0x5C and BMP280 0x76; injected 25.5C/60.5%/100000Pa read back as 25.5/60.5/1000.0 and QOM fixtures. Only this host/firmware combination is admitted; ENV-II/III/IV, sensor accuracy/self-heating, product-page +/-0.2 vs +/-0.5C and DHT12 power-up/checksum semantics remain unresolved; physical sensor behavior is NOT RUN.",
       "inputs": {
         "temperature-c": {
           "property": "temperature-c"

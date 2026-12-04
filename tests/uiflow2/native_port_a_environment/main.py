@@ -8,6 +8,9 @@ assert abs(temperature - 24) < 0.1 and abs(pressure - 997) < 1, (temperature, pr
 print("NATIVE_ENVIRONMENT bps", temperature, pressure)
 
 fixtures = (
+    # ENV-I is injected at -5.3 C. The wire sign is bit 7 of the decimal byte
+    # (0x83 below), but the stock driver only inspects the integer byte and
+    # returns +5.3 C, the same value this case records (uiflow_micropython #193).
     ("env", 5.3, 56.8, 995),
     ("env-ii", -5.25, 62.4, 996),
     ("env-iii", 27.25, 63.4, 997),
