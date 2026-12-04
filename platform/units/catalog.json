@@ -24012,7 +24012,17 @@
           "A0-A2 DIP/electrical/PCA9548A 8-vs-6 channel exposure NOT RUN."
         ]
       },
-      "inputs": {},
+      "inputs": {
+        "i2c-address": {
+          "type": "integer",
+          "label": "DIP I2C address",
+          "default": 112,
+          "default_source": "synthetic-test-fixture",
+          "minimum": 112,
+          "maximum": 119,
+          "creation_only": true
+        }
+      },
       "outputs": {
         "channel-mask": {
           "type": "integer",
@@ -28161,30 +28171,38 @@
           "readOnly": false
         },
         "sys-ref-mv": {
-          "type": "number",
+          "type": "integer",
           "label": "sys-ref-mv",
-          "default": 0,
+          "default": 3300,
+          "minimum": 0,
+          "maximum": 65535,
           "default_source": "synthetic-test-fixture",
           "readOnly": false
         },
         "sys-grove-mv": {
-          "type": "number",
+          "type": "integer",
           "label": "sys-grove-mv",
-          "default": 0,
+          "default": 5000,
+          "minimum": 0,
+          "maximum": 65535,
           "default_source": "synthetic-test-fixture",
           "readOnly": false
         },
         "sys-dc-mv": {
-          "type": "number",
+          "type": "integer",
           "label": "sys-dc-mv",
-          "default": 0,
+          "default": 12000,
+          "minimum": 0,
+          "maximum": 65535,
           "default_source": "synthetic-test-fixture",
           "readOnly": false
         },
         "sys-ma": {
-          "type": "number",
+          "type": "integer",
           "label": "sys-ma",
-          "default": 0,
+          "default": 10,
+          "minimum": 0,
+          "maximum": 65535,
           "default_source": "synthetic-test-fixture",
           "readOnly": false
         }
@@ -29731,6 +29749,15 @@
         ]
       },
       "inputs": {
+        "imu-address": {
+          "type": "integer",
+          "label": "BMI270 I2C strap address",
+          "default": 104,
+          "minimum": 104,
+          "maximum": 105,
+          "default_source": "synthetic-test-fixture",
+          "creation_only": true
+        },
         "acceleration-x": {
           "type": "number",
           "label": "加速度 X",
@@ -30046,6 +30073,45 @@
         ]
       },
       "inputs": {
+        "imu-address": {
+          "type": "integer",
+          "label": "BMI270 I2C strap address",
+          "default": 104,
+          "minimum": 104,
+          "maximum": 105,
+          "default_source": "synthetic-test-fixture",
+          "creation_only": true
+        },
+        "magnetic-x": {
+          "type": "number",
+          "label": "磁力 X fixture",
+          "default": 0.0,
+          "default_source": "synthetic-test-fixture",
+          "readOnly": false,
+          "minimum": -2000,
+          "maximum": 2000,
+          "unit": "uT"
+        },
+        "magnetic-y": {
+          "type": "number",
+          "label": "磁力 Y fixture",
+          "default": 0.0,
+          "default_source": "synthetic-test-fixture",
+          "readOnly": false,
+          "minimum": -2000,
+          "maximum": 2000,
+          "unit": "uT"
+        },
+        "magnetic-z": {
+          "type": "number",
+          "label": "磁力 Z fixture",
+          "default": 0.0,
+          "default_source": "synthetic-test-fixture",
+          "readOnly": false,
+          "minimum": -2000,
+          "maximum": 2000,
+          "unit": "uT"
+        },
         "acceleration-x": {
           "type": "number",
           "label": "加速度 X",
@@ -30358,6 +30424,45 @@
         ]
       },
       "inputs": {
+        "imu-address": {
+          "type": "integer",
+          "label": "BMI270 I2C strap address",
+          "default": 104,
+          "minimum": 104,
+          "maximum": 105,
+          "default_source": "synthetic-test-fixture",
+          "creation_only": true
+        },
+        "magnetic-x": {
+          "type": "number",
+          "label": "磁力 X fixture",
+          "default": 0.0,
+          "default_source": "synthetic-test-fixture",
+          "readOnly": false,
+          "minimum": -2000,
+          "maximum": 2000,
+          "unit": "uT"
+        },
+        "magnetic-y": {
+          "type": "number",
+          "label": "磁力 Y fixture",
+          "default": 0.0,
+          "default_source": "synthetic-test-fixture",
+          "readOnly": false,
+          "minimum": -2000,
+          "maximum": 2000,
+          "unit": "uT"
+        },
+        "magnetic-z": {
+          "type": "number",
+          "label": "磁力 Z fixture",
+          "default": 0.0,
+          "default_source": "synthetic-test-fixture",
+          "readOnly": false,
+          "minimum": -2000,
+          "maximum": 2000,
+          "unit": "uT"
+        },
         "pressure-pa": {
           "type": "number",
           "label": "Pressure fixture",
