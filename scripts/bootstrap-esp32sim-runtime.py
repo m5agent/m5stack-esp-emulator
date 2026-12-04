@@ -98,10 +98,7 @@ def main():
         git = ["git", "-C", directory]
         subprocess.run([*git, "init", "--quiet"], check=True)
         repository = args.source or lock["repository"]
-        # The published tag and the immutable commit must agree. A custom
-        # source only needs to contain the commit, so a local clone can be used
-        # even when it lacks the published tag.
-        revision = lock["commit"] if args.source else lock["ref"]
+        revision = lock["commit"]
         subprocess.run([*git, "fetch", "--depth=1", repository, revision], check=True)
         subprocess.run([*git, "checkout", "--quiet", "--detach", "FETCH_HEAD"], check=True)
         if subprocess.check_output([*git, "rev-parse", "HEAD"], text=True).strip() != lock["commit"]:

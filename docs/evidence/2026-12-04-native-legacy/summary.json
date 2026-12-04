@@ -2,8 +2,8 @@
   "validation": "virtual-device validation",
   "device": "cores3",
   "firmware_sha256": "9867ac7fc10f1a419a932c8369c80dbae2aa88faa2d53f22e66dfb2c9620f091",
-  "runtime_commit": "df77824dde2b7008fc7e41f0d130290a25fc8fcf",
-  "runtime_sha256": "5cd7e1250613be891b3901224352f7a81d2fe72665681b07620866abb1d93fd6",
+  "runtime_commit": "854fefe823f8c83f12643c834caa4196a8a3898b",
+  "runtime_sha256": "418cc22b5e12c0516541805af9b761b48e2aaa9231e5cb32814b6d01fc6881a5",
   "readback": [
     "NATIVE_LEGACY_JOYSTICK 0 (35, 207, True)",
     "NATIVE_LEGACY_JOYSTICK 1 (201, 49, False)",
