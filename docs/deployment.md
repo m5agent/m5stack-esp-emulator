@@ -75,6 +75,9 @@ curl -fsS http://127.0.0.1:8787/api/v1/devices
 python3 scripts/bootstrap-esp32sim-runtime.py --rom-dir "$ESP32SIM_ROM_DIR"
 ```
 
+Core P4X 使用 `--with-corep4x` 安装 P4 可执行文件和 ECO5 ROM。
+同一安装需要 Tab5 时，`--with-tab5` 也会安装这两个资源。
+
 S3 板型使用 ESP32-S3 ROM。为经典 ESP32 加上 `--with-classic`，
 为 NanoC6 和 Nesso N1 加上 `--with-c6`。CoreMatrix 使用
 `--with-c61` 安装固定的 `esp32c61_rev100_rom.elf`。Tab5 还需要

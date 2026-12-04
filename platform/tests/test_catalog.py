@@ -11,7 +11,7 @@ import generate_catalog
 ROOT = Path(__file__).resolve().parents[2]
 EXPECTED = {
     "sticks3", "cores3", "stopwatch", "cardputer-adv", "cardputer-zero",
-    "papermono", "core2", "papercolor", "nanoc6", "stackchan", "tab5",
+    "papermono", "core2", "papercolor", "nanoc6", "stackchan", "tab5", "corep4x",
     "atoms3r", "nesso-n1", "stamplc", "corematrix",
     "atoms3", "atoms3-lite", "dial", "stickc", "stickc-plus",
     "stickc-plus-se", "stickc-plus2", "atom-lite", "atom-matrix",

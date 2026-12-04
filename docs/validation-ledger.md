@@ -5313,3 +5313,23 @@ Fire Kids Clock v1.1.0 原始固件与官方 UIFlow2 Fire v2.5.5 在隔离原生
 ### 2026-12-03 Chain Captain browser-WASM
 
 官方 UserDemo V0.2 在隔离导出站点通过浏览器虚拟设备验证。固件产生 240×240 画面，枚举五个 Chain 配件。网页 UART 面板注入后，Encoder 详情从 0 更新为 192。停止后 CDP 中的专用 Worker 从 1 个降为 0 个。[哈希与结果](evidence/2026-12-03-chain-captain-browser/summary.json) · [复测步骤](../tests/firmware/chain_captain/README.md)
+
+## 2026-12-04 Core P4X archive baseline
+
+The [archive baseline](evidence/2026-12-04-corep4x/backend-archive.json) binds all seven firmware images to their backend source commits, native binary hashes and ECO5 ROM hash for direct esp32sim runs. It records the factory UserDemo as PARTIAL. Device Service captures use the [archive replay runner](../tests/firmware/corep4x/run_service.py).
+
+### Device Service
+
+On the pinned native build, the six Arduino examples reported board ID 31 and produced 480 × 480 frames. The factory image booted with the expected Ethernet initialization failure and reached the Function screen after a 300-pixel drag with 64 moves scheduled 16 ms apart in guest time. The record includes the rejected initial factory layout, failed first drag, final firmware and binary hashes, per-case frame hashes and evidence ZIP hashes. Tab5 and CoreS3 native regression runs exercised boot and display. [Device Service evidence](evidence/2026-12-04-corep4x/device-service.json)
+
+### Browser WASM
+
+An isolated Pages export ran the display, touch and factory UserDemo in Chrome. The factory 300 px drag at 2× CPU throttle delivered 61 down samples over 1,031 ms of wall time and 594 ms of guest time. The median and longest guest gaps were 10.5 ms and 16.2 ms. The Function screen matched the reference pixels. The workbench fixes an overlapping placeholder so pointer events reach the live canvas. The measured gesture passed with the existing forwarding cadence. Each run stopped its Worker and ended with zero iframes. [Browser evidence](evidence/2026-12-04-corep4x/browser.json)
+
+The review follow-up uses a fresh isolated export of the same pinned WASM.
+Core P4X browser input accepts one pointer at a time. Chrome delivered three
+simultaneous contacts to the canvas, and the guest reported one active contact
+followed by zero. The RTC, fixed fuel-gauge fixture and stationary IMU each
+have their own guest assertion in the archive replay harness. The regression
+summary includes firmware, export, runtime and framebuffer hashes and cleanup
+observations. [Browser review evidence](evidence/2026-12-04-corep4x/browser-review-summary.json)
