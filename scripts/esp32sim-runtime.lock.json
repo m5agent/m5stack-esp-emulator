@@ -1,7 +1,7 @@
 {
   "repository": "https://github.com/m5agent/esp32sim.git",
-  "ref": "refs/heads/t3/port-a-model-batch-6",
-  "commit": "f9c58ecf331a4476da62e8c65bf5f95a360e3d01",
+  "ref": "091dbc60ea453a287829a8c473de6329b4f042e4",
+  "commit": "091dbc60ea453a287829a8c473de6329b4f042e4",
   "roms": {
     "esp32s3_rev0_rom.elf": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
     "esp32p4_rev0_rom.elf": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
@@ -78,6 +78,7 @@
     "atom-stackchan-microphone-load",
     "i2c-legacy",
     "i2c-port-a-controls",
-    "i2c-port-a-sensors"
+    "i2c-port-a-sensors",
+    "i2c-port-a-instruments"
   ]
 }
