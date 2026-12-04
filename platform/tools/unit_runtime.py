@@ -49,7 +49,7 @@ NATIVE_SENSOR_DEFAULTS = {
     "mini-scales": {"weight-g": 0, "adc-raw": 1000},
 }
 NATIVE_INSTRUMENT_DEFAULTS = {
-    "cardkb": {'keycode': 0, 'keys': []},
+    "cardkb": {'keycode': 0, 'keys': [False] * 50},
     "cardkb-original": {'keycode': 0, 'keys': []},
     "thermal": {},
     "env-pro": {'temperature-c': 25, 'humidity-pct': 50, 'pressure-pa': 101325, 'gas-resistance-ohm': 100000, 'data-ready': True},
