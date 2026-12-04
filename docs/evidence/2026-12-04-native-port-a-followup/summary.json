@@ -264,5 +264,5 @@
     "The sensors session used a custom QRCode payload (CUSTOM-QR-2026) and read it back through QRCodeUnit.",
     "Physical RF, optics, acoustics, electrical and sensor accuracy behavior are NOT RUN."
   ],
-  "pin_note": "runtime_commit 0e29bcf535d93aa069f396361c2a7cb1b5edc736 is an ancestor of this PR's pinned runtime 4ca8461a\u2026; this run predates the pin."
+  "pin_note": "runtime_commit 0e29bcf535d93aa069f396361c2a7cb1b5edc736 is an ancestor of this PR's pinned runtime bbb0463e\u2026; this run predates the pin."
 }

@@ -53,5 +53,5 @@
   ],
   "stop": "stopped, purge=0, Flash released",
   "physical_hardware": "NOT RUN",
-  "pin_note": "runtime_commit 0e29bcf535d93aa069f396361c2a7cb1b5edc736 is an ancestor of this PR's pinned runtime 4ca8461a\u2026; this run predates the pin."
+  "pin_note": "runtime_commit 0e29bcf535d93aa069f396361c2a7cb1b5edc736 is an ancestor of this PR's pinned runtime bbb0463e\u2026; this run predates the pin."
 }
