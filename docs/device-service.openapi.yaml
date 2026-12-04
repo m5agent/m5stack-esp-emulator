@@ -5671,6 +5671,9 @@ components:
             program_modes per device; admission alone is not hardware validation.
         units:
           type: array
+          description: >
+            With port-a-unit, esp32sim supports one joystick2, ncir2 or 4relay
+            on port-a for Core2 and CoreS3. Fixture inputs are creation-only.
           maxItems: 16
           items:
             $ref: "#/components/schemas/UnitAttachment"

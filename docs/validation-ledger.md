@@ -14,6 +14,15 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-12-04 Native Port A Units
+
+Virtual-device validation passed 6/6 cases through isolated esp32sim Device
+Service sessions. UIFlow2 v2.5.5 returned Joystick2 axes and button state,
+NCIR2 object/chip temperatures, and Relay4 mode/channel readback on both Core2
+and CoreS3. The [summary](evidence/2026-12-04-native-port-a/summary.json) records
+firmware and native runtime hashes, fixtures, serial observations and cleanup.
+Physical hardware and kinds outside these three Units were outside this run.
+
 ## 2026-12-04 UIFlow2 v2.5.5 Canvas.drawArc and Power timeouts
 
 Virtual-device validation on an agent-owned native Device Service with

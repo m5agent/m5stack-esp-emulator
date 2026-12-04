@@ -206,6 +206,23 @@ class UnitRegistry:
             values[field] = scalar_value(value, fields[field], field)
         return values
 
+    def native_attachments(self, device_id: str, rows: list) -> list[dict]:
+        if device_id not in {"core2", "cores3"} or len(rows) != 1:
+            raise UnitError("units_not_supported", "esp32sim supports one I2C Unit on Core2 or CoreS3 Port A", 409)
+        row = rows[0]
+        if not isinstance(row, dict) or set(row) - {"id", "unit_id", "port_id", "initial"}:
+            raise UnitError("invalid_units", "invalid native Unit attachment fields")
+        if not isinstance(row.get("id"), str) or not INSTANCE_ID.fullmatch(row["id"]):
+            raise UnitError("invalid_units", "Unit instance id must be a short lowercase identifier")
+        unit_id = row.get("unit_id")
+        if unit_id not in ("joystick2", "ncir2", "4relay") or row.get("port_id") != "port-a":
+            raise UnitError("units_not_supported", "esp32sim supports Joystick2, NCIR2 and 4Relay on Port A", 409)
+        port = next(port for port in self.hosts[device_id]["ports"] if port["id"] == "port-a")
+        initial = self.input_values(unit_id, row.get("initial", {}))
+        if initial.get("i2c-address", 0x63) != 0x63:
+            raise UnitError("unit_input_not_supported", "esp32sim Joystick2 uses its default address", 409)
+        return [{**row, "initial": initial, "pins": port["pins"], "visual_port": port["visual_port"]}]
+
     def attachments(self, device_id: str, runtime: str, value: Any) -> list[dict]:
         if value is None:
             return []
@@ -213,6 +230,8 @@ class UnitRegistry:
             raise UnitError("invalid_units", f"units must be a list of at most {MAX_ATTACHMENTS}")
         if not value:
             return []
+        if runtime == "esp32sim":
+            return self.native_attachments(device_id, value)
         if runtime not in {"qemu", "qemu-wifi", "qemu-ble", "qemu-unified"}:
             raise UnitError("units_not_supported", "Units require a QEMU guest", 409)
         host = self.hosts.get(device_id)

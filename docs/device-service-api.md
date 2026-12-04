@@ -101,7 +101,12 @@ guest frame or controller to verify delivery.
 With `dial-encoder-state`, Dial exposes queued detents, delivered detents and
 GPIO edges in `GET /device-state`. Encoder inputs return the queued-controller
 receipt and keep the dispatched command in the `command` field.
-QEMU Unit attachments and QEMU runtime-environment overrides use QEMU.
+With `port-a-unit`, `runtime: esp32sim` accepts one `joystick2`, `ncir2`
+or `4relay` attachment on `port-a` for Core2 or CoreS3. The guest I2C
+controller reaches the peer through the board's Port A GPIO route. Supply
+fixture inputs in `initial` at creation. This lane exposes register readback
+to the guest. Unsupported Unit kinds and live fixture input return HTTP 409.
+QEMU runtime-environment overrides use QEMU.
 
 With `sd-media`, set the boolean `sd-card-present` property at
 `/machine/board/sd` to eject or reinsert prepared session media. Read the

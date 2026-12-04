@@ -15,6 +15,24 @@ class UnitRuntimeContractTests(unittest.TestCase):
     def setUp(self):
         self.registry = UnitRegistry()
 
+    def test_native_port_a_uses_board_wiring_and_fails_closed(self):
+        row = {"id": "external", "unit_id": "joystick2", "port_id": "port-a",
+               "initial": {"x-position": 1234, "button-pressed": True}}
+        for board, pins in (("core2", {"yellow": 32, "white": 33}),
+                            ("cores3", {"yellow": 2, "white": 1})):
+            with self.subTest(board=board):
+                attachment, = self.registry.attachments(board, "esp32sim", [row])
+                self.assertEqual(attachment["pins"], pins)
+                self.assertEqual(attachment["initial"], row["initial"])
+        for board, rows in (
+            ("atom-echo", [row]), ("core2", [row, row]),
+            ("cores3", [{**row, "port_id": "port-b"}]),
+            ("cores3", [{**row, "unit_id": "pir"}]),
+        ):
+            with self.subTest(board=board, rows=rows), self.assertRaises(UnitError) as caught:
+                self.registry.attachments(board, "esp32sim", rows)
+            self.assertEqual((caught.exception.code, caught.exception.status), ("units_not_supported", 409))
+
     def test_full_visual_batch_has_explicit_runtime_boundaries(self):
         inventory = self.registry.inventory()
         self.assertEqual(len(inventory["units"]), 160)

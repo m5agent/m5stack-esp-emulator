@@ -11465,6 +11465,25 @@ class Esp32SimDeviceSession(DeviceSession):
             stream.write(data[:remaining])
             self._audio_finished = len(data) >= remaining
 
+    def unit_state(self) -> dict:
+        registry, contract_status = self._unit_registry()
+        return {
+            "session_id": self.id,
+            "state": self.state,
+            "source": "unavailable",
+            "units": [
+                {**unit, "available": False, "properties": {},
+                 "errors": {"readback": "esp32sim Unit state is observable through guest I2C"}}
+                for unit in self.units
+            ],
+            "definitions": [registry.unit(unit["unit_id"]) for unit in self.units] if registry else [],
+            "contract_hashes": registry.source_hashes if registry else {},
+            "contract_status": contract_status,
+        }
+
+    def unit_input(self, payload: dict) -> dict:
+        raise ServiceError("unit_input_not_supported", "esp32sim Unit inputs are set at session creation", 409)
+
     def _launch(self):
         installation = self.spec.esp32sim_installation
         identity = installation.identity(self.board, self.virtual_flash)
@@ -11558,6 +11577,21 @@ class Esp32SimDeviceSession(DeviceSession):
                 fixture_fd=peer.child.fileno() if peer else None, fixture_mac=fixture_mac,
                 portal_mac=portal_mac, hci_port=self.hci_port,
             )
+            if self.units:
+                unit = self.units[0]
+                values = unit["initial"]
+                kind = unit["unit_id"]
+                if kind == "joystick2":
+                    first, second = values.get("x-position", 0), values.get("y-position", 0)
+                elif kind == "ncir2":
+                    first, second = (
+                        max(-32768, min(32767, round(values.get(field, default) * 100)))
+                        for field, default in (("object-c", 32), ("chip-c", 25))
+                    )
+                else:
+                    first, second = 0, 0
+                pressed = str(values.get("button-pressed", False)).lower()
+                command += ["--port-a-unit", f"{kind},{first},{second},{pressed}"]
             if no_jit:
                 command.append("--no-jit")
             medium = self._radio_slot.medium if self._radio_slot else None
@@ -14299,6 +14333,8 @@ class DeviceService:
             unit_contract = unit_registry.freeze([unit["unit_id"] for unit in units]) if units else None
         except UnitError as error:
             raise ServiceError(error.code, error.message, error.status) from error
+        if units and use_esp32sim and "port-a-unit" not in native_identity.get("service_features", ()):
+            raise ServiceError("units_not_supported", "Configured esp32sim runtime lacks Port A Unit support", 409)
         for unit in units:
             media = unit.get("media_wav_artifact_ids")
             if not media:
