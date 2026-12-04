@@ -31,6 +31,156 @@ ISOLATED_OPERATIONS = {
     "deepSleep", "lightSleep", "softReset", "hardReset", "restart",
 }
 NETWORK_MODULES = {"network", "socket", "requests", "urequests", "umqtt"}
+# Argument types and names that identify a bus or controller the driver
+# expects.  The guest builds these from the board's registered port pins; a
+# literal `None` makes every driver fail before its callable runs.
+FIXTURE_TYPES = {
+    "I2C": "sweep_i2c", "SoftI2C": "sweep_i2c", "IIC": "sweep_i2c",
+    "UART": "sweep_uart", "SPI": "sweep_spi",
+    "ChainBus": "sweep_chain", "CAN": "sweep_can", "Pin": "sweep_pin",
+    "PAHUBUnit": "sweep_i2c", "SoftSPI": "sweep_spi",
+}
+FIXTURE_ARGUMENTS = {
+    "i2c": "sweep_i2c", "iic": "sweep_i2c", "i2c_bus": "sweep_i2c",
+    "iic_bus": "sweep_i2c", "i2c0": "sweep_i2c", "i2c1": "sweep_i2c",
+    "bus": "sweep_i2c", "uart": "sweep_uart", "uart_bus": "sweep_uart",
+    "spi": "sweep_spi", "spi_bus": "sweep_spi", "chainbus": "sweep_chain",
+    "chain_bus": "sweep_chain",
+}
+PIN_ARGUMENTS = {
+    "pin", "pin_num", "pin_rst", "pin_cs", "pin_irq", "pin_busy", "pin_dc",
+    "pin_sck", "pin_mosi", "pin_miso", "scl", "sda", "sck", "mosi", "miso",
+    "cs", "tx", "rx", "rst", "irq", "busy", "dc",
+}
+# Untyped inventory parameters fall back to `None`, which makes string,
+# colour and geometry arguments raise while the receiver is being built.
+SCALAR_ARGUMENTS = {
+    "'sweep'": {
+        "text", "url", "path", "str", "name", "label", "title", "msg",
+        "message", "key", "keys", "json_key", "error_msg", "uri",
+    },
+    "0": {
+        "color", "bg_color", "text_color", "border_color", "line_color",
+        "fg_color", "bg_grad_color", "value_color", "rgb_color",
+        "opa", "opacity", "alpha",
+    },
+    "1": {
+        "x", "y", "w", "h", "width", "height", "size", "period", "timeout",
+        "freq", "frequency", "index", "count", "length", "msec", "ms",
+        "brightness", "speed", "channel", "id", "num", "number", "quantity",
+    },
+}
+
+
+TYPE_BASELINES = {
+    "int": "1", "float": "1.0", "bool": "False", "str": "'sweep'",
+    "bytes": "b'sweep'", "list": "[]", "tuple": "()", "dict": "{}",
+}
+
+
+def primitive_name(typ):
+    for candidate in re.split(r"[|,]", typ):
+        candidate = candidate.strip()
+        if candidate in TYPE_BASELINES:
+            return candidate
+    return ""
+
+
+def fixture_baseline(row, name, typ, default_value, fixtures, position):
+    """Return a guest expression for a bus, pin or untyped scalar argument."""
+    if not fixtures:
+        return None
+    for candidate in re.split(r"[|,]", typ):
+        candidate = candidate.strip()
+        if candidate in FIXTURE_TYPES:
+            return FIXTURE_TYPES[candidate]
+    pins = fixtures.get("gpio") or []
+    if name == "port" and (not typ or {"list", "tuple"} & set(
+            part.strip() for part in re.split(r"[|,]", typ))) and len(pins) >= 2:
+        return "[%d, %d]" % (pins[0], pins[1])
+    if name in FIXTURE_ARGUMENTS and (not typ or typ in {"object", "any", "bytearray"}):
+        return FIXTURE_ARGUMENTS[name]
+    if (name in PIN_ARGUMENTS or name.startswith("pin_")
+            or name.endswith("_pin")) and typ in {"", "int"}:
+        if default_value in {None, "None", "-1"}:
+            pins = fixtures.get("gpio") or []
+            if not pins:
+                return None
+            return str(pins[position % len(pins)])
+    if not typ:
+        for value, names in SCALAR_ARGUMENTS.items():
+            if name in names:
+                return value
+    return None
+
+
+ROOT = Path(__file__).resolve().parents[2]
+HOST_PORTS = ROOT / "platform/units/host-ports.json"
+# Boards whose Grove port is not registered in `platform/units/host-ports.json`.
+# A driver needs a real bus object to run, so these bring the published board
+# pin map.  Entries are limited to boards whose Port A pins are documented by
+# the UIFlow/M5 board map; a board absent here gets no bus fixture rather than
+# invented values.
+BOARD_FALLBACK = {
+    # Atom series: Grove on GPIO 26 (SDA) / 32 (SCL), same as the registered
+    # atomu and atom-echo hosts.
+    "atom-lite": {"yellow": 26, "white": 32,
+                  "gpio": [26, 32, 25, 21, 22, 19, 18, 23, 33, 5]},
+    "atom-matrix": {"yellow": 26, "white": 32,
+                    "gpio": [26, 32, 25, 21, 22, 19, 18, 23, 33, 5]},
+    "atom-matrix-v11": {"yellow": 26, "white": 32,
+                        "gpio": [26, 32, 25, 21, 22, 19, 18, 23, 33, 5]},
+    # AtomS3 series: Grove on GPIO 2 (SDA) / 1 (SCL), as atoms3r/atoms3u.
+    "atoms3": {"yellow": 2, "white": 1, "gpio": [2, 1, 5, 6, 7, 8, 9, 10]},
+    "atoms3-lite": {"yellow": 2, "white": 1, "gpio": [2, 1, 5, 6, 7, 8, 9, 10]},
+    # Classic ESP32 M5 controllers: Grove on GPIO 21 (SDA) / 22 (SCL), as
+    # basic-v27.
+    "fire-v26": {"yellow": 21, "white": 22, "gpio": [21, 22, 25, 26, 27, 32, 33]},
+    "m5go-v26": {"yellow": 21, "white": 22, "gpio": [21, 22, 25, 26, 27, 32, 33]},
+}
+
+
+def _unique(values):
+    seen, result = set(), []
+    for value in values:
+        if type(value) is int and value not in seen:
+            seen.add(value)
+            result.append(value)
+    return result
+
+
+def board_fixtures(device):
+    """Build the guest bus fixtures for a board from its registered port map."""
+    host = None
+    try:
+        data = json.loads(HOST_PORTS.read_text())
+        host = next((row for row in data.get("hosts", [])
+                     if row.get("device_id") == device), None)
+    except (OSError, ValueError):
+        host = None
+    ports = [port for port in (host or {}).get("ports", [])
+             if port.get("wiring_status") == "confirmed"]
+    fallback = BOARD_FALLBACK.get(device) or {}
+    primary = next((port for port in ports if port["id"] in {"port-a", "custom"}),
+                   ports[0] if ports else None)
+    pins = primary.get("pins", {}) if primary else fallback
+    if not isinstance(pins, dict) or not isinstance(pins.get("yellow"), int) \
+            or not isinstance(pins.get("white"), int):
+        return {}
+    gpio = _unique([value for port in ports for value in port.get("pins", {}).values()]
+                   + list(fallback.get("gpio", [])))
+    if not gpio:
+        gpio = _unique([pins["yellow"], pins["white"]])
+    fixtures = {
+        "source": "platform/units/host-ports.json" if primary else "board pin map fallback",
+        "i2c": {"id": 0, "scl": pins["white"], "sda": pins["yellow"]},
+        "uart": {"id": 2, "tx": pins["yellow"], "rx": pins["white"]},
+        "gpio": gpio,
+    }
+    spi = fallback.get("spi")
+    if isinstance(spi, dict):
+        fixtures["spi"] = spi
+    return fixtures
 
 
 def matrix_values(path):
@@ -97,7 +247,7 @@ def keyword_parameters(row, source_root):
     return set()
 
 
-def parameters(row, examples):
+def parameters(row, examples, fixtures=None):
     signature = row["params"]
     # These fixed-arity bindings are missing their signatures in the inventory.
     if not signature and row["module"] == "M5" and not row["class"]:
@@ -106,7 +256,7 @@ def parameters(row, examples):
         if row["name"] in {"pressedFor", "releasedFor", "setDebounceThresh", "setHoldThresh"}:
             signature = "msec:int {0|1|100|1000}"
     result = []
-    for part in signature.split(";"):
+    for position, part in enumerate(signature.split(";")):
         match = re.match(r"\s*(\w+)\s*(?::\s*([^={]+))?(?:=\s*([^{}]+))?(?:\s*\{([^{}]+)\})?", part)
         if not match:
             continue
@@ -117,10 +267,10 @@ def parameters(row, examples):
         default_value = literal(default.split(" (0x", 1)[0]) if default else None
         if default and default_value is None and typ == "str":
             default_value = repr(default.strip())
-        baseline = default_value or {
-            "int": "1", "float": "1.0", "bool": "False", "str": "'sweep'",
-            "bytes": "b'sweep'", "list": "[]", "tuple": "()", "dict": "{}",
-        }.get(typ, "None")
+        baseline = fixture_baseline(row, name, typ, default_value, fixtures, position)
+        substituted = baseline is not None
+        if baseline is None:
+            baseline = default_value or TYPE_BASELINES.get(primitive_name(typ), "None")
         if row["module"] == "M5" and not row["class"] and row["name"] in {"getDisplay", "getDisplayIndex"}:
             baseline = "0"
         if name in {"cb", "callback"} and row["name"] == "setCallback":
@@ -160,7 +310,8 @@ def parameters(row, examples):
                 if typ.startswith("tuple") and row["class"] == "RTC":
                     continue
                 options.append((value, False))
-        result.append((name, baseline, list(dict.fromkeys(options)), default is not None))
+        result.append((name, baseline, list(dict.fromkeys(options)), default is not None,
+                       substituted))
     return result
 
 
@@ -171,7 +322,40 @@ def inventory(path):
                      if r["kind"] != "constant"}.values())
 
 
-def generate(rows, matrix, full_shared, source_root=None):
+BASE_NOTE = re.compile(r"bases:\s*([\w., ]+)")
+
+
+def inherited_constructor(rows, module, cls):
+    """Find the constructor a class without an explicit __init__ inherits."""
+    constructors = {(r["module"], r["class"]): r for r in rows
+                    if r["class"] and r["kind"] == "constructor"}
+    class_rows = {}
+    for row in rows:
+        if not row["class"]:
+            continue
+        key = (row["module"], row["class"])
+        if row["kind"] == "class" or key not in class_rows:
+            class_rows[key] = row
+    seen = set()
+    while cls and (module, cls) not in seen:
+        seen.add((module, cls))
+        constructor = constructors.get((module, cls))
+        if constructor is not None:
+            return constructor
+        row = class_rows.get((module, cls))
+        if row is None:
+            return None
+        match = BASE_NOTE.search(row.get("notes") or "")
+        if not match:
+            return None
+        parent = match.group(1).split(",")[0].strip().split(".")[-1]
+        if not parent:
+            return None
+        cls = parent
+    return None
+
+
+def generate(rows, matrix, full_shared, source_root=None, fixtures=None):
     constructors = {(r["module"], r["class"]): r for r in rows
                     if r["kind"] == "constructor"}
     groups = defaultdict(list)
@@ -196,19 +380,29 @@ def generate(rows, matrix, full_shared, source_root=None):
             skipped[key] = "requires a disposable storage fixture"
             continue
         section = ".".join(filter(None, (module, cls)))
-        params = parameters(row, matrix.get(section + "." + name, {}))
+        params = parameters(row, matrix.get(section + "." + name, {}), fixtures)
         keywords = keyword_parameters(row, source_root)
         button = module == "M5" and cls.startswith("Btn") and name == "setCallback"
         if button:
             params = [
-                ("type", "0", [(str(i), False) for i in range(6)], False),
-                ("cb", "sweep_callback", [("sweep_callback", False)], False),
+                ("type", "0", [(str(i), False) for i in range(6)], False, False),
+                ("cb", "sweep_callback", [("sweep_callback", False)], False, False),
             ]
         constructor = constructors.get((module, cls))
+        if constructor is None and cls and kind not in {"constructor"}:
+            constructor = inherited_constructor(rows, module, cls)
         ctor_args = None
         if constructor and kind not in {"constructor", "class"}:
-            ctor_params = parameters(constructor, matrix.get(section + "." + cls, {}))
-            ctor_args = [p[1] for p in ctor_params if not p[3]]
+            # Pass every constructor parameter with a valid baseline.  Driver
+            # constructors validate their pins and buses even for defaults of
+            # None or -1, so required-only arguments stop the callable early.
+            ctor_params = parameters(constructor, matrix.get(section + "." + cls, {}), fixtures)
+            if any(p[4] for p in ctor_params):
+                # A bus, pin or untyped argument needs its substituted value,
+                # which requires passing the optional parameters before it.
+                ctor_args = [p[1] for p in ctor_params]
+            else:
+                ctor_args = [p[1] for p in ctor_params if not p[3]]
         variants = []
         if kind in {"class", "property"}:
             variants.append(("get", [], False))
@@ -229,12 +423,12 @@ def generate(rows, matrix, full_shared, source_root=None):
             # parameter to its i-th documented value.  Every enum/constant,
             # example, boundary and default appears at least once without
             # running the full per-parameter cross-product.
-            widest = max(len(options) for _, _, options, _ in params)
+            widest = max(len(options) for _, _, options, _, _ in params)
             for index in range(widest):
                 argv = list(baseline)
                 invalid = False
                 changed = False
-                for position, (_, _, options, _) in enumerate(params):
+                for position, (_, _, options, _, _) in enumerate(params):
                     if index < len(options):
                         value, is_invalid = options[index]
                         argv[position] = value
@@ -293,10 +487,74 @@ def sweep_callback(*args):
     print("SWEEP_CALLBACK")
 
 env = {"sweep_callback": sweep_callback}
+try:
+    FIXTURES_CFG = FIXTURES
+except NameError:
+    FIXTURES_CFG = {}
+_fixture_cache = {}
+_fixture_error = {}
+def _make_i2c():
+    import machine
+    cfg = FIXTURES_CFG["i2c"]
+    scl = machine.Pin(cfg["scl"])
+    sda = machine.Pin(cfg["sda"])
+    for bus in (cfg.get("id", 0), 1):
+        try:
+            return machine.I2C(bus, scl=scl, sda=sda, freq=100000)
+        except Exception:
+            pass
+    return machine.SoftI2C(scl=scl, sda=sda, freq=100000)
+def _make_uart():
+    import machine
+    cfg = FIXTURES_CFG["uart"]
+    for bus in (cfg.get("id", 2), 1):
+        try:
+            return machine.UART(bus, baudrate=115200, tx=machine.Pin(cfg["tx"]),
+                                rx=machine.Pin(cfg["rx"]), rxbuf=2048)
+        except Exception:
+            pass
+    raise OSError("no UART controller accepted the port pins")
+def _make_spi():
+    import machine
+    cfg = FIXTURES_CFG["spi"]
+    return machine.SPI(cfg.get("id", 1), baudrate=1000000, sck=machine.Pin(cfg["sck"]),
+                       mosi=machine.Pin(cfg["mosi"]), miso=machine.Pin(cfg["miso"]))
+def _make_chain():
+    chain = __import__("chain")
+    cfg = FIXTURES_CFG["uart"]
+    return chain.ChainBus(cfg.get("id", 2), cfg["tx"], cfg["rx"])
+def _make_can():
+    import machine
+    return machine.CAN()
+def _make_pin():
+    import machine
+    return machine.Pin(FIXTURES_CFG["gpio"][0], machine.Pin.OUT)
+FIXTURE_NAMES = ("sweep_i2c", "sweep_uart", "sweep_spi", "sweep_chain",
+                 "sweep_can", "sweep_pin")
+def fixture(name):
+    if name in _fixture_cache:
+        if _fixture_cache[name] is None:
+            raise OSError(_fixture_error.get(name, "fixture unavailable"))
+        return _fixture_cache[name]
+    makers = {"sweep_i2c": _make_i2c, "sweep_uart": _make_uart,
+              "sweep_spi": _make_spi, "sweep_chain": _make_chain,
+              "sweep_can": _make_can, "sweep_pin": _make_pin}
+    try:
+        value = makers[name]()
+    except Exception as error:
+        _fixture_cache[name] = None
+        _fixture_error[name] = name + ": " + repr(error)[:100]
+        raise OSError(_fixture_error[name])
+    _fixture_cache[name] = value
+    return value
 def emit(prefix, value):
     print("\\n" + prefix + json.dumps(value))
 def resolve(path):
     parts = path.split(".")
+    root = parts[0]
+    if root == "lv":
+        # UIFlow sources import `lvgl as lv`; the guest module is `lvgl`.
+        parts[0] = "lvgl"
     obj = __import__(parts[0])
     for index, part in enumerate(parts[1:], 1):
         try:
@@ -306,6 +564,8 @@ def resolve(path):
             obj = getattr(obj, part)
     return obj
 def evaluate(text):
+    if text in FIXTURE_NAMES:
+        return fixture(text)
     try:
         return eval(text, env)
     except NameError:
@@ -380,11 +640,17 @@ _roots = set()
 for _raw in CASES:
     _case = _raw if isinstance(_raw, dict) else dict(zip(FIELDS, _raw))
     _roots.add(_case["module"].split(".")[0])
-if _roots & {"M5", "M5GFX", "hardware", "m5ui", "widgets"}:
+_display_roots = {"m5ui", "M5.Widgets", "widgets", "label_plus", "image_plus"}
+if _roots & ({"M5", "M5GFX", "hardware", "m5ui", "widgets"} | _display_roots):
     try:
         resolve("M5").begin()
     except Exception as _error:
         print("SWEEP_INIT " + repr(_error)[:120])
+    if _roots & _display_roots:
+        try:
+            resolve("m5ui").init()
+        except Exception as _error:
+            print("SWEEP_INIT_M5UI " + repr(_error)[:120])
 for raw in CASES:
     case = raw if isinstance(raw, dict) else dict(zip(FIELDS, raw))
     key = case["id"]
@@ -392,6 +658,16 @@ for raw in CASES:
     emit("SWEEP_START ", key)
     try:
         module = resolve(case["module"])
+        if case["kind"] == "probe":
+            # Same attribute path the real case uses, so a plan can drop
+            # callables this image does not expose before creating them.
+            owner = module
+            if case["class"]:
+                owner = getattr(owner, case["class"])
+            if case["name"]:
+                owner = getattr(owner, case["name"])
+            emit("SWEEP_RESULT ", [key, "probe", "", "present"])
+            continue
         if case["action"] == "example":
             env["M5"] = module
             emit("SWEEP_INVOKE ", key)
@@ -427,10 +703,37 @@ print("MATRIX_PASS")
 """
 
 
+PERIPHERAL_MESSAGES = ("not connect", "not found", "maybe not", "no device",
+                       "unit maybe", "grove", "check the unit", "no sensor")
+
+
 def classify(case, stage, error, detail):
     if stage == "resolve":
         if detail.startswith("No receiver fixture for "):
             return "needs receiver fixture"
+        if "invalid pin" in detail:
+            return "invalid pin fixture"
+        if "sweep fixture" in detail:
+            return "needs bus fixture"
+        accessory = case["module"].split(".")[0] in ACCESSORY
+        if error == "AttributeError" and (
+                "'module' object has no attribute" in detail
+                or re.fullmatch(r"\w+", detail.strip())):
+            # The package table has no such name (for example Roller485 on a
+            # build that dropped it), so there is nothing to construct.
+            return "not in this image"
+        if error in {"UnitError", "ModuleError"} or any(
+                text in detail.lower() for text in PERIPHERAL_MESSAGES):
+            return "needs peripheral model"
+        if "NoneType" in detail:
+            # A receiver or argument that stayed None: an accessory driver
+            # needs its peer, a plain driver needs its bus fixture.
+            return "needs peripheral model" if accessory else "needs bus fixture"
+        if accessory and error in {"AttributeError", "TypeError", "IndexError",
+                                   "OSError", "Exception", "RuntimeError"}:
+            return "needs peripheral model"
+        if error in {"AttributeError", "ImportError"}:
+            return "not in this image"
         if case["hardware"] and (error in {"OSError", "RuntimeError"} or "ESP_ERR" in detail):
             return "needs external stimulus"
         return "HARNESS"
@@ -452,10 +755,15 @@ def classify(case, stage, error, detail):
 
 
 class Service:
-    def __init__(self, url, token):
+    def __init__(self, url, token, allow_agent_service=False):
         origin = urlsplit(url)
+        # 19743 is the shared agent service; keep it opt-in so a run cannot
+        # silently consume the sessions other agents are using.
+        reserved = {None, 8787, 8830, 18787, 18853, 8892, 56865}
+        if not allow_agent_service:
+            reserved.add(19743)
         if (origin.scheme != "http" or origin.hostname != "127.0.0.1"
-                or origin.port in {None, 8787, 8830, 18787, 18853, 19743, 8892, 56865}
+                or origin.port in reserved
                 or origin.path or origin.query or origin.fragment or origin.username):
             raise ValueError("Use an isolated loopback Device Service")
         self.url = url + "/api/v1"
@@ -523,14 +831,189 @@ def case_payload(cases):
     return [ [case[name] for name in fields] for case in cases ]
 
 
-def execute(service, args, cases, output, prior):
+def upload_firmware(service, args, output):
     base = args.firmware.read_bytes()
     sha = hashlib.sha256(base).hexdigest()
     upload = service.call("/artifacts", base, artifact=args.firmware.name, timeout=120)
     if upload["sha256"] != sha:
         raise RuntimeError("Firmware upload hash mismatch")
-    firmware = service.call("/firmware/import", dict(device_id=args.device, artifact_id=upload["artifact_id"]))
+    firmware = service.call("/firmware/import", dict(device_id=args.device,
+                                                     artifact_id=upload["artifact_id"]))
     dump(output / "firmware.json", firmware)
+    if firmware.get("device_id") != args.device:
+        raise RuntimeError("Imported firmware belongs to a different device")
+    return firmware
+
+
+IMAGE_GUEST = """\
+import sys
+try:
+    import json
+except ImportError:
+    import ujson as json
+def emit(value):
+    print("\\nIMAGE " + json.dumps(value))
+for path in MODULES:
+    parts = path.split(".")
+    try:
+        module = __import__(parts[0])
+        for part in parts[1:]:
+            module = getattr(module, part)
+    except Exception as error:
+        emit({"module": path, "ok": False, "error": repr(error)[:80]})
+        continue
+    names = []
+    try:
+        names.extend(dir(module))
+    except Exception:
+        pass
+    try:
+        # UIFlow packages resolve drivers lazily through this table, so their
+        # classes are absent from dir() until first use.
+        names.extend(list(getattr(module, "_attrs", {}).keys()))
+    except Exception:
+        pass
+    emit({"module": path, "ok": True, "names": names})
+print("IMAGEPASS")
+"""
+
+
+def image_modules(cases):
+    return sorted({case["module"] for case in cases})
+
+
+def filter_plan(cases, image):
+    """Drop planned cases for names the board image does not expose."""
+    absent_modules = set(image.get("absent_modules", []))
+    names = {module: set(values) for module, values in (image.get("names") or {}).items()}
+
+    def absent(case):
+        if case["module"] in absent_modules:
+            return True
+        known = names.get(case["module"])
+        if not known:
+            return False
+        if case["kind"] in {"constructor", "class"}:
+            return (case["class"] or case["name"]) not in known
+        if case["class"]:
+            # Method names on an exposed class are not enumerated without
+            # importing the driver; the class check is the safe boundary.
+            return case["class"] not in known
+        return case["name"] not in known
+
+    kept, dropped = [], {}
+    for case in cases:
+        if absent(case):
+            dropped[case["key"]] = "not in this image"
+        else:
+            kept.append(case)
+    return kept, dropped
+
+
+def image_skips(dropped):
+    counts = Counter()
+    for key in dropped:
+        counts[key.split(".")[0]] += 1
+    return dict(sorted(counts.items(), key=lambda item: -item[1]))
+
+
+def probe(service, args, cases, output, firmware, artifact_sha):
+    """Read the module surface the image exposes without importing drivers."""
+    pending = image_modules(cases)
+    names = {}
+    absent_modules = []
+    unknown = 0
+    retries = Counter()
+    segment = output / ("probe-" + uuid4().hex[:10])
+    path = None
+    try:
+        path = session(service, args, firmware, segment)
+        status = ready(service, path)
+        channels = [row["channel"] for row in status.get("serial_channels", [])] or ["console"]
+        execution = (status.get("program") or {}).get("execution_id")
+        batch = 10
+        while pending:
+            chunk, pending = pending[:batch], pending[batch:]
+            offsets = {channel: service.call(
+                path + "/serial?channel=" + channel).get("next_offset", 0) for channel in channels}
+            source = "MODULES = " + repr(chunk) + "\n" + IMAGE_GUEST
+            complete = False
+            try:
+                response = service.call(path + "/program", {
+                    "expected_execution_id": execution,
+                    "source": source,
+                    "timeout_seconds": 30,
+                }, timeout=90)
+            except HTTPError as error:
+                detail = error.read().decode(errors="replace")[:200]
+                print("PROBE_ERROR", error.code, detail, flush=True)
+            else:
+                execution = (response.get("program") or {}).get("execution_id")
+                deadline = time.monotonic() + 45
+                while time.monotonic() < deadline:
+                    for channel in channels:
+                        payload = service.call(
+                            path + "/serial?channel=" + channel + "&offset=" + str(offsets[channel]))
+                        data = payload.get("data", "")
+                        offsets[channel] = payload.get("next_offset", offsets[channel])
+                        if "IMAGEPASS" in data.splitlines():
+                            complete = True
+                        for line in data.splitlines():
+                            if "IMAGE " not in line:
+                                continue
+                            try:
+                                entry = json.loads(line.split("IMAGE ", 1)[1])
+                            except ValueError:
+                                continue
+                            if not entry.get("ok"):
+                                absent_modules.append(entry["module"])
+                            elif entry.get("names"):
+                                names[entry["module"]] = entry["names"]
+                            # An import that succeeded but enumerated no names
+                            # is unknown, not empty: keep its plan rows.
+                    if complete:
+                        break
+                    time.sleep(0.1)
+            if complete:
+                batch = 10
+                continue
+            # A module import crashed or wedged the guest; isolate it.
+            close(service, path, segment)
+            segment = output / ("probe-" + uuid4().hex[:10])
+            path = session(service, args, firmware, segment)
+            status = ready(service, path)
+            channels = [row["channel"] for row in status.get("serial_channels", [])] or ["console"]
+            execution = (status.get("program") or {}).get("execution_id")
+            unresolved = [module for module in chunk
+                          if module not in names and module not in absent_modules]
+            if len(chunk) <= 1:
+                unknown += len(unresolved)
+                batch = 10
+                continue
+            batch = max(1, batch // 2)
+            for module in unresolved:
+                retries[module] += 1
+                if retries[module] <= 3:
+                    pending.append(module)
+                else:
+                    unknown += 1
+    finally:
+        if path:
+            close(service, path, segment)
+    image = {
+        "device": args.device,
+        "sha256": artifact_sha,
+        "modules": image_modules(cases),
+        "names": {module: sorted(set(values)) for module, values in names.items()},
+        "absent_modules": sorted(set(absent_modules)),
+        "unknown": unknown,
+        "partial": bool(args.module),
+    }
+    dump(output / "image.json", image)
+    return image
+
+
+def execute(service, args, cases, output, prior, firmware, fixtures):
     pending = [case for case in cases if case["id"] not in prior]
     path = None
     execution = None
@@ -558,7 +1041,8 @@ def execute(service, args, cases, output, prior):
                 if case["module"] != module:
                     break
                 batch.append(case)
-            source = "CASES = " + repr(case_payload(batch)) + "\n" + GUEST
+            source = ("FIXTURES = " + repr(fixtures) + "\nCASES = "
+                      + repr(case_payload(batch)) + "\n" + GUEST)
             source_bytes = len(source.encode("utf-8"))
             channels = [row["channel"] for row in status.get("serial_channels", [])] or ["console"]
             offsets = {ch: service.call(path + "/serial?channel=" + ch).get("next_offset", 0)
@@ -661,6 +1145,10 @@ def execute(service, args, cases, output, prior):
                         batch_limit = args.batch_size
             culprit = batch[0]["id"]
             missing = [case for case in batch if case["id"] not in prior]
+            if not missing and not reboot:
+                # A completed batch ends the isolated retry window.  Without
+                # this reset every later batch would stay single-case.
+                batch_limit = args.batch_size
             if missing:
                 transfer_failed = bool(transport_error) and (
                     not started or "source transfer" in transport_error)
@@ -685,7 +1173,10 @@ def execute(service, args, cases, output, prior):
                         isolation[culprit] = detail
                         pending.sort(key=lambda case: case["id"] != culprit)
                         batch_limit = 1
-                if not complete or reboot or batch_limit == 1:
+                if (reboot or transport_error
+                        or batch_limit == 1 or not complete):
+                    # A new session also drops driver threads the interrupted
+                    # program left behind (chain buses create one per receiver).
                     closing, path = path, None
                     close(service, closing, segment)
             for key in result:
@@ -795,21 +1286,31 @@ def main():
     parser.add_argument("--skip-reason", help="Record a known device-wide blocker without creating a session")
     parser.add_argument("--limit", type=int, help="Maximum pending cases for a bounded pilot")
     parser.add_argument("--module", action="append", help="Run only selected inventory modules")
+    parser.add_argument("--exclude-module", action="append", default=[],
+                        help="Keep the module in the plan but do not execute it")
+    parser.add_argument("--allow-agent-service", action="store_true",
+                        help="Permit the shared 127.0.0.1:19743 service explicitly")
+    parser.add_argument("--no-image-probe", action="store_true",
+                        help="Plan every inventory row even if the image lacks the name")
     args = parser.parse_args()
     if min(args.batch_size, args.timeout, args.max_sessions) < 1:
         parser.error("Batch size, timeout and max sessions must be positive")
     if not args.plan_only and not args.skip_reason and not (args.firmware and args.token_file):
         parser.error("Live execution requires --firmware and --token-file")
     rows = inventory(args.inventory / "boards" / (args.device + ".csv"))
-    groups, skipped = generate(rows, matrix_values(args.inventory / "parameter-matrix.md"),
-                               args.full_shared or args.device == "cores3", args.source_root)
+    fixtures = board_fixtures(args.device)
+    matrix = matrix_values(args.inventory / "parameter-matrix.md")
+    full_shared = args.full_shared or args.device == "cores3"
+    groups, skipped = generate(rows, matrix, full_shared, args.source_root, fixtures)
     cases = [case for group in groups.values() for case in group]
     args.out.mkdir(parents=True, exist_ok=True)
-    dump(args.out / "plan.json", cases)
     checkpoint_file = args.out / "checkpoint.json"
     checkpoint = json.loads(checkpoint_file.read_text()) if checkpoint_file.exists() else {}
+    service = None
+    firmware = None
     try:
         if args.skip_reason:
+            dump(args.out / "plan.json", cases)
             skipped.update({case["key"]: args.skip_reason for case in cases})
         elif not args.plan_only:
             identity = {
@@ -820,10 +1321,42 @@ def main():
             if manifest.exists() and json.loads(manifest.read_text()) != identity:
                 raise RuntimeError("Output directory belongs to a different firmware or runtime")
             dump(manifest, identity)
-            service = Service(args.url, args.token_file.read_text().strip())
+            service = Service(args.url, args.token_file.read_text().strip(),
+                              allow_agent_service=args.allow_agent_service)
+            firmware = upload_firmware(service, args, args.out)
+            if not args.no_image_probe:
+                image = None
+                image_file = args.out / "image.json"
+                if image_file.exists():
+                    cached = json.loads(image_file.read_text())
+                    if (cached.get("sha256") == identity["base_sha256"]
+                            and not cached.get("partial")
+                            and isinstance(cached.get("names"), dict)):
+                        image = cached
+                if image is None:
+                    probed = [case for case in cases if not args.module
+                              or case["module"] in args.module]
+                    image = probe(service, args, probed, args.out, firmware,
+                                  identity["base_sha256"])
+                cases, dropped = filter_plan(cases, image)
+                skipped.update(dropped)
+                dump(args.out / "image-skips.json", image_skips(dropped))
+            dump(args.out / "plan.json", cases)
+            excluded = set(args.exclude_module)
             pending = [case for case in cases if case["id"] not in checkpoint
+                       and case["module"] not in excluded
                        and (not args.module or case["module"] in args.module)]
-            execute(service, args, pending[:args.limit], args.out, checkpoint)
+            execute(service, args, pending[:args.limit], args.out, checkpoint, firmware, fixtures)
+        else:
+            image_file = args.out / "image.json"
+            if image_file.exists() and not args.no_image_probe:
+                image = json.loads(image_file.read_text())
+                if (image.get("device") == args.device and not image.get("partial")
+                        and isinstance(image.get("names"), dict)):
+                    cases, dropped = filter_plan(cases, image)
+                    skipped.update(dropped)
+                    dump(args.out / "image-skips.json", image_skips(dropped))
+            dump(args.out / "plan.json", cases)
     finally:
         reports(args.out, cases, skipped, checkpoint)
 

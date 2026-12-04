@@ -14,6 +14,35 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-12-04 UIFlow2 v2.5.5 API sweep invocation coverage
+
+Virtual-device validation on an agent-owned native Device Service (isolated
+port/state/token, `--max-program-revisions 4096`) with esp32sim commit
+`dd2ea7e1ef2f80c773fc679d3a6a94c28dd762f4`, binary SHA-256
+`0226f10c99275b72f5ce248233847c737a10c2397232e4874a6c375513dde768`, and the
+official v2.5.5 images for CoreS3 (`60441fe0…`), Core2 and Atom Lite. The
+phase-5 baseline used esp32sim `4b3dc9c5e5a5`; per-board firmware digests are
+unchanged.
+
+- The sweep now probes the image surface before planning, drops names the
+  image does not expose as `not in this image`, and builds I2C/UART/Chain/pin
+  fixtures from `platform/units/host-ports.json`. Blocks that remain are
+  classified as `needs peripheral model`, `needs bus fixture` or
+  `invalid pin fixture`.
+- Invoked at least once across the two runs: CoreS3 `6,687 / 8,838` planned
+  after filtering (75.7%, from 42.2%), Atom Lite `2,493 / 4,889` (51.0%, from
+  32.1%), Core2 `2,343 / 5,552` (42.2% of plan, 55.8% of the 76% measured;
+  from 31.3%).
+- 960 / 304 / 216 callables were dropped per board as not present in that
+  image. 2,797 cases still stop on an attached peer; 37 driver groups have an
+  implemented host Unit model, but the esp32sim lane rejects `units`
+  attachments (`409 units_not_supported`, "Units require a QEMU guest").
+- The after run used 3–8 s batch deadlines and excluded `chain` on the full
+  boards; a `chain` pilot invoked 60/60 cases (14 isolated timeouts). Timeouts
+  count as invocation, not as functional PASS. `hardware`/`hat` abort the image
+  probe and stay unfiltered on CoreS3. No SPI fixture is built because no board
+  catalog in this tree declares the pins. Not physical-hardware evidence.
+
 ## 2026-12-04 UIFlow2 v2.5.5 Canvas.drawArc and Power timeouts
 
 Virtual-device validation on an agent-owned native Device Service with
