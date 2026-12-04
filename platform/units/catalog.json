@@ -15311,6 +15311,14 @@
         ]
       },
       "inputs": {
+        "status": {
+          "type": "integer",
+          "label": "Status register",
+          "default": 0,
+          "minimum": 0,
+          "maximum": 255,
+          "default_source": "synthetic-test-fixture"
+        },
         "mode": {
           "type": "integer",
           "label": "控制模式",

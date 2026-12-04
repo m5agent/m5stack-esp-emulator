@@ -7520,6 +7520,9 @@
       ],
       "blocker": "Guest/Device Service evidence covers the frozen BLDCDriverUnit register file on cores3: mode/direction/model/pole-pairs/pwm/rpm/pid writes are read back and QOM shows mode=1, direction=1, poles=11, pwm=1000, rpm=1500, frequency=25Hz, flash-writes>=1, fw=1/addr=0x65. BLDC motor electrical/rotation/stall protection/DRV11873 status/5V output are NOT RUN; the frequency readback is the model's synthetic rpm/60 convention and 0xF0 flash persistence semantics remain unresolved.",
       "inputs": {
+        "status": {
+          "property": "status"
+        },
         "mode": {
           "property": "mode"
         },
