@@ -11600,7 +11600,10 @@ class Esp32SimDeviceSession(DeviceSession):
                 if kind in {"dof6", "dof9", "dof10"}:
                     axes = [values.get(f"{sensor}-{axis}", 0) for sensor in ("acceleration", "gyroscope")
                             for axis in ("x", "y", "z")]
-                    fixture_values = [*axes, values.get("temperature-c", 25), values.get("pressure-pa", 101325)]
+                    fixture_values = [*axes, values.get("temperature-c", 25), values.get("pressure-pa", 101325), values.get("imu-address", 0x68)]
+                    if kind != "dof6":
+                        fixture_values.extend(values.get(f"magnetic-{axis}", 0) for axis in "xyz")
+                        fixture_values.append(values.get("temperature-c", 25))
                     fixture = ",".join([kind, *map(str, fixture_values)])
                     command += ["--i2c-unit", f"{route},{fixture}"]
                     continue
