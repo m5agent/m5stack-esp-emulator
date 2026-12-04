@@ -74,7 +74,20 @@ NATIVE_ENVIRONMENT_DEFAULTS = {
     "ultrasonic-i2c": {"distance-mm": 1000},
     "rfid": {"card-present": False, "uid-hex": "04010203", "card-data-hex": "0" * 32},
 }
-NATIVE_REGISTER_DEFAULTS = NATIVE_CONTROL_DEFAULTS | NATIVE_SENSOR_DEFAULTS | NATIVE_INSTRUMENT_DEFAULTS | NATIVE_ENVIRONMENT_DEFAULTS
+NATIVE_DISPLAY_IO_DEFAULTS = {
+    "glass": {"button-states": 0, "buzzer-hex": ""},
+    **dict.fromkeys(("glass2", "mini-oled", "oled"),
+                    {"contrast": 0, "display-on": False, "inverse": False, "start-line": 0}),
+    "lcd": {},
+    "color": {"clear-raw": 1000, "red-raw": 400, "green-raw": 300, "blue-raw": 200},
+    "dac": {"dac-raw": 0},
+    "dcssr": {"relay-level": False},
+    "dlight": {"illuminance-lx": 400},
+    "extio": {"input-levels": [False] * 8},
+    "extio2": {"input-levels": [False] * 8, "adc-mv": [0] * 8, "fw-version": 1},
+    "servo8-hat": {},
+}
+NATIVE_REGISTER_DEFAULTS = NATIVE_CONTROL_DEFAULTS | NATIVE_SENSOR_DEFAULTS | NATIVE_INSTRUMENT_DEFAULTS | NATIVE_ENVIRONMENT_DEFAULTS | NATIVE_DISPLAY_IO_DEFAULTS
 NATIVE_MQ_RANGES = {"sensor-mv": (0, 3300), "ref-mv": (1, 3300), "ntc-mv": (0, 3300),
                     "ntc-ohm": (0, 65535), "mq-mode": (0, 2), "led": (0, 1)}
 NATIVE_TIMERPWR_MAXIMUMS = {"usb-v": 24, "usb-i": 5000, "grove-v": 24, "grove-i": 5000,
@@ -119,6 +132,11 @@ def native_register_fixture(unit_id: str, initial: dict) -> str:
         or not re.fullmatch(r"[0-9a-fA-F]{32}", values["card-data-hex"])
     ):
         raise UnitError("invalid_unit_input", "RFID requires a four-byte UID and 16-byte card block")
+    if unit_id == "glass" and not re.fullmatch(r"(?:[0-9a-fA-F]{2}){0,8}", values["buzzer-hex"]):
+        raise UnitError("invalid_unit_input", "Glass buzzer fixture must contain complete bytes")
+    if unit_id in {"extio", "extio2"} and (len(values["input-levels"]) != 8
+                                         or len(values.get("adc-mv", [0] * 8)) != 8):
+        raise UnitError("invalid_unit_input", "EXTIO fixtures require eight channels")
     if unit_id == "timerpwr":
         for field in ("schedule-on", "schedule-off"):
             parts = (values[field] or "0:0").split(":")
@@ -426,7 +444,9 @@ class UnitRegistry:
                 if unit_id in {"dof6", "dof9", "dof10"}:
                     addresses.difference_update((0x68, 0x69))
                     addresses.add(initial.get("imu-address", 0x68))
-            mask = 1 << channel if channel is not None else None
+            if unit_id in {"glass2", "mini-oled", "oled", "lcd"}:
+                addresses = {0x3e if unit_id == "lcd" else 0x3c}
+            mask = 0xff if channel is None else 1 << channel
             for address in addresses:
                 if address in onboard_addresses:
                     raise UnitError("unit_address_conflict", f"I2C address 0x{address:02x} is occupied by a board device", 409)
