@@ -20723,12 +20723,19 @@
         ]
       },
       "inputs": {
+        "payload": {
+          "type": "string",
+          "label": "Scanned data (hex)",
+          "readOnly": false,
+          "maxLength": 1024,
+          "pattern": "(?:[0-9a-fA-F]{2})*"
+        },
         "data-status": {
           "type": "integer",
           "label": "数据状态",
           "default": 1,
           "default_source": "synthetic-test-fixture",
-          "readOnly": true,
+          "readOnly": false,
           "minimum": 0,
           "maximum": 2
         },
