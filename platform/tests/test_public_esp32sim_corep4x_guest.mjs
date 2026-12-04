@@ -25,7 +25,9 @@ const report = {frontend, execution:'virtual-device validation',lane:'browser-wa
   firmwareSha256:sha(await readFile(file)),frames:{}};
 await mkdir(out,{recursive:true});
 const cases = JSON.parse(await readFile(new URL('../../tests/firmware/corep4x/cases.json',import.meta.url)));
-assert.equal(report.firmwareSha256,cases.find(row=>row.case===kind).sha256);
+const fixture = cases.find(row=>row.case===kind);
+assert(fixture, `Unsupported Core P4X case: ${kind}`);
+assert.equal(report.firmwareSha256,fixture.sha256);
 const browser = await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const cdp = await browser.newBrowserCDPSession();
 const workers = async () => (await cdp.send('Target.getTargets')).targetInfos.filter(x=>x.type==='worker'&&x.url.includes('/vendor/esp32sim/'));
@@ -36,7 +38,7 @@ page.on('pageerror',e=>report.errors.push(e.message));
 await page.addInitScript(() => {
   window.guest = {serial:'',time:0,inputs:[],pointer:[],queued:{}};
   for (const type of ['pointerdown','pointermove','pointerup']) {
-    window.addEventListener(type,event=>guest.pointer.push({type, target:event.target.id, buttons:event.buttons}),true);
+    window.addEventListener(type,event=>guest.pointer.push({type, target:event.target.id, buttons:event.buttons, id:event.pointerId}),true);
   }
   window.Worker = class extends Worker {
     constructor(url,options) {
@@ -88,7 +90,26 @@ try {
   assert.equal((await workers()).length,1);
   await waitTime(kind === 'user-demo' ? 12 : 4);
   await capture('before');
-  if (kind !== 'display') {
+  if (kind === 'multi-touch') {
+    const input = await page.context().newCDPSession(page);
+    await input.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5});
+    await canvas.scrollIntoViewIfNeeded();
+    const rect = await canvas.boundingBox();
+    const points = [0,1,2].map(id=>({id,x:Math.round(rect.x+rect.width*(id+1)/4),
+      y:Math.round(rect.y+rect.height/2)}));
+    await input.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:points});
+    await page.waitForFunction(()=>/Touch points: 1\b/.test(guest.serial),null,{timeout:30000});
+    await capture('held');
+    await input.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    await page.waitForFunction(()=>/Touch points: 1[\s\S]*Touch points: 0\b/.test(guest.serial),null,{timeout:30000});
+    await capture('after');
+    report.pointer = await page.evaluate(()=>guest.pointer);
+    report.inputs = await page.evaluate(()=>guest.inputs.filter(row=>row.t==='touch'));
+    assert.equal(new Set(report.pointer.filter(row=>row.type==='pointerdown' &&
+      row.target==='rawFrameCanvas').map(row=>row.id)).size,3);
+    assert.deepEqual(report.inputs.map(row=>row.down),[1,0]);
+  }
+  if (kind === 'touch' || kind === 'user-demo') {
     const cdpPage = await page.context().newCDPSession(page);
     await cdpPage.send('Emulation.setCPUThrottlingRate',{rate:2});
     report.cpuThrottle = 2;
@@ -119,7 +140,7 @@ try {
       .map(row=>({...row,guestTime:guest.queued[row.inputId]})));
     report.pointer = await page.evaluate(()=>guest.pointer);
   }
-  if (kind !== 'display') assert.ok(report.inputs.length > 2, 'No drag samples reached the Worker');
+  if (kind === 'touch' || kind === 'user-demo') assert.ok(report.inputs.length > 2, 'No drag samples reached the Worker');
   report.sessionId = await page.evaluate(()=>guest.sessionId);
   report.serial = await page.evaluate(()=>guest.serial);
   report.iframeBeforeStop = await page.locator('iframe').count();
@@ -139,7 +160,17 @@ try {
   } else if (kind === 'touch') {
     assert.match(report.serial,/Touch clicked at/);
     assert.notEqual(report.frames.before.sha256,report.frames.after.sha256);
-  } else {
+  } else if (kind === 'multi-touch') {
+    assert.deepEqual([...report.serial.matchAll(/Touch points: (\d+)/g)].map(match=>Number(match[1])),[1,0]);
+  } else if (kind === 'rtc') {
+    assert.match(report.serial,/RTC time set to 2026\/11\/04 12:34:56/);
+    assert.doesNotMatch(report.serial,/RTC not found/);
+  } else if (kind === 'battery') {
+    assert.match(report.serial,/Battery: 3900 mV, level: 75%, state: Not charging/);
+  } else if (kind === 'imu') {
+    assert.match(report.serial,/IMU enabled: yes/);
+    assert.match(report.serial,/A: 0\.000 0\.000 -1\.000 \| G: 0\.000 0\.000 0\.000/);
+  } else if (kind === 'user-demo') {
     assert.match(report.serial,/Ethernet initialization failed: ESP_FAIL/);
     const expected = [[230,222,230],[98,93,98]];
     report.frames.after.pixels.slice(0,2).forEach((pixel,index)=>

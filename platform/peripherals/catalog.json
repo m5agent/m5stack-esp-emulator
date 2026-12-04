@@ -697,7 +697,7 @@
         "gyro"
       ],
       "injection": [
-        "guest firmware"
+        "Built-in stationary IMU sample"
       ],
       "data_plane": "P4 I2C identity, configuration and stationary samples",
       "tested_devices": [
@@ -712,7 +712,7 @@
         "battery"
       ],
       "injection": [
-        "guest firmware"
+        "Built-in fixed fuel-gauge fixture: 3900 mV, 75%, not charging"
       ],
       "data_plane": "P4 I2C fuel-gauge register reads",
       "tested_devices": [

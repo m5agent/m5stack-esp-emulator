@@ -1075,7 +1075,9 @@ function updateCapability() {
               : '此设备需要仿真服务';
   $('capabilityText').textContent =
     selectedLane === 'browser'
-      ? '固件在当前浏览器中执行，屏幕与串口来自模拟器。不同固件的兼容性仍有边界。'
+      ? device?.id === 'corep4x'
+        ? '固件在当前浏览器中执行，支持单点触摸。'
+        : '固件在当前浏览器中执行，屏幕与串口来自模拟器。不同固件的兼容性仍有边界。'
       : selectedLane === 'service'
         ? '固件运行在你连接的原生设备服务中，画面与输入绑定本次会话。'
         : selectedLane === 'model'
@@ -3435,11 +3437,21 @@ $('unitExplorer').addEventListener('toggle', () => {
   if (!$('unitExplorer').open) disposeUnitPreview();
   else if (!state.unitShell && state.units[0]) void selectUnit(state.selectedUnit || state.units[0].id).catch(error);
 });
-for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'])
+let coreP4xBrowserPointer;
+for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'lostpointercapture'])
   $('rawFrameCanvas').addEventListener(type, (event) => {
     if (type === 'pointermove' && !event.buttons) return;
     const canvas = $('rawFrameCanvas'),
       rect = canvas.getBoundingClientRect();
+    if (state.selected?.id === 'corep4x' && state.run?.kind === 'browser') {
+      if (type === 'pointerdown') {
+        if (!event.isPrimary || coreP4xBrowserPointer?.run === state.run) return;
+        coreP4xBrowserPointer = {id: event.pointerId, run: state.run};
+      } else {
+        if (coreP4xBrowserPointer?.run !== state.run || coreP4xBrowserPointer.id !== event.pointerId) return;
+        if (type !== 'pointermove') coreP4xBrowserPointer = undefined;
+      }
+    } else if (type === 'lostpointercapture') return;
     if (type === 'pointerdown') canvas.setPointerCapture(event.pointerId);
     const shownX = Math.max(0, Math.min(canvas.width - 1, Math.floor(((event.clientX - rect.left) * canvas.width) / rect.width)));
     const shownY = Math.max(0, Math.min(canvas.height - 1, Math.floor(((event.clientY - rect.top) * canvas.height) / rect.height)));

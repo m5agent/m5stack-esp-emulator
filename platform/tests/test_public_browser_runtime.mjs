@@ -363,3 +363,45 @@ console.log('browser adapter image admission, worker lifecycle, native-frame, in
     else delete globalThis.AudioContext;
   }
 }
+
+// Exercise the workbench's actual raw-canvas handlers with overlapping pointers.
+{
+  const {readFileSync} = await import('node:fs');
+  const {runInNewContext} = await import('node:vm');
+  const source = readFileSync(new URL('../web/public.js', import.meta.url), 'utf8');
+  const start = source.indexOf('let coreP4xBrowserPointer;');
+  const end = source.indexOf("window.addEventListener('blur'", start);
+  const handlers = new Map();
+  const touches = [];
+  const canvas = {
+    width: 480, height: 480,
+    addEventListener: (type, handler) => handlers.set(type, handler),
+    getBoundingClientRect: () => ({left: 0, top: 0, width: 480, height: 480}),
+    setPointerCapture() {},
+    closest: () => null,
+  };
+  const state = {selected: {id: 'corep4x'}, run: {kind: 'browser'}};
+  runInNewContext(source.slice(start, end), {
+    state, $: () => canvas, deliverInput: event => touches.push([event.x, event.down]),
+  });
+  const emit = (type, pointerId, isPrimary = true) =>
+    handlers.get(type)({pointerId, isPrimary, clientX: pointerId, clientY: 40, buttons: 1});
+  emit('pointerdown', 1);
+  emit('pointerdown', 2, false);
+  emit('pointermove', 2, false);
+  emit('pointerup', 2, false);
+  emit('pointermove', 1);
+  emit('lostpointercapture', 1);
+  emit('pointerdown', 3);
+  emit('pointercancel', 3);
+  emit('lostpointercapture', 3);
+  assert.deepEqual(touches, [[1, true], [1, true], [1, false], [3, true], [3, false]]);
+  for (const id of ['cores3', 'core2', 'tab5']) {
+    touches.length = 0;
+    state.selected.id = id;
+    emit('pointerdown', 4);
+    emit('pointerup', 4);
+    emit('lostpointercapture', 4);
+    assert.deepEqual(touches, [[4, true], [4, false]]);
+  }
+}
