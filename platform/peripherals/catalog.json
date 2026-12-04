@@ -133,6 +133,8 @@
     "not-applicable"
   ],
   "models": {
+    "unit-bldc-driver": {"name": "BLDC Driver", "status": "simulated", "interface": "i2c", "address": "0x65", "capabilities": [], "data_plane": "Native Port A I2C register reads and writes with fixture-backed measurements.", "injection": ["Initial session fixtures", "Guest register writes"], "tested_devices": ["cores3"]},
+    "unit-ac-measure": {"name": "AC Measure", "status": "simulated", "interface": "i2c", "address": "0x42", "capabilities": [], "data_plane": "Native Port A I2C register reads and writes with fixture-backed measurements.", "injection": ["Initial session fixtures", "Guest register writes"], "tested_devices": ["cores3"]},
     "unit-8servos2-i2c": {"name": "Servos8 V2", "status": "simulated", "interface": "i2c", "address": "0x25–0x34", "capabilities": [], "data_plane": "Native Port A register transactions, guest configuration writes and fixture readback.", "injection": ["Initial session fixtures", "Guest register writes"], "tested_devices": ["cores3"]},
     "unit-ina226-1a": {"name": "INA226 1A", "status": "simulated", "interface": "i2c", "address": "0x41", "capabilities": [], "data_plane": "Native Port A register transactions, guest configuration writes and fixture readback.", "injection": ["Initial session fixtures", "Guest register writes"], "tested_devices": ["cores3"]},
     "unit-ina226-10a": {"name": "INA226 10A", "status": "simulated", "interface": "i2c", "address": "0x41", "capabilities": [], "data_plane": "Native Port A register transactions, guest configuration writes and fixture readback.", "injection": ["Initial session fixtures", "Guest register writes"], "tested_devices": ["cores3"]},
@@ -2074,6 +2076,8 @@
         "https://docs.m5stack.com/en/core/CoreS3"
       ],
       "components": [
+        {"id": "port-a-bldc-driver", "model": "unit-bldc-driver", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-ac-measure", "model": "unit-ac-measure", "bus": "port-a", "compatibility": "Optional native session attachment"},
         {"id": "port-a-8servos2-i2c", "model": "unit-8servos2-i2c", "bus": "port-a", "compatibility": "Optional native session attachment"},
         {"id": "port-a-ina226-1a", "model": "unit-ina226-1a", "bus": "port-a", "compatibility": "Optional native session attachment"},
         {"id": "port-a-ina226-10a", "model": "unit-ina226-10a", "bus": "port-a", "compatibility": "Optional native session attachment"},

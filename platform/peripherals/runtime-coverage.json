@@ -6,6 +6,7 @@
     "m5cardputeradv": "cardputer-adv"
   },
   "external_cases": {
+    "cores3-native-drive-ac": {"device": "cores3", "test": "tests/uiflow2/native_drive_ac/main.py", "evidence": "docs/evidence/2026-12-04-native-drive-ac/summary.json"},
     "cores3-native-servo-ina": {"device": "cores3", "test": "tests/uiflow2/native_servo_ina/main.py", "evidence": "docs/evidence/2026-12-04-native-servo-ina/summary.json"},
     "cores3-native-dof": {"device": "cores3", "test": "tests/uiflow2/native_dof/main.py", "evidence": "docs/evidence/2026-12-04-native-dof/summary.json"},
     "tab5-native-port-a-units": {"device": "tab5", "test": "tests/uiflow2/native_byte_unit/shared_bus.py", "evidence": "docs/evidence/2026-12-04-native-pahub/cross-chip.json"},
@@ -210,6 +211,7 @@
     }
   },
   "case_models": {
+    "cores3-native-drive-ac": ["unit-bldc-driver", "unit-ac-measure"],
     "cores3-native-servo-ina": ["unit-8servos2-i2c", "unit-ina226-1a", "unit-ina226-10a", "unit-pahub-v20"],
     "cores3-native-dof": ["unit-dof6", "unit-dof9", "unit-dof10", "unit-pahub-v20"],
     "tab5-native-port-a-units": ["unit-joystick2", "unit-ncir2", "unit-4relay"],
@@ -779,6 +781,7 @@
         "cores3-aw9523-full"
       ],
       "external": [
+        "cores3-native-drive-ac",
         "cores3-native-servo-ina",
         "cores3-native-dof",
         "cores3-native-pahub",
@@ -789,6 +792,8 @@
         "cores3-unified"
       ],
       "models": [
+        "unit-bldc-driver",
+        "unit-ac-measure",
         "unit-8servos2-i2c",
         "unit-ina226-1a",
         "unit-ina226-10a",
@@ -1273,6 +1278,8 @@
     }
   },
   "models": {
+    "unit-bldc-driver": {"external": ["cores3-native-drive-ac"]},
+    "unit-ac-measure": {"external": ["cores3-native-drive-ac"]},
     "unit-8servos2-i2c": {"external": ["cores3-native-servo-ina"]},
     "unit-ina226-1a": {"external": ["cores3-native-servo-ina"]},
     "unit-ina226-10a": {"external": ["cores3-native-servo-ina"]},
