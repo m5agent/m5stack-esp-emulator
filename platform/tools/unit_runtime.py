@@ -373,6 +373,7 @@ class UnitRegistry:
         attachments, occupied, instances = [], {}, {}
         onboard_addresses = NATIVE_PORT_A_BOARD_ADDRESSES.get(device_id, ())
         muxes = {"pahub-v20", "pahub-v21"}
+        upstream_hubs = {}
         for row in rows:
             if not isinstance(row, dict) or set(row) - {"id", "unit_id", "port_id", "initial", "parent_id"}:
                 raise UnitError("invalid_units", "invalid native Unit attachment fields")
@@ -430,8 +431,13 @@ class UnitRegistry:
                 if address in onboard_addresses:
                     raise UnitError("unit_address_conflict", f"I2C address 0x{address:02x} is occupied by a board device", 409)
                 if occupied.get(address, 0) & mask:
+                    hub_id = row["id"] if unit_id in muxes else upstream_hubs.get(address)
+                    if hub_id:
+                        raise UnitError("unit_address_conflict", f"I2C address 0x{address:02x} overlaps PaHub {hub_id}", 409)
                     raise UnitError("unit_address_conflict", "I2C Units share an address on the same bus", 409)
                 occupied[address] = occupied.get(address, 0) | mask
+                if unit_id in muxes:
+                    upstream_hubs[address] = row["id"]
             if row["id"] in instances:
                 raise UnitError("invalid_units", "Unit instance ids must be unique")
             instance = {**row, "initial": initial, "pins": port["pins"], "visual_port": port["visual_port"]}
