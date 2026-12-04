@@ -7,6 +7,7 @@
   },
   "external_cases": {
     "cores3-native-port-a-air-tags": {"device": "cores3", "test": "tests/uiflow2/native_port_a_air_tags/main.py", "evidence": "docs/evidence/2026-12-04-native-port-a-ranging/native-port-a-air-tags.json"},
+    "cores3-native-port-a-nfc-tag": {"device": "cores3", "test": "tests/uiflow2/native_port_a_nfc_tag/main.py", "evidence": "docs/evidence/2026-12-04-native-port-a-ranging/native-port-a-nfc-tag.json"},
     "cores3-native-port-a-ranging": {"device": "cores3", "test": "tests/uiflow2/native_port_a_ranging/main.py", "evidence": "docs/evidence/2026-12-04-native-port-a-ranging/native-port-a-ranging.json"},
     "cores3-native-port-a-gpio": {"device": "cores3", "test": "tests/uiflow2/native_port_a_gpio/main.py", "evidence": "docs/evidence/2026-12-04-native-port-a-displays/native-port-a-gpio.json"},
     "cores3-native-port-a-displays": {"device": "cores3", "test": "tests/uiflow2/native_port_a_displays/main.py", "evidence": "docs/evidence/2026-12-04-native-port-a-displays/native-port-a-displays.json"},
@@ -230,6 +231,7 @@
   },
   "case_models": {
     "cores3-native-port-a-air-tags": ["unit-co2", "unit-co2l", "unit-tmos-pir", "unit-rfid2", "unit-nfc"],
+    "cores3-native-port-a-nfc-tag": ["unit-nfc"],
     "cores3-native-port-a-ranging": ["unit-tof", "unit-mini-tof-90", "unit-tof4m"],
     "cores3-native-port-a-gpio": ["unit-color", "unit-dac", "unit-dcssr", "unit-dlight", "unit-extio", "unit-extio2", "unit-servo8-hat"],
     "cores3-native-port-a-displays": ["unit-glass", "unit-glass2", "unit-lcd", "unit-mini-oled", "unit-oled"],
@@ -833,6 +835,7 @@
         "cores3-native-port-a-gpio",
         "cores3-native-port-a-ranging",
         "cores3-native-port-a-air-tags",
+        "cores3-native-port-a-nfc-tag",
         "cores3-native-legacy",
         "cores3-native-input-unit",
         "cores3-native-drive-ac",
@@ -1483,7 +1486,7 @@
     "unit-co2l": {"external": ["cores3-native-port-a-air-tags"]},
     "unit-tmos-pir": {"external": ["cores3-native-port-a-air-tags"]},
     "unit-rfid2": {"external": ["cores3-native-port-a-air-tags"]},
-    "unit-nfc": {"external": ["cores3-native-port-a-air-tags"]},
+    "unit-nfc": {"external": ["cores3-native-port-a-air-tags", "cores3-native-port-a-nfc-tag"]},
     "unit-joystick": {"external": ["cores3-native-legacy"]},
     "unit-joystick-v11": {"external": ["cores3-native-legacy"]},
     "unit-ncir": {"external": ["cores3-native-legacy"]},

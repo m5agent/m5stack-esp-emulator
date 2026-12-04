@@ -94,7 +94,7 @@ NATIVE_RANGE_AND_TAG_DEFAULTS = {
     "tof4m": {"distance-mm": 1000, "data-ready": True},
     "tmos-pir": {"tobject-c": 25, "tambient-c": 25, "presence": False, "motion": False,
                  "shock": False, "gain-mode": 0, "odr": 0},
-    "nfc": {},
+    "nfc": {"tag-present": False},
     "rfid2": {"card-present": False, "uid-hex": "04010203", "card-data-hex": ""},
 }
 NATIVE_REGISTER_DEFAULTS = NATIVE_CONTROL_DEFAULTS | NATIVE_SENSOR_DEFAULTS | NATIVE_INSTRUMENT_DEFAULTS | NATIVE_ENVIRONMENT_DEFAULTS | NATIVE_DISPLAY_IO_DEFAULTS | NATIVE_RANGE_AND_TAG_DEFAULTS
