@@ -133,6 +133,10 @@
     "not-applicable"
   ],
   "models": {
+    "unit-joystick": {"name": "Joystick", "status": "simulated", "interface": "i2c", "address": "0x52", "capabilities": [], "data_plane": "Legacy joystick axis and button register bytes.", "injection": ["Session fixtures and guest I2C transactions"], "tested_devices": ["cores3"]},
+    "unit-joystick-v11": {"name": "Joystick v1.1", "status": "simulated", "interface": "i2c", "address": "0x52", "capabilities": [], "data_plane": "Legacy joystick axis and button register bytes.", "injection": ["Session fixtures and guest I2C transactions"], "tested_devices": ["cores3"]},
+    "unit-ncir": {"name": "NCIR", "status": "simulated", "interface": "i2c", "address": "0x5a", "capabilities": [], "data_plane": "MLX90614 ambient and object temperature SMBus words.", "injection": ["Session fixtures and guest I2C transactions"], "tested_devices": ["cores3"]},
+    "unit-unit-id": {"name": "Unit ID", "status": "simulated", "interface": "i2c", "address": "0x35", "capabilities": [], "data_plane": "ATECC command framing and synthetic revision, identity and random fixtures.", "injection": ["Session fixtures and guest I2C transactions"], "tested_devices": ["cores3"]},
     "unit-8angle": {"name": "8Angle", "status": "simulated", "interface": "i2c", "address": "0x43", "capabilities": [], "data_plane": "Native Port A ADC12, ADC8, switch and RGB register behavior.", "injection": ["Initial session fixtures", "Guest register writes"], "tested_devices": ["cores3"]},
     "unit-cardkb2": {"name": "CardKB2", "status": "simulated", "interface": "i2c", "address": "0x5f", "capabilities": [], "data_plane": "Native Port A legacy I2C key bytes and firmware version.", "injection": ["Initial session fixtures", "Guest register writes"], "tested_devices": ["cores3"]},
     "unit-bldc-driver": {"name": "BLDC Driver", "status": "simulated", "interface": "i2c", "address": "0x65", "capabilities": [], "data_plane": "Native Port A I2C register reads and writes with fixture-backed measurements.", "injection": ["Initial session fixtures", "Guest register writes"], "tested_devices": ["cores3"]},
@@ -2078,6 +2082,10 @@
         "https://docs.m5stack.com/en/core/CoreS3"
       ],
       "components": [
+        {"id": "port-a-joystick", "model": "unit-joystick", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-joystick-v11", "model": "unit-joystick-v11", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-ncir", "model": "unit-ncir", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-unit-id", "model": "unit-unit-id", "bus": "port-a", "compatibility": "Optional native session attachment"},
         {"id": "port-a-8angle", "model": "unit-8angle", "bus": "port-a", "compatibility": "Optional native session attachment"},
         {"id": "port-a-cardkb2", "model": "unit-cardkb2", "bus": "port-a", "compatibility": "Optional native session attachment"},
         {"id": "port-a-bldc-driver", "model": "unit-bldc-driver", "bus": "port-a", "compatibility": "Optional native session attachment"},

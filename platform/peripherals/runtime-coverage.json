@@ -6,6 +6,7 @@
     "m5cardputeradv": "cardputer-adv"
   },
   "external_cases": {
+    "cores3-native-legacy": {"device": "cores3", "test": "tests/uiflow2/native_legacy/main.py", "evidence": "docs/evidence/2026-12-04-native-legacy/summary.json"},
     "cores3-native-input-unit": {"device": "cores3", "test": "tests/uiflow2/native_input_unit/main.py", "evidence": "docs/evidence/2026-12-04-native-input-unit/summary.json"},
     "cores3-native-drive-ac": {"device": "cores3", "test": "tests/uiflow2/native_drive_ac/main.py", "evidence": "docs/evidence/2026-12-04-native-drive-ac/summary.json"},
     "cores3-native-servo-ina": {"device": "cores3", "test": "tests/uiflow2/native_servo_ina/main.py", "evidence": "docs/evidence/2026-12-04-native-servo-ina/summary.json"},
@@ -212,6 +213,7 @@
     }
   },
   "case_models": {
+    "cores3-native-legacy": ["unit-joystick", "unit-joystick-v11", "unit-ncir", "unit-unit-id"],
     "cores3-native-input-unit": ["unit-8angle", "unit-cardkb2"],
     "cores3-native-drive-ac": ["unit-bldc-driver", "unit-ac-measure"],
     "cores3-native-servo-ina": ["unit-8servos2-i2c", "unit-ina226-1a", "unit-ina226-10a", "unit-pahub-v20"],
@@ -783,6 +785,7 @@
         "cores3-aw9523-full"
       ],
       "external": [
+        "cores3-native-legacy",
         "cores3-native-input-unit",
         "cores3-native-drive-ac",
         "cores3-native-servo-ina",
@@ -795,6 +798,10 @@
         "cores3-unified"
       ],
       "models": [
+        "unit-joystick",
+        "unit-joystick-v11",
+        "unit-ncir",
+        "unit-unit-id",
         "unit-8angle",
         "unit-cardkb2",
         "unit-bldc-driver",
@@ -1283,6 +1290,10 @@
     }
   },
   "models": {
+    "unit-joystick": {"external": ["cores3-native-legacy"]},
+    "unit-joystick-v11": {"external": ["cores3-native-legacy"]},
+    "unit-ncir": {"external": ["cores3-native-legacy"]},
+    "unit-unit-id": {"external": ["cores3-native-legacy"]},
     "unit-8angle": {"external": ["cores3-native-input-unit"]},
     "unit-cardkb2": {"external": ["cores3-native-input-unit"]},
     "unit-bldc-driver": {"external": ["cores3-native-drive-ac"]},

@@ -1,0 +1,15 @@
+{
+  "validation": "virtual-device validation",
+  "device": "cores3",
+  "firmware_sha256": "9867ac7fc10f1a419a932c8369c80dbae2aa88faa2d53f22e66dfb2c9620f091",
+  "runtime_commit": "df77824dde2b7008fc7e41f0d130290a25fc8fcf",
+  "runtime_sha256": "5cd7e1250613be891b3901224352f7a81d2fe72665681b07620866abb1d93fd6",
+  "readback": [
+    "NATIVE_LEGACY_JOYSTICK 0 (35, 207, True)",
+    "NATIVE_LEGACY_JOYSTICK 1 (201, 49, False)",
+    "NATIVE_NCIR 23.25 37.649992",
+    "NATIVE_ID 0x260 20",
+    "MATRIX_PASS"
+  ],
+  "stop": "stopped; purge=0"
+}
