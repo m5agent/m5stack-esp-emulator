@@ -14,6 +14,15 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-12-04 Native Port A Units
+
+Virtual-device validation passed 6/6 cases through isolated esp32sim Device
+Service sessions. UIFlow2 v2.5.5 returned Joystick2 axes and button state,
+NCIR2 object/chip temperatures, and Relay4 mode/channel readback on both Core2
+and CoreS3. The [summary](evidence/2026-12-04-native-port-a/summary.json) records
+firmware and native runtime hashes, fixture inputs, serial readback, evidence ZIP hashes and terminal session states.
+Physical hardware and kinds outside these three Units were outside this run.
+
 ## 2026-12-04 UIFlow2 v2.5.5 API sweep invocation coverage
 
 Virtual-device validation on an agent-owned native Device Service (isolated
@@ -42,8 +51,11 @@ unchanged.
   figures (`2,343 / 5,552` and `2,493 / 4,889`) came from the pre-review probe
   and are not carried forward as current.
 - 2,797 cases still stop on an attached peer; 37 driver groups have an
-  implemented host Unit model, but the esp32sim lane rejects `units`
-  attachments (`409 units_not_supported`, "Units require a QEMU guest").
+  implemented host Unit model. This sweep does not attach `units`: the
+  esp32sim lane admits one Port A I2C Unit limited to Joystick2, NCIR2 and
+  4Relay, and the validation service used a rollout matching esp32sim
+  `dd2ea7e1`, where Unit attachments were not admitted. The other models still
+  cannot answer on this bus.
 - The run used 6 s batch deadlines. Timeouts count as invocation, not as
   functional PASS. `hardware`/`hat` keep unfiltered after an import abort. No
   SPI fixture is built because no board catalog in this tree declares the

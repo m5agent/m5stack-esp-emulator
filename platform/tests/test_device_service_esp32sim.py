@@ -17,6 +17,83 @@ from device_service_specs import load_device_specs
 
 
 class Esp32SimTests(unittest.TestCase):
+    def test_native_unit_admission_preflight(self):
+        service = DeviceService.__new__(DeviceService)
+        service._stop = threading.Event()
+        installation = Mock()
+        service.specs = {"cores3": SimpleNamespace(
+            default_runtime="esp32sim", supported=True, esp32sim_installation=installation,
+        )}
+        row = {"id": "stick", "unit_id": "joystick2", "port_id": "port-a"}
+        request = {"device_id": "cores3", "units": [row]}
+        for extra, message in (
+            ({"runtime_variant": "dual-kmeter"}, "Dual Kmeter"),
+            ({"units": [row | {"unit_id": "pir"}]}, "Pass runtime explicitly"),
+        ):
+            with self.subTest(extra=extra), self.assertRaisesRegex(ServiceError, message) as caught:
+                service.create_session(request | extra)
+            self.assertEqual((caught.exception.code, caught.exception.status), ("units_not_supported", 409))
+        installation.identity.assert_not_called()
+        installation.identity.return_value = {"service_features": []}
+        for options in ({}, {"runtime": "esp32sim"}):
+            with self.subTest(options=options), self.assertRaisesRegex(ServiceError, "lacks Port A") as caught:
+                service.create_session(request | options)
+            self.assertEqual((caught.exception.code, caught.exception.status), ("units_not_supported", 409))
+        self.assertEqual(installation.identity.call_count, 2)
+
+    def test_native_unit_input_preserves_permission_and_instance_errors(self):
+        session = Esp32SimDeviceSession.__new__(Esp32SimDeviceSession)
+        session._check_cancelled = Mock()
+        session.units = [{"id": "attached"}]
+        with patch.object(DeviceSession, "_require_runtime_permission") as permission:
+            for unit, code, status in (
+                ("missing", "unknown_unit_instance", 404),
+                ("attached", "unit_input_not_supported", 409),
+            ):
+                with self.assertRaises(ServiceError) as caught:
+                    session.unit_input({"id": unit, "values": {}})
+                self.assertEqual((caught.exception.code, caught.exception.status), (code, status))
+            permission.assert_called_with(session, "input.write")
+            session._check_cancelled.side_effect = ServiceError("cancelled", "Cancelled", 409)
+            permission.reset_mock()
+            with self.assertRaisesRegex(ServiceError, "Cancelled"):
+                session.unit_input({"id": "attached", "values": {}})
+            permission.assert_not_called()
+            permission.side_effect = ServiceError("forbidden", "Denied", 403)
+            session._check_cancelled.side_effect = None
+            with self.assertRaisesRegex(ServiceError, "Denied"):
+                session.unit_input({"id": "missing", "values": {}})
+
+    def test_launch_serializes_native_unit_fixtures(self):
+        cases = (
+            ("joystick2", {"x-position": 1234, "y-position": 2345, "button-pressed": True}, "joystick2,1234,2345,true"),
+            ("ncir2", {"object-c": -12.25, "chip-c": 31.5}, "ncir2,-1225,3150,false"),
+            ("ncir2", {"object-c": 380}, "ncir2,32767,2500,false"),
+            ("4relay", {}, "4relay,0,0,false"),
+        )
+        with tempfile.TemporaryDirectory() as path:
+            session = Esp32SimDeviceSession.__new__(Esp32SimDeviceSession)
+            session.board = runtime.BOARDS["core2"]
+            session.spec = SimpleNamespace(id="core2", esp32sim_installation=Mock())
+            session.spec.esp32sim_installation.identity.return_value = {}
+            session.virtual_flash = Path(path) / "flash"
+            session.stdout_path, session.stderr_path = Path(path) / "out", Path(path) / "err"
+            session.flash_info = {}
+            session.storage_config = {}
+            session.network_config = {}
+            session._camera = session._mic = session._capture_speaker = None
+            session._unix_wifi_peer = session._radio_slot = session.hci_port = session.control = None
+            session.program_transport = session.storage_info = False
+            session._persist_session = session._check_cancelled = Mock()
+            for unit, initial, argument in cases:
+                session.units = [{"unit_id": unit, "initial": initial}]
+                with (self.subTest(unit=unit, initial=initial),
+                      patch.object(runtime, "spawn_command", return_value=["esp32sim"]),
+                      patch("device_service.subprocess.Popen", side_effect=OSError("record launch")) as spawn,
+                      self.assertRaisesRegex(OSError, "record launch")):
+                    session._launch()
+                self.assertEqual(spawn.call_args.args[0][:3], ["esp32sim", "--port-a-unit", argument])
+
     def test_session_state_samples_only_a_supported_live_runtime(self):
         session = Esp32SimDeviceSession.__new__(Esp32SimDeviceSession)
         session._lock = threading.RLock()

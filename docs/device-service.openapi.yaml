@@ -769,7 +769,8 @@ paths:
             preserves historical protocol research, not current capability.
             Host admission does not inherit another host's validation.
             With device_id, every Unit also contains host_admission for
-            standalone/default-initial runtime=qemu placement, including
+            standalone placement with default inputs, using esp32sim for supported
+            native combinations and qemu for other combinations, including
             admitted, port_ids and per-port structured rejection reasons.
             Topology and requested initial values are revalidated at creation.
           content:
@@ -5671,6 +5672,12 @@ components:
             program_modes per device; admission alone is not hardware validation.
         units:
           type: array
+          description: >
+            With port-a-unit, esp32sim supports one joystick2, ncir2 or 4relay
+            on port-a for Core2 and CoreS3. The Dual Kmeter variant is excluded.
+            Fixture inputs are creation-only. For a nonempty attachment list,
+            omit runtime only on a native default with supported attachments.
+            Other combinations must specify runtime explicitly.
           maxItems: 16
           items:
             $ref: "#/components/schemas/UnitAttachment"
