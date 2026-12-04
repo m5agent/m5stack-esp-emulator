@@ -11608,7 +11608,7 @@ class Esp32SimDeviceSession(DeviceSession):
                     continue
                 if kind in {"ina226-1a", "ina226-10a"}:
                     voltage = values.get("bus-voltage-v", 5)
-                    current = values.get("current-a", 0.5 if kind == "ina226-1a" else 1)
+                    current = values.get("current-a", 1)
                     command += ["--i2c-unit", f"{route},{kind},{voltage},{current}"]
                     continue
                 if kind in {"dof6", "dof9", "dof10"}:
