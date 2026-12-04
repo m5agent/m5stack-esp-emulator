@@ -3560,10 +3560,13 @@ for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 
 window.addEventListener('blur', () => void releaseInputs());
 window.addEventListener('pagehide', () => {
   state.selection++;
+  const {shell, picker} = state;
+  state.shell = null;
+  state.picker = null;
   void stopRun().catch(error);
   disposeUnitPreview();
-  state.shell?.dispose();
-  state.picker?.dispose();
+  shell?.dispose();
+  picker?.dispose();
 });
 
 $('serialChannel').addEventListener('change', () => {

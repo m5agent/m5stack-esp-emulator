@@ -26,6 +26,12 @@ for (const mode of ['stop', 'restart', 'pagehide', 'pending release', 'timeout',
   };
   const state = {run: {kind: 'browser', controller}, holds: new Map(), runGeneration: 0,
     abort: {abort() { events.push('terminate'); }}};
+  if (mode === 'pagehide') {
+    state.picker = {
+      dispose() { events.push('dispose picker'); },
+      setLocked() { assert.fail('Stop tried to unlock the closed picker'); },
+    };
+  }
   const noop = () => {};
   const ctx = {state, setTimeout, clearTimeout, performance, active: () => true,
     message: noop, status: noop, updateCapability: noop, setBrowserModelsPaused: noop,
@@ -41,11 +47,13 @@ for (const mode of ['stop', 'restart', 'pagehide', 'pending release', 'timeout',
   }
   const stopped = mode === 'pagehide' ? (ctx.hide(), state.stopping)
     : mode === 'restart' ? ctx.startRun() : ctx.stopRun();
-  assert.deepEqual(events, [[true, 0], [true, 1], [false, 0], [false, 1]]);
+  const dispatched = [[true, 0], [true, 1], [false, 0], [false, 1]];
+  if (mode === 'pagehide') dispatched.push('dispose picker');
+  assert.deepEqual(events, dispatched);
   if (['stop', 'restart', 'pagehide', 'pending release'].includes(mode)) receipts.forEach(resolve => resolve());
   await stopped;
   const acknowledged = ['stop', 'restart', 'pagehide', 'pending release'].includes(mode) ? [['queued', 0], ['queued', 1]] : [];
-  assert.deepEqual(events.slice(4), [...acknowledged, 'terminate', 'stop', ...(mode === 'restart' ? ['start'] : [])]);
+  assert.deepEqual(events.slice(dispatched.length), [...acknowledged, 'terminate', 'stop', ...(mode === 'restart' ? ['start'] : [])]);
 }
 
 const shell = section("  shell.on?.(\n    'touch',", "  shell.on?.('encoder'");
