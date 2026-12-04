@@ -1,7 +1,7 @@
 {
   "repository": "https://github.com/m5agent/esp32sim.git",
   "ref": "refs/heads/t3/native-unit-thermal2",
-  "commit": "1ad0770be2007b67e08b5691a4257d04b9c772fe",
+  "commit": "7a21f3ea461b858d5c7145aa157cafbff4c5108c",
   "roms": {
     "esp32s3_rev0_rom.elf": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
     "esp32p4_rev0_rom.elf": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
@@ -51,6 +51,7 @@
     "i2c-unit",
     "i2c-byte-unit",
     "i2c-thermal2",
+    "i2c-bmm350",
     "network-fault",
     "dial-encoder-state",
     "touch-drag",

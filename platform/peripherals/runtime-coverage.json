@@ -6,6 +6,7 @@
     "m5cardputeradv": "cardputer-adv"
   },
   "external_cases": {
+    "cores3-native-bmm350": {"device": "cores3", "test": "tests/uiflow2/native_bmm350/main.py", "evidence": "docs/evidence/2026-12-04-native-bmm350/summary.json"},
     "cores3-native-thermal2": {"device": "cores3", "test": "tests/uiflow2/native_thermal2/main.py", "evidence": "docs/evidence/2026-12-04-native-thermal2/summary.json"},
     "basic-v27-native-port-a-units": {"device": "basic-v27", "test": "tests/uiflow2/native_byte_unit/shared_bus.py", "evidence": "docs/evidence/2026-12-04-native-byte-unit/summary.json"},
     "dial-native-port-a-units": {"device": "dial", "test": "tests/uiflow2/native_byte_unit/shared_bus.py", "evidence": "docs/evidence/2026-12-04-native-byte-unit/summary.json"},
@@ -204,6 +205,7 @@
     }
   },
   "case_models": {
+    "cores3-native-bmm350": ["unit-bmm350", "unit-thermal2"],
     "cores3-native-thermal2": ["unit-thermal2"],
     "basic-v27-native-port-a-units": ["unit-joystick2", "unit-ncir2", "unit-4relay"],
     "dial-native-port-a-units": ["unit-joystick2", "unit-ncir2", "unit-4relay"],
@@ -767,12 +769,14 @@
         "cores3-aw9523-full"
       ],
       "external": [
+        "cores3-native-bmm350",
         "cores3-native-thermal2",
         "cores3-native-byte-units",
         "cores3-native-port-a-units",
         "cores3-unified"
       ],
       "models": [
+        "unit-bmm350",
         "unit-thermal2",
         "unit-bytebutton",
         "unit-byteswitch",
@@ -1240,7 +1244,8 @@
     }
   },
   "models": {
-    "unit-thermal2": {"external": ["cores3-native-thermal2"]},
+    "unit-bmm350": {"external": ["cores3-native-bmm350"]},
+    "unit-thermal2": {"external": ["cores3-native-thermal2", "cores3-native-bmm350"]},
     "unit-byteswitch": {"external": ["cores3-native-byte-units"]},
     "unit-bytebutton": {"external": ["cores3-native-byte-units"]},
     "unit-4relay": {"external": ["basic-v27-native-port-a-units", "dial-native-port-a-units", "core2-native-port-a-units", "cores3-native-port-a-units"]},

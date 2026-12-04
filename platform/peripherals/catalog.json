@@ -133,6 +133,7 @@
     "not-applicable"
   ],
   "models": {
+    "unit-bmm350": {"name": "BMM350 Unit", "status": "simulated", "interface": "i2c", "address": "0x14", "capabilities": [], "data_plane": "Native Port A register reads with Bosch I2C dummy bytes, synthetic OTP completion and fixture-derived magnetic field and temperature samples.", "injection": ["Initial session fixtures", "Guest register writes"], "tested_devices": ["cores3"]},
     "unit-thermal2": {"name": "Thermal2", "status": "simulated", "interface": "i2c", "address": "0x32", "capabilities": [], "data_plane": "Native Port A I2C register transactions for device identity, button, alarm, refresh rate, threshold, temperature statistics and packed samples.", "injection": ["Initial session fixtures", "Guest register writes"], "tested_devices": ["cores3"]},
     "unit-4relay": {"name": "4Relay", "status": "simulated", "interface": "i2c", "address": "0x26", "capabilities": [], "data_plane": "esp32sim controller registers and FIFOs through the Port A GPIO route. Guest-written mode and relay bits round-trip at 0x10–0x11.", "injection": ["Session attachment and initial fixture values", "Guest I2C register writes"], "tested_devices": ["basic-v27", "core2", "cores3", "dial"]},
     "unit-ncir2": {"name": "NCIR2", "status": "simulated", "interface": "i2c", "address": "0x5a", "capabilities": [], "data_plane": "esp32sim controller registers and FIFOs through the Port A GPIO route. Object and chip temperature fixture; reads 0x00–0x01 and 0x90–0x91.", "injection": ["Session attachment and initial fixture values", "Guest I2C register writes"], "tested_devices": ["basic-v27", "core2", "cores3", "dial"]},
@@ -2065,6 +2066,7 @@
         "https://docs.m5stack.com/en/core/CoreS3"
       ],
       "components": [
+        {"id": "port-a-bmm350", "model": "unit-bmm350", "bus": "port-a", "compatibility": "Optional native session attachment"},
         {"id": "port-a-thermal2", "model": "unit-thermal2", "bus": "port-a", "compatibility": "Optional native session attachment"},
         {"id": "port-a-bytebutton", "model": "unit-bytebutton", "bus": "port-a", "compatibility": "Optional native session attachment"},
         {"id": "port-a-byteswitch", "model": "unit-byteswitch", "bus": "port-a", "compatibility": "Optional native session attachment"},

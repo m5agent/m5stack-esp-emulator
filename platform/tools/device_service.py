@@ -11589,6 +11589,15 @@ class Esp32SimDeviceSession(DeviceSession):
             for unit in self.units:
                 values = unit["initial"]
                 kind = unit["unit_id"]
+                if kind == "bmm350":
+                    pins = unit["pins"]
+                    x = values.get("magnetic-x", 0)
+                    y = values.get("magnetic-y", 0)
+                    z = values.get("magnetic-z", 0)
+                    temperature = values.get("temperature-c", 25)
+                    fixture = f"{kind},{x},{y},{z},{temperature}"
+                    command += ["--i2c-unit", f"{pins['yellow']},{pins['white']},{fixture}"]
+                    continue
                 if kind == "thermal2":
                     pins = unit["pins"]
                     median = values.get("median-c", 25)
@@ -14198,6 +14207,8 @@ class DeviceService:
             # Validate the installed pin before any firmware preparation.
             native_identity = spec.esp32sim_installation.identity(native_board)
             native_features = native_identity.get("service_features", ())
+            if any(unit["unit_id"] == "bmm350" for unit in units) and "i2c-bmm350" not in native_features:
+                raise ServiceError("units_not_supported", "Runtime lacks BMM350 support", 409)
             if any(unit["unit_id"] == "thermal2" for unit in units) and "i2c-thermal2" not in native_features:
                 raise ServiceError("units_not_supported", "Runtime lacks Thermal2 support", 409)
             if any(unit["unit_id"] in {"bytebutton", "byteswitch"} for unit in units) and (

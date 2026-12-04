@@ -28441,6 +28441,16 @@
           "minimum": -2000,
           "maximum": 2000,
           "unit": "uT"
+        },
+        "temperature-c": {
+          "type": "number",
+          "label": "Temperature fixture",
+          "default": 25.0,
+          "default_source": "synthetic-test-fixture",
+          "readOnly": false,
+          "minimum": -40,
+          "maximum": 85,
+          "unit": "°C"
         }
       },
       "outputs": {
