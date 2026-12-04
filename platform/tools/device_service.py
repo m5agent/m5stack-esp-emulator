@@ -11498,7 +11498,10 @@ class Esp32SimDeviceSession(DeviceSession):
             identity["cpu_execution"] = "interpreter"
         self.flash_info["runtime_identity"] = identity
         live_flash = self._supports_service_feature("flash-snapshot")
-        grove_tmp105 = self.spec.id in esp32sim.GROVE_TMP105_DEVICES and self._supports_service_feature("grove-tmp105")
+        grove_tmp105 = (
+            not self.units and self.spec.id in esp32sim.GROVE_TMP105_DEVICES
+            and self._supports_service_feature("grove-tmp105")
+        )
         self.flash_info["live_flash"] = "snapshot" if live_flash else "volatile"
         self.flash_info["media"] = {
             **({"camera_image_artifact_id": self._camera} if self._camera else {}),
