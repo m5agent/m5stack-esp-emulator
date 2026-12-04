@@ -1971,6 +1971,7 @@
       }
     },
     "heart": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3",
@@ -2143,6 +2144,7 @@
       }
     },
     "encoder": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3",
@@ -2386,6 +2388,7 @@
       }
     },
     "thermal": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -3463,6 +3466,7 @@
       }
     },
     "cardkb": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3",
@@ -3996,6 +4000,7 @@
       }
     },
     "scroll": {
+      "esp32sim_hosts": ["cores3"],
       "max_live_input_fields": 1,
       "status": "implemented",
       "hosts": [
@@ -6136,6 +6141,7 @@
       }
     },
     "acssr": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "atoms3r"
@@ -7719,6 +7725,7 @@
       }
     },
     "dds": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -8188,6 +8195,7 @@
       }
     },
     "kmeter-iso-v11": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -9010,6 +9018,7 @@
       }
     },
     "mini-imu": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -9120,6 +9129,7 @@
       }
     },
     "env-pro": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -9866,6 +9876,7 @@
       }
     },
     "cardkb-original": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -10459,6 +10470,7 @@
       }
     },
     "mini-imu-pro": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3"
