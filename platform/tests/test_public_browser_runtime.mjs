@@ -38,6 +38,18 @@ assert.throws(()=>validateBrowserFirmware(overlap,getBrowserProfile('cores3')),{
 const corrupt = firmware(); new DataView(corrupt).setUint32(0x10000+28,0xfffffff,true);
 assert.throws(()=>validateBrowserFirmware(corrupt,getBrowserProfile('papers3')),{code:'truncated_firmware'});
 assert.equal(validateBrowserFirmware(firmware(0,0x1000),getBrowserProfile('stickc')),true);
+const corep4x = getBrowserProfile('corep4x');
+assert.equal(corep4x.board, 'm5stack-corep4x');
+assert.equal(corep4x.romChip, 'esp32p4-rev3');
+assert.deepEqual(corep4x.display, {width:480, height:480});
+const factoryLayout = new Uint8Array(firmware(0x12, 0x2000));
+factoryLayout.copyWithin(0x9000, 0x8000, 0x8040);
+factoryLayout.fill(0, 0x8000, 0x8040);
+assert.throws(()=>validateBrowserFirmware(factoryLayout,corep4x),{code:'merged_firmware_required'});
+assert.equal(validateBrowserFirmware(factoryLayout, {
+  ...corep4x, referenceSha256:sha256Bytes(factoryLayout),
+}),true);
+
 const basic = getBrowserProfile('basic-v27');
 const classicMerged = new Uint8Array(firmware(0,0x1000));
 classicMerged[0x1003] = 0x20;
@@ -349,5 +361,56 @@ console.log('browser adapter image admission, worker lifecycle, native-frame, in
   } finally {
     if (priorAudioContext) globalThis.AudioContext = priorAudioContext;
     else delete globalThis.AudioContext;
+  }
+}
+
+// Exercise the workbench's actual raw-canvas handlers with overlapping pointers.
+{
+  const {readFileSync} = await import('node:fs');
+  const {runInNewContext} = await import('node:vm');
+  const source = readFileSync(new URL('../web/public.js', import.meta.url), 'utf8');
+  const start = source.indexOf('let coreP4xBrowserPointer;');
+  const end = source.indexOf("window.addEventListener('blur'", start);
+  const handlers = new Map();
+  const touches = [];
+  const canvas = {
+    width: 480, height: 480,
+    addEventListener: (type, handler) => handlers.set(type, handler),
+    getBoundingClientRect: () => ({left: 0, top: 0, width: 480, height: 480}),
+    setPointerCapture() {},
+    closest: () => null,
+  };
+  const state = {selected: {id: 'corep4x'}, run: {kind: 'browser'}};
+  runInNewContext(source.slice(start, end), {
+    state, $: () => canvas, deliverInput: event => touches.push([event.x, event.down]),
+  });
+  const emit = (type, pointerId, isPrimary = true, pointerType = 'mouse') =>
+    handlers.get(type)({pointerId, isPrimary, pointerType, clientX: pointerId, clientY: 40, buttons: 1});
+  emit('pointerdown', 1);
+  emit('pointerdown', 2, false);
+  emit('pointermove', 2, false);
+  emit('pointerup', 2, false);
+  emit('pointermove', 1);
+  emit('lostpointercapture', 1);
+  emit('pointerdown', 3);
+  emit('pointercancel', 3);
+  emit('lostpointercapture', 3);
+  assert.deepEqual(touches, [[1, true], [1, true], [1, false], [3, true], [3, false]]);
+  touches.length = 0;
+  emit('pointerdown', 4);
+  emit('pointerdown', 5, true, 'touch');
+  emit('pointermove', 5, true, 'touch');
+  emit('pointerup', 5, true, 'touch');
+  emit('pointermove', 4);
+  emit('pointerup', 4);
+  assert.deepEqual(touches, [[4, true], [4, true], [4, false]]);
+
+  for (const id of ['cores3', 'core2', 'tab5']) {
+    touches.length = 0;
+    state.selected.id = id;
+    emit('pointerdown', 4);
+    emit('pointerup', 4);
+    emit('lostpointercapture', 4);
+    assert.deepEqual(touches, [[4, true], [4, false]]);
   }
 }

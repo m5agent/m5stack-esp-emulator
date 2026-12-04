@@ -13938,6 +13938,7 @@ class DeviceService:
                 flash_size=spec.flash_size,
                 firmware_sha=hashlib.sha256(data).hexdigest() if runtime == esp32sim.RUNTIME else firmware_sha,
                 expected_chip_id_value=expected_chip_id(spec.soc),
+                partition_offset=esp32sim.partition_table_offset(spec.id, firmware_sha),
             )
             return {
                 "path": image,
@@ -14870,6 +14871,7 @@ class DeviceService:
                 padded, flash_size=spec.flash_size,
                 firmware_sha=hashlib.sha256(padded).hexdigest(),
                 expected_chip_id_value=expected_chip_id(spec.soc),
+                partition_offset=esp32sim.partition_table_offset(spec.id, firmware_sha),
             )
         elif runtime != "network":
             profile = (
@@ -16738,6 +16740,7 @@ def validate_complete_flash_image(
     flash_size: int,
     firmware_sha: str,
     expected_chip_id_value: int | None,
+    partition_offset: int = PARTITION_TABLE_OFFSET,
 ) -> dict:
     """Validate a complete flash image without rewriting it.
 
@@ -16786,7 +16789,7 @@ def validate_complete_flash_image(
     if offset_error:
         raise ServiceError("bootloader_offset_mismatch", offset_error, 422)
 
-    partition_table = parse_partition_table(data)
+    partition_table = parse_partition_table(data, partition_offset)
     if not partition_table["valid"]:
         raise ServiceError(
             "direct_flash_layout_invalid",

@@ -1161,6 +1161,35 @@
       }
     },
     {
+      "id": "corep4x",
+      "name": "Core P4X",
+      "group": "esp32-p4",
+      "soc": "ESP32-P4NRW32X",
+      "backend": "esp32sim-esp32p4",
+      "qemu_status": "separate-backend",
+      "display": {
+        "type": "ips",
+        "width": 480,
+        "height": 480,
+        "shape": "square",
+        "driver": "ST7102",
+        "touch": true
+      },
+      "peripheral_status": "partial",
+      "blockers": [
+        "EMAC DMA and PHY link are absent",
+        "Optional C6 module and host transport are absent",
+        "I2S PCM and codec audio are absent",
+        "SDMMC media path is absent",
+        "USB host controller and endpoints are absent",
+        "CSI and JPEG paths are absent",
+        "IR board routing and waveform input are unverified",
+        "Board power-button state machine is absent",
+        "I/O expander coverage is limited to factory startup"
+      ],
+      "reason": "Core P4X uses the ESP32-P4 rev3 esp32sim board."
+    },
+    {
       "id": "tab5",
       "name": "Tab5",
       "group": "esp32-p4",

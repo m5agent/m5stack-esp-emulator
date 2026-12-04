@@ -18,6 +18,8 @@
 - **本地 Device Service**通过 `/api/v1` 管理固件、会话、画面、控制器输入和取证。1.99.5 已验证 Tab5 UserDemo 原版双麦录放。其他板型、镜像和运行模式各有独立准入。[项目状态](docs/project-status.md) · [验证台账](docs/validation-ledger.md)
 - **固件审核**区分镜像准入、应用行为和模型缺口。保存快照可复审原版 Core2 和 Cardputer ADV，并保留来源与结果。[审核工作流](docs/firmware-review-and-simulation-workflow.md)
 
+- Core P4X 的 480 × 480 触屏板型使用 ESP32-P4 rev3 运行时。[机型说明](devices/esp32-p4/corep4x/README.md)
+
 ## 当前剩余工作
 
 - **P0**继续核对 Dial 快速输入、Core2 2048 同 BIN 真机对照、原版存储与受控联网，以及 Tab5 启动和 RTC/崩溃观测。

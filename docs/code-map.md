@@ -805,3 +805,5 @@ Dial 转环输入由 `test_public_qemu_encoder.mjs` 检查固定路径和不回�
 
 `tests/browser-qemu/startup_timing/prepare.py` 为原固定示例生成只读启动时戳观测器。
 源码锁、完整脚本等价与路径合同用于复现已有计时方法；生成与语法检查不授予 guest PASS。
+
+Core P4X uses the shared P4 native executable. Its [board descriptors](../devices/esp32-p4/corep4x/) and [archive replay cases](../tests/firmware/corep4x/) record the board profile and firmware hashes.

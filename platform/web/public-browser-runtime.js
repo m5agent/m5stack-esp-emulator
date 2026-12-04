@@ -43,7 +43,7 @@ import { USB_HID_FIRMWARE, usbHidExample } from './public-usb-hid-examples.js';
 import { MODBUS_RTU_FIRMWARE, modbusRtuExample } from './public-modbus-rtu.js';
 import admittedBoards from './esp32sim-browser-boards.json' with {type:'json'};
 
-export const ESP32SIM_SOURCE_COMMIT = '6b5335bdc34bb4a2ddd65a3785f197936c4794af';
+export const ESP32SIM_SOURCE_COMMIT = '28f532aa4a137dc37cabb4912bb3ffac7f52d023';
 export const ESP32SIM_LEGACY_COMMIT = '3cd3db3b7202e9fc559328c7247c11134c0437f9';
 export const ESP32SIM_DUAL_KMETER_BOARD = 'm5stack-cores3+dual-kmeter';
 const CAP_RADIO_KIND = Object.freeze({cc1101:'02',lora1262:'01',lora868:'01',sx1276:'03'});
@@ -135,13 +135,16 @@ export function resolveBrowserFirmwareProfile(firmware, profile) {
 export function validateBrowserFirmware(firmware, profile) {
   const bytes = firmware instanceof ArrayBuffer ? new Uint8Array(firmware) : firmware;
   requireValue(bytes instanceof Uint8Array, 'invalid_firmware', '固件必须是二进制数据。');
-  const flashBytes = profile.flashMb * 1024 * 1024, table = 0x8000;
+  const flashBytes = profile.flashMb * 1024 * 1024;
+  const factoryCoreP4x = profile.deviceId === 'corep4x' && bytes[0x9000] === 0xaa
+    && sha256Bytes(bytes) === profile.referenceSha256;
+  const table = factoryCoreP4x ? 0x9000 : 0x8000;
   requireValue(Object.hasOwn(CHIP_LAYOUT,profile.chip), 'firmware_chip_mismatch', '所选芯片尚未配置浏览器 Flash 布局。');
   const layout = CHIP_LAYOUT[profile.chip];
   const bootloader = layout.bootloader;
   requireValue(bytes.length <= flashBytes, 'flash_overflow', '固件超过该设备的 Flash 容量。');
   requireValue(bytes.length > table + 32 && bytes[bootloader] === 0xe9 && bytes[table] === 0xaa && bytes[table + 1] === 0x50,
-    'merged_firmware_required', `浏览器运行需要完整合并固件，引导程序须位于 0x${bootloader.toString(16)}，分区表须位于 0x8000。`);
+    'merged_firmware_required', `浏览器运行需要完整合并固件，引导程序须位于 0x${bootloader.toString(16)}，分区表须位于 0x${table.toString(16)}。`);
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const image = (at, end) => {
     requireValue(at + 24 <= end && bytes[at] === 0xe9 && bytes[at + 1] > 0 && bytes[at + 1] <= 16, 'truncated_firmware', '固件镜像头无效或不完整。');
@@ -511,7 +514,7 @@ export class PublicBrowserRuntime {
     try {
       active();
       this.audioPlayer = audio?.player;
-      const tab5 = profile.chip === 'esp32p4';
+      const tab5 = profile.deviceId === 'tab5';
       const input = new Uint8Array(firmware);
       const firmwareInputSha256 = sha256Bytes(input);
       const arduinoRtc = profile.deviceId === 'cores3' && firmwareInputSha256 === ARDUINO_RTC_FIRMWARE;
@@ -764,7 +767,7 @@ export class PublicBrowserRuntime {
         requireValue(rom.sha256 === layout.sha256, 'rom_mismatch', '芯片 ROM 与已审阅版本不匹配。');
         return rom;
       };
-      const rom = await fetchRom(revision3 ? 'esp32p4-rev3' : profile.chip);
+      const rom = await fetchRom(revision3 ? 'esp32p4-rev3' : profile.romChip ?? profile.chip);
       const c6Rom = tab5 ? await fetchRom('esp32c6') : null;
       const flash = new Uint8Array(profile.flashMb * 1024 * 1024);
       flash.fill(0xff);
