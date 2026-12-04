@@ -1,15 +1,39 @@
 {
   "validation": "virtual-device validation",
   "device": "cores3",
-  "board_preset": "m5stack-cores3+byteswitch",
-  "runtime_commit": "fde1924c6f2c22ef8c4692025f94ec789e42ad39",
-  "runtime_sha256": "4dd699e9350bcb49847eb4a15cf3365c72867b1eeeebb8809fafae0d1b0b29f1",
-  "firmware_sha256": "9867ac7fc10f1a419a932c8369c80dbae2aa88faa2d53f22e66dfb2c9620f091",
-  "evidence_sha256": "263d0d05d040aa82fdef7cc27cc12b9d2aa58ae90b147c2aa959184f9fd7757c",
+  "firmware": "UIFlow2 v2.5.5 stock merged image, Device Service uiflow-live source bootstrap",
+  "source_firmware_sha256": "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833",
+  "firmware_sha256": "c985f73bc51301c9b608694c04937651b321dd0d44bcc27d4febfba418cbdfc0",
+  "runtime_commit": "fefce2c74fd60be2a5eeab2b7911270cbde3cf56",
+  "runtime_sha256": "7f713d4e6a6c4246e4427301dcfb404bd69afed624ab7741d32e43d48f4a9411",
+  "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+  "session_id": "b5b64d241c3a4ec1bcc982f1a80763a0",
+  "units": [
+    {
+      "id": "bb",
+      "unit_id": "bytebutton",
+      "initial": {
+        "state-bitmap": 165,
+        "brightness": 91
+      }
+    },
+    {
+      "id": "bs",
+      "unit_id": "byteswitch",
+      "initial": {
+        "state-bitmap": 90,
+        "brightness": 91
+      }
+    }
+  ],
   "old_address": "0x46",
   "new_address": "0x56",
-  "old_address_nack": true,
-  "readback": "0xff",
-  "marker": "MATRIX_PASS",
-  "pin_note": "runtime_commit fde1924c matches this PR's pinned runtime; this run is recorded at the pin."
+  "migration": "ByteButtonUnit/ByteSwitchUnit.set_i2c_address(0x50+0x10) moves 0x46 to 0x56; the guest reads back 0x56 and keeps its state bitmap.",
+  "readback": [
+    "NATIVE_BYTE bytebutton 165 1 87 67 1 (False, True, False, True, True, False, True, False)",
+    "NATIVE_BYTE byteswitch 90 1 86 67 1 (True, False, True, False, False, True, False, True)",
+    "MATRIX_PASS"
+  ],
+  "stop": "stopped, purge=0, Flash released",
+  "physical_hardware": "NOT RUN"
 }
