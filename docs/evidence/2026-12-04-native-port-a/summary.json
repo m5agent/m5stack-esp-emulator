@@ -325,5 +325,5 @@
       "terminal_state": "stopped"
     }
   ],
-  "pin_note": "runtime_commit c0e6de06 is an ancestor of this PR's pinned runtime bbb0463e\u2026; this run predates the pin."
+  "pin_note": "runtime_commit c0e6de0602fae8810bed5b5be6e2a049c66f27b0 is an ancestor of this PR's pinned runtime 573dc9d1; this run predates the pin."
 }
