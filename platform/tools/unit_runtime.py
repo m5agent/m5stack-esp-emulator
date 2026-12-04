@@ -19,6 +19,20 @@ from device_service_audio import UNIT_AUDIO_MAX_TRACKS
 ROOT = Path(__file__).resolve().parents[2]
 UNIT_ROOT = ROOT / "platform/units"
 INSTANCE_ID = re.compile(r"[a-z][a-z0-9_-]{0,47}\Z")
+# On-board I2C peers routed to the Port A nets in the native board models.
+# The other admitted boards route their on-board peers to separate nets.
+NATIVE_PORT_A_BOARD_ADDRESSES = {
+    "basic-v27": (0x75,),  # IP5306
+    "core2": (),
+    "cores3": (),
+    "dial": (),
+    "nesso-n1": (),
+    "papercolor": (),
+    "stackchan": (),
+    "stamplc": (),
+    "stopwatch": (),
+    "tab5": (),
+}
 MAX_ATTACHMENTS = 16
 
 
@@ -212,32 +226,66 @@ class UnitRegistry:
                      if port["id"] == "port-a"), None)
         if port is None:
             raise UnitError("units_not_supported", "esp32sim Port A wiring is unavailable", 409)
-        attachments, occupied, instances = [], set(), set()
+        attachments, occupied, instances = [], {}, {}
+        onboard_addresses = NATIVE_PORT_A_BOARD_ADDRESSES.get(device_id, ())
+        muxes = {"pahub-v20", "pahub-v21"}
         for row in rows:
-            if not isinstance(row, dict) or set(row) - {"id", "unit_id", "port_id", "initial"}:
+            if not isinstance(row, dict) or set(row) - {"id", "unit_id", "port_id", "initial", "parent_id"}:
                 raise UnitError("invalid_units", "invalid native Unit attachment fields")
             if not isinstance(row.get("id"), str) or not INSTANCE_ID.fullmatch(row["id"]):
                 raise UnitError("invalid_units", "Unit instance id must be a short lowercase identifier")
             unit_id = row.get("unit_id")
-            if (not isinstance(unit_id, str) or device_id not in self.profiles.get(unit_id, {}).get("esp32sim_hosts", ())
-                    or row.get("port_id") != "port-a"):
-                raise UnitError("units_not_supported", "esp32sim supports Joystick2, NCIR2 and 4Relay on Port A", 409)
+            if not isinstance(unit_id, str) or device_id not in self.profiles.get(unit_id, {}).get("esp32sim_hosts", ()):
+                raise UnitError("units_not_supported", "Unit has no native Port A model on this board", 409)
+            parent = row.get("parent_id")
+            port_id = row.get("port_id")
+            channel = None
+            if parent is None:
+                if port_id != "port-a":
+                    raise UnitError("units_not_supported", "Native root Units require Port A", 409)
+            else:
+                if not isinstance(parent, str) or not INSTANCE_ID.fullmatch(parent):
+                    raise UnitError("invalid_unit_topology", "parent_id must identify an attached PaHub")
+                if unit_id in muxes or not isinstance(port_id, str) or not re.fullmatch(r"channel-[0-5]", port_id):
+                    raise UnitError("invalid_unit_topology", "PaHub children require channel-0 through channel-5")
+                channel = int(port_id[-1])
             initial = self.input_values(unit_id, row.get("initial", {}))
-            if initial.get("i2c-address", 0x63) != 0x63:
+            for field in initial:
+                if self.units[unit_id]["inputs"][field].get("readOnly"):
+                    raise UnitError("invalid_unit_input", f"{unit_id}.{field} is read-only")
+            if unit_id == "joystick2" and initial.get("i2c-address", 0x63) != 0x63:
                 raise UnitError("unit_input_not_supported", "esp32sim Joystick2 uses its default address", 409)
             rgb = initial.get("rgb-hex", "")
             if rgb and not re.fullmatch(r"[0-9a-fA-F]{54}", rgb):
                 raise UnitError("invalid_unit_input", "rgb-hex must encode nine RGB triples")
-            addresses = set(self.units[unit_id]["interface"]["address_7bit"])
-            if addresses & occupied:
-                raise UnitError("unit_address_conflict", "I2C Units share an address on Port A", 409)
+            if unit_id in muxes:
+                address = initial.get("i2c-address", 0x70)
+                if not 0x70 <= address <= 0x77:
+                    raise UnitError("invalid_unit_input", "PaHub addresses must be 0x70 through 0x77")
+                addresses = {address}
+            else:
+                addresses = set(self.units[unit_id]["interface"]["address_7bit"])
+            mask = 0xff if channel is None else 1 << channel
+            for address in addresses:
+                if address in onboard_addresses:
+                    raise UnitError("unit_address_conflict", f"I2C address 0x{address:02x} is occupied by a board device", 409)
+                if occupied.get(address, 0) & mask:
+                    raise UnitError("unit_address_conflict", "I2C Units share an address on the same bus", 409)
+                occupied[address] = occupied.get(address, 0) | mask
             if row["id"] in instances:
                 raise UnitError("invalid_units", "Unit instance ids must be unique")
-            occupied.update(addresses)
-            instances.add(row["id"])
-            attachments.append({**row, "initial": initial, "pins": port["pins"],
-                                "visual_port": port["visual_port"]})
-        return attachments
+            instance = {**row, "initial": initial, "pins": port["pins"], "visual_port": port["visual_port"]}
+            if channel is not None:
+                instance["channel"] = channel
+            instances[row["id"]] = instance
+            attachments.append(instance)
+        hubs = [row for row in attachments if row["unit_id"] in muxes]
+        if len(hubs) > 1:
+            raise UnitError("invalid_unit_topology", "Only one native PaHub can be attached", 409)
+        for row in attachments:
+            if "channel" in row and (not hubs or row["parent_id"] != hubs[0]["id"]):
+                raise UnitError("invalid_unit_topology", "parent_id must reference the attached PaHub")
+        return hubs + [row for row in attachments if row["unit_id"] not in muxes]
 
     def attachments(self, device_id: str, runtime: str, value: Any) -> list[dict]:
         if value is None:

@@ -6,6 +6,9 @@
     "m5cardputeradv": "cardputer-adv"
   },
   "external_cases": {
+    "tab5-native-port-a-units": {"device": "tab5", "test": "tests/uiflow2/native_byte_unit/shared_bus.py", "evidence": "docs/evidence/2026-12-04-native-pahub/cross-chip.json"},
+    "nesso-n1-native-port-a-units": {"device": "nesso-n1", "test": "tests/uiflow2/native_byte_unit/shared_bus.py", "evidence": "docs/evidence/2026-12-04-native-pahub/cross-chip.json"},
+    "cores3-native-pahub": {"device": "cores3", "test": "tests/uiflow2/native_pahub/main.py", "evidence": "docs/evidence/2026-12-04-native-pahub/summary.json"},
     "cores3-native-bmm350": {"device": "cores3", "test": "tests/uiflow2/native_bmm350/main.py", "evidence": "docs/evidence/2026-12-04-native-bmm350/summary.json"},
     "cores3-native-thermal2": {"device": "cores3", "test": "tests/uiflow2/native_thermal2/main.py", "evidence": "docs/evidence/2026-12-04-native-thermal2/summary.json"},
     "basic-v27-native-port-a-units": {"device": "basic-v27", "test": "tests/uiflow2/native_byte_unit/shared_bus.py", "evidence": "docs/evidence/2026-12-04-native-byte-unit/summary.json"},
@@ -205,6 +208,9 @@
     }
   },
   "case_models": {
+    "tab5-native-port-a-units": ["unit-joystick2", "unit-ncir2", "unit-4relay"],
+    "nesso-n1-native-port-a-units": ["unit-joystick2", "unit-ncir2", "unit-4relay"],
+    "cores3-native-pahub": ["unit-pahub-v20", "unit-pahub-v21", "unit-joystick2"],
     "cores3-native-bmm350": ["unit-bmm350", "unit-thermal2"],
     "cores3-native-thermal2": ["unit-thermal2"],
     "basic-v27-native-port-a-units": ["unit-joystick2", "unit-ncir2", "unit-4relay"],
@@ -769,6 +775,7 @@
         "cores3-aw9523-full"
       ],
       "external": [
+        "cores3-native-pahub",
         "cores3-native-bmm350",
         "cores3-native-thermal2",
         "cores3-native-byte-units",
@@ -776,6 +783,8 @@
         "cores3-unified"
       ],
       "models": [
+        "unit-pahub-v20",
+        "unit-pahub-v21",
         "unit-bmm350",
         "unit-thermal2",
         "unit-bytebutton",
@@ -991,9 +1000,13 @@
         "nesso-gpio-irq"
       ],
       "external": [
+        "nesso-n1-native-port-a-units",
         "nesso-unified"
       ],
       "models": [
+        "unit-joystick2",
+        "unit-ncir2",
+        "unit-4relay",
         "bmi270",
         "lora-sx1262",
         "i2s-buzzer-c6",
@@ -1021,6 +1034,7 @@
     },
     "tab5": {
       "external": [
+        "tab5-native-port-a-units",
         "tab5-hosted-peripherals",
         "tab5-rs485",
         "tab5-peripheral-scenarios",
@@ -1029,6 +1043,9 @@
         "tab5-sdmmc-slot0"
       ],
       "models": [
+        "unit-joystick2",
+        "unit-ncir2",
+        "unit-4relay",
         "esp32c6-hosted",
         "rs485",
         "touch-st7123",
@@ -1244,13 +1261,15 @@
     }
   },
   "models": {
+    "unit-pahub-v20": {"external": ["cores3-native-pahub"]},
+    "unit-pahub-v21": {"external": ["cores3-native-pahub"]},
     "unit-bmm350": {"external": ["cores3-native-bmm350"]},
     "unit-thermal2": {"external": ["cores3-native-thermal2", "cores3-native-bmm350"]},
     "unit-byteswitch": {"external": ["cores3-native-byte-units"]},
     "unit-bytebutton": {"external": ["cores3-native-byte-units"]},
-    "unit-4relay": {"external": ["basic-v27-native-port-a-units", "dial-native-port-a-units", "core2-native-port-a-units", "cores3-native-port-a-units"]},
-    "unit-ncir2": {"external": ["basic-v27-native-port-a-units", "dial-native-port-a-units", "core2-native-port-a-units", "cores3-native-port-a-units"]},
-    "unit-joystick2": {"external": ["basic-v27-native-port-a-units", "dial-native-port-a-units", "core2-native-port-a-units", "cores3-native-port-a-units"]},
+    "unit-4relay": {"external": ["tab5-native-port-a-units", "nesso-n1-native-port-a-units", "basic-v27-native-port-a-units", "dial-native-port-a-units", "core2-native-port-a-units", "cores3-native-port-a-units"]},
+    "unit-ncir2": {"external": ["tab5-native-port-a-units", "nesso-n1-native-port-a-units", "basic-v27-native-port-a-units", "dial-native-port-a-units", "core2-native-port-a-units", "cores3-native-port-a-units"]},
+    "unit-joystick2": {"external": ["tab5-native-port-a-units", "nesso-n1-native-port-a-units", "cores3-native-pahub", "basic-v27-native-port-a-units", "dial-native-port-a-units", "core2-native-port-a-units", "cores3-native-port-a-units"]},
     "chain-uart": {"external": ["chain-captain-userdemo"]},
     "tab5-standby-latch": {
       "external": [

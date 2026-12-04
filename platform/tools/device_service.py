@@ -11589,17 +11589,23 @@ class Esp32SimDeviceSession(DeviceSession):
             for unit in self.units:
                 values = unit["initial"]
                 kind = unit["unit_id"]
+                pins = unit.get("pins", {})
+                route = f"{pins.get('yellow')},{pins.get('white')}"
+                if "channel" in unit:
+                    route += f",channel={unit['channel']}"
+                if kind in {"pahub-v20", "pahub-v21"}:
+                    address = values.get("i2c-address", 0x70)
+                    command += ["--i2c-unit", f"{route},pahub,{address},0"]
+                    continue
                 if kind == "bmm350":
-                    pins = unit["pins"]
                     x = values.get("magnetic-x", 0)
                     y = values.get("magnetic-y", 0)
                     z = values.get("magnetic-z", 0)
                     temperature = values.get("temperature-c", 25)
                     fixture = f"{kind},{x},{y},{z},{temperature}"
-                    command += ["--i2c-unit", f"{pins['yellow']},{pins['white']},{fixture}"]
+                    command += ["--i2c-unit", f"{route},{fixture}"]
                     continue
                 if kind == "thermal2":
-                    pins = unit["pins"]
                     median = values.get("median-c", 25)
                     average = values.get("average-c", 25)
                     differential = values.get("differential-c", 0)
@@ -11607,17 +11613,16 @@ class Esp32SimDeviceSession(DeviceSession):
                     alarm = values.get("alarm-status", 0)
                     refresh = values.get("refresh-rate", 4)
                     fixture = f"{kind},{median},{average},{differential},{button},{alarm},{refresh}"
-                    command += ["--i2c-unit", f"{pins['yellow']},{pins['white']},{fixture}"]
+                    command += ["--i2c-unit", f"{route},{fixture}"]
                     continue
                 if kind in {"bytebutton", "byteswitch"}:
-                    pins = unit["pins"]
                     bitmap = values.get("state-bitmap", 255)
                     brightness = values.get("brightness", 128)
                     mode = values.get("led-mode", 0)
                     irq = str(values.get("irq-enable", False)).lower()
                     rgb = values.get("rgb-hex", "")
                     fixture = f"{kind},{bitmap},{brightness},{mode},{irq},{rgb}"
-                    command += ["--i2c-unit", f"{pins['yellow']},{pins['white']},{fixture}"]
+                    command += ["--i2c-unit", f"{route},{fixture}"]
                     continue
                 if kind == "joystick2":
                     first, second = values.get("x-position", 0), values.get("y-position", 0)
@@ -11631,8 +11636,7 @@ class Esp32SimDeviceSession(DeviceSession):
                 pressed = str(values.get("button-pressed", False)).lower()
                 fixture = f"{kind},{first},{second},{pressed}"
                 if self._supports_service_feature("i2c-unit"):
-                    pins = unit["pins"]
-                    command += ["--i2c-unit", f"{pins['yellow']},{pins['white']},{fixture}"]
+                    command += ["--i2c-unit", f"{route},{fixture}"]
                 else:
                     command += ["--port-a-unit", fixture]
             if no_jit:
@@ -14207,6 +14211,12 @@ class DeviceService:
             # Validate the installed pin before any firmware preparation.
             native_identity = spec.esp32sim_installation.identity(native_board)
             native_features = native_identity.get("service_features", ())
+            if units and device_id in {"nesso-n1", "tab5"} and "i2c-p4-c6" not in native_features:
+                raise ServiceError("units_not_supported", "Runtime lacks native Port A support on this chip", 409)
+            if any(unit["unit_id"] in {"pahub-v20", "pahub-v21"} for unit in units) and (
+                "i2c-pahub" not in native_features
+            ):
+                raise ServiceError("units_not_supported", "Runtime lacks PaHub support", 409)
             if any(unit["unit_id"] == "bmm350" for unit in units) and "i2c-bmm350" not in native_features:
                 raise ServiceError("units_not_supported", "Runtime lacks BMM350 support", 409)
             if any(unit["unit_id"] == "thermal2" for unit in units) and "i2c-thermal2" not in native_features:
