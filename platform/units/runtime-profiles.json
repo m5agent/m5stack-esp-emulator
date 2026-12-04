@@ -9196,6 +9196,7 @@
     },
     "unit-id": {
       "status": "implemented",
+      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5"],
       "hosts": [
         "cores3"
       ],

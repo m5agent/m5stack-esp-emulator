@@ -11597,6 +11597,9 @@ class Esp32SimDeviceSession(DeviceSession):
                     address = values.get("i2c-address", 0x70)
                     command += ["--i2c-unit", f"{route},pahub,{address},0"]
                     continue
+                if kind == "unit-id":
+                    command += ["--i2c-unit", f"{route},{kind}"]
+                    continue
                 if kind in {"joystick", "joystick-v11", "ncir"}:
                     defaults = ({"ambient-c": 25, "object-c": 32} if kind == "ncir" else
                                 {"x-raw": 128, "y-raw": 128, "button-raw": 0})
@@ -14270,10 +14273,10 @@ class DeviceService:
                 "i2c-pahub" not in native_features
             ):
                 raise ServiceError("units_not_supported", "Runtime lacks PaHub support", 409)
-            if any(unit["unit_id"] in {"joystick", "joystick-v11", "ncir"} for unit in units) and (
+            if any(unit["unit_id"] in {"joystick", "joystick-v11", "ncir", "unit-id"} for unit in units) and (
                 "i2c-legacy" not in native_features
             ):
-                raise ServiceError("units_not_supported", "Runtime lacks legacy Joystick and NCIR support", 409)
+                raise ServiceError("units_not_supported", "Runtime lacks the legacy I2C fixture set", 409)
             if any(unit["unit_id"] in {"8angle", "cardkb2"} for unit in units) and (
                 "i2c-angle-cardkb" not in native_features
             ):
