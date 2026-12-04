@@ -29,6 +29,20 @@ NATIVE_SERVOS8_HEX_FIELDS = {
     "uid-hex": 12,
     "input-levels-hex": 8,
 }
+# On-board I2C peers routed to the Port A nets in the native board models.
+# The other admitted boards route their on-board peers to separate nets.
+NATIVE_PORT_A_BOARD_ADDRESSES = {
+    "basic-v27": (0x75,),  # IP5306
+    "core2": (),
+    "cores3": (),
+    "dial": (),
+    "nesso-n1": (),
+    "papercolor": (),
+    "stackchan": (),
+    "stamplc": (),
+    "stopwatch": (),
+    "tab5": (),
+}
 MAX_ATTACHMENTS = 16
 
 
@@ -223,8 +237,7 @@ class UnitRegistry:
         if port is None:
             raise UnitError("units_not_supported", "esp32sim Port A wiring is unavailable", 409)
         attachments, occupied, instances = [], {}, {}
-        # The Basic v2.7's Port A shares the native Core board IP5306 bus.
-        onboard_addresses = {0x75} if device_id == "basic-v27" else set()
+        onboard_addresses = NATIVE_PORT_A_BOARD_ADDRESSES.get(device_id, ())
         muxes = {"pahub-v20", "pahub-v21"}
         for row in rows:
             if not isinstance(row, dict) or set(row) - {"id", "unit_id", "port_id", "initial", "parent_id"}:
