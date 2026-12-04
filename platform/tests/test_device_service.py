@@ -381,7 +381,8 @@ class DeviceServiceUnitTests(unittest.TestCase):
         registry = device_service_module.UnitRegistry()
         with mock.patch.object(device_service_module, "UnitRegistry", side_effect=[registry]) as factory, mock.patch.object(DeviceSession, "start"):
             result = self.service.create_session({
-                "device_id": "cores3", "units": [{"id": "button1", "unit_id": "button", "port_id": "port-a"}],
+                "device_id": "cores3", "runtime": "qemu",
+                "units": [{"id": "button1", "unit_id": "button", "port_id": "port-a"}],
             })
         session = self.service.get_session(result["session_id"])
         self.assertEqual(factory.call_count, 1)
