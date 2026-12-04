@@ -6,6 +6,7 @@
     "m5cardputeradv": "cardputer-adv"
   },
   "external_cases": {
+    "cores3-native-legacy": {"device": "cores3", "test": "tests/uiflow2/native_legacy/main.py", "evidence": "docs/evidence/2026-12-04-native-legacy/summary.json"},
     "stopwatch-native-port-a-units": {"device": "stopwatch", "test": "tests/uiflow2/native_byte_unit/shared_bus.py", "evidence": "docs/evidence/2026-12-04-native-port-a/board-review.json"},
     "stamplc-native-port-a-units": {"device": "stamplc", "test": "tests/uiflow2/native_byte_unit/shared_bus.py", "evidence": "docs/evidence/2026-12-04-native-port-a/board-review.json"},
     "stackchan-native-port-a-units": {"device": "stackchan", "test": "tests/uiflow2/native_byte_unit/shared_bus.py", "evidence": "docs/evidence/2026-12-04-native-port-a/board-review.json"},
@@ -216,6 +217,7 @@
     }
   },
   "case_models": {
+    "cores3-native-legacy": ["unit-joystick", "unit-joystick-v11", "unit-ncir", "unit-unit-id"],
     "stopwatch-native-port-a-units": ["unit-joystick2", "unit-ncir2", "unit-4relay"],
     "stamplc-native-port-a-units": ["unit-joystick2", "unit-ncir2", "unit-4relay"],
     "stackchan-native-port-a-units": ["unit-joystick2", "unit-ncir2", "unit-4relay"],
@@ -795,6 +797,7 @@
         "cores3-aw9523-full"
       ],
       "external": [
+        "cores3-native-legacy",
         "cores3-native-input-unit",
         "cores3-native-drive-ac",
         "cores3-native-servo-ina",
@@ -807,6 +810,10 @@
         "cores3-unified"
       ],
       "models": [
+        "unit-joystick",
+        "unit-joystick-v11",
+        "unit-ncir",
+        "unit-unit-id",
         "unit-8angle",
         "unit-cardkb2",
         "unit-bldc-driver",
@@ -1307,6 +1314,10 @@
     }
   },
   "models": {
+    "unit-joystick": {"external": ["cores3-native-legacy"]},
+    "unit-joystick-v11": {"external": ["cores3-native-legacy"]},
+    "unit-ncir": {"external": ["cores3-native-legacy"]},
+    "unit-unit-id": {"external": ["cores3-native-legacy"]},
     "unit-8angle": {"external": ["cores3-native-input-unit"]},
     "unit-cardkb2": {"external": ["cores3-native-input-unit"]},
     "unit-bldc-driver": {"external": ["cores3-native-drive-ac"]},
