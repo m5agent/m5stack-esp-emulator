@@ -404,9 +404,9 @@ class UnitRegistry:
         if port is None:
             raise UnitError("units_not_supported", "esp32sim Port A wiring is unavailable", 409)
         attachments, occupied, instances = [], {}, {}
+        upstream_addresses, hub_addresses = set(), {}
         onboard_addresses = NATIVE_PORT_A_BOARD_ADDRESSES.get(device_id, ())
         muxes = {"pahub-v20", "pahub-v21"}
-        upstream_hubs = {}
         for row in rows:
             if not isinstance(row, dict) or set(row) - {"id", "unit_id", "port_id", "initial", "parent_id"}:
                 raise UnitError("invalid_units", "invalid native Unit attachment fields")
@@ -465,14 +465,22 @@ class UnitRegistry:
             for address in addresses:
                 if address in onboard_addresses:
                     raise UnitError("unit_address_conflict", f"I2C address 0x{address:02x} is occupied by a board device", 409)
-                if occupied.get(address, 0) & mask:
-                    hub_id = row["id"] if unit_id in muxes else upstream_hubs.get(address)
-                    if hub_id:
-                        raise UnitError("unit_address_conflict", f"I2C address 0x{address:02x} overlaps PaHub {hub_id}", 409)
-                    raise UnitError("unit_address_conflict", "I2C Units share an address on the same bus", 409)
-                occupied[address] = occupied.get(address, 0) | mask
                 if unit_id in muxes:
-                    upstream_hubs[address] = row["id"]
+                    # The hub controller sits on the upstream bus with the root
+                    # Units; a channel child is isolated behind its own segment.
+                    if address in upstream_addresses or address in hub_addresses:
+                        raise UnitError("unit_address_conflict", f"I2C address 0x{address:02x} overlaps PaHub {row['id']}", 409)
+                    hub_addresses[address] = row["id"]
+                elif channel is None:
+                    if address in hub_addresses:
+                        raise UnitError("unit_address_conflict", f"I2C address 0x{address:02x} overlaps PaHub {hub_addresses[address]}", 409)
+                    if address in upstream_addresses or occupied.get(address, 0):
+                        raise UnitError("unit_address_conflict", "I2C Units share an address on the same bus", 409)
+                    upstream_addresses.add(address)
+                else:
+                    if address in upstream_addresses or occupied.get(address, 0) & mask:
+                        raise UnitError("unit_address_conflict", "I2C Units share an address on the same bus", 409)
+                    occupied[address] = occupied.get(address, 0) | mask
             if row["id"] in instances:
                 raise UnitError("invalid_units", "Unit instance ids must be unique")
             instance = {**row, "initial": initial, "pins": port["pins"], "visual_port": port["visual_port"]}
