@@ -5401,3 +5401,16 @@ followed by zero. The RTC, fixed fuel-gauge fixture and stationary IMU each
 have their own guest assertion in the archive replay harness. The regression
 summary includes firmware, export, runtime and framebuffer hashes and cleanup
 observations. [Browser review evidence](evidence/2026-12-04-corep4x/browser-review-summary.json)
+
+## 2026-12-05 Core P4X browser multi-contact touch
+
+Virtual-device validation on the isolated static workbench used esp32sim
+`e603ab27e56cf1d073d8498ef84672d172f6eea6` and browser WASM SHA-256
+`8db166c9c3a9ac7baf7ee215c0246914bd99781e2fd5b8f7801ae513f9630644`.
+Chrome CDP supplied overlapping touches to the 480 × 480 canvas. The Arduino
+multi-touch firmware SHA-256
+`bf74435f2baed7f944d3a6f789b76526f1c9dcd01bee5f4b7a23a8c95da3ab77`
+reported `1 → 2 → 3 → 2 → 1 → 0` through CST3530. Workers and workbench
+iframes both returned to zero after Stop. The browser summary records the
+earlier CDP failures, all fixture hashes and the regression results.
+[Browser replay evidence](evidence/2026-12-05-corep4x-browser-multitouch/summary.json)

@@ -102,7 +102,7 @@ async function entry({search='',pageUrl=pageRoot,siteServiceUrl='',isolationErro
   element('referenceExample').options=[...html.matchAll(/<option value="([^"]+)"/g)]
     .map(([,value])=>({value,hidden:false,textContent:''}));
   const radios=new Map(['reference','url','local'].map(value=>[value,{value,checked:value==='reference'}]));
-  const document={getElementById:element,querySelectorAll:()=>[],
+  const document={addEventListener(){},getElementById:element,querySelectorAll:()=>[],
     querySelector(selector){if(selector.includes(':checked'))return [...radios.values()].find(item=>item.checked);
       const match=selector.match(/\[value="([^"]+)"\]/);return match?radios.get(match[1]):null;},
     createElement:makeElement,createTextNode:text=>({textContent:text})};
@@ -140,7 +140,7 @@ async function entry({search='',pageUrl=pageRoot,siteServiceUrl='',isolationErro
   windowFixture.parent=embedded?{}:windowFixture;
   const context=vm.createContext({...dependencies,document,window:windowFixture,
     navigator:{clipboard:{writeText:async url=>clipboard.push(url)}},location:{href:new URL(search,pageUrl).href,search},
-    URL:TestURL,URLSearchParams,Map,TextEncoder,TextDecoder,AbortController,DOMException,Blob,console,setTimeout,BroadcastChannel,
+    URL:TestURL,URLSearchParams,Map,TextEncoder,TextDecoder,AbortController,DOMException,Blob,console,setTimeout,clearTimeout,BroadcastChannel,
     fetch:fetchFixture,events,serviceRows,
   });
   vm.runInContext(body+`
@@ -331,6 +331,8 @@ cc1101Cleanup.state.picker=null;
 cc1101Cleanup.windowListeners.get('pagehide')();
 assert.equal(closeCount,2,'navigation closes the pair before the guest stop');
 assert.equal(pairOptions.canUse(),false);
+await cc1101Cleanup.state.stopping;
+
 assert.equal(stopped,true);
 const cc1101WrongBoard=await entry({search:'?device=cores3&autostart=0',cc1101Examples});
 cc1101WrongBoard.element('referenceExample').value='cc1101-rf-rx';

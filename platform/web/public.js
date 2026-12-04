@@ -1076,7 +1076,7 @@ function updateCapability() {
   $('capabilityText').textContent =
     selectedLane === 'browser'
       ? device?.id === 'corep4x'
-        ? '固件在当前浏览器中执行，支持单点触摸。'
+        ? '固件在当前浏览器中执行，支持最多五个同时触点。'
         : '固件在当前浏览器中执行，屏幕与串口来自模拟器。不同固件的兼容性仍有边界。'
       : selectedLane === 'service'
         ? device?.id === 'corep4x'
@@ -1578,6 +1578,11 @@ async function selectDevice(id, {openGeneration} = {}) {
       const profile = state.run?.kind === 'browser' ? state.run.controller.profile : null;
       const [x,y] = profile?.nativeRasterRotation === 90
         ? [event.y,profile.display.height - 1 - event.x] : [event.x,event.y];
+      if (indexedTouch()) {
+        updateContact('shell', event.pointerId, event.phase ?? event.action, {x,y});
+        return;
+      }
+      if (event.phase === 'lost') return;
       void deliverInput({type:'touch',x,y,down:event.down ?? !['end','cancel'].includes(event.action)},event);
     },
   );
@@ -1598,10 +1603,82 @@ async function selectDevice(id, {openGeneration} = {}) {
   renderUnits();
   if (state.service) await loadServiceUnits(selection);
 }
-async function releaseInputs(run = state.run) {
+const contacts = new Map();
+const pendingContactReleases = new Set();
+function indexedTouch() {
+  return state.run?.kind === 'browser' && state.run.controller.profile?.deviceId === 'corep4x';
+}
+async function sendContact(contact, point, down) {
+  const command = {type:'touch-contact', slot:contact.slot, ...point, down};
+  const key = `touch-contact-${contact.slot}`;
+  if (down) state.holds.set(key, command);
+  else state.holds.delete(key);
+  contact.point = point;
+  contact.last = performance.now();
+  return contact.run.controller.input(command).catch(cause => {
+    if (active(contact.run)) error(cause);
+  });
+}
+function flushContact(contact) {
+  clearTimeout(contact.timer);
+  contact.timer = null;
+  if (!contact.pending) return;
+  const point = contact.pending;
+  contact.pending = null;
+  void sendContact(contact, point, true);
+}
+function endContact(key, contact) {
+  contacts.delete(key);
+  flushContact(contact);
+  const release = sendContact(contact, contact.point, false).finally(() => {
+    pendingContactReleases.delete(release);
+  });
+  pendingContactReleases.add(release);
+  return release;
+}
+function updateContact(surface, pointerId, action, point) {
+  if (!Number.isInteger(pointerId)) return false;
+  const key = `${surface}:${pointerId}`;
+  const contact = contacts.get(key);
+  if (action === 'start') {
+    if (contact || !active(state.run) || state.busy || state.run.releasingInputs
+        || state.run.controller.status !== 'running') return false;
+    const used = new Set([...contacts.values()].map(entry => entry.slot));
+    const slot = [0,1,2,3,4].find(index => !used.has(index));
+    if (slot === undefined) return false;
+    const next = {slot, run:state.run, timer:null};
+    contacts.set(key, next);
+    void sendContact(next, point, true);
+    return true;
+  }
+  if (!contact || contact.run !== state.run) return false;
+  if (action === 'move') {
+    contact.pending = point;
+    const remaining = 8 - (performance.now() - contact.last);
+    if (remaining <= 0) flushContact(contact);
+    else if (contact.timer === null) contact.timer = setTimeout(() => flushContact(contact), Math.ceil(remaining));
+  } else {
+    void endContact(key, contact);
+  }
+  return true;
+}
+async function releaseInputs(run = state.run, timeoutMs) {
+  for (const [key, contact] of contacts) {
+    if (contact.run === run) endContact(key, contact);
+  }
   const held = [...state.holds.values()];
   state.holds.clear();
-  await Promise.allSettled(held.map((command) => run?.controller.input({...command, down: false})));
+  const settled = Promise.allSettled([
+    ...pendingContactReleases,
+    ...held.map(async command => run?.controller.input({...command, down: false})),
+  ]);
+  if (timeoutMs === undefined) return settled;
+  let timer;
+  try {
+    await Promise.race([settled, new Promise(resolve => { timer = setTimeout(resolve, timeoutMs); })]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 async function deliverInput(command, original = {}) {
   const run = state.run;
@@ -1609,7 +1686,17 @@ async function deliverInput(command, original = {}) {
   try {
     if (run.kind === 'browser') {
       if (command.type==='touch' && (run.controller.profile?.inputs?.touch === false || run.controller instanceof PublicQemuRuntime && !run.controller.profile?.inputs?.touch)) return;
-      if (command.type === 'reset') {closeBrowserRadioPair(run);await releaseInputs(run);}
+      if (command.type === 'reset') {
+        closeBrowserRadioPair(run);
+        run.releasingInputs = true;
+        try {
+          await releaseInputs(run);
+          if (active(run)) await run.controller.input(command);
+        } finally {
+          run.releasingInputs = false;
+        }
+        return;
+      }
       if (command.type === 'capacitive-touch') {
         const key = `capacitive-touch-${command.zone}`;
         if (command.down) state.holds.set(key, command);
@@ -1660,10 +1747,11 @@ async function stopRun() {
   if (state.stopping) return state.stopping;
   const generation = ++state.runGeneration;
   message('browserAudioStatus');
-  state.abort?.abort();
+  const abort = state.abort;
   state.abort = null;
   const run = state.run;
   if (!run) {
+    abort?.abort();
     setBrowserModelsPaused(false);
     state.busy = false;
     await state.picker?.setLocked(false);
@@ -1680,7 +1768,12 @@ async function stopRun() {
   updateCapability();
   const attempt = (async () => {
     try {
-      await releaseInputs(run);
+      try {
+        // The esp32sim abort listener terminates its Worker synchronously.
+        await releaseInputs(run, 250);
+      } finally {
+        abort?.abort();
+      }
       const lastSession = run.controller.current;
       const result=await run.controller.stop();
       if (run.controller instanceof PublicQemuRuntime) {
@@ -3440,22 +3533,11 @@ $('unitExplorer').addEventListener('toggle', () => {
   if (!$('unitExplorer').open) disposeUnitPreview();
   else if (!state.unitShell && state.units[0]) void selectUnit(state.selectedUnit || state.units[0].id).catch(error);
 });
-let coreP4xBrowserPointer;
 for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'lostpointercapture'])
   $('rawFrameCanvas').addEventListener(type, (event) => {
     if (type === 'pointermove' && !event.buttons) return;
     const canvas = $('rawFrameCanvas'),
       rect = canvas.getBoundingClientRect();
-    if (state.selected?.id === 'corep4x' && state.run?.kind === 'browser') {
-      if (type === 'pointerdown') {
-        if (!event.isPrimary || coreP4xBrowserPointer?.run === state.run) return;
-        coreP4xBrowserPointer = {id: event.pointerId, run: state.run};
-      } else {
-        if (coreP4xBrowserPointer?.run !== state.run || coreP4xBrowserPointer.id !== event.pointerId) return;
-        if (type !== 'pointermove') coreP4xBrowserPointer = undefined;
-      }
-    } else if (type === 'lostpointercapture') return;
-    if (type === 'pointerdown') canvas.setPointerCapture(event.pointerId);
     const shownX = Math.max(0, Math.min(canvas.width - 1, Math.floor(((event.clientX - rect.left) * canvas.width) / rect.width)));
     const shownY = Math.max(0, Math.min(canvas.height - 1, Math.floor(((event.clientY - rect.top) * canvas.height) / rect.height)));
     const panel = canvas.closest('#rawFramePanel');
@@ -3463,20 +3545,34 @@ for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 
     const counterclockwise = panel?.dataset.portraitRotationDeg === '90';
     let x=shownX,y=shownY;
     if(portrait)[x,y]=counterclockwise?[canvas.height-1-shownY,shownX]:[shownY,canvas.width-1-shownX];
+    if (indexedTouch()) {
+      const action = type === 'pointerdown' ? 'start' : type === 'pointermove' ? 'move' : 'end';
+      if (updateContact('raw', event.pointerId, action, {x,y}) && action === 'start')
+        canvas.setPointerCapture(event.pointerId);
+      return;
+    }
+    if (type === 'lostpointercapture') return;
+    if (type === 'pointerdown') canvas.setPointerCapture(event.pointerId);
     void deliverInput({
       type: 'touch', x, y,
       down: ['pointerdown', 'pointermove'].includes(type),
     });
   });
 window.addEventListener('blur', () => void releaseInputs());
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') void releaseInputs();
+});
+// Stop, Restart and device changes can wait for release acknowledgements up to
+// the timeout. Navigation is best-effort because the page can freeze first.
 window.addEventListener('pagehide', () => {
   state.selection++;
-  closeBrowserRadioPair(state.run);
+  const {shell, picker} = state;
+  state.shell = null;
+  state.picker = null;
+  void stopRun().catch(error);
   disposeUnitPreview();
-  state.abort?.abort();
-  state.run?.controller.stop();
-  state.shell?.dispose();
-  state.picker?.dispose();
+  shell?.dispose();
+  picker?.dispose();
 });
 
 $('serialChannel').addEventListener('change', () => {

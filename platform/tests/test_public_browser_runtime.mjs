@@ -106,6 +106,15 @@ assert.equal(runtime.observe().persistentStorage,false);
 assert.equal((await runtime.input({type:'touch',x:10,y:20,down:true})).delivery,'queued');
 assert.equal(JSON.parse(worker.calls.at(-1).data).down,1);
 await assert.rejects(runtime.input({type:'button',id:'power',down:true}),{code:'unsupported_control'});
+const originalProfile = runtime.profile;
+const indexed = {type:'touch-contact',slot:4,x:10,y:20,down:true};
+await assert.rejects(runtime.input(indexed),{code:'unsupported_control'});
+runtime.profile = corep4x;
+await runtime.input(indexed);
+assert.deepEqual(JSON.parse(worker.calls.at(-1).data),{t:'touch-contact',slot:4,x:10,y:20,down:1});
+await assert.rejects(runtime.input({...indexed,slot:5}),{code:'invalid_input'});
+runtime.profile = originalProfile;
+
 await runtime.pause();
 assert.equal(runtime.observe().status,'paused');
 await assert.rejects(runtime.input({type:'touch',x:10,y:20,down:true}),{code:'not_running'});
@@ -364,53 +373,59 @@ console.log('browser adapter image admission, worker lifecycle, native-frame, in
   }
 }
 
-// Exercise the workbench's actual raw-canvas handlers with overlapping pointers.
+// Exercise the workbench's actual raw-canvas handlers.
 {
   const {readFileSync} = await import('node:fs');
   const {runInNewContext} = await import('node:vm');
   const source = readFileSync(new URL('../web/public.js', import.meta.url), 'utf8');
-  const start = source.indexOf('let coreP4xBrowserPointer;');
-  const end = source.indexOf("window.addEventListener('blur'", start);
   const handlers = new Map();
   const touches = [];
   const canvas = {
-    width: 480, height: 480,
+    width:480, height:480,
     addEventListener: (type, handler) => handlers.set(type, handler),
-    getBoundingClientRect: () => ({left: 0, top: 0, width: 480, height: 480}),
+    getBoundingClientRect: () => ({left:0, top:0, width:480, height:480}),
     setPointerCapture() {},
     closest: () => null,
   };
-  const state = {selected: {id: 'corep4x'}, run: {kind: 'browser'}};
-  runInNewContext(source.slice(start, end), {
-    state, $: () => canvas, deliverInput: event => touches.push([event.x, event.down]),
-  });
-  const emit = (type, pointerId, isPrimary = true, pointerType = 'mouse') =>
-    handlers.get(type)({pointerId, isPrimary, pointerType, clientX: pointerId, clientY: 40, buttons: 1});
-  emit('pointerdown', 1);
-  emit('pointerdown', 2, false);
-  emit('pointermove', 2, false);
-  emit('pointerup', 2, false);
+  const controller = {
+    status:'running', profile:{deviceId:'corep4x'},
+    input: async event => touches.push(event.type === 'reset' ? 'reset' : [event.slot, event.x, event.down]),
+  };
+  const state = {run:{kind:'browser', controller}, holds:new Map()};
+  const input = runInNewContext(
+    source.slice(source.indexOf('const contacts = new Map();'), source.indexOf('async function deliverEncoderInput')) +
+    source.slice(source.indexOf("for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'lostpointercapture'])"),
+      source.indexOf("window.addEventListener('blur'")) + '\ndeliverInput;',
+    {state, $:() => canvas, active:() => true, error:assert.fail, closeBrowserRadioPair() {},
+      performance:{now:() => 0}, setTimeout, clearTimeout,
+      PublicQemuRuntime:class {}},
+  );
+  const emit = (type, pointerId, clientX=pointerId) =>
+    handlers.get(type)({pointerId, clientX, clientY:40, buttons:1});
+  for (let id=1; id<=6; id++) emit('pointerdown', id);
+  emit('pointermove', 6);
+  emit('pointerup', 6);
+  emit('pointermove', 2, 20);
+  emit('pointermove', 2, 21);
+  emit('pointercancel', 2);
+  emit('lostpointercapture', 2);
+  emit('pointerdown', 7);
+  emit('lostpointercapture', 7);
+  await input({type:'reset'});
   emit('pointermove', 1);
-  emit('lostpointercapture', 1);
-  emit('pointerdown', 3);
-  emit('pointercancel', 3);
-  emit('lostpointercapture', 3);
-  assert.deepEqual(touches, [[1, true], [1, true], [1, false], [3, true], [3, false]]);
-  touches.length = 0;
-  emit('pointerdown', 4);
-  emit('pointerdown', 5, true, 'touch');
-  emit('pointermove', 5, true, 'touch');
-  emit('pointerup', 5, true, 'touch');
-  emit('pointermove', 4);
-  emit('pointerup', 4);
-  assert.deepEqual(touches, [[4, true], [4, true], [4, false]]);
-
+  emit('pointerup', 1);
+  assert.deepEqual(touches, [
+    [0,1,true], [1,2,true], [2,3,true], [3,4,true], [4,5,true],
+    [1,21,true], [1,21,false], [1,7,true], [1,7,false],
+    [0,1,false], [2,3,false], [3,4,false], [4,5,false], 'reset',
+  ]);
+  assert.equal(state.holds.size, 0);
   for (const id of ['cores3', 'core2', 'tab5']) {
     touches.length = 0;
-    state.selected.id = id;
+    controller.profile.deviceId = id;
     emit('pointerdown', 4);
     emit('pointerup', 4);
     emit('lostpointercapture', 4);
-    assert.deepEqual(touches, [[4, true], [4, false]]);
+    assert.deepEqual(touches, [[undefined,4,true], [undefined,4,false]]);
   }
 }

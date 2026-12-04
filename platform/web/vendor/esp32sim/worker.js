@@ -600,6 +600,7 @@ onmessage = async (ev) => {
         if (pendingInputTrace.length < 2048) pendingInputTrace.push(m.touchTrace.id);
       }
       pacing.input(performance.now());
+      // Forward touch-contact JSON intact, including its slot, through the text ABI.
       withBytes(enc.encode(m.data), (p, n) => wasm.esp32sim_in_text(emu, p, n));
       if (m.inputId !== undefined) postMessage({ inputQueued: m.inputId, time: wasm.esp32sim_cycles(emu) / CPU_HZ });
     }

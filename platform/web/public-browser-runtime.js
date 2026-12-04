@@ -43,7 +43,7 @@ import { USB_HID_FIRMWARE, usbHidExample } from './public-usb-hid-examples.js';
 import { MODBUS_RTU_FIRMWARE, modbusRtuExample } from './public-modbus-rtu.js';
 import admittedBoards from './esp32sim-browser-boards.json' with {type:'json'};
 
-export const ESP32SIM_SOURCE_COMMIT = '28f532aa4a137dc37cabb4912bb3ffac7f52d023';
+export const ESP32SIM_SOURCE_COMMIT = 'e603ab27e56cf1d073d8498ef84672d172f6eea6';
 export const ESP32SIM_LEGACY_COMMIT = '3cd3db3b7202e9fc559328c7247c11134c0437f9';
 export const ESP32SIM_DUAL_KMETER_BOARD = 'm5stack-cores3+dual-kmeter';
 const CAP_RADIO_KIND = Object.freeze({cc1101:'02',lora1262:'01',lora868:'01',sx1276:'03'});
@@ -902,7 +902,7 @@ export class PublicBrowserRuntime {
   }
   async input(event) {
     if (event?.type === 'reset') return this.reset();
-    const release = (event?.type === 'touch' && event.down === false) || (event?.type === 'button' && (event.down ?? event.pressed) === false);
+    const release = (['touch','touch-contact'].includes(event?.type) && event.down === false) || (event?.type === 'button' && (event.down ?? event.pressed) === false);
     requireValue(this.worker && (this.status === 'running' || this.status === 'paused' && release), 'not_running', '请先启动或继续浏览器固件。');
     let message;
     if (event?.kind === 'chain-input') {
@@ -914,11 +914,16 @@ export class PublicBrowserRuntime {
         requireValue(Number.isInteger(value) && value >= min && value <= max, 'invalid_input', `${name} 必须是 ${min} 到 ${max} 之间的整数。`);
         message[name] = value;
       }
-    } else if (event?.type === 'touch') {
+    } else if (['touch','touch-contact'].includes(event?.type)) {
       requireValue(this.profile.inputs?.touch !== false && this.profile.display, 'unsupported_control', '该设备没有触摸屏。');
       const {width,height} = this.profile.display;
       requireValue(Number.isInteger(event.x) && Number.isInteger(event.y) && event.x >= 0 && event.y >= 0 && event.x < width && event.y < height && typeof event.down === 'boolean', 'invalid_input', '触摸坐标必须位于设备原生屏幕内。');
-      message = {t:'touch',x:event.x,y:event.y,down:event.down ? 1 : 0};
+      message = {t:event.type,x:event.x,y:event.y,down:event.down ? 1 : 0};
+      if (event.type === 'touch-contact') {
+        requireValue(this.profile.deviceId === 'corep4x', 'unsupported_control', '该设备不支持多点触摸。');
+        requireValue(Number.isInteger(event.slot) && event.slot >= 0 && event.slot < 5, 'invalid_input', '触点编号必须为 0 到 4。');
+        message.slot = event.slot;
+      }
     } else if (event?.type === 'button') {
       const pins = {'button-a':2,'btnA':2,'a':2,'button-b':1,'btnB':1,'b':1};
       const down = event.down ?? event.pressed;

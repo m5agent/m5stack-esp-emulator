@@ -514,6 +514,13 @@ try {
       row.workersAfter = await targets();
       row.observed = await page.evaluate(() => window.observedGuest);
       if (row.workersAfter.length) row.status = 'FAIL';
+      if (tab5) {
+        row.iframesAfter = await page.locator('iframe').count();
+        if (row.iframesAfter) {
+          row.status = 'FAIL';
+          row.failure ??= 'Workbench iframe remained after stop';
+        }
+      }
       console.log(id,row.status,row.failure || '');
       await writeFile(join(out,'report.json'),JSON.stringify(report,null,2));
       await page.close();
