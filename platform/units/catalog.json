@@ -9421,13 +9421,13 @@
       },
       "protocol": {
         "status": "documented",
-        "summary": "ENV-I combines DHT12 at 0x5C (read 5 bytes from 0x00: humidity int/dec, temperature int with sign bit7/dec, checksum = (b0+b1+b2+b3)&0xFF) and BMP280 at 0x76 (chip id 0xD0=0x58, data 0xF7 6 bytes, calibration 0x88 24 bytes). ENVUnit requires an explicit type argument; ENV-I selects this pair.",
+        "summary": "ENV-I combines DHT12 at 0x5C (read 5 bytes from 0x00: humidity int/dec, temperature int/dec with sign bit7, checksum = (b0+b1+b2+b3)&0xFF) and BMP280 at 0x76 (chip id 0xD0=0x58, data 0xF7 6 bytes, calibration 0x88 24 bytes). ENVUnit requires an explicit type argument; ENV-I selects this pair.",
         "registers": [
           {
             "chip": "DHT12",
             "address": "0x5C",
             "data": "0x00, 5 bytes",
-            "encoding": "humidity=b0+b1*0.1; temperature=b2+(b3&0x7F)*0.1, sign=b2&0x80; checksum=(b0+b1+b2+b3)&0xFF"
+            "encoding": "humidity=b0+b1*0.1; temperature=b2+(b3&0x7F)*0.1, sign=b3&0x80; checksum=(b0+b1+b2+b3)&0xFF"
           },
           {
             "chip": "BMP280",
