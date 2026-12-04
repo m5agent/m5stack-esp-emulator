@@ -392,8 +392,8 @@ index 71e50c3..7586d97 100644
 +                        sensor_i2c_address_get, NULL, NULL, s);
 +}
 +
-+/* U001 ENV-I DHT12 half: 5-byte frame decoded by driver/dht12.py as
-+ * humidity=b0+b1*0.1, temperature=b2+(b3&0x7f)*0.1 with sign in b2 bit7 and
++/* U001 ENV-I DHT12 half: 5-byte datasheet frame layout
++ * humidity=b0+b1*0.1, temperature=b2+(b3&0x7f)*0.1 with sign in b3 bit7 and
 + * checksum=(b0+b1+b2+b3)&0xff. Values are quantized to the driver's 0.1 units. */
 +static void dht12_frame(M5UnitSensor *s, uint8_t out[5])
 +{
@@ -415,8 +415,8 @@ index 71e50c3..7586d97 100644
 +
 +    out[0] = humidity_int;
 +    out[1] = humidity_dec;
-+    out[2] = temperature_int | (negative ? 0x80 : 0);
-+    out[3] = temperature_dec;
++    out[2] = temperature_int;
++    out[3] = temperature_dec | (negative ? 0x80 : 0);
 +    out[4] = (out[0] + out[1] + out[2] + out[3]) & 0xff;
 +}
 +
