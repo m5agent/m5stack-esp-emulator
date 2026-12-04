@@ -347,7 +347,7 @@ class ResumeTest(unittest.TestCase):
         self.assertEqual(sweep.batch_limit_after(1, 150, ["case"], False), 1)
         self.assertEqual(sweep.batch_limit_after(150, 150, [], True), 150)
 
-    def test_changed_identity_archives_and_clears_the_checkpoint(self):
+    def test_changed_identity_moves_the_checkpoint_before_the_manifest(self):
         import tempfile
 
         with tempfile.TemporaryDirectory() as tmp:
@@ -355,15 +355,35 @@ class ResumeTest(unittest.TestCase):
             identity = {"base_sha256": "f", "device": "board", "runtime": "esp32sim",
                         "runtime_variant": None, "runner_sha256": "r1",
                         "fixtures_sha256": "x", "probe_sha256": "p"}
-            (out / "input.json").write_text(json.dumps(identity))
             checkpoint = {"case": ["invoke", "", "0"]}
-            # A seeded checkpoint without a manifest belongs to this run.
+            (out / "input.json").write_text(json.dumps(identity))
+            (out / "checkpoint.json").write_text(json.dumps(checkpoint))
             self.assertEqual(sweep.resume_checkpoint(out, identity, dict(checkpoint)),
                              checkpoint)
-            (out / "input.json").write_text(json.dumps(identity))
+            self.assertTrue((out / "checkpoint.json").exists())
+
             changed = dict(identity, fixtures_sha256="y")
             self.assertEqual(sweep.resume_checkpoint(out, changed, dict(checkpoint)), {})
-            self.assertTrue(list(out.glob("checkpoint-replaced-*.json")))
+            self.assertFalse((out / "checkpoint.json").exists())
+            archive = list(out.glob("checkpoint-replaced-*.json"))
+            self.assertEqual(len(archive), 1)
+            self.assertEqual(json.loads(archive[0].read_text()), checkpoint)
+            self.assertEqual(json.loads((out / "input.json").read_text()), changed)
+
+    def test_missing_manifest_is_an_identity_mismatch(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            identity = {"base_sha256": "f", "device": "board", "runtime": "esp32sim",
+                        "runtime_variant": None, "runner_sha256": "r1",
+                        "fixtures_sha256": "x", "probe_sha256": "p"}
+            checkpoint = {"case": ["invoke", "", "0"]}
+            (out / "checkpoint.json").write_text(json.dumps(checkpoint))
+            self.assertEqual(sweep.resume_checkpoint(out, identity, dict(checkpoint)), {})
+            self.assertFalse((out / "checkpoint.json").exists())
+            self.assertEqual(len(list(out.glob("checkpoint-replaced-*.json"))), 1)
+            self.assertTrue((out / "input.json").exists())
 
 
 class CliTest(unittest.TestCase):
@@ -389,7 +409,7 @@ class CliTest(unittest.TestCase):
             image = {"schema": 2, "device": "comboboard", "sha256": "f",
                      "probe_sha256": sweep.probe_hash(),
                      "names": {"json": ["loads"], "unit": []},
-                     "absent_modules": [], "absent_paths": ["unit.ENVUnit"],
+                     "absent_modules": ["chain"], "absent_paths": ["unit.ENVUnit"],
                      "probe_errors": {}, "unknown": 0, "partial": False}
             (out / "image.json").write_text(json.dumps(image))
             (out / "image-skips.json").write_text("{}")
@@ -425,16 +445,59 @@ class CliTest(unittest.TestCase):
                           {"reprocase": ["invoke", "", "[]"],
                            "orphan": ["invoke", "", "1"]},
                           {"i2c": {"scl": 1, "sda": 2}, "gpio": [1, 2]})
-            rows = list(csv.DictReader((out / "results.csv").open()))
+            with (out / "results.csv").open() as stream:
+                rows = list(csv.DictReader(stream))
             self.assertIn("FIXTURES = ", rows[0]["repro"])
             self.assertIn("'sda': 2", rows[0]["repro"])
-            coverage = list(csv.DictReader((out / "coverage.csv").open()))
+            with (out / "coverage.csv").open() as stream:
+                coverage = list(csv.DictReader(stream))
             orphan = next(row for row in coverage
                           if row["callable"].startswith("(checkpointed outside"))
             self.assertEqual((orphan["planned"], orphan["attempted"]),
                              ("1", "1"))
             self.assertEqual(json.loads((out / "unplanned-checkpoint.json").read_text()),
                              {"orphan": ["invoke", "", "1"]})
+
+    def test_skip_reason_removes_stale_image_report(self):
+        import subprocess
+        import sys
+        import tempfile
+
+        header = "module,class,name,kind,params,returns,source,doc,boards_included,notes\n"
+        rows = ("json,,loads,function,s:str='[]',None,,,,\n"
+                "unit,ENVUnit,ENVUnit,constructor,i2c,None,,,,\n")
+        with tempfile.TemporaryDirectory() as tmp:
+            inventory = Path(tmp) / "inventory"
+            (inventory / "boards").mkdir(parents=True)
+            (inventory / "parameter-matrix.md").write_text("")
+            (inventory / "boards" / "comboboard.csv").write_text(header + rows)
+            out = Path(tmp) / "out"
+            out.mkdir()
+            (out / "image-skips.json").write_text("{}")
+            subprocess.run([sys.executable, str(Path(sweep.__file__)),
+                            "--inventory", str(inventory), "--device", "comboboard",
+                            "--out", str(out), "--skip-reason", "blocked"],
+                           check=True, capture_output=True)
+            self.assertFalse((out / "image-skips.json").exists())
+
+    def test_unplanned_checkpoint_keeps_its_evidence_zip(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            segment = out / "session-orphan"
+            segment.mkdir()
+            (segment / "evidence.zip").write_bytes(b"zip")
+            (out / "evidence-index.json").write_text(json.dumps({"orphan": "session-orphan"}))
+            case = dict(key="json.loads", module="json", **{"class": ""}, name="loads",
+                        kind="function", action="pos", args=["'[]'"], names=[],
+                        invalid=False, hardware=False, documented=False, ctor=None)
+            case["id"] = "reprocase"
+            sweep.reports(out, [case], {},
+                          {"orphan": ["invoke", "", "0"]},
+                          {"i2c": {"scl": 1, "sda": 2}, "gpio": [1, 2]})
+            self.assertTrue((segment / "evidence.zip").exists())
+            self.assertEqual(len(json.loads((out / "unplanned-checkpoint.json").read_text())), 1)
 
 
 if __name__ == "__main__":

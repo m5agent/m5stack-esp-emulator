@@ -97,17 +97,20 @@ is isolated and also left unfiltered. The surface is stored in
 identity. `--no-image-probe` restores the unfiltered plan (and removes a stale
 `image-skips.json`). A `--module` run writes a partial image that a later full
 run does not reuse; `--exclude-module` removes a module from the probe scope
-while keeping its rows in the plan.
+and keeps its rows in the plan even when a cached image marks the module
+absent.
 
 ## Resume identity
 
 `input.json` records the firmware/device/runtime, a hash of this runner, a hash
 of the board fixture configuration (pins included) and a hash of the probe.
-A checkpoint written under a different identity is archived as
-`checkpoint-replaced-*.json` and the run starts fresh, so changed fixtures or
-probe logic cannot inherit old results. A checkpoint entry whose case is no
-longer in the filtered plan is written to `unplanned-checkpoint.json` and
-counted in `coverage.csv`, so image filtering cannot hide it. Reproducer rows
+A checkpoint written under a different identity, or one with no manifest at
+all, is archived as `checkpoint-replaced-*.json` and the run starts fresh. The
+live `checkpoint.json` is moved out of the way before the new manifest is
+written, so a run that stops before its first checkpoint write cannot leave old
+rows accepted under the new identity. A checkpoint entry whose case is no
+longer in the filtered plan is written to `unplanned-checkpoint.json`, counted
+in `coverage.csv`, and its evidence ZIP is retained. Reproducer rows
 include the `FIXTURES` setup so a fixture-based case replays as it ran.
 
 ### Bus and receiver fixtures

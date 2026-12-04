@@ -861,9 +861,15 @@ def resume_checkpoint(output, identity, checkpoint):
     """Drop a checkpoint written by a different runner, fixture set or probe."""
     manifest = output / "input.json"
     previous = json.loads(manifest.read_text()) if manifest.exists() else None
-    if checkpoint and previous is not None and previous != identity:
+    if checkpoint and previous != identity:
         archive = output / ("checkpoint-replaced-" + uuid4().hex[:8] + ".json")
-        archive.write_text(json.dumps(checkpoint) + "\n")
+        active = output / "checkpoint.json"
+        if active.exists():
+            # Move the live file out of the way before the new manifest exists,
+            # so a crash cannot leave it accepted under the new identity.
+            os.replace(active, archive)
+        else:
+            archive.write_text(json.dumps(checkpoint) + "\n")
         print("RESUME_RESET", archive.name, flush=True)
         checkpoint = {}
     dump(manifest, identity)
@@ -980,13 +986,20 @@ def probe_plan(cases):
     return {module: sorted(suffixes) for module, suffixes in scope.items()}
 
 
-def filter_plan(cases, image):
-    """Drop planned cases for paths the board image does not expose."""
+def filter_plan(cases, image, keep_modules=()):
+    """Drop planned cases for paths the image does not expose.
+
+    Modules excluded from execution stay in the plan whatever the cached image
+    says, because the probe never verified them.
+    """
     absent_modules = set(image.get("absent_modules", []))
     absent_paths = set(image.get("absent_paths", []))
+    keep = set(keep_modules or ())
     kept, dropped = [], {}
     for case in cases:
-        if case["module"] in absent_modules or case_probe_path(case) in absent_paths:
+        if case["module"] in keep:
+            kept.append(case)
+        elif case["module"] in absent_modules or case_probe_path(case) in absent_paths:
             dropped[case["key"]] = "not in this image"
         else:
             kept.append(case)
@@ -1404,6 +1417,10 @@ def reports(out, cases, skipped, checkpoint, fixtures):
                 }) + "\n")
     planned = {case["id"] for case in cases}
     unplanned = {key: value for key, value in checkpoint.items() if key not in planned}
+    for key in unplanned:
+        segment = evidence.get(key)
+        if segment:
+            retained.add(segment)
     dump(out / "unplanned-checkpoint.json", unplanned)
     if unplanned:
         print("REPORTS_UNPLANNED", len(unplanned), flush=True)
@@ -1471,6 +1488,7 @@ def main():
     firmware = None
     try:
         if args.skip_reason:
+            (args.out / "image-skips.json").unlink(missing_ok=True)
             dump(args.out / "plan.json", cases)
             skipped.update({case["key"]: args.skip_reason for case in cases})
         elif not args.plan_only:
@@ -1495,7 +1513,7 @@ def main():
                     probed = probe_scope(cases, args.module, args.exclude_module)
                     image = probe(service, args, probed, args.out, firmware,
                                   identity["base_sha256"])
-                cases, dropped = filter_plan(cases, image)
+                cases, dropped = filter_plan(cases, image, args.exclude_module)
                 skipped.update(dropped)
                 dump(args.out / "image-skips.json", image_skips(dropped))
             else:
@@ -1515,7 +1533,7 @@ def main():
                         and image.get("probe_sha256") == probe_hash()
                         and not image.get("partial")
                         and isinstance(image.get("names"), dict)):
-                    cases, dropped = filter_plan(cases, image)
+                    cases, dropped = filter_plan(cases, image, args.exclude_module)
                     skipped.update(dropped)
                     dump(args.out / "image-skips.json", image_skips(dropped))
             else:
