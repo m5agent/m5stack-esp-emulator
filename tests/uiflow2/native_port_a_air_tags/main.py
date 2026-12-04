@@ -34,7 +34,11 @@ rfid2 = RFIDUnit(bus)
 assert rfid2.is_new_card_present()
 uid = bytes(rfid2.read_card_uid()[:7])
 assert uid == b"\x04\x01\x02\x03\x04\x05\x06", uid
-print("NATIVE_AIR_TAGS rfid2", uid.hex())
+assert bytes(rfid2.read(4)) == bytes(16)
+rfid2.write(4, bytearray(range(1, 17)))
+block = bytes(rfid2.read(4))
+assert block == bytes(range(1, 17)), block
+print("NATIVE_AIR_TAGS rfid2", uid.hex(), block.hex())
 
 nfc = NFCUnit(bus)
 assert nfc.detect() is None

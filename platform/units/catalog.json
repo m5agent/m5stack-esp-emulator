@@ -2977,6 +2977,8 @@
           "maxLength": 20
         },
         "card-data-hex": {
+          "default": "",
+          "default_source": "synthetic-test-fixture",
           "type": "string",
           "label": "合成测试卡1024字节",
           "maxLength": 2048,
