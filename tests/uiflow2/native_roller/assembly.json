@@ -1,0 +1,43 @@
+[
+  {
+    "id": "hub",
+    "unit_id": "pahub-v20",
+    "port_id": "port-a"
+  },
+  {
+    "id": "roller485",
+    "unit_id": "roller485",
+    "port_id": "channel-0",
+    "parent_id": "hub",
+    "initial": {
+      "target-speed-rpm": -101
+    }
+  },
+  {
+    "id": "roller485-lite",
+    "unit_id": "roller485-lite",
+    "port_id": "channel-1",
+    "parent_id": "hub",
+    "initial": {
+      "target-speed-rpm": -102
+    }
+  },
+  {
+    "id": "rollercan",
+    "unit_id": "rollercan",
+    "port_id": "channel-2",
+    "parent_id": "hub",
+    "initial": {
+      "target-speed-rpm": -103
+    }
+  },
+  {
+    "id": "rollercan-lite",
+    "unit_id": "rollercan-lite",
+    "port_id": "channel-3",
+    "parent_id": "hub",
+    "initial": {
+      "target-speed-rpm": -104
+    }
+  }
+]

@@ -14,6 +14,61 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-12-04 Port A review follow-up
+
+A focused re-run after the review fixes used the stock UIFlow2 v2.5.5 image on
+CoreS3 through eight owned Device Service sessions (`purge=0`). It covers the
+sensor, control, Roller, ENV, GPIO, air/tag and NFC tag-present paths, the
+accepted PaHub child at the hub's own 0x70 upstream address, and the ENV-I
+negative-temperature driver value.
+
+- [Follow-up summary and per-session readbacks](evidence/2026-12-04-native-port-a-followup/summary.json)
+- [NFC tag-present detect](evidence/2026-12-04-native-port-a-ranging/native-port-a-nfc-tag.json)
+
+ENV-I injected at −5.3 °C reads back as +5.3 °C through the stock driver: the
+DHT12 wire bytes are `38 08 05 83` with the sign in bit 7 of byte 3, and the
+driver inspects only the integer byte (uiflow_micropython issue #193). A PaHub
+child at the hub's own upstream address (ENV-III's QMP6988 and a 0x70 hub) is
+rejected with 409 rather than modeled: the TCA9548A connects the upstream bus
+to the selected channel, so both devices answer the same address. The error
+names the conflict and asks for a different hub DIP address.
+
+## 2026-12-04 CoreS3 native Roller and Port A controls
+
+Stock UIFlow2 v2.5.5 ran four Roller variants on separate PaHub channels and
+seven additional Unit models in a second native Device Service session.
+Both sessions stopped with `purge=0` after evidence export. The summaries
+bind each run to its base firmware, padded Flash, ROM and runtime hashes.
+
+- [BPS and ENV I through IV](evidence/2026-12-04-native-port-a-environment/native-port-a-environment.json)
+- [RFID, DAC2, TVOC, Ultrasonic-I2C, Gesture, ADC v1.1 and ADC](evidence/2026-12-04-native-port-a-environment/native-port-a-mixed.json)
+- [Glass, Glass2, LCD, Mini OLED and OLED](evidence/2026-12-04-native-port-a-displays/native-port-a-displays.json)
+- [Color, DAC, DCSSR, DLight, EXTIO, EXTIO2 and 8Servos HAT](evidence/2026-12-04-native-port-a-displays/native-port-a-gpio.json)
+- [ToF, Mini ToF 90 and ToF4M](evidence/2026-12-04-native-port-a-ranging/native-port-a-ranging.json)
+- [CO2, CO2L, TMOS PIR, RFID2 and NFC](evidence/2026-12-04-native-port-a-ranging/native-port-a-air-tags.json)
+- [Mini IMU, Mini IMU Pro, Heart, Thermal and ENV Pro](evidence/2026-12-04-native-port-a-instruments/native-port-a-motion.json)
+- [CardKB, original CardKB, Encoder, Scroll, DDS, ACSSR and KMeter ISO v1.1](evidence/2026-12-04-native-port-a-instruments/native-port-a-instruments.json)
+- [RTC, AMeter, VMeter, Accel, AIN4-20mA, MQ and QRCode](evidence/2026-12-04-native-port-a-sensors/native-port-a-sensors.json)
+- [HBridge, HBridge v1.1, Weight-I2C, Scales and Mini Scales](evidence/2026-12-04-native-port-a-sensors/native-port-a-actuators.json)
+- [Roller485, Roller485 Lite, RollerCAN and RollerCAN Lite](evidence/2026-12-04-native-port-a-controls/native-roller.json)
+- [Step16, TimerPWR, PbHub, PbHub v1.1, 8Encoder, ExtEncoder and 8Servos](evidence/2026-12-04-native-port-a-controls/native-port-a-controls.json)
+
+The first 8Servos probe expected a 1500 µs pulse from the high-level getter
+and failed. The hardware protocol defines the register in microseconds.
+The stock driver writes 1500 but divides the register value by ten on read.
+The replay checked both the raw 1500 and driver readback 150. TimerPWR idle
+buttons read high per the vendor protocol and stock driver's active-low
+test. Its separate wake and sleep registers retain independent values.
+PbHub v1 uses the resistor-selected address and PbHub v1.1 accepts a register
+address change. [8Servos protocol](https://docs.m5stack.com/en/unit/Unit_8Servos) ·
+[TimerPWR protocol](https://docs.m5stack.com/en/unit/Unit_TimerPWR) ·
+[PbHub](https://docs.m5stack.com/en/unit/pbhub) ·
+[PbHub v1.1](https://docs.m5stack.com/en/unit/pbhub_1.1)
+
+Roller CAN/RS485 transports, physical motor behavior, TimerPWR power
+switching, physical encoder motion and servo waveforms were outside these
+virtual-device checks.
+
 ## 2026-12-04 Native Port A model expansion
 
 Virtual-device validation used official UIFlow2 v2.5.5 through isolated Device

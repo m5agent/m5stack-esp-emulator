@@ -19,6 +19,170 @@ from device_service_audio import UNIT_AUDIO_MAX_TRACKS
 ROOT = Path(__file__).resolve().parents[2]
 UNIT_ROOT = ROOT / "platform/units"
 INSTANCE_ID = re.compile(r"[a-z][a-z0-9_-]{0,47}\Z")
+NATIVE_CONTROL_DEFAULTS = {
+    **dict.fromkeys(("roller485", "roller485-lite", "rollercan", "rollercan-lite"),
+                    {"mode": "speed", "target-speed-rpm": 0, "target-position-deg": 0}),
+    "step16": {"position": 0, "led-config": 0xFE, "led-brightness": 50,
+               "direction": 1, "rgb": 0, "rgb-power": True, "rgb-brightness": 255},
+    "timerpwr": {"schedule-on": "", "schedule-off": "", "usb-v": 5, "usb-i": 0,
+                 "grove-v": 5, "grove-i": 0, "battery-mv": 3700, "battery-i-ma": 0,
+                 "charging": False, "grove-output": False, "backlight": 1,
+                 "trigger-bits": 0, "cycle": 0},
+    **dict.fromkeys(("pbhub", "pbhub-v11"), {"digital-inputs": [False] * 6, "analog-inputs": [0] * 6}),
+    "8encoder": {"counters": [0] * 8, "pressed": [False] * 8, "switch-on": False},
+    "extencoder": {"counter": 0, "perimeter": 0, "pulse": 0, "zero-pulse": 0, "zero-mode": 0, "fw-version": 2},
+    "8servos": {},
+}
+NATIVE_SENSOR_DEFAULTS = {
+    "rtc": {"unix-time": 1704067200, "running": True},
+    "ameter": {"current-a": 0},
+    "vmeter": {"voltage-v": 5},
+    "qrcode": {"data-status": 1, "trigger-mode": 0, "button-pressed": False,
+               "payload": b"M5STACK-TEST-QR".hex()},
+    **dict.fromkeys(("hbridge", "hbridge-v11"), {"adc-mv": 0, "vin-current-a": 0}),
+    "mq": {"sensor-mv": 500, "ref-mv": 1100, "ntc-mv": 800, "ntc-ohm": 10000,
+           "valid-tags": True, "mq-mode": 0, "led": 0, "heat-high": 30, "heat-low": 5},
+    "ain4-20ma": {"current-ma": 12, "cal-ma": 12, "adc-raw": 0, "fw-version": 1},
+    "accel": {"accel-x-g": 0, "accel-y-g": 0, "accel-z-g": 1, "int-source": 0},
+    "weight-i2c": {"weight-g": 0, "adc-raw": 0, "weight-fw": 3},
+    "scales": {"weight-g": 0, "adc-raw": 0, "button-status": 0},
+    "mini-scales": {"weight-g": 0, "adc-raw": 1000},
+}
+NATIVE_INSTRUMENT_DEFAULTS = {
+    "cardkb": {'keycode': 0, 'keys': [False] * 50},
+    "cardkb-original": {'keycode': 0, 'keys': []},
+    "thermal": {},
+    "env-pro": {'temperature-c': 25, 'humidity-pct': 50, 'pressure-pa': 101325, 'gas-resistance-ohm': 100000, 'data-ready': True},
+    "mini-imu": {'accel-x-g': 0, 'accel-y-g': 0, 'accel-z-g': 1, 'gyro-x-dps': 0, 'gyro-y-dps': 0, 'gyro-z-dps': 0, 'temperature-c': 25, 'accel-range': 2, 'gyro-range': 250},
+    "mini-imu-pro": {'acceleration-x': 0, 'acceleration-y': 0, 'acceleration-z': 1, 'gyroscope-x': 0, 'gyroscope-y': 0, 'gyroscope-z': 0, 'magnetic-x': 0, 'magnetic-y': 0, 'magnetic-z': 0, 'temperature-c': 25, 'pressure-pa': 101325},
+    "heart": {'ir-sample': 0, 'red-sample': 0},
+    "kmeter-iso-v11": {'thermocouple-temperature-c': 25, 'internal-temperature-c': 25, 'data-ready': True},
+    "encoder": {'counter': 0, 'pressed': False},
+    "scroll": {'source-count': 0, 'pressed': False},
+    "dds": {'waveform': 1, 'frequency-hz': 1000, 'phase-deg': 0, 'freq-reg': 0, 'phase-reg': 0},
+    "acssr": {'fw-version': 1},
+}
+NATIVE_ENVIRONMENT_DEFAULTS = {
+    "bps": {"temperature-c": 25, "pressure-pa": 101325},
+    **dict.fromkeys(("env", "env-ii", "env-iii", "env-iv"),
+                    {"temperature-c": 25, "humidity-pct": 50, "pressure-pa": 101325}),
+    "adc": {"voltage-v": 1},
+    "adc-v11": {"voltage-mv": 1000},
+    "dac2": {},
+    "gesture": {"gesture": 0, "gesture-flags": 0},
+    "tvoc": {"eco2-ppm": 400, "tvoc-ppb": 0, "raw-h2": 20000, "raw-ethanol": 20000},
+    "ultrasonic-i2c": {"distance-mm": 1000},
+    "rfid": {"card-present": False, "uid-hex": "04010203", "card-data-hex": "0" * 32},
+}
+NATIVE_DISPLAY_IO_DEFAULTS = {
+    "glass": {"button-states": 0, "buzzer-hex": ""},
+    **dict.fromkeys(("glass2", "mini-oled", "oled"),
+                    {"contrast": 0, "display-on": False, "inverse": False, "start-line": 0}),
+    "lcd": {},
+    "color": {"clear-raw": 1000, "red-raw": 400, "green-raw": 300, "blue-raw": 200},
+    "dac": {"dac-raw": 0},
+    "dcssr": {"relay-level": False},
+    "dlight": {"illuminance-lx": 400},
+    "extio": {"input-levels": [False] * 8},
+    "extio2": {"input-levels": [False] * 8, "adc-mv": [0] * 8, "fw-version": 1},
+    "servo8-hat": {},
+}
+NATIVE_RANGE_AND_TAG_DEFAULTS = {
+    **dict.fromkeys(("co2", "co2l"),
+                    {"co2-ppm": 400, "temperature-c": 25, "humidity-pct": 50, "data-ready": True}),
+    **dict.fromkeys(("tof", "mini-tof-90"), {"distance-mm": 1000}),
+    "tof4m": {"distance-mm": 1000, "data-ready": True},
+    "tmos-pir": {"tobject-c": 25, "tambient-c": 25, "presence": False, "motion": False,
+                 "shock": False, "gain-mode": 0, "odr": 0},
+    "nfc": {"tag-present": False},
+    "rfid2": {"card-present": False, "uid-hex": "04010203", "card-data-hex": ""},
+}
+NATIVE_REGISTER_DEFAULTS = NATIVE_CONTROL_DEFAULTS | NATIVE_SENSOR_DEFAULTS | NATIVE_INSTRUMENT_DEFAULTS | NATIVE_ENVIRONMENT_DEFAULTS | NATIVE_DISPLAY_IO_DEFAULTS | NATIVE_RANGE_AND_TAG_DEFAULTS
+NATIVE_MQ_RANGES = {"sensor-mv": (0, 3300), "ref-mv": (1, 3300), "ntc-mv": (0, 3300),
+                    "ntc-ohm": (0, 65535), "mq-mode": (0, 2), "led": (0, 1)}
+NATIVE_TIMERPWR_MAXIMUMS = {"usb-v": 24, "usb-i": 5000, "grove-v": 24, "grove-i": 5000,
+                            "battery-mv": 9000, "battery-i-ma": 5000, "backlight": 1,
+                            "trigger-bits": 7, "cycle": 1}
+
+
+def native_cardkb_fixture(unit_id: str, keycode: int, keys: list) -> str:
+    if unit_id == "cardkb" and keys:
+        if len(keys) != 50 or any(type(pressed) is not bool for pressed in keys):
+            raise UnitError("invalid_unit_input", "CardKB v1.1 requires 50 physical key switches")
+        layout = json.loads((UNIT_ROOT / "fixtures/cardkb-keymap.json").read_text())["keys"]
+        down = [entry for entry, pressed in zip(layout, keys) if pressed]
+        modifiers = [entry["modifier"] for entry in down if entry["modifier"]]
+        mode = modifiers[-1] if modifiers else "normal"
+        keys = []
+        for entry in down:
+            if not entry["modifier"]:
+                keys.append(entry[mode])
+                mode = "normal"
+    if len(keys) > 63 or any(type(key) is not int or not 0 <= key <= 255 for key in keys):
+        raise UnitError("invalid_unit_input", "CardKB key sequence must carry at most 63 key bytes")
+    return ",".join([unit_id, "1", *(str(key) for key in [keycode, *keys] if key)])
+
+
+def native_register_fixture(unit_id: str, initial: dict) -> str:
+    values = NATIVE_REGISTER_DEFAULTS[unit_id] | initial
+    if unit_id in {"cardkb", "cardkb-original"}:
+        return native_cardkb_fixture(unit_id, values["keycode"], values["keys"])
+    if unit_id == "thermal":
+        example = json.loads((UNIT_ROOT / "fixtures/mlx90640-public-example/fixture.json").read_text())
+        values = example["initial"] | initial
+        values = {key: values[key] for key in ("control-word", "eeprom-hex", "frame0-hex", "frame1-hex")}
+        if any(not re.fullmatch(r"[0-9a-fA-F]{3328}", value)
+               for key, value in values.items() if key.endswith("-hex")):
+            raise UnitError("invalid_unit_input", "MLX90640 calibration and each subpage require 832 hex words")
+    if unit_id == "mini-imu" and (values["accel-range"] not in (2, 4, 8, 16)
+                                  or values["gyro-range"] not in (250, 500, 1000, 2000)):
+        raise UnitError("invalid_unit_input", "Mini IMU range must match an MPU6886 scale setting")
+    if unit_id == "rfid" and (
+        not re.fullmatch(r"[0-9a-fA-F]{8}", values["uid-hex"])
+        or not re.fullmatch(r"[0-9a-fA-F]{32}", values["card-data-hex"])
+    ):
+        raise UnitError("invalid_unit_input", "RFID requires a four-byte UID and 16-byte card block")
+    if unit_id == "glass" and not re.fullmatch(r"(?:[0-9a-fA-F]{2}){0,8}", values["buzzer-hex"]):
+        raise UnitError("invalid_unit_input", "Glass buzzer fixture must contain complete bytes")
+    if unit_id in {"extio", "extio2"} and (len(values["input-levels"]) != 8
+                                         or len(values.get("adc-mv", [0] * 8)) != 8):
+        raise UnitError("invalid_unit_input", "EXTIO fixtures require eight channels")
+    if unit_id == "rfid2" and (
+        not re.fullmatch(r"[0-9a-fA-F]{8}(?:[0-9a-fA-F]{6}){0,2}", values["uid-hex"])
+        or not re.fullmatch(r"(?:[0-9a-fA-F]{2048})?", values["card-data-hex"])
+    ):
+        raise UnitError("invalid_unit_input", "RFID2 needs a 4-, 7- or 10-byte UID and optional 1 KiB card")
+    if unit_id == "timerpwr":
+        for field in ("schedule-on", "schedule-off"):
+            parts = (values[field] or "0:0").split(":")
+            if len(parts) == 2:
+                parts.append("0")
+            if len(parts) != 3 or any(
+                not part.isascii() or not part.isdecimal() or len(part) > 3 or int(part) > limit
+                for part, limit in zip(parts, (255, 59, 59))
+            ):
+                raise UnitError("invalid_unit_input", f"{field} must be hours:minutes[:seconds]")
+            values[field] = ":".join(str(int(part)) for part in parts)
+        for field, maximum in NATIVE_TIMERPWR_MAXIMUMS.items():
+            if not 0 <= values[field] <= maximum:
+                raise UnitError("invalid_unit_input", f"{field} must be between 0 and {maximum}")
+
+    if unit_id == "mq":
+        for field, (minimum, maximum) in NATIVE_MQ_RANGES.items():
+            if not minimum <= values[field] <= maximum:
+                raise UnitError("invalid_unit_input", f"{field} must be between {minimum} and {maximum}")
+    if unit_id in {"hbridge", "hbridge-v11"} and not -1000 <= values["vin-current-a"] <= 1000:
+        raise UnitError("invalid_unit_input", "vin-current-a must be between -1000 and 1000")
+    if unit_id == "rtc" and values["unix-time"] >= 4102444800:
+        raise UnitError("invalid_unit_input", "BM8563 fixture requires a timestamp before 2100")
+
+    fields = [unit_id]
+    for value in values.values():
+        for item in value if isinstance(value, list) else [value]:
+            fields.append(str(item).lower() if isinstance(item, bool) else str(item))
+    return ",".join(fields)
+
+
 NATIVE_SERVOS8_HEX_FIELDS = {
     "channel-modes-hex": 8,
     "servo-angles-hex": 8,
@@ -177,9 +341,12 @@ class UnitRegistry:
                 runtime = "esp32sim" if device_id in unit["runtime"].get("esp32sim_hosts", ()) else "qemu"
                 ports = []
                 for port in self.hosts[device_id]["ports"]:
-                    admission = {"port_id": port["id"], "admitted": False}
+                    # Native Unit wiring is Port A only. Preserve options provided
+                    # by the explicit QEMU backend on other ports.
+                    port_runtime = runtime if port["id"] == "port-a" else "qemu"
+                    admission = {"port_id": port["id"], "admitted": False, "runtime": port_runtime}
                     try:
-                        self.attachments(device_id, runtime, [{
+                        self.attachments(device_id, port_runtime, [{
                             "id": "discovery", "unit_id": unit["id"], "port_id": port["id"],
                         }])
                         admission["admitted"] = True
@@ -191,7 +358,7 @@ class UnitRegistry:
                     "admitted": any(port["admitted"] for port in ports),
                     "port_ids": [port["port_id"] for port in ports if port["admitted"]],
                     "ports": ports,
-                    "scope": "default attachment configuration only; not backend readiness or functional validation",
+                    "scope": "per-port attachment runtime; not backend readiness or functional validation",
                 }
         return {
             "schema_version": 1,
@@ -237,6 +404,7 @@ class UnitRegistry:
         if port is None:
             raise UnitError("units_not_supported", "esp32sim Port A wiring is unavailable", 409)
         attachments, occupied, instances = [], {}, {}
+        upstream_addresses, hub_addresses = set(), {}
         onboard_addresses = NATIVE_PORT_A_BOARD_ADDRESSES.get(device_id, ())
         muxes = {"pahub-v20", "pahub-v21"}
         for row in rows:
@@ -291,16 +459,44 @@ class UnitRegistry:
                 if unit_id in {"dof6", "dof9", "dof10"}:
                     addresses.difference_update((0x68, 0x69))
                     addresses.add(initial.get("imu-address", 0x68))
+            if unit_id in {"glass2", "mini-oled", "oled", "lcd"}:
+                addresses = {0x3e if unit_id == "lcd" else 0x3c}
             mask = 0xff if channel is None else 1 << channel
             for address in addresses:
                 if address in onboard_addresses:
                     raise UnitError("unit_address_conflict", f"I2C address 0x{address:02x} is occupied by a board device", 409)
-                if occupied.get(address, 0) & mask:
-                    raise UnitError("unit_address_conflict", "I2C Units share an address on the same bus", 409)
-                occupied[address] = occupied.get(address, 0) | mask
+                if unit_id in muxes:
+                    # The hub controller shares the bus with root Units and any
+                    # selected channel child, so none of them may reuse its address.
+                    if address in upstream_addresses or address in hub_addresses or occupied.get(address, 0):
+                        raise UnitError(
+                            "unit_address_conflict",
+                            f"I2C address 0x{address:02x} overlaps PaHub {row['id']}; set a different PaHub DIP address", 409)
+                    hub_addresses[address] = row["id"]
+                elif channel is None:
+                    if address in hub_addresses:
+                        raise UnitError("unit_address_conflict", f"I2C address 0x{address:02x} overlaps PaHub {hub_addresses[address]}", 409)
+                    if address in upstream_addresses or occupied.get(address, 0):
+                        raise UnitError("unit_address_conflict", "I2C Units share an address on the same bus", 409)
+                    upstream_addresses.add(address)
+                else:
+                    # The PaHub does not isolate the hub controller from the
+                    # selected channel, so a child cannot reuse the hub's
+                    # upstream address; both devices would answer. The hub DIP
+                    # switch (0x70..0x77) moves the hub away from such a Unit.
+                    if address in hub_addresses:
+                        raise UnitError(
+                            "unit_address_conflict",
+                            f"I2C address 0x{address:02x} conflicts with PaHub {hub_addresses[address]} upstream address; "
+                            "set a different PaHub DIP address", 409)
+                    if address in upstream_addresses or occupied.get(address, 0) & mask:
+                        raise UnitError("unit_address_conflict", "I2C Units share an address on the same bus", 409)
+                    occupied[address] = occupied.get(address, 0) | mask
             if row["id"] in instances:
                 raise UnitError("invalid_units", "Unit instance ids must be unique")
             instance = {**row, "initial": initial, "pins": port["pins"], "visual_port": port["visual_port"]}
+            if unit_id in NATIVE_REGISTER_DEFAULTS:
+                native_register_fixture(unit_id, initial)
             if channel is not None:
                 instance["channel"] = channel
             instances[row["id"]] = instance

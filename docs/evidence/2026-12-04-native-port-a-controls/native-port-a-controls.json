@@ -1,0 +1,63 @@
+{
+  "validation": "virtual-device validation",
+  "device": "cores3",
+  "firmware": "UIFlow2 v2.5.5 stock merged image, Device Service uiflow-live source bootstrap",
+  "source_firmware_sha256": "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833",
+  "firmware_sha256": "c985f73bc51301c9b608694c04937651b321dd0d44bcc27d4febfba418cbdfc0",
+  "runtime_commit": "573dc9d1c969f13834ae1da41bc07d00498655fb",
+  "runtime_sha256": "e4703101fccd558df7e911d75fde0667f104ad16528fd1c7467ac9d07b6fb1a9",
+  "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+  "session_id": "0db15485fcef43fb952be9a7b03da59e",
+  "pins": {
+    "sda": 2,
+    "scl": 1
+  },
+  "units": [
+    {
+      "id": "hub",
+      "unit_id": "pahub-v20"
+    },
+    {
+      "id": "pbhub",
+      "unit_id": "pbhub",
+      "parent_id": "hub"
+    },
+    {
+      "id": "pbhub-v11",
+      "unit_id": "pbhub-v11",
+      "parent_id": "hub"
+    },
+    {
+      "id": "unit-step16",
+      "unit_id": "step16"
+    },
+    {
+      "id": "unit-timerpwr",
+      "unit_id": "timerpwr"
+    },
+    {
+      "id": "unit-8encoder",
+      "unit_id": "8encoder"
+    },
+    {
+      "id": "unit-extencoder",
+      "unit_id": "extencoder"
+    },
+    {
+      "id": "unit-8servos",
+      "unit_id": "8servos"
+    }
+  ],
+  "readback": [
+    "NATIVE_CONTROLS step16 13 73 (18, 52, 86)",
+    "NATIVE_CONTROLS timerpwr 5010 3770 True",
+    "NATIVE_CONTROLS pbhub 1 511 80",
+    "NATIVE_CONTROLS pbhub-v11 2 1023 80",
+    "NATIVE_CONTROLS 8encoder 0 True",
+    "NATIVE_CONTROLS extencoder 310 2048 8192",
+    "NATIVE_CONTROLS 8servos 76 150",
+    "MATRIX_PASS"
+  ],
+  "stop": "stopped, purge=0, Flash released",
+  "physical_hardware": "NOT RUN"
+}

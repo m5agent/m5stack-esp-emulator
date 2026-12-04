@@ -1,0 +1,58 @@
+{
+  "validation": "virtual-device validation",
+  "device": "cores3",
+  "firmware": "UIFlow2 v2.5.5 stock merged image, Device Service uiflow-live source bootstrap",
+  "source_firmware_sha256": "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833",
+  "firmware_sha256": "c985f73bc51301c9b608694c04937651b321dd0d44bcc27d4febfba418cbdfc0",
+  "runtime_commit": "0e29bcf535d93aa069f396361c2a7cb1b5edc736",
+  "runtime_sha256": "ccc59506b5e2580a6f672c36f002dec568754ae083d6567710d4a2074948181c",
+  "service_patch_sha256": "468322dd1dd465d74ad75d8716e19f39fec1558e8ec85dadcd9878747c139fe1",
+  "session_id": "6ea2d327894048f19b8e431e9f22fe59",
+  "pins": {
+    "sda": 2,
+    "scl": 1
+  },
+  "units": [
+    {
+      "id": "color",
+      "unit_id": "color"
+    },
+    {
+      "id": "dac",
+      "unit_id": "dac"
+    },
+    {
+      "id": "dcssr",
+      "unit_id": "dcssr"
+    },
+    {
+      "id": "dlight",
+      "unit_id": "dlight"
+    },
+    {
+      "id": "extio",
+      "unit_id": "extio"
+    },
+    {
+      "id": "extio2",
+      "unit_id": "extio2"
+    },
+    {
+      "id": "servo8-hat",
+      "unit_id": "servo8-hat"
+    }
+  ],
+  "readback": [
+    "NATIVE_GPIO color (1024, 234, 65, 1000)",
+    "NATIVE_GPIO dac 1234",
+    "NATIVE_GPIO dcssr 0",
+    "NATIVE_GPIO dlight 520.0 520.0",
+    "NATIVE_GPIO extio 129",
+    "NATIVE_GPIO extio2 1 2048 70",
+    "NATIVE_GPIO servo8-hat (73, 1500, 1)",
+    "MATRIX_PASS"
+  ],
+  "stop": "stopped, purge=0, Flash released",
+  "physical_hardware": "NOT RUN",
+  "pin_note": "runtime_commit 0e29bcf535d93aa069f396361c2a7cb1b5edc736 is an ancestor of this PR's pinned runtime 573dc9d1; this run predates the pin."
+}

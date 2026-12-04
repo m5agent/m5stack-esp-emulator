@@ -1,0 +1,45 @@
+{
+  "validation": "virtual-device validation",
+  "device": "cores3",
+  "firmware": "UIFlow2 v2.5.5 stock merged image, Device Service uiflow-live source bootstrap",
+  "source_firmware_sha256": "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833",
+  "firmware_sha256": "c985f73bc51301c9b608694c04937651b321dd0d44bcc27d4febfba418cbdfc0",
+  "runtime_commit": "0e29bcf535d93aa069f396361c2a7cb1b5edc736",
+  "runtime_sha256": "ccc59506b5e2580a6f672c36f002dec568754ae083d6567710d4a2074948181c",
+  "service_patch_sha256": "468322dd1dd465d74ad75d8716e19f39fec1558e8ec85dadcd9878747c139fe1",
+  "session_id": "3bb13490d19e4496993370684c4f4a79",
+  "pins": {
+    "sda": 2,
+    "scl": 1
+  },
+  "units": [
+    {
+      "id": "hub",
+      "unit_id": "pahub-v20"
+    },
+    {
+      "id": "tof",
+      "unit_id": "tof",
+      "parent_id": "hub"
+    },
+    {
+      "id": "mini-tof-90",
+      "unit_id": "mini-tof-90",
+      "parent_id": "hub"
+    },
+    {
+      "id": "tof4m",
+      "unit_id": "tof4m",
+      "parent_id": "hub"
+    }
+  ],
+  "readback": [
+    "NATIVE_RANGING tof 734",
+    "NATIVE_RANGING mini-tof-90 1250",
+    "NATIVE_RANGING tof4m 2800 42",
+    "MATRIX_PASS"
+  ],
+  "stop": "stopped, purge=0, Flash released",
+  "physical_hardware": "NOT RUN",
+  "pin_note": "runtime_commit 0e29bcf535d93aa069f396361c2a7cb1b5edc736 is an ancestor of this PR's pinned runtime 573dc9d1; this run predates the pin."
+}

@@ -2,6 +2,7 @@
   "schema_version": 1,
   "units": {
     "servo8-hat": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "sticks3"
@@ -34,6 +35,7 @@
     },
     "8servos": {
       "status": "implemented",
+      "esp32sim_hosts": ["cores3"],
       "hosts": [
         "cores3"
       ],
@@ -118,12 +120,17 @@
       }
     },
     "nfc": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3"
       ],
-      "blocker": "Uses the existing deterministic ST25R3916 I2C fixture. No RF field, antenna, physical range, electrical or secure-card behavior is modeled.",
-      "inputs": {},
+      "blocker": "Native CoreS3 coverage: the empty-tag path and a seeded tag-present detect (deterministic ISO14443A UID F1256072) are verified through the stock NFCUnit driver and the ST25R3916 I2C fixture. RF field, antenna, physical range, electrical and secure-card behavior are NOT RUN.",
+      "inputs": {
+        "tag-present": {
+          "property": "tag-present"
+        }
+      },
       "state": {
         "transactions": {
           "path": "/controller",
@@ -144,6 +151,7 @@
       }
     },
     "env-iii": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3",
@@ -385,6 +393,7 @@
       }
     },
     "ultrasonic-i2c": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3",
@@ -734,6 +743,7 @@
       }
     },
     "color": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3",
@@ -918,6 +928,7 @@
       }
     },
     "tof": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3",
@@ -1970,6 +1981,7 @@
       }
     },
     "heart": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3",
@@ -2142,6 +2154,7 @@
       }
     },
     "encoder": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3",
@@ -2385,6 +2398,7 @@
       }
     },
     "thermal": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -2465,6 +2479,7 @@
       }
     },
     "tvoc": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3",
@@ -2911,6 +2926,7 @@
       }
     },
     "rfid2": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3",
@@ -3462,6 +3478,7 @@
       }
     },
     "cardkb": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3",
@@ -3746,6 +3763,7 @@
     },
     "8encoder": {
       "status": "implemented",
+      "esp32sim_hosts": ["cores3"],
       "hosts": [
         "cores3",
         "atoms3r",
@@ -3994,6 +4012,7 @@
       }
     },
     "scroll": {
+      "esp32sim_hosts": ["cores3"],
       "max_live_input_fields": 1,
       "status": "implemented",
       "hosts": [
@@ -4976,6 +4995,7 @@
       }
     },
     "dlight": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "atoms3r"
@@ -5028,6 +5048,7 @@
     },
     "accel": {
       "status": "implemented",
+      "esp32sim_hosts": ["cores3"],
       "hosts": [
         "sticks3"
       ],
@@ -5169,6 +5190,7 @@
     },
     "weight-i2c": {
       "status": "implemented",
+      "esp32sim_hosts": ["cores3"],
       "hosts": [
         "stopwatch"
       ],
@@ -5303,6 +5325,7 @@
       }
     },
     "extio2": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "sticks3"
@@ -5384,6 +5407,7 @@
     },
     "hbridge": {
       "status": "implemented",
+      "esp32sim_hosts": ["cores3"],
       "hosts": [
         "cores3"
       ],
@@ -5650,6 +5674,7 @@
       }
     },
     "dac": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -5714,6 +5739,7 @@
       }
     },
     "bps": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "sticks3"
@@ -5775,6 +5801,7 @@
       }
     },
     "adc-v11": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "stopwatch"
@@ -5836,11 +5863,12 @@
       }
     },
     "env": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "atoms3r"
       ],
-      "blocker": "Guest/Device Service evidence covers the frozen ENVUnit(ENV_I) on AtomS3R: one Grove pair served DHT12 0x5C and BMP280 0x76; injected 25.5C/60.5%/100000Pa read back as 25.5/60.5/1000.0 and QOM fixtures. Only this host/firmware combination is admitted; ENV-II/III/IV, sensor accuracy/self-heating, product-page +/-0.2 vs +/-0.5C and DHT12 power-up/checksum semantics remain unresolved; physical sensor behavior is NOT RUN.",
+      "blocker": "The stock UIFlow2 v2.5.5 driver checks the integer byte for the sign. The DHT12 wire sign is in bit 7 of the decimal byte. A -5.3 C injection therefore reads back as +5.3 C through the stock driver (GitLab uiflow_micropython issue #193); the environment case asserts the raw wire bytes and records the driver value. Guest/Device Service evidence covers the frozen ENVUnit(ENV_I) on AtomS3R: one Grove pair served DHT12 0x5C and BMP280 0x76; injected 25.5C/60.5%/100000Pa read back as 25.5/60.5/1000.0 and QOM fixtures. Only this host/firmware combination is admitted; ENV-II/III/IV, sensor accuracy/self-heating, product-page +/-0.2 vs +/-0.5C and DHT12 power-up/checksum semantics remain unresolved; physical sensor behavior is NOT RUN.",
       "inputs": {
         "temperature-c": {
           "property": "temperature-c"
@@ -5901,6 +5929,7 @@
     },
     "ameter": {
       "status": "implemented",
+      "esp32sim_hosts": ["cores3"],
       "hosts": [
         "sticks3"
       ],
@@ -5965,6 +5994,7 @@
     },
     "extencoder": {
       "status": "implemented",
+      "esp32sim_hosts": ["cores3"],
       "hosts": [
         "cores3"
       ],
@@ -6056,6 +6086,7 @@
     },
     "ain4-20ma": {
       "status": "implemented",
+      "esp32sim_hosts": ["cores3"],
       "hosts": [
         "stopwatch"
       ],
@@ -6128,6 +6159,7 @@
       }
     },
     "acssr": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "atoms3r"
@@ -6195,6 +6227,7 @@
       }
     },
     "gesture": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "sticks3"
@@ -6259,6 +6292,7 @@
       }
     },
     "rfid": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -6448,6 +6482,7 @@
       }
     },
     "extio": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "sticks3"
@@ -6515,6 +6550,7 @@
       }
     },
     "dac2": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -6573,6 +6609,7 @@
     },
     "scales": {
       "status": "implemented",
+      "esp32sim_hosts": ["cores3"],
       "hosts": [
         "sticks3"
       ],
@@ -6658,6 +6695,7 @@
     },
     "vmeter": {
       "status": "implemented",
+      "esp32sim_hosts": ["cores3"],
       "hosts": [
         "cores3"
       ],
@@ -6724,6 +6762,7 @@
       }
     },
     "adc": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "stopwatch"
@@ -6788,6 +6827,7 @@
       }
     },
     "env-iv": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "atoms3r"
@@ -6857,11 +6897,12 @@
       }
     },
     "co2": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "sticks3"
       ],
-      "blocker": "Guest/Device Service evidence covers the frozen CO2Unit (SCD4x/SCD40) on StickS3 at 0x62: injected 1234 ppm/60.5 %RH yield guest co2=1234 and humidity=60.5, the three-word serial number is readable, and measurement-reads are observed. The frozen driver decodes temperature from buf[1] instead of buf[4]; the observed temperature is therefore NOT asserted as a fixture match and is recorded as a driver bug. Only this host/firmware combination is admitted; SCD40-vs-SCD41, 5 s period/power-up timing and accuracy are NOT RUN.",
+      "blocker": "Native ready fixtures expose the first sample immediately. The approximately five-second first-sample delay remains unmodeled. Guest/Device Service evidence covers the frozen CO2Unit (SCD4x/SCD40) on StickS3 at 0x62: injected 1234 ppm/60.5 %RH yield guest co2=1234 and humidity=60.5, the three-word serial number is readable, and measurement-reads are observed. The frozen driver decodes temperature from buf[1] instead of buf[4]; the observed temperature is therefore NOT asserted as a fixture match and is recorded as a driver bug. Only this host/firmware combination is admitted; SCD40-vs-SCD41, 5 s period/power-up timing and accuracy are NOT RUN.",
       "inputs": {
         "co2-ppm": {
           "property": "co2-ppm"
@@ -6936,6 +6977,7 @@
     },
     "pbhub": {
       "status": "implemented",
+      "esp32sim_hosts": ["cores3"],
       "hosts": [
         "cores3"
       ],
@@ -7182,11 +7224,12 @@
       }
     },
     "co2l": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3"
       ],
-      "blocker": "Guest/Device Service evidence covers the frozen CO2LUnit/CO2Unit SCD4x data plane on cores3: injected 1234 ppm / 60.5 %RH is read as co2=1234 and humidity=60.5, QOM chip-id=0x41 and serial-number=0x12345678; the frozen driver decodes temperature from buf[1] (known driver bug, not asserted) and get_serial_number() is blocked because this tree lacks the batch-3 0132 three-word SCD40 serial fix. SCD40-vs-SCD41 identity, 5s periodic timing/CRC/accuracy and the physical sensor are NOT RUN; 0x62 conflicts with co2 (one Unit per bus).",
+      "blocker": "Native ready fixtures expose the first sample immediately. The approximately five-second first-sample delay remains unmodeled. Guest/Device Service evidence covers the frozen CO2LUnit/CO2Unit SCD4x data plane on cores3: injected 1234 ppm / 60.5 %RH is read as co2=1234 and humidity=60.5, QOM chip-id=0x41 and serial-number=0x12345678; the frozen driver decodes temperature from buf[1] (known driver bug, not asserted) and get_serial_number() is blocked because this tree lacks the batch-3 0132 three-word SCD40 serial fix. SCD40-vs-SCD41 identity, 5s periodic timing/CRC/accuracy and the physical sensor are NOT RUN; 0x62 conflicts with co2 (one Unit per bus).",
       "inputs": {
         "co2-ppm": {
           "property": "co2-ppm"
@@ -7380,6 +7423,7 @@
       }
     },
     "tof4m": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -7708,6 +7752,7 @@
       }
     },
     "dds": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -7904,6 +7949,7 @@
     },
     "pbhub-v11": {
       "status": "implemented",
+      "esp32sim_hosts": ["cores3"],
       "hosts": [
         "cores3"
       ],
@@ -8176,6 +8222,7 @@
       }
     },
     "kmeter-iso-v11": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -8316,6 +8363,7 @@
     },
     "rtc": {
       "status": "implemented",
+      "esp32sim_hosts": ["cores3"],
       "hosts": [
         "cores3"
       ],
@@ -8378,6 +8426,7 @@
       }
     },
     "tmos-pir": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -8727,6 +8776,7 @@
     },
     "mini-scales": {
       "status": "implemented",
+      "esp32sim_hosts": ["cores3"],
       "hosts": [
         "cores3"
       ],
@@ -8996,6 +9046,7 @@
       }
     },
     "mini-imu": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -9106,6 +9157,7 @@
       }
     },
     "env-pro": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -9397,11 +9449,15 @@
     },
     "qrcode": {
       "status": "implemented",
+      "esp32sim_hosts": ["cores3"],
       "hosts": [
         "cores3"
       ],
       "blocker": "Guest QRCodeUnit (I2C mode) on cores3 at 0x21: status=1, length=15, data='M5STACK-TEST-QR', trigger mode 0, clear->status 0; QOM status/trigger exact. Camera/optics/illumination/decoding NOT RUN; the I2C/UART side switch is mutually exclusive and only the I2C side is modeled; UART command frames are not modeled on this attachment.",
       "inputs": {
+        "payload": {
+          "property": "payload"
+        },
         "data-status": {
           "property": "data-status"
         },
@@ -9684,6 +9740,7 @@
       }
     },
     "mini-tof-90": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -9756,6 +9813,7 @@
     },
     "hbridge-v11": {
       "status": "implemented",
+      "esp32sim_hosts": ["cores3"],
       "hosts": [
         "cores3"
       ],
@@ -9847,6 +9905,7 @@
       }
     },
     "cardkb-original": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -9945,6 +10004,7 @@
       }
     },
     "env-ii": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -10440,6 +10500,7 @@
       }
     },
     "mini-imu-pro": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -10841,6 +10902,7 @@
       }
     },
     "lcd": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -11012,6 +11074,7 @@
       "notes": "Guest CAN lane PASS on the shared m5can/TWAI model: the guest wrote one standard frame 123#0102030405060708 observed on the cores3 m5-canbus (frames-observed=1, last-frame-hex=123#0102030405060708), and the host fixture frame 456#deadbeef injected through QOM inject-hex was received by the guest TWAI (injected-frames=1, guest recv 456#deadbeef, state RUNNING). Same frozen `unit/can.py` wrapper release limitation as Unit CAN (official `m5can` C module used by the probe). The TJA1051T/3 non-isolated transceiver, on-board 120ohm termination, isolation, bit timing and real bus arbitration are NOT modeled and NOT RUN; PORT.C is substituted by the cores3 PORT.A harness in this evidence."
     },
     "oled": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -11121,6 +11184,7 @@
       }
     },
     "mini-oled": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -11230,6 +11294,7 @@
       }
     },
     "glass2": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -11651,6 +11716,7 @@
       }
     },
     "glass": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -12743,6 +12809,7 @@
     },
     "rollercan": {
       "status": "implemented",
+      "esp32sim_hosts": ["cores3"],
       "hosts": [
         "cores3"
       ],
@@ -12871,6 +12938,7 @@
       }
     },
     "dcssr": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -13623,6 +13691,7 @@
     },
     "roller485": {
       "status": "implemented",
+      "esp32sim_hosts": ["cores3"],
       "hosts": [
         "cores3"
       ],
@@ -13752,6 +13821,7 @@
     },
     "roller485-lite": {
       "status": "implemented",
+      "esp32sim_hosts": ["cores3"],
       "hosts": [
         "cores3"
       ],
@@ -13881,6 +13951,7 @@
     },
     "rollercan-lite": {
       "status": "implemented",
+      "esp32sim_hosts": ["cores3"],
       "hosts": [
         "cores3"
       ],
@@ -14236,6 +14307,7 @@
     },
     "step16": {
       "status": "implemented",
+      "esp32sim_hosts": ["cores3"],
       "hosts": [
         "cores3"
       ],
@@ -14357,6 +14429,7 @@
     },
     "timerpwr": {
       "status": "implemented",
+      "esp32sim_hosts": ["cores3"],
       "hosts": [
         "cores3"
       ],
@@ -14517,6 +14590,7 @@
     },
     "mq": {
       "status": "implemented",
+      "esp32sim_hosts": ["cores3"],
       "hosts": [
         "cores3"
       ],
