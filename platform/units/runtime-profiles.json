@@ -14008,7 +14008,7 @@
         "cores3"
       ],
       "model_completeness": "pending",
-      "blocker": "Guest raw machine.I2C probe on cores3 (no official Unit driver - driver-gap) read the ByteUnit state bitmap 0xA5 fixture (ch0=1, ch7=1, FW=1), then wrote brightness 0x42, LED mode 1, user RGB 11/22/33 and save 0xF0/IRQ 0xF1; guest readbacks and QOM state-bitmap/rgb-hex/save-count/irq-count all match. Only register/byte-level virtual data plane evidence; switch mechanical/electrical polarity, WS2812 optics, cascade and IRQ pin electrical behavior are NOT RUN. 0x46 has no registered conflict. Stock UIFlow2 v2.5.5 get_switch_state(n) for n >= 1 reads 0x00 + n instead of 0x60 + n. UIFlow driver issue pending.",
+      "blocker": "Guest raw machine.I2C probe on cores3 (no official Unit driver - driver-gap) read the ByteUnit state bitmap 0xA5 fixture (ch0=1, ch7=1, FW=1), then wrote brightness 0x42, LED mode 1, user RGB 11/22/33 and save 0xF0/IRQ 0xF1; guest readbacks and QOM state-bitmap/rgb-hex/save-count/irq-count all match. Only register/byte-level virtual data plane evidence; switch mechanical/electrical polarity, WS2812 optics, cascade and IRQ pin electrical behavior are NOT RUN. 0x46 has no registered conflict.",
       "bindings_required": [],
       "notes": "仅登记 planned 契约，不建 QEMU 模型、不猜寄存器；无 guest 证据。",
       "inputs": {
@@ -14121,7 +14121,7 @@
         "cores3"
       ],
       "model_completeness": "pending",
-      "blocker": "Guest raw machine.I2C probe on cores3 (no official Unit driver - driver-gap) read the ByteUnit state bitmap 0x5A fixture (ch0=1, ch7=0, FW=1), then wrote brightness/LED mode/user RGB/save/IRQ; guest readbacks and QOM state-bitmap/rgb-hex/save-count/irq-count match. Only register/byte-level virtual data plane evidence; key mechanics/optics/cascade and IRQ electrical are NOT RUN. 0x47 has no registered conflict. Stock UIFlow2 v2.5.5 get_button_state(n) for n >= 1 reads 0x00 + n instead of 0x60 + n. UIFlow driver issue pending.",
+      "blocker": "Guest raw machine.I2C probe on cores3 (no official Unit driver - driver-gap) read the ByteUnit state bitmap 0x5A fixture (ch0=1, ch7=0, FW=1), then wrote brightness/LED mode/user RGB/save/IRQ; guest readbacks and QOM state-bitmap/rgb-hex/save-count/irq-count match. Only register/byte-level virtual data plane evidence; key mechanics/optics/cascade and IRQ electrical are NOT RUN. 0x47 has no registered conflict.",
       "bindings_required": [],
       "notes": "仅登记 planned 契约，不建 QEMU 模型、不猜寄存器；无 guest 证据。",
       "inputs": {
