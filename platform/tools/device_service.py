@@ -374,7 +374,7 @@ from run_tab5_ui_test import (
 )
 from storage_policy import StoragePolicy, directory_size_bytes  # noqa: E402
 from unit_runtime import (  # noqa: E402
-    NATIVE_CONTROL_DEFAULTS, NATIVE_REGISTER_DEFAULTS, NATIVE_SENSOR_DEFAULTS,
+    NATIVE_CONTROL_DEFAULTS, NATIVE_INSTRUMENT_DEFAULTS, NATIVE_REGISTER_DEFAULTS, NATIVE_SENSOR_DEFAULTS,
     NATIVE_SERVOS8_HEX_FIELDS, UnitError, UnitRegistry,
     native_register_fixture,
 )
@@ -14281,6 +14281,10 @@ class DeviceService:
                 "i2c-pahub" not in native_features
             ):
                 raise ServiceError("units_not_supported", "Runtime lacks PaHub support", 409)
+            if any(unit["unit_id"] in NATIVE_INSTRUMENT_DEFAULTS for unit in units) and (
+                "i2c-port-a-instruments" not in native_features
+            ):
+                raise ServiceError("units_not_supported", "Runtime lacks Port A instrument fixtures", 409)
             if any(unit["unit_id"] in NATIVE_SENSOR_DEFAULTS for unit in units) and (
                 "i2c-port-a-sensors" not in native_features
             ):
