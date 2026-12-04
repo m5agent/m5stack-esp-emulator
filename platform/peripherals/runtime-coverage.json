@@ -16,7 +16,13 @@
     "cores3-native-port-a-sensors": {"device": "cores3", "test": "tests/uiflow2/native_port_a_sensors/main.py", "evidence": "docs/evidence/2026-12-04-native-port-a-sensors/native-port-a-sensors.json"},
     "cores3-native-port-a-controls": {"device": "cores3", "test": "tests/uiflow2/native_port_a_controls/main.py", "evidence": "docs/evidence/2026-12-04-native-port-a-controls/native-port-a-controls.json"},
     "cores3-native-roller": {"device": "cores3", "test": "tests/uiflow2/native_roller/main.py", "evidence": "docs/evidence/2026-12-04-native-port-a-controls/native-roller.json"},
-    "cores3-native-legacy": {"device": "cores3", "test": "tests/uiflow2/native_legacy/main.py", "evidence": "docs/evidence/2026-12-04-native-legacy/summary.json"},
+    "corep4x-display": {"device": "corep4x", "test": "tests/firmware/corep4x/run_service.py", "evidence": "docs/evidence/2026-12-04-corep4x/backend-archive.json"},
+    "corep4x-touch": {"device": "corep4x", "test": "tests/firmware/corep4x/run_service.py", "evidence": "docs/evidence/2026-12-04-corep4x/backend-archive.json"},
+    "corep4x-imu": {"device": "corep4x", "test": "tests/firmware/corep4x/run_service.py", "evidence": "docs/evidence/2026-12-04-corep4x/backend-archive.json"},
+    "corep4x-battery": {"device": "corep4x", "test": "tests/firmware/corep4x/run_service.py", "evidence": "docs/evidence/2026-12-04-corep4x/backend-archive.json"},
+    "corep4x-rtc": {"device": "corep4x", "test": "tests/firmware/corep4x/run_service.py", "evidence": "docs/evidence/2026-12-04-corep4x/backend-archive.json"},
+    "corep4x-multi-touch": {"device": "corep4x", "test": "tests/firmware/corep4x/run_service.py", "evidence": "docs/evidence/2026-12-04-corep4x/backend-archive.json"},
+    "corep4x-user-demo": {"device": "corep4x", "test": "tests/firmware/corep4x/run_service.py", "evidence": "docs/evidence/2026-12-04-corep4x/backend-archive.json"},    "cores3-native-legacy": {"device": "cores3", "test": "tests/uiflow2/native_legacy/main.py", "evidence": "docs/evidence/2026-12-04-native-legacy/summary.json"},
     "stopwatch-native-port-a-units": {"device": "stopwatch", "test": "tests/uiflow2/native_byte_unit/shared_bus.py", "evidence": "docs/evidence/2026-12-04-native-port-a/board-review.json"},
     "stamplc-native-port-a-units": {"device": "stamplc", "test": "tests/uiflow2/native_byte_unit/shared_bus.py", "evidence": "docs/evidence/2026-12-04-native-port-a/board-review.json"},
     "stackchan-native-port-a-units": {"device": "stackchan", "test": "tests/uiflow2/native_byte_unit/shared_bus.py", "evidence": "docs/evidence/2026-12-04-native-port-a/board-review.json"},
@@ -237,7 +243,13 @@
     "cores3-native-port-a-sensors": ["unit-rtc", "unit-ameter", "unit-vmeter", "unit-accel", "unit-ain4-20ma", "unit-mq", "unit-qrcode"],
     "cores3-native-port-a-controls": ["unit-step16", "unit-timerpwr", "unit-pbhub", "unit-pbhub-v11", "unit-8encoder", "unit-extencoder", "unit-8servos"],
     "cores3-native-roller": ["unit-roller485", "unit-roller485-lite", "unit-rollercan", "unit-rollercan-lite"],
-    "cores3-native-legacy": ["unit-joystick", "unit-joystick-v11", "unit-ncir", "unit-unit-id"],
+    "corep4x-display": ["corep4x-st7102"],
+    "corep4x-touch": ["corep4x-cst3530"],
+    "corep4x-imu": ["corep4x-lsm6ds3tr-c"],
+    "corep4x-battery": ["corep4x-m5pm1-battery"],
+    "corep4x-rtc": ["rx8130"],
+    "corep4x-multi-touch": ["corep4x-cst3530"],
+    "corep4x-user-demo": ["corep4x-st7102", "corep4x-cst3530"],    "cores3-native-legacy": ["unit-joystick", "unit-joystick-v11", "unit-ncir", "unit-unit-id"],
     "stopwatch-native-port-a-units": ["unit-joystick2", "unit-ncir2", "unit-4relay"],
     "stamplc-native-port-a-units": ["unit-joystick2", "unit-ncir2", "unit-4relay"],
     "stackchan-native-port-a-units": ["unit-joystick2", "unit-ncir2", "unit-4relay"],
@@ -721,6 +733,7 @@
     ]
   },
   "device_case_groups": {
+    "corep4x": {"external": ["corep4x-display", "corep4x-touch", "corep4x-imu", "corep4x-battery", "corep4x-rtc", "corep4x-multi-touch", "corep4x-user-demo"], "models": ["corep4x-cst3530", "corep4x-lsm6ds3tr-c", "corep4x-m5pm1-battery", "corep4x-st7102", "rx8130"]},
     "timercamera": {
       "status": "candidate",
       "blocker": "The factory AP JPEG path passes. A reusable matrix case and RTC wake qualification are pending.",
@@ -1463,7 +1476,10 @@
     "unit-extio2": {"external": ["cores3-native-port-a-gpio"]},
     "unit-servo8-hat": {"external": ["cores3-native-port-a-gpio"]},
     "unit-joystick": {"external": ["cores3-native-legacy"]},
-    "unit-joystick-v11": {"external": ["cores3-native-legacy"]},
+    "corep4x-st7102": {"external": ["corep4x-display", "corep4x-user-demo"]},
+    "corep4x-cst3530": {"external": ["corep4x-touch", "corep4x-multi-touch", "corep4x-user-demo"]},
+    "corep4x-lsm6ds3tr-c": {"external": ["corep4x-imu"]},
+    "corep4x-m5pm1-battery": {"external": ["corep4x-battery"]},    "unit-joystick": {"external": ["cores3-native-legacy"]},    "unit-joystick-v11": {"external": ["cores3-native-legacy"]},
     "unit-ncir": {"external": ["cores3-native-legacy"]},
     "unit-unit-id": {"external": ["cores3-native-legacy"]},
     "unit-8angle": {"external": ["cores3-native-input-unit"]},
@@ -1586,6 +1602,7 @@
       ]
     },
     "rx8130": {
+      "external": ["corep4x-rtc"],
       "matrix": [
         "stopwatch-peripherals"
       ]

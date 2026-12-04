@@ -40,6 +40,7 @@
     "cardputer": "Cardputer",
     "paper": "Paper / E-ink",
     "tab5": "Tab5",
+    "corep4x": "Core P4X",
     "dial": "Dial",
     "chain": "Chain",
     "stamp": "Stamp",
@@ -1893,6 +1894,60 @@
           "firmware_id": "1897200000000002379",
           "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000002379/2122950087187316737/bin/2122950087187316738.bin"
         }
+      }
+    },
+    {
+      "id": "corep4x",
+      "name": "Core P4X",
+      "sku": "C157",
+      "group": "esp32-p4",
+      "group_label": "ESP32-P4",
+      "category": "core",
+      "series": "corep4x",
+      "path": "esp32-p4/corep4x",
+      "shell": "core",
+      "display": {
+        "type": "ips",
+        "width": 480,
+        "height": 480,
+        "shape": "square",
+        "driver": "ST7102",
+        "touch": true,
+        "diagonal_in": 2.64
+      },
+      "runtime": {
+        "backend": "esp32sim",
+        "chip": "esp32p4",
+        "status": "backend-required",
+        "peripheral_status": "partial",
+        "display_protocol": "mipi-dsi",
+        "execution": "esp32sim",
+        "blockers": [
+          "EMAC DMA and PHY link are absent",
+          "Optional C6 module and host transport are absent",
+          "I2S PCM and codec audio are absent",
+          "SDMMC media path is absent",
+          "USB host controller and endpoints are absent",
+          "CSI and JPEG paths are absent",
+          "IR board routing and waveform input are unverified",
+          "Board power-button state machine is absent",
+          "I/O expander coverage is limited to factory startup"
+        ],
+        "esp32sim": {
+          "board": "m5stack-corep4x",
+          "default": true,
+          "flash_bytes": 16777216,
+          "psram_bytes": 33554432,
+          "frame_size": [
+            480,
+            480
+          ],
+          "touch": true
+        }
+      },
+      "uiflow2": {
+        "supported": false,
+        "m5ui": false
       }
     },
     {

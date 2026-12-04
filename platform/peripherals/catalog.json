@@ -3,6 +3,7 @@
   "completion_policy": {
     "rule": "A simulated model must declare its bus/controller data plane, an injection interface and at least one device on which the UIFlow2 path was exercised. A partial or planned model must declare a concrete blocker. Device manifests must expose the same blocker set. Hardware requirements and modeled components are checked in both directions so a new device cannot hide a peripheral outside its inventory. Every runtime case must declare the exact models it covers, and every simulated component must have a device-local case. A device with any unfinished component must be explicitly allowlisted for temporary backend work; all new devices must be peripheral-complete.",
     "incomplete_device_allowlist": {
+      "corep4x": {"reason": "Unmodeled board peripherals require controller and guest validation", "review_by": "2027-03-04"},
       "timercamera": {
         "reason": "Factory AP JPEG capture passes. RTC wake and power remain unqualified.",
         "review_by": "2027-01-15"
@@ -696,6 +697,89 @@
         "tab5"
       ]
     },
+    "ethernet-emac-ip101gri": {
+      "interface": "rmii",
+      "capabilities": [
+        "ethernet"
+      ],
+      "status": "planned",
+      "injection": [
+        "none"
+      ],
+      "blocker": "EMAC DMA and PHY link are absent"
+    },
+    "corep4x-csi": {
+      "interface": "mipi-csi",
+      "capabilities": [
+        "camera"
+      ],
+      "status": "planned",
+      "injection": [
+        "none"
+      ],
+      "blocker": "CSI and JPEG paths are absent"
+    },
+    "corep4x-st7102": {
+      "interface": "mipi-dsi",
+      "status": "simulated",
+      "capabilities": [
+        "display-output"
+      ],
+      "injection": [
+        "guest firmware"
+      ],
+      "data_plane": "P4 DSI panel raster",
+      "tested_devices": [
+        "corep4x"
+      ]
+    },
+    "corep4x-cst3530": {
+      "interface": "i2c",
+      "status": "simulated",
+      "capabilities": [
+        "touch"
+      ],
+      "injection": [
+        "Browser WASM pointer input (one contact)",
+        "Device Service board contact command (up to five indexed contacts)"
+      ],
+      "data_plane": "P4 I2C touch frames and GPIO interrupt",
+      "tested_devices": [
+        "corep4x"
+      ],
+      "address": "0x58"
+    },
+    "corep4x-lsm6ds3tr-c": {
+      "interface": "i2c",
+      "status": "simulated",
+      "capabilities": [
+        "accel",
+        "gyro"
+      ],
+      "injection": [
+        "Built-in stationary IMU sample"
+      ],
+      "data_plane": "P4 I2C identity, configuration and stationary samples",
+      "tested_devices": [
+        "corep4x"
+      ],
+      "address": "0x6a"
+    },
+    "corep4x-m5pm1-battery": {
+      "interface": "i2c",
+      "status": "simulated",
+      "capabilities": [
+        "battery"
+      ],
+      "injection": [
+        "Built-in fixed fuel-gauge fixture: 3900 mV, 75%, not charging"
+      ],
+      "data_plane": "P4 I2C fuel-gauge register reads",
+      "tested_devices": [
+        "corep4x"
+      ],
+      "address": "0x6e"
+    },
     "rx8130": {
       "kind": "rtc",
       "interface": "i2c",
@@ -710,6 +794,7 @@
       ],
       "data_plane": "RX8130CE BCD date/time and control registers over the board I2C bus; UIFlow2 tests use raw I2C register transactions because machine.RTC only controls the SoC system clock, while QOM absolute/relative time injection drives the same controller-visible registers",
       "tested_devices": [
+        "corep4x",
         "stopwatch",
         "papercolor",
         "papermono",
@@ -2955,6 +3040,123 @@
           "id": "usb-serial-jtag",
           "model": "usb-serial-jtag-c6",
           "bus": "usb-fixed-cdc"
+        }
+      ]
+    },
+    "corep4x": {
+      "board_model": "m5stack-corep4x",
+      "status": "partial",
+      "peripheral_status": "partial",
+      "evidence": [
+        "https://docs.m5stack.com/en/core/CoreP4X"
+      ],
+      "components": [
+        {"id": "microphone", "model": "es7210", "status": "planned"},
+        {"id": "speaker", "model": "aw8737a", "status": "planned"},
+        {
+          "id": "corep4x-st7102",
+          "model": "corep4x-st7102"
+        },
+        {
+          "id": "corep4x-cst3530",
+          "model": "corep4x-cst3530"
+        },
+        {
+          "id": "corep4x-lsm6ds3tr-c",
+          "model": "corep4x-lsm6ds3tr-c"
+        },
+        {
+          "id": "corep4x-m5pm1-battery",
+          "model": "corep4x-m5pm1-battery"
+        },
+        {
+          "id": "rx8130",
+          "model": "rx8130"
+        },
+        {
+          "id": "ethernet-emac-ip101gri",
+          "model": "ethernet-emac-ip101gri",
+          "status": "planned"
+        },
+        {
+          "id": "esp32c6-hosted",
+          "model": "esp32c6-hosted",
+          "status": "planned"
+        },
+        {
+          "id": "es8311",
+          "model": "es8311",
+          "status": "planned"
+        },
+        {
+          "id": "sd-card",
+          "model": "sd-card",
+          "status": "planned"
+        },
+        {
+          "id": "usb-host-p4-dwc",
+          "model": "usb-host-p4-dwc",
+          "status": "planned"
+        },
+        {
+          "id": "corep4x-csi",
+          "model": "corep4x-csi",
+          "status": "planned"
+        },
+        {
+          "id": "ir-tx-rx",
+          "model": "ir-tx-rx",
+          "status": "planned"
+        },
+        {
+          "id": "pwr-button",
+          "model": "pwr-button",
+          "status": "planned"
+        },
+        {
+          "id": "m5ioe1",
+          "model": "m5ioe1",
+          "status": "partial"
+        }
+      ],
+      "peripheral_blockers": [
+        {"model": "es7210", "reason": "I2S ADC samples and PCM capture are absent"},
+        {"model": "aw8737a", "reason": "I2S playback and speaker data plane are absent"},
+        {
+          "model": "ethernet-emac-ip101gri",
+          "reason": "EMAC DMA and PHY link are absent"
+        },
+        {
+          "model": "esp32c6-hosted",
+          "reason": "Optional C6 module and host transport are absent"
+        },
+        {
+          "model": "es8311",
+          "reason": "I2S PCM and codec audio are absent"
+        },
+        {
+          "model": "sd-card",
+          "reason": "SDMMC media path is absent"
+        },
+        {
+          "model": "usb-host-p4-dwc",
+          "reason": "USB host controller and endpoints are absent"
+        },
+        {
+          "model": "corep4x-csi",
+          "reason": "CSI and JPEG paths are absent"
+        },
+        {
+          "model": "ir-tx-rx",
+          "reason": "IR board routing and waveform input are unverified"
+        },
+        {
+          "model": "pwr-button",
+          "reason": "Board power-button state machine is absent"
+        },
+        {
+          "model": "m5ioe1",
+          "reason": "I/O expander coverage is limited to factory startup"
         }
       ]
     },
