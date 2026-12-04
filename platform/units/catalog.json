@@ -17767,7 +17767,7 @@
         "unix-time": {
           "type": "integer",
           "label": "Unix 时间 fixture",
-          "default": 1767225600,
+          "default": 1704067200,
           "default_source": "synthetic-test-fixture",
           "readOnly": false,
           "minimum": 0,
@@ -29044,7 +29044,7 @@
         "target-speed-rpm": {
           "type": "number",
           "label": "目标速度 fixture",
-          "default": 100.0,
+          "default": 0,
           "default_source": "synthetic-test-fixture",
           "readOnly": false,
           "minimum": -2100,
@@ -31273,7 +31273,7 @@
         "target-speed-rpm": {
           "type": "number",
           "label": "目标速度",
-          "default": 100.0,
+          "default": 0,
           "default_source": "synthetic-test-fixture",
           "readOnly": false,
           "minimum": -2100,
@@ -31587,7 +31587,7 @@
         "target-speed-rpm": {
           "type": "number",
           "label": "目标速度",
-          "default": 100.0,
+          "default": 0,
           "default_source": "synthetic-test-fixture",
           "readOnly": false,
           "minimum": -2100,
@@ -31893,7 +31893,7 @@
         "target-speed-rpm": {
           "type": "number",
           "label": "目标速度",
-          "default": 100.0,
+          "default": 0,
           "default_source": "synthetic-test-fixture",
           "readOnly": false,
           "minimum": -2100,
@@ -32673,7 +32673,7 @@
           "default_source": "synthetic-test-fixture",
           "readOnly": false,
           "minimum": 0,
-          "maximum": 255
+          "maximum": 16777215
         },
         "rgb-power": {
           "type": "boolean",
@@ -32915,7 +32915,7 @@
         "usb-v": {
           "type": "number",
           "label": "usb-v",
-          "default": 0,
+          "default": 5,
           "default_source": "synthetic-test-fixture",
           "readOnly": false
         },
@@ -32929,7 +32929,7 @@
         "grove-v": {
           "type": "number",
           "label": "grove-v",
-          "default": 0,
+          "default": 5,
           "default_source": "synthetic-test-fixture",
           "readOnly": false
         },
@@ -32943,7 +32943,7 @@
         "battery-mv": {
           "type": "number",
           "label": "battery-mv",
-          "default": 0,
+          "default": 3700,
           "default_source": "synthetic-test-fixture",
           "readOnly": false
         },
@@ -32975,7 +32975,7 @@
           "default_source": "synthetic-test-fixture",
           "readOnly": false,
           "minimum": 0,
-          "maximum": 255
+          "maximum": 1
         },
         "trigger-bits": {
           "type": "integer",
@@ -32984,7 +32984,7 @@
           "default_source": "synthetic-test-fixture",
           "readOnly": false,
           "minimum": 0,
-          "maximum": 255
+          "maximum": 7
         },
         "cycle": {
           "type": "integer",
@@ -32993,7 +32993,7 @@
           "default_source": "synthetic-test-fixture",
           "readOnly": false,
           "minimum": 0,
-          "maximum": 255
+          "maximum": 1
         }
       },
       "outputs": {
@@ -33244,30 +33244,38 @@
         "sensor-mv": {
           "type": "number",
           "label": "sensor-mv",
-          "default": 0,
+          "default": 500,
           "default_source": "synthetic-test-fixture",
-          "readOnly": false
+          "readOnly": false,
+          "minimum": 0,
+          "maximum": 3300
         },
         "ref-mv": {
           "type": "number",
           "label": "ref-mv",
-          "default": 0,
+          "default": 1100,
           "default_source": "synthetic-test-fixture",
-          "readOnly": false
+          "readOnly": false,
+          "minimum": 1,
+          "maximum": 3300
         },
         "ntc-mv": {
           "type": "number",
           "label": "ntc-mv",
-          "default": 0,
+          "default": 800,
           "default_source": "synthetic-test-fixture",
-          "readOnly": false
+          "readOnly": false,
+          "minimum": 0,
+          "maximum": 3300
         },
         "ntc-ohm": {
           "type": "number",
           "label": "ntc-ohm",
-          "default": 0,
+          "default": 10000,
           "default_source": "synthetic-test-fixture",
-          "readOnly": false
+          "readOnly": false,
+          "minimum": 0,
+          "maximum": 65535
         },
         "valid-tags": {
           "type": "boolean",
@@ -33283,7 +33291,7 @@
           "default_source": "synthetic-test-fixture",
           "readOnly": false,
           "minimum": 0,
-          "maximum": 255
+          "maximum": 2
         },
         "led": {
           "type": "integer",
@@ -33292,7 +33300,7 @@
           "default_source": "synthetic-test-fixture",
           "readOnly": false,
           "minimum": 0,
-          "maximum": 255
+          "maximum": 1
         },
         "heat-high": {
           "type": "integer",
