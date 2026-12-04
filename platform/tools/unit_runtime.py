@@ -62,7 +62,19 @@ NATIVE_INSTRUMENT_DEFAULTS = {
     "dds": {'waveform': 1, 'frequency-hz': 1000, 'phase-deg': 0, 'freq-reg': 0, 'phase-reg': 0},
     "acssr": {'fw-version': 1},
 }
-NATIVE_REGISTER_DEFAULTS = NATIVE_CONTROL_DEFAULTS | NATIVE_SENSOR_DEFAULTS | NATIVE_INSTRUMENT_DEFAULTS
+NATIVE_ENVIRONMENT_DEFAULTS = {
+    "bps": {"temperature-c": 25, "pressure-pa": 101325},
+    **dict.fromkeys(("env", "env-ii", "env-iii", "env-iv"),
+                    {"temperature-c": 25, "humidity-pct": 50, "pressure-pa": 101325}),
+    "adc": {"voltage-v": 1},
+    "adc-v11": {"voltage-mv": 1000},
+    "dac2": {},
+    "gesture": {"gesture": 0, "gesture-flags": 0},
+    "tvoc": {"eco2-ppm": 400, "tvoc-ppb": 0, "raw-h2": 20000, "raw-ethanol": 20000},
+    "ultrasonic-i2c": {"distance-mm": 1000},
+    "rfid": {"card-present": False, "uid-hex": "04010203", "card-data-hex": "0" * 32},
+}
+NATIVE_REGISTER_DEFAULTS = NATIVE_CONTROL_DEFAULTS | NATIVE_SENSOR_DEFAULTS | NATIVE_INSTRUMENT_DEFAULTS | NATIVE_ENVIRONMENT_DEFAULTS
 NATIVE_MQ_RANGES = {"sensor-mv": (0, 3300), "ref-mv": (1, 3300), "ntc-mv": (0, 3300),
                     "ntc-ohm": (0, 65535), "mq-mode": (0, 2), "led": (0, 1)}
 NATIVE_TIMERPWR_MAXIMUMS = {"usb-v": 24, "usb-i": 5000, "grove-v": 24, "grove-i": 5000,
@@ -102,6 +114,11 @@ def native_register_fixture(unit_id: str, initial: dict) -> str:
     if unit_id == "mini-imu" and (values["accel-range"] not in (2, 4, 8, 16)
                                   or values["gyro-range"] not in (250, 500, 1000, 2000)):
         raise UnitError("invalid_unit_input", "Mini IMU range must match an MPU6886 scale setting")
+    if unit_id == "rfid" and (
+        not re.fullmatch(r"[0-9a-fA-F]{8}", values["uid-hex"])
+        or not re.fullmatch(r"[0-9a-fA-F]{32}", values["card-data-hex"])
+    ):
+        raise UnitError("invalid_unit_input", "RFID requires a four-byte UID and 16-byte card block")
     if unit_id == "timerpwr":
         for field in ("schedule-on", "schedule-off"):
             parts = (values[field] or "0:0").split(":")

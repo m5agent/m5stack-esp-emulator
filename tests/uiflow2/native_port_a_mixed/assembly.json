@@ -1,0 +1,67 @@
+[
+  {
+    "id": "hub",
+    "unit_id": "pahub-v21",
+    "port_id": "port-a",
+    "initial": {
+      "i2c-address": 119
+    }
+  },
+  {
+    "id": "adc",
+    "unit_id": "adc",
+    "port_id": "channel-0",
+    "initial": {
+      "voltage-v": 1.75
+    },
+    "parent_id": "hub"
+  },
+  {
+    "id": "adc-v11",
+    "unit_id": "adc-v11",
+    "port_id": "channel-1",
+    "initial": {
+      "voltage-mv": 2500
+    },
+    "parent_id": "hub"
+  },
+  {
+    "id": "rfid",
+    "unit_id": "rfid",
+    "port_id": "port-a",
+    "initial": {
+      "card-present": true
+    }
+  },
+  {
+    "id": "dac2",
+    "unit_id": "dac2",
+    "port_id": "port-a",
+    "initial": {}
+  },
+  {
+    "id": "tvoc",
+    "unit_id": "tvoc",
+    "port_id": "port-a",
+    "initial": {
+      "raw-h2": 23456,
+      "raw-ethanol": 12345
+    }
+  },
+  {
+    "id": "ultrasonic-i2c",
+    "unit_id": "ultrasonic-i2c",
+    "port_id": "port-a",
+    "initial": {
+      "distance-mm": 345.25
+    }
+  },
+  {
+    "id": "gesture",
+    "unit_id": "gesture",
+    "port_id": "port-a",
+    "initial": {
+      "gesture": 1
+    }
+  }
+]

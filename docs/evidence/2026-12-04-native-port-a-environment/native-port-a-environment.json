@@ -1,0 +1,25 @@
+{
+  "validation": "virtual-device validation",
+  "device": "cores3",
+  "firmware": "UIFlow2 v2.5.5",
+  "firmware_sha256": "9867ac7fc10f1a419a932c8369c80dbae2aa88faa2d53f22e66dfb2c9620f091",
+  "runtime_commit": "433037d8eb9830f99da5b1b5191d354ddcac828b",
+  "runtime_sha256": "075bbf60d7c2c404e3f90547b09e7460bbafe1f66d725a3657f02452e7230230",
+  "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+  "padded_flash_sha256": "a7121772af9616927f472032dac6146581dcdde824a8c2932ee1d216c704cd2a",
+  "zip_sha256": "daba08e1ac04f757ad12c3f90a72aa221e0c229a8d88c30561188c2279ef05ef",
+  "frame_sha256": "57580743a08a3f4ebdf57240cbcc997002ef63b7234531f946127f1495973f43",
+  "pins": {
+    "sda": 2,
+    "scl": 1
+  },
+  "readback": [
+    "NATIVE_ENVIRONMENT bps 24.0 997.0",
+    "NATIVE_ENVIRONMENT env (22.4, 56.8, 995.0)",
+    "NATIVE_ENVIRONMENT env-ii (-5.25, 62.4, 996.0)",
+    "NATIVE_ENVIRONMENT env-iii (27.25, 63.4, 997.0)",
+    "NATIVE_ENVIRONMENT env-iv (28.25, 64.4, 998.0)",
+    "MATRIX_PASS"
+  ],
+  "stop": "stopped, purge=0, Flash released"
+}

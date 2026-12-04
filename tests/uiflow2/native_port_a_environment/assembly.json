@@ -1,0 +1,64 @@
+[
+  {
+    "id": "hub",
+    "unit_id": "pahub-v21",
+    "port_id": "port-a",
+    "initial": {
+      "i2c-address": 119
+    }
+  },
+  {
+    "id": "bps",
+    "unit_id": "bps",
+    "port_id": "channel-0",
+    "initial": {
+      "temperature-c": 24,
+      "pressure-pa": 99700
+    },
+    "parent_id": "hub"
+  },
+  {
+    "id": "env",
+    "unit_id": "env",
+    "port_id": "channel-1",
+    "initial": {
+      "temperature-c": 22.4,
+      "humidity-pct": 56.8,
+      "pressure-pa": 99500
+    },
+    "parent_id": "hub"
+  },
+  {
+    "id": "env-ii",
+    "unit_id": "env-ii",
+    "port_id": "channel-2",
+    "initial": {
+      "temperature-c": -5.25,
+      "humidity-pct": 62.4,
+      "pressure-pa": 99600
+    },
+    "parent_id": "hub"
+  },
+  {
+    "id": "env-iii",
+    "unit_id": "env-iii",
+    "port_id": "channel-3",
+    "initial": {
+      "temperature-c": 27.25,
+      "humidity-pct": 63.4,
+      "pressure-pa": 99700
+    },
+    "parent_id": "hub"
+  },
+  {
+    "id": "env-iv",
+    "unit_id": "env-iv",
+    "port_id": "channel-4",
+    "initial": {
+      "temperature-c": 28.25,
+      "humidity-pct": 64.4,
+      "pressure-pa": 99800
+    },
+    "parent_id": "hub"
+  }
+]
