@@ -1,0 +1,104 @@
+{
+  "lane": "Direct native esp32sim archive evidence",
+  "archive_commit": "31f7d1dbb9e19f08ca6c4ac286d1f6e131eb2468",
+  "cases": [
+    {
+      "source_commit": "f0c2b85d2dc958ceda3e5a370b20114732a5e37f",
+      "runtime_sha256": "a33d958ea39c6f2f0e42cbde5f5d59c60c83b25fd276863ee150ee79ee031843",
+      "rom_sha256": "90e723f71fe4701adee7e40bfab6971d8ecf5e356f4d5a81e77743248abc3a97",
+      "verdict": "PASS",
+      "framebuffer": {
+        "width": 480,
+        "height": 480,
+        "sha256": "2e25f8338d2aa485bb2201146597e1e10db89987796bcb2f31b6e5d44976ee15"
+      },
+      "case": "display",
+      "firmware_sha256": "37de37e35da548ad3ba05336cc9b503e42438a436f932c5c30f88feba6657ac9",
+      "manifest": "devices/corep4x/arduino-docs/display/firmware.json"
+    },
+    {
+      "source_commit": "f0c2b85d2dc958ceda3e5a370b20114732a5e37f",
+      "runtime_sha256": "a33d958ea39c6f2f0e42cbde5f5d59c60c83b25fd276863ee150ee79ee031843",
+      "rom_sha256": "90e723f71fe4701adee7e40bfab6971d8ecf5e356f4d5a81e77743248abc3a97",
+      "verdict": "PASS",
+      "framebuffer": {
+        "width": 480,
+        "height": 480,
+        "sha256": "386f949055875630b8ad05aff5e18614f7ca34d54ae87e852a9c8ec7d8418d07"
+      },
+      "case": "touch",
+      "firmware_sha256": "ed2f533f17c3e44d41d23457c1b55c8479ea77a8c4f75de3f185f21da9e26332",
+      "manifest": "devices/corep4x/arduino-docs/touch/firmware.json"
+    },
+    {
+      "source_commit": "f0c2b85d2dc958ceda3e5a370b20114732a5e37f",
+      "runtime_sha256": "a33d958ea39c6f2f0e42cbde5f5d59c60c83b25fd276863ee150ee79ee031843",
+      "rom_sha256": "90e723f71fe4701adee7e40bfab6971d8ecf5e356f4d5a81e77743248abc3a97",
+      "verdict": "PASS",
+      "framebuffer": {
+        "width": 480,
+        "height": 480,
+        "sha256": "a00e9c1168eaaa2ed7466817f3b967329fa945167053c14f66669879ab6b2cf9"
+      },
+      "case": "multi-touch",
+      "firmware_sha256": "bf74435f2baed7f944d3a6f789b76526f1c9dcd01bee5f4b7a23a8c95da3ab77",
+      "manifest": "devices/corep4x/arduino-docs/multi-touch/firmware.json"
+    },
+    {
+      "source_commit": "f0c2b85d2dc958ceda3e5a370b20114732a5e37f",
+      "runtime_sha256": "a33d958ea39c6f2f0e42cbde5f5d59c60c83b25fd276863ee150ee79ee031843",
+      "rom_sha256": "90e723f71fe4701adee7e40bfab6971d8ecf5e356f4d5a81e77743248abc3a97",
+      "verdict": "PASS",
+      "framebuffer": {
+        "width": 480,
+        "height": 480,
+        "sha256": "0da375e5a86bf22fdb834dc35ec5e426e8c676cc3a9ea8775d270ea2d2ae0014"
+      },
+      "case": "rtc",
+      "firmware_sha256": "3315af77d6e88abb64425f5b500273454b485ede61c0a36de8c2678340883666",
+      "manifest": "devices/corep4x/arduino-docs/rtc/firmware.json"
+    },
+    {
+      "source_commit": "f0c2b85d2dc958ceda3e5a370b20114732a5e37f",
+      "runtime_sha256": "a33d958ea39c6f2f0e42cbde5f5d59c60c83b25fd276863ee150ee79ee031843",
+      "rom_sha256": "90e723f71fe4701adee7e40bfab6971d8ecf5e356f4d5a81e77743248abc3a97",
+      "verdict": "PASS",
+      "framebuffer": {
+        "width": 480,
+        "height": 480,
+        "sha256": "fbfca42886dd37201e8a003569d709f7bfaf04f4871c4dd8814068ce705a7eed"
+      },
+      "case": "battery",
+      "firmware_sha256": "c625881e476f7b6c95ab83884a954b14a050e3e5c2eb3c2d19bd87452bf00ea9",
+      "manifest": "devices/corep4x/arduino-docs/battery/firmware.json"
+    },
+    {
+      "source_commit": "f0c2b85d2dc958ceda3e5a370b20114732a5e37f",
+      "runtime_sha256": "a33d958ea39c6f2f0e42cbde5f5d59c60c83b25fd276863ee150ee79ee031843",
+      "rom_sha256": "90e723f71fe4701adee7e40bfab6971d8ecf5e356f4d5a81e77743248abc3a97",
+      "verdict": "PARTIAL",
+      "framebuffer": {
+        "width": 480,
+        "height": 480,
+        "sha256": "977c5154bc4f4e76e0525ab4fc4b489f4b11808d1bcfb7dbadbaed780f79d09c"
+      },
+      "case": "user-demo",
+      "firmware_sha256": "858b1c2194a9be201731c141ce87f4887149affef36b343cbc9761fddb278970",
+      "manifest": "devices/corep4x/esp-idf/user-demo/firmware.json"
+    },
+    {
+      "source_commit": "156438b25bad59e3af4635acc87a16688f17a5a5",
+      "runtime_sha256": "6a0ff65c4d691867cdbfcc5e88f592f938cfb878703f9d85806ddef873b79323",
+      "rom_sha256": "90e723f71fe4701adee7e40bfab6971d8ecf5e356f4d5a81e77743248abc3a97",
+      "verdict": "PASS",
+      "framebuffer": {
+        "width": 480,
+        "height": 480,
+        "sha256": "9e47192eeb18b1566c9c6ee1362d37419ea2273d8df9c9217bfda31f7576f8ba"
+      },
+      "case": "imu",
+      "firmware_sha256": "ef9537c479e1dbbf9ecc2a8a3f9f5558753faab54e71b12899e161bf27dda991",
+      "manifest": "devices/corep4x/arduino-docs/imu/firmware.json"
+    }
+  ]
+}

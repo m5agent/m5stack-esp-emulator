@@ -40,6 +40,7 @@
     "cardputer": "Cardputer",
     "paper": "Paper / E-ink",
     "tab5": "Tab5",
+    "corep4x": "Core P4X",
     "dial": "Dial",
     "chain": "Chain",
     "stamp": "Stamp",
@@ -1411,6 +1412,93 @@
           "firmware_id": "1897200000000002716",
           "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000002716/2098280583558025217/bin/2098280583558025218.bin"
         }
+      }
+    },
+    {
+      "id": "corep4x",
+      "name": "Core P4X",
+      "sku": "C157",
+      "group": "esp32-p4",
+      "category": "core",
+      "series": "corep4x",
+      "hardware": {
+        "soc": "ESP32-P4NRW32X",
+        "revision": "v3.x",
+        "architecture": "riscv32",
+        "flash_bytes": 16777216,
+        "psram_bytes": 33554432,
+        "display": {
+          "type": "ips",
+          "width": 480,
+          "height": 480,
+          "shape": "square",
+          "driver": "ST7102",
+          "touch": true,
+          "diagonal_in": 2.64
+        },
+        "controls": [
+          {
+            "id": "touch",
+            "type": "touch",
+            "label": "Touch"
+          },
+          {"id": "power", "type": "button", "label": "Power"}
+        ],
+        "sensors": [
+          "imu:lsm6ds3tr-c",
+          "battery:m5pm1",
+          "rtc:rx8130ce",
+          "ethernet:ip101gri",
+          "wireless:optional-esp32c6",
+          "audio:es8311",
+          "storage:sd",
+          "usb-host",
+          "camera",
+          "ir",
+          "io-expander:m5ioe1",
+          "microphone:es7210",
+          "speaker:aw8737a"
+        ]
+      },
+      "shell": {
+        "preset": "core",
+        "accent": "#5a8dee",
+        "screen_scale": 0.32,
+        "body_theme": "black-tablet"
+      },
+      "runtime": {
+        "backend": "esp32sim",
+        "chip": "esp32p4",
+        "status": "backend-required",
+        "peripheral_status": "partial",
+        "display_protocol": "mipi-dsi",
+        "execution": "esp32sim",
+        "blockers": [
+          "EMAC DMA and PHY link are absent",
+          "Optional C6 module and host transport are absent",
+          "I2S PCM and codec audio are absent",
+          "SDMMC media path is absent",
+          "USB host controller and endpoints are absent",
+          "CSI and JPEG paths are absent",
+          "IR board routing and waveform input are unverified",
+          "Board power-button state machine is absent",
+          "I/O expander coverage is limited to factory startup"
+        ],
+        "esp32sim": {
+          "board": "m5stack-corep4x",
+          "default": true,
+          "flash_bytes": 16777216,
+          "psram_bytes": 33554432,
+          "frame_size": [
+            480,
+            480
+          ],
+          "touch": true
+        }
+      },
+      "uiflow2": {
+        "supported": false,
+        "m5ui": false
       }
     },
     {
