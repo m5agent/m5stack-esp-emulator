@@ -4,7 +4,7 @@
 
 Core2、CoreS3、Cardputer、Cardputer-ADV、Dial、StickC Plus SE、Atom Lite、Atom Matrix、Atom Matrix v1.1、AtomU、Atom Echo、M5Stick、StickT2、AtomS3、AtomS3R、Atom EchoS3R、AtomS3U、AtomS3 Lite、AtomS3R-CAM、AtomS3R-M12、Basic v2.7、NanoC6、Nesso N1、PaperColor、PaperDIY、PaperMono、PaperS3、StackChan、StamPLC、StickC、StickC Plus、StickC Plus2 与 StopWatch 的普通 Device Service 会话在源码中默认使用原生 `esp32sim`。 PaperS3 的原生 ET047TC1 模型支持 FastEPD 流水行扫描和逐像素驱动积分。静默或面板断电时提交可见帧，末行锁存仍有待真机验证。见[末行锁存缺口](runtime-model-gap-register.md#papers3fastepd-最后一行锁存)。
 PaperDIY 的原生 ET047TC1 与 PaperS3 共用 FastEPD 流水行处理。原版 TRMNL 1.8.20-1 已通过原生出帧复验。见[前后证据](evidence/2026-12-03-paperdiy-fastepd/summary.json)。ESP32-S3 已建模 ESP-IDF 占用的数据缓存堆区，FeiyuOS v0.7.7 通过原版启动出帧。[验证记录](evidence/2026-12-03-m5go-and-cache-heap/summary.json)
-显式 `runtime=qemu` 和旧版身份、Unit、运行时环境、NVS 与文件系统夹具使用 QEMU 路径。StickS3 的普通离线会话使用 esp32sim。原版配网审查继续使用显式 `qemu-wifi`，Wi-Fi monitor 夹具使用 QEMU。讯飞 IAT 和 PC 助手仍待验证。StopWatch 专用网络和已保存托管审查沿用原有路径。
+显式 `runtime=qemu` 和旧版身份、Unit、运行时环境、NVS 与文件系统夹具使用 QEMU 路径。显式 `runtime=esp32sim` 在 Core2 和 CoreS3 的 Port A 支持 Joystick2、NCIR2 或 4Relay 单 Unit，官方 UIFlow2 v2.5.5 通过 6/6。[验证记录](evidence/2026-12-04-native-port-a/summary.json)StickS3 的普通离线会话使用 esp32sim。原版配网审查继续使用显式 `qemu-wifi`，Wi-Fi monitor 夹具使用 QEMU。讯飞 IAT 和 PC 助手仍待验证。StopWatch 专用网络和已保存托管审查沿用原有路径。
 Tab5 的普通 Device Service 会话默认使用 esp32sim。原生自动档案按来宾首次访问的触控地址选择 GT911/ILI9881C 或 ST7123，已知板型可以显式选择运行时变体。旧版音频等功能请求沿用 esp-emu。v2.5.4 已通过 USB Serial/JTAG REPL 运行 Python 源码、GT911 触摸和重绘。[验证台账](validation-ledger.md#2026-11-30-tab5-uiflow2-v254-实时编程)
 Fire v2.6 增加独立的原生 Device Service 档案。原版 Kids Clock 与官方 UIFlow2 均验证启动出帧和 A 键输入，板载外设覆盖仍为 partial。见[验证台账](validation-ledger.md#2026-12-03-fire-v26-原生设备档案)。 Unit C6L 原生档案已用原版 MeshCore repeater v1.18.0 验证启动和 OLED 出帧，板载外设覆盖为 partial。[验证记录](evidence/2026-12-03-unit-c6l/summary.json) M5GO v2.6 使用独立板型，已用官方归档 v0.16 验证启动出帧。[验证记录](evidence/2026-12-03-m5go-and-cache-heap/summary.json) 初代 M5Paper 增加原生 IT8951 板型，Slow Draw 原版应用通过出帧和拨杆唤醒。见[验证记录](evidence/2026-12-03-original-m5paper/summary.json)。 M5GO v2.6 的官方 UIFlow2 v2.5.5 镜像已通过原生实时程序的串口与文字出帧验证。Tab5 v2.5.4 和 v2.5.5 的显式上传镜像均通过 UART0 实时程序、`M5.begin()` 和文字出帧验证。[验证台账](validation-ledger.md#2026-12-03-uiflow2-live-program-follow-up)
 36 款 ESP32 目录设备提供原生 `runtime=esp32sim` 板型。其余双后端设备的普通会话保留
@@ -32,9 +32,6 @@ Cardputer K132、StickS3、Core2、StamPLC 和两版 Atom Matrix 的[双内核�
 | 线上浏览器 | GitHub Pages 使用独立发布的 WASM 产物。已验证的板型、正式站点版本与适用边界见 [Pages 指南](pages-deployment.md)。 |
 | 设备与 Unit | [设备目录](../devices/README.md)和[自动项目快照](project-snapshot.md)提供可用项。[视觉与 Unit 接入汇总](evidence/2026-11-03-visual-campaign-summary/README.md)保存历史里程碑。 |
 
-The native Device Service can attach one Joystick2, NCIR2, or 4Relay on Port A
-of Core2 or CoreS3. Official UIFlow2 v2.5.5 driver reads passed in all six
-board/Unit combinations. See the [validation summary](evidence/2026-12-04-native-port-a/summary.json).
 
 ## 一页结论
 
