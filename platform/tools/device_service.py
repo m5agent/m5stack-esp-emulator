@@ -11609,7 +11609,7 @@ class Esp32SimDeviceSession(DeviceSession):
                     command += ["--i2c-unit", f"{route},{kind},{key}"]
                     continue
                 if kind == "bldc-driver":
-                    fields = {"mode": 0, "direction": 0, "pole-pairs": 7, "pwm": 0, "rpm": 1000}
+                    fields = {"mode": 0, "direction": 0, "pole-pairs": 7, "pwm": 0, "rpm": 1000, "status": 0}
                     fixture = ",".join([kind, *(str(values.get(field, default)) for field, default in fields.items())])
                     command += ["--i2c-unit", f"{route},{fixture}"]
                     continue
