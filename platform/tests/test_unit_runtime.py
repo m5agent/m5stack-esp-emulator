@@ -127,6 +127,9 @@ class UnitRuntimeContractTests(unittest.TestCase):
         self.assertEqual(ports["port-b"]["error"]["code"], "unit_port_not_supported")
         self.assertIn("accessory", ports["port-c"]["error"]["message"])
         self.assertEqual(cores3["8servos"]["host_admission"]["port_ids"], ["port-a", "port-b"])
+        servo_ports = {port["port_id"]: port for port in cores3["8servos"]["host_admission"]["ports"]}
+        self.assertEqual(servo_ports["port-a"]["runtime"], "esp32sim")
+        self.assertEqual(servo_ports["port-b"]["runtime"], "qemu")
         cardputer = self.registry.inventory("cardputer-adv")
         for unit in cardputer["units"]:
             with self.subTest(unit=unit["id"]):

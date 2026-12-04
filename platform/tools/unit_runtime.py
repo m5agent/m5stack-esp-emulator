@@ -220,9 +220,12 @@ class UnitRegistry:
                 runtime = "esp32sim" if device_id in unit["runtime"].get("esp32sim_hosts", ()) else "qemu"
                 ports = []
                 for port in self.hosts[device_id]["ports"]:
-                    admission = {"port_id": port["id"], "admitted": False}
+                    # Native Unit wiring is Port A only. Preserve options provided
+                    # by the explicit QEMU backend on other ports.
+                    port_runtime = runtime if port["id"] == "port-a" else "qemu"
+                    admission = {"port_id": port["id"], "admitted": False, "runtime": port_runtime}
                     try:
-                        self.attachments(device_id, runtime, [{
+                        self.attachments(device_id, port_runtime, [{
                             "id": "discovery", "unit_id": unit["id"], "port_id": port["id"],
                         }])
                         admission["admitted"] = True
@@ -234,7 +237,7 @@ class UnitRegistry:
                     "admitted": any(port["admitted"] for port in ports),
                     "port_ids": [port["port_id"] for port in ports if port["admitted"]],
                     "ports": ports,
-                    "scope": "default attachment configuration only; not backend readiness or functional validation",
+                    "scope": "per-port attachment runtime; not backend readiness or functional validation",
                 }
         return {
             "schema_version": 1,
