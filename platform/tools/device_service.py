@@ -11586,6 +11586,16 @@ class Esp32SimDeviceSession(DeviceSession):
             for unit in self.units:
                 values = unit["initial"]
                 kind = unit["unit_id"]
+                if kind in {"bytebutton", "byteswitch"}:
+                    pins = unit["pins"]
+                    bitmap = values.get("state-bitmap", 255)
+                    brightness = values.get("brightness", 128)
+                    mode = values.get("led-mode", 0)
+                    irq = str(values.get("irq-enable", False)).lower()
+                    rgb = values.get("rgb-hex", "")
+                    fixture = f"{kind},{bitmap},{brightness},{mode},{irq},{rgb}"
+                    command += ["--i2c-unit", f"{pins['yellow']},{pins['white']},{fixture}"]
+                    continue
                 if kind == "joystick2":
                     first, second = values.get("x-position", 0), values.get("y-position", 0)
                 elif kind == "ncir2":
@@ -14174,8 +14184,13 @@ class DeviceService:
             # Validate the installed pin before any firmware preparation.
             native_identity = spec.esp32sim_installation.identity(native_board)
             native_features = native_identity.get("service_features", ())
+            if any(unit["unit_id"] in {"bytebutton", "byteswitch"} for unit in units) and (
+                "i2c-byte-unit" not in native_features
+            ):
+                raise ServiceError("units_not_supported", "Runtime lacks ByteButton and ByteSwitch support", 409)
             if units and "i2c-unit" not in native_features and (
-                len(units) != 1 or "port-a-unit" not in native_features
+                len(units) != 1 or device_id not in {"core2", "cores3"}
+                or "port-a-unit" not in native_features
             ):
                 raise ServiceError(
                     "units_not_supported",

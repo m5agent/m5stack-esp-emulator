@@ -114,7 +114,8 @@ class UnitRuntimeContractTests(unittest.TestCase):
         inventory = self.registry.inventory("dial")
         admitted = {
             unit["id"]: unit["host_admission"]["port_ids"]
-            for unit in inventory["units"] if unit["host_admission"]["admitted"]
+            for unit in inventory["units"]
+            if unit["host_admission"]["admitted"] and unit["host_admission"]["runtime"] == "qemu"
         }
         self.assertEqual(admitted, {"audioplayer": ["port-a", "port-b"]})
         attachment = self.registry.attachments("dial", "qemu", [{

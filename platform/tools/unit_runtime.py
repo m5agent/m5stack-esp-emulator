@@ -225,6 +225,9 @@ class UnitRegistry:
             initial = self.input_values(unit_id, row.get("initial", {}))
             if initial.get("i2c-address", 0x63) != 0x63:
                 raise UnitError("unit_input_not_supported", "esp32sim Joystick2 uses its default address", 409)
+            rgb = initial.get("rgb-hex", "")
+            if rgb and not re.fullmatch(r"[0-9a-fA-F]{54}", rgb):
+                raise UnitError("invalid_unit_input", "rgb-hex must encode nine RGB triples")
             addresses = set(self.units[unit_id]["interface"]["address_7bit"])
             if addresses & occupied:
                 raise UnitError("unit_address_conflict", "I2C Units share an address on Port A", 409)

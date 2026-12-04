@@ -6,6 +6,8 @@
     "m5cardputeradv": "cardputer-adv"
   },
   "external_cases": {
+    "dial-native-port-a-units": {"device": "dial", "test": "tests/uiflow2/native_byte_unit/shared_bus.py", "evidence": "docs/evidence/2026-12-04-native-byte-unit/summary.json"},
+    "cores3-native-byte-units": {"device": "cores3", "test": "tests/uiflow2/native_byte_unit/main.py", "evidence": "docs/evidence/2026-12-04-native-byte-unit/summary.json"},
     "cores3-native-port-a-units": {"device": "cores3", "test": "tests/uiflow2/native_port_a/main.py", "evidence": "docs/evidence/2026-12-04-native-port-a/summary.json"},
     "core2-native-port-a-units": {"device": "core2", "test": "tests/uiflow2/native_port_a/main.py", "evidence": "docs/evidence/2026-12-04-native-port-a/summary.json"},
     "chain-captain-userdemo": {
@@ -200,6 +202,8 @@
     }
   },
   "case_models": {
+    "dial-native-port-a-units": ["unit-joystick2", "unit-ncir2", "unit-4relay"],
+    "cores3-native-byte-units": ["unit-bytebutton", "unit-byteswitch"],
     "cores3-native-port-a-units": ["unit-joystick2", "unit-ncir2", "unit-4relay"],
     "core2-native-port-a-units": ["unit-joystick2", "unit-ncir2", "unit-4relay"],
     "chain-captain-userdemo": ["chain-uart"],
@@ -759,10 +763,13 @@
         "cores3-aw9523-full"
       ],
       "external": [
+        "cores3-native-byte-units",
         "cores3-native-port-a-units",
         "cores3-unified"
       ],
       "models": [
+        "unit-bytebutton",
+        "unit-byteswitch",
         "unit-joystick2",
         "unit-ncir2",
         "unit-4relay",
@@ -1065,11 +1072,9 @@
       "models": []
     },
     "dial": {
-      "status": "candidate",
-      "blocker": "Device-local official-firmware boot, input and peripheral data-plane validation is NOT RUN; results from another board are not inherited.",
       "matrix": [],
-      "external": [],
-      "models": []
+      "external": ["dial-native-port-a-units"],
+      "models": ["unit-joystick2", "unit-ncir2", "unit-4relay"]
     },
     "stickc": {
       "status": "candidate",
@@ -1231,9 +1236,11 @@
     }
   },
   "models": {
-    "unit-4relay": {"external": ["core2-native-port-a-units", "cores3-native-port-a-units"]},
-    "unit-ncir2": {"external": ["core2-native-port-a-units", "cores3-native-port-a-units"]},
-    "unit-joystick2": {"external": ["core2-native-port-a-units", "cores3-native-port-a-units"]},
+    "unit-byteswitch": {"external": ["cores3-native-byte-units"]},
+    "unit-bytebutton": {"external": ["cores3-native-byte-units"]},
+    "unit-4relay": {"external": ["dial-native-port-a-units", "core2-native-port-a-units", "cores3-native-port-a-units"]},
+    "unit-ncir2": {"external": ["dial-native-port-a-units", "core2-native-port-a-units", "cores3-native-port-a-units"]},
+    "unit-joystick2": {"external": ["dial-native-port-a-units", "core2-native-port-a-units", "cores3-native-port-a-units"]},
     "chain-uart": {"external": ["chain-captain-userdemo"]},
     "tab5-standby-latch": {
       "external": [
