@@ -21,6 +21,8 @@ seven additional Unit models in a second native Device Service session.
 Both sessions stopped with `purge=0` after evidence export. The summaries
 bind each run to its base firmware, padded Flash, ROM and runtime hashes.
 
+- [BPS and ENV I through IV](evidence/2026-12-04-native-port-a-environment/native-port-a-environment.json)
+- [RFID, DAC2, TVOC, Ultrasonic-I2C, Gesture, ADC v1.1 and ADC](evidence/2026-12-04-native-port-a-environment/native-port-a-mixed.json)
 - [Mini IMU, Mini IMU Pro, Heart, Thermal and ENV Pro](evidence/2026-12-04-native-port-a-instruments/native-port-a-motion.json)
 - [CardKB, original CardKB, Encoder, Scroll, DDS, ACSSR and KMeter ISO v1.1](evidence/2026-12-04-native-port-a-instruments/native-port-a-instruments.json)
 - [RTC, AMeter, VMeter, Accel, AIN4-20mA, MQ and QRCode](evidence/2026-12-04-native-port-a-sensors/native-port-a-sensors.json)

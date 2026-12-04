@@ -166,6 +166,7 @@ class UnitRuntimeContractTests(unittest.TestCase):
         self.assertNotIn("host_admission", self.registry.unit("env-iii"))
 
     def test_host_admission_does_not_promote_planned_runtime(self):
+        self.registry.profiles["env-iii"].pop("esp32sim_hosts", None)
         self.registry.profiles["env-iii"]["status"] = "planned"
         self.registry.profiles["env-iii"]["blocker"] = "missing controller"
         env = next(unit for unit in self.registry.inventory("cores3")["units"] if unit["id"] == "env-iii")
