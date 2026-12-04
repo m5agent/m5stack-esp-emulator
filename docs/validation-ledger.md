@@ -14,6 +14,24 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-12-04 Port A review follow-up
+
+A focused re-run after the review fixes used the stock UIFlow2 v2.5.5 image on
+CoreS3 through eight owned Device Service sessions (`purge=0`). It covers the
+sensor, control, Roller, ENV, GPIO, air/tag and NFC tag-present paths, the
+accepted PaHub child at the hub's own 0x70 upstream address, and the ENV-I
+negative-temperature driver value.
+
+- [Follow-up summary and per-session readbacks](evidence/2026-12-04-native-port-a-followup/summary.json)
+- [NFC tag-present detect](evidence/2026-12-04-native-port-a-ranging/native-port-a-nfc-tag.json)
+
+ENV-I injected at −5.3 °C reads back as +5.3 °C through the stock driver: the
+DHT12 wire bytes are `38 08 05 83` with the sign in bit 7 of byte 3, and the
+driver inspects only the integer byte (uiflow_micropython issue #193). The
+0x70 PaHub session admits ENV-III behind the hub and reads its SHT30 at 0x44;
+the QMP6988 pressure register at 0x70 remains real address contention and is
+not claimed.
+
 ## 2026-12-04 CoreS3 native Roller and Port A controls
 
 Stock UIFlow2 v2.5.5 ran four Roller variants on separate PaHub channels and
