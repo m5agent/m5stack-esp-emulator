@@ -21,5 +21,6 @@
     "NATIVE_DISPLAYS oled 60 (64, 128)",
     "MATRIX_PASS"
   ],
-  "stop": "stopped, purge=0, Flash released"
+  "stop": "stopped, purge=0, Flash released",
+  "pin_note": "runtime_commit a736cd4bbc9ce48a35afea381c67ce99ad203098 is an ancestor of this PR's pinned runtime; this run predates the pin."
 }

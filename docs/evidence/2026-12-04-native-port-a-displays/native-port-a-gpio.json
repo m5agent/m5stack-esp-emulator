@@ -28,5 +28,6 @@
     "source_ref": "release/2.5.5:m5stack/libs/hat/servo8.py",
     "config_key": "servo8_source",
     "sha256": "f44b99541fd8aaac92f232b166f5c2127177944adb589eef931b913ab8c8ebf8"
-  }
+  },
+  "pin_note": "runtime_commit a736cd4bbc9ce48a35afea381c67ce99ad203098 is an ancestor of this PR's pinned runtime; this run predates the pin."
 }
