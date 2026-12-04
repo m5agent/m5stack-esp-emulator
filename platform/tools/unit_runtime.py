@@ -223,6 +223,8 @@ class UnitRegistry:
         if port is None:
             raise UnitError("units_not_supported", "esp32sim Port A wiring is unavailable", 409)
         attachments, occupied, instances = [], {}, {}
+        # The Basic v2.7's Port A shares the native Core board IP5306 bus.
+        onboard_addresses = {0x75} if device_id == "basic-v27" else set()
         muxes = {"pahub-v20", "pahub-v21"}
         for row in rows:
             if not isinstance(row, dict) or set(row) - {"id", "unit_id", "port_id", "initial", "parent_id"}:
@@ -272,6 +274,8 @@ class UnitRegistry:
                     addresses.add(initial.get("imu-address", 0x68))
             mask = 0xff if channel is None else 1 << channel
             for address in addresses:
+                if address in onboard_addresses:
+                    raise UnitError("unit_address_conflict", f"I2C address 0x{address:02x} is occupied by a board device", 409)
                 if occupied.get(address, 0) & mask:
                     raise UnitError("unit_address_conflict", "I2C Units share an address on the same bus", 409)
                 occupied[address] = occupied.get(address, 0) | mask
