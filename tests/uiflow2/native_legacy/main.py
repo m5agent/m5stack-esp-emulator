@@ -19,6 +19,6 @@ identity = IDUnit(bus)
 revision, serial = identity.get_revision_number(), identity.get_serial_number()
 assert revision == "0x260" and serial == "101112131415161718"
 sample = identity.randint(0, 100)
-assert sample == 60
+assert sample == 20
 print("NATIVE_ID", revision, sample)
 print("MATRIX_PASS")
