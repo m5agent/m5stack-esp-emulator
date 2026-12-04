@@ -1579,7 +1579,7 @@ async function selectDevice(id, {openGeneration} = {}) {
       const [x,y] = profile?.nativeRasterRotation === 90
         ? [event.y,profile.display.height - 1 - event.x] : [event.x,event.y];
       if (indexedTouch()) {
-        updateContact('shell', event.pointerId, event.action ?? event.phase, {x,y});
+        updateContact('shell', event.pointerId, event.phase ?? event.action, {x,y});
         return;
       }
       if (event.phase === 'lost') return;
@@ -1604,10 +1604,11 @@ async function selectDevice(id, {openGeneration} = {}) {
   if (state.service) await loadServiceUnits(selection);
 }
 const contacts = new Map();
+const pendingContactReleases = new Set();
 function indexedTouch() {
   return state.run?.kind === 'browser' && state.run.controller.profile?.deviceId === 'corep4x';
 }
-function sendContact(contact, point, down) {
+async function sendContact(contact, point, down) {
   const command = {type:'touch-contact', slot:contact.slot, ...point, down};
   const key = `touch-contact-${contact.slot}`;
   if (down) state.holds.set(key, command);
@@ -1629,7 +1630,11 @@ function flushContact(contact) {
 function endContact(key, contact) {
   contacts.delete(key);
   flushContact(contact);
-  return sendContact(contact, contact.point, false);
+  const release = sendContact(contact, contact.point, false).finally(() => {
+    pendingContactReleases.delete(release);
+  });
+  pendingContactReleases.add(release);
+  return release;
 }
 function updateContact(surface, pointerId, action, point) {
   if (!Number.isInteger(pointerId)) return false;
@@ -1657,12 +1662,23 @@ function updateContact(surface, pointerId, action, point) {
   }
   return true;
 }
-async function releaseInputs(run = state.run) {
-  const releases = [...contacts].filter(([, contact]) => contact.run === run)
-    .map(([key, contact]) => endContact(key, contact));
+async function releaseInputs(run = state.run, timeoutMs) {
+  for (const [key, contact] of contacts) {
+    if (contact.run === run) endContact(key, contact);
+  }
   const held = [...state.holds.values()];
   state.holds.clear();
-  await Promise.allSettled([...releases, ...held.map(command => run?.controller.input({...command, down: false}))]);
+  const settled = Promise.allSettled([
+    ...pendingContactReleases,
+    ...held.map(async command => run?.controller.input({...command, down: false})),
+  ]);
+  if (timeoutMs === undefined) return settled;
+  let timer;
+  try {
+    await Promise.race([settled, new Promise(resolve => { timer = setTimeout(resolve, timeoutMs); })]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 async function deliverInput(command, original = {}) {
   const run = state.run;
@@ -1731,10 +1747,11 @@ async function stopRun() {
   if (state.stopping) return state.stopping;
   const generation = ++state.runGeneration;
   message('browserAudioStatus');
-  state.abort?.abort();
+  const abort = state.abort;
   state.abort = null;
   const run = state.run;
   if (!run) {
+    abort?.abort();
     setBrowserModelsPaused(false);
     state.busy = false;
     await state.picker?.setLocked(false);
@@ -1751,7 +1768,12 @@ async function stopRun() {
   updateCapability();
   const attempt = (async () => {
     try {
-      await releaseInputs(run);
+      try {
+        // The esp32sim abort listener terminates its Worker synchronously.
+        await releaseInputs(run, 250);
+      } finally {
+        abort?.abort();
+      }
       const lastSession = run.controller.current;
       const result=await run.controller.stop();
       if (run.controller instanceof PublicQemuRuntime) {
@@ -3538,11 +3560,8 @@ for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 
 window.addEventListener('blur', () => void releaseInputs());
 window.addEventListener('pagehide', () => {
   state.selection++;
-  closeBrowserRadioPair(state.run);
+  void stopRun().catch(error);
   disposeUnitPreview();
-  state.abort?.abort();
-  void releaseInputs();
-  state.run?.controller.stop();
   state.shell?.dispose();
   state.picker?.dispose();
 });

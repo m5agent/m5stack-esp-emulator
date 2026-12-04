@@ -7,6 +7,7 @@ const site = new URL(process.env.M5_BROWSER_SITE);
 const out = process.env.M5_BROWSER_EVIDENCE || '.work/corep4x-browser-evidence';
 const file = process.env.M5_COREP4X_FIRMWARE;
 const kind = process.env.M5_COREP4X_CASE;
+const lifecycle = process.env.M5_COREP4X_TOUCH_LIFECYCLE === '1';
 const sha = data => createHash('sha256').update(data).digest('hex');
 async function asset(path) {
   const response = await fetch(new URL(path,site));
@@ -31,6 +32,7 @@ assert.equal(report.firmwareSha256,fixture.sha256);
 const args = ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'];
 // The synthetic CDP path reconciles the active pointer set on touchMove.
 if (kind === 'multi-touch') args.push('--enable-features=SyntheticPointerActions');
+if (lifecycle) args.push('--disable-webgl');
 const browser = await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE,args});
 const cdp = await browser.newBrowserCDPSession();
 const workers = async () => (await cdp.send('Target.getTargets')).targetInfos.filter(x=>x.type==='worker'&&x.url.includes('/vendor/esp32sim/'));
@@ -39,7 +41,7 @@ const page = await browser.newPage({viewport:{width:1380,height:1000}});
 report.errors = [];
 page.on('pageerror',e=>report.errors.push(e.message));
 await page.addInitScript(() => {
-  window.guest = {serial:'',time:0,inputs:[],pointer:[],queued:{}};
+  window.guest = {serial:'',time:0,inputs:[],pointer:[],queued:{},lifecycle:[]};
   for (const type of ['pointerdown','pointermove','pointerup']) {
     window.addEventListener(type,event=>guest.pointer.push({type, target:event.target.id, buttons:event.buttons, id:event.pointerId}),true);
   }
@@ -47,13 +49,20 @@ await page.addInitScript(() => {
     constructor(url,options) {
       super(url,options);
       this.addEventListener('message',({data})=>{
-        if(data.inputQueued !== undefined) guest.queued[data.inputQueued] = data.time;
+        if(data.inputQueued !== undefined) {
+          guest.queued[data.inputQueued] = data.time;
+          guest.lifecycle.push({ack:data.inputQueued});
+        }
         if(data.log) guest.log = data.log;
         if(!data.text)return;
         const row = JSON.parse(data.text);
         if(row.t==='serial')guest.serial=(guest.serial+row.data).slice(-16000);
         if(row.t==='stat')guest.time=row.time;
       });
+    }
+    terminate() {
+      guest.lifecycle.push({terminate:true});
+      return super.terminate();
     }
     postMessage(m,t) {
       if(m.op==='text')guest.inputs.push({...JSON.parse(m.data), wallMs:performance.now(),inputId:m.inputId});
@@ -93,7 +102,40 @@ try {
   assert.equal((await workers()).length,1);
   await waitTime(kind === 'user-demo' ? 12 : 4);
   await capture('before');
-  if (kind === 'multi-touch') {
+  if (kind === 'multi-touch' && lifecycle) {
+    const input = await page.context().newCDPSession(page);
+    await input.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5});
+    const fallback = page.locator('#deviceMount [data-renderer-fallback] canvas');
+    // Expose the fallback canvas while the raw frame is the selected display.
+    await page.locator('#deviceMount').evaluate(el=>{ el.style.display = 'grid'; });
+    await fallback.scrollIntoViewIfNeeded();
+    const rect = await fallback.boundingBox();
+    const points = [0,1].map(id=>({id,x:Math.round(rect.x+rect.width*(id+1)/3),
+      y:Math.round(rect.y+rect.height/2)}));
+    await canvas.evaluate(c=>{ guest.idleFrame = c.toDataURL(); });
+    await input.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:points.slice(0,1)});
+    await page.waitForFunction(()=>guest.serial.includes('Touch points: 1'));
+    await input.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:points});
+    await page.waitForFunction(()=>guest.serial.includes('Touch points: 2'));
+    await page.waitForFunction(()=>document.querySelector('#rawFrameCanvas').toDataURL() !== guest.idleFrame);
+    await capture('held');
+    const oldSession = await page.evaluate(()=>guest.sessionId);
+    await page.locator('#startBtn').evaluate(el=>el.click());
+    await page.waitForFunction(old=>guest.sessionId!==old &&
+      document.querySelector('#runtimeStatus').dataset.status==='running',oldSession);
+    await input.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    await waitTime(4);
+    await capture('after');
+    assert.equal(report.frames.after.sha256,report.frames.before.sha256);
+    report.restart = await page.evaluate(()=>({events:guest.lifecycle,inputs:guest.inputs}));
+    const terminate = report.restart.events.findIndex(e=>e.terminate);
+    assert.ok(terminate >= 0);
+    const releases = report.restart.inputs.filter(row=>row.t==='touch-contact' && row.down===0);
+    assert.deepEqual(releases.map(row=>row.slot),[0,1]);
+    for (const release of releases) assert.ok(report.restart.events.slice(0,terminate)
+      .some(e=>e.ack===release.inputId), 'Release was not acknowledged before Worker termination');
+  }
+  if (kind === 'multi-touch' && !lifecycle) {
     const input = await page.context().newCDPSession(page);
     await input.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5});
     await canvas.scrollIntoViewIfNeeded();
@@ -181,7 +223,7 @@ try {
   } else if (kind === 'touch') {
     assert.match(report.serial,/Touch clicked at/);
     assert.notEqual(report.frames.before.sha256,report.frames.after.sha256);
-  } else if (kind === 'multi-touch') {
+  } else if (kind === 'multi-touch' && !lifecycle) {
     assert.deepEqual([...report.serial.matchAll(/Touch points: (\d+)/g)].map(match=>Number(match[1])),[1,2,3,2,1,0]);
   } else if (kind === 'rtc') {
     assert.match(report.serial,/RTC time set to 2026\/11\/04 12:34:56/);
