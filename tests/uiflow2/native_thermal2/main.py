@@ -7,6 +7,7 @@ assert unit.get_device_detail() == "0x4064"
 assert unit.get_i2c_addr() == "0x32"
 assert unit.get_temp_measure() == 29.5
 assert unit.get_temp_measure(2) == 26.75
+assert unit.get_temp_measure(4) == 1.5
 assert unit.get_temp_alarm_status == 5
 assert unit.get_button_state(1)
 assert unit.get_refresh_rate == 4

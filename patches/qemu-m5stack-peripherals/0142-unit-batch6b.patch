@@ -205,8 +205,8 @@ index 7985c45..aaa73dd 100644
 +    s->regs[0][0x71] = (uint8_t)(((int16_t)CLAMP(llround((s->thermal2_median_c + 64) * 128), -32768, 32767)) >> 8);
 +    s->regs[0][0x72] = (uint8_t)(int16_t)CLAMP(llround((s->thermal2_avg_c + 64) * 128), -32768, 32767);
 +    s->regs[0][0x73] = (uint8_t)(((int16_t)CLAMP(llround((s->thermal2_avg_c + 64) * 128), -32768, 32767)) >> 8);
-+    s->regs[0][0x74] = (uint8_t)(int16_t)CLAMP(llround(s->thermal2_diff_c * 128), -32768, 32767);
-+    s->regs[0][0x75] = (uint8_t)(((int16_t)CLAMP(llround(s->thermal2_diff_c * 128), -32768, 32767)) >> 8);
++    s->regs[0][0x74] = (uint8_t)(uint16_t)CLAMP(llround((s->thermal2_diff_c + 64) * 128), 0, 65535);
++    s->regs[0][0x75] = (uint8_t)(((uint16_t)CLAMP(llround((s->thermal2_diff_c + 64) * 128), 0, 65535)) >> 8);
 +    s->regs[0][0x6e] = 0; s->regs[0][0x6f] = 0;
 +    s->regs[0][0xfe] = (uint8_t)s->thermal2_fw;
 +    s->regs[0][0xff] = I2C_SLAVE(s)->address;

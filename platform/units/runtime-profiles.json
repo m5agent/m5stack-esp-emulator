@@ -10598,7 +10598,12 @@
         "cores3"
       ],
       "blocker": "Guest PAHUBUnit on cores3 at 0x70 read/select/release produced masks 0/8/40/32; QOM channel-mask=0x20, channel-writes>=3, dip-address=0x70 and i2c-address=0x70. Downstream bus forwarding/nested hubs are NOT modeled; A0-A2 DIP electrical behavior, 8-vs-6 channel exposure and 0x70-0x77 conflicts with pahub/pahub-v20/env-iii remain explicit.",
-      "inputs": {},
+      "inputs": {
+        "i2c-address": {
+          "property": "dip-address",
+          "creation_only": true
+        }
+      },
       "state": {
         "channel-mask": {
           "property": "channel-mask"
@@ -13058,6 +13063,10 @@
       "bindings_required": [],
       "notes": "0152 只登记 BMI270 0x68 子集（accel/gyro/temp/whoami，复用 0145 US_BMI270 fixture）；init blob/量程/motion NOT RUN；无 guest 证据 → planned。",
       "inputs": {
+        "imu-address": {
+          "property": "imu-address",
+          "creation_only": true
+        },
         "acceleration-x": {
           "property": "acceleration-x"
         },
@@ -13172,10 +13181,23 @@
         "cores3"
       ],
       "model_completeness": "partial",
-      "blocker": "Guest evidence covers only the BMI270 0x68 fixture subset via the generic BMI270 driver; BMM350 0x14 is NOT modeled and magnetic/heading are BLOCKED (no faked magnetic fixture). BMI270 init/range/motion and driver scale caveats apply; 0x14 conflicts with bmm350.",
+      "blocker": "Native Port A models the BMI270 and BMM350. QEMU coverage is limited to BMI270.",
       "bindings_required": [],
       "notes": "0152 只登记 BMI270 0x68 子集；BMM350 0x14 无驱动/寄存器表，未建模；磁力/heading NOT RUN；无 guest 证据 → planned。",
       "inputs": {
+        "imu-address": {
+          "property": "imu-address",
+          "creation_only": true
+        },
+        "magnetic-x": {
+          "property": "magnetic-x"
+        },
+        "magnetic-y": {
+          "property": "magnetic-y"
+        },
+        "magnetic-z": {
+          "property": "magnetic-z"
+        },
         "acceleration-x": {
           "property": "acceleration-x"
         },
@@ -13290,10 +13312,23 @@
         "cores3"
       ],
       "model_completeness": "partial",
-      "blocker": "Guest evidence covers only the BMI270 0x68 fixture subset via the generic BMI270 driver; BMM350 0x14 and SPA06-003 0x76 are NOT modeled, so magnetic/pressure/heading/altitude are BLOCKED; no BMP280 substitution or faked pressure. BMI270 init/range/motion caveats apply; 0x76 conflicts with env families.",
+      "blocker": "Native Port A models the BMI270 and BMM350 and SPL06 pressure sensor. QEMU coverage is limited to BMI270.",
       "bindings_required": [],
       "notes": "0152 只登记 BMI270 0x68 子集；BMM350 0x14/SPA06 0x76 无驱动/寄存器表，未建模，不用 BMP280 替代 SPA06；气压/高度 NOT RUN；无 guest 证据 → planned。",
       "inputs": {
+        "imu-address": {
+          "property": "imu-address",
+          "creation_only": true
+        },
+        "magnetic-x": {
+          "property": "magnetic-x"
+        },
+        "magnetic-y": {
+          "property": "magnetic-y"
+        },
+        "magnetic-z": {
+          "property": "magnetic-z"
+        },
         "pressure-pa": {"property": "pressure-pa"},
         "acceleration-x": {
           "property": "acceleration-x"
@@ -13969,7 +14004,7 @@
         "cores3"
       ],
       "model_completeness": "pending",
-      "blocker": "Guest raw machine.I2C probe on cores3 (no official Unit driver - driver-gap) read the ByteUnit state bitmap 0xA5 fixture (ch0=1, ch7=1, FW=1), then wrote brightness 0x42, LED mode 1, user RGB 11/22/33 and save 0xF0/IRQ 0xF1; guest readbacks and QOM state-bitmap/rgb-hex/save-count/irq-count all match. Only register/byte-level virtual data plane evidence; switch mechanical/electrical polarity, WS2812 optics, cascade and IRQ pin electrical behavior are NOT RUN. 0x46 has no registered conflict.",
+      "blocker": "Guest raw machine.I2C probe on cores3 (no official Unit driver - driver-gap) read the ByteUnit state bitmap 0xA5 fixture (ch0=1, ch7=1, FW=1), then wrote brightness 0x42, LED mode 1, user RGB 11/22/33 and save 0xF0/IRQ 0xF1; guest readbacks and QOM state-bitmap/rgb-hex/save-count/irq-count all match. Only register/byte-level virtual data plane evidence; switch mechanical/electrical polarity, WS2812 optics, cascade and IRQ pin electrical behavior are NOT RUN. 0x46 has no registered conflict. Stock UIFlow2 v2.5.5 get_switch_state(n) for n >= 1 reads 0x00 + n instead of 0x60 + n. UIFlow driver issue pending.",
       "bindings_required": [],
       "notes": "仅登记 planned 契约，不建 QEMU 模型、不猜寄存器；无 guest 证据。",
       "inputs": {
@@ -14082,7 +14117,7 @@
         "cores3"
       ],
       "model_completeness": "pending",
-      "blocker": "Guest raw machine.I2C probe on cores3 (no official Unit driver - driver-gap) read the ByteUnit state bitmap 0x5A fixture (ch0=1, ch7=0, FW=1), then wrote brightness/LED mode/user RGB/save/IRQ; guest readbacks and QOM state-bitmap/rgb-hex/save-count/irq-count match. Only register/byte-level virtual data plane evidence; key mechanics/optics/cascade and IRQ electrical are NOT RUN. 0x47 has no registered conflict.",
+      "blocker": "Guest raw machine.I2C probe on cores3 (no official Unit driver - driver-gap) read the ByteUnit state bitmap 0x5A fixture (ch0=1, ch7=0, FW=1), then wrote brightness/LED mode/user RGB/save/IRQ; guest readbacks and QOM state-bitmap/rgb-hex/save-count/irq-count match. Only register/byte-level virtual data plane evidence; key mechanics/optics/cascade and IRQ electrical are NOT RUN. 0x47 has no registered conflict. Stock UIFlow2 v2.5.5 get_button_state(n) for n >= 1 reads 0x00 + n instead of 0x60 + n. UIFlow driver issue pending.",
       "bindings_required": [],
       "notes": "仅登记 planned 契约，不建 QEMU 模型、不猜寄存器；无 guest 证据。",
       "inputs": {
