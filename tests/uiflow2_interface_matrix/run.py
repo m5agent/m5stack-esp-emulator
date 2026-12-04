@@ -25,6 +25,8 @@ def main():
     parser.add_argument('--probe-config', type=Path, help='JSON object supplied as MATRIX_CONFIG')
     parser.add_argument('--assembly', type=Path, help='JSON array of model-admitted Unit attachments')
     parser.add_argument('--input', type=Path, help='JSON input sent after MATRIX_READY')
+    parser.add_argument('--probe-timeout', type=float, default=15,
+                        help='Seconds to wait for the guest MATRIX_PASS marker')
     parser.add_argument('--settle', type=float, default=8,
                         help='Seconds to observe stock startup before sampling')
     parser.add_argument('--out', type=Path, required=True)
@@ -134,7 +136,7 @@ def main():
                     wait_marker('MATRIX_READY', 10)
                     save('input.json', request(session + '/input', 'POST',
                                                json.loads(args.input.read_text())))
-                wait_marker('MATRIX_PASS', 15)
+                wait_marker('MATRIX_PASS', args.probe_timeout)
             elif args.input:
                 save('input.json', request(session + '/input', 'POST',
                                            json.loads(args.input.read_text())))

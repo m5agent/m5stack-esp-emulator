@@ -13051,6 +13051,7 @@
     },
     "dof6": {
       "status": "implemented",
+      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5"],
       "hosts": [
         "cores3"
       ],
@@ -13059,6 +13060,10 @@
       "bindings_required": [],
       "notes": "0152 只登记 BMI270 0x68 子集（accel/gyro/temp/whoami，复用 0145 US_BMI270 fixture）；init blob/量程/motion NOT RUN；无 guest 证据 → planned。",
       "inputs": {
+        "imu-address": {
+          "property": "imu-address",
+          "creation_only": true
+        },
         "acceleration-x": {
           "property": "acceleration-x"
         },
@@ -13168,14 +13173,28 @@
     },
     "dof9": {
       "status": "implemented",
+      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5"],
       "hosts": [
         "cores3"
       ],
       "model_completeness": "partial",
-      "blocker": "Guest evidence covers only the BMI270 0x68 fixture subset via the generic BMI270 driver; BMM350 0x14 is NOT modeled and magnetic/heading are BLOCKED (no faked magnetic fixture). BMI270 init/range/motion and driver scale caveats apply; 0x14 conflicts with bmm350.",
+      "blocker": "Native Port A models the BMI270 and BMM350. QEMU coverage is limited to BMI270.",
       "bindings_required": [],
       "notes": "0152 只登记 BMI270 0x68 子集；BMM350 0x14 无驱动/寄存器表，未建模；磁力/heading NOT RUN；无 guest 证据 → planned。",
       "inputs": {
+        "imu-address": {
+          "property": "imu-address",
+          "creation_only": true
+        },
+        "magnetic-x": {
+          "property": "magnetic-x"
+        },
+        "magnetic-y": {
+          "property": "magnetic-y"
+        },
+        "magnetic-z": {
+          "property": "magnetic-z"
+        },
         "acceleration-x": {
           "property": "acceleration-x"
         },
@@ -13285,14 +13304,29 @@
     },
     "dof10": {
       "status": "implemented",
+      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5"],
       "hosts": [
         "cores3"
       ],
       "model_completeness": "partial",
-      "blocker": "Guest evidence covers only the BMI270 0x68 fixture subset via the generic BMI270 driver; BMM350 0x14 and SPA06-003 0x76 are NOT modeled, so magnetic/pressure/heading/altitude are BLOCKED; no BMP280 substitution or faked pressure. BMI270 init/range/motion caveats apply; 0x76 conflicts with env families.",
+      "blocker": "Native Port A models the BMI270 and BMM350 and SPL06 pressure sensor. QEMU coverage is limited to BMI270.",
       "bindings_required": [],
       "notes": "0152 只登记 BMI270 0x68 子集；BMM350 0x14/SPA06 0x76 无驱动/寄存器表，未建模，不用 BMP280 替代 SPA06；气压/高度 NOT RUN；无 guest 证据 → planned。",
       "inputs": {
+        "imu-address": {
+          "property": "imu-address",
+          "creation_only": true
+        },
+        "magnetic-x": {
+          "property": "magnetic-x"
+        },
+        "magnetic-y": {
+          "property": "magnetic-y"
+        },
+        "magnetic-z": {
+          "property": "magnetic-z"
+        },
+        "pressure-pa": {"property": "pressure-pa"},
         "acceleration-x": {
           "property": "acceleration-x"
         },

@@ -29741,6 +29741,15 @@
         ]
       },
       "inputs": {
+        "imu-address": {
+          "type": "integer",
+          "label": "BMI270 I2C strap address",
+          "default": 104,
+          "minimum": 104,
+          "maximum": 105,
+          "default_source": "synthetic-test-fixture",
+          "creation_only": true
+        },
         "acceleration-x": {
           "type": "number",
           "label": "加速度 X",
@@ -30056,6 +30065,45 @@
         ]
       },
       "inputs": {
+        "imu-address": {
+          "type": "integer",
+          "label": "BMI270 I2C strap address",
+          "default": 104,
+          "minimum": 104,
+          "maximum": 105,
+          "default_source": "synthetic-test-fixture",
+          "creation_only": true
+        },
+        "magnetic-x": {
+          "type": "number",
+          "label": "磁力 X fixture",
+          "default": 0.0,
+          "default_source": "synthetic-test-fixture",
+          "readOnly": false,
+          "minimum": -2000,
+          "maximum": 2000,
+          "unit": "uT"
+        },
+        "magnetic-y": {
+          "type": "number",
+          "label": "磁力 Y fixture",
+          "default": 0.0,
+          "default_source": "synthetic-test-fixture",
+          "readOnly": false,
+          "minimum": -2000,
+          "maximum": 2000,
+          "unit": "uT"
+        },
+        "magnetic-z": {
+          "type": "number",
+          "label": "磁力 Z fixture",
+          "default": 0.0,
+          "default_source": "synthetic-test-fixture",
+          "readOnly": false,
+          "minimum": -2000,
+          "maximum": 2000,
+          "unit": "uT"
+        },
         "acceleration-x": {
           "type": "number",
           "label": "加速度 X",
@@ -30368,6 +30416,55 @@
         ]
       },
       "inputs": {
+        "imu-address": {
+          "type": "integer",
+          "label": "BMI270 I2C strap address",
+          "default": 104,
+          "minimum": 104,
+          "maximum": 105,
+          "default_source": "synthetic-test-fixture",
+          "creation_only": true
+        },
+        "magnetic-x": {
+          "type": "number",
+          "label": "磁力 X fixture",
+          "default": 0.0,
+          "default_source": "synthetic-test-fixture",
+          "readOnly": false,
+          "minimum": -2000,
+          "maximum": 2000,
+          "unit": "uT"
+        },
+        "magnetic-y": {
+          "type": "number",
+          "label": "磁力 Y fixture",
+          "default": 0.0,
+          "default_source": "synthetic-test-fixture",
+          "readOnly": false,
+          "minimum": -2000,
+          "maximum": 2000,
+          "unit": "uT"
+        },
+        "magnetic-z": {
+          "type": "number",
+          "label": "磁力 Z fixture",
+          "default": 0.0,
+          "default_source": "synthetic-test-fixture",
+          "readOnly": false,
+          "minimum": -2000,
+          "maximum": 2000,
+          "unit": "uT"
+        },
+        "pressure-pa": {
+          "type": "number",
+          "label": "Pressure fixture",
+          "default": 101325,
+          "default_source": "synthetic-test-fixture",
+          "readOnly": false,
+          "minimum": 30000,
+          "maximum": 110000,
+          "unit": "Pa"
+        },
         "acceleration-x": {
           "type": "number",
           "label": "加速度 X",

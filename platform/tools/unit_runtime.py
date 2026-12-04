@@ -265,6 +265,9 @@ class UnitRegistry:
                 addresses = {address}
             else:
                 addresses = set(self.units[unit_id]["interface"]["address_7bit"])
+                if unit_id in {"dof6", "dof9", "dof10"}:
+                    addresses.difference_update((0x68, 0x69))
+                    addresses.add(initial.get("imu-address", 0x68))
             mask = 0xff if channel is None else 1 << channel
             for address in addresses:
                 if address in onboard_addresses:

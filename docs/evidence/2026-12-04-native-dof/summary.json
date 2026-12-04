@@ -1,0 +1,18 @@
+{
+  "validation": "virtual-device validation",
+  "device": "cores3",
+  "pins": [
+    2,
+    1
+  ],
+  "runtime_commit": "a31f8a8fae961aa0dd36bd4415f5914b6758f5b8",
+  "runtime_sha256": "5509d57f27123f6ba407d4f161673e7f197984d1b4a02fe3f0b00de9bf0cecbb",
+  "firmware_sha256": "9867ac7fc10f1a419a932c8369c80dbae2aa88faa2d53f22e66dfb2c9620f091",
+  "readback": [
+    "NATIVE_DOF 0 (2.4516626, 0.0, 9.80665) (0.0, 0.17470336, 0.0) 29.5 None",
+    "NATIVE_DOF 1 (2.4516626, 0.0, 9.80665) (0.0, 0.17470336, 0.0) 29.5 None",
+    "NATIVE_DOF 2 (2.4516626, 0.0, 9.80665) (0.0, 0.17470336, 0.0) 29.5 1002.5",
+    "MATRIX_PASS"
+  ],
+  "stop": "stopped; purge=0"
+}
