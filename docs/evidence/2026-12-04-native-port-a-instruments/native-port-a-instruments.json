@@ -23,5 +23,6 @@
     "NATIVE_INSTRUMENTS kmeter-iso-v11 -12.5 30.0",
     "MATRIX_PASS"
   ],
-  "stop": "stopped, purge=0, Flash released"
+  "stop": "stopped, purge=0, Flash released",
+  "pin_note": "runtime_commit 9c4f672512025a8c4025658ed5280c1f40f5db28 is an ancestor of this PR's pinned runtime; this run predates the pin."
 }

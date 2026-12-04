@@ -21,5 +21,6 @@
     "NATIVE_MOTION env-pro -12.5 63.0 989.99976 82.025",
     "MATRIX_PASS"
   ],
-  "stop": "stopped, purge=0, Flash released"
+  "stop": "stopped, purge=0, Flash released",
+  "pin_note": "runtime_commit 9c4f672512025a8c4025658ed5280c1f40f5db28 is an ancestor of this PR's pinned runtime; this run predates the pin."
 }
