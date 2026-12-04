@@ -21,6 +21,11 @@ elif kind == "encoder4-motor-driver":
     for channel in range(4):
         unit.set_encoder_count(channel, -100 - channel)
         assert unit.read_encoder_count(channel) == -100 - channel
+    assert unit.get_position_pid(3) == (3, 1, 15)
+    unit.enable_soft_start(3)
+    assert unit.is_soft_start_enabled(3) and not unit.is_soft_start_enabled(0)
+    unit.disable_soft_start(3)
+    assert not unit.is_soft_start_enabled(3)
     unit.set_i2c_address(0x25)
     assert unit.get_i2c_address() == 0x25 and 0x24 not in i2c.scan()
     print("ENCODER4_MOTOR", unit.read_encoder_count(3), unit.get_firmware_version())
