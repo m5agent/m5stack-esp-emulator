@@ -23,6 +23,44 @@ and CoreS3. The [summary](evidence/2026-12-04-native-port-a/summary.json) record
 firmware and native runtime hashes, fixture inputs, serial readback, evidence ZIP hashes and terminal session states.
 Physical hardware and kinds outside these three Units were outside this run.
 
+## 2026-12-04 UIFlow2 v2.5.5 API sweep invocation coverage
+
+Virtual-device validation on an agent-owned native Device Service (isolated
+port/state/token, `--max-program-revisions 4096`) with esp32sim commit
+`dd2ea7e1ef2f80c773fc679d3a6a94c28dd762f4`, binary SHA-256
+`0226f10c99275b72f5ce248233847c737a10c2397232e4874a6c375513dde768`, and the
+official v2.5.5 images for CoreS3 (`60441fe0…`), Core2 and Atom Lite. The
+phase-5 baseline used esp32sim `4b3dc9c5e5a5`; per-board firmware digests are
+unchanged.
+
+- The sweep probes the image surface before planning with the same resolver
+  the run uses (`lv`→`lvgl`, dotted submodule import). A name is dropped as
+  `not in this image` only when that resolver raises `ImportError` or
+  `AttributeError`; any other exception leaves the module or path unfiltered
+  and records the error. `dir()`/`_attrs` are a fast path, not proof of
+  absence. I2C/UART/Chain/pin fixtures come from
+  `platform/units/host-ports.json`; remaining blocks are classified as
+  `needs peripheral model`, `needs bus fixture` or `invalid pin fixture`.
+- CoreS3 re-run on the post-review harness: filtered plan `8,863`; `7,729`
+  measured; `5,983` invoked (`67.5%` of plan, `77.4%` of measured; the
+  executed non-chain scope is `5,980 / 8,270 = 72.3%`). `935` callables were
+  dropped as not present in that image. The `chain` module (`593` rows) and
+  the last `485` `unit` cases were NOT RUN in this pass; they are counted as
+  not invoked in the plan share.
+- Core2 and Atom Lite were measured only before the review; their earlier
+  figures (`2,343 / 5,552` and `2,493 / 4,889`) came from the pre-review probe
+  and are not carried forward as current.
+- 2,797 cases still stop on an attached peer; 37 driver groups have an
+  implemented host Unit model. This sweep does not attach `units`: the
+  esp32sim lane admits one Port A I2C Unit limited to Joystick2, NCIR2 and
+  4Relay, and the validation service used a rollout matching esp32sim
+  `dd2ea7e1`, where Unit attachments were not admitted. The other models still
+  cannot answer on this bus.
+- The run used 6 s batch deadlines. Timeouts count as invocation, not as
+  functional PASS. `hardware`/`hat` keep unfiltered after an import abort. No
+  SPI fixture is built because no board catalog in this tree declares the
+  pins. Not physical-hardware evidence.
+
 ## 2026-12-04 UIFlow2 v2.5.5 Canvas.drawArc and Power timeouts
 
 Virtual-device validation on an agent-owned native Device Service with
