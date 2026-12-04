@@ -19,6 +19,49 @@ from device_service_audio import UNIT_AUDIO_MAX_TRACKS
 ROOT = Path(__file__).resolve().parents[2]
 UNIT_ROOT = ROOT / "platform/units"
 INSTANCE_ID = re.compile(r"[a-z][a-z0-9_-]{0,47}\Z")
+NATIVE_CONTROL_DEFAULTS = {
+    **dict.fromkeys(("roller485", "roller485-lite", "rollercan", "rollercan-lite"),
+                    {"mode": "speed", "target-speed-rpm": 0, "target-position-deg": 0}),
+    "step16": {"position": 0, "led-config": 0xFE, "led-brightness": 50,
+               "direction": 1, "rgb": 0, "rgb-power": True, "rgb-brightness": 255},
+    "timerpwr": {"schedule-on": "", "schedule-off": "", "usb-v": 5, "usb-i": 0,
+                 "grove-v": 5, "grove-i": 0, "battery-mv": 3700, "battery-i-ma": 0,
+                 "charging": False, "grove-output": False, "backlight": 1,
+                 "trigger-bits": 0, "cycle": 0},
+    **dict.fromkeys(("pbhub", "pbhub-v11"), {"digital-inputs": [False] * 6, "analog-inputs": [0] * 6}),
+    "8encoder": {"counters": [0] * 8, "pressed": [False] * 8, "switch-on": False},
+    "extencoder": {"counter": 0, "perimeter": 0, "pulse": 0, "zero-pulse": 0, "zero-mode": 0, "fw-version": 2},
+    "8servos": {},
+}
+NATIVE_TIMERPWR_MAXIMUMS = {"usb-v": 24, "usb-i": 5000, "grove-v": 24, "grove-i": 5000,
+                            "battery-mv": 9000, "battery-i-ma": 5000, "backlight": 1,
+                            "trigger-bits": 7, "cycle": 1}
+
+
+def native_control_fixture(unit_id: str, initial: dict) -> str:
+    values = NATIVE_CONTROL_DEFAULTS[unit_id] | initial
+    if unit_id == "timerpwr":
+        for field in ("schedule-on", "schedule-off"):
+            parts = (values[field] or "0:0").split(":")
+            if len(parts) == 2:
+                parts.append("0")
+            if len(parts) != 3 or any(
+                not part.isascii() or not part.isdecimal() or len(part) > 3 or int(part) > limit
+                for part, limit in zip(parts, (255, 59, 59))
+            ):
+                raise UnitError("invalid_unit_input", f"{field} must be hours:minutes[:seconds]")
+            values[field] = ":".join(str(int(part)) for part in parts)
+        for field, maximum in NATIVE_TIMERPWR_MAXIMUMS.items():
+            if not 0 <= values[field] <= maximum:
+                raise UnitError("invalid_unit_input", f"{field} must be between 0 and {maximum}")
+
+    fields = [unit_id]
+    for value in values.values():
+        for item in value if isinstance(value, list) else [value]:
+            fields.append(str(item).lower() if isinstance(item, bool) else str(item))
+    return ",".join(fields)
+
+
 NATIVE_SERVOS8_HEX_FIELDS = {
     "channel-modes-hex": 8,
     "servo-angles-hex": 8,
@@ -177,9 +220,12 @@ class UnitRegistry:
                 runtime = "esp32sim" if device_id in unit["runtime"].get("esp32sim_hosts", ()) else "qemu"
                 ports = []
                 for port in self.hosts[device_id]["ports"]:
-                    admission = {"port_id": port["id"], "admitted": False}
+                    # Native Unit wiring is Port A only. Preserve options provided
+                    # by the explicit QEMU backend on other ports.
+                    port_runtime = runtime if port["id"] == "port-a" else "qemu"
+                    admission = {"port_id": port["id"], "admitted": False, "runtime": port_runtime}
                     try:
-                        self.attachments(device_id, runtime, [{
+                        self.attachments(device_id, port_runtime, [{
                             "id": "discovery", "unit_id": unit["id"], "port_id": port["id"],
                         }])
                         admission["admitted"] = True
@@ -191,7 +237,7 @@ class UnitRegistry:
                     "admitted": any(port["admitted"] for port in ports),
                     "port_ids": [port["port_id"] for port in ports if port["admitted"]],
                     "ports": ports,
-                    "scope": "default attachment configuration only; not backend readiness or functional validation",
+                    "scope": "per-port attachment runtime; not backend readiness or functional validation",
                 }
         return {
             "schema_version": 1,
@@ -237,6 +283,7 @@ class UnitRegistry:
         if port is None:
             raise UnitError("units_not_supported", "esp32sim Port A wiring is unavailable", 409)
         attachments, occupied, instances = [], {}, {}
+        upstream_addresses, hub_addresses = set(), {}
         onboard_addresses = NATIVE_PORT_A_BOARD_ADDRESSES.get(device_id, ())
         muxes = {"pahub-v20", "pahub-v21"}
         for row in rows:
@@ -291,16 +338,42 @@ class UnitRegistry:
                 if unit_id in {"dof6", "dof9", "dof10"}:
                     addresses.difference_update((0x68, 0x69))
                     addresses.add(initial.get("imu-address", 0x68))
-            mask = 0xff if channel is None else 1 << channel
+            mask = 1 << channel if channel is not None else None
             for address in addresses:
                 if address in onboard_addresses:
                     raise UnitError("unit_address_conflict", f"I2C address 0x{address:02x} is occupied by a board device", 409)
-                if occupied.get(address, 0) & mask:
-                    raise UnitError("unit_address_conflict", "I2C Units share an address on the same bus", 409)
-                occupied[address] = occupied.get(address, 0) | mask
+                if unit_id in muxes:
+                    # The hub controller shares the bus with root Units and any
+                    # selected channel child, so none of them may reuse its address.
+                    if address in upstream_addresses or address in hub_addresses or occupied.get(address, 0):
+                        raise UnitError(
+                            "unit_address_conflict",
+                            f"I2C address 0x{address:02x} overlaps PaHub {row['id']}; set a different PaHub DIP address", 409)
+                    hub_addresses[address] = row["id"]
+                elif channel is None:
+                    if address in hub_addresses:
+                        raise UnitError("unit_address_conflict", f"I2C address 0x{address:02x} overlaps PaHub {hub_addresses[address]}", 409)
+                    if address in upstream_addresses or occupied.get(address, 0):
+                        raise UnitError("unit_address_conflict", "I2C Units share an address on the same bus", 409)
+                    upstream_addresses.add(address)
+                else:
+                    # The PaHub does not isolate the hub controller from the
+                    # selected channel, so a child cannot reuse the hub's
+                    # upstream address; both devices would answer. The hub DIP
+                    # switch (0x70..0x77) moves the hub away from such a Unit.
+                    if address in hub_addresses:
+                        raise UnitError(
+                            "unit_address_conflict",
+                            f"I2C address 0x{address:02x} conflicts with PaHub {hub_addresses[address]} upstream address; "
+                            "set a different PaHub DIP address", 409)
+                    if address in upstream_addresses or occupied.get(address, 0) & mask:
+                        raise UnitError("unit_address_conflict", "I2C Units share an address on the same bus", 409)
+                    occupied[address] = occupied.get(address, 0) | mask
             if row["id"] in instances:
                 raise UnitError("invalid_units", "Unit instance ids must be unique")
             instance = {**row, "initial": initial, "pins": port["pins"], "visual_port": port["visual_port"]}
+            if unit_id in NATIVE_CONTROL_DEFAULTS:
+                native_control_fixture(unit_id, initial)
             if channel is not None:
                 instance["channel"] = channel
             instances[row["id"]] = instance
