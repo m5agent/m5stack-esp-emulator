@@ -23,7 +23,9 @@ the raw register probe after its stock temperature method raised an
 AttributeError. The session evidence hashes, observations and cleanup are in
 the [summary](evidence/2026-12-05-native-port-a-final/summary.json). See the
 [register sources](evidence/2026-12-05-native-port-a-final/register-sources.md)
-for the Mini BPS address discrepancy and protocol limits.
+for the Mini BPS address discrepancy and protocol limits. The [DigiClock
+glyph replay](evidence/2026-12-05-native-port-a-final/digi-clock-glyphs.json)
+binds the complete character-table probe to the follow-up runtime pin.
 
 ## 2026-12-04 Port A review follow-up
 

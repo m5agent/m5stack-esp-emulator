@@ -22252,7 +22252,7 @@
       "checked_at": "2026-12-05",
       "interface": {
         "bus": "i2c",
-        "connector": "StickS3 Hat2-Bus",
+        "connector": "HY2.0-4P",
         "address_7bit": [
           47
         ],
@@ -22312,7 +22312,7 @@
       "checked_at": "2026-12-05",
       "interface": {
         "bus": "i2c",
-        "connector": "StickS3 Hat2-Bus",
+        "connector": "HY2.0-4P",
         "address_7bit": [
           36
         ],
@@ -22372,7 +22372,7 @@
       "checked_at": "2026-12-05",
       "interface": {
         "bus": "i2c",
-        "connector": "StickS3 Hat2-Bus",
+        "connector": "HY2.0-4P",
         "address_7bit": [
           48
         ],
@@ -22432,7 +22432,7 @@
       "checked_at": "2026-12-05",
       "interface": {
         "bus": "i2c",
-        "connector": "StickS3 Hat2-Bus",
+        "connector": "HY2.0-4P",
         "address_7bit": [
           102
         ],
@@ -22553,7 +22553,7 @@
       },
       "protocol": {
         "status": "documented",
-        "summary": "QMP6988 at 0x70 follows the official product-specific Arduino examples and UIFlow2 detection. The product page, address index and Arduino high-address default list 0x56.",
+        "summary": "The product page and PDF document QMP6988 at 0x70, matching the grounded SDO strap, the product-specific Arduino examples and UIFlow2 detection. The product I2C address index and Arduino QMP6988 class default list 0x56.",
         "registers": [
           {
             "register": "QMP6988 chip-id",
@@ -22627,7 +22627,7 @@
           "checked_at": "2026-11-02",
           "claims": [
             "SKU U090-B",
-            "QMP6988 barometer (product page/I2C index say 0x56)",
+            "QMP6988 barometer (product page/PDF say 0x70; I2C index says 0x56)",
             "Driver default QMP6988 address 0x70 and BMP280 0x76 fallback",
             "PORT.A SDA/SCL"
           ]
@@ -22694,7 +22694,7 @@
         "All default values are synthetic UI/test fixtures, not measured hardware defaults.",
         "This catalog entry alone does not authorize a simulated or functional-PASS claim.",
         "Fixtures are synthetic; no guest/Device Service evidence exists yet.",
-        "The schematic grounds SDO, selecting 0x70 according to the QMP6988 datasheet. The product page lists 0x56.",
+        "The schematic grounds SDO, selecting 0x70 according to the QMP6988 datasheet. The product page and PDF list 0x70. The product I2C address index and Arduino QMP6988 class default list 0x56.",
         "0x76 BMP280 fallback conflicts with env/bps; 0x70 conflicts with env-iii/pahub.",
         "QMP6988 compensation, pressure accuracy and altitude assumptions are NOT RUN."
       ]

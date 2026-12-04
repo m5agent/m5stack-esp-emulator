@@ -14,7 +14,7 @@
     "cores3-native-port-a-mixed": {"device": "cores3", "test": "tests/uiflow2/native_port_a_mixed/main.py", "evidence": "docs/evidence/2026-12-04-native-port-a-environment/native-port-a-mixed.json"},
     "cores3-native-port-a-encoder-motor-driver": {"device": "cores3", "test": "tests/uiflow2/native_port_a_final/main.py", "evidence": "docs/evidence/2026-12-05-native-port-a-final/summary.json"},
     "cores3-native-port-a-encoder4-motor-driver": {"device": "cores3", "test": "tests/uiflow2/native_port_a_final/main.py", "evidence": "docs/evidence/2026-12-05-native-port-a-final/summary.json"},
-    "cores3-native-port-a-digi-clock": {"device": "cores3", "test": "tests/uiflow2/native_port_a_final/main.py", "evidence": "docs/evidence/2026-12-05-native-port-a-final/summary.json"},
+    "cores3-native-port-a-digi-clock": {"device": "cores3", "test": "tests/uiflow2/native_port_a_final/main.py", "evidence": "docs/evidence/2026-12-05-native-port-a-final/digi-clock-glyphs.json"},
     "cores3-native-port-a-kmeter": {"device": "cores3", "test": "tests/uiflow2/native_port_a_final/main.py", "evidence": "docs/evidence/2026-12-05-native-port-a-final/summary.json"},
     "cores3-native-port-a-mini-bps-v11": {"device": "cores3", "test": "tests/uiflow2/native_port_a_final/main.py", "evidence": "docs/evidence/2026-12-05-native-port-a-final/summary.json"},
     "cores3-native-port-a-environment": {"device": "cores3", "test": "tests/uiflow2/native_port_a_environment/main.py", "evidence": "docs/evidence/2026-12-04-native-port-a-environment/native-port-a-environment.json"},

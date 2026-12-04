@@ -38,7 +38,20 @@ elif kind == "digi-clock":
     unit.set_brightness(7)
     assert i2c.readfrom_mem(0x30, 0, 5) == bytes((6, 91, 1, 79, 102))
     assert unit.get_fw_version() == 1
-    print("DIGI_CLOCK", unit.get_fw_version())
+    glyphs = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+    segments = (
+        0x77, 0x7C, 0x39, 0x5E, 0x79, 0x71, 0x3D, 0x76, 0x0F, 0x0E, 0x75, 0x38,
+        0x37, 0x54, 0x5C, 0x73, 0x67, 0x50, 0x49, 0x78, 0x3E, 0x1C, 0x7E, 0x64,
+        0x6E, 0x5A, 0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x27, 0x7F, 0x6F,
+    )
+    for char, expected in zip(glyphs, segments):
+        unit.set_char(char, 0)
+        assert i2c.readfrom_mem(0x30, 0, 1)[0] == expected, char
+    for offset in range(0, len(glyphs), 4):
+        unit.set_string(glyphs[offset:offset + 4].lower())
+        frame = i2c.readfrom_mem(0x30, 0, 5)
+        assert frame[:2] + frame[3:] == bytes(segments[offset:offset + 4]), offset
+    print("DIGI_CLOCK", unit.get_fw_version(), "ASCII_AND_STRING_GLYPHS", len(glyphs))
 elif kind == "kmeter":
     from unit import KMeterUnit
 

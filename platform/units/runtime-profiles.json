@@ -10123,7 +10123,7 @@
       ],
       "status": "unsupported",
       "hosts": [],
-      "blocker": "QEMU model is unavailable.",
+      "blocker": "QEMU model is unavailable. On native CoreS3 the stock UIFlow2 v2.5.5 driver raises AttributeError because MicroPython drops private class-body const() names (UIFlow GitLab #194). Raw guest I2C passes.",
       "inputs": {
         "thermocouple-c": {
           "property": "thermocouple-c"
