@@ -306,7 +306,12 @@ class ServePeripheralApiTests(unittest.TestCase):
         row = self.get_json("/api/peripherals/stackchan")
         self.assertTrue(row["complete"])
         self.assertEqual(row["peripheral_status"], "simulated")
-        self.assertEqual(len(row["components"]), 20)
+        self.assertEqual(len(row["components"]), 23)
+        self.assertTrue(
+            {"port-a-joystick2", "port-a-ncir2", "port-a-4relay"}
+            <= {component["id"] for component in row["components"]}
+        )
+        self.assertIn("stackchan-native-port-a-units", row["runtime_cases"]["external"])
         self.assertIn(
             "stackchan-peripherals",
             row["runtime_cases"]["matrix"],
