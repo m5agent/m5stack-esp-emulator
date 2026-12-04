@@ -1,0 +1,55 @@
+[
+  {
+    "id": "hub",
+    "unit_id": "pahub-v20",
+    "port_id": "port-a"
+  },
+  {
+    "id": "co2",
+    "unit_id": "co2",
+    "port_id": "channel-0",
+    "initial": {
+      "co2-ppm": 660,
+      "temperature-c": -5.5,
+      "humidity-pct": 41
+    },
+    "parent_id": "hub"
+  },
+  {
+    "id": "co2l",
+    "unit_id": "co2l",
+    "port_id": "channel-1",
+    "initial": {
+      "co2-ppm": 950,
+      "temperature-c": 27.2,
+      "humidity-pct": 63
+    },
+    "parent_id": "hub"
+  },
+  {
+    "id": "tmos-pir",
+    "unit_id": "tmos-pir",
+    "port_id": "port-a",
+    "initial": {
+      "tobject-c": 32.4,
+      "tambient-c": 21.3,
+      "presence": true,
+      "shock": true
+    }
+  },
+  {
+    "id": "rfid2",
+    "unit_id": "rfid2",
+    "port_id": "port-a",
+    "initial": {
+      "card-present": true,
+      "uid-hex": "04010203040506"
+    }
+  },
+  {
+    "id": "nfc",
+    "unit_id": "nfc",
+    "port_id": "port-a",
+    "initial": {}
+  }
+]

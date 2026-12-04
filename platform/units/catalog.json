@@ -2983,10 +2983,12 @@
           "maxLength": 20
         },
         "card-data-hex": {
+          "default": "",
+          "default_source": "synthetic-test-fixture",
           "type": "string",
           "label": "合成测试卡1024字节",
           "maxLength": 2048,
-          "pattern": "[0-9A-Fa-f]{2048}",
+          "pattern": "(?:[0-9A-Fa-f]{2048})?",
           "readOnly": false
         }
       },
@@ -5358,7 +5360,15 @@
         "registers": [],
         "gaps": []
       },
-      "inputs": {},
+      "inputs": {
+        "tag-present": {
+          "type": "boolean",
+          "label": "\u5728\u573a\u6807\u7b7e (deterministic NTAG)",
+          "default": false,
+          "default_source": "synthetic-test-fixture",
+          "readOnly": false
+        }
+      },
       "outputs": {
         "transactions": {
           "type": "integer",

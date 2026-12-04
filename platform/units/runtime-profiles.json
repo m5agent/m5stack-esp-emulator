@@ -120,12 +120,17 @@
       }
     },
     "nfc": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3"
       ],
-      "blocker": "Uses the existing deterministic ST25R3916 I2C fixture. No RF field, antenna, physical range, electrical or secure-card behavior is modeled.",
-      "inputs": {},
+      "blocker": "Native CoreS3 coverage: the empty-tag path and a seeded tag-present detect (deterministic ISO14443A UID F1256072) are verified through the stock NFCUnit driver and the ST25R3916 I2C fixture. RF field, antenna, physical range, electrical and secure-card behavior are NOT RUN.",
+      "inputs": {
+        "tag-present": {
+          "property": "tag-present"
+        }
+      },
       "state": {
         "transactions": {
           "path": "/controller",
@@ -923,6 +928,7 @@
       }
     },
     "tof": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3",
@@ -2920,6 +2926,7 @@
       }
     },
     "rfid2": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3",
@@ -6890,11 +6897,12 @@
       }
     },
     "co2": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "sticks3"
       ],
-      "blocker": "Guest/Device Service evidence covers the frozen CO2Unit (SCD4x/SCD40) on StickS3 at 0x62: injected 1234 ppm/60.5 %RH yield guest co2=1234 and humidity=60.5, the three-word serial number is readable, and measurement-reads are observed. The frozen driver decodes temperature from buf[1] instead of buf[4]; the observed temperature is therefore NOT asserted as a fixture match and is recorded as a driver bug. Only this host/firmware combination is admitted; SCD40-vs-SCD41, 5 s period/power-up timing and accuracy are NOT RUN.",
+      "blocker": "Native ready fixtures expose the first sample immediately. The approximately five-second first-sample delay remains unmodeled. Guest/Device Service evidence covers the frozen CO2Unit (SCD4x/SCD40) on StickS3 at 0x62: injected 1234 ppm/60.5 %RH yield guest co2=1234 and humidity=60.5, the three-word serial number is readable, and measurement-reads are observed. The frozen driver decodes temperature from buf[1] instead of buf[4]; the observed temperature is therefore NOT asserted as a fixture match and is recorded as a driver bug. Only this host/firmware combination is admitted; SCD40-vs-SCD41, 5 s period/power-up timing and accuracy are NOT RUN.",
       "inputs": {
         "co2-ppm": {
           "property": "co2-ppm"
@@ -7216,11 +7224,12 @@
       }
     },
     "co2l": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3"
       ],
-      "blocker": "Guest/Device Service evidence covers the frozen CO2LUnit/CO2Unit SCD4x data plane on cores3: injected 1234 ppm / 60.5 %RH is read as co2=1234 and humidity=60.5, QOM chip-id=0x41 and serial-number=0x12345678; the frozen driver decodes temperature from buf[1] (known driver bug, not asserted) and get_serial_number() is blocked because this tree lacks the batch-3 0132 three-word SCD40 serial fix. SCD40-vs-SCD41 identity, 5s periodic timing/CRC/accuracy and the physical sensor are NOT RUN; 0x62 conflicts with co2 (one Unit per bus).",
+      "blocker": "Native ready fixtures expose the first sample immediately. The approximately five-second first-sample delay remains unmodeled. Guest/Device Service evidence covers the frozen CO2LUnit/CO2Unit SCD4x data plane on cores3: injected 1234 ppm / 60.5 %RH is read as co2=1234 and humidity=60.5, QOM chip-id=0x41 and serial-number=0x12345678; the frozen driver decodes temperature from buf[1] (known driver bug, not asserted) and get_serial_number() is blocked because this tree lacks the batch-3 0132 three-word SCD40 serial fix. SCD40-vs-SCD41 identity, 5s periodic timing/CRC/accuracy and the physical sensor are NOT RUN; 0x62 conflicts with co2 (one Unit per bus).",
       "inputs": {
         "co2-ppm": {
           "property": "co2-ppm"
@@ -7414,6 +7423,7 @@
       }
     },
     "tof4m": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -8416,6 +8426,7 @@
       }
     },
     "tmos-pir": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -9729,6 +9740,7 @@
       }
     },
     "mini-tof-90": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3"

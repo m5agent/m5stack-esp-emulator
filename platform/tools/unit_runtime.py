@@ -87,7 +87,17 @@ NATIVE_DISPLAY_IO_DEFAULTS = {
     "extio2": {"input-levels": [False] * 8, "adc-mv": [0] * 8, "fw-version": 1},
     "servo8-hat": {},
 }
-NATIVE_REGISTER_DEFAULTS = NATIVE_CONTROL_DEFAULTS | NATIVE_SENSOR_DEFAULTS | NATIVE_INSTRUMENT_DEFAULTS | NATIVE_ENVIRONMENT_DEFAULTS | NATIVE_DISPLAY_IO_DEFAULTS
+NATIVE_RANGE_AND_TAG_DEFAULTS = {
+    **dict.fromkeys(("co2", "co2l"),
+                    {"co2-ppm": 400, "temperature-c": 25, "humidity-pct": 50, "data-ready": True}),
+    **dict.fromkeys(("tof", "mini-tof-90"), {"distance-mm": 1000}),
+    "tof4m": {"distance-mm": 1000, "data-ready": True},
+    "tmos-pir": {"tobject-c": 25, "tambient-c": 25, "presence": False, "motion": False,
+                 "shock": False, "gain-mode": 0, "odr": 0},
+    "nfc": {"tag-present": False},
+    "rfid2": {"card-present": False, "uid-hex": "04010203", "card-data-hex": ""},
+}
+NATIVE_REGISTER_DEFAULTS = NATIVE_CONTROL_DEFAULTS | NATIVE_SENSOR_DEFAULTS | NATIVE_INSTRUMENT_DEFAULTS | NATIVE_ENVIRONMENT_DEFAULTS | NATIVE_DISPLAY_IO_DEFAULTS | NATIVE_RANGE_AND_TAG_DEFAULTS
 NATIVE_MQ_RANGES = {"sensor-mv": (0, 3300), "ref-mv": (1, 3300), "ntc-mv": (0, 3300),
                     "ntc-ohm": (0, 65535), "mq-mode": (0, 2), "led": (0, 1)}
 NATIVE_TIMERPWR_MAXIMUMS = {"usb-v": 24, "usb-i": 5000, "grove-v": 24, "grove-i": 5000,
@@ -137,6 +147,11 @@ def native_register_fixture(unit_id: str, initial: dict) -> str:
     if unit_id in {"extio", "extio2"} and (len(values["input-levels"]) != 8
                                          or len(values.get("adc-mv", [0] * 8)) != 8):
         raise UnitError("invalid_unit_input", "EXTIO fixtures require eight channels")
+    if unit_id == "rfid2" and (
+        not re.fullmatch(r"[0-9a-fA-F]{8}(?:[0-9a-fA-F]{6}){0,2}", values["uid-hex"])
+        or not re.fullmatch(r"(?:[0-9a-fA-F]{2048})?", values["card-data-hex"])
+    ):
+        raise UnitError("invalid_unit_input", "RFID2 needs a 4-, 7- or 10-byte UID and optional 1 KiB card")
     if unit_id == "timerpwr":
         for field in ("schedule-on", "schedule-off"):
             parts = (values[field] or "0:0").split(":")
