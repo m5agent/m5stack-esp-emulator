@@ -8,9 +8,10 @@
  "cases": [
   {
    "case": "sensors",
-   "session_id": "ffc33b208cc94628bd1ae8709a991db1",
-   "runtime_commit": "fd1c34b95985a580f508f6fe0c2d125600e2780e",
-   "runtime_sha256": "bebdcdae8be3c3539b5041566b5bc0315bafaccdd862b382172a426434e2b83f",
+   "session_id": "581b62a504e94138937fcab152874696",
+   "runtime_commit": "74a842443c71ef3db04fe479b287cca74ab5fb76",
+   "runtime_sha256": "f2f3a3bd3cc37e8d491956bc4544a643a63353c7469405fc6fcd131207389740",
+   "service_patch_sha256": "468322dd1dd465d74ad75d8716e19f39fec1558e8ec85dadcd9878747c139fe1",
    "units": [
     {
      "id": "hub",
@@ -50,7 +51,7 @@
     }
    ],
    "readback": [
-    "NATIVE_SENSORS rtc 4 6",
+    "NATIVE_SENSORS rtc 3 5",
     "NATIVE_SENSORS ameter 1250.08 -8000",
     "NATIVE_SENSORS vmeter -5001.898 1274",
     "NATIVE_SENSORS accel (-5.021005, 2.5105026, 10.04201)",
@@ -59,14 +60,14 @@
     "NATIVE_SENSORS qrcode 34 0",
     "MATRIX_PASS"
    ],
-   "status": "PASS",
-   "service_patch_sha256": "468322dd1dd465d74ad75d8716e19f39fec1558e8ec85dadcd9878747c139fe1"
+   "status": "PASS"
   },
   {
    "case": "controls",
-   "session_id": "3b8351cf46eb45e2986530b23120f32c",
-   "runtime_commit": "fd1c34b95985a580f508f6fe0c2d125600e2780e",
-   "runtime_sha256": "bebdcdae8be3c3539b5041566b5bc0315bafaccdd862b382172a426434e2b83f",
+   "session_id": "b781c59d87e84b4990b05da359cb5c63",
+   "runtime_commit": "74a842443c71ef3db04fe479b287cca74ab5fb76",
+   "runtime_sha256": "f2f3a3bd3cc37e8d491956bc4544a643a63353c7469405fc6fcd131207389740",
+   "service_patch_sha256": "468322dd1dd465d74ad75d8716e19f39fec1558e8ec85dadcd9878747c139fe1",
    "units": [
     {
      "id": "hub",
@@ -113,14 +114,14 @@
     "NATIVE_CONTROLS 8servos 76 150",
     "MATRIX_PASS"
    ],
-   "status": "PASS",
-   "service_patch_sha256": "468322dd1dd465d74ad75d8716e19f39fec1558e8ec85dadcd9878747c139fe1"
+   "status": "PASS"
   },
   {
    "case": "roller",
-   "session_id": "3793a3320d8a4697906811d42e325d59",
-   "runtime_commit": "fd1c34b95985a580f508f6fe0c2d125600e2780e",
-   "runtime_sha256": "bebdcdae8be3c3539b5041566b5bc0315bafaccdd862b382172a426434e2b83f",
+   "session_id": "06b6257e7310450d996d8a16933d1928",
+   "runtime_commit": "74a842443c71ef3db04fe479b287cca74ab5fb76",
+   "runtime_sha256": "f2f3a3bd3cc37e8d491956bc4544a643a63353c7469405fc6fcd131207389740",
+   "service_patch_sha256": "468322dd1dd465d74ad75d8716e19f39fec1558e8ec85dadcd9878747c139fe1",
    "units": [
     {
      "id": "hub",
@@ -154,14 +155,14 @@
     "NATIVE_ROLLER rollercan-lite 2 -149 -111 104",
     "MATRIX_PASS"
    ],
-   "status": "PASS",
-   "service_patch_sha256": "468322dd1dd465d74ad75d8716e19f39fec1558e8ec85dadcd9878747c139fe1"
+   "status": "PASS"
   },
   {
    "case": "environment",
-   "session_id": "2ff51302ab0e4af7baa6aca9b6e0639d",
-   "runtime_commit": "dc2b181a89a78ab5ba8dae503f5af5c4456d6a38",
-   "runtime_sha256": "04fa2691b58ec22597a927dd25a7301ab08262db56aefa9c4703f8af965e9702",
+   "session_id": "befd219e5c6e41108a7ae98af84dbf1b",
+   "runtime_commit": "74a842443c71ef3db04fe479b287cca74ab5fb76",
+   "runtime_sha256": "f2f3a3bd3cc37e8d491956bc4544a643a63353c7469405fc6fcd131207389740",
+   "service_patch_sha256": "468322dd1dd465d74ad75d8716e19f39fec1558e8ec85dadcd9878747c139fe1",
    "units": [
     {
      "id": "hub",
@@ -202,14 +203,14 @@
     "NATIVE_ENVIRONMENT env-iv (28.25, 64.4, 998.0)",
     "MATRIX_PASS"
    ],
-   "status": "PASS",
-   "service_patch_sha256": "468322dd1dd465d74ad75d8716e19f39fec1558e8ec85dadcd9878747c139fe1"
+   "status": "PASS"
   },
   {
    "case": "environment-0x70-hub",
-   "session_id": "901867f1d5304fad91a08650759dcbd3",
-   "runtime_commit": "dc2b181a89a78ab5ba8dae503f5af5c4456d6a38",
-   "runtime_sha256": "04fa2691b58ec22597a927dd25a7301ab08262db56aefa9c4703f8af965e9702",
+   "session_id": "4578e89bd6ba439180579734da2606b9",
+   "runtime_commit": "74a842443c71ef3db04fe479b287cca74ab5fb76",
+   "runtime_sha256": "f2f3a3bd3cc37e8d491956bc4544a643a63353c7469405fc6fcd131207389740",
+   "service_patch_sha256": "468322dd1dd465d74ad75d8716e19f39fec1558e8ec85dadcd9878747c139fe1",
    "units": [
     {
      "id": "hub",
@@ -225,14 +226,14 @@
     "NATIVE_PAHUB_SHARED env-iii sht30 27.2510916 63.39971",
     "MATRIX_PASS"
    ],
-   "status": "PASS",
-   "service_patch_sha256": "468322dd1dd465d74ad75d8716e19f39fec1558e8ec85dadcd9878747c139fe1"
+   "status": "PASS"
   },
   {
    "case": "gpio-color-dlight",
-   "session_id": "688b89b8d8d04b568863f66fbc8eec53",
-   "runtime_commit": "dc2b181a89a78ab5ba8dae503f5af5c4456d6a38",
-   "runtime_sha256": "04fa2691b58ec22597a927dd25a7301ab08262db56aefa9c4703f8af965e9702",
+   "session_id": "513353b973bf4ea1a138749c2e492466",
+   "runtime_commit": "74a842443c71ef3db04fe479b287cca74ab5fb76",
+   "runtime_sha256": "f2f3a3bd3cc37e8d491956bc4544a643a63353c7469405fc6fcd131207389740",
+   "service_patch_sha256": "468322dd1dd465d74ad75d8716e19f39fec1558e8ec85dadcd9878747c139fe1",
    "units": [
     {
      "id": "color",
@@ -273,14 +274,14 @@
     "NATIVE_GPIO servo8-hat (73, 1500, 1)",
     "MATRIX_PASS"
    ],
-   "status": "PASS",
-   "service_patch_sha256": "468322dd1dd465d74ad75d8716e19f39fec1558e8ec85dadcd9878747c139fe1"
+   "status": "PASS"
   },
   {
    "case": "air-tags",
-   "session_id": "c1e94b290645493ca47b2dd7bd3f3870",
-   "runtime_commit": "dc2b181a89a78ab5ba8dae503f5af5c4456d6a38",
-   "runtime_sha256": "04fa2691b58ec22597a927dd25a7301ab08262db56aefa9c4703f8af965e9702",
+   "session_id": "1c4b0465724f47d69b2fd617215ebd09",
+   "runtime_commit": "74a842443c71ef3db04fe479b287cca74ab5fb76",
+   "runtime_sha256": "f2f3a3bd3cc37e8d491956bc4544a643a63353c7469405fc6fcd131207389740",
+   "service_patch_sha256": "468322dd1dd465d74ad75d8716e19f39fec1558e8ec85dadcd9878747c139fe1",
    "units": [
     {
      "id": "hub",
@@ -317,14 +318,14 @@
     "NATIVE_AIR_TAGS nfc 80 no-tag",
     "MATRIX_PASS"
    ],
-   "status": "PASS",
-   "service_patch_sha256": "468322dd1dd465d74ad75d8716e19f39fec1558e8ec85dadcd9878747c139fe1"
+   "status": "PASS"
   },
   {
    "case": "nfc-tag",
-   "session_id": "8517c867f5304f02bcce7fdd41f12f3a",
-   "runtime_commit": "dc2b181a89a78ab5ba8dae503f5af5c4456d6a38",
-   "runtime_sha256": "04fa2691b58ec22597a927dd25a7301ab08262db56aefa9c4703f8af965e9702",
+   "session_id": "547edc44631c4cfab8caa90d81ba6ef6",
+   "runtime_commit": "74a842443c71ef3db04fe479b287cca74ab5fb76",
+   "runtime_sha256": "f2f3a3bd3cc37e8d491956bc4544a643a63353c7469405fc6fcd131207389740",
+   "service_patch_sha256": "468322dd1dd465d74ad75d8716e19f39fec1558e8ec85dadcd9878747c139fe1",
    "units": [
     {
      "id": "nfc",
@@ -335,14 +336,12 @@
     "NATIVE_PORT_A_NFC_TAG F1256072 MIFARE_Classic_1K 4 8",
     "MATRIX_PASS"
    ],
-   "status": "PASS",
-   "service_patch_sha256": "468322dd1dd465d74ad75d8716e19f39fec1558e8ec85dadcd9878747c139fe1"
+   "status": "PASS"
   }
  ],
  "notes": [
-  "A PaHub at its default 0x70 upstream address is admitted with an ENV-III child whose QMP6988 also answers 0x70: channel children are their own segment. The stock ENVUnit/BPSUnit constructors cannot initialise the 0x70 QMP6988 while the hub occupies that address (real address contention), so the shared-address case asserts ENV-III's SHT30 at 0x44 behind channel 3; the pressure register at 0x70 remains contended and is not claimed.",
+  "A PaHub at its default 0x70 upstream address is admitted with an ENV-III child whose QMP6988 also answers 0x70: a channel child is its own segment. The stock ENVUnit/BPSUnit constructors cannot initialise the 0x70 QMP6988 while the hub occupies that address (real register contention), so the shared-address case asserts ENV-III's SHT30 at 0x44 behind channel 3; the pressure register at 0x70 remains contended and is not claimed.",
   "ENV-I is injected at -5.3 C. The guest driver returns +5.3 C for the DHT12 bytes 0x38 0x08 0x05 0x83; the wire sign is bit 7 of byte 3 and the stock driver only inspects the integer byte (uiflow_micropython issue #193).",
-  "Sensors/controls/roller sessions ran on runtime fd1c34b9; environment, shared-address PaHub, GPIO, air-tags and NFC tag sessions ran on dc2b181a. Both runtimes contain the same model code for those units.",
   "Physical RF, optics, acoustics, electrical and sensor accuracy behavior are NOT RUN."
  ]
 }
