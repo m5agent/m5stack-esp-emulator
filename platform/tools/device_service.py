@@ -11482,6 +11482,12 @@ class Esp32SimDeviceSession(DeviceSession):
         }
 
     def unit_input(self, payload: dict) -> dict:
+        self._check_cancelled()
+        DeviceSession._require_runtime_permission(self, "input.write")
+        if not isinstance(payload, dict) or set(payload) != {"id", "values"}:
+            raise ServiceError("invalid_unit_input", "id and values are required", 400)
+        if not any(unit["id"] == payload["id"] for unit in self.units):
+            raise ServiceError("unknown_unit_instance", "Unit is not attached to this session", 404)
         raise ServiceError("unit_input_not_supported", "esp32sim Unit inputs are set at session creation", 409)
 
     def _launch(self):
@@ -14093,7 +14099,7 @@ class DeviceService:
                 or device_id == "sticks3" and "wifi_monitor_fixture" in payload
             )
             if (legacy_request
-                    or any(payload.get(field) for field in ("runtime_env", "device_identity", "units", "nvs"))
+                    or any(payload.get(field) for field in ("runtime_env", "device_identity", "nvs"))
                     or isinstance(storage, dict) and "filesystem" in storage
                     or program_mode == "uiflow-live" and device_id not in esp32sim.REPL_DEVICES):
                 runtime = "qemu"
@@ -14116,6 +14122,9 @@ class DeviceService:
             runtime = "qemu"
         if not isinstance(runtime, str) or runtime not in SESSION_RUNTIMES:
             raise ServiceError("unsupported_runtime", "runtime must be esp32sim, qemu, esp-emu (Tab5), network, qemu-wifi, qemu-ble or qemu-unified", 400)
+        implicit_units = "runtime" not in payload and bool(payload.get("units"))
+        if implicit_units and (spec.default_runtime != esp32sim.RUNTIME or runtime != esp32sim.RUNTIME):
+            raise ServiceError("units_not_supported", "Pass runtime explicitly for this Unit session", 409)
         use_esp32sim = runtime == esp32sim.RUNTIME
         if use_esp32sim and device_id not in esp32sim.BOARDS:
             raise ServiceError("not_supported_on_runtime", "No esp32sim model for this device", 409)
@@ -14137,11 +14146,36 @@ class DeviceService:
                 raise ServiceError("program_mode_firmware_conflict", "uiflow-live prepares its UIFlow2 base; omit firmware_id and source pin", 409)
             if payload.get("ready_marker", LIVE_READY_MARKER) != LIVE_READY_MARKER or payload.get("ready"):
                 raise ServiceError("program_mode_ready_conflict", "uiflow-live waits for its UART REPL bootstrap; application readiness belongs to each program", 400)
+        try:
+            unit_registry = UnitRegistry() if "units" in payload else None
+            units = (
+                unit_registry.attachments(device_id, runtime, payload.get("units"))
+                if unit_registry is not None else []
+            )
+            unit_contract = unit_registry.freeze([unit["unit_id"] for unit in units]) if units else None
+        except UnitError as error:
+            if implicit_units and error.status == 409:
+                raise ServiceError("units_not_supported", f"{error.message}. Pass runtime explicitly", 409) from error
+            raise ServiceError(error.code, error.message, error.status) from error
+        if units and use_esp32sim and native_board.name == esp32sim.DUAL_KMETER_BOARD:
+            raise ServiceError(
+                "units_not_supported",
+                "Port A Units are unavailable on the Dual Kmeter variant. "
+                "Use standard CoreS3 or pass runtime explicitly without the variant",
+                409,
+            )
         if use_esp32sim:
             if identity_request is not None:
                 raise ServiceError("not_supported_on_runtime", "Device identity provisioning requires QEMU", 409)
             # Validate the installed pin before any firmware preparation.
             native_identity = spec.esp32sim_installation.identity(native_board)
+            if units and "port-a-unit" not in native_identity.get("service_features", ()):
+                raise ServiceError(
+                    "units_not_supported",
+                    "Configured esp32sim runtime lacks Port A Unit support. "
+                    "Pass runtime explicitly to select another backend",
+                    409,
+                )
             if (native_board.name == esp32sim.DUAL_KMETER_BOARD
                     and "dual-kmeter" not in native_identity.get("service_features", ())):
                 raise ServiceError("not_supported_on_runtime", "The installed runtime lacks the Dual Kmeter model", 409)
@@ -14324,17 +14358,6 @@ class DeviceService:
             or (source == "uploaded" and not is_uiflow_source)
         ):
             raise ServiceError("unsupported_program_transport", "UART REPL requires an admitted UIFlow2 session", 409)
-        try:
-            unit_registry = UnitRegistry() if "units" in payload else None
-            units = (
-                unit_registry.attachments(device_id, runtime, payload.get("units"))
-                if unit_registry is not None else []
-            )
-            unit_contract = unit_registry.freeze([unit["unit_id"] for unit in units]) if units else None
-        except UnitError as error:
-            raise ServiceError(error.code, error.message, error.status) from error
-        if units and use_esp32sim and "port-a-unit" not in native_identity.get("service_features", ()):
-            raise ServiceError("units_not_supported", "Configured esp32sim runtime lacks Port A Unit support", 409)
         for unit in units:
             media = unit.get("media_wav_artifact_ids")
             if not media:

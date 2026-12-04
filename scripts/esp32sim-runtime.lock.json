@@ -1,7 +1,7 @@
 {
   "repository": "https://github.com/m5agent/esp32sim.git",
   "ref": "refs/heads/t3/esp32sim-i2c-unit-peers",
-  "commit": "c0e6de0602fae8810bed5b5be6e2a049c66f27b0",
+  "commit": "876008c32f48cec2db68dcabd1371807d688550e",
   "roms": {
     "esp32s3_rev0_rom.elf": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
     "esp32p4_rev0_rom.elf": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",

@@ -40,7 +40,7 @@ Matrix, Atom Matrix v1.1, AtomU, Atom Echo, AtomS3, AtomS3R, NanoC6, Nesso N1,
 PaperDIY, PaperMono, PaperS3, StamPLC, StickC, StickC Plus and StickC Plus2 default to `runtime="esp32sim"`.
 Choose `runtime="qemu"` to run the corresponding native QEMU path.
 When the request omits both `runtime` and `runtime_variant`, a QEMU-backed
-device uses QEMU for legacy `runtime_env`, persistent `device_identity`, Unit,
+device uses QEMU for legacy `runtime_env`, persistent `device_identity`,
 NVS or filesystem fixtures. An explicit esp32sim filesystem request requires
 a runtime advertising `flash-snapshot` and uses the session-local image and
 stopped Flash readback.
@@ -105,7 +105,10 @@ With `port-a-unit`, `runtime: esp32sim` accepts one `joystick2`, `ncir2`
 or `4relay` attachment on `port-a` for Core2 or CoreS3. The guest I2C
 controller reaches the peer through the board's Port A GPIO route. Supply
 fixture inputs in `initial` at creation. This lane exposes register readback
-to the guest. Unsupported Unit kinds and live fixture input return HTTP 409.
+to the guest. Unsupported Unit kinds, Dual Kmeter variant attachments, and live fixture
+input return HTTP 409. With Units attached, omission of `runtime` selects
+esp32sim only for a native default with supported attachments. Otherwise
+pass `runtime` explicitly.
 QEMU runtime-environment overrides use QEMU.
 
 With `sd-media`, set the boolean `sd-card-present` property at
@@ -793,14 +796,15 @@ served at `/api/v1/openapi.yaml`.
 `GET /units?device_id=cores3` returns the fixed Unit protocol inventory, runtime
 implementation status and confirmed host wiring. `implemented` means the C
 controller model is available for validation; it does not imply a guest or Web
-functional PASS. `runtime.hosts` is explicit admission; a host does not inherit
+functional PASS. `runtime.hosts` lists QEMU admission and `runtime.esp32sim_hosts` lists native admission; a host does not inherit
 another host's validation. `runtime.guest_validation` binds a recorded device,
 firmware, runtime and Web report; additional hosts have separate
 `runtime.host_validation` records. Unsupported combinations fail with
 `409 runtime_model_gap`.
 
 When `device_id` is supplied, each Unit also returns `host_admission` for
-standalone/default-initial `runtime=qemu` placement: `admitted`, admitted
+standalone placement with default inputs. The `runtime` field is `esp32sim` for
+a native-supported combination and `qemu` for other combinations. It reports `admitted`, admitted
 `port_ids`, and each port's structured rejection reason. This avoids treating
 an inventory entry as an attachable Unit. Requested initial values and HUB
 topologies still undergo full validation at session creation. Cardputer-ADV

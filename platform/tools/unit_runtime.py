@@ -150,11 +150,12 @@ class UnitRegistry:
         units = [self.unit(unit_id) for unit_id in self.units]
         if device_id is not None:
             for unit in units:
+                runtime = "esp32sim" if device_id in unit["runtime"].get("esp32sim_hosts", ()) else "qemu"
                 ports = []
                 for port in self.hosts[device_id]["ports"]:
                     admission = {"port_id": port["id"], "admitted": False}
                     try:
-                        self.attachments(device_id, "qemu", [{
+                        self.attachments(device_id, runtime, [{
                             "id": "discovery", "unit_id": unit["id"], "port_id": port["id"],
                         }])
                         admission["admitted"] = True
@@ -162,7 +163,7 @@ class UnitRegistry:
                         admission["error"] = {"code": error.code, "message": error.message}
                     ports.append(admission)
                 unit["host_admission"] = {
-                    "device_id": device_id, "runtime": "qemu",
+                    "device_id": device_id, "runtime": runtime,
                     "admitted": any(port["admitted"] for port in ports),
                     "port_ids": [port["port_id"] for port in ports if port["admitted"]],
                     "ports": ports,
@@ -215,7 +216,8 @@ class UnitRegistry:
         if not isinstance(row.get("id"), str) or not INSTANCE_ID.fullmatch(row["id"]):
             raise UnitError("invalid_units", "Unit instance id must be a short lowercase identifier")
         unit_id = row.get("unit_id")
-        if unit_id not in ("joystick2", "ncir2", "4relay") or row.get("port_id") != "port-a":
+        if (not isinstance(unit_id, str) or device_id not in self.profiles.get(unit_id, {}).get("esp32sim_hosts", ())
+                or row.get("port_id") != "port-a"):
             raise UnitError("units_not_supported", "esp32sim supports Joystick2, NCIR2 and 4Relay on Port A", 409)
         port = next(port for port in self.hosts[device_id]["ports"] if port["id"] == "port-a")
         initial = self.input_values(unit_id, row.get("initial", {}))

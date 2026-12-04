@@ -20,7 +20,7 @@ Virtual-device validation passed 6/6 cases through isolated esp32sim Device
 Service sessions. UIFlow2 v2.5.5 returned Joystick2 axes and button state,
 NCIR2 object/chip temperatures, and Relay4 mode/channel readback on both Core2
 and CoreS3. The [summary](evidence/2026-12-04-native-port-a/summary.json) records
-firmware and native runtime hashes, fixtures, serial observations and cleanup.
+firmware and native runtime hashes, fixture inputs, serial readback, evidence ZIP hashes and terminal session states.
 Physical hardware and kinds outside these three Units were outside this run.
 
 ## 2026-12-04 UIFlow2 v2.5.5 Canvas.drawArc and Power timeouts

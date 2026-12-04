@@ -33,6 +33,16 @@ class UnitRuntimeContractTests(unittest.TestCase):
                 self.registry.attachments(board, "esp32sim", rows)
             self.assertEqual((caught.exception.code, caught.exception.status), ("units_not_supported", 409))
 
+    def test_native_inventory_reports_admission_on_both_boards(self):
+        for board in ("core2", "cores3"):
+            inventory = {unit["id"]: unit for unit in self.registry.inventory(board)["units"]}
+            for unit in ("joystick2", "ncir2", "4relay"):
+                with self.subTest(board=board, unit=unit):
+                    admission = inventory[unit]["host_admission"]
+                    self.assertTrue(admission["admitted"])
+                    self.assertEqual(admission["runtime"], "esp32sim")
+                    self.assertEqual(admission["port_ids"], ["port-a"])
+
     def test_full_visual_batch_has_explicit_runtime_boundaries(self):
         inventory = self.registry.inventory()
         self.assertEqual(len(inventory["units"]), 160)
