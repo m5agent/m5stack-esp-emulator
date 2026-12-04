@@ -11595,8 +11595,7 @@ class Esp32SimDeviceSession(DeviceSession):
                     route += f",channel={unit['channel']}"
                 if kind in {"pahub-v20", "pahub-v21"}:
                     address = values.get("i2c-address", 0x70)
-                    mask = values.get("channel-mask", 0)
-                    command += ["--i2c-unit", f"{route},pahub,{address},{mask}"]
+                    command += ["--i2c-unit", f"{route},pahub,{address},0"]
                     continue
                 if kind == "bmm350":
                     x = values.get("magnetic-x", 0)

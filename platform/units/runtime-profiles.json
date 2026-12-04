@@ -10598,7 +10598,12 @@
         "cores3"
       ],
       "blocker": "Guest PAHUBUnit on cores3 at 0x70 read/select/release produced masks 0/8/40/32; QOM channel-mask=0x20, channel-writes>=3, dip-address=0x70 and i2c-address=0x70. Downstream bus forwarding/nested hubs are NOT modeled; A0-A2 DIP electrical behavior, 8-vs-6 channel exposure and 0x70-0x77 conflicts with pahub/pahub-v20/env-iii remain explicit.",
-      "inputs": {},
+      "inputs": {
+        "i2c-address": {
+          "property": "dip-address",
+          "creation_only": true
+        }
+      },
       "state": {
         "channel-mask": {
           "property": "channel-mask"

@@ -235,14 +235,15 @@ class UnitRegistry:
                     raise UnitError("invalid_unit_topology", "PaHub children require channel-0 through channel-5")
                 channel = int(port_id[-1])
             initial = self.input_values(unit_id, row.get("initial", {}))
+            for field in initial:
+                if self.units[unit_id]["inputs"][field].get("readOnly"):
+                    raise UnitError("invalid_unit_input", f"{unit_id}.{field} is read-only")
             if unit_id == "joystick2" and initial.get("i2c-address", 0x63) != 0x63:
                 raise UnitError("unit_input_not_supported", "esp32sim Joystick2 uses its default address", 409)
             rgb = initial.get("rgb-hex", "")
             if rgb and not re.fullmatch(r"[0-9a-fA-F]{54}", rgb):
                 raise UnitError("invalid_unit_input", "rgb-hex must encode nine RGB triples")
             if unit_id in muxes:
-                if "channel-writes" in initial:
-                    raise UnitError("unit_input_not_supported", "Native PaHub counters are unavailable", 409)
                 address = initial.get("i2c-address", 0x70)
                 if not 0x70 <= address <= 0x77:
                     raise UnitError("invalid_unit_input", "PaHub addresses must be 0x70 through 0x77")
