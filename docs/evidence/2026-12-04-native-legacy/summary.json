@@ -1,21 +1,48 @@
 {
-  "validation": "virtual-device validation",
-  "device": "cores3",
-  "firmware": "UIFlow2 v2.5.5 stock merged image, Device Service uiflow-live source bootstrap",
-  "source_firmware_sha256": "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833",
-  "firmware_sha256": "c985f73bc51301c9b608694c04937651b321dd0d44bcc27d4febfba418cbdfc0",
-  "runtime_commit": "0e29bcf535d93aa069f396361c2a7cb1b5edc736",
-  "runtime_sha256": "ccc59506b5e2580a6f672c36f002dec568754ae083d6567710d4a2074948181c",
-  "service_patch_sha256": "468322dd1dd465d74ad75d8716e19f39fec1558e8ec85dadcd9878747c139fe1",
-  "session_id": "8ce34ebb04404750ad52d1c735c5d0ef",
-  "readback": [
-    "NATIVE_LEGACY_JOYSTICK 0 (35, 207, True)",
-    "NATIVE_LEGACY_JOYSTICK 1 (201, 49, False)",
-    "NATIVE_NCIR 23.25 37.649992",
-    "NATIVE_ID 0x260 20",
-    "MATRIX_PASS"
-  ],
-  "stop": "stopped, purge=0, Flash released",
-  "physical_hardware": "NOT RUN",
-  "pin_note": "runtime_commit 0e29bcf535d93aa069f396361c2a7cb1b5edc736 is an ancestor of this PR's pinned runtime bbb0463e\u2026; this run predates the pin."
+ "validation": "virtual-device validation",
+ "device": "cores3",
+ "firmware": "UIFlow2 v2.5.5 stock merged image, Device Service uiflow-live source bootstrap",
+ "source_firmware_sha256": "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833",
+ "firmware_sha256": "c985f73bc51301c9b608694c04937651b321dd0d44bcc27d4febfba418cbdfc0",
+ "runtime_commit": "573dc9d1c969f13834ae1da41bc07d00498655fb",
+ "runtime_sha256": "e4703101fccd558df7e911d75fde0667f104ad16528fd1c7467ac9d07b6fb1a9",
+ "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+ "session_id": "9a0b3a85ed4e4e298b8dcf7e5ff0a704",
+ "pins": {
+  "sda": 2,
+  "scl": 1
+ },
+ "units": [
+  {
+   "id": "hub",
+   "unit_id": "pahub-v20"
+  },
+  {
+   "id": "joystick",
+   "unit_id": "joystick",
+   "parent_id": "hub"
+  },
+  {
+   "id": "joystick-v11",
+   "unit_id": "joystick-v11",
+   "parent_id": "hub"
+  },
+  {
+   "id": "ncir",
+   "unit_id": "ncir"
+  },
+  {
+   "id": "id",
+   "unit_id": "unit-id"
+  }
+ ],
+ "readback": [
+  "NATIVE_LEGACY_JOYSTICK 0 (35, 207, True)",
+  "NATIVE_LEGACY_JOYSTICK 1 (201, 49, False)",
+  "NATIVE_NCIR 23.25 37.649992",
+  "NATIVE_ID 0x260 20",
+  "MATRIX_PASS"
+ ],
+ "stop": "stopped, purge=0, Flash released",
+ "physical_hardware": "NOT RUN"
 }
