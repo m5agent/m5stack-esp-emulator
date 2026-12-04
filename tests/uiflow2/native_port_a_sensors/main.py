@@ -43,8 +43,8 @@ print("NATIVE_SENSORS ain4-20ma", loop_input.get_adc_raw_value(), loop_input.get
 mq = MQUnit(bus)
 assert mq.get_adc_value(1) == 2048
 assert mq.get_ntc_res_value() == 10000
-assert bus.readfrom_mem(0x11, 0x40, 1) == b"\x00"
-assert not mq.get_valid_tags()
+assert bus.readfrom_mem(0x11, 0x40, 1) == b"\x01"
+assert mq.get_valid_tags()
 mq.set_heat_time(42, 6)
 assert mq.get_heat_time() == [42, 6]
 print("NATIVE_SENSORS mq", mq.get_adc_value(1), mq.get_ntc_res_value(), mq.get_valid_tags())
