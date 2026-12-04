@@ -1,0 +1,38 @@
+{
+  "validation": "virtual-device validation",
+  "runtime_commit": "5e3ca5a0e2eed8e76cbb01c063efa8f9e8befee2",
+  "cases": [
+    {
+      "device": "nesso-n1",
+      "pins": [
+        5,
+        4
+      ],
+      "firmware_sha256": "c040e8f0ab40a6b3882daf3314e838a065649c1b5eef35b714fbfbc80dcbbc31",
+      "runtime_sha256": "0341d216416f660f417031c6a4f29f20a724abcbc85464e01f9f596307843122",
+      "readback": [
+        "NATIVE_PORT_A joystick2 (1234, 2345) 1",
+        "NATIVE_PORT_A ncir2 (31.25, 24.5)",
+        "NATIVE_PORT_A 4relay 1 (0, 1, 0, 0)",
+        "MATRIX_PASS"
+      ],
+      "stop": "stopped; purge=0"
+    },
+    {
+      "device": "tab5",
+      "pins": [
+        53,
+        54
+      ],
+      "firmware_sha256": "ac0e5824cd21c7b457faab0b70b7e0a08495ba222b4a2c39b92017f2dd99192e",
+      "runtime_sha256": "b82d18a6ad83012304a9e608b5d33fdf1728901f7efd5f58749bdb54ff9de1f8",
+      "readback": [
+        "NATIVE_PORT_A joystick2 (1234, 2345) 1",
+        "NATIVE_PORT_A ncir2 (31.25, 24.5)",
+        "NATIVE_PORT_A 4relay 1 (0, 1, 0, 0)",
+        "MATRIX_PASS"
+      ],
+      "stop": "stopped; purge=0"
+    }
+  ]
+}

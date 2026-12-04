@@ -43,6 +43,17 @@ class UnitRuntimeContractTests(unittest.TestCase):
             self.registry.attachments("cores3", "esp32sim", [joystick, {**joystick, "id": "duplicate"}])
         self.assertEqual((caught.exception.code, caught.exception.status), ("unit_address_conflict", 409))
 
+    def test_native_pahub_channels_isolate_equal_addresses(self):
+        hub = {"id": "hub", "unit_id": "pahub-v20", "port_id": "port-a"}
+        one = {"id": "first", "unit_id": "joystick2", "port_id": "channel-0", "parent_id": "hub"}
+        two = {**one, "id": "second", "port_id": "channel-1"}
+        rows = self.registry.attachments("cores3", "esp32sim", [one, hub, two])
+        self.assertEqual([row["id"] for row in rows], ["hub", "first", "second"])
+        self.assertEqual([row["channel"] for row in rows[1:]], [0, 1])
+        with self.assertRaises(UnitError) as caught:
+            self.registry.attachments("cores3", "esp32sim", [hub, one, {**two, "port_id": "channel-0"}])
+        self.assertEqual((caught.exception.code, caught.exception.status), ("unit_address_conflict", 409))
+
     def test_native_inventory_reports_admission_on_both_boards(self):
         for board in ("core2", "cores3"):
             inventory = {unit["id"]: unit for unit in self.registry.inventory(board)["units"]}

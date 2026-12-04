@@ -71,7 +71,7 @@
       "hosts": [
         "cores3"
       ],
-      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "papercolor", "stackchan", "stamplc", "stopwatch"],
+      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5"],
       "blocker": "Only the official UIFlow2 Unit register path and virtual-device session are covered. Analog calibration, mechanical travel and optical RGB behavior remain unvalidated.",
       "address_input": "i2c-address",
       "default_address_7bit": 99,
@@ -5098,7 +5098,7 @@
       "hosts": [
         "cores3"
       ],
-      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "papercolor", "stackchan", "stamplc", "stopwatch"],
+      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5"],
       "blocker": "Guest/Device Service evidence covers the frozen U097 driver on CoreS3: 0x10 mode round-trip, per-channel relay/LED read-modify-write, set_relay_all(1) writing 0xff (relays and LEDs all on) and readable QOM relay-*/led-*-level mirroring guest readback. Relay contacts/load/timing/isolation are NOT RUN and the product-page reverse bit order remains a documented conflict (driver order implemented).",
       "inputs": {},
       "state": {
@@ -5233,7 +5233,7 @@
       "hosts": [
         "atoms3r"
       ],
-      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "papercolor", "stackchan", "stamplc", "stopwatch"],
+      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5"],
       "blocker": "Guest/Device Service evidence covers the frozen NCIR2Unit driver on AtomS3R: object/chip temperature readback from fixtures (25.5/30.25C and -20.5C), emissivity/threshold/alarm-LED/buzzer/RGB/save register round-trips and QOM rgb-led/buzzer-on. The 0x5A address conflicts with ncir (MLX90614) and cannot share a bus, the STM32 alarm state machine and infrared optics/emissivity physics are NOT RUN, and the signed int16 x0.01 encode limit (+327.67C) means the product-page 380C range is unresolved and saturates (no 380C correctness claim).",
       "inputs": {
         "object-c": {
@@ -8240,6 +8240,7 @@
     },
     "pahub-v20": {
       "status": "implemented",
+      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5"],
       "hosts": [
         "cores3"
       ],
@@ -9286,7 +9287,7 @@
     },
     "thermal2": {
       "status": "implemented",
-      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "papercolor", "stackchan", "stamplc", "stopwatch"],
+      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5"],
       "hosts": [
         "cores3"
       ],
@@ -10592,6 +10593,7 @@
     },
     "pahub-v21": {
       "status": "implemented",
+      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5"],
       "hosts": [
         "cores3"
       ],
@@ -12512,7 +12514,7 @@
     },
     "bmm350": {
       "status": "implemented",
-      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "papercolor", "stackchan", "stamplc", "stopwatch"],
+      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5"],
       "hosts": [
         "cores3"
       ],
@@ -13955,7 +13957,7 @@
     },
     "byteswitch": {
       "status": "implemented",
-      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "papercolor", "stackchan", "stamplc", "stopwatch"],
+      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5"],
       "hosts": [
         "cores3"
       ],
@@ -14068,7 +14070,7 @@
     },
     "bytebutton": {
       "status": "implemented",
-      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "papercolor", "stackchan", "stamplc", "stopwatch"],
+      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5"],
       "hosts": [
         "cores3"
       ],
