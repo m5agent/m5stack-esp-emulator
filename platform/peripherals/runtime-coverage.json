@@ -6,6 +6,7 @@
     "m5cardputeradv": "cardputer-adv"
   },
   "external_cases": {
+    "cores3-native-servo-ina": {"device": "cores3", "test": "tests/uiflow2/native_servo_ina/main.py", "evidence": "docs/evidence/2026-12-04-native-servo-ina/summary.json"},
     "cores3-native-dof": {"device": "cores3", "test": "tests/uiflow2/native_dof/main.py", "evidence": "docs/evidence/2026-12-04-native-dof/summary.json"},
     "tab5-native-port-a-units": {"device": "tab5", "test": "tests/uiflow2/native_byte_unit/shared_bus.py", "evidence": "docs/evidence/2026-12-04-native-pahub/cross-chip.json"},
     "nesso-n1-native-port-a-units": {"device": "nesso-n1", "test": "tests/uiflow2/native_byte_unit/shared_bus.py", "evidence": "docs/evidence/2026-12-04-native-pahub/cross-chip.json"},
@@ -209,6 +210,7 @@
     }
   },
   "case_models": {
+    "cores3-native-servo-ina": ["unit-8servos2-i2c", "unit-ina226-1a", "unit-ina226-10a", "unit-pahub-v20"],
     "cores3-native-dof": ["unit-dof6", "unit-dof9", "unit-dof10", "unit-pahub-v20"],
     "tab5-native-port-a-units": ["unit-joystick2", "unit-ncir2", "unit-4relay"],
     "nesso-n1-native-port-a-units": ["unit-joystick2", "unit-ncir2", "unit-4relay"],
@@ -777,6 +779,7 @@
         "cores3-aw9523-full"
       ],
       "external": [
+        "cores3-native-servo-ina",
         "cores3-native-dof",
         "cores3-native-pahub",
         "cores3-native-bmm350",
@@ -786,6 +789,9 @@
         "cores3-unified"
       ],
       "models": [
+        "unit-8servos2-i2c",
+        "unit-ina226-1a",
+        "unit-ina226-10a",
         "unit-dof6",
         "unit-dof9",
         "unit-dof10",
@@ -1267,10 +1273,13 @@
     }
   },
   "models": {
+    "unit-8servos2-i2c": {"external": ["cores3-native-servo-ina"]},
+    "unit-ina226-1a": {"external": ["cores3-native-servo-ina"]},
+    "unit-ina226-10a": {"external": ["cores3-native-servo-ina"]},
     "unit-dof6": {"external": ["cores3-native-dof"]},
     "unit-dof9": {"external": ["cores3-native-dof"]},
     "unit-dof10": {"external": ["cores3-native-dof"]},
-    "unit-pahub-v20": {"external": ["cores3-native-dof", "cores3-native-pahub"]},
+    "unit-pahub-v20": {"external": ["cores3-native-servo-ina", "cores3-native-dof", "cores3-native-pahub"]},
     "unit-pahub-v21": {"external": ["cores3-native-pahub"]},
     "unit-bmm350": {"external": ["cores3-native-bmm350"]},
     "unit-thermal2": {"external": ["cores3-native-thermal2", "cores3-native-bmm350"]},

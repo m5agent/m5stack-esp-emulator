@@ -1,7 +1,7 @@
 {
   "repository": "https://github.com/m5agent/esp32sim.git",
-  "ref": "refs/heads/t3/native-unit-dof",
-  "commit": "a31f8a8fae961aa0dd36bd4415f5914b6758f5b8",
+  "ref": "refs/heads/t3/native-unit-servo-ina",
+  "commit": "5961bcbcbc901f3b89514c8c71c172858a32e39f",
   "roms": {
     "esp32s3_rev0_rom.elf": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
     "esp32p4_rev0_rom.elf": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
@@ -55,6 +55,7 @@
     "i2c-pahub",
     "i2c-p4-c6",
     "i2c-dof",
+    "i2c-servo-ina",
     "network-fault",
     "dial-encoder-state",
     "touch-drag",

@@ -1,0 +1,18 @@
+{
+  "validation": "virtual-device validation",
+  "device": "cores3",
+  "pins": [
+    2,
+    1
+  ],
+  "runtime_commit": "5961bcbcbc901f3b89514c8c71c172858a32e39f",
+  "runtime_sha256": "92f1b6d28c4b4506f07987ccde918d9c786032df8783d55a97dbe22298f799f9",
+  "firmware_sha256": "9867ac7fc10f1a419a932c8369c80dbae2aa88faa2d53f22e66dfb2c9620f091",
+  "readback": [
+    "NATIVE_SERVOS8_V2 73 11800 1197432",
+    "NATIVE_INA226 1A (5.5, 0.350000032, 1.9250001)",
+    "NATIVE_INA226 10A (12.25, 1.24992, 15.311999)",
+    "MATRIX_PASS"
+  ],
+  "stop": "stopped; purge=0"
+}

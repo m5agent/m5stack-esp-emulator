@@ -373,7 +373,7 @@ from run_tab5_ui_test import (
     write_png as write_tab5_png,
 )
 from storage_policy import StoragePolicy, directory_size_bytes  # noqa: E402
-from unit_runtime import UnitError, UnitRegistry  # noqa: E402
+from unit_runtime import NATIVE_SERVOS8_HEX_FIELDS, UnitError, UnitRegistry  # noqa: E402
 from unit_adc_fixture import (  # noqa: E402
     CARDPUTER_FIXTURE,
     FIXTURE as UNIT_ADC_FIXTURE,
@@ -11598,6 +11598,19 @@ class Esp32SimDeviceSession(DeviceSession):
                     mask = values.get("channel-mask", 0)
                     command += ["--i2c-unit", f"{route},pahub,{address},{mask}"]
                     continue
+                if kind == "8servos2-i2c":
+                    fixtures = [str(values.get("rotary", 0))]
+                    fixtures.extend(values.get(field, "") for field in NATIVE_SERVOS8_HEX_FIELDS)
+                    telemetry = {"sys-ref-mv": 3300, "sys-grove-mv": 5000, "sys-dc-mv": 12000, "sys-ma": 10}
+                    fixtures.extend(str(round(values.get(field, default))) for field, default in telemetry.items())
+                    fixture = ",".join([kind, *fixtures, "1"])
+                    command += ["--i2c-unit", f"{route},{fixture}"]
+                    continue
+                if kind in {"ina226-1a", "ina226-10a"}:
+                    voltage = values.get("bus-voltage-v", 5)
+                    current = values.get("current-a", 0.5 if kind == "ina226-1a" else 1)
+                    command += ["--i2c-unit", f"{route},{kind},{voltage},{current}"]
+                    continue
                 if kind in {"dof6", "dof9", "dof10"}:
                     axes = [values.get(f"{sensor}-{axis}", 0) for sensor in ("acceleration", "gyroscope")
                             for axis in ("x", "y", "z")]
@@ -14225,6 +14238,10 @@ class DeviceService:
                 "i2c-pahub" not in native_features
             ):
                 raise ServiceError("units_not_supported", "Runtime lacks PaHub support", 409)
+            if any(unit["unit_id"] in {"8servos2-i2c", "ina226-1a", "ina226-10a"} for unit in units) and (
+                "i2c-servo-ina" not in native_features
+            ):
+                raise ServiceError("units_not_supported", "Runtime lacks Servos8 V2 and INA226 Unit support", 409)
             if any(unit["unit_id"] in {"dof6", "dof9", "dof10"} for unit in units) and (
                 "i2c-dof" not in native_features
             ):
