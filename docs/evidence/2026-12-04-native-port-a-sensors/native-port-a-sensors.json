@@ -1,0 +1,27 @@
+{
+  "validation": "virtual-device validation",
+  "device": "cores3",
+  "firmware": "UIFlow2 v2.5.5",
+  "firmware_sha256": "9867ac7fc10f1a419a932c8369c80dbae2aa88faa2d53f22e66dfb2c9620f091",
+  "runtime_commit": "45305a785003bbe425ce43ba25da92a8335fe54e",
+  "runtime_sha256": "1fade6fca636b4d4575f648e77cea370891cdd70ad46aa574ff6e7bf651681a5",
+  "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+  "padded_flash_sha256": "a7121772af9616927f472032dac6146581dcdde824a8c2932ee1d216c704cd2a",
+  "zip_sha256": "4db3497926ebee974ae40b0b5d534582f1bee50846c0aeacebbf35323841d2ae",
+  "frame_sha256": "57580743a08a3f4ebdf57240cbcc997002ef63b7234531f946127f1495973f43",
+  "pins": {
+    "sda": 2,
+    "scl": 1
+  },
+  "readback": [
+    "NATIVE_SENSORS rtc 2 4",
+    "NATIVE_SENSORS ameter 1250.08 -8000",
+    "NATIVE_SENSORS vmeter -5001.898 1274",
+    "NATIVE_SENSORS accel (-5.021005, 2.5105026, 10.04201)",
+    "NATIVE_SENSORS ain4-20ma 2048 12.5",
+    "NATIVE_SENSORS mq 2048 10000 False",
+    "NATIVE_SENSORS qrcode 34 0",
+    "MATRIX_PASS"
+  ],
+  "stop": "stopped, purge=0, Flash released"
+}

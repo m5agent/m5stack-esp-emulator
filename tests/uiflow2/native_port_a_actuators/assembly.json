@@ -1,0 +1,57 @@
+[
+  {
+    "id": "hub",
+    "unit_id": "pahub-v20",
+    "port_id": "port-a"
+  },
+  {
+    "id": "hbridge",
+    "unit_id": "hbridge",
+    "port_id": "channel-0",
+    "initial": {
+      "adc-mv": 1650,
+      "vin-current-a": 0.25
+    },
+    "parent_id": "hub"
+  },
+  {
+    "id": "hbridge-v11",
+    "unit_id": "hbridge-v11",
+    "port_id": "channel-1",
+    "initial": {
+      "adc-mv": 1650,
+      "vin-current-a": 0.5
+    },
+    "parent_id": "hub"
+  },
+  {
+    "id": "weight-i2c",
+    "unit_id": "weight-i2c",
+    "port_id": "channel-2",
+    "initial": {
+      "adc-raw": 123456,
+      "weight-g": -123.5
+    },
+    "parent_id": "hub"
+  },
+  {
+    "id": "scales",
+    "unit_id": "scales",
+    "port_id": "channel-3",
+    "initial": {
+      "adc-raw": -777,
+      "weight-g": -42.5
+    },
+    "parent_id": "hub"
+  },
+  {
+    "id": "mini-scales",
+    "unit_id": "mini-scales",
+    "port_id": "channel-4",
+    "initial": {
+      "adc-raw": 120000,
+      "weight-g": 123.5
+    },
+    "parent_id": "hub"
+  }
+]

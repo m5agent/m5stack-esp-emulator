@@ -5030,6 +5030,7 @@
     },
     "accel": {
       "status": "implemented",
+      "esp32sim_hosts": ["cores3"],
       "hosts": [
         "sticks3"
       ],
@@ -5171,6 +5172,7 @@
     },
     "weight-i2c": {
       "status": "implemented",
+      "esp32sim_hosts": ["cores3"],
       "hosts": [
         "stopwatch"
       ],
@@ -5386,6 +5388,7 @@
     },
     "hbridge": {
       "status": "implemented",
+      "esp32sim_hosts": ["cores3"],
       "hosts": [
         "cores3"
       ],
@@ -5903,6 +5906,7 @@
     },
     "ameter": {
       "status": "implemented",
+      "esp32sim_hosts": ["cores3"],
       "hosts": [
         "sticks3"
       ],
@@ -6059,6 +6063,7 @@
     },
     "ain4-20ma": {
       "status": "implemented",
+      "esp32sim_hosts": ["cores3"],
       "hosts": [
         "stopwatch"
       ],
@@ -6576,6 +6581,7 @@
     },
     "scales": {
       "status": "implemented",
+      "esp32sim_hosts": ["cores3"],
       "hosts": [
         "sticks3"
       ],
@@ -6661,6 +6667,7 @@
     },
     "vmeter": {
       "status": "implemented",
+      "esp32sim_hosts": ["cores3"],
       "hosts": [
         "cores3"
       ],
@@ -8321,6 +8328,7 @@
     },
     "rtc": {
       "status": "implemented",
+      "esp32sim_hosts": ["cores3"],
       "hosts": [
         "cores3"
       ],
@@ -8732,6 +8740,7 @@
     },
     "mini-scales": {
       "status": "implemented",
+      "esp32sim_hosts": ["cores3"],
       "hosts": [
         "cores3"
       ],
@@ -9402,6 +9411,7 @@
     },
     "qrcode": {
       "status": "implemented",
+      "esp32sim_hosts": ["cores3"],
       "hosts": [
         "cores3"
       ],
@@ -9761,6 +9771,7 @@
     },
     "hbridge-v11": {
       "status": "implemented",
+      "esp32sim_hosts": ["cores3"],
       "hosts": [
         "cores3"
       ],
@@ -14528,6 +14539,7 @@
     },
     "mq": {
       "status": "implemented",
+      "esp32sim_hosts": ["cores3"],
       "hosts": [
         "cores3"
       ],

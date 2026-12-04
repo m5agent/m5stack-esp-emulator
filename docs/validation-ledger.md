@@ -21,6 +21,8 @@ seven additional Unit models in a second native Device Service session.
 Both sessions stopped with `purge=0` after evidence export. The summaries
 bind each run to its base firmware, padded Flash, ROM and runtime hashes.
 
+- [RTC, AMeter, VMeter, Accel, AIN4-20mA, MQ and QRCode](evidence/2026-12-04-native-port-a-sensors/native-port-a-sensors.json)
+- [HBridge, HBridge v1.1, Weight-I2C, Scales and Mini Scales](evidence/2026-12-04-native-port-a-sensors/native-port-a-actuators.json)
 - [Roller485, Roller485 Lite, RollerCAN and RollerCAN Lite](evidence/2026-12-04-native-port-a-controls/native-roller.json)
 - [Step16, TimerPWR, PbHub, PbHub v1.1, 8Encoder, ExtEncoder and 8Servos](evidence/2026-12-04-native-port-a-controls/native-port-a-controls.json)
 
