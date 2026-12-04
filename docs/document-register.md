@@ -6,6 +6,7 @@
 
 | 文档 | 职责 | 最近核对 | 范围 |
 | --- | --- | --- | --- |
+| [CoreS3 Port A Unit 寄存器资料](evidence/2026-12-05-native-port-a-final/register-sources.md) | 日期化验证 | `2026-12-05` | 五款 Unit、Mini BPS 地址冲突及 KMeter 驱动限制 |
 | [esp32sim 与封存后端对照](esp32sim-backend-benchmark-2026-11-27.md) | 日期化验证 | `2026-11-27` | 同固件原生与 WASM 中位数、旧缺口逐路径验证 |
 | [Arduino 文档和库缺陷](arduino-docs-defects-2026-11-27.md) | 日期化交接 | `2026-11-27` | 固定文档版本与行号、原版 UIFlow2 启动差异 |
 | [QEMU 后端封存记录](qemu-backend-freeze.md) | 运行时封存 | `2026-11-26` | 封存提交与标签、rollout 与二进制哈希、保留内容、重启步骤；不改变既有验证结论 |

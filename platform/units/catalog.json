@@ -22240,6 +22240,267 @@
       ]
     },
     {
+      "id": "encoder-motor-driver",
+      "name": "Unit EncoderMotor Driver",
+      "sku": "U232",
+      "visual_model_id": "hbridge",
+      "visual_asset": {
+        "entry": "src/units/hbridge/index.js",
+        "export": "Model"
+      },
+      "official_docs": "https://docs.m5stack.com/en/unit/Unit_EncoderMotor_Driver",
+      "checked_at": "2026-12-05",
+      "interface": {
+        "bus": "i2c",
+        "connector": "HY2.0-4P",
+        "address_7bit": [
+          47
+        ],
+        "pins": {
+          "yellow": {
+            "signal": "SDA",
+            "direction": "bidirectional"
+          },
+          "white": {
+            "signal": "SCL",
+            "direction": "bidirectional"
+          },
+          "red": {
+            "signal": "5V",
+            "direction": "power"
+          },
+          "black": {
+            "signal": "GND",
+            "direction": "ground"
+          }
+        },
+        "power": {
+          "nominal_v": 5,
+          "source": "official-product-PinMap"
+        }
+      },
+      "runtime": {
+        "status": "unsupported",
+        "required_data_plane": "SoC I2C controller transactions to a device-local register model"
+      },
+      "research_status": "confirmed-contract",
+      "model_status": "planned",
+      "protocol": {
+        "status": "documented",
+        "summary": "Native Port A I2C register model."
+      },
+      "inputs": {},
+      "outputs": {},
+      "evidence": [
+        {
+          "kind": "official-product-page",
+          "url": "https://docs.m5stack.com/en/unit/Unit_EncoderMotor_Driver"
+        }
+      ],
+      "blocker": "QEMU model and physical hardware validation are pending."
+    },
+    {
+      "id": "encoder4-motor-driver",
+      "name": "Unit 4EncoderMotor Driver",
+      "sku": "U233",
+      "visual_model_id": "8encoder",
+      "visual_asset": {
+        "entry": "src/units/8encoder/index.js",
+        "export": "Model"
+      },
+      "official_docs": "https://docs.m5stack.com/en/unit/Unit_4EncoderMotor_Driver",
+      "checked_at": "2026-12-05",
+      "interface": {
+        "bus": "i2c",
+        "connector": "HY2.0-4P",
+        "address_7bit": [
+          36
+        ],
+        "pins": {
+          "yellow": {
+            "signal": "SDA",
+            "direction": "bidirectional"
+          },
+          "white": {
+            "signal": "SCL",
+            "direction": "bidirectional"
+          },
+          "red": {
+            "signal": "5V",
+            "direction": "power"
+          },
+          "black": {
+            "signal": "GND",
+            "direction": "ground"
+          }
+        },
+        "power": {
+          "nominal_v": 5,
+          "source": "official-product-PinMap"
+        }
+      },
+      "runtime": {
+        "status": "unsupported",
+        "required_data_plane": "SoC I2C controller transactions to a device-local register model"
+      },
+      "research_status": "confirmed-contract",
+      "model_status": "planned",
+      "protocol": {
+        "status": "documented",
+        "summary": "Native Port A I2C register model."
+      },
+      "inputs": {},
+      "outputs": {},
+      "evidence": [
+        {
+          "kind": "official-product-page",
+          "url": "https://docs.m5stack.com/en/unit/Unit_4EncoderMotor_Driver"
+        }
+      ],
+      "blocker": "QEMU model and physical hardware validation are pending."
+    },
+    {
+      "id": "digi-clock",
+      "name": "Unit DigiClock",
+      "sku": "U146",
+      "visual_model_id": "lcd",
+      "visual_asset": {
+        "entry": "src/units/lcd/index.js",
+        "export": "Model"
+      },
+      "official_docs": "https://docs.m5stack.com/en/unit/Unit_DigiClock",
+      "checked_at": "2026-12-05",
+      "interface": {
+        "bus": "i2c",
+        "connector": "HY2.0-4P",
+        "address_7bit": [
+          48
+        ],
+        "pins": {
+          "yellow": {
+            "signal": "SDA",
+            "direction": "bidirectional"
+          },
+          "white": {
+            "signal": "SCL",
+            "direction": "bidirectional"
+          },
+          "red": {
+            "signal": "5V",
+            "direction": "power"
+          },
+          "black": {
+            "signal": "GND",
+            "direction": "ground"
+          }
+        },
+        "power": {
+          "nominal_v": 5,
+          "source": "official-product-PinMap"
+        }
+      },
+      "runtime": {
+        "status": "unsupported",
+        "required_data_plane": "SoC I2C controller transactions to a device-local register model"
+      },
+      "research_status": "confirmed-contract",
+      "model_status": "planned",
+      "protocol": {
+        "status": "documented",
+        "summary": "Native Port A I2C register model."
+      },
+      "inputs": {},
+      "outputs": {},
+      "evidence": [
+        {
+          "kind": "official-product-page",
+          "url": "https://docs.m5stack.com/en/unit/Unit_DigiClock"
+        }
+      ],
+      "blocker": "QEMU model and physical hardware validation are pending."
+    },
+    {
+      "id": "kmeter",
+      "name": "Unit KMeter",
+      "sku": "U133",
+      "visual_model_id": "kmeter-iso-v11",
+      "visual_asset": {
+        "entry": "src/units/kmeter-iso-v11/index.js",
+        "export": "Model"
+      },
+      "official_docs": "https://docs.m5stack.com/en/unit/kmeter",
+      "checked_at": "2026-12-05",
+      "interface": {
+        "bus": "i2c",
+        "connector": "HY2.0-4P",
+        "address_7bit": [
+          102
+        ],
+        "pins": {
+          "yellow": {
+            "signal": "SDA",
+            "direction": "bidirectional"
+          },
+          "white": {
+            "signal": "SCL",
+            "direction": "bidirectional"
+          },
+          "red": {
+            "signal": "5V",
+            "direction": "power"
+          },
+          "black": {
+            "signal": "GND",
+            "direction": "ground"
+          }
+        },
+        "power": {
+          "nominal_v": 5,
+          "source": "official-product-PinMap"
+        }
+      },
+      "runtime": {
+        "status": "unsupported",
+        "required_data_plane": "SoC I2C controller transactions to a device-local register model"
+      },
+      "research_status": "confirmed-contract",
+      "model_status": "planned",
+      "protocol": {
+        "status": "documented",
+        "summary": "Native Port A I2C register model."
+      },
+      "inputs": {
+        "thermocouple-c": {
+          "type": "number",
+          "label": "thermocouple-c",
+          "default": 25,
+          "default_source": "synthetic-test-fixture",
+          "readOnly": false,
+          "unit": "C",
+          "minimum": -270,
+          "maximum": 1372
+        },
+        "internal-c": {
+          "type": "number",
+          "label": "internal-c",
+          "default": 25,
+          "default_source": "synthetic-test-fixture",
+          "readOnly": false,
+          "unit": "C",
+          "minimum": -40,
+          "maximum": 125
+        }
+      },
+      "outputs": {},
+      "evidence": [
+        {
+          "kind": "official-product-page",
+          "url": "https://docs.m5stack.com/en/unit/kmeter"
+        }
+      ],
+      "blocker": "QEMU model and physical hardware validation are pending."
+    },
+    {
       "id": "mini-bps-v11",
       "name": "Unit Mini BPS v1.1",
       "sku": "U090-B",
@@ -22263,7 +22524,6 @@
         "bus": "i2c",
         "connector": "HY2.0-4P",
         "address_7bit": [
-          86,
           112
         ],
         "pins": {
@@ -22292,8 +22552,8 @@
         }
       },
       "protocol": {
-        "status": "documented-with-address-unresolved",
-        "summary": "QMP6988 barometer on I2C; product page and official I2C index say 0x56, but the frozen driver defaults to 0x70 and QMP6988 driver default is 0x70. Driver scans the first address and picks BMP280 (0x76) or QMP6988; QMP6988 chip-id 0x5C, reset 0xE6, calibration 0xA0 25B, data 0xF7 6B.",
+        "status": "documented",
+        "summary": "The product page and PDF document QMP6988 at 0x70, matching the grounded SDO strap, the product-specific Arduino examples and UIFlow2 detection. The product I2C address index and Arduino QMP6988 class default list 0x56.",
         "registers": [
           {
             "register": "QMP6988 chip-id",
@@ -22346,7 +22606,7 @@
           "readOnly": false,
           "unit": "C",
           "minimum": -40,
-          "maximum": 85
+          "maximum": 80
         },
         "pressure-pa": {
           "type": "number",
@@ -22367,7 +22627,7 @@
           "checked_at": "2026-11-02",
           "claims": [
             "SKU U090-B",
-            "QMP6988 barometer (product page/I2C index say 0x56)",
+            "QMP6988 barometer (product page/PDF say 0x70; I2C index says 0x56)",
             "Driver default QMP6988 address 0x70 and BMP280 0x76 fallback",
             "PORT.A SDA/SCL"
           ]
@@ -22392,11 +22652,11 @@
           ]
         }
       ],
-      "research_status": "documented-with-address-unresolved",
+      "research_status": "documented",
       "model_status": "planned",
       "runtime": {
         "status": "planned",
-        "blocker": "0143 **DEFER 未实现**：产品页与官方 I2C 索引写 QMP6988 @0x56，冻结驱动默认 @0x70（env-iii 也用 0x70），地址无法从现有证据确证 → 不猜地址、不落 QEMU 模型，catalog/profile 仅登记 planned 并保留 address-unresolved。**0x56 vs 0x70 unresolved；0x76 BMP280 fallback 与 env/bps 冲突；QMP6988 芯片/气压物理/高度基准 NOT RUN**",
+        "blocker": "Native QMP6988 register model is available on CoreS3. QEMU and physical sensor validation remain pending.",
         "qom_path_template": "/machine/units/{attachment_id}",
         "properties": {
           "temperature-c": {
@@ -22425,16 +22685,16 @@
             "type": "integer"
           }
         },
-        "required_data_plane": "None yet: the QMP6988 address conflict is unresolved, so no QEMU model is registered for this Unit"
+        "required_data_plane": "Native esp32sim I2C controller on Port A"
       },
-      "blocker": "0143 **DEFER 未实现**：产品页与官方 I2C 索引写 QMP6988 @0x56，冻结驱动默认 @0x70（env-iii 也用 0x70），地址无法从现有证据确证 → 不猜地址、不落 QEMU 模型，catalog/profile 仅登记 planned 并保留 address-unresolved。**0x56 vs 0x70 unresolved；0x76 BMP280 fallback 与 env/bps 冲突；QMP6988 芯片/气压物理/高度基准 NOT RUN**",
+      "blocker": "Native QMP6988 register model is available on CoreS3. QEMU and physical sensor validation remain pending.",
       "input_semantics": "Intended fixture contract only (temperature/pressure); no model is attached because the address is unresolved.",
-      "output_semantics": "No data plane is claimed: the QMP6988 address must be confirmed (0x56 vs 0x70) before the model can be implemented.",
+      "output_semantics": "Stock UIFlow2 decodes the synthetic QMP6988 samples over I2C.",
       "limitations": [
         "All default values are synthetic UI/test fixtures, not measured hardware defaults.",
         "This catalog entry alone does not authorize a simulated or functional-PASS claim.",
         "Fixtures are synthetic; no guest/Device Service evidence exists yet.",
-        "DEFERRED: the QMP6988 0x56-vs-0x70 address conflict is unresolved; no QEMU model exists.",
+        "The schematic grounds SDO, selecting 0x70 according to the QMP6988 datasheet. The product page and PDF list 0x70. The product I2C address index and Arduino QMP6988 class default list 0x56.",
         "0x76 BMP280 fallback conflicts with env/bps; 0x70 conflicts with env-iii/pahub.",
         "QMP6988 compensation, pressure accuracy and altitude assumptions are NOT RUN."
       ]

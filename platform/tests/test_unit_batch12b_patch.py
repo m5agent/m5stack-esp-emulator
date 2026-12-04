@@ -78,8 +78,8 @@ class UnitBatch12bPatchTests(unittest.TestCase):
         self.assertIn("0x0006", self.text)
 
     def test_catalog_partial_and_profiles_evidence_state(self):
-        self.assertEqual(len(self.catalog["units"]), 160)
-        self.assertEqual(len(self.profiles), 160)
+        self.assertEqual(len(self.catalog["units"]), 164)
+        self.assertEqual(len(self.profiles), 164)
         # Chain/Cat1 UART responders were promoted by batch-12c guest evidence.
         for unit_id in UART_UNITS:
             unit, profile = self.units[unit_id], self.profiles[unit_id]

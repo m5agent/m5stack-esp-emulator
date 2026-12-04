@@ -63,7 +63,7 @@ NATIVE_INSTRUMENT_DEFAULTS = {
     "acssr": {'fw-version': 1},
 }
 NATIVE_ENVIRONMENT_DEFAULTS = {
-    "bps": {"temperature-c": 25, "pressure-pa": 101325},
+    **dict.fromkeys(("bps", "mini-bps-v11"), {"temperature-c": 25, "pressure-pa": 101325}),
     **dict.fromkeys(("env", "env-ii", "env-iii", "env-iv"),
                     {"temperature-c": 25, "humidity-pct": 50, "pressure-pa": 101325}),
     "adc": {"voltage-v": 1},
@@ -75,6 +75,8 @@ NATIVE_ENVIRONMENT_DEFAULTS = {
     "rfid": {"card-present": False, "uid-hex": "04010203", "card-data-hex": "0" * 32},
 }
 NATIVE_DISPLAY_IO_DEFAULTS = {
+    **dict.fromkeys(("encoder-motor-driver", "encoder4-motor-driver", "digi-clock"), {}),
+    "kmeter": {"thermocouple-c": 25, "internal-c": 25},
     "glass": {"button-states": 0, "buzzer-hex": ""},
     **dict.fromkeys(("glass2", "mini-oled", "oled"),
                     {"contrast": 0, "display-on": False, "inverse": False, "start-line": 0}),

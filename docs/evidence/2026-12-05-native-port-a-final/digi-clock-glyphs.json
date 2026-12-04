@@ -1,0 +1,31 @@
+{
+  "validation": "virtual-device validation",
+  "device": "cores3",
+  "firmware": "Stock UIFlow2 v2.5.5 via live source bootstrap",
+  "source_firmware_sha256": "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833",
+  "firmware_sha256": "a7121772af9616927f472032dac6146581dcdde824a8c2932ee1d216c704cd2a",
+  "pins": {
+    "sda": 2,
+    "scl": 1
+  },
+  "probe": "tests/uiflow2/native_port_a_final/main.py",
+  "unit": "digi-clock",
+  "address": "0x30",
+  "runtime_commit": "400504314083c738e193c92e9a239847e04dc682",
+  "runtime_sha256": "98905ea398678e215e73b58272c4fc82e8a098266c7214c260123a3b63d246bd",
+  "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+  "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+  "session_id": "23c02656ce424072b112ad139fcbf6e9",
+  "characters": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789",
+  "tested_paths": [
+    "Uppercase ASCII writes through set_char",
+    "Lowercase string writes through set_string",
+    "Guest raw I2C segment readback"
+  ],
+  "guest_readback": [
+    "DIGI_CLOCK 1 ASCII_AND_STRING_GLYPHS 36",
+    "MATRIX_PASS"
+  ],
+  "evidence_sha256": "99554b16494adc54b5d368aa16919b1835b557640afc0652b7cb561b28312ef4",
+  "cleanup": "stopped, purge=0, flash released"
+}

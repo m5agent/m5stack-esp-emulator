@@ -2165,7 +2165,8 @@ async function startRun(audio) {
         ...(peerImage ? {peerImage} : {}),
         ...(run.dualKmeterSource ? {unitExample:DUAL_KMETER_EXAMPLE_ID} : {}),
         ...(run.networkFixture ? {networkFixture:run.networkFixture} : {}),
-        docsNetworkKind:state.docsNetworkKind,
+        ...(state.docsNetworkKind !== undefined && run.controller instanceof PublicBrowserRuntime
+          ? {docsNetworkKind:state.docsNetworkKind} : {}),
         ...(run.moduleSource ? {unitExample:run.moduleSource.attachment||QRCODE_MODULE_ID} : {}),
         ...(run.modbusSource ? {unitExample:run.modbusId} : {}),
         ...(run.usbHidSource ? {unitExample:run.usbHidId} : {}),
