@@ -11598,6 +11598,19 @@ class Esp32SimDeviceSession(DeviceSession):
                     mask = values.get("channel-mask", 0)
                     command += ["--i2c-unit", f"{route},pahub,{address},{mask}"]
                     continue
+                if kind == "bldc-driver":
+                    fields = {"mode": 0, "direction": 0, "pole-pairs": 7, "pwm": 0, "rpm": 1000}
+                    fixture = ",".join([kind, *(str(values.get(field, default)) for field, default in fields.items())])
+                    command += ["--i2c-unit", f"{route},{fixture}"]
+                    continue
+                if kind == "ac-measure":
+                    fields = {"voltage-v": 230, "current-a": 1, "active-power-w": 230,
+                              "apparent-power-va": 230, "power-factor": 1, "energy-kwh": 0}
+                    fixtures = [str(values.get(field, default)) for field, default in fields.items()]
+                    ready = str(values.get("data-ready", True)).lower()
+                    fixture = ",".join([kind, *fixtures, ready])
+                    command += ["--i2c-unit", f"{route},{fixture}"]
+                    continue
                 if kind == "8servos2-i2c":
                     fixtures = [str(values.get("rotary", 0))]
                     fixtures.extend(values.get(field, "") for field in NATIVE_SERVOS8_HEX_FIELDS)
@@ -14238,6 +14251,10 @@ class DeviceService:
                 "i2c-pahub" not in native_features
             ):
                 raise ServiceError("units_not_supported", "Runtime lacks PaHub support", 409)
+            if any(unit["unit_id"] in {"bldc-driver", "ac-measure"} for unit in units) and (
+                "i2c-drive-ac" not in native_features
+            ):
+                raise ServiceError("units_not_supported", "Runtime lacks BLDC Driver and AC Measure support", 409)
             if any(unit["unit_id"] in {"8servos2-i2c", "ina226-1a", "ina226-10a"} for unit in units) and (
                 "i2c-servo-ina" not in native_features
             ):
