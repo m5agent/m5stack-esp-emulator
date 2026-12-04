@@ -101,11 +101,13 @@ guest frame or controller to verify delivery.
 With `dial-encoder-state`, Dial exposes queued detents, delivered detents and
 GPIO edges in `GET /device-state`. Encoder inputs return the queued-controller
 receipt and keep the dispatched command in the `command` field.
-With `i2c-unit`, `runtime: esp32sim` accepts `joystick2`, `ncir2`
-and `4relay` attachments on the same `port-a` bus for Core2 or CoreS3.
-An address collision returns HTTP 409. Runtimes with only `port-a-unit`
-accept a single attachment. The guest I2C controller reaches each peer
-through the board's Port A GPIO route. Supply
+With `i2c-unit`, `runtime: esp32sim` accepts distinct-address I2C Units
+on the board's Port A GPIO route. Unit runtime profiles list native admission.
+Runtimes with only `port-a-unit` accept a single fixture on Core2 or CoreS3.
+With `i2c-pahub`, attach PaHub to `port-a` and set each child's `parent_id`
+to the hub instance and `port_id` to `channel-0` through `channel-5`.
+The same downstream address may appear on separate channels. An address
+collision on one bus returns HTTP 409. Supply
 fixture inputs in `initial` at creation. This lane exposes register readback
 to the guest. Unsupported Unit kinds, Dual Kmeter variant attachments, and live fixture
 input return HTTP 409. With Units attached, omission of `runtime` selects
