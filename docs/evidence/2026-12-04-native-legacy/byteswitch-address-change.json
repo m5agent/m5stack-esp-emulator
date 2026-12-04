@@ -1,0 +1,14 @@
+{
+  "validation": "virtual-device validation",
+  "device": "cores3",
+  "board_preset": "m5stack-cores3+byteswitch",
+  "runtime_commit": "fde1924c6f2c22ef8c4692025f94ec789e42ad39",
+  "runtime_sha256": "4dd699e9350bcb49847eb4a15cf3365c72867b1eeeebb8809fafae0d1b0b29f1",
+  "firmware_sha256": "9867ac7fc10f1a419a932c8369c80dbae2aa88faa2d53f22e66dfb2c9620f091",
+  "evidence_sha256": "263d0d05d040aa82fdef7cc27cc12b9d2aa58ae90b147c2aa959184f9fd7757c",
+  "old_address": "0x46",
+  "new_address": "0x56",
+  "old_address_nack": true,
+  "readback": "0xff",
+  "marker": "MATRIX_PASS"
+}
