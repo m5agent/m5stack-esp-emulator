@@ -11598,6 +11598,13 @@ class Esp32SimDeviceSession(DeviceSession):
                     mask = values.get("channel-mask", 0)
                     command += ["--i2c-unit", f"{route},pahub,{address},{mask}"]
                     continue
+                if kind in {"dof6", "dof9", "dof10"}:
+                    axes = [values.get(f"{sensor}-{axis}", 0) for sensor in ("acceleration", "gyroscope")
+                            for axis in ("x", "y", "z")]
+                    fixture_values = [*axes, values.get("temperature-c", 25), values.get("pressure-pa", 101325)]
+                    fixture = ",".join([kind, *map(str, fixture_values)])
+                    command += ["--i2c-unit", f"{route},{fixture}"]
+                    continue
                 if kind == "bmm350":
                     x = values.get("magnetic-x", 0)
                     y = values.get("magnetic-y", 0)
@@ -14218,6 +14225,10 @@ class DeviceService:
                 "i2c-pahub" not in native_features
             ):
                 raise ServiceError("units_not_supported", "Runtime lacks PaHub support", 409)
+            if any(unit["unit_id"] in {"dof6", "dof9", "dof10"} for unit in units) and (
+                "i2c-dof" not in native_features
+            ):
+                raise ServiceError("units_not_supported", "Runtime lacks native DoF Unit support", 409)
             if any(unit["unit_id"] == "bmm350" for unit in units) and "i2c-bmm350" not in native_features:
                 raise ServiceError("units_not_supported", "Runtime lacks BMM350 support", 409)
             if any(unit["unit_id"] == "thermal2" for unit in units) and "i2c-thermal2" not in native_features:

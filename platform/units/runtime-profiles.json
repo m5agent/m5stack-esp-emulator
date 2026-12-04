@@ -13046,6 +13046,7 @@
     },
     "dof6": {
       "status": "implemented",
+      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5"],
       "hosts": [
         "cores3"
       ],
@@ -13163,6 +13164,7 @@
     },
     "dof9": {
       "status": "implemented",
+      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5"],
       "hosts": [
         "cores3"
       ],
@@ -13280,6 +13282,7 @@
     },
     "dof10": {
       "status": "implemented",
+      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5"],
       "hosts": [
         "cores3"
       ],
@@ -13288,6 +13291,7 @@
       "bindings_required": [],
       "notes": "0152 只登记 BMI270 0x68 子集；BMM350 0x14/SPA06 0x76 无驱动/寄存器表，未建模，不用 BMP280 替代 SPA06；气压/高度 NOT RUN；无 guest 证据 → planned。",
       "inputs": {
+        "pressure-pa": {"property": "pressure-pa"},
         "acceleration-x": {
           "property": "acceleration-x"
         },

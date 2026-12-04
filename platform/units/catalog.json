@@ -30358,6 +30358,16 @@
         ]
       },
       "inputs": {
+        "pressure-pa": {
+          "type": "number",
+          "label": "Pressure fixture",
+          "default": 101325,
+          "default_source": "synthetic-test-fixture",
+          "readOnly": false,
+          "minimum": 30000,
+          "maximum": 110000,
+          "unit": "Pa"
+        },
         "acceleration-x": {
           "type": "number",
           "label": "加速度 X",
