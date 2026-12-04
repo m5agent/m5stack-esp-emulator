@@ -1,0 +1,68 @@
+{
+  "validation": "virtual-device validation",
+  "runtime_commit": "b855b74deb6bd34ba7f1a04f0837ef76010d99a4",
+  "runtime_sha256": "e0e551ac3bf1c48c456e9f8575c80eb44325182ca326879eb4b0f251922f1535",
+  "firmware": "UIFlow2 v2.5.5",
+  "cases": [
+    {
+      "device": "papercolor",
+      "firmware_sha256": "af9115c3e945b7b4d554d7f99ddbb3c5142221d00e33fd78817a429500eaa071",
+      "pins": {
+        "sda": 4,
+        "scl": 5
+      },
+      "readback": [
+        "NATIVE_PORT_A joystick2 (1234, 2345) 1",
+        "NATIVE_PORT_A ncir2 (31.25, 24.5)",
+        "NATIVE_PORT_A 4relay 1 (0, 1, 0, 0)",
+        "MATRIX_PASS"
+      ],
+      "stop": "stopped; purge=0"
+    },
+    {
+      "device": "stackchan",
+      "firmware_sha256": "ee74c8c321aae51113fbbe94b29a56181d18b9185cf930be49275fb476479af5",
+      "pins": {
+        "sda": 2,
+        "scl": 1
+      },
+      "readback": [
+        "NATIVE_PORT_A joystick2 (1234, 2345) 1",
+        "NATIVE_PORT_A ncir2 (31.25, 24.5)",
+        "NATIVE_PORT_A 4relay 1 (0, 1, 0, 0)",
+        "MATRIX_PASS"
+      ],
+      "stop": "stopped; purge=0"
+    },
+    {
+      "device": "stamplc",
+      "firmware_sha256": "58718f8731a9e90532d83985112e35cddbcf33f789cf5e175539346c4392a797",
+      "pins": {
+        "sda": 2,
+        "scl": 1
+      },
+      "readback": [
+        "NATIVE_PORT_A joystick2 (1234, 2345) 1",
+        "NATIVE_PORT_A ncir2 (31.25, 24.5)",
+        "NATIVE_PORT_A 4relay 1 (0, 1, 0, 0)",
+        "MATRIX_PASS"
+      ],
+      "stop": "stopped; purge=0"
+    },
+    {
+      "device": "stopwatch",
+      "firmware_sha256": "f268c9b118ee2476a0d2e760febbef07d780086a0fac20497ce8382797ea6675",
+      "pins": {
+        "sda": 10,
+        "scl": 11
+      },
+      "readback": [
+        "NATIVE_PORT_A joystick2 (1234, 2345) 1",
+        "NATIVE_PORT_A ncir2 (31.25, 24.5)",
+        "NATIVE_PORT_A 4relay 1 (0, 1, 0, 0)",
+        "MATRIX_PASS"
+      ],
+      "stop": "stopped; purge=0"
+    }
+  ]
+}

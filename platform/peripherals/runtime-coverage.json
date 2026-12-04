@@ -7,6 +7,10 @@
   },
   "external_cases": {
     "cores3-native-legacy": {"device": "cores3", "test": "tests/uiflow2/native_legacy/main.py", "evidence": "docs/evidence/2026-12-04-native-legacy/summary.json"},
+    "stopwatch-native-port-a-units": {"device": "stopwatch", "test": "tests/uiflow2/native_byte_unit/shared_bus.py", "evidence": "docs/evidence/2026-12-04-native-port-a/board-review.json"},
+    "stamplc-native-port-a-units": {"device": "stamplc", "test": "tests/uiflow2/native_byte_unit/shared_bus.py", "evidence": "docs/evidence/2026-12-04-native-port-a/board-review.json"},
+    "stackchan-native-port-a-units": {"device": "stackchan", "test": "tests/uiflow2/native_byte_unit/shared_bus.py", "evidence": "docs/evidence/2026-12-04-native-port-a/board-review.json"},
+    "papercolor-native-port-a-units": {"device": "papercolor", "test": "tests/uiflow2/native_byte_unit/shared_bus.py", "evidence": "docs/evidence/2026-12-04-native-port-a/board-review.json"},
     "cores3-native-input-unit": {"device": "cores3", "test": "tests/uiflow2/native_input_unit/main.py", "evidence": "docs/evidence/2026-12-04-native-input-unit/summary.json"},
     "cores3-native-drive-ac": {"device": "cores3", "test": "tests/uiflow2/native_drive_ac/main.py", "evidence": "docs/evidence/2026-12-04-native-drive-ac/summary.json"},
     "cores3-native-servo-ina": {"device": "cores3", "test": "tests/uiflow2/native_servo_ina/main.py", "evidence": "docs/evidence/2026-12-04-native-servo-ina/summary.json"},
@@ -214,6 +218,10 @@
   },
   "case_models": {
     "cores3-native-legacy": ["unit-joystick", "unit-joystick-v11", "unit-ncir", "unit-unit-id"],
+    "stopwatch-native-port-a-units": ["unit-joystick2", "unit-ncir2", "unit-4relay"],
+    "stamplc-native-port-a-units": ["unit-joystick2", "unit-ncir2", "unit-4relay"],
+    "stackchan-native-port-a-units": ["unit-joystick2", "unit-ncir2", "unit-4relay"],
+    "papercolor-native-port-a-units": ["unit-joystick2", "unit-ncir2", "unit-4relay"],
     "cores3-native-input-unit": ["unit-8angle", "unit-cardkb2"],
     "cores3-native-drive-ac": ["unit-bldc-driver", "unit-ac-measure"],
     "cores3-native-servo-ina": ["unit-8servos2-i2c", "unit-ina226-1a", "unit-ina226-10a", "unit-pahub-v20"],
@@ -741,9 +749,13 @@
         "stopwatch-m5pm1-full"
       ],
       "external": [
+        "stopwatch-native-port-a-units",
         "stopwatch-unified"
       ],
       "models": [
+        "unit-joystick2",
+        "unit-ncir2",
+        "unit-4relay",
         "m5pm1",
         "m5ioe1",
         "touch-cst820",
@@ -884,9 +896,13 @@
         "papercolor-rgb"
       ],
       "external": [
+        "papercolor-native-port-a-units",
         "papercolor-unified"
       ],
       "models": [
+        "unit-joystick2",
+        "unit-ncir2",
+        "unit-4relay",
         "m5pm1",
         "rx8130",
         "sht40",
@@ -939,9 +955,13 @@
         "stamplc-lm75"
       ],
       "external": [
+        "stamplc-native-port-a-units",
         "stamplc-unified"
       ],
       "models": [
+        "unit-joystick2",
+        "unit-ncir2",
+        "unit-4relay",
         "pi4ioe5v6408",
         "aw9523",
         "rx8130",
@@ -965,9 +985,13 @@
         "stackchan-servo"
       ],
       "external": [
+        "stackchan-native-port-a-units",
         "stackchan-unified"
       ],
       "models": [
+        "unit-joystick2",
+        "unit-ncir2",
+        "unit-4relay",
         "axp2101",
         "aw9523",
         "m5ioe1",
@@ -1310,9 +1334,9 @@
     "unit-thermal2": {"external": ["cores3-native-thermal2", "cores3-native-bmm350"]},
     "unit-byteswitch": {"external": ["cores3-native-byte-units"]},
     "unit-bytebutton": {"external": ["cores3-native-byte-units"]},
-    "unit-4relay": {"external": ["tab5-native-port-a-units", "nesso-n1-native-port-a-units", "basic-v27-native-port-a-units", "dial-native-port-a-units", "core2-native-port-a-units", "cores3-native-port-a-units"]},
-    "unit-ncir2": {"external": ["tab5-native-port-a-units", "nesso-n1-native-port-a-units", "basic-v27-native-port-a-units", "dial-native-port-a-units", "core2-native-port-a-units", "cores3-native-port-a-units"]},
-    "unit-joystick2": {"external": ["tab5-native-port-a-units", "nesso-n1-native-port-a-units", "cores3-native-pahub", "basic-v27-native-port-a-units", "dial-native-port-a-units", "core2-native-port-a-units", "cores3-native-port-a-units"]},
+    "unit-4relay": {"external": ["tab5-native-port-a-units", "nesso-n1-native-port-a-units", "basic-v27-native-port-a-units", "dial-native-port-a-units", "core2-native-port-a-units", "cores3-native-port-a-units", "papercolor-native-port-a-units", "stackchan-native-port-a-units", "stamplc-native-port-a-units", "stopwatch-native-port-a-units"]},
+    "unit-ncir2": {"external": ["tab5-native-port-a-units", "nesso-n1-native-port-a-units", "basic-v27-native-port-a-units", "dial-native-port-a-units", "core2-native-port-a-units", "cores3-native-port-a-units", "papercolor-native-port-a-units", "stackchan-native-port-a-units", "stamplc-native-port-a-units", "stopwatch-native-port-a-units"]},
+    "unit-joystick2": {"external": ["tab5-native-port-a-units", "nesso-n1-native-port-a-units", "cores3-native-pahub", "basic-v27-native-port-a-units", "dial-native-port-a-units", "core2-native-port-a-units", "cores3-native-port-a-units", "papercolor-native-port-a-units", "stackchan-native-port-a-units", "stamplc-native-port-a-units", "stopwatch-native-port-a-units"]},
     "chain-uart": {"external": ["chain-captain-userdemo"]},
     "tab5-standby-latch": {
       "external": [

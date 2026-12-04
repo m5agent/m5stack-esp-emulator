@@ -151,11 +151,11 @@
     "unit-pahub-v21": {"name": "PaHub v2.1", "status": "simulated", "interface": "i2c", "address": "0x70", "capabilities": [], "data_plane": "Native Port A channel-mask reads and writes gate downstream devices at their own I2C addresses.", "injection": ["Guest channel register writes", "Session attachment topology"], "tested_devices": ["cores3"]},
     "unit-bmm350": {"name": "BMM350 Unit", "status": "simulated", "interface": "i2c", "address": "0x14", "capabilities": [], "data_plane": "Native Port A register reads with Bosch I2C dummy bytes, synthetic OTP completion and fixture-derived magnetic field and temperature samples.", "injection": ["Initial session fixtures", "Guest register writes"], "tested_devices": ["cores3"]},
     "unit-thermal2": {"name": "Thermal2", "status": "simulated", "interface": "i2c", "address": "0x32", "capabilities": [], "data_plane": "Native Port A I2C register transactions for device identity, button, alarm, refresh rate, threshold, temperature statistics and packed samples.", "injection": ["Initial session fixtures", "Guest register writes"], "tested_devices": ["cores3"]},
-    "unit-4relay": {"name": "4Relay", "status": "simulated", "interface": "i2c", "address": "0x26", "capabilities": [], "data_plane": "esp32sim controller registers and FIFOs through the Port A GPIO route. Guest-written mode and relay bits round-trip at 0x10–0x11.", "injection": ["Session attachment and initial fixture values", "Guest I2C register writes"], "tested_devices": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "tab5"]},
-    "unit-ncir2": {"name": "NCIR2", "status": "simulated", "interface": "i2c", "address": "0x5a", "capabilities": [], "data_plane": "esp32sim controller registers and FIFOs through the Port A GPIO route. Object and chip temperature fixture; reads 0x00–0x01 and 0x90–0x91.", "injection": ["Session attachment and initial fixture values", "Guest I2C register writes"], "tested_devices": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "tab5"]},
+    "unit-4relay": {"name": "4Relay", "status": "simulated", "interface": "i2c", "address": "0x26", "capabilities": [], "data_plane": "esp32sim controller registers and FIFOs through the Port A GPIO route. Guest-written mode and relay bits round-trip at 0x10–0x11.", "injection": ["Session attachment and initial fixture values", "Guest I2C register writes"], "tested_devices": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "tab5", "papercolor", "stackchan", "stamplc", "stopwatch"]},
+    "unit-ncir2": {"name": "NCIR2", "status": "simulated", "interface": "i2c", "address": "0x5a", "capabilities": [], "data_plane": "esp32sim controller registers and FIFOs through the Port A GPIO route. Object and chip temperature fixture; reads 0x00–0x01 and 0x90–0x91.", "injection": ["Session attachment and initial fixture values", "Guest I2C register writes"], "tested_devices": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "tab5", "papercolor", "stackchan", "stamplc", "stopwatch"]},
     "unit-bytebutton": {"name": "ByteButton", "status": "simulated", "interface": "i2c", "address": "0x47", "capabilities": [], "data_plane": "Native Port A I2C register transactions for status, firmware, LED brightness, IRQ enable and address.", "injection": ["Initial session fixtures", "Guest register writes"], "tested_devices": ["cores3"]},
     "unit-byteswitch": {"name": "ByteSwitch", "status": "simulated", "interface": "i2c", "address": "0x46", "capabilities": [], "data_plane": "Native Port A I2C register transactions for status, firmware, LED brightness, IRQ enable and address.", "injection": ["Initial session fixtures", "Guest register writes"], "tested_devices": ["cores3"]},
-    "unit-joystick2": {"name": "Joystick2", "status": "simulated", "interface": "i2c", "address": "0x63", "capabilities": [], "data_plane": "esp32sim controller registers and FIFOs through the Port A GPIO route. Position and button fixture; reads 0x50–0x53 and 0x20.", "injection": ["Session attachment and initial fixture values", "Guest I2C register writes"], "tested_devices": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "tab5"]},
+    "unit-joystick2": {"name": "Joystick2", "status": "simulated", "interface": "i2c", "address": "0x63", "capabilities": [], "data_plane": "esp32sim controller registers and FIFOs through the Port A GPIO route. Position and button fixture; reads 0x50–0x53 and 0x20.", "injection": ["Session attachment and initial fixture values", "Guest I2C register writes"], "tested_devices": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "tab5", "papercolor", "stackchan", "stamplc", "stopwatch"]},
     "bm8563": {
       "kind": "sensor",
       "interface": "i2c",
@@ -1989,6 +1989,9 @@
         "https://docs.m5stack.com/en/core/StopWatch"
       ],
       "components": [
+        {"id": "port-a-joystick2", "model": "unit-joystick2", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-ncir2", "model": "unit-ncir2", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-4relay", "model": "unit-4relay", "bus": "port-a", "compatibility": "Optional native session attachment"},
         {
           "id": "pmic",
           "model": "m5pm1",
@@ -2357,6 +2360,9 @@
         "https://docs.m5stack.com/en/core/PaperColor"
       ],
       "components": [
+        {"id": "port-a-joystick2", "model": "unit-joystick2", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-ncir2", "model": "unit-ncir2", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-4relay", "model": "unit-4relay", "bus": "port-a", "compatibility": "Optional native session attachment"},
         {
           "id": "pmic",
           "model": "m5pm1",
@@ -2498,6 +2504,9 @@
         "https://m5stack.oss-cn-shenzhen.aliyuncs.com/resource/docs/static/pdf/static/en/core/StamPLC.pdf"
       ],
       "components": [
+        {"id": "port-a-joystick2", "model": "unit-joystick2", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-ncir2", "model": "unit-ncir2", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-4relay", "model": "unit-4relay", "bus": "port-a", "compatibility": "Optional native session attachment"},
         {
           "id": "io-expander",
           "model": "pi4ioe5v6408",
@@ -2562,6 +2571,9 @@
       ],
       "peripheral_blockers": [],
       "components": [
+        {"id": "port-a-joystick2", "model": "unit-joystick2", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-ncir2", "model": "unit-ncir2", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-4relay", "model": "unit-4relay", "bus": "port-a", "compatibility": "Optional native session attachment"},
         {
           "id": "pmic",
           "model": "axp2101",
