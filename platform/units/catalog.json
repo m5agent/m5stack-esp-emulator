@@ -20726,6 +20726,8 @@
         "payload": {
           "type": "string",
           "label": "Scanned data (hex)",
+          "default": "4d35535441434b2d544553542d5152",
+          "default_source": "synthetic-test-fixture",
           "readOnly": false,
           "maxLength": 1024,
           "pattern": "(?:[0-9a-fA-F]{2})*"
