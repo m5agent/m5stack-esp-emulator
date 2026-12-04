@@ -125,8 +125,12 @@
       "hosts": [
         "cores3"
       ],
-      "blocker": "Native CoreS3 coverage is partial: the empty-tag path is verified, and tag-present access remains unverified. Uses the existing deterministic ST25R3916 I2C fixture. No RF field, antenna, physical range, electrical or secure-card behavior is modeled.",
-      "inputs": {},
+      "blocker": "Native CoreS3 coverage: the empty-tag path and a seeded tag-present detect (deterministic ISO14443A UID F1256072) are verified through the stock NFCUnit driver and the ST25R3916 I2C fixture. RF field, antenna, physical range, electrical and secure-card behavior are NOT RUN.",
+      "inputs": {
+        "tag-present": {
+          "property": "tag-present"
+        }
+      },
       "state": {
         "transactions": {
           "path": "/controller",
