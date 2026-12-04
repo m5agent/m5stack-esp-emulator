@@ -324,5 +324,6 @@
       "evidence_sha256": "b1c1d153d0c79be166ff7879f818a85fec7c82f881d51bfcb137a80029191157",
       "terminal_state": "stopped"
     }
-  ]
+  ],
+  "pin_note": "runtime_commit c0e6de06 is an ancestor of this PR's pinned runtime fde1924c; this run predates the pin."
 }
