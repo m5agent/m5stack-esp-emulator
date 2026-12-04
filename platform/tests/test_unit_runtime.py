@@ -67,18 +67,21 @@ class UnitRuntimeContractTests(unittest.TestCase):
                 self.registry.attachments("cores3", "esp32sim", [row])
             self.assertEqual(caught.exception.code, "invalid_unit_input")
 
-    def test_native_pahub_child_may_reuse_the_hub_upstream_address(self):
-        # ENV-III's QMP6988 answers 0x70, the PaHub default. A channel child is
-        # on its own segment, so the hub's upstream address is not a conflict.
+    def test_native_pahub_child_cannot_reuse_the_hub_upstream_address(self):
+        # ENV-III's QMP6988 answers 0x70, the PaHub default. The TCA9548A does
+        # not isolate the hub from the selected channel, so both devices would
+        # answer; the child must use a hub DIP address that does not collide.
         # ENV admission arrives with a later batch; the topology rule is here.
         self.registry.profiles["env-iii"]["esp32sim_hosts"] = ("cores3",)
         for hub_first in (True, False):
             hub = {"id": "hub", "unit_id": "pahub-v21", "port_id": "port-a"}
             env3 = {"id": "env3", "unit_id": "env-iii", "port_id": "channel-3", "parent_id": "hub"}
             rows = [hub, env3] if hub_first else [env3, hub]
-            with self.subTest(hub_first=hub_first):
-                attached = self.registry.attachments("cores3", "esp32sim", rows)
-                self.assertEqual([row["id"] for row in attached], ["hub", "env3"])
+            with self.subTest(hub_first=hub_first), self.assertRaises(UnitError) as caught:
+                self.registry.attachments("cores3", "esp32sim", rows)
+            self.assertEqual((caught.exception.code, caught.exception.status), ("unit_address_conflict", 409))
+            self.assertIn("PaHub", caught.exception.message)
+            self.assertIn("DIP", caught.exception.message)
 
     def test_native_pahub_upstream_conflicts_name_the_hub(self):
         self.registry.profiles["env-iii"]["esp32sim_hosts"] = ("cores3",)
