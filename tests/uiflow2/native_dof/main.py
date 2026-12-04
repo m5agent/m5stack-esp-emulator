@@ -3,13 +3,14 @@ from unit import DoF6Unit, DoF9Unit, DoF10Unit, PAHUBUnit
 
 bus = I2C(0, sda=Pin(2), scl=Pin(1), freq=100000)
 for channel, driver, expected in (
-    (0, DoF6Unit, {0x68, 0x69}),
-    (1, DoF9Unit, {0x68, 0x69, 0x14}),
-    (2, DoF10Unit, {0x68, 0x69, 0x14, 0x76}),
+    (0, DoF6Unit, {0x68}),
+    (1, DoF9Unit, {0x68, 0x14}),
+    (2, DoF10Unit, {0x68, 0x14, 0x76}),
 ):
     channel_bus = PAHUBUnit(bus, channel=channel)
-    assert expected <= set(channel_bus.scan())
-    unit = driver(channel_bus, addr=0x69 if channel == 1 else 0x68)
+    visible = set(channel_bus.scan())
+    assert expected <= visible and 0x69 not in visible
+    unit = driver(channel_bus, addr=0x68)
     accel, gyro = unit.get_accel(), unit.get_gyro()
     temperature = unit.get_temperature("imu") if channel else unit.get_temperature()
     assert abs(accel[0] - 2.45166) < 0.03

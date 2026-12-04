@@ -245,6 +245,9 @@ class UnitRegistry:
                     raise UnitError("invalid_unit_topology", "PaHub children require channel-0 through channel-5")
                 channel = int(port_id[-1])
             initial = self.input_values(unit_id, row.get("initial", {}))
+            for field in initial:
+                if self.units[unit_id]["inputs"][field].get("readOnly"):
+                    raise UnitError("invalid_unit_input", f"{unit_id}.{field} is read-only")
             if unit_id == "joystick2" and initial.get("i2c-address", 0x63) != 0x63:
                 raise UnitError("unit_input_not_supported", "esp32sim Joystick2 uses its default address", 409)
             rgb = initial.get("rgb-hex", "")
@@ -262,8 +265,6 @@ class UnitRegistry:
                     if value and not re.fullmatch(rf"[0-9a-fA-F]{{{2 * length}}}", value):
                         raise UnitError("invalid_unit_input", f"{field} must encode {length} bytes")
             if unit_id in muxes:
-                if "channel-writes" in initial:
-                    raise UnitError("unit_input_not_supported", "Native PaHub counters are unavailable", 409)
                 address = initial.get("i2c-address", 0x70)
                 if not 0x70 <= address <= 0x77:
                     raise UnitError("invalid_unit_input", "PaHub addresses must be 0x70 through 0x77")
@@ -272,6 +273,9 @@ class UnitRegistry:
                 addresses = {0x25 + initial.get("rotary", 0)}
             else:
                 addresses = set(self.units[unit_id]["interface"]["address_7bit"])
+                if unit_id in {"dof6", "dof9", "dof10"}:
+                    addresses.difference_update((0x68, 0x69))
+                    addresses.add(initial.get("imu-address", 0x68))
             mask = 0xff if channel is None else 1 << channel
             for address in addresses:
                 if occupied.get(address, 0) & mask:
