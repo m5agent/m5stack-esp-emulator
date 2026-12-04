@@ -4,7 +4,7 @@
     "unit_id": "color",
     "port_id": "port-a",
     "initial": {
-      "red-raw": 432,
+      "red-raw": 2000,
       "green-raw": 234,
       "blue-raw": 65
     }

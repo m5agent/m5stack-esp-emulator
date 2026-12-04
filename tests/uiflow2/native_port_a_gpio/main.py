@@ -12,7 +12,7 @@ from unit import ColorUnit, DACUnit, DCSSRUnit, DLightUnit, EXTIO2Unit, EXTIOUni
 bus = I2C(0, sda=Pin(2), scl=Pin(1), freq=100000)
 color = ColorUnit(bus)
 rgba = color.get_color_raw()
-assert rgba == (432, 234, 65, 1000), rgba
+assert rgba == (1024, 234, 65, 1000), rgba
 print("NATIVE_GPIO color", rgba)
 
 dac = DACUnit(bus)
@@ -31,7 +31,14 @@ print("NATIVE_GPIO dcssr", relay.value())
 light = DLightUnit(bus)
 lux = light.get_lux()
 assert abs(lux - 520) < 1, lux
-print("NATIVE_GPIO dlight", lux)
+bus.writeto(0x23, b"\x00")
+bus.writeto(0x23, b"\x07")
+bus.writeto(0x23, b"\x10")
+from time import sleep_ms
+sleep_ms(200)
+after_reset = light.get_lux()
+assert abs(after_reset - 520) < 1, after_reset
+print("NATIVE_GPIO dlight", lux, after_reset)
 
 extio = EXTIOUnit(bus)
 levels = extio.digit_read_port()
