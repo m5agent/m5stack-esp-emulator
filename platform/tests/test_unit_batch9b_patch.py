@@ -50,8 +50,8 @@ class UnitBatch9bPatchTests(unittest.TestCase):
                              f"{unit_id} must not be registered as a model")
 
     def test_catalog_and_profiles_counts(self):
-        self.assertEqual(len(self.catalog["units"]), 160)
-        self.assertEqual(len(self.profiles), 160)
+        self.assertEqual(len(self.catalog["units"]), 164)
+        self.assertEqual(len(self.profiles), 164)
 
     def test_five_planned_only_units_keep_planned_profiles_after_later_models(self):
         # batch12a/b added register-file models for these units (0157/0159) but they
@@ -110,9 +110,9 @@ class UnitBatch9bPatchTests(unittest.TestCase):
         for unit_id in UNITS:
             self.assertIn(unit_id, mappings)
         test = (ROOT / "platform/tests/test_unit_visual_mappings.mjs").read_text(encoding="utf-8")
-        self.assertIn("catalog.units.length, 160", test)
-        self.assertIn("all-160-products", test)
-        self.assertIn("all-160-products", (ROOT / "platform/tests/test_unit_batch3ab_patch.py").read_text())
+        self.assertIn("catalog.units.length, 164", test)
+        self.assertIn("all-164-products", test)
+        self.assertIn("all-164-products", (ROOT / "platform/tests/test_unit_batch3ab_patch.py").read_text())
 
     def test_implementation_status_doc_and_no_guest_evidence(self):
         doc = (ROOT / "docs/unit-research/2026-11-03-batch9-impl-status.md").read_text(encoding="utf-8")

@@ -54,11 +54,11 @@ class UnitBatch11EvidenceTests(unittest.TestCase):
         self.assertIn("commands=0", report.read_text(encoding="utf-8"))
 
     def test_inventory_counts(self):
-        self.assertEqual(len(self.catalog["units"]), 160)
-        self.assertEqual(len(self.profiles), 160)
+        self.assertEqual(len(self.catalog["units"]), 164)
+        self.assertEqual(len(self.profiles), 164)
         # 140 batch11-era implemented + 7 batch-12a + 4 batch-12c + 7 batch-12b raw-I2C evidence promotions.
         self.assertEqual(sum(1 for p in self.profiles.values() if p["status"] == "implemented"), 158)
-        self.assertEqual(sum(1 for p in self.profiles.values() if p["status"] != "implemented"), 2)
+        self.assertEqual(sum(1 for p in self.profiles.values() if p["status"] != "implemented"), 6)
 
     def test_evidence_reports_and_summary_cover_seven(self):
         summary = json.loads((EVID / "summary.json").read_text(encoding="utf-8"))
@@ -81,7 +81,7 @@ class UnitBatch11EvidenceTests(unittest.TestCase):
             self.assertIn(unit_id, mappings)
         self.assertIn("BLOCKED", mappings)
         test = (ROOT / "platform/tests/test_unit_visual_mappings.mjs").read_text(encoding="utf-8")
-        self.assertIn("catalog.units.length, 142", test) if False else self.assertIn("catalog.units.length, 160", test)
+        self.assertIn("catalog.units.length, 142", test) if False else self.assertIn("catalog.units.length, 164", test)
 
     def test_probe_runner_present(self):
         self.assertTrue((ROOT / "tests/units/batch11_probe/main.py").is_file())

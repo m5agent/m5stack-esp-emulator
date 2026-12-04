@@ -84,7 +84,7 @@ class UnitBatch8aPatchTests(unittest.TestCase):
         self.assertNotIn("BLOCKED", unit.split("inject-hex")[0].split("blocker")[-1])
 
     def test_catalog_and_profiles_counts_and_visual_mappings(self):
-        self.assertEqual(len(self.catalog["units"]), 160)
+        self.assertEqual(len(self.catalog["units"]), 164)
 
     def test_evidence_status_matches_validation(self):
         for unit_id in IMPLEMENTED:

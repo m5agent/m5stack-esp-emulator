@@ -66,16 +66,14 @@ class UnitBatch7aPatchTests(unittest.TestCase):
         for token in ("SHT30", "0x2C10", "0x44", "BMP280", "0x76", "双从机", "NOT RUN"):
             self.assertIn(token, unit, token)
 
-    def test_mini_bps_v11_address_conflict_is_deferred(self):
+    def test_mini_bps_v11_uses_the_schematic_strap_address(self):
         unit = json.dumps(self.units["mini-bps-v11"], ensure_ascii=False)
-        for token in ("DEFER", "0x56", "0x70", "unresolved", "NOT RUN"):
+        for token in ("SDO", "0x56", "0x70", "QMP6988"):
             self.assertIn(token, unit, token)
-        profile = self.profiles["mini-bps-v11"]
-        self.assertEqual(profile["status"], "planned")
-        self.assertEqual(profile["hosts"], [])
+        self.assertEqual(self.units["mini-bps-v11"]["interface"]["address_7bit"], [0x70])
 
     def test_catalog_and_profiles_counts_and_visual_mappings(self):
-        self.assertEqual(len(self.catalog["units"]), 160)
+        self.assertEqual(len(self.catalog["units"]), 164)
 
     def test_guest_evidence_upgrades_four_units_and_keeps_partial(self):
         for unit_id in IMPLEMENTED:
@@ -98,11 +96,12 @@ class UnitBatch7aPatchTests(unittest.TestCase):
             for field in unit["outputs"]:
                 self.assertIn(field, profile["state"], f"{unit_id}.{field}")
 
-    def test_mini_bps_stays_deferred_planned(self):
+    def test_mini_bps_is_native_only(self):
         unit = self.units["mini-bps-v11"]
         profile = self.profiles["mini-bps-v11"]
         self.assertEqual(unit["model_status"], "planned")
         self.assertEqual(unit["runtime"]["status"], "planned")
+        self.assertEqual(profile["esp32sim_hosts"], ["cores3"])
         self.assertEqual(profile["status"], "planned")
         self.assertEqual(profile["hosts"], [])
 

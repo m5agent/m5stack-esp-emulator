@@ -10087,10 +10087,58 @@
         "note": "Current in-branch virtual-device evidence summary; raw ZIP/frame/serial stay in local ignored storage. Not a historical external archive reference and not hardware validation."
       }
     },
+    "encoder-motor-driver": {
+      "esp32sim_hosts": [
+        "cores3"
+      ],
+      "status": "unsupported",
+      "hosts": [],
+      "blocker": "QEMU model is unavailable.",
+      "inputs": {},
+      "state": {}
+    },
+    "encoder4-motor-driver": {
+      "esp32sim_hosts": [
+        "cores3"
+      ],
+      "status": "unsupported",
+      "hosts": [],
+      "blocker": "QEMU model is unavailable.",
+      "inputs": {},
+      "state": {}
+    },
+    "digi-clock": {
+      "esp32sim_hosts": [
+        "cores3"
+      ],
+      "status": "unsupported",
+      "hosts": [],
+      "blocker": "QEMU model is unavailable.",
+      "inputs": {},
+      "state": {}
+    },
+    "kmeter": {
+      "esp32sim_hosts": [
+        "cores3"
+      ],
+      "status": "unsupported",
+      "hosts": [],
+      "blocker": "QEMU model is unavailable. On native CoreS3 the stock UIFlow2 v2.5.5 driver raises AttributeError because MicroPython drops private class-body const() names (UIFlow GitLab #194). Raw guest I2C passes.",
+      "inputs": {
+        "thermocouple-c": {
+          "property": "thermocouple-c"
+        },
+        "internal-c": {
+          "property": "internal-c"
+        }
+      },
+      "state": {}
+    },
     "mini-bps-v11": {
+      "esp32sim_hosts": ["cores3"],
       "status": "planned",
       "hosts": [],
-      "blocker": "0143 **DEFER 未实现**：产品页与官方 I2C 索引写 QMP6988 @0x56，冻结驱动默认 @0x70（env-iii 也用 0x70），地址无法从现有证据确证 → 不猜地址、不落 QEMU 模型，catalog/profile 仅登记 planned 并保留 address-unresolved。**0x56 vs 0x70 unresolved；0x76 BMP280 fallback 与 env/bps 冲突；QMP6988 芯片/气压物理/高度基准 NOT RUN**",
+      "blocker": "Native CoreS3 QMP6988 register model at 0x70. QEMU and physical sensor validation remain pending.",
       "inputs": {
         "temperature-c": {
           "property": "temperature-c"

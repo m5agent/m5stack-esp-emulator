@@ -57,12 +57,12 @@ class UnitBatch9aPatchTests(unittest.TestCase):
             self.assertIn(token, unit, token)
 
     def test_catalog_and_profiles_counts_and_visual_mappings(self):
-        self.assertEqual(len(self.catalog["units"]), 160)
-        self.assertEqual(len(self.profiles), 160)
+        self.assertEqual(len(self.catalog["units"]), 164)
+        self.assertEqual(len(self.profiles), 164)
         mappings = (ROOT / "platform/web/unit-visual-mappings.js").read_text(encoding="utf-8")
         for unit_id in UNITS:
             self.assertIn(f"'{unit_id}'", mappings)
-        self.assertIn("all-160-products", (ROOT / "platform/tests/test_unit_visual_mappings.mjs").read_text(encoding="utf-8"))
+        self.assertIn("all-164-products", (ROOT / "platform/tests/test_unit_visual_mappings.mjs").read_text(encoding="utf-8"))
 
     def test_glass_is_unblocked_and_rf_pair_is_implemented(self):
         g = self.units["glass"]; gp = self.profiles["glass"]
