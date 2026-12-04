@@ -470,8 +470,8 @@ class DeviceServiceUnitTests(unittest.TestCase):
             [device_id for device_id, row in rows.items() if row["supported"]],
         )
         self.assertEqual({row["device_id"] for row in supported if not row["creatable"]},
-                         {"m5stick", "stickt2", "corematrix", "tough", "fire-v26", "unit-c6l", "m5go-v26", "m5paper", "chain-captain", "timercamera"})
-        for device_id in ("m5stick", "stickt2", "corematrix", "tough", "fire-v26", "unit-c6l", "m5go-v26", "m5paper", "chain-captain", "timercamera"):
+                         {"m5stick", "stickt2", "corematrix", "tough", "fire-v26", "unit-c6l", "m5go-v26", "m5paper", "chain-captain", "timercamera", "corep4x"})
+        for device_id in ("m5stick", "stickt2", "corematrix", "tough", "fire-v26", "unit-c6l", "m5go-v26", "m5paper", "chain-captain", "timercamera", "corep4x"):
             self.assertIn("esp32sim", rows[device_id]["runtimes"])
             self.assertFalse(rows[device_id]["runtimes"]["qemu"]["backend_ready"])
         self.assertNotIn("cardputer-zero", {row["device_id"] for row in supported})

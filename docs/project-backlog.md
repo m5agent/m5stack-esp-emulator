@@ -362,3 +362,9 @@ XIAOZHI 目标受理及磁盘不足/同任务恢复的已验证边界，不回�
 研发恢复后的代码/发布变更按根仓库和 tests 指南执行受影响检查、必要矩阵、同目标重建及相应文档更新；
 纯文档整理不启动 guest 或服务。外部功能结论须附 full-commit-SHA 证据并准确标注 virtual-device validation/hardware validation，
 不得把静态、构建或一次工具成功替代同路径验证。[仓库规则](../AGENTS.md) · [验证台账](validation-ledger.md)
+
+## Core P4X peripheral qualification
+
+- Implement the Ethernet EMAC DMA and IP101GRI link path and qualify the optional ESP32-C6 module separately.
+- Qualify I2S audio, SDMMC, USB host, CSI/JPEG, IR and the power-button state machine.
+- Verify electrical behavior, audio and Ethernet link behavior on physical Core P4X hardware.

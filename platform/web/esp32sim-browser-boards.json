@@ -749,6 +749,28 @@
     "preferQemu": false
   },
   {
+    "deviceId": "corep4x",
+    "board": "m5stack-corep4x",
+    "chip": "esp32p4",
+    "romChip": "esp32p4-rev3",
+    "flashMb": 16,
+    "psramMb": 32,
+    "jit": true,
+    "display": {
+      "width": 480,
+      "height": 480
+    },
+    "panel": "st7102",
+    "inputs": {
+      "touch": true,
+      "buttons": {}
+    },
+    "execution": "browser-wasm",
+    "preferQemu": false,
+    "referenceVersion": "Factory UserDemo",
+    "referenceSha256": "858b1c2194a9be201731c141ce87f4887149affef36b343cbc9761fddb278970"
+  },
+  {
     "deviceId": "tab5",
     "board": "m5stack-tab5+c6",
     "rev3Board": "m5stack-tab5-rev3+c6",
