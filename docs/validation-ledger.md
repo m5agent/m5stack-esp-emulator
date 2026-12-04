@@ -14,6 +14,17 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-12-05 CoreS3 final Port A I²C Units
+
+Virtual-device validation exercised the stock UIFlow2 v2.5.5 firmware through
+the native CoreS3 I2C controller. Encoder Motor Driver, Encoder4 Motor Driver,
+DigiClock and Mini BPS v1.1 passed stock driver probes. Original KMeter passed
+the raw register probe after its stock temperature method raised an
+AttributeError. The session evidence hashes, observations and cleanup are in
+the [summary](evidence/2026-12-05-native-port-a-final/summary.json). See the
+[register sources](evidence/2026-12-05-native-port-a-final/register-sources.md)
+for the Mini BPS address discrepancy and protocol limits.
+
 ## 2026-12-04 Port A review follow-up
 
 A focused re-run after the review fixes used the stock UIFlow2 v2.5.5 image on

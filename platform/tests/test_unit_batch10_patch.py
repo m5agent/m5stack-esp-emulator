@@ -53,8 +53,8 @@ class UnitBatch10PatchTests(unittest.TestCase):
                              f"{unit_id} must not be registered as a model")
 
     def test_catalog_and_profiles_counts(self):
-        self.assertEqual(len(self.catalog["units"]), 160)
-        self.assertEqual(len(self.profiles), 160)
+        self.assertEqual(len(self.catalog["units"]), 164)
+        self.assertEqual(len(self.profiles), 164)
 
     def test_six_modeled_units_are_evidence_backed_and_twelve_stay_planned(self):
         import hashlib
@@ -138,9 +138,9 @@ class UnitBatch10PatchTests(unittest.TestCase):
         for unit_id in UNITS:
             self.assertIn(unit_id, mappings)
         test = (ROOT / "platform/tests/test_unit_visual_mappings.mjs").read_text(encoding="utf-8")
-        self.assertIn("catalog.units.length, 160", test)
-        self.assertIn("all-160-products", test)
-        self.assertIn("all-160-products", (ROOT / "platform/tests/test_unit_batch3ab_patch.py").read_text())
+        self.assertIn("catalog.units.length, 164", test)
+        self.assertIn("all-164-products", test)
+        self.assertIn("all-164-products", (ROOT / "platform/tests/test_unit_batch3ab_patch.py").read_text())
 
     def test_implementation_status_doc_and_guest_evidence(self):
         doc = (ROOT / "docs/unit-research/2026-11-03-batch10-impl-status.md").read_text(encoding="utf-8")

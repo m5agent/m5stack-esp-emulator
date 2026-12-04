@@ -92,8 +92,8 @@ Linux/浏览器及其它安全模式仍需各自证据，不能从 HTTP PASS 外
 
 ## 原生 Port A Unit
 
-继续移植已有 QEMU 模型的 I2C Unit。每个 Unit 使用官方 UIFlow2 驱动在
-CoreS3 完成构造和主要寄存器读写，保留同会话的固件及运行时身份和串口证据。
+原版 KMeter 的 UIFlow2 v2.5.5 驱动访问私有常量时抛出 AttributeError。
+CoreS3 已通过原始 I2C 寄存器验证。后续以修正后的官方驱动复测。
 其余主机按实际 Port A 引脚和原版固件分别验收，单板通过结果按已测组合登记。
 
 ## P0：固件审查数据面
@@ -311,9 +311,8 @@ AtomS3R-Ext、StickV 为 boundary-only；AtomS3R-AI Chatbot、AtomS3R-CAM AI Cha
 - 排查 Cardputer-Adv 原版 Button 偶发启动异常和 GPIO44 LEDC 的 NEC 脉宽误差。[启动 #268](https://github.com/m5agent/m5stack-esp-emulator/issues/268) · [IR 时序 #258](https://github.com/m5agent/m5stack-esp-emulator/issues/258)
 - CoreS3 旧 SDK 旋转时需使目标画面与真实触点使用同一坐标；已验证 v2.5.5 显式预览支持原 Switch。ModuleLLM 原语音助手还需要可控 UART2 对端及原回调验收。[M5UI 坐标 #273](https://github.com/m5agent/m5stack-esp-emulator/issues/273) · [ModuleLLM #274](https://github.com/m5agent/m5stack-esp-emulator/issues/274)
 
-### UNIT-DEFER-01：Unit 剩余 planned/DEFER（收口后仅 2 项）
+### UNIT-DEFER-01：Unit 剩余 planned/DEFER
 
-- `mini-bps-v11`（U090-B）：QMP6988 页面/I2C 索引 0x56 与冻结驱动 0x70 冲突；取得确证地址的官方 datasheet/驱动或产品实测前不猜地址、不建模型。
 - `mini-pdm`（U089）：缺公开 Unit PDM 驱动；板级 SPM1423 PDM RX 不等于 Unit attachment，取得官方协议/驱动及可复现挂载路径前不伪造 PCM。
 - 关闭前 catalog/profile 保持 planned；不把主机、模型或其它 Unit 的结果转授。[接入与边界汇总](evidence/2026-11-03-visual-campaign-summary/README.md)
 
