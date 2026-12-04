@@ -1,0 +1,32 @@
+{
+  "validation": "virtual-device validation",
+  "runtime_commit": "1ad0770be2007b67e08b5691a4257d04b9c772fe",
+  "runtime_sha256": "5957fa0004ff29fe50f5740fe9188a53bd28247af15d6b868ea96ca04dd7904e",
+  "device": "cores3",
+  "firmware_sha256": "9867ac7fc10f1a419a932c8369c80dbae2aa88faa2d53f22e66dfb2c9620f091",
+  "pins": [
+    2,
+    1
+  ],
+  "readback": [
+    "NATIVE_THERMAL2 0x4064 29.5 26.75 6 384 [11968, 12000]",
+    "MATRIX_PASS"
+  ],
+  "stop": "stopped; purge=0",
+  "review_recheck": {
+    "runtime_commit": "b855b74deb6bd34ba7f1a04f0837ef76010d99a4",
+    "runtime_sha256": "e0e551ac3bf1c48c456e9f8575c80eb44325182ca326879eb4b0f251922f1535",
+    "device": "cores3",
+    "firmware_sha256": "9867ac7fc10f1a419a932c8369c80dbae2aa88faa2d53f22e66dfb2c9620f091",
+    "initial": {
+      "median-c": 29.5,
+      "average-c": 26.75,
+      "differential-c": 1.5
+    },
+    "readback": [
+      "NATIVE_THERMAL2 0x4064 29.5 26.75 1.5 6 384 [11968, 12000]",
+      "MATRIX_PASS"
+    ],
+    "stop": "stopped; purge=0"
+  }
+}

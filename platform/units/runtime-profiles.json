@@ -9286,6 +9286,7 @@
     },
     "thermal2": {
       "status": "implemented",
+      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "papercolor", "stackchan", "stamplc", "stopwatch"],
       "hosts": [
         "cores3"
       ],
@@ -12511,6 +12512,7 @@
     },
     "bmm350": {
       "status": "implemented",
+      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "papercolor", "stackchan", "stamplc", "stopwatch"],
       "hosts": [
         "cores3"
       ],

@@ -1,0 +1,17 @@
+{
+  "validation": "virtual-device validation",
+  "runtime_commit": "7a21f3ea461b858d5c7145aa157cafbff4c5108c",
+  "runtime_sha256": "6fdd06177fe2443b3b93a5c30aec8a280ef4fb8b3e304727b346b32afb5c9d83",
+  "device": "cores3",
+  "firmware_sha256": "9867ac7fc10f1a419a932c8369c80dbae2aa88faa2d53f22e66dfb2c9620f091",
+  "pins": [
+    2,
+    1
+  ],
+  "readback": [
+    "NATIVE_BMM350 (12.252274, -18.502134, 31.00302) 27.500208 50",
+    "NATIVE_THERMAL2_SHARED 29.5 26.75",
+    "MATRIX_PASS"
+  ],
+  "stop": "stopped; purge=0"
+}
