@@ -28,10 +28,10 @@
   ],
   "old_address": "0x46",
   "new_address": "0x56",
-  "migration": "ByteSwitchUnit.set_i2c_address(0x56); guest then reports address 0x56 and keeps its state bitmap.",
+  "migration": "ByteButtonUnit/ByteSwitchUnit.set_i2c_address(0x50+0x10) moves 0x46 to 0x56; the guest reads back 0x56 and keeps its state bitmap.",
   "readback": [
-    "NATIVE_BYTE bytebutton 165 1 87 67 1 (False, True, False, True, False, True, False, True)",
-    "NATIVE_BYTE byteswitch 90 1 86 67 1 (False, True, False, True, False, True, False, True)",
+    "NATIVE_BYTE bytebutton 165 1 87 67 1 (False, True, False, True, True, False, True, False)",
+    "NATIVE_BYTE byteswitch 90 1 86 67 1 (True, False, True, False, False, True, False, True)",
     "MATRIX_PASS"
   ],
   "stop": "stopped, purge=0, Flash released",
