@@ -1,0 +1,334 @@
+{
+  "validation": "virtual-device validation",
+  "lane": "browser-wasm",
+  "runtime_source": "28f532aa4a137dc37cabb4912bb3ffac7f52d023",
+  "browser": "158.0.8127.108",
+  "site_manifest_sha256": "90a6b0326a77e663fee13aae603dd6ba01ea736d3687c36ca9a50b483cc76989",
+  "frontend_sha256": {
+    "platform/web/public.js": "2e66f4e779caececd3422d29d0432b1f41d9fb96214abbef810fefdcef6c9b53",
+    "platform/web/public.css": "2709d9aace6db1bf594f7afdd1c681385644fa1ea1c03d53be809f90c44cfed7",
+    "platform/web/public-browser-runtime.js": "c15a1e6cc23d548a0b1f5c2c0244b58958146bc419bcd0bfe966deda9072e5d9",
+    "platform/web/vendor/esp32sim/worker.js": "052eb060790b8e45188c6fb88d7e211a41fdde56eddd926136adf628477a6d75"
+  },
+  "cases": [
+    {
+      "case": "display",
+      "outcome": "PASS",
+      "firmware_sha256": "37de37e35da548ad3ba05336cc9b503e42438a436f932c5c30f88feba6657ac9",
+      "wasm_sha256": "725e1a9a8608ac5c12dcf50bbbbb682a1ba34eb909e07f5585cdddc92265825d",
+      "rom_sha256": "90e723f71fe4701adee7e40bfab6971d8ecf5e356f4d5a81e77743248abc3a97",
+      "frames": {
+        "before": {
+          "sha256": "1ee64cbd86d6286d76d695fba10fdc46bbb587a5b35ade5ae3c471303bda7c30",
+          "dimensions": [
+            480,
+            480
+          ],
+          "pixels": [
+            [
+              255,
+              255,
+              255
+            ],
+            [
+              255,
+              255,
+              255
+            ],
+            [
+              255,
+              0,
+              0
+            ],
+            [
+              255,
+              255,
+              0
+            ],
+            [
+              0,
+              255,
+              0
+            ],
+            [
+              0,
+              255,
+              255
+            ],
+            [
+              0,
+              0,
+              255
+            ],
+            [
+              255,
+              0,
+              255
+            ]
+          ]
+        }
+      },
+      "serial_marker": "display: 480 x 480"
+    },
+    {
+      "case": "touch",
+      "outcome": "PASS",
+      "firmware_sha256": "ed2f533f17c3e44d41d23457c1b55c8479ea77a8c4f75de3f185f21da9e26332",
+      "wasm_sha256": "725e1a9a8608ac5c12dcf50bbbbb682a1ba34eb909e07f5585cdddc92265825d",
+      "rom_sha256": "90e723f71fe4701adee7e40bfab6971d8ecf5e356f4d5a81e77743248abc3a97",
+      "frames": {
+        "before": {
+          "sha256": "9a98a2249ad060cc4d3b2aea3a7ad7fc5683a0ae45140ad9ab8e5da9bab1cfd6",
+          "dimensions": [
+            480,
+            480
+          ],
+          "pixels": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              123,
+              125,
+              123
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "after": {
+          "sha256": "ba60240450fc5a24b02424af18d00657680e59a35009353475243d779d0b04ef",
+          "dimensions": [
+            480,
+            480
+          ],
+          "pixels": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              123,
+              125,
+              123
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        }
+      },
+      "cpu_throttle": 2,
+      "downs": 61,
+      "endpoints": [
+        [
+          390,
+          245
+        ],
+        [
+          90,
+          245
+        ]
+      ],
+      "wall_ms": 1014.1,
+      "wall_gap_median_ms": 16.7,
+      "wall_gap_max_ms": 31.0,
+      "guest_ms": 899.36,
+      "guest_gap_median_ms": 15.01,
+      "guest_gap_max_ms": 32.05,
+      "serial_marker": "Touch clicked at"
+    },
+    {
+      "case": "user-demo",
+      "outcome": "PASS",
+      "firmware_sha256": "858b1c2194a9be201731c141ce87f4887149affef36b343cbc9761fddb278970",
+      "wasm_sha256": "725e1a9a8608ac5c12dcf50bbbbb682a1ba34eb909e07f5585cdddc92265825d",
+      "rom_sha256": "90e723f71fe4701adee7e40bfab6971d8ecf5e356f4d5a81e77743248abc3a97",
+      "frames": {
+        "before": {
+          "sha256": "484299ece68d0c774d5ffaa9ec54a3f025885e0e02e5eb0c89107e79f391824e",
+          "dimensions": [
+            480,
+            480
+          ],
+          "pixels": [
+            [
+              247,
+              243,
+              247
+            ],
+            [
+              247,
+              243,
+              247
+            ],
+            [
+              247,
+              243,
+              247
+            ],
+            [
+              247,
+              243,
+              247
+            ],
+            [
+              247,
+              243,
+              247
+            ],
+            [
+              247,
+              243,
+              247
+            ],
+            [
+              247,
+              243,
+              247
+            ],
+            [
+              247,
+              243,
+              247
+            ]
+          ]
+        },
+        "after": {
+          "sha256": "465da31dc15e0e159941fb0b62fef8e603c1126ea9d7387e675b9344435f26de",
+          "dimensions": [
+            480,
+            480
+          ],
+          "pixels": [
+            [
+              230,
+              223,
+              230
+            ],
+            [
+              99,
+              93,
+              99
+            ],
+            [
+              247,
+              243,
+              247
+            ],
+            [
+              247,
+              243,
+              247
+            ],
+            [
+              49,
+              45,
+              41
+            ],
+            [
+              247,
+              243,
+              247
+            ],
+            [
+              247,
+              243,
+              247
+            ],
+            [
+              247,
+              243,
+              247
+            ]
+          ]
+        }
+      },
+      "cpu_throttle": 2,
+      "downs": 61,
+      "endpoints": [
+        [
+          390,
+          245
+        ],
+        [
+          90,
+          245
+        ]
+      ],
+      "wall_ms": 1030.9,
+      "wall_gap_median_ms": 16.75,
+      "wall_gap_max_ms": 43.3,
+      "guest_ms": 594.09,
+      "guest_gap_median_ms": 10.49,
+      "guest_gap_max_ms": 16.18,
+      "serial_marker": "Ethernet initialization failed: ESP_FAIL"
+    }
+  ],
+  "cleanup": {
+    "active_workers_after_each_stop": 0,
+    "iframes_after_each_stop": 0
+  },
+  "prior_attempt": {
+    "outcome": "FAIL",
+    "reason": "The workbench placeholder covered the starting coordinate on the raw frame. Chrome delivered no touch messages before the layout fix."
+  }
+}

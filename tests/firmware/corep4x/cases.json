@@ -1,0 +1,37 @@
+[
+  {
+    "case": "display",
+    "path": "devices/corep4x/arduino-docs/display/sketch.ino.merged.bin",
+    "sha256": "37de37e35da548ad3ba05336cc9b503e42438a436f932c5c30f88feba6657ac9"
+  },
+  {
+    "case": "touch",
+    "path": "devices/corep4x/arduino-docs/touch/sketch.ino.merged.bin",
+    "sha256": "ed2f533f17c3e44d41d23457c1b55c8479ea77a8c4f75de3f185f21da9e26332"
+  },
+  {
+    "case": "multi-touch",
+    "path": "devices/corep4x/arduino-docs/multi-touch/sketch.ino.merged.bin",
+    "sha256": "bf74435f2baed7f944d3a6f789b76526f1c9dcd01bee5f4b7a23a8c95da3ab77"
+  },
+  {
+    "case": "rtc",
+    "path": "devices/corep4x/arduino-docs/rtc/sketch.ino.merged.bin",
+    "sha256": "3315af77d6e88abb64425f5b500273454b485ede61c0a36de8c2678340883666"
+  },
+  {
+    "case": "battery",
+    "path": "devices/corep4x/arduino-docs/battery/sketch.ino.merged.bin",
+    "sha256": "c625881e476f7b6c95ab83884a954b14a050e3e5c2eb3c2d19bd87452bf00ea9"
+  },
+  {
+    "case": "imu",
+    "path": "devices/corep4x/arduino-docs/imu/sketch.ino.merged.bin",
+    "sha256": "ef9537c479e1dbbf9ecc2a8a3f9f5558753faab54e71b12899e161bf27dda991"
+  },
+  {
+    "case": "user-demo",
+    "path": "devices/corep4x/esp-idf/user-demo/user-demo.merged.bin",
+    "sha256": "858b1c2194a9be201731c141ce87f4887149affef36b343cbc9761fddb278970"
+  }
+]

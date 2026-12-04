@@ -980,6 +980,12 @@
       "reason": "Native merged firmware target; no qualified UIFlow2 matrix case."
     },
     {
+      "id": "corep4x",
+      "backend": "esp32sim-esp32p4",
+      "mode": "excluded",
+      "reason": "Native merged firmware target; no qualified UIFlow2 matrix case."
+    },
+    {
       "id": "chain-captain",
       "backend": "esp32sim-esp32s3",
       "mode": "excluded",

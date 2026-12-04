@@ -31,6 +31,7 @@ ROM_NAME = "esp32s3_rev0_rom.elf"
 CLASSIC_ROM_NAME = "esp32_rev300_rom.elf"
 P4_ROM_NAME = "esp32p4_rev0_rom.elf"
 P4_REV3_ROM_NAME = "esp32p4_rev300_rom.elf"
+COREP4X_FACTORY_SHA256 = "858b1c2194a9be201731c141ce87f4887149affef36b343cbc9761fddb278970"
 C6_ROM_NAME = "esp32c6_rev0_rom.elf"
 C61_ROM_NAME = "esp32c61_rev100_rom.elf"
 MAX_PCM_BYTES = 16 * 1024 * 1024
@@ -57,8 +58,12 @@ class Board:
         return "m5stack-cores3" if self.name == DUAL_KMETER_BOARD else self.name
 
     @property
-    def is_tab5(self):
+    def is_p4(self):
         return self.chip_id == 0x12
+
+    @property
+    def is_tab5(self):
+        return self.name.startswith("m5stack-tab5")
 
     @property
     def has_review_sta_radio(self):
@@ -74,7 +79,7 @@ class Board:
 
     @property
     def rom_name(self):
-        return {0: CLASSIC_ROM_NAME, 13: C6_ROM_NAME, 0x14: C61_ROM_NAME}.get(self.chip_id, ROM_NAME)
+        return {0: CLASSIC_ROM_NAME, 13: C6_ROM_NAME, 0x12: P4_REV3_ROM_NAME, 0x14: C61_ROM_NAME}.get(self.chip_id, ROM_NAME)
 
 
 def _load_boards():
@@ -93,7 +98,7 @@ def _load_boards():
             "usb" if device["group"] in {"esp32-c6", "esp32-c61"} else "uart0",
             device.get("uiflow2", {}).get("supported") is True,
             # Tab5 v2.5.5 does not expose the MicroPython REPL on USB-JTAG.
-            device["group"] == "esp32-p4"
+            device_id == "tab5"
             or (device["group"] == "esp32-s3" and device_id not in {"atoms3", "atom-echos3r"}),
         )
         boards[device_id] = board
@@ -185,6 +190,13 @@ def supports_device_state(device, features):
             or device in NATIVE_BOARD_STATE_PATHS and "expanded-board-state" in features
             or device in BOARD_STATE_DEVICES and "board-device-state" in features)
 
+def partition_table_offset(device_id, firmware_sha):
+    # The verified ESP-IDF UserDemo bootloader extends through 0x8000.
+    if device_id == "corep4x" and firmware_sha == COREP4X_FACTORY_SHA256:
+        return 0x9000
+    return 0x8000
+
+
 def p4_rom_name(flash):
     # The CLI selects rev >= 3 from the P4 bootloader header at 0x2000.
     with flash.open("rb") as stream:
@@ -209,11 +221,11 @@ class Installation:
         return cls(folder / "esp32sim", rom_dir / ROM_NAME, folder / "runtime.json")
 
     def binary_for(self, board):
-        return self.binary.with_name("esp32sim-p4") if board.is_tab5 else self.binary
+        return self.binary.with_name("esp32sim-p4") if board.is_p4 else self.binary
 
     def runtime_paths(self, board, lock):
         if not board.is_tab5:
-            return [self.binary, self.board_rom(board)]
+            return [self.binary_for(board), self.board_rom(board)]
         return [
             self.binary_for(board),
             *(self.rom.with_name(name) for name in (P4_ROM_NAME, P4_REV3_ROM_NAME, C6_ROM_NAME)),
@@ -233,7 +245,7 @@ class Installation:
             manifest = json.loads(self.manifest.read_text())
             binary, *assets = self.runtime_paths(board, lock)
             digest = asset_sha(binary)
-            expected_binary = manifest["p4_binary_sha256" if board.is_tab5 else "binary_sha256"]
+            expected_binary = manifest["p4_binary_sha256" if board.is_p4 else "binary_sha256"]
             if (manifest["commit"] != lock["commit"] or expected_binary != digest
                     or manifest["service_patch_sha256"] != lock["service_patch_sha256"]
                     or not os.access(binary, os.X_OK)):
@@ -356,7 +368,7 @@ def spawn_command(installation, board, fd, flash, *, sd=None, cam=None, mic=None
     )
     if fixture_fd is not None:
         if (not uses_fixture
-                or network["mode"] != "restricted" or board.is_tab5 or fixture_mac is None or fixture_fd == fd):
+                or network["mode"] != "restricted" or board.is_p4 or fixture_mac is None or fixture_fd == fd):
             raise ValueError("esp32sim requires a separate restricted fixture socket")
         if timer_capture:
             if portal_mac is None:
@@ -496,7 +508,7 @@ def input_command(device, payload, *, board=None):
             return "encoder-step", (delta,), settle
         period = validate_encoder_edge_period_ms(payload.get("edge_period_ms", DEFAULT_EDGE_PERIOD_MS))
         return "encoder", (delta, period), settle
-    if device == "tab5" and kind == "touch-contact":
+    if device in {"tab5", "corep4x"} and kind == "touch-contact":
         width, height = BOARDS[device].size
         contact = bounded_int(payload.get("contact_id"), "contact_id", 4)
         x = bounded_int(payload.get("x"), "x", width - 1)

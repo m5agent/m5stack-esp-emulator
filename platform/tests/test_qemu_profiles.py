@@ -314,7 +314,7 @@ class QemuProfileTest(unittest.TestCase):
             groups[row["group"]] = groups.get(row["group"], 0) + 1
         self.assertEqual(groups["esp32-s3"], 20)
         self.assertEqual(groups["esp32-c6"], 3)
-        self.assertEqual(groups["esp32-p4"], 1)
+        self.assertEqual(groups["esp32-p4"], 2)
         self.assertEqual(groups["esp32-lx6"], 18)
         self.assertEqual(groups["linux-arm64"], 1)
         qemu_count = sum(
