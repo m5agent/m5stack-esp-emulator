@@ -250,6 +250,12 @@ class UnitRegistry:
             rgb = initial.get("rgb-hex", "")
             if unit_id in {"bytebutton", "byteswitch"} and rgb and not re.fullmatch(r"[0-9a-fA-F]{54}", rgb):
                 raise UnitError("invalid_unit_input", "rgb-hex must encode nine RGB triples")
+            if unit_id == "8angle":
+                for field in ("adc12-raw", "adc8-raw"):
+                    if field in initial and len(initial[field]) != 8:
+                        raise UnitError("invalid_unit_input", f"{field} must carry eight channels")
+            if unit_id == "cardkb2" and initial.get("mode", 0) != 0:
+                raise UnitError("unit_input_not_supported", "Native CardKB2 uses legacy I2C mode", 409)
             if unit_id == "8servos2-i2c":
                 for field, length in NATIVE_SERVOS8_HEX_FIELDS.items():
                     value = initial.get(field, "")

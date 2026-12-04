@@ -11598,6 +11598,17 @@ class Esp32SimDeviceSession(DeviceSession):
                     mask = values.get("channel-mask", 0)
                     command += ["--i2c-unit", f"{route},pahub,{address},{mask}"]
                     continue
+                if kind == "8angle":
+                    adc12 = values.get("adc12-raw", [0] * 8)
+                    adc8 = values.get("adc8-raw", [0] * 8)
+                    switch = str(values.get("switch-pressed", False)).lower()
+                    fixture = ",".join([kind, *map(str, adc12), *map(str, adc8), switch])
+                    command += ["--i2c-unit", f"{route},{fixture}"]
+                    continue
+                if kind == "cardkb2":
+                    key = values.get("key-code", 0)
+                    command += ["--i2c-unit", f"{route},{kind},{key}"]
+                    continue
                 if kind == "bldc-driver":
                     fields = {"mode": 0, "direction": 0, "pole-pairs": 7, "pwm": 0, "rpm": 1000}
                     fixture = ",".join([kind, *(str(values.get(field, default)) for field, default in fields.items())])
@@ -14251,6 +14262,10 @@ class DeviceService:
                 "i2c-pahub" not in native_features
             ):
                 raise ServiceError("units_not_supported", "Runtime lacks PaHub support", 409)
+            if any(unit["unit_id"] in {"8angle", "cardkb2"} for unit in units) and (
+                "i2c-angle-cardkb" not in native_features
+            ):
+                raise ServiceError("units_not_supported", "Runtime lacks 8Angle and CardKB2 support", 409)
             if any(unit["unit_id"] in {"bldc-driver", "ac-measure"} for unit in units) and (
                 "i2c-drive-ac" not in native_features
             ):
