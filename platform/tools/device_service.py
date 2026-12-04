@@ -374,8 +374,9 @@ from run_tab5_ui_test import (
 )
 from storage_policy import StoragePolicy, directory_size_bytes  # noqa: E402
 from unit_runtime import (  # noqa: E402
-    NATIVE_CONTROL_DEFAULTS, NATIVE_SERVOS8_HEX_FIELDS, UnitError, UnitRegistry,
-    native_control_fixture,
+    NATIVE_CONTROL_DEFAULTS, NATIVE_REGISTER_DEFAULTS, NATIVE_SENSOR_DEFAULTS,
+    NATIVE_SERVOS8_HEX_FIELDS, UnitError, UnitRegistry,
+    native_register_fixture,
 )
 from unit_adc_fixture import (  # noqa: E402
     CARDPUTER_FIXTURE,
@@ -11600,8 +11601,8 @@ class Esp32SimDeviceSession(DeviceSession):
                     address = values.get("i2c-address", 0x70)
                     command += ["--i2c-unit", f"{route},pahub,{address},0"]
                     continue
-                if kind in NATIVE_CONTROL_DEFAULTS:
-                    fixture = native_control_fixture(kind, values)
+                if kind in NATIVE_REGISTER_DEFAULTS:
+                    fixture = native_register_fixture(kind, values)
                     command += ["--i2c-unit", f"{route},{fixture}"]
                     continue
                 if kind == "unit-id":
@@ -14281,6 +14282,10 @@ class DeviceService:
                 "i2c-pahub" not in native_features
             ):
                 raise ServiceError("units_not_supported", "Runtime lacks PaHub support", 409)
+            if any(unit["unit_id"] in NATIVE_SENSOR_DEFAULTS for unit in units) and (
+                "i2c-port-a-sensors" not in native_features
+            ):
+                raise ServiceError("units_not_supported", "Runtime lacks Port A sensor fixtures", 409)
             if any(unit["unit_id"] in NATIVE_CONTROL_DEFAULTS for unit in units) and (
                 "i2c-port-a-controls" not in native_features
             ):

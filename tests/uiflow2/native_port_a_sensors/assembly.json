@@ -1,0 +1,65 @@
+[
+  {
+    "id": "hub",
+    "unit_id": "pahub-v20",
+    "port_id": "port-a"
+  },
+  {
+    "id": "rtc",
+    "unit_id": "rtc",
+    "port_id": "channel-0",
+    "initial": {},
+    "parent_id": "hub"
+  },
+  {
+    "id": "ameter",
+    "unit_id": "ameter",
+    "port_id": "channel-1",
+    "initial": {
+      "current-a": 1.25
+    },
+    "parent_id": "hub"
+  },
+  {
+    "id": "vmeter",
+    "unit_id": "vmeter",
+    "port_id": "channel-2",
+    "initial": {
+      "voltage-v": -5
+    },
+    "parent_id": "hub"
+  },
+  {
+    "id": "accel",
+    "unit_id": "accel",
+    "port_id": "channel-3",
+    "initial": {
+      "accel-x-g": -0.5,
+      "accel-y-g": 0.25
+    },
+    "parent_id": "hub"
+  },
+  {
+    "id": "ain4-20ma",
+    "unit_id": "ain4-20ma",
+    "port_id": "port-a",
+    "initial": {
+      "adc-raw": 2048,
+      "current-ma": 12.5
+    }
+  },
+  {
+    "id": "mq",
+    "unit_id": "mq",
+    "port_id": "port-a",
+    "initial": {
+      "sensor-mv": 550
+    }
+  },
+  {
+    "id": "qrcode",
+    "unit_id": "qrcode",
+    "port_id": "port-a",
+    "initial": {}
+  }
+]

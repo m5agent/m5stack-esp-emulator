@@ -33,13 +33,31 @@ NATIVE_CONTROL_DEFAULTS = {
     "extencoder": {"counter": 0, "perimeter": 0, "pulse": 0, "zero-pulse": 0, "zero-mode": 0, "fw-version": 2},
     "8servos": {},
 }
+NATIVE_SENSOR_DEFAULTS = {
+    "rtc": {"unix-time": 1704067200, "running": True},
+    "ameter": {"current-a": 0},
+    "vmeter": {"voltage-v": 5},
+    "qrcode": {"data-status": 1, "trigger-mode": 0, "button-pressed": False,
+               "payload": b"M5STACK-TEST-QR".hex()},
+    **dict.fromkeys(("hbridge", "hbridge-v11"), {"adc-mv": 0, "vin-current-a": 0}),
+    "mq": {"sensor-mv": 500, "ref-mv": 1100, "ntc-mv": 800, "ntc-ohm": 10000,
+           "valid-tags": True, "mq-mode": 0, "led": 0, "heat-high": 30, "heat-low": 5},
+    "ain4-20ma": {"current-ma": 12, "cal-ma": 12, "adc-raw": 0, "fw-version": 1},
+    "accel": {"accel-x-g": 0, "accel-y-g": 0, "accel-z-g": 1, "int-source": 0},
+    "weight-i2c": {"weight-g": 0, "adc-raw": 0, "weight-fw": 3},
+    "scales": {"weight-g": 0, "adc-raw": 0, "button-status": 0},
+    "mini-scales": {"weight-g": 0, "adc-raw": 1000},
+}
+NATIVE_REGISTER_DEFAULTS = NATIVE_CONTROL_DEFAULTS | NATIVE_SENSOR_DEFAULTS
+NATIVE_MQ_RANGES = {"sensor-mv": (0, 3300), "ref-mv": (1, 3300), "ntc-mv": (0, 3300),
+                    "ntc-ohm": (0, 65535), "mq-mode": (0, 2), "led": (0, 1)}
 NATIVE_TIMERPWR_MAXIMUMS = {"usb-v": 24, "usb-i": 5000, "grove-v": 24, "grove-i": 5000,
                             "battery-mv": 9000, "battery-i-ma": 5000, "backlight": 1,
                             "trigger-bits": 7, "cycle": 1}
 
 
-def native_control_fixture(unit_id: str, initial: dict) -> str:
-    values = NATIVE_CONTROL_DEFAULTS[unit_id] | initial
+def native_register_fixture(unit_id: str, initial: dict) -> str:
+    values = NATIVE_REGISTER_DEFAULTS[unit_id] | initial
     if unit_id == "timerpwr":
         for field in ("schedule-on", "schedule-off"):
             parts = (values[field] or "0:0").split(":")
@@ -54,6 +72,15 @@ def native_control_fixture(unit_id: str, initial: dict) -> str:
         for field, maximum in NATIVE_TIMERPWR_MAXIMUMS.items():
             if not 0 <= values[field] <= maximum:
                 raise UnitError("invalid_unit_input", f"{field} must be between 0 and {maximum}")
+
+    if unit_id == "mq":
+        for field, (minimum, maximum) in NATIVE_MQ_RANGES.items():
+            if not minimum <= values[field] <= maximum:
+                raise UnitError("invalid_unit_input", f"{field} must be between {minimum} and {maximum}")
+    if unit_id in {"hbridge", "hbridge-v11"} and not -1000 <= values["vin-current-a"] <= 1000:
+        raise UnitError("invalid_unit_input", "vin-current-a must be between -1000 and 1000")
+    if unit_id == "rtc" and values["unix-time"] >= 4102444800:
+        raise UnitError("invalid_unit_input", "BM8563 fixture requires a timestamp before 2100")
 
     fields = [unit_id]
     for value in values.values():
@@ -372,8 +399,8 @@ class UnitRegistry:
             if row["id"] in instances:
                 raise UnitError("invalid_units", "Unit instance ids must be unique")
             instance = {**row, "initial": initial, "pins": port["pins"], "visual_port": port["visual_port"]}
-            if unit_id in NATIVE_CONTROL_DEFAULTS:
-                native_control_fixture(unit_id, initial)
+            if unit_id in NATIVE_REGISTER_DEFAULTS:
+                native_register_fixture(unit_id, initial)
             if channel is not None:
                 instance["channel"] = channel
             instances[row["id"]] = instance
