@@ -29,6 +29,20 @@ NATIVE_SERVOS8_HEX_FIELDS = {
     "uid-hex": 12,
     "input-levels-hex": 8,
 }
+# On-board I2C peers routed to the Port A nets in the native board models.
+# The other admitted boards route their on-board peers to separate nets.
+NATIVE_PORT_A_BOARD_ADDRESSES = {
+    "basic-v27": (0x75,),  # IP5306
+    "core2": (),
+    "cores3": (),
+    "dial": (),
+    "nesso-n1": (),
+    "papercolor": (),
+    "stackchan": (),
+    "stamplc": (),
+    "stopwatch": (),
+    "tab5": (),
+}
 MAX_ATTACHMENTS = 16
 
 
@@ -223,6 +237,7 @@ class UnitRegistry:
         if port is None:
             raise UnitError("units_not_supported", "esp32sim Port A wiring is unavailable", 409)
         attachments, occupied, instances = [], {}, {}
+        onboard_addresses = NATIVE_PORT_A_BOARD_ADDRESSES.get(device_id, ())
         muxes = {"pahub-v20", "pahub-v21"}
         for row in rows:
             if not isinstance(row, dict) or set(row) - {"id", "unit_id", "port_id", "initial", "parent_id"}:
@@ -245,6 +260,9 @@ class UnitRegistry:
                     raise UnitError("invalid_unit_topology", "PaHub children require channel-0 through channel-5")
                 channel = int(port_id[-1])
             initial = self.input_values(unit_id, row.get("initial", {}))
+            for field in initial:
+                if self.units[unit_id]["inputs"][field].get("readOnly"):
+                    raise UnitError("invalid_unit_input", f"{unit_id}.{field} is read-only")
             if unit_id == "joystick2" and initial.get("i2c-address", 0x63) != 0x63:
                 raise UnitError("unit_input_not_supported", "esp32sim Joystick2 uses its default address", 409)
             rgb = initial.get("rgb-hex", "")
@@ -262,8 +280,6 @@ class UnitRegistry:
                     if value and not re.fullmatch(rf"[0-9a-fA-F]{{{2 * length}}}", value):
                         raise UnitError("invalid_unit_input", f"{field} must encode {length} bytes")
             if unit_id in muxes:
-                if "channel-writes" in initial:
-                    raise UnitError("unit_input_not_supported", "Native PaHub counters are unavailable", 409)
                 address = initial.get("i2c-address", 0x70)
                 if not 0x70 <= address <= 0x77:
                     raise UnitError("invalid_unit_input", "PaHub addresses must be 0x70 through 0x77")
@@ -272,8 +288,13 @@ class UnitRegistry:
                 addresses = {0x25 + initial.get("rotary", 0)}
             else:
                 addresses = set(self.units[unit_id]["interface"]["address_7bit"])
+                if unit_id in {"dof6", "dof9", "dof10"}:
+                    addresses.difference_update((0x68, 0x69))
+                    addresses.add(initial.get("imu-address", 0x68))
             mask = 0xff if channel is None else 1 << channel
             for address in addresses:
+                if address in onboard_addresses:
+                    raise UnitError("unit_address_conflict", f"I2C address 0x{address:02x} is occupied by a board device", 409)
                 if occupied.get(address, 0) & mask:
                     raise UnitError("unit_address_conflict", "I2C Units share an address on the same bus", 409)
                 occupied[address] = occupied.get(address, 0) | mask

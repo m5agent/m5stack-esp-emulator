@@ -6,7 +6,7 @@ import json
 import math
 import unittest
 
-from unit_runtime import UnitError, UnitRegistry, scalar_value
+from unit_runtime import NATIVE_SERVOS8_HEX_FIELDS, UnitError, UnitRegistry, scalar_value
 from _unit_host_control_evidence import CONTROL_WEB_CONTRACT
 from _unit_host_sensor_evidence import SENSOR_WEB_CONTRACT
 
@@ -14,6 +14,14 @@ from _unit_host_sensor_evidence import SENSOR_WEB_CONTRACT
 class UnitRuntimeContractTests(unittest.TestCase):
     def setUp(self):
         self.registry = UnitRegistry()
+
+    def test_native_servos8_fixture_field_order(self):
+        # Positional register blocks consumed by cli/src/port_a.rs::parse_servos8.
+        self.assertEqual(list(NATIVE_SERVOS8_HEX_FIELDS.items()), [
+            ("channel-modes-hex", 8), ("servo-angles-hex", 8),
+            ("adc-values-hex", 16), ("rgb-hex", 64), ("pwm-hex", 8),
+            ("timer-freq-hex", 4), ("uid-hex", 12), ("input-levels-hex", 8),
+        ])
 
     def test_native_port_a_uses_board_wiring_and_fails_closed(self):
         row = {"id": "external", "unit_id": "joystick2", "port_id": "port-a",
@@ -42,6 +50,22 @@ class UnitRuntimeContractTests(unittest.TestCase):
         with self.assertRaises(UnitError) as caught:
             self.registry.attachments("cores3", "esp32sim", [joystick, {**joystick, "id": "duplicate"}])
         self.assertEqual((caught.exception.code, caught.exception.status), ("unit_address_conflict", 409))
+
+    def test_native_pahub_dip_address_respects_onboard_reservation(self):
+        row = {"id": "hub", "unit_id": "pahub-v21", "port_id": "port-a",
+               "initial": {"i2c-address": 0x75}}
+        with self.assertRaises(UnitError) as caught:
+            self.registry.attachments("basic-v27", "esp32sim", [row])
+        self.assertEqual((caught.exception.code, caught.exception.status), ("unit_address_conflict", 409))
+        self.assertEqual(len(self.registry.attachments("cores3", "esp32sim", [row])), 1)
+
+    def test_native_pahub_rejects_read_only_initial_values(self):
+        for field in ("channel-mask", "channel-writes", "i2c-address"):
+            row = {"id": "hub", "unit_id": "pahub-v20", "port_id": "port-a",
+                   "initial": {field: 1}}
+            with self.subTest(field=field), self.assertRaises(UnitError) as caught:
+                self.registry.attachments("cores3", "esp32sim", [row])
+            self.assertEqual(caught.exception.code, "invalid_unit_input")
 
     def test_native_pahub_channels_isolate_equal_addresses(self):
         hub = {"id": "hub", "unit_id": "pahub-v20", "port_id": "port-a"}

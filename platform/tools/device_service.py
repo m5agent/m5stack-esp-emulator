@@ -11595,8 +11595,7 @@ class Esp32SimDeviceSession(DeviceSession):
                     route += f",channel={unit['channel']}"
                 if kind in {"pahub-v20", "pahub-v21"}:
                     address = values.get("i2c-address", 0x70)
-                    mask = values.get("channel-mask", 0)
-                    command += ["--i2c-unit", f"{route},pahub,{address},{mask}"]
+                    command += ["--i2c-unit", f"{route},pahub,{address},0"]
                     continue
                 if kind in {"joystick", "joystick-v11", "ncir"}:
                     defaults = ({"ambient-c": 25, "object-c": 32} if kind == "ncir" else
@@ -11616,7 +11615,7 @@ class Esp32SimDeviceSession(DeviceSession):
                     command += ["--i2c-unit", f"{route},{kind},{key}"]
                     continue
                 if kind == "bldc-driver":
-                    fields = {"mode": 0, "direction": 0, "pole-pairs": 7, "pwm": 0, "rpm": 1000}
+                    fields = {"mode": 0, "direction": 0, "pole-pairs": 7, "pwm": 0, "rpm": 1000, "status": 0}
                     fixture = ",".join([kind, *(str(values.get(field, default)) for field, default in fields.items())])
                     command += ["--i2c-unit", f"{route},{fixture}"]
                     continue
@@ -11638,13 +11637,16 @@ class Esp32SimDeviceSession(DeviceSession):
                     continue
                 if kind in {"ina226-1a", "ina226-10a"}:
                     voltage = values.get("bus-voltage-v", 5)
-                    current = values.get("current-a", 0.5 if kind == "ina226-1a" else 1)
+                    current = values.get("current-a", 1)
                     command += ["--i2c-unit", f"{route},{kind},{voltage},{current}"]
                     continue
                 if kind in {"dof6", "dof9", "dof10"}:
                     axes = [values.get(f"{sensor}-{axis}", 0) for sensor in ("acceleration", "gyroscope")
                             for axis in ("x", "y", "z")]
-                    fixture_values = [*axes, values.get("temperature-c", 25), values.get("pressure-pa", 101325)]
+                    fixture_values = [*axes, values.get("temperature-c", 25), values.get("pressure-pa", 101325), values.get("imu-address", 0x68)]
+                    if kind != "dof6":
+                        fixture_values.extend(values.get(f"magnetic-{axis}", 0) for axis in "xyz")
+                        fixture_values.append(values.get("temperature-c", 25))
                     fixture = ",".join([kind, *map(str, fixture_values)])
                     command += ["--i2c-unit", f"{route},{fixture}"]
                     continue
