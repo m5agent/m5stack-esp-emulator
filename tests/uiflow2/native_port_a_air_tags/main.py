@@ -23,6 +23,8 @@ for name, factory, channel, fixture in (
     device.set_stop_periodic_measurement()
 
 tmos = TMOSUnit(bus)
+tmos.set_tmos_sensitivity(2208)
+assert bus.readfrom_mem(0x5a, 0x1d, 1) == b"\x0a"
 tmos.refresh_state()
 states = tmos.get_presence_state(), tmos.get_motion_state(), tmos.get_tamb_shock_state()
 assert states == (True, False, True), states
