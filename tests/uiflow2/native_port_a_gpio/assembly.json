@@ -1,0 +1,84 @@
+[
+  {
+    "id": "color",
+    "unit_id": "color",
+    "port_id": "port-a",
+    "initial": {
+      "red-raw": 432,
+      "green-raw": 234,
+      "blue-raw": 65
+    }
+  },
+  {
+    "id": "dac",
+    "unit_id": "dac",
+    "port_id": "port-a",
+    "initial": {
+      "dac-raw": 321
+    }
+  },
+  {
+    "id": "dcssr",
+    "unit_id": "dcssr",
+    "port_id": "port-a",
+    "initial": {}
+  },
+  {
+    "id": "dlight",
+    "unit_id": "dlight",
+    "port_id": "port-a",
+    "initial": {
+      "illuminance-lx": 520
+    }
+  },
+  {
+    "id": "extio",
+    "unit_id": "extio",
+    "port_id": "port-a",
+    "initial": {
+      "input-levels": [
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ]
+    }
+  },
+  {
+    "id": "extio2",
+    "unit_id": "extio2",
+    "port_id": "port-a",
+    "initial": {
+      "input-levels": [
+        false,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "adc-mv": [
+        0,
+        0,
+        1650,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  {
+    "id": "servo8-hat",
+    "unit_id": "servo8-hat",
+    "port_id": "port-a",
+    "initial": {}
+  }
+]

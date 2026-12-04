@@ -1,0 +1,32 @@
+{
+  "validation": "virtual-device validation",
+  "device": "cores3",
+  "firmware": "UIFlow2 v2.5.5",
+  "firmware_sha256": "9867ac7fc10f1a419a932c8369c80dbae2aa88faa2d53f22e66dfb2c9620f091",
+  "runtime_commit": "a736cd4bbc9ce48a35afea381c67ce99ad203098",
+  "runtime_sha256": "135126b6aaf89085c1298527d5d19db599b4e9d4256bd3a1cdca0173d80bcf75",
+  "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+  "padded_flash_sha256": "a7121772af9616927f472032dac6146581dcdde824a8c2932ee1d216c704cd2a",
+  "zip_sha256": "4a7a827b43baccb8997c98880e80a95c33b4422e9cb30a39c55b73f9f9509b99",
+  "frame_sha256": "57580743a08a3f4ebdf57240cbcc997002ef63b7234531f946127f1495973f43",
+  "pins": {
+    "sda": 2,
+    "scl": 1
+  },
+  "readback": [
+    "NATIVE_GPIO color (432, 234, 65, 1000)",
+    "NATIVE_GPIO dac 1234",
+    "NATIVE_GPIO dcssr 0",
+    "NATIVE_GPIO dlight 520.0",
+    "NATIVE_GPIO extio 129",
+    "NATIVE_GPIO extio2 1 2048 70",
+    "NATIVE_GPIO servo8-hat (73, 1500, 1)",
+    "MATRIX_PASS"
+  ],
+  "stop": "stopped, purge=0, Flash released",
+  "probe_driver_fixture": {
+    "source_ref": "release/2.5.5:m5stack/libs/hat/servo8.py",
+    "config_key": "servo8_source",
+    "sha256": "f44b99541fd8aaac92f232b166f5c2127177944adb589eef931b913ab8c8ebf8"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "validation": "virtual-device validation",
+  "device": "cores3",
+  "firmware": "UIFlow2 v2.5.5",
+  "firmware_sha256": "9867ac7fc10f1a419a932c8369c80dbae2aa88faa2d53f22e66dfb2c9620f091",
+  "runtime_commit": "a736cd4bbc9ce48a35afea381c67ce99ad203098",
+  "runtime_sha256": "135126b6aaf89085c1298527d5d19db599b4e9d4256bd3a1cdca0173d80bcf75",
+  "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+  "padded_flash_sha256": "a7121772af9616927f472032dac6146581dcdde824a8c2932ee1d216c704cd2a",
+  "zip_sha256": "db6cc7e760e506b1d9ad9da14644a6d89c95e2e420294559c9d0ae99c4555e76",
+  "frame_sha256": "57580743a08a3f4ebdf57240cbcc997002ef63b7234531f946127f1495973f43",
+  "pins": {
+    "sda": 2,
+    "scl": 1
+  },
+  "readback": [
+    "NATIVE_DISPLAYS glass 61 (128, 64)",
+    "NATIVE_DISPLAYS lcd 62 (135, 240)",
+    "NATIVE_DISPLAYS glass2 60 (64, 128)",
+    "NATIVE_DISPLAYS mini-oled 60 (40, 72)",
+    "NATIVE_DISPLAYS oled 60 (64, 128)",
+    "MATRIX_PASS"
+  ],
+  "stop": "stopped, purge=0, Flash released"
+}

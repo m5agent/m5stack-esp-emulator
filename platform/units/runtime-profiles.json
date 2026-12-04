@@ -2,6 +2,7 @@
   "schema_version": 1,
   "units": {
     "servo8-hat": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "sticks3"
@@ -737,6 +738,7 @@
       }
     },
     "color": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3",
@@ -4986,6 +4988,7 @@
       }
     },
     "dlight": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "atoms3r"
@@ -5315,6 +5318,7 @@
       }
     },
     "extio2": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "sticks3"
@@ -5663,6 +5667,7 @@
       }
     },
     "dac": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -6470,6 +6475,7 @@
       }
     },
     "extio": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "sticks3"
@@ -10881,6 +10887,7 @@
       }
     },
     "lcd": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -11052,6 +11059,7 @@
       "notes": "Guest CAN lane PASS on the shared m5can/TWAI model: the guest wrote one standard frame 123#0102030405060708 observed on the cores3 m5-canbus (frames-observed=1, last-frame-hex=123#0102030405060708), and the host fixture frame 456#deadbeef injected through QOM inject-hex was received by the guest TWAI (injected-frames=1, guest recv 456#deadbeef, state RUNNING). Same frozen `unit/can.py` wrapper release limitation as Unit CAN (official `m5can` C module used by the probe). The TJA1051T/3 non-isolated transceiver, on-board 120ohm termination, isolation, bit timing and real bus arbitration are NOT modeled and NOT RUN; PORT.C is substituted by the cores3 PORT.A harness in this evidence."
     },
     "oled": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -11161,6 +11169,7 @@
       }
     },
     "mini-oled": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -11270,6 +11279,7 @@
       }
     },
     "glass2": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -11691,6 +11701,7 @@
       }
     },
     "glass": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -12912,6 +12923,7 @@
       }
     },
     "dcssr": {
+      "esp32sim_hosts": ["cores3"],
       "status": "implemented",
       "hosts": [
         "cores3"
