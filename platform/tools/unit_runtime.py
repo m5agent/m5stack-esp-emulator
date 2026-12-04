@@ -208,22 +208,33 @@ class UnitRegistry:
         return values
 
     def native_attachments(self, device_id: str, rows: list) -> list[dict]:
-        if device_id not in {"core2", "cores3"} or len(rows) != 1:
-            raise UnitError("units_not_supported", "esp32sim supports one I2C Unit on Core2 or CoreS3 Port A", 409)
-        row = rows[0]
-        if not isinstance(row, dict) or set(row) - {"id", "unit_id", "port_id", "initial"}:
-            raise UnitError("invalid_units", "invalid native Unit attachment fields")
-        if not isinstance(row.get("id"), str) or not INSTANCE_ID.fullmatch(row["id"]):
-            raise UnitError("invalid_units", "Unit instance id must be a short lowercase identifier")
-        unit_id = row.get("unit_id")
-        if (not isinstance(unit_id, str) or device_id not in self.profiles.get(unit_id, {}).get("esp32sim_hosts", ())
-                or row.get("port_id") != "port-a"):
-            raise UnitError("units_not_supported", "esp32sim supports Joystick2, NCIR2 and 4Relay on Port A", 409)
-        port = next(port for port in self.hosts[device_id]["ports"] if port["id"] == "port-a")
-        initial = self.input_values(unit_id, row.get("initial", {}))
-        if initial.get("i2c-address", 0x63) != 0x63:
-            raise UnitError("unit_input_not_supported", "esp32sim Joystick2 uses its default address", 409)
-        return [{**row, "initial": initial, "pins": port["pins"], "visual_port": port["visual_port"]}]
+        port = next((port for port in self.hosts.get(device_id, {}).get("ports", ())
+                     if port["id"] == "port-a"), None)
+        if port is None:
+            raise UnitError("units_not_supported", "esp32sim Port A wiring is unavailable", 409)
+        attachments, occupied, instances = [], set(), set()
+        for row in rows:
+            if not isinstance(row, dict) or set(row) - {"id", "unit_id", "port_id", "initial"}:
+                raise UnitError("invalid_units", "invalid native Unit attachment fields")
+            if not isinstance(row.get("id"), str) or not INSTANCE_ID.fullmatch(row["id"]):
+                raise UnitError("invalid_units", "Unit instance id must be a short lowercase identifier")
+            unit_id = row.get("unit_id")
+            if (not isinstance(unit_id, str) or device_id not in self.profiles.get(unit_id, {}).get("esp32sim_hosts", ())
+                    or row.get("port_id") != "port-a"):
+                raise UnitError("units_not_supported", "esp32sim supports Joystick2, NCIR2 and 4Relay on Port A", 409)
+            initial = self.input_values(unit_id, row.get("initial", {}))
+            if initial.get("i2c-address", 0x63) != 0x63:
+                raise UnitError("unit_input_not_supported", "esp32sim Joystick2 uses its default address", 409)
+            addresses = set(self.units[unit_id]["interface"]["address_7bit"])
+            if addresses & occupied:
+                raise UnitError("unit_address_conflict", "I2C Units share an address on Port A", 409)
+            if row["id"] in instances:
+                raise UnitError("invalid_units", "Unit instance ids must be unique")
+            occupied.update(addresses)
+            instances.add(row["id"])
+            attachments.append({**row, "initial": initial, "pins": port["pins"],
+                                "visual_port": port["visual_port"]})
+        return attachments
 
     def attachments(self, device_id: str, runtime: str, value: Any) -> list[dict]:
         if value is None:

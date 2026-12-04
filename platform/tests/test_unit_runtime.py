@@ -25,13 +25,23 @@ class UnitRuntimeContractTests(unittest.TestCase):
                 self.assertEqual(attachment["pins"], pins)
                 self.assertEqual(attachment["initial"], row["initial"])
         for board, rows in (
-            ("atom-echo", [row]), ("core2", [row, row]),
+            ("atom-echo", [row]),
             ("cores3", [{**row, "port_id": "port-b"}]),
             ("cores3", [{**row, "unit_id": "pir"}]),
         ):
             with self.subTest(board=board, rows=rows), self.assertRaises(UnitError) as caught:
                 self.registry.attachments(board, "esp32sim", rows)
             self.assertEqual((caught.exception.code, caught.exception.status), ("units_not_supported", 409))
+
+    def test_native_port_a_shares_bus_only_for_distinct_addresses(self):
+        joystick = {"id": "joystick", "unit_id": "joystick2", "port_id": "port-a"}
+        relay = {"id": "relay", "unit_id": "4relay", "port_id": "port-a"}
+        attachments = self.registry.attachments("cores3", "esp32sim", [joystick, relay])
+        self.assertEqual([row["id"] for row in attachments], ["joystick", "relay"])
+        self.assertEqual(attachments[0]["pins"], attachments[1]["pins"])
+        with self.assertRaises(UnitError) as caught:
+            self.registry.attachments("cores3", "esp32sim", [joystick, {**joystick, "id": "duplicate"}])
+        self.assertEqual((caught.exception.code, caught.exception.status), ("unit_address_conflict", 409))
 
     def test_native_inventory_reports_admission_on_both_boards(self):
         for board in ("core2", "cores3"):

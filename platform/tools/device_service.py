@@ -11583,8 +11583,7 @@ class Esp32SimDeviceSession(DeviceSession):
                 fixture_fd=peer.child.fileno() if peer else None, fixture_mac=fixture_mac,
                 portal_mac=portal_mac, hci_port=self.hci_port,
             )
-            if self.units:
-                unit = self.units[0]
+            for unit in self.units:
                 values = unit["initial"]
                 kind = unit["unit_id"]
                 if kind == "joystick2":
@@ -11597,7 +11596,12 @@ class Esp32SimDeviceSession(DeviceSession):
                 else:
                     first, second = 0, 0
                 pressed = str(values.get("button-pressed", False)).lower()
-                command += ["--port-a-unit", f"{kind},{first},{second},{pressed}"]
+                fixture = f"{kind},{first},{second},{pressed}"
+                if self._supports_service_feature("i2c-unit"):
+                    pins = unit["pins"]
+                    command += ["--i2c-unit", f"{pins['yellow']},{pins['white']},{fixture}"]
+                else:
+                    command += ["--port-a-unit", fixture]
             if no_jit:
                 command.append("--no-jit")
             medium = self._radio_slot.medium if self._radio_slot else None
@@ -14169,11 +14173,13 @@ class DeviceService:
                 raise ServiceError("not_supported_on_runtime", "Device identity provisioning requires QEMU", 409)
             # Validate the installed pin before any firmware preparation.
             native_identity = spec.esp32sim_installation.identity(native_board)
-            if units and "port-a-unit" not in native_identity.get("service_features", ()):
+            native_features = native_identity.get("service_features", ())
+            if units and "i2c-unit" not in native_features and (
+                len(units) != 1 or "port-a-unit" not in native_features
+            ):
                 raise ServiceError(
                     "units_not_supported",
-                    "Configured esp32sim runtime lacks Port A Unit support. "
-                    "Pass runtime explicitly to select another backend",
+                    "Configured esp32sim runtime lacks Port A support for this Unit configuration",
                     409,
                 )
             if (native_board.name == esp32sim.DUAL_KMETER_BOARD
