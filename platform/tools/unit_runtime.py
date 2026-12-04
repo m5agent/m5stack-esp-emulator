@@ -19,6 +19,16 @@ from device_service_audio import UNIT_AUDIO_MAX_TRACKS
 ROOT = Path(__file__).resolve().parents[2]
 UNIT_ROOT = ROOT / "platform/units"
 INSTANCE_ID = re.compile(r"[a-z][a-z0-9_-]{0,47}\Z")
+NATIVE_SERVOS8_HEX_FIELDS = {
+    "channel-modes-hex": 8,
+    "servo-angles-hex": 8,
+    "adc-values-hex": 16,
+    "rgb-hex": 64,
+    "pwm-hex": 8,
+    "timer-freq-hex": 4,
+    "uid-hex": 12,
+    "input-levels-hex": 8,
+}
 # On-board I2C peers routed to the Port A nets in the native board models.
 # The other admitted boards route their on-board peers to separate nets.
 NATIVE_PORT_A_BOARD_ADDRESSES = {
@@ -256,13 +266,20 @@ class UnitRegistry:
             if unit_id == "joystick2" and initial.get("i2c-address", 0x63) != 0x63:
                 raise UnitError("unit_input_not_supported", "esp32sim Joystick2 uses its default address", 409)
             rgb = initial.get("rgb-hex", "")
-            if rgb and not re.fullmatch(r"[0-9a-fA-F]{54}", rgb):
+            if unit_id in {"bytebutton", "byteswitch"} and rgb and not re.fullmatch(r"[0-9a-fA-F]{54}", rgb):
                 raise UnitError("invalid_unit_input", "rgb-hex must encode nine RGB triples")
+            if unit_id == "8servos2-i2c":
+                for field, length in NATIVE_SERVOS8_HEX_FIELDS.items():
+                    value = initial.get(field, "")
+                    if value and not re.fullmatch(rf"[0-9a-fA-F]{{{2 * length}}}", value):
+                        raise UnitError("invalid_unit_input", f"{field} must encode {length} bytes")
             if unit_id in muxes:
                 address = initial.get("i2c-address", 0x70)
                 if not 0x70 <= address <= 0x77:
                     raise UnitError("invalid_unit_input", "PaHub addresses must be 0x70 through 0x77")
                 addresses = {address}
+            elif unit_id == "8servos2-i2c":
+                addresses = {0x25 + initial.get("rotary", 0)}
             else:
                 addresses = set(self.units[unit_id]["interface"]["address_7bit"])
                 if unit_id in {"dof6", "dof9", "dof10"}:

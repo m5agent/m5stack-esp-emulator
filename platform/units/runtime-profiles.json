@@ -12365,6 +12365,7 @@
     },
     "8servos2-i2c": {
       "status": "implemented",
+      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5"],
       "hosts": [
         "cores3"
       ],
@@ -12628,6 +12629,7 @@
     },
     "ina226-10a": {
       "status": "implemented",
+      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5"],
       "hosts": [
         "cores3"
       ],
@@ -12949,6 +12951,7 @@
     },
     "ina226-1a": {
       "status": "implemented",
+      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5"],
       "hosts": [
         "cores3"
       ],

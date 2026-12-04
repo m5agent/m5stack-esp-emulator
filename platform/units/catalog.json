@@ -28171,30 +28171,38 @@
           "readOnly": false
         },
         "sys-ref-mv": {
-          "type": "number",
+          "type": "integer",
           "label": "sys-ref-mv",
-          "default": 0,
+          "default": 3300,
+          "minimum": 0,
+          "maximum": 65535,
           "default_source": "synthetic-test-fixture",
           "readOnly": false
         },
         "sys-grove-mv": {
-          "type": "number",
+          "type": "integer",
           "label": "sys-grove-mv",
-          "default": 0,
+          "default": 5000,
+          "minimum": 0,
+          "maximum": 65535,
           "default_source": "synthetic-test-fixture",
           "readOnly": false
         },
         "sys-dc-mv": {
-          "type": "number",
+          "type": "integer",
           "label": "sys-dc-mv",
-          "default": 0,
+          "default": 12000,
+          "minimum": 0,
+          "maximum": 65535,
           "default_source": "synthetic-test-fixture",
           "readOnly": false
         },
         "sys-ma": {
-          "type": "number",
+          "type": "integer",
           "label": "sys-ma",
-          "default": 0,
+          "default": 10,
+          "minimum": 0,
+          "maximum": 65535,
           "default_source": "synthetic-test-fixture",
           "readOnly": false
         }
