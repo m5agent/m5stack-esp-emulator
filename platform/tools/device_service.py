@@ -2189,6 +2189,7 @@ class FirmwareStore:
         self.artifacts = artifacts
         self.specs = specs
         self._lock = threading.RLock()
+        self._usage_path = self.root / ".cache-usage.json"
 
     def _meta(self, firmware_id: str) -> Path:
         return self.root / f"{firmware_id}.json"
@@ -2340,7 +2341,6 @@ class FirmwareStore:
                        "bootloader_region": "absent-known-core2-app-only-image" if bootloader_absent else "present",
                        "runtime": "NOT RUN"},
         }
-        self.touch(base_id)
         return base, manifest, provenance
 
     def create(self, payload: dict) -> dict:
@@ -2647,19 +2647,36 @@ class FirmwareStore:
             return json.loads(meta.read_text())
 
     def touch(self, firmware_id: str) -> dict:
-        """Refresh the cache-use time without changing immutable bytes."""
+        """Record a cache use without changing the immutable firmware record."""
         if not _is_sha256(firmware_id):
             raise ServiceError("unknown_firmware", "invalid firmware id", 404)
+        self.get(firmware_id)
         with self._lock:
-            meta = self._meta(firmware_id)
-            if not meta.is_file():
-                raise ServiceError(
-                    "unknown_firmware", f"unknown firmware: {firmware_id}", 404
-                )
-            record = json.loads(meta.read_text())
-            record["last_used_at"] = iso_now()
-            meta.write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n")
-            return record
+            usage = {}
+            try:
+                usage = json.loads(self._usage_path.read_text())
+            except (OSError, ValueError):
+                usage = {}
+            usage[firmware_id] = iso_now()
+            temporary = self._usage_path.with_name(
+                f".{self._usage_path.name}.{uuid.uuid4().hex}.tmp")
+            try:
+                temporary.write_text(json.dumps(usage, sort_keys=True) + "\n")
+                temporary.replace(self._usage_path)
+            except OSError:
+                temporary.unlink(missing_ok=True)
+                raise ServiceError("program_revision_storage_error",
+                                   "firmware cache usage could not be recorded", 503)
+            return {"firmware_id": firmware_id, "last_used_at": usage[firmware_id]}
+
+    def cache_used_at(self, firmware_id: str) -> str | None:
+        with self._lock:
+            try:
+                usage = json.loads(self._usage_path.read_text())
+            except (OSError, ValueError):
+                return None
+            value = usage.get(firmware_id)
+            return value if isinstance(value, str) else None
 
     def path(self, firmware_id: str) -> Path:
         self.get(firmware_id)
@@ -13866,7 +13883,13 @@ class DeviceService:
     def create_uiflow_firmware(self, payload: dict) -> dict:
         if "kind" in payload:
             raise ServiceError("invalid_uiflow_request", "kind is not accepted on the UIFlow source endpoint", 400)
-        return self.create_firmware({**payload, "kind": "uiflow"})
+        result = self.create_firmware({**payload, "kind": "uiflow"})
+        base_id = payload.get("base_firmware_id")
+        if isinstance(base_id, str) and self.firmware._meta(base_id).is_file():
+            # Successful composition is a use of the explicit base. Keep its
+            # cache-use time fresh for the next close/open session.
+            self.firmware.touch(base_id)
+        return result
 
     def program_base_info(self, spec: DeviceSpec, *, base_firmware_id=None, expected_base_sha256=None) -> dict:
         """Re-admit an optional live-program base without publishing anything."""
@@ -15980,7 +16003,8 @@ class DeviceService:
         for record in firmware_records:
             firmware_id = str(record.get("firmware_id") or "")
             age = _timestamp_age_seconds(
-                record.get("last_used_at") or record.get("created_at"), now=now)
+                self.firmware.cache_used_at(firmware_id) or record.get("created_at"),
+                now=now)
             if (
                 firmware_id
                 and firmware_id not in session_firmware_ids
@@ -16055,13 +16079,15 @@ class DeviceService:
             eviction_grace = min(grace, 60)
             for record in sorted(
                 self.firmware.list(),
-                key=lambda item: (item.get("last_used_at") or item.get("created_at", "")),
+                key=lambda item: (self.firmware.cache_used_at(
+                    str(item.get("firmware_id") or "")) or item.get("created_at", "")),
             ):
                 if cache_bytes_after <= policy.max_cache_bytes:
                     break
                 firmware_id = str(record.get("firmware_id") or "")
                 age = _timestamp_age_seconds(
-                    record.get("last_used_at") or record.get("created_at"), now=now)
+                    self.firmware.cache_used_at(firmware_id) or record.get("created_at"),
+                    now=now)
                 if (
                     not firmware_id
                     or firmware_id in session_firmware_ids

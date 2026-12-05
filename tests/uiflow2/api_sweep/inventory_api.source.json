@@ -3,7 +3,7 @@
   "scope": "Every documented Device Service HTTP operation; positive functionality and rejection-only coverage are distinct.",
   "contract": "docs/device-service.openapi.yaml",
   "contract_version": "1.103.0",
-  "contract_sha256": "99b63f0cd99f1b17122245e458e06edded89c007635625773ee3dd966f84dfd4",
+  "contract_sha256": "f1b4009ee6671292641bbc47ad0d1382e2cc5fc51ee1c1119dc927e6681a9299",
   "validation_category": "virtual-device and live HTTP; hardware NOT RUN",
   "operation_id_format": "METHOD /OpenAPI/path/{parameter}",
   "operations": [
@@ -186,6 +186,15 @@
       "case_ids": [
         "POST /program-revisions invalid-admission"
       ],
+      "positive_status": "NOT RUN"
+    },
+    {
+      "operation_id": "POST /program-revisions/gc",
+      "method": "POST",
+      "path": "/program-revisions/gc",
+      "phase": "checkpoint-store",
+      "required_fixtures": ["source-revision-store"],
+      "case_ids": ["POST /program-revisions/gc invalid-admission"],
       "positive_status": "NOT RUN"
     },
     {
@@ -1557,6 +1566,20 @@
         409
       ],
       "payload": {}
+    },
+    {
+      "case_id": "POST /program-revisions/gc invalid-admission",
+      "operation_id": "POST /program-revisions/gc",
+      "method": "POST",
+      "path": "/program-revisions/gc",
+      "coverage": "rejection-only",
+      "expected_status": [
+        400,
+        401
+      ],
+      "payload": {
+        "unexpected": true
+      }
     },
     {
       "case_id": "GET /program-revisions/{revision_id} missing-resource",

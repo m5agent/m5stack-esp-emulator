@@ -1054,6 +1054,11 @@ class Handler(SimpleHTTPRequestHandler):
                     )
                 response = session.qom_get(path_value, prop)
             elif method == "POST" and parts == ["program-revisions", "gc"]:
+                payload = self._read_json(required=False, max_bytes=1024)
+                if payload not in (None, {}):
+                    raise ServiceError(
+                        "invalid_program_revision_gc",
+                        "program revision GC accepts no fields", 400)
                 response = service.collect_program_revisions()
             elif method == "POST" and parts == ["program-revisions"]:
                 response = service.create_program_revision(self._read_json(max_bytes=2 * 1024 * 1024, reject_duplicate_keys=True))
