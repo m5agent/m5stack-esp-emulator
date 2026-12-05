@@ -6,7 +6,8 @@ import json
 import math
 import unittest
 
-from unit_runtime import NATIVE_SERVOS8_HEX_FIELDS, UnitError, UnitRegistry, scalar_value
+from unit_runtime import (NATIVE_SERVOS8_HEX_FIELDS, UnitError, UnitRegistry,
+                          native_register_fixture, scalar_value)
 from _unit_host_control_evidence import CONTROL_WEB_CONTRACT
 from _unit_host_sensor_evidence import SENSOR_WEB_CONTRACT
 
@@ -23,6 +24,19 @@ class UnitRuntimeContractTests(unittest.TestCase):
             ("timer-freq-hex", 4), ("uid-hex", 12), ("input-levels-hex", 8),
         ])
 
+    def test_native_encoder_motor_fixture_field_order(self):
+        self.assertEqual(
+            native_register_fixture("encoder-motor-driver", {
+                "encoder-count": -41, "motor-speed": 12, "input-current-a": 1.5,
+                "input-voltage-mv": 5001, "input-voltage-adc": 3001}),
+            "encoder-motor-driver,-41,12,1.5,5001,3001")
+        self.assertEqual(
+            native_register_fixture("encoder4-motor-driver", {
+                "encoder-counts": [1, 2, 3, 4], "motor-speeds": [-5, 6, 7, 8],
+                "input-current-a": 0.5, "input-voltage-mv": 12000,
+                "input-voltage-adc": 1000}),
+            "encoder4-motor-driver,1,2,3,4,-5,6,7,8,0.5,12000,1000")
+
     def test_native_port_a_uses_board_wiring_and_fails_closed(self):
         row = {"id": "external", "unit_id": "joystick2", "port_id": "port-a",
                "initial": {"x-position": 1234, "button-pressed": True}}
@@ -33,13 +47,55 @@ class UnitRuntimeContractTests(unittest.TestCase):
                 self.assertEqual(attachment["pins"], pins)
                 self.assertEqual(attachment["initial"], row["initial"])
         for board, rows in (
-            ("atom-echo", [row]),
+            ("paperdiy", [row]),
             ("cores3", [{**row, "port_id": "port-b"}]),
             ("cores3", [{**row, "unit_id": "pir"}]),
         ):
             with self.subTest(board=board, rows=rows), self.assertRaises(UnitError) as caught:
                 self.registry.attachments(board, "esp32sim", rows)
             self.assertEqual((caught.exception.code, caught.exception.status), ("units_not_supported", 409))
+
+    def test_native_fire_and_m5go_reserve_the_onboard_imu(self):
+        for board in ("fire-v26", "m5go-v26"):
+            for unit in ("mini-imu", "dof6", "dof9", "dof10"):
+                with self.subTest(board=board, unit=unit), self.assertRaises(UnitError) as caught:
+                    self.registry.attachments(board, "esp32sim", [{
+                        "id": "imu", "unit_id": unit, "port_id": "port-a",
+                        "initial": {"imu-address": 0x68} if unit.startswith("dof") else {},
+                    }])
+                self.assertEqual(caught.exception.code, "unit_address_conflict")
+        # Cardputer-ADV's BMI270 answers at 0x69, not 0x68.
+        with self.assertRaises(UnitError) as caught:
+            self.registry.attachments("cardputer-adv", "esp32sim", [{
+                "id": "bmi", "unit_id": "dof9", "port_id": "port-a",
+                "initial": {"imu-address": 0x69},
+            }])
+        self.assertEqual(caught.exception.code, "unit_address_conflict")
+
+    def test_native_joystick2_position_range_is_validated(self):
+        with self.assertRaises(UnitError) as caught:
+            self.registry.attachments("cores3", "esp32sim", [{
+                "id": "stick", "unit_id": "joystick2", "port_id": "port-a",
+                "initial": {"x-position": 5000},
+            }])
+        self.assertEqual(caught.exception.code, "invalid_unit_input")
+        with self.assertRaises(UnitError):
+            native_register_fixture("joystick2", {"y-position": -4097})
+        self.assertEqual(
+            native_register_fixture("joystick2", {"x-position": 4096, "button-pressed": True}),
+            "joystick2,4096,0,true")
+
+    def test_native_port_a_accepts_a_single_custom_grove_port(self):
+        for board, pins in (("stickc", {"yellow": 32, "white": 33}),
+                            ("atoms3", {"yellow": 2, "white": 1}),
+                            ("nanoc6", {"yellow": 2, "white": 1})):
+            with self.subTest(board=board):
+                attachment, = self.registry.attachments(
+                    board, "esp32sim",
+                    [{"id": "step", "unit_id": "step16", "port_id": "port-a"}])
+                self.assertEqual(attachment["pins"], pins)
+        inventory = {unit["id"]: unit for unit in self.registry.inventory("stickc")["units"]}
+        self.assertTrue(inventory["step16"]["host_admission"]["admitted"])
 
     def test_native_port_a_shares_bus_only_for_distinct_addresses(self):
         joystick = {"id": "joystick", "unit_id": "joystick2", "port_id": "port-a"}
@@ -117,7 +173,7 @@ class UnitRuntimeContractTests(unittest.TestCase):
     def test_full_visual_batch_has_explicit_runtime_boundaries(self):
         inventory = self.registry.inventory()
         self.assertEqual(len(inventory["units"]), 164)
-        self.assertEqual(len(inventory["hosts"]), 24)
+        self.assertEqual(len(inventory["hosts"]), 36)
 
 
 
@@ -156,12 +212,13 @@ class UnitRuntimeContractTests(unittest.TestCase):
         servo_ports = {port["port_id"]: port for port in cores3["8servos"]["host_admission"]["ports"]}
         self.assertEqual(servo_ports["port-a"]["runtime"], "esp32sim")
         self.assertEqual(servo_ports["port-b"]["runtime"], "qemu")
-        cardputer = self.registry.inventory("cardputer-adv")
-        for unit in cardputer["units"]:
-            with self.subTest(unit=unit["id"]):
-                self.assertFalse(unit["host_admission"]["admitted"])
-                self.assertEqual(unit["host_admission"]["port_ids"], [])
-                self.assertEqual(unit["host_admission"]["ports"][0]["error"]["code"], "runtime_model_gap")
+        cardputer = {unit["id"]: unit for unit in self.registry.inventory("cardputer-adv")["units"]}
+        step16 = cardputer["step16"]["host_admission"]
+        self.assertTrue(step16["admitted"])
+        self.assertEqual(step16["port_ids"], ["custom"])
+        self.assertEqual(step16["ports"][0]["runtime"], "esp32sim")
+        planned = cardputer["mini-pdm"]["host_admission"]
+        self.assertFalse(planned["admitted"])
         self.assertNotIn("host_admission", self.registry.inventory()["units"][0])
         self.assertNotIn("host_admission", self.registry.unit("env-iii"))
 
