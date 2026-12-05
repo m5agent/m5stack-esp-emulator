@@ -1243,6 +1243,19 @@ def _rewrite_unit_args(expressions, names, address):
     return rewritten
 
 
+def _board_onboard_addresses(device):
+    """Board I2C peers that share the Port A controller (authoritative map)."""
+    try:
+        import sys
+        tools = str(ROOT / "platform/tools")
+        if tools not in sys.path:
+            sys.path.insert(0, tools)
+        from unit_runtime import NATIVE_PORT_A_BOARD_ADDRESSES
+        return set(NATIVE_PORT_A_BOARD_ADDRESSES.get(device, ()))
+    except Exception:
+        return set()
+
+
 def unit_plan(cases, device, fixtures, units_file=UNIT_CATALOG,
               profiles_file=UNIT_PROFILES):
     """Attach matching native I2C Unit models and route their driver cases.
@@ -1260,6 +1273,7 @@ def unit_plan(cases, device, fixtures, units_file=UNIT_CATALOG,
         return result
     index = _unit_model_index(units.values())
     mapped = {}
+    onboard = _board_onboard_addresses(device)
     for case in cases:
         if case["module"] != "unit" or not case["class"]:
             continue
@@ -1287,10 +1301,17 @@ def unit_plan(cases, device, fixtures, units_file=UNIT_CATALOG,
             result["blocked"].setdefault(case["class"], {"reason": reason, "cases": 0})
             result["blocked"][case["class"]]["cases"] += 1
             continue
+        addresses = _unit_addresses(
+            unit_id, units[unit_id], profiles.get(unit_id) or {})
+        if addresses & onboard:
+            reason = "needs peripheral model: Unit conflicts with an on-board I2C address"
+            case["skip_reason"] = reason
+            result["blocked"].setdefault(case["class"], {"reason": reason, "cases": 0})
+            result["blocked"][case["class"]]["cases"] += 1
+            continue
         mapped.setdefault(case["class"], unit_id)
         result["unit_by_class"][case["class"]] = unit_id
         case["unit_id"] = unit_id
-
     # Build collision-free sessions; one native attachment per model is enough
     # for every driver class that names it.
     sessions = []

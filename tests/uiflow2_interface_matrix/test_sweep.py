@@ -325,6 +325,19 @@ class FixtureTest(unittest.TestCase):
         self.assertEqual(by_class["CardKBI2C"]["unit_id"], "cardkb")
         self.assertEqual(plan["unit_by_class"]["RollerI2C"], "roller485")
 
+    def test_board_onboard_addresses_block_a_unit_session(self):
+        rows = [
+            dict(module="unit", **{"class": "DoF10Unit"}, name="DoF10Unit",
+                 kind="constructor", params="i2c:I2C; address:int=0x68",
+                 doc="", source="m5stack/libs/unit/dof10.py:1"),
+        ]
+        groups, _ = sweep.generate(rows, {}, True, None, sweep.board_fixtures("core2"))
+        cases = [case for group in groups.values() for case in group]
+        plan = sweep.unit_plan(cases, "core2", sweep.board_fixtures("core2"))
+        self.assertEqual(plan["sessions"], [])
+        self.assertEqual(cases[0]["skip_reason"],
+                         "needs peripheral model: Unit conflicts with an on-board I2C address")
+
     def test_batches_keep_module_and_chain_boundaries(self):
         def case(cid, module, chain=False):
             return {"id": cid, "module": module, "chain": chain}
