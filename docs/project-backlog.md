@@ -341,7 +341,7 @@ XIAOZHI 目标受理及磁盘不足/同任务恢复的已验证边界，不回�
 - `UNIT-HOST-23`：三主机 HUB 数字 token 换行另行改善，保留 controller 前置。
 - 补 ADC app calibration/ADC2 oracle、Thermal fixture、Core2 IMU、新 HUB 拓扑/视觉、原 IR GC 长期风险、原 Buzzer 自然 timer-zero 和完整 PWM 周期语义。
 - FlashLight 实时 Web 轮询、动态 S1、PWM 和完整 controller/电气边界仍开放；已关闭的 `UNIT-HOST-35`、`UNIT-HOST-36`、`UNIT-HOST-37` 窄屏、Relay reset 与 cold 路由不重开。
-- 2026-12-05 补齐 Unit ID ATECC 命令、Joystick2 映射/改址、Thermal2 0x74/0x76 坐标、EncoderMotor/Encoder4 遥测和 12 款 Grove 主机准入；剩余模型缺口是电机/编码器物理、传感器化学/机械响应，以及 UIFlow2 驱动侧 `IDUnit.randint(0,0)`/`randrange(0,0)` 除零和 Joystick2 有符号 ADC 解码，按上游 issue 处理，不用模型迁就；Unit ID 只建模 AES-128-ECB，AES-GFM 返回未建模错误。
+- 2026-12-05 补齐 Unit ID ATECC 命令、Joystick2 映射/改址、Thermal2 0x74/0x76/0x78/0x7C 温度与坐标、EncoderMotor/Encoder4 遥测和 12 款 Grove 主机准入；剩余模型缺口是电机/编码器物理、传感器化学/机械响应，以及 UIFlow2 驱动侧 `IDUnit.randint(0,0)`/`randrange(0,0)` 除零和 Joystick2 有符号 ADC 解码，按上游 issue 处理，不用模型迁就；Unit ID 只建模 AES-128-ECB，AES-GFM 返回未建模错误。
 - native/IRQ/thread 不可中断及重连清理保守处理，不承诺低秒级 SLA。[API 指南](unit-agent-api.md) · [AIFlow 计划](plans/2026-10-26-aiflow-live-preview-api.md)
 
 ### 新增主机剩余工作

@@ -9252,7 +9252,7 @@
       "hosts": [
         "cores3"
       ],
-      "blocker": "Native esp32sim ATECC608B fixture on cores3 answers the UIFlow2 IDUnit command set: INFO revision 0x260 and serial fixture, RANDOM, SHA-256 start/update/digest (FIPS abc vector ba7816bf...), GEN_KEY/SIGN 64-byte vectors, VERIFY (0x00 only for the modeled signature, 0x01 on miscompare), NONCE pass-through, ECDH 32 bytes and AES-128-ECB with a fixed non-secret test key. AES-GFM mode is reported as unmodelled (0xff). No real key, certificate, ECDSA conformance, AES-GCM or secure-element behavior is claimed. The driver's randint()/randrange() defaults (min=max=0) still divide by zero; that is a driver issue.",
+      "blocker": "Native esp32sim ATECC608B fixture on cores3 answers the UIFlow2 IDUnit command set: INFO revision 0x260 and serial fixture, RANDOM, SHA-256 start/update/digest (FIPS abc vector ba7816bf...), GEN_KEY/SIGN 64-byte vectors, VERIFY (0x00 only for the modeled signature, 0x01 on miscompare), NONCE pass-through, ECDH 32 bytes and AES-128-ECB with a fixed non-secret test key. SIGN and VERIFY require a NONCE-loaded TempKey and clear it after use. AES-GFM mode is reported as unmodelled (0xff). No real key, certificate, ECDSA conformance, AES-GCM or secure-element behavior is claimed. The driver's randint()/randrange() defaults (min=max=0) still divide by zero; that is a driver issue.",
       "inputs": {
         "revision": {
           "property": "revision"
@@ -9353,7 +9353,7 @@
       "hosts": [
         "cores3"
       ],
-      "blocker": "Guest Thermal2Unit on cores3 at 0x32: device detail 0x4064/100.1, alarm 0, button 0, median 31.5C, differential at 0x74, most-different pixel X/Y at 0x76/0x77, and the 768-byte (384 u16) temperature buffer with fixture-exact head values. Page 0x33-vs-driver-0x32 ambiguity remains unresolved (0x33 collides with registered thermal; only 0x32 modeled). Thermal imaging optics/accuracy/refresh, ESP32 MCU alarm state machine and the 0x33 address are NOT RUN.",
+      "blocker": "Guest Thermal2Unit on cores3 at 0x32: device detail 0x4064/100.1, alarm 0, button 0, median 31.5C, average 30.25C, most-different temperature at 0x74, lowest/highest temperature at 0x78/0x7C with their X/Y positions, most-different X/Y at 0x76/0x77, and the 768-byte (384 u16) temperature buffer with fixture-exact head values. Page 0x33-vs-driver-0x32 ambiguity remains unresolved (0x33 collides with registered thermal; only 0x32 modeled). Thermal imaging optics/accuracy/refresh, ESP32 MCU alarm state machine and the 0x33 address are NOT RUN.",
       "inputs": {
         "median-c": {
           "property": "median-c"
@@ -9369,6 +9369,24 @@
         },
         "most-diff-y": {
           "property": "most-diff-y"
+        },
+        "lowest-c": {
+          "property": "lowest-c"
+        },
+        "lowest-x": {
+          "property": "lowest-x"
+        },
+        "lowest-y": {
+          "property": "lowest-y"
+        },
+        "highest-c": {
+          "property": "highest-c"
+        },
+        "highest-x": {
+          "property": "highest-x"
+        },
+        "highest-y": {
+          "property": "highest-y"
         },
         "button-pressed": {
           "property": "button-pressed"

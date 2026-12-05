@@ -239,7 +239,7 @@ NATIVE_PORT_A_BOARD_ADDRESSES = {
     "atoms3": (0x68,),
     "atoms3-lite": (0x68,),
     "atoms3r": (0x30, 0x68),
-    "atoms3r-cam": (0x3c, 0x68),
+    "atoms3r-cam": (0x21, 0x68),
     "atoms3r-m12": (0x3c, 0x68),
     "atoms3u": (0x68,),
     "atomu": (0x68,),

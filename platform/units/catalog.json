@@ -20453,7 +20453,7 @@
       },
       "protocol": {
         "status": "documented",
-        "summary": "MLX90640-based thermal camera behind an ESP32 MCU at 0x32: button/alarm status, device info, address pair, function/refresh/noise control, temperature monitor/alarm/buzzer/RGB, low/high thresholds, median/average/differential temperatures, the most-different pixel X/Y position at 0x76/0x77 and the 768x2B temperature array (raw = temp*128 + 8192 per driver decode).",
+        "summary": "MLX90640-based thermal camera behind an ESP32 MCU at 0x32: button/alarm status, device info, address pair, function/refresh/noise control, temperature monitor/alarm/buzzer/RGB, low/high thresholds, median/average/differential temperatures, the most-different pixel X/Y position at 0x76/0x77, lowest/highest temperature plus position at 0x78..0x7f and the 768x2B temperature array (raw = temp*128 + 8192 per driver decode).",
         "registers": [
           {
             "register": "0x00..0x15",
@@ -20469,6 +20469,16 @@
             "register": "0x76/0x77",
             "length": 1,
             "encoding": "most-different pixel x (0..31) / y (0..23)"
+          },
+          {
+            "register": "0x78..0x7B",
+            "length": 4,
+            "encoding": "lowest temperature raw=(C+64)*128 (2B LE) + x + y"
+          },
+          {
+            "register": "0x7C..0x7F",
+            "length": 4,
+            "encoding": "highest temperature raw=(C+64)*128 (2B LE) + x + y"
           },
           {
             "register": "0x80..0x37F",
@@ -20526,6 +20536,62 @@
         "most-diff-y": {
           "type": "integer",
           "label": "最大温差 Y 坐标",
+          "default": 0,
+          "default_source": "synthetic-test-fixture",
+          "readOnly": false,
+          "minimum": 0,
+          "maximum": 23
+        },
+        "lowest-c": {
+          "type": "number",
+          "label": "最低温度",
+          "default": 25,
+          "default_source": "synthetic-test-fixture",
+          "readOnly": false,
+          "unit": "C",
+          "minimum": -40,
+          "maximum": 300
+        },
+        "lowest-x": {
+          "type": "integer",
+          "label": "最低温度 X 坐标",
+          "default": 0,
+          "default_source": "synthetic-test-fixture",
+          "readOnly": false,
+          "minimum": 0,
+          "maximum": 31
+        },
+        "lowest-y": {
+          "type": "integer",
+          "label": "最低温度 Y 坐标",
+          "default": 0,
+          "default_source": "synthetic-test-fixture",
+          "readOnly": false,
+          "minimum": 0,
+          "maximum": 23
+        },
+        "highest-c": {
+          "type": "number",
+          "label": "最高温度",
+          "default": 25,
+          "default_source": "synthetic-test-fixture",
+          "readOnly": false,
+          "unit": "C",
+          "minimum": -40,
+          "maximum": 300
+        },
+        "highest-x": {
+          "type": "integer",
+          "label": "最高温度 X 坐标",
+          "default": 0,
+          "default_source": "synthetic-test-fixture",
+          "readOnly": false,
+          "minimum": 0,
+          "maximum": 31
+        },
+        "highest-y": {
+          "type": "integer",
+          "label": "最高温度 Y 坐标",
           "default": 0,
           "default_source": "synthetic-test-fixture",
           "readOnly": false,
