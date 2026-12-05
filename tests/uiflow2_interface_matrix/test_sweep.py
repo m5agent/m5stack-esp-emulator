@@ -331,12 +331,28 @@ class FixtureTest(unittest.TestCase):
                  kind="constructor", params="i2c:I2C; address:int=0x68",
                  doc="", source="m5stack/libs/unit/dof10.py:1"),
         ]
-        groups, _ = sweep.generate(rows, {}, True, None, sweep.board_fixtures("core2"))
+        # M5GO v2.6 routes Port A to GPIO21/22, the same net as its on-board
+        # MPU6886, so a Unit at 0x68 must be rejected.
+        groups, _ = sweep.generate(rows, {}, True, None, sweep.board_fixtures("m5go-v26"))
         cases = [case for group in groups.values() for case in group]
-        plan = sweep.unit_plan(cases, "core2", sweep.board_fixtures("core2"))
+        plan = sweep.unit_plan(cases, "m5go-v26", sweep.board_fixtures("m5go-v26"))
         self.assertEqual(plan["sessions"], [])
         self.assertEqual(cases[0]["skip_reason"],
                          "needs peripheral model: Unit conflicts with an on-board I2C address")
+
+    def test_core2_separate_bus_allows_a_reused_unit_address(self):
+        rows = [
+            dict(module="unit", **{"class": "DoF10Unit"}, name="DoF10Unit",
+                 kind="constructor", params="i2c:I2C; address:int=0x68",
+                 doc="", source="m5stack/libs/unit/dof10.py:1"),
+        ]
+        # Core2 routes Port A to GPIO32/33 and the internal peers (MPU6886 at
+        # 0x68) to GPIO21/22, so the same address is not a conflict.
+        groups, _ = sweep.generate(rows, {}, True, None, sweep.board_fixtures("core2"))
+        cases = [case for group in groups.values() for case in group]
+        plan = sweep.unit_plan(cases, "core2", sweep.board_fixtures("core2"))
+        self.assertTrue(plan["sessions"])
+        self.assertNotIn("skip_reason", cases[0])
 
     def test_batches_keep_module_and_chain_boundaries(self):
         def case(cid, module, chain=False):

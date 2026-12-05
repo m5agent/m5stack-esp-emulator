@@ -14,6 +14,20 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-12-06 Native Port A address reuse
+
+Virtual-device validation of stock UIFlow2 v2.5.5 on Core2, StickC Plus2 and
+AtomS3 with a DoF9 Unit at 0x68 on Port A. The Unit read its fixture values
+while `M5.Imu` read the on-board peer (MPU6886 at G21/G22 on the two classic
+boards, MPU6886 at G38/G39 on AtomS3) in the same session. The paired
+esp32sim change proves the board peers are gated by their own `pins()` net and
+the host now reserves only addresses that share the Port A GPIO pair. Session
+ids, firmware hashes, runtime identity and the per-board pin table are in the
+[summary](evidence/2026-12-06-native-port-a-address-reuse/summary.json). The
+reservation map keeps Basic v2.7, M5GO v2.6, Fire v2.6 and the NanoC6 ENV III
+variant; the AtomS3R stock image boot-looped in this lane, so AtomS3 is the
+S3 proof.
+
 ## 2026-12-06 Classic ESP32 I2C peer clock
 
 Virtual-device validation on stock UIFlow2 v2.5.5 images. The atom-lite

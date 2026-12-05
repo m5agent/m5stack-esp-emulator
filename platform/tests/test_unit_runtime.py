@@ -6,7 +6,8 @@ import json
 import math
 import unittest
 
-from unit_runtime import (NATIVE_SERVOS8_HEX_FIELDS, UnitError, UnitRegistry,
+from unit_runtime import (NATIVE_BOARD_I2C_PEERS, NATIVE_PORT_A_BOARD_ADDRESSES,
+                          NATIVE_SERVOS8_HEX_FIELDS, UnitError, UnitRegistry,
                           native_register_fixture, scalar_value)
 from _unit_host_control_evidence import CONTROL_WEB_CONTRACT
 from _unit_host_sensor_evidence import SENSOR_WEB_CONTRACT
@@ -64,13 +65,42 @@ class UnitRuntimeContractTests(unittest.TestCase):
                         "initial": {"imu-address": 0x68} if unit.startswith("dof") else {},
                     }])
                 self.assertEqual(caught.exception.code, "unit_address_conflict")
-        # Cardputer-ADV's BMI270 answers at 0x69, not 0x68.
-        with self.assertRaises(UnitError) as caught:
-            self.registry.attachments("cardputer-adv", "esp32sim", [{
-                "id": "bmi", "unit_id": "dof9", "port_id": "port-a",
-                "initial": {"imu-address": 0x69},
-            }])
-        self.assertEqual(caught.exception.code, "unit_address_conflict")
+
+    def test_native_separate_internal_bus_allows_reused_addresses(self):
+        # Port A is a different net from the internal bus on these boards, so
+        # a Unit may reuse the on-board address.
+        for board in ("core2", "tough", "stickc", "stickc-plus", "stickc-plus2",
+                      "atoms3", "atoms3r", "atoms3r-cam", "atoms3r-m12"):
+            with self.subTest(board=board):
+                attachment, = self.registry.attachments(board, "esp32sim", [{
+                    "id": "imu", "unit_id": "dof9", "port_id": "port-a",
+                    "initial": {"imu-address": 0x68},
+                }])
+                self.assertEqual(attachment["unit_id"], "dof9")
+        # Cardputer-ADV's BMI270 is at 0x69 on the internal G8/G9 net.
+        attachment, = self.registry.attachments("cardputer-adv", "esp32sim", [{
+            "id": "bmi", "unit_id": "dof9", "port_id": "port-a",
+            "initial": {"imu-address": 0x69},
+        }])
+        self.assertEqual(attachment["unit_id"], "dof9")
+
+    def test_native_port_a_reservations_match_shared_nets(self):
+        def port_a(host):
+            port = next((row for row in host["ports"] if row["id"] == "port-a"), None)
+            if port is None:
+                grove = [row for row in host["ports"] if row.get("visual_port") == "grove"]
+                port = grove[0] if len(grove) == 1 else None
+            return port
+
+        expected = {}
+        for board, (internal, devices) in NATIVE_BOARD_I2C_PEERS.items():
+            port = port_a(self.registry.hosts[board])
+            self.assertIsNotNone(port, board)
+            pins = (port["pins"].get("yellow"), port["pins"].get("white"))
+            expected[board] = tuple(sorted(devices)) if internal == pins else ()
+        self.assertEqual(set(NATIVE_PORT_A_BOARD_ADDRESSES), {board for board, rows in expected.items() if rows})
+        for board, rows in expected.items():
+            self.assertEqual(tuple(NATIVE_PORT_A_BOARD_ADDRESSES.get(board, ())), rows, board)
 
     def test_native_joystick2_position_range_is_validated(self):
         with self.assertRaises(UnitError) as caught:
