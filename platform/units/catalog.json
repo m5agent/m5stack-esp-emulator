@@ -22239,126 +22239,281 @@
         "Virtual-device guest evidence recorded in docs/evidence/2026-11-03-unit-batch7/report-env-ii.json for cores3; dual-slave TEMP/RH/P fixtures covered, sensor physics NOT RUN."
       ]
     },
-    {
-      "id": "encoder-motor-driver",
-      "name": "Unit EncoderMotor Driver",
-      "sku": "U232",
-      "visual_model_id": "hbridge",
-      "visual_asset": {
-        "entry": "src/units/hbridge/index.js",
-        "export": "Model"
-      },
-      "official_docs": "https://docs.m5stack.com/en/unit/Unit_EncoderMotor_Driver",
-      "checked_at": "2026-12-05",
-      "interface": {
-        "bus": "i2c",
-        "connector": "HY2.0-4P",
-        "address_7bit": [
-          47
-        ],
-        "pins": {
-          "yellow": {
-            "signal": "SDA",
-            "direction": "bidirectional"
+          {
+        "id": "encoder-motor-driver",
+        "name": "Unit EncoderMotor Driver",
+        "sku": "U232",
+        "visual_model_id": "hbridge",
+        "visual_asset": {
+          "entry": "src/units/hbridge/index.js",
+          "export": "Model"
+        },
+        "official_docs": "https://docs.m5stack.com/en/unit/Unit_EncoderMotor_Driver",
+        "checked_at": "2026-12-05",
+        "interface": {
+          "bus": "i2c",
+          "connector": "HY2.0-4P",
+          "address_7bit": [
+            47
+          ],
+          "pins": {
+            "yellow": {
+              "signal": "SDA",
+              "direction": "bidirectional"
+            },
+            "white": {
+              "signal": "SCL",
+              "direction": "bidirectional"
+            },
+            "red": {
+              "signal": "5V",
+              "direction": "power"
+            },
+            "black": {
+              "signal": "GND",
+              "direction": "ground"
+            }
           },
-          "white": {
-            "signal": "SCL",
-            "direction": "bidirectional"
-          },
-          "red": {
-            "signal": "5V",
-            "direction": "power"
-          },
-          "black": {
-            "signal": "GND",
-            "direction": "ground"
+          "power": {
+            "nominal_v": 5,
+            "source": "official-product-PinMap"
           }
         },
-        "power": {
-          "nominal_v": 5,
-          "source": "official-product-PinMap"
-        }
-      },
-      "runtime": {
-        "status": "unsupported",
-        "required_data_plane": "SoC I2C controller transactions to a device-local register model"
-      },
-      "research_status": "confirmed-contract",
-      "model_status": "planned",
-      "protocol": {
-        "status": "documented",
-        "summary": "Native Port A I2C register model."
-      },
-      "inputs": {},
-      "outputs": {},
-      "evidence": [
-        {
-          "kind": "official-product-page",
-          "url": "https://docs.m5stack.com/en/unit/Unit_EncoderMotor_Driver"
-        }
-      ],
-      "blocker": "QEMU model and physical hardware validation are pending."
-    },
-    {
-      "id": "encoder4-motor-driver",
-      "name": "Unit 4EncoderMotor Driver",
-      "sku": "U233",
-      "visual_model_id": "8encoder",
-      "visual_asset": {
-        "entry": "src/units/8encoder/index.js",
-        "export": "Model"
-      },
-      "official_docs": "https://docs.m5stack.com/en/unit/Unit_4EncoderMotor_Driver",
-      "checked_at": "2026-12-05",
-      "interface": {
-        "bus": "i2c",
-        "connector": "HY2.0-4P",
-        "address_7bit": [
-          36
-        ],
-        "pins": {
-          "yellow": {
-            "signal": "SDA",
-            "direction": "bidirectional"
+        "runtime": {
+          "status": "unsupported",
+          "required_data_plane": "SoC I2C controller transactions to a device-local register model"
+        },
+        "research_status": "confirmed-contract",
+        "model_status": "planned",
+        "protocol": {
+          "status": "documented",
+          "summary": "Native Port A I2C register model."
+        },
+        "inputs": {
+          "encoder-count": {
+            "type": "integer",
+            "label": "编码器计数",
+            "default": 0,
+            "default_source": "synthetic-test-fixture",
+            "readOnly": false,
+            "minimum": -2147483648,
+            "maximum": 2147483647
           },
-          "white": {
-            "signal": "SCL",
-            "direction": "bidirectional"
+          "motor-speed": {
+            "type": "integer",
+            "label": "电机速度采样",
+            "default": 0,
+            "default_source": "synthetic-test-fixture",
+            "readOnly": false,
+            "minimum": -127,
+            "maximum": 127
           },
-          "red": {
-            "signal": "5V",
-            "direction": "power"
+          "input-current-a": {
+            "type": "number",
+            "label": "母线电流",
+            "default": 0,
+            "default_source": "synthetic-test-fixture",
+            "readOnly": false,
+            "minimum": -1000,
+            "maximum": 1000
           },
-          "black": {
-            "signal": "GND",
-            "direction": "ground"
+          "input-voltage-mv": {
+            "type": "integer",
+            "label": "母线电压",
+            "default": 0,
+            "default_source": "synthetic-test-fixture",
+            "readOnly": false,
+            "minimum": 0,
+            "maximum": 65535
+          },
+          "input-voltage-adc": {
+            "type": "integer",
+            "label": "母线电压 ADC",
+            "default": 0,
+            "default_source": "synthetic-test-fixture",
+            "readOnly": false,
+            "minimum": 0,
+            "maximum": 65535
           }
         },
-        "power": {
-          "nominal_v": 5,
-          "source": "official-product-PinMap"
-        }
+        "outputs": {
+          "encoder-count": {
+            "type": "integer",
+            "label": "编码器计数",
+            "readOnly": true
+          },
+          "motor-speed": {
+            "type": "integer",
+            "label": "电机速度采样",
+            "readOnly": true
+          },
+          "input-current-a": {
+            "type": "number",
+            "label": "母线电流",
+            "readOnly": true
+          },
+          "input-voltage-v": {
+            "type": "number",
+            "label": "母线电压",
+            "readOnly": true
+          }
+        },
+        "evidence": [
+          {
+            "kind": "official-product-page",
+            "url": "https://docs.m5stack.com/en/unit/Unit_EncoderMotor_Driver"
+          }
+        ],
+        "blocker": "QEMU model and physical hardware validation are pending."
       },
-      "runtime": {
-        "status": "unsupported",
-        "required_data_plane": "SoC I2C controller transactions to a device-local register model"
+          {
+        "id": "encoder4-motor-driver",
+        "name": "Unit 4EncoderMotor Driver",
+        "sku": "U233",
+        "visual_model_id": "8encoder",
+        "visual_asset": {
+          "entry": "src/units/8encoder/index.js",
+          "export": "Model"
+        },
+        "official_docs": "https://docs.m5stack.com/en/unit/Unit_4EncoderMotor_Driver",
+        "checked_at": "2026-12-05",
+        "interface": {
+          "bus": "i2c",
+          "connector": "HY2.0-4P",
+          "address_7bit": [
+            36
+          ],
+          "pins": {
+            "yellow": {
+              "signal": "SDA",
+              "direction": "bidirectional"
+            },
+            "white": {
+              "signal": "SCL",
+              "direction": "bidirectional"
+            },
+            "red": {
+              "signal": "5V",
+              "direction": "power"
+            },
+            "black": {
+              "signal": "GND",
+              "direction": "ground"
+            }
+          },
+          "power": {
+            "nominal_v": 5,
+            "source": "official-product-PinMap"
+          }
+        },
+        "runtime": {
+          "status": "unsupported",
+          "required_data_plane": "SoC I2C controller transactions to a device-local register model"
+        },
+        "research_status": "confirmed-contract",
+        "model_status": "planned",
+        "protocol": {
+          "status": "documented",
+          "summary": "Native Port A I2C register model."
+        },
+        "inputs": {
+          "encoder-counts": {
+            "type": "array",
+            "label": "四通道编码器计数",
+            "default": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "default_source": "synthetic-test-fixture",
+            "items": {
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 2147483647
+            },
+            "minItems": 4,
+            "maxItems": 4,
+            "readOnly": false
+          },
+          "motor-speeds": {
+            "type": "array",
+            "label": "四通道电机速度采样",
+            "default": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "default_source": "synthetic-test-fixture",
+            "items": {
+              "type": "integer",
+              "minimum": -127,
+              "maximum": 127
+            },
+            "minItems": 4,
+            "maxItems": 4,
+            "readOnly": false
+          },
+          "input-current-a": {
+            "type": "number",
+            "label": "母线电流",
+            "default": 0,
+            "default_source": "synthetic-test-fixture",
+            "readOnly": false,
+            "minimum": -1000,
+            "maximum": 1000
+          },
+          "input-voltage-mv": {
+            "type": "integer",
+            "label": "母线电压",
+            "default": 0,
+            "default_source": "synthetic-test-fixture",
+            "readOnly": false,
+            "minimum": 0,
+            "maximum": 65535
+          },
+          "input-voltage-adc": {
+            "type": "integer",
+            "label": "母线电压 ADC",
+            "default": 0,
+            "default_source": "synthetic-test-fixture",
+            "readOnly": false,
+            "minimum": 0,
+            "maximum": 65535
+          }
+        },
+        "outputs": {
+          "encoder-counts": {
+            "type": "array",
+            "label": "四通道编码器计数",
+            "readOnly": true,
+            "items": {
+              "type": "integer"
+            }
+          },
+          "motor-speeds": {
+            "type": "array",
+            "label": "四通道电机速度采样",
+            "readOnly": true,
+            "items": {
+              "type": "integer"
+            }
+          },
+          "input-current-a": {
+            "type": "number",
+            "label": "母线电流",
+            "readOnly": true
+          }
+        },
+        "evidence": [
+          {
+            "kind": "official-product-page",
+            "url": "https://docs.m5stack.com/en/unit/Unit_4EncoderMotor_Driver"
+          }
+        ],
+        "blocker": "QEMU model and physical hardware validation are pending."
       },
-      "research_status": "confirmed-contract",
-      "model_status": "planned",
-      "protocol": {
-        "status": "documented",
-        "summary": "Native Port A I2C register model."
-      },
-      "inputs": {},
-      "outputs": {},
-      "evidence": [
-        {
-          "kind": "official-product-page",
-          "url": "https://docs.m5stack.com/en/unit/Unit_4EncoderMotor_Driver"
-        }
-      ],
-      "blocker": "QEMU model and physical hardware validation are pending."
-    },
     {
       "id": "digi-clock",
       "name": "Unit DigiClock",

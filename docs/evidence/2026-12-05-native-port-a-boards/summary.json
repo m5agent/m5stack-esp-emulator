@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-05",
+  "validation": "virtual-device validation",
+  "scope": "Native esp32sim Port A Unit admission and UIFlow2 v2.5.5 driver compatibility (Step16, DDS, Joystick2, Roller485, RollerCAN).",
+  "runtime": {
+    "repository": "https://github.com/m5agent/esp32sim",
+    "pr": "https://github.com/m5agent/esp32sim/pull/40",
+    "commit": "44a37532fcd4d594ae7ff8bb82b66bda58f69dee",
+    "binary_sha256": "28db5a3aac29e6e0700d0b95beefcc0de2f19bc1c04860190a671e3624c96c33",
+    "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7"
+  },
+  "service": {
+    "bind": "127.0.0.1:19791",
+    "state": "agent-owned private state directory",
+    "program_mode": "uiflow-live",
+    "max_program_revisions": 4096
+  },
+  "boards": [
+    {
+      "device": "atom-lite",
+      "firmware_sha256": "e212a8f9ee1370682b1c30afd18ca2c5e4121f60440ad2f86252fccd67250549",
+      "port": {"id": "port-a", "sda": 26, "scl": 32},
+      "session_id": "4d7da042814f45d597f815f25f2e13e1",
+      "units": ["step16", "dds", "joystick2"],
+      "guest_output": "NATIVE_PORT_A_UNITS 7 72 800068db (1234, 2345)",
+      "result": "PASS"
+    },
+    {
+      "device": "atoms3",
+      "firmware_sha256": "eb1f4b7dbfabc0c82e3f56d8848d4cffcf49cc98b9156bbd4ed24a79ab233942",
+      "port": {"id": "port-a", "sda": 2, "scl": 1},
+      "session_id": "69cf2a974a8c47449c6aae51b0167825",
+      "units": ["step16", "dds", "joystick2"],
+      "guest_output": "NATIVE_PORT_A_UNITS 7 72 800068db (1234, 2345)",
+      "result": "PASS"
+    },
+    {
+      "device": "stickc",
+      "firmware_sha256": "1b28d3c45f8a68428d2d68d4863991571c05d8c268c855c332d74064dc11d4f9",
+      "port": {"id": "custom", "sda": 32, "scl": 33},
+      "session_id": "3253067a05b64d5fb72f7810104f2355",
+      "units": ["step16", "dds", "joystick2"],
+      "guest_output": "NATIVE_PORT_A_UNITS 7 72 800068db (1234, 2345)",
+      "result": "PASS"
+    }
+  ],
+  "core2_roller": [
+    {
+      "device": "core2",
+      "firmware_sha256": "262ec17a3eb843b543a6763941d8945584763390b12cb7075ebfa28f88ab4105",
+      "port": {"id": "port-a", "sda": 32, "scl": 33},
+      "unit": "roller485",
+      "session_id": "b1fa5563541948e380411b68da2ba6cb",
+      "guest_output": "NATIVE_ROLLER485UNIT_CORE2 2 -146 -111",
+      "result": "PASS"
+    },
+    {
+      "device": "core2",
+      "firmware_sha256": "262ec17a3eb843b543a6763941d8945584763390b12cb7075ebfa28f88ab4105",
+      "port": {"id": "port-a", "sda": 32, "scl": 33},
+      "unit": "rollercan",
+      "session_id": "e095bde581a84b8f8bc9755260e5795d",
+      "guest_output": "NATIVE_ROLLERCANUNIT_CORE2 2 -148 -111",
+      "result": "PASS"
+    }
+  ],
+  "stimulus_readback": {
+    "session_id": "recorded in the host PR validation log",
+    "device": "cores3",
+    "firmware_sha256": "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833",
+    "encoder_motor_driver": {"encoder-count": -1234, "motor-speed": -42, "input-current-a": 1.25, "input-voltage-v": 5.0},
+    "encoder4_motor_driver": {"encoder-counts": [10, 20, 30, 40], "motor-speeds": [1, -2, 3, -4], "input-current-a": 0.5},
+    "mq": {"adc8": 209, "adc12": 3350, "reference-mv": 1100, "sensor-mv": 900, "ntc-mv": 1150, "ntc-ohm": 12000},
+    "hbridge": {"adc8": 128, "adc16": 2048, "vin-current-a": -0.5},
+    "joystick2": {"position": [1234, 2345], "mapped-x-after-deadzone": 1162}
+  },
+  "unit_id": {
+    "session_id": "26a35fe72d4a4cc1ac70ae703a92efeb",
+    "sha256_abc": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+    "revision": "0x260",
+    "serial": "101112131415161718",
+    "gen_key_bytes": 64,
+    "signature_bytes": 64,
+    "ecdh_bytes": 32,
+    "aes_round_trip": "PASS"
+  },
+  "limitations": [
+    "Virtual-device validation only; no physical RF, power, acoustics, optics, mechanics or electrical behavior.",
+    "IDUnit keys, ECDH and AES use deterministic non-secret test material; no secure-element claim.",
+    "Encoder/motor physics, gas-sensor chemistry and joystick mechanics remain unmodeled.",
+    "Roller485/ROLLERCAN lite variants share the validated register model but were not separately re-run on Core2."
+  ]
+}

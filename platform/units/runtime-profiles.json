@@ -2,7 +2,7 @@
   "schema_version": 1,
   "units": {
     "servo8-hat": {
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "status": "implemented",
       "hosts": [
         "sticks3"
@@ -35,7 +35,7 @@
     },
     "8servos": {
       "status": "implemented",
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "hosts": [
         "cores3"
       ],
@@ -73,8 +73,8 @@
       "hosts": [
         "cores3"
       ],
-      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5"],
-      "blocker": "Only the official UIFlow2 Unit register path and virtual-device session are covered. Analog calibration, mechanical travel and optical RGB behavior remain unvalidated.",
+      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
+      "blocker": "Guest/Device Service evidence covers the official UIFlow2 Joystick2Unit register path on Port A: raw ADC 0x00..0x03 is derived from the creation-time -4096..4096 position, 0x50..0x53 follows the 0x40..0x4f mapping/deadzone registers, 0x30..0x32 LED writes and the 0xff address change are accepted. Only the register path and virtual-device session are covered; analog calibration, mechanical travel and optical RGB behavior remain unvalidated. The frozen driver decodes get_adc_value() with signed '<hh' although the documented range is 0..65535; that is a driver issue.",
       "address_input": "i2c-address",
       "default_address_7bit": 99,
       "inputs": {
@@ -120,7 +120,7 @@
       }
     },
     "nfc": {
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -151,7 +151,7 @@
       }
     },
     "env-iii": {
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "status": "implemented",
       "hosts": [
         "cores3",
@@ -393,7 +393,7 @@
       }
     },
     "ultrasonic-i2c": {
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "status": "implemented",
       "hosts": [
         "cores3",
@@ -743,7 +743,7 @@
       }
     },
     "color": {
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "status": "implemented",
       "hosts": [
         "cores3",
@@ -928,7 +928,7 @@
       }
     },
     "tof": {
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "status": "implemented",
       "hosts": [
         "cores3",
@@ -1327,7 +1327,7 @@
     },
     "joystick-v11": {
       "status": "implemented",
-      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5"],
+      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "hosts": [
         "cores3",
         "atoms3r",
@@ -1809,7 +1809,7 @@
     },
     "ncir": {
       "status": "implemented",
-      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5"],
+      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "hosts": [
         "cores3",
         "atoms3r",
@@ -1981,7 +1981,7 @@
       }
     },
     "heart": {
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "status": "implemented",
       "hosts": [
         "cores3",
@@ -2154,7 +2154,7 @@
       }
     },
     "encoder": {
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "status": "implemented",
       "hosts": [
         "cores3",
@@ -2398,7 +2398,7 @@
       }
     },
     "thermal": {
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -2479,7 +2479,7 @@
       }
     },
     "tvoc": {
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "status": "implemented",
       "hosts": [
         "cores3",
@@ -2926,7 +2926,7 @@
       }
     },
     "rfid2": {
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "status": "implemented",
       "hosts": [
         "cores3",
@@ -3478,7 +3478,7 @@
       }
     },
     "cardkb": {
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "status": "implemented",
       "hosts": [
         "cores3",
@@ -3763,7 +3763,7 @@
     },
     "8encoder": {
       "status": "implemented",
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "hosts": [
         "cores3",
         "atoms3r",
@@ -4012,7 +4012,7 @@
       }
     },
     "scroll": {
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "max_live_input_fields": 1,
       "status": "implemented",
       "hosts": [
@@ -4995,7 +4995,7 @@
       }
     },
     "dlight": {
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "status": "implemented",
       "hosts": [
         "atoms3r"
@@ -5048,7 +5048,7 @@
     },
     "accel": {
       "status": "implemented",
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "hosts": [
         "sticks3"
       ],
@@ -5121,7 +5121,7 @@
       "hosts": [
         "cores3"
       ],
-      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5"],
+      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "blocker": "Guest/Device Service evidence covers the frozen U097 driver on CoreS3: 0x10 mode round-trip, per-channel relay/LED read-modify-write, set_relay_all(1) writing 0xff (relays and LEDs all on) and readable QOM relay-*/led-*-level mirroring guest readback. Relay contacts/load/timing/isolation are NOT RUN and the product-page reverse bit order remains a documented conflict (driver order implemented).",
       "inputs": {},
       "state": {
@@ -5190,7 +5190,7 @@
     },
     "weight-i2c": {
       "status": "implemented",
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "hosts": [
         "stopwatch"
       ],
@@ -5257,7 +5257,7 @@
       "hosts": [
         "atoms3r"
       ],
-      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5"],
+      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "blocker": "Guest/Device Service evidence covers the frozen NCIR2Unit driver on AtomS3R: object/chip temperature readback from fixtures (25.5/30.25C and -20.5C), emissivity/threshold/alarm-LED/buzzer/RGB/save register round-trips and QOM rgb-led/buzzer-on. The 0x5A address conflicts with ncir (MLX90614) and cannot share a bus, the STM32 alarm state machine and infrared optics/emissivity physics are NOT RUN, and the signed int16 x0.01 encode limit (+327.67C) means the product-page 380C range is unresolved and saturates (no 380C correctness claim).",
       "inputs": {
         "object-c": {
@@ -5325,7 +5325,7 @@
       }
     },
     "extio2": {
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "status": "implemented",
       "hosts": [
         "sticks3"
@@ -5407,7 +5407,7 @@
     },
     "hbridge": {
       "status": "implemented",
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "hosts": [
         "cores3"
       ],
@@ -5476,7 +5476,7 @@
     },
     "joystick": {
       "status": "implemented",
-      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5"],
+      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "hosts": [
         "cores3"
       ],
@@ -5674,7 +5674,7 @@
       }
     },
     "dac": {
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -5739,7 +5739,7 @@
       }
     },
     "bps": {
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "status": "implemented",
       "hosts": [
         "sticks3"
@@ -5801,7 +5801,7 @@
       }
     },
     "adc-v11": {
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "status": "implemented",
       "hosts": [
         "stopwatch"
@@ -5863,7 +5863,7 @@
       }
     },
     "env": {
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "status": "implemented",
       "hosts": [
         "atoms3r"
@@ -5929,7 +5929,7 @@
     },
     "ameter": {
       "status": "implemented",
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "hosts": [
         "sticks3"
       ],
@@ -5994,7 +5994,7 @@
     },
     "extencoder": {
       "status": "implemented",
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "hosts": [
         "cores3"
       ],
@@ -6086,7 +6086,7 @@
     },
     "ain4-20ma": {
       "status": "implemented",
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "hosts": [
         "stopwatch"
       ],
@@ -6159,7 +6159,7 @@
       }
     },
     "acssr": {
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "status": "implemented",
       "hosts": [
         "atoms3r"
@@ -6227,7 +6227,7 @@
       }
     },
     "gesture": {
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "status": "implemented",
       "hosts": [
         "sticks3"
@@ -6292,7 +6292,7 @@
       }
     },
     "rfid": {
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -6482,7 +6482,7 @@
       }
     },
     "extio": {
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "status": "implemented",
       "hosts": [
         "sticks3"
@@ -6550,7 +6550,7 @@
       }
     },
     "dac2": {
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -6609,7 +6609,7 @@
     },
     "scales": {
       "status": "implemented",
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "hosts": [
         "sticks3"
       ],
@@ -6695,7 +6695,7 @@
     },
     "vmeter": {
       "status": "implemented",
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "hosts": [
         "cores3"
       ],
@@ -6762,7 +6762,7 @@
       }
     },
     "adc": {
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "status": "implemented",
       "hosts": [
         "stopwatch"
@@ -6827,7 +6827,7 @@
       }
     },
     "env-iv": {
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "status": "implemented",
       "hosts": [
         "atoms3r"
@@ -6897,7 +6897,7 @@
       }
     },
     "co2": {
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "status": "implemented",
       "hosts": [
         "sticks3"
@@ -6977,7 +6977,7 @@
     },
     "pbhub": {
       "status": "implemented",
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "hosts": [
         "cores3"
       ],
@@ -7224,7 +7224,7 @@
       }
     },
     "co2l": {
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -7423,7 +7423,7 @@
       }
     },
     "tof4m": {
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -7561,7 +7561,7 @@
     },
     "bldc-driver": {
       "status": "implemented",
-      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5"],
+      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "hosts": [
         "cores3"
       ],
@@ -7654,7 +7654,7 @@
     },
     "ac-measure": {
       "status": "implemented",
-      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5"],
+      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "hosts": [
         "cores3"
       ],
@@ -7752,12 +7752,12 @@
       }
     },
     "dds": {
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "status": "implemented",
       "hosts": [
         "cores3"
       ],
-      "blocker": "Guest/Device Service evidence covers the frozen DDSUnit/AD9833 register path on cores3: separate set_freq(1000Hz)/set_phase(90deg)/set_mode(sine)/set_ctrl(0x80) reads back guest 81/800068db/8200/80 and QOM frequency~1000Hz, phase~90deg, waveform=1, ctrl-word=0x80. AD9833 analog waveform/amplitude/phase accuracy/output impedance/0-0.6V are NOT RUN. The frozen combined set_freq_phase()/quick_output() 6-byte burst at 0x30 is NACKed by the 0136 model and the 0136 read snapshot overlaps frequency reg1 with phase reg0; both remain unresolved model gaps (evidence uses the separate APIs and records the guest 0x34 readback boundary).",
+      "blocker": "Guest/Device Service evidence covers the frozen DDSUnit/AD9833 register path on cores3: separate set_freq(1000Hz)/set_phase(90deg)/set_mode(sine)/set_ctrl(0x80) reads back guest 81/800068db/8200/80 and the combined set_freq_phase() 6-byte burst reads 800068db8200; quick_output(1,1000,0) reads mode 81 and ctrl 80. QOM frequency~1000Hz, phase~90deg, waveform=1, ctrl-word=0x80. AD9833 analog waveform/amplitude/phase accuracy/output impedance/0-0.6V are NOT RUN. select_freq_reg()/select_phase_reg() call the non-existent machine.I2C.read_u8() on the frozen driver; that is a driver issue, not a model gap.",
       "inputs": {
         "waveform": {
           "property": "waveform"
@@ -7949,7 +7949,7 @@
     },
     "pbhub-v11": {
       "status": "implemented",
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "hosts": [
         "cores3"
       ],
@@ -8147,7 +8147,7 @@
     },
     "8angle": {
       "status": "implemented",
-      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5"],
+      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "hosts": [
         "cores3"
       ],
@@ -8222,7 +8222,7 @@
       }
     },
     "kmeter-iso-v11": {
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -8296,7 +8296,7 @@
     },
     "pahub-v20": {
       "status": "implemented",
-      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5"],
+      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "hosts": [
         "cores3"
       ],
@@ -8363,7 +8363,7 @@
     },
     "rtc": {
       "status": "implemented",
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "hosts": [
         "cores3"
       ],
@@ -8426,7 +8426,7 @@
       }
     },
     "tmos-pir": {
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -8776,7 +8776,7 @@
     },
     "mini-scales": {
       "status": "implemented",
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "hosts": [
         "cores3"
       ],
@@ -9046,7 +9046,7 @@
       }
     },
     "mini-imu": {
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -9157,7 +9157,7 @@
       }
     },
     "env-pro": {
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -9248,11 +9248,11 @@
     },
     "unit-id": {
       "status": "implemented",
-      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5"],
+      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "hosts": [
         "cores3"
       ],
-      "blocker": "Guest IDUnit on cores3 completed the ATECC608A wake-to-address-0 path: the frozen driver's 0x00 wake token written to I2C address 0x00 is ACKed as the broadcast wake (28 wakes observed), command frames survive the inter-command wake and are reset only by the next 0x03 command word. INFO revision=0x260, READ serial fixture=101112131415161718, SHA-256 digest fixture and GEN_KEY public-key fixture all equal the QOM fixtures; randint returns a deterministic value inside the requested range. 0156 also fixes the response CRC to the frozen driver's exact _at_crc algorithm, READ/SHA/NONCE/GEN_KEY response modes, and exposes serial/wake/idle/read QOM fixtures. All values are fixed non-secret test vectors; real ECDSA/AES-GCM/Trust&GO certificate chains, key-slot locking/permissions, the 10Kb EEPROM and production key material are NOT RUN/absent.",
+      "blocker": "Native esp32sim ATECC608B fixture on cores3 answers the UIFlow2 IDUnit command set: INFO revision 0x260 and serial fixture, RANDOM, SHA-256 start/update/digest (FIPS abc vector ba7816bf...), GEN_KEY/SIGN 64-byte vectors, VERIFY, NONCE pass-through, ECDH 32 bytes and AES-128-ECB with a fixed non-secret test key. No real key, certificate, ECDSA conformance or secure-element behavior is claimed. The driver's randint()/randrange() defaults (min=max=0) still divide by zero; that is a driver issue.",
       "inputs": {
         "revision": {
           "property": "revision"
@@ -9349,7 +9349,7 @@
     },
     "thermal2": {
       "status": "implemented",
-      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5"],
+      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "hosts": [
         "cores3"
       ],
@@ -9449,7 +9449,7 @@
     },
     "qrcode": {
       "status": "implemented",
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "hosts": [
         "cores3"
       ],
@@ -9740,7 +9740,7 @@
       }
     },
     "mini-tof-90": {
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -9813,7 +9813,7 @@
     },
     "hbridge-v11": {
       "status": "implemented",
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "hosts": [
         "cores3"
       ],
@@ -9905,7 +9905,7 @@
       }
     },
     "cardkb-original": {
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -10004,7 +10004,7 @@
       }
     },
     "env-ii": {
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -10088,24 +10088,106 @@
       }
     },
     "encoder-motor-driver": {
+      "status": "implemented",
       "esp32sim_hosts": [
         "cores3"
       ],
-      "status": "unsupported",
-      "hosts": [],
-      "blocker": "QEMU model is unavailable.",
-      "inputs": {},
-      "state": {}
+      "hosts": [
+        "cores3"
+      ],
+      "model_completeness": "partial",
+      "blocker": "Native esp32sim register model covers the UIFlow2 EncoderMotorDriverUnit/Encoder4MotorDriverUnit maps: PWM duty, motor mode, encoder counts, motor-speed samples, input current/voltage, PID/targets, soft-start/sleep and identity. The fixture path is creation-time Unit input; live unit-input is not supported for esp32sim sessions. Motor torque, FOC/PID dynamics, encoder edge physics and electrical behavior are NOT RUN.",
+      "inputs": {
+        "encoder-count": {
+          "property": "encoder-count"
+        },
+        "motor-speed": {
+          "property": "motor-speed"
+        },
+        "input-current-a": {
+          "property": "input-current-a"
+        },
+        "input-voltage-mv": {
+          "property": "input-voltage-mv"
+        },
+        "input-voltage-adc": {
+          "property": "input-voltage-adc"
+        }
+      },
+      "state": {
+        "transactions": {
+          "property": "transactions"
+        },
+        "read-bytes": {
+          "property": "read-bytes"
+        },
+        "written-bytes": {
+          "property": "written-bytes"
+        },
+        "encoder-count": {
+          "property": "encoder-count"
+        },
+        "motor-speed": {
+          "property": "motor-speed"
+        },
+        "input-current-a": {
+          "property": "input-current-a"
+        },
+        "input-voltage-v": {
+          "property": "input-voltage-v"
+        }
+      }
     },
     "encoder4-motor-driver": {
+      "status": "implemented",
       "esp32sim_hosts": [
         "cores3"
       ],
-      "status": "unsupported",
-      "hosts": [],
-      "blocker": "QEMU model is unavailable.",
-      "inputs": {},
-      "state": {}
+      "hosts": [
+        "cores3"
+      ],
+      "model_completeness": "partial",
+      "blocker": "Native esp32sim register model covers the UIFlow2 Encoder4MotorDriverUnit map for four channels: PWM duty, motor mode, per-channel encoder counts and speed samples, shared input current/voltage, PID/targets, soft-start and identity. The fixture path is creation-time Unit input; live unit-input is not supported for esp32sim sessions. Motor torque, FOC/PID dynamics, encoder edge physics and electrical behavior are NOT RUN.",
+      "inputs": {
+        "encoder-counts": {
+          "property": "encoder-counts"
+        },
+        "motor-speeds": {
+          "property": "motor-speeds"
+        },
+        "input-current-a": {
+          "property": "input-current-a"
+        },
+        "input-voltage-mv": {
+          "property": "input-voltage-mv"
+        },
+        "input-voltage-adc": {
+          "property": "input-voltage-adc"
+        }
+      },
+      "state": {
+        "transactions": {
+          "property": "transactions"
+        },
+        "read-bytes": {
+          "property": "read-bytes"
+        },
+        "written-bytes": {
+          "property": "written-bytes"
+        },
+        "encoder-counts": {
+          "property": "encoder-counts"
+        },
+        "motor-speeds": {
+          "property": "motor-speeds"
+        },
+        "input-current-a": {
+          "property": "input-current-a"
+        },
+        "input-voltage-v": {
+          "property": "input-voltage-v"
+        }
+      }
     },
     "digi-clock": {
       "esp32sim_hosts": [
@@ -10548,7 +10630,7 @@
       }
     },
     "mini-imu-pro": {
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -10712,7 +10794,7 @@
     },
     "pahub-v21": {
       "status": "implemented",
-      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5"],
+      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "hosts": [
         "cores3"
       ],
@@ -10950,7 +11032,7 @@
       }
     },
     "lcd": {
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -11122,7 +11204,7 @@
       "notes": "Guest CAN lane PASS on the shared m5can/TWAI model: the guest wrote one standard frame 123#0102030405060708 observed on the cores3 m5-canbus (frames-observed=1, last-frame-hex=123#0102030405060708), and the host fixture frame 456#deadbeef injected through QOM inject-hex was received by the guest TWAI (injected-frames=1, guest recv 456#deadbeef, state RUNNING). Same frozen `unit/can.py` wrapper release limitation as Unit CAN (official `m5can` C module used by the probe). The TJA1051T/3 non-isolated transceiver, on-board 120ohm termination, isolation, bit timing and real bus arbitration are NOT modeled and NOT RUN; PORT.C is substituted by the cores3 PORT.A harness in this evidence."
     },
     "oled": {
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -11232,7 +11314,7 @@
       }
     },
     "mini-oled": {
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -11342,7 +11424,7 @@
       }
     },
     "glass2": {
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -11764,7 +11846,7 @@
       }
     },
     "glass": {
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -12398,7 +12480,7 @@
     },
     "cardkb2": {
       "status": "implemented",
-      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5"],
+      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "hosts": [
         "cores3"
       ],
@@ -12490,7 +12572,7 @@
     },
     "8servos2-i2c": {
       "status": "implemented",
-      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5"],
+      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "hosts": [
         "cores3"
       ],
@@ -12645,7 +12727,7 @@
     },
     "bmm350": {
       "status": "implemented",
-      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5"],
+      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "hosts": [
         "cores3"
       ],
@@ -12754,7 +12836,7 @@
     },
     "ina226-10a": {
       "status": "implemented",
-      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5"],
+      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "hosts": [
         "cores3"
       ],
@@ -12857,7 +12939,7 @@
     },
     "rollercan": {
       "status": "implemented",
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "core2", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "hosts": [
         "cores3"
       ],
@@ -12986,7 +13068,7 @@
       }
     },
     "dcssr": {
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "status": "implemented",
       "hosts": [
         "cores3"
@@ -13078,7 +13160,7 @@
     },
     "ina226-1a": {
       "status": "implemented",
-      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5"],
+      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "hosts": [
         "cores3"
       ],
@@ -13181,7 +13263,7 @@
     },
     "dof6": {
       "status": "implemented",
-      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5"],
+      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "hosts": [
         "cores3"
       ],
@@ -13303,7 +13385,7 @@
     },
     "dof9": {
       "status": "implemented",
-      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5"],
+      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "hosts": [
         "cores3"
       ],
@@ -13434,7 +13516,7 @@
     },
     "dof10": {
       "status": "implemented",
-      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5"],
+      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "hosts": [
         "cores3"
       ],
@@ -13739,7 +13821,7 @@
     },
     "roller485": {
       "status": "implemented",
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "core2", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "hosts": [
         "cores3"
       ],
@@ -13869,7 +13951,7 @@
     },
     "roller485-lite": {
       "status": "implemented",
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "core2", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "hosts": [
         "cores3"
       ],
@@ -13999,7 +14081,7 @@
     },
     "rollercan-lite": {
       "status": "implemented",
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "core2", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "hosts": [
         "cores3"
       ],
@@ -14129,7 +14211,7 @@
     },
     "byteswitch": {
       "status": "implemented",
-      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5"],
+      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "hosts": [
         "cores3"
       ],
@@ -14242,7 +14324,7 @@
     },
     "bytebutton": {
       "status": "implemented",
-      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5"],
+      "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "hosts": [
         "cores3"
       ],
@@ -14355,7 +14437,7 @@
     },
     "step16": {
       "status": "implemented",
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "hosts": [
         "cores3"
       ],
@@ -14477,7 +14559,7 @@
     },
     "timerpwr": {
       "status": "implemented",
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "hosts": [
         "cores3"
       ],
@@ -14638,7 +14720,7 @@
     },
     "mq": {
       "status": "implemented",
-      "esp32sim_hosts": ["cores3"],
+      "esp32sim_hosts": ["cores3", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
       "hosts": [
         "cores3"
       ],

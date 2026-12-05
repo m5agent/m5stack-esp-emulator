@@ -32,6 +32,10 @@ NATIVE_CONTROL_DEFAULTS = {
     "8encoder": {"counters": [0] * 8, "pressed": [False] * 8, "switch-on": False},
     "extencoder": {"counter": 0, "perimeter": 0, "pulse": 0, "zero-pulse": 0, "zero-mode": 0, "fw-version": 2},
     "8servos": {},
+    "encoder-motor-driver": {"encoder-count": 0, "motor-speed": 0, "input-current-a": 0,
+                             "input-voltage-mv": 0, "input-voltage-adc": 0},
+    "encoder4-motor-driver": {"encoder-counts": [0, 0, 0, 0], "motor-speeds": [0, 0, 0, 0],
+                              "input-current-a": 0, "input-voltage-mv": 0, "input-voltage-adc": 0},
 }
 NATIVE_SENSOR_DEFAULTS = {
     "rtc": {"unix-time": 1704067200, "running": True},
@@ -75,7 +79,7 @@ NATIVE_ENVIRONMENT_DEFAULTS = {
     "rfid": {"card-present": False, "uid-hex": "04010203", "card-data-hex": "0" * 32},
 }
 NATIVE_DISPLAY_IO_DEFAULTS = {
-    **dict.fromkeys(("encoder-motor-driver", "encoder4-motor-driver", "digi-clock"), {}),
+    "digi-clock": {},
     "kmeter": {"thermocouple-c": 25, "internal-c": 25},
     "glass": {"button-states": 0, "buzzer-hex": ""},
     **dict.fromkeys(("glass2", "mini-oled", "oled"),
@@ -175,6 +179,19 @@ def native_register_fixture(unit_id: str, initial: dict) -> str:
                 raise UnitError("invalid_unit_input", f"{field} must be between {minimum} and {maximum}")
     if unit_id in {"hbridge", "hbridge-v11"} and not -1000 <= values["vin-current-a"] <= 1000:
         raise UnitError("invalid_unit_input", "vin-current-a must be between -1000 and 1000")
+    if unit_id in {"encoder-motor-driver", "encoder4-motor-driver"}:
+        if not -1000 <= values["input-current-a"] <= 1000:
+            raise UnitError("invalid_unit_input", "input-current-a must be between -1000 and 1000")
+        for field in ("input-voltage-mv", "input-voltage-adc"):
+            if not 0 <= values[field] <= 65535:
+                raise UnitError("invalid_unit_input", f"{field} must be between 0 and 65535")
+        channels = 1 if unit_id == "encoder-motor-driver" else 4
+        counts = values.get("encoder-counts", [values.get("encoder-count", 0)] * channels)
+        speeds = values.get("motor-speeds", [values.get("motor-speed", 0)] * channels)
+        if len(counts) != channels or len(speeds) != channels:
+            raise UnitError("invalid_unit_input", f"{unit_id} requires {channels} channels")
+        if any(not -127 <= speed <= 127 for speed in speeds):
+            raise UnitError("invalid_unit_input", "motor speed must be between -127 and 127")
     if unit_id == "rtc" and values["unix-time"] >= 4102444800:
         raise UnitError("invalid_unit_input", "BM8563 fixture requires a timestamp before 2100")
 
@@ -199,7 +216,7 @@ NATIVE_SERVOS8_HEX_FIELDS = {
 # The other admitted boards route their on-board peers to separate nets.
 NATIVE_PORT_A_BOARD_ADDRESSES = {
     "basic-v27": (0x75,),  # IP5306
-    "core2": (),
+    "core2": (0x34, 0x38, 0x51, 0x68),  # AXP2101, FT6336U, BM8563, MPU6886
     "cores3": (),
     "dial": (),
     "nesso-n1": (),
@@ -208,6 +225,29 @@ NATIVE_PORT_A_BOARD_ADDRESSES = {
     "stamplc": (),
     "stopwatch": (),
     "tab5": (),
+    # On-board peers that share the emulated I2C controllers with Port A.
+    "atom-lite": (0x68,),
+    "atom-matrix": (0x68,),
+    "atom-matrix-v11": (0x68,),
+    "atoms3": (0x68,),
+    "atoms3-lite": (0x68,),
+    "atoms3r": (0x68,),
+    "atoms3r-cam": (0x68,),
+    "atoms3r-m12": (0x68,),
+    "atoms3u": (0x68,),
+    "atomu": (0x68,),
+    "atom-echo": (0x68,),
+    "atom-echos3r": (0x68,),
+    "cardputer-adv": (0x18, 0x34, 0x68),
+    "fire-v26": (0x75,),
+    "m5go-v26": (0x75,),
+    "nanoc6": (0x44, 0x70),
+    "stickc": (0x34, 0x51, 0x68),
+    "stickc-plus": (0x34, 0x51, 0x68),
+    "stickc-plus-se": (0x34, 0x51),
+    "stickc-plus2": (0x51, 0x68),
+    "sticks3": (0x68,),
+    "tough": (0x2e, 0x34, 0x51, 0x68),
 }
 MAX_ATTACHMENTS = 16
 
@@ -342,10 +382,15 @@ class UnitRegistry:
             for unit in units:
                 runtime = "esp32sim" if device_id in unit["runtime"].get("esp32sim_hosts", ()) else "qemu"
                 ports = []
+                grove_ports = [row for row in self.hosts[device_id]["ports"]
+                               if row.get("visual_port") == "grove"]
                 for port in self.hosts[device_id]["ports"]:
-                    # Native Unit wiring is Port A only. Preserve options provided
-                    # by the explicit QEMU backend on other ports.
-                    port_runtime = runtime if port["id"] == "port-a" else "qemu"
+                    # Native Unit wiring is the board's single Grove/Port A
+                    # connector. Preserve options provided by the explicit QEMU
+                    # backend on other ports.
+                    primary = port["id"] == "port-a" or (
+                        port.get("visual_port") == "grove" and len(grove_ports) == 1)
+                    port_runtime = runtime if primary else "qemu"
                     admission = {"port_id": port["id"], "admitted": False, "runtime": port_runtime}
                     try:
                         self.attachments(device_id, port_runtime, [{
@@ -401,8 +446,14 @@ class UnitRegistry:
         return values
 
     def native_attachments(self, device_id: str, rows: list) -> list[dict]:
-        port = next((port for port in self.hosts.get(device_id, {}).get("ports", ())
-                     if port["id"] == "port-a"), None)
+        ports = self.hosts.get(device_id, {}).get("ports", ())
+        port = next((port for port in ports if port["id"] == "port-a"), None)
+        if port is None:
+            # Some boards label their single Grove connector PORT.CUSTOM or
+            # CUSTOM. It is still the board's only Grove/Port A data bus.
+            grove = [port for port in ports if port.get("visual_port") == "grove"]
+            if len(grove) == 1:
+                port = grove[0]
         if port is None:
             raise UnitError("units_not_supported", "esp32sim Port A wiring is unavailable", 409)
         attachments, occupied, instances = [], {}, {}
@@ -421,7 +472,7 @@ class UnitRegistry:
             port_id = row.get("port_id")
             channel = None
             if parent is None:
-                if port_id != "port-a":
+                if port_id not in {"port-a", port["id"]}:
                     raise UnitError("units_not_supported", "Native root Units require Port A", 409)
             else:
                 if not isinstance(parent, str) or not INSTANCE_ID.fullmatch(parent):

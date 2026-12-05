@@ -110,6 +110,42 @@ and CoreS3. The [summary](evidence/2026-12-04-native-port-a/summary.json) record
 firmware and native runtime hashes, fixture inputs, serial readback, evidence ZIP hashes and terminal session states.
 Physical hardware and kinds outside these three Units were outside this run.
 
+## 2026-12-05 Native Port A model fixes and board admission
+
+Virtual-device validation on an agent-owned native Device Service
+(`127.0.0.1:19791`, private state/token, `--max-program-revisions 4096`) with
+esp32sim PR https://github.com/m5agent/esp32sim/pull/40 at
+`44a37532fcd4d594ae7ff8bb82b66bda58f69dee`, binary SHA-256
+`28db5a3aac29e6e0700d0b95beefcc0de2f19bc1c04860190a671e3624c96c33`, and the
+official UIFlow2 v2.5.5 images. The [summary](evidence/2026-12-05-native-port-a-boards/summary.json)
+binds each board to its firmware hash, Port A pins, Unit set, guest serial
+readback and session id.
+
+- **Board admission.** Atom Lite (`G26/G32`), AtomS3 (`G2/G1`) and StickC
+  (`G32/G33` custom Grove) each ran Step16, DDS and Joystick2 through the stock
+  UIFlow2 drivers. Guest readback was `7 72 800068db (1234, 2345)` on all
+  three; the guest reached the units through the emulated I2C controller.
+- **Core2 Roller.** Roller485 and RollerCAN were previously blocked because
+  their runtime profiles only listed CoreS3. After adding Core2 admission the
+  stock drivers read firmware 3, product id 1/2 and motor speed -101/-103, then
+  round-tripped mode 2, speed -146/-148 and position -111.
+- **Unit ID crypto.** CoreS3 `IDUnit` now returns the FIPS SHA-256 of `abc`,
+  64-byte GEN_KEY/SIGN vectors, 32-byte ECDH, and AES-128-ECB round-trip. Keys
+  and AES use deterministic non-secret fixture material; this is not a secure
+  element or ECDSA-conformance claim.
+- **Stimulus.** CoreS3 creation inputs now reach the driver: encoder count
+  -1234, motor speed -42, input current 1.25 A, 5.0 V; Encoder4 counts
+  10/20/30/40; MQ ADC 209/3350 and 900 mV sensor; HBridge ADC 128/2048 and
+  -0.5 A; Joystick2 position (1234, 2345) and remapped 1162 after a deadzone.
+- **Thermal2.** `get_temp_differential` reads the 0x76 register value instead
+  of zero.
+
+Limits: virtual-device only. Motor/gas/mechanical physics, real RF/power,
+physical optics and electrical behavior remain NOT RUN. The UIFlow2
+`IDUnit.randint(0, 0)` / `randrange(0, 0)` divide-by-zero and
+`Joystick2Unit.get_adc_value` signed `<hh` decode remain driver issues; see the
+host PR notes rather than model changes.
+
 ## 2026-12-04 UIFlow2 v2.5.5 API sweep invocation coverage
 
 Virtual-device validation on an agent-owned native Device Service (isolated

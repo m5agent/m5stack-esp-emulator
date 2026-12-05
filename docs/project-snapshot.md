@@ -78,8 +78,8 @@
 
 ## 外接 Unit 库存与准入
 
-- Unit 登记：`164` 款；主机接线登记：`24` 款。
-- Runtime profile 状态：`implemented` 158，`planned` 2，`unsupported` 4。
+- Unit 登记：`164` 款；主机接线登记：`36` 款。
+- Runtime profile 状态：`implemented` 160，`planned` 2，`unsupported` 2。
 - 固定视觉源：[https://github.com/yuyun2000/m5stack-models](https://github.com/yuyun2000/m5stack-models)，commit `edaf1d5a0e379dd0ff7cbc8124608c07fb2ef4ae`；包含 `43` 款主机、`189` 款 Unit。视觉库存不构成控制器或电气验证。
 - 仅视觉主机：`atoms3r-ai-chatbot`，`atoms3r-cam-ai-chatbot`，`atoms3r-ext`，`atoms3r-m12-volcengine-kit`，`stickv`；这些型号没有设备运行登记，不能创建 Device Service 会话。
 - 仅视觉、尚无内部协议契约：`c6l`，`cams3-5mp`，`chain-angle`，`chain-encoder`，`chain-joystick`，`chain-key`，`chain-tof`，`esp32cam`，`gateway-h2`，`grove-to-grove`，`m5-bit`，`m5camera`，`m5camera-x`，`mini-proto`，`poe-cam-w`，`poe-cam-w-v11`，`poe-p4`，`poesp32`，`proto`，`rca`，`timercamera`，`timercamera-f`，`timercamera-x`，`typec-to-grove`，`unit-396`，`unitv-m12`，`unitv-ov7740`，`unitv2`，`unitv2-m12`，`unitv2-usb`；这些型号不计 runtime 准入，也不能创建功能附件。
@@ -91,6 +91,11 @@
 | --- | ---: | ---: | ---: |
 | `atom-echo` | 0 | 0 | 0 |
 | `atom-echos3r` | 0 | 0 | 0 |
+| `atom-lite` | 0 | 0 | 0 |
+| `atom-matrix` | 0 | 0 | 0 |
+| `atom-matrix-v11` | 0 | 0 | 0 |
+| `atoms3` | 0 | 0 | 0 |
+| `atoms3-lite` | 0 | 0 | 0 |
 | `atoms3r` | 39 | 39 | 0 |
 | `atoms3r-cam` | 0 | 0 | 0 |
 | `atoms3r-m12` | 0 | 0 | 0 |
@@ -100,8 +105,10 @@
 | `cardputer-adv` | 0 | 0 | 0 |
 | `cardputer-zero` | 0 | 0 | 0 |
 | `core2` | 0 | 0 | 0 |
-| `cores3` | 132 | 132 | 0 |
+| `cores3` | 134 | 134 | 0 |
 | `dial` | 1 | 1 | 0 |
+| `fire-v26` | 0 | 0 | 0 |
+| `m5go-v26` | 0 | 0 | 0 |
 | `m5stick` | 0 | 0 | 0 |
 | `nanoc6` | 0 | 0 | 0 |
 | `nesso-n1` | 0 | 0 | 0 |
@@ -109,10 +116,15 @@
 | `papermono` | 0 | 0 | 0 |
 | `stackchan` | 0 | 0 | 0 |
 | `stamplc` | 0 | 0 | 0 |
+| `stickc` | 0 | 0 | 0 |
+| `stickc-plus` | 0 | 0 | 0 |
+| `stickc-plus-se` | 0 | 0 | 0 |
+| `stickc-plus2` | 0 | 0 | 0 |
 | `sticks3` | 39 | 39 | 0 |
 | `stickt2` | 0 | 0 | 0 |
 | `stopwatch` | 35 | 35 | 0 |
 | `tab5` | 0 | 0 | 0 |
+| `tough` | 0 | 0 | 0 |
 
 ## 通用固件审查
 
@@ -163,7 +175,7 @@
 
 ## 代码与文档规模
 
-- `platform/tools`：`106` 个 Python 模块，`64080` 行；规模最大的模块如下。
+- `platform/tools`：`106` 个 Python 模块，`64131` 行；规模最大的模块如下。
 
 | 模块 | 行数 |
 | --- | ---: |
@@ -176,11 +188,11 @@
 
 - `tests/`：`187` 个可执行 Python 测试文件，分布在 `88` 个目录；`253` 个 evidence JSON。
 - `patches/`：`17` 个补丁组，`386` 个 patch 文件。
-- 文档：`784` 个 Markdown 页面；除本生成页外共 `85591` 行。
+- 文档：`784` 个 Markdown 页面；除本生成页外共 `85628` 行。
 
 ## 文档与测试
 
-- 平台测试：`2637` 项。
+- 平台测试：`2639` 项。
 - Docs 新鲜度登记：`291` 行；其中非历史页 `270` 行，历史固定页 `21` 行。
 - 文档职责分布：待办 `3`，契约 `9`，证据/差异 `135`，历史固定 `21`，实现/设计 `15`，参考 `102`，工作流/导航 `6`。
 - 全量文档盘点：`784` 个 Markdown 页面；职责分布：权威/专题页 `291`，设备档案 `50`，示例 `1`，治理/入口 `9`，文档导航 `1`，其他 `10`，补丁说明 `22`，平台说明 `26`，仓内历史记录 `5`，测试/用例说明 `261`，未登记 docs 页面 `4`，第三方来源说明 `104`。
