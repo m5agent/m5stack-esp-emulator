@@ -219,42 +219,52 @@ NATIVE_SERVOS8_HEX_FIELDS = {
     "uid-hex": 12,
     "input-levels-hex": 8,
 }
-# On-board I2C peers routed to the Port A nets in the native board models.
-# The other admitted boards route their on-board peers to separate nets.
+# On-board I2C peers and the (SDA, SCL) net each board wires them to. The
+# nets follow M5Unified's `_pin_table_i2c_ex_in` In/EX columns and the board
+# schematics; esp32sim attaches every peer with that same `I2cDevice::pins`
+# pair. A Port A Unit may reuse an internal address only when the board routes
+# the internal bus to different pins, so the model selects peers by net.
+NATIVE_BOARD_I2C_PEERS: dict[str, tuple[tuple[int, int], dict[int, str]]] = {
+    "basic-v27": ((21, 22), {0x75: "IP5306"}),
+    "m5go-v26": ((21, 22), {0x68: "MPU6886", 0x75: "IP5306"}),
+    "fire-v26": ((21, 22), {0x68: "MPU6886", 0x75: "IP5306"}),
+    "core2": ((21, 22), {0x34: "AXP2101", 0x38: "FT6336U", 0x40: "INA3221",
+                         0x51: "BM8563", 0x68: "MPU6886"}),
+    "tough": ((21, 22), {0x2E: "CHSC6540", 0x34: "AXP192", 0x51: "BM8563",
+                         0x68: "MPU6886"}),
+    "atom-lite": (None, {}),
+    "atom-matrix": ((25, 21), {0x68: "MPU6886"}),
+    "atom-matrix-v11": ((25, 21), {0x68: "BMI270"}),
+    "atomu": (None, {}),
+    "atom-echo": (None, {}),
+    "stickc": ((21, 22), {0x34: "AXP192", 0x51: "BM8563", 0x68: "MPU6886"}),
+    "stickc-plus": ((21, 22), {0x34: "AXP192", 0x51: "BM8563", 0x68: "MPU6886"}),
+    "stickc-plus-se": ((21, 22), {0x34: "AXP192", 0x51: "BM8563"}),
+    "stickc-plus2": ((21, 22), {0x51: "BM8563", 0x68: "MPU6886"}),
+    "atoms3": ((38, 39), {0x68: "MPU6886"}),
+    "atoms3-lite": (None, {}),
+    "atoms3u": (None, {}),
+    "atoms3r": ((45, 0), {0x30: "LP5562", 0x68: "BMI270"}),
+    "atoms3r-cam": ((45, 0), {0x21: "GC0308", 0x68: "BMI270"}),
+    "atoms3r-m12": ((45, 0), {0x3C: "OV3660", 0x68: "BMI270"}),
+    "atom-echos3r": ((45, 0), {0x18: "ES8311"}),
+    "cardputer-adv": ((8, 9), {0x18: "ES8311", 0x34: "TCA8418", 0x69: "BMI270"}),
+    "sticks3": ((47, 48), {0x18: "ES8311", 0x68: "BMI270", 0x6E: "M5PM1"}),
+    "cores3": ((12, 11), {0x21: "GC0308", 0x23: "LTR553", 0x34: "AXP2101",
+                          0x36: "AW88298", 0x38: "FT6336U", 0x40: "ES7210",
+                          0x51: "BM8563", 0x58: "AW9523", 0x69: "BMI270"}),
+    # The NanoC6 ENV III variant places the SHT30/QMP6988 on the Grove net.
+    "nanoc6": ((2, 1), {0x44: "SHT30", 0x70: "QMP6988"}),
+}
+# Port A addresses that are genuinely occupied because the board fans the
+# internal bus out to the same GPIO pair (Basic v2.7, M5GO v2.6, Fire v2.6 on
+# G21/G22; NanoC6 ENV III on G2/G1). Every other admitted board keeps its
+# internal peers on a different net, so a Unit may reuse those addresses.
 NATIVE_PORT_A_BOARD_ADDRESSES = {
-    "basic-v27": (0x75,),  # IP5306
-    "core2": (0x34, 0x38, 0x51, 0x68),  # AXP2101, FT6336U, BM8563, MPU6886
-    "cores3": (),
-    "dial": (),
-    "nesso-n1": (),
-    "papercolor": (),
-    "stackchan": (),
-    "stamplc": (),
-    "stopwatch": (),
-    "tab5": (),
-    # On-board peers that share the emulated I2C controllers with Port A.
-    "atom-lite": (0x68,),
-    "atom-matrix": (0x68,),
-    "atom-matrix-v11": (0x68,),
-    "atoms3": (0x68,),
-    "atoms3-lite": (0x68,),
-    "atoms3r": (0x30, 0x68),
-    "atoms3r-cam": (0x21, 0x68),
-    "atoms3r-m12": (0x3c, 0x68),
-    "atoms3u": (0x68,),
-    "atomu": (0x68,),
-    "atom-echo": (0x68,),
-    "atom-echos3r": (0x68,),
-    "cardputer-adv": (0x18, 0x34, 0x69),
+    "basic-v27": (0x75,),
     "fire-v26": (0x68, 0x75),
     "m5go-v26": (0x68, 0x75),
     "nanoc6": (0x44, 0x70),
-    "stickc": (0x34, 0x51, 0x68),
-    "stickc-plus": (0x34, 0x51, 0x68),
-    "stickc-plus-se": (0x34, 0x51),
-    "stickc-plus2": (0x51, 0x68),
-    "sticks3": (0x68,),
-    "tough": (0x2e, 0x34, 0x51, 0x68),
 }
 MAX_ATTACHMENTS = 16
 

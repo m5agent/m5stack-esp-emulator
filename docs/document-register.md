@@ -7,6 +7,7 @@
 | 文档 | 职责 | 最近核对 | 范围 |
 | --- | --- | --- | --- |
 | [经典 ESP32 I2C 对端时钟证据](evidence/2026-12-06-classic-i2c-peer-clock/README.md) | 证据摘要 | `2026-12-06` | atom-lite 时钟型 Unit 就绪位与扫描吞吐、core2/cores3 对照；不含物理转换与电气结论 |
+| [Port A 复用板上 I2C 地址](evidence/2026-12-06-native-port-a-address-reuse/README.md) | 证据摘要 | `2026-12-06` | core2/StickC Plus2/AtomS3 上 DoF9@0x68 与板上 IMU 同会话并存、逐板引脚表与保留地址范围 |
 | [CoreS3 Port A Unit 寄存器资料](evidence/2026-12-05-native-port-a-final/register-sources.md) | 日期化验证 | `2026-12-05` | 五款 Unit、Mini BPS 地址冲突及 KMeter 驱动限制 |
 | [esp32sim 与封存后端对照](esp32sim-backend-benchmark-2026-11-27.md) | 日期化验证 | `2026-11-27` | 同固件原生与 WASM 中位数、旧缺口逐路径验证 |
 | [Arduino 文档和库缺陷](arduino-docs-defects-2026-11-27.md) | 日期化交接 | `2026-11-27` | 固定文档版本与行号、原版 UIFlow2 启动差异 |

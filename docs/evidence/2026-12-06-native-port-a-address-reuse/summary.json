@@ -1,0 +1,128 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-06",
+  "validation": "virtual-device validation",
+  "scope": "Native esp32sim Port A Unit at an on-board I2C address, with the board peer still on its own net.",
+  "runtime": {
+    "repository": "https://github.com/m5agent/esp32sim",
+    "pr": "https://github.com/m5agent/esp32sim/pull/42",
+    "commit": "2a919b6c408bbefb42e1292585e03eaf94a2124e",
+    "binary_sha256": "2347b88321c421ba9e32df5774b2f65db98948ab0544f47e3f8082efd2ebcb03",
+    "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7"
+  },
+  "service": {
+    "bind": "127.0.0.1:19811",
+    "state": "agent-owned private state directory",
+    "max_program_revisions": 4096
+  },
+  "boards": [
+    {
+      "device": "core2",
+      "board": "m5stack-core2",
+      "port": {
+        "id": "port-a",
+        "sda": 32,
+        "scl": 33
+      },
+      "unit": {
+        "id": "dof9",
+        "address": 104
+      },
+      "session_id": "ab2167a882ab4c52ae47f47801bb5290",
+      "firmware_sha256": "34b94429431954966b996a9da076a34cd3a8e78bb8c0b133829d29464b94f165",
+      "guest_readback": [
+        "DOF9_ACCEL 4.9033 -2.4517 7.355",
+        "DOF9_GYRO 0.0874 -0.1747 0.2621",
+        "DOF9_MAG 7.2467 -12.4997 -43.9969",
+        "DOF9_TEMP 31.0",
+        "IMU_ACCEL 0.0 0.0 1.0",
+        "IMU_GYRO 0.0 0.0 0.0",
+        "NATIVE_PORT_A_ADDRESS_PASS"
+      ],
+      "result": "PASS"
+    },
+    {
+      "device": "stickc-plus2",
+      "board": "m5stack-stickc-plus2",
+      "port": {
+        "id": "custom",
+        "sda": 32,
+        "scl": 33
+      },
+      "unit": {
+        "id": "dof9",
+        "address": 104
+      },
+      "session_id": "911172513e6240b18f1e21c5141b580c",
+      "firmware_sha256": "967af0de05eed7d60ad542222e41d57f62202c705d1b73fde931cece805c7d1b",
+      "guest_readback": [
+        "DOF9_ACCEL 4.9033 -2.4517 7.355",
+        "DOF9_GYRO 0.0874 -0.1747 0.2621",
+        "DOF9_MAG 7.2467 -12.4997 -43.9969",
+        "DOF9_TEMP 31.0",
+        "IMU_ACCEL 0.0 0.0 1.0",
+        "IMU_GYRO 0.0 0.0 0.0",
+        "NATIVE_PORT_A_ADDRESS_PASS"
+      ],
+      "result": "PASS"
+    },
+    {
+      "device": "atoms3",
+      "board": "m5stack-atoms3",
+      "port": {
+        "id": "port-a",
+        "sda": 2,
+        "scl": 1
+      },
+      "unit": {
+        "id": "dof9",
+        "address": 104
+      },
+      "session_id": "8315a83cccd740ae8bc92c630c08768a",
+      "firmware_sha256": "bf4830950ec0eb5899c6a161aaf10d75b6fff144eed787681fd2fdd8d0899293",
+      "guest_readback": [
+        "DOF9_ACCEL 4.9033 -2.4517 7.355",
+        "DOF9_GYRO 0.0874 -0.1747 0.2621",
+        "DOF9_MAG 7.2467 -12.4997 -43.9969",
+        "DOF9_TEMP 31.0",
+        "IMU_ACCEL 0.0 0.0 1.0",
+        "IMU_GYRO 0.0 0.0 0.0",
+        "NATIVE_PORT_A_ADDRESS_PASS"
+      ],
+      "result": "PASS"
+    }
+  ],
+  "pin_table": [
+    "| board | Port A SDA/SCL | internal SDA/SCL | on-board peers | shared net | reserved |",
+    "| --- | --- | --- | --- | --- | --- |",
+    "| atom-echo | G26/G32 | - | - | no | - |",
+    "| atom-echos3r | G2/G1 | G45/G0 | 0x18 ES8311 | no | - |",
+    "| atom-lite | G26/G32 | - | - | no | - |",
+    "| atom-matrix | G26/G32 | G25/G21 | 0x68 MPU6886 | no | - |",
+    "| atom-matrix-v11 | G26/G32 | G25/G21 | 0x68 BMI270 | no | - |",
+    "| atoms3 | G2/G1 | G38/G39 | 0x68 MPU6886 | no | - |",
+    "| atoms3-lite | G2/G1 | - | - | no | - |",
+    "| atoms3r | G2/G1 | G45/G0 | 0x30 LP5562, 0x68 BMI270 | no | - |",
+    "| atoms3r-cam | G2/G1 | G45/G0 | 0x21 GC0308, 0x68 BMI270 | no | - |",
+    "| atoms3r-m12 | G2/G1 | G45/G0 | 0x3c OV3660, 0x68 BMI270 | no | - |",
+    "| atoms3u | G2/G1 | - | - | no | - |",
+    "| atomu | G26/G32 | - | - | no | - |",
+    "| basic-v27 | G21/G22 | G21/G22 | 0x75 IP5306 | yes | 0x75 |",
+    "| cardputer-adv | G2/G1 | G8/G9 | 0x18 ES8311, 0x34 TCA8418, 0x69 BMI270 | no | - |",
+    "| core2 | G32/G33 | G21/G22 | 0x34 AXP2101, 0x38 FT6336U, 0x40 INA3221, 0x51 BM8563, 0x68 MPU6886 | no | - |",
+    "| cores3 | G2/G1 | G12/G11 | 0x21 GC0308, 0x23 LTR553, 0x34 AXP2101, 0x36 AW88298, 0x38 FT6336U, 0x40 ES7210, 0x51 BM8563, 0x58 AW9523, 0x69 BMI270 | no | - |",
+    "| fire-v26 | G21/G22 | G21/G22 | 0x68 MPU6886, 0x75 IP5306 | yes | 0x68, 0x75 |",
+    "| m5go-v26 | G21/G22 | G21/G22 | 0x68 MPU6886, 0x75 IP5306 | yes | 0x68, 0x75 |",
+    "| nanoc6 | G2/G1 | G2/G1 | 0x44 SHT30, 0x70 QMP6988 | yes | 0x44, 0x70 |",
+    "| stickc | G32/G33 | G21/G22 | 0x34 AXP192, 0x51 BM8563, 0x68 MPU6886 | no | - |",
+    "| stickc-plus | G32/G33 | G21/G22 | 0x34 AXP192, 0x51 BM8563, 0x68 MPU6886 | no | - |",
+    "| stickc-plus-se | G32/G33 | G21/G22 | 0x34 AXP192, 0x51 BM8563 | no | - |",
+    "| stickc-plus2 | G32/G33 | G21/G22 | 0x51 BM8563, 0x68 MPU6886 | no | - |",
+    "| sticks3 | G9/G10 | G47/G48 | 0x18 ES8311, 0x68 BMI270, 0x6e M5PM1 | no | - |",
+    "| tough | G32/G33 | G21/G22 | 0x2e CHSC6540, 0x34 AXP192, 0x51 BM8563, 0x68 MPU6886 | no | - |"
+  ],
+  "limits": [
+    "Virtual-device guest execution only; no physical bus, electrical or RF claim.",
+    "The AtomS3R stock image boot-looped in this lane; AtomS3 is the S3 proof."
+  ]
+}
