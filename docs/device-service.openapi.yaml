@@ -617,6 +617,50 @@ paths:
           $ref: "#/components/responses/Error"
         "503":
           $ref: "#/components/responses/Error"
+  /program-revisions/gc:
+    post:
+      summary: Release source revisions no retained session references
+      description: >
+        Collects immutable source revisions created by /sessions/{id}/program
+        source submissions. Any revision named by a retained program record of
+        a session is kept, including stopped history retained up to the history
+        TTL, so evidence export remains complete. Live session states are
+        provisioning, flashing, booting, running and stopping. Revisions newer
+        than 60 seconds are also retained, to avoid racing an in-flight create.
+        Complete package checkpoints use the independent package store and are
+        not removed. No guest work occurs. A non-empty request body is rejected.
+      responses:
+        "200":
+          description: Removal and retention counts
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [revisions, limits]
+                properties:
+                  revisions:
+                    type: object
+                    required: [removed, retained, referenced, live_sessions]
+                    properties:
+                      removed: {type: integer, minimum: 0}
+                      retained: {type: integer, minimum: 0}
+                      referenced: {type: integer, minimum: 0}
+                      live_sessions: {type: integer, minimum: 0}
+                      removed_revision_ids:
+                        type: array
+                        items: {type: string, pattern: "^[0-9a-f]{64}$"}
+                  limits:
+                    type: object
+                    required: [max_revisions, gc_enabled]
+                    properties:
+                      max_revisions: {type: integer, minimum: 1, maximum: 4096}
+                      gc_enabled: {type: boolean}
+        "401":
+          $ref: "#/components/responses/Error"
+        "400":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
   /program-revisions/{revision_id}:
     get:
       summary: Read a stored complete package checkpoint's metadata and limits
@@ -1845,6 +1889,63 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
+  /firmware/{firmware_id}/pin:
+    post:
+      summary: Protect a firmware cache entry from eviction
+      description: >
+        A sweep can hold an explicit UIFlow program base across many
+        stop/create gaps. The pin is bounded (1-604800 seconds), survives
+        service restart, and only suppresses cache eviction; it does not
+        execute firmware or extend a session lease.
+      parameters:
+        - name: firmware_id
+          in: path
+          required: true
+          schema: {type: string}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                ttl_seconds: {type: integer, minimum: 1, maximum: 604800, default: 86400}
+      responses:
+        "200":
+          description: Pin receipt
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [firmware_id, expires_at]
+                properties:
+                  firmware_id: {type: string}
+                  expires_at: {type: number}
+        "400":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+    delete:
+      summary: Release a firmware cache pin
+      parameters:
+        - name: firmware_id
+          in: path
+          required: true
+          schema: {type: string}
+      responses:
+        "200":
+          description: Unpin receipt
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [firmware_id, unpinned]
+                properties:
+                  firmware_id: {type: string}
+                  unpinned: {type: boolean}
+        "404":
+          $ref: "#/components/responses/Error"
   /radio-pairs:
     post:
       summary: Create two linked native esp32sim radio leases

@@ -178,6 +178,261 @@ class FixtureTest(unittest.TestCase):
         self.assertEqual(set(dropped.values()), {"not in this image"})
         self.assertEqual(sweep.image_skips(dropped), {"modbus": 1, "usb": 1})
 
+    def test_filter_plan_keeps_the_synthesized_canvas_receiver(self):
+        rows = [dict(module="M5", **{"class": "Canvas"}, name=name, kind="method",
+                     params=params, doc="display.rst:1")
+                for name, params in (("drawArc", "x:int=1"), ("fillRect", "x:int=1"))]
+        groups, _ = sweep.generate(rows, {}, True)
+        cases = [case for group in groups.values() for case in group]
+        image = {"absent_paths": ["M5.Canvas"], "absent_modules": []}
+        kept, dropped = sweep.filter_plan(cases, image)
+        self.assertTrue(kept)
+        self.assertTrue(all(case["key"].startswith("M5.Canvas.") for case in kept))
+        self.assertFalse(dropped)
+        # A genuinely absent M5 receiver is still filtered.
+        rows[0]["class"] = "Sprite"
+        for row in rows[1:]:
+            row["class"] = "Sprite"
+        groups, _ = sweep.generate(rows, {}, True)
+        cases = [case for group in groups.values() for case in group]
+        kept, dropped = sweep.filter_plan(
+            cases, {"absent_paths": ["M5.Sprite"], "absent_modules": []})
+        self.assertEqual(kept, [])
+        self.assertEqual(set(dropped.values()), {"not in this image"})
+
+    def test_unit_plan_attaches_models_and_rewrites_constructor_buses(self):
+        rows = [
+            dict(module="unit", **{"class": "HbridgeUnit"}, name="HbridgeUnit",
+                 kind="constructor", params="i2c:I2C; address:int=0x20", doc="",
+                 source="m5stack/libs/unit/hbridge.py:47"),
+            dict(module="unit", **{"class": "HbridgeUnit"}, name="set_speed",
+                 kind="method", params="speed:int=1", doc="",
+                 source="m5stack/libs/unit/hbridge.py:60"),
+            dict(module="unit", **{"class": "RGBUnit"}, name="RGBUnit",
+                 kind="constructor", params="port; number:int=3", doc="",
+                 source="m5stack/libs/unit/rgb.py:9"),
+        ]
+        groups, _ = sweep.generate(rows, {}, True, None, sweep.board_fixtures("cores3"))
+        cases = [case for group in groups.values() for case in group]
+        plan = sweep.unit_plan(cases, "cores3", sweep.board_fixtures("cores3"))
+        by_key = {case["key"]: case for case in cases}
+        constructor = by_key["unit.HbridgeUnit.HbridgeUnit"]
+        method = by_key["unit.HbridgeUnit.set_speed"]
+        self.assertEqual(constructor["unit_id"], "hbridge")
+        self.assertEqual(method["ctor"], ["sweep_i2c", "32"])
+        self.assertIsNotNone(method["unit_session"])
+        self.assertEqual(plan["unit_by_class"]["HbridgeUnit"], "hbridge")
+        rgb = by_key["unit.RGBUnit.RGBUnit"]
+        self.assertNotIn("unit_id", rgb)
+        self.assertTrue(rgb["skip_reason"].startswith("needs peripheral model"))
+
+    def test_unit_session_addresses_are_disjoint(self):
+        rows = [
+            dict(module="unit", **{"class": cls}, name=cls, kind="constructor",
+                 params="i2c:I2C; address:int", doc="", source=source)
+            for cls, source in (
+                ("Joystick2Unit", "m5stack/libs/unit/joystick2.py:1"),
+                ("RollerCAN", "m5stack/libs/unit/rollercan.py:1"),
+                ("HbridgeUnit", "m5stack/libs/unit/hbridge.py:1"),
+                ("IDUnit", "m5stack/libs/unit/id.py:1"),
+                ("BPSUnit", "m5stack/libs/unit/bps.py:1"),
+            )
+        ]
+        groups, _ = sweep.generate(rows, {}, True, None, sweep.board_fixtures("cores3"))
+        cases = [case for group in groups.values() for case in group]
+        plan = sweep.unit_plan(cases, "cores3", sweep.board_fixtures("cores3"))
+        units = {unit["id"]: unit for unit in json.loads(
+            sweep.UNIT_CATALOG.read_text())["units"]}
+        profiles = json.loads(sweep.UNIT_PROFILES.read_text())["units"]
+        for session in plan["sessions"]:
+            seen = set()
+            for unit_id in session["units"]:
+                addresses = sweep._unit_addresses(
+                    unit_id, units[unit_id], profiles.get(unit_id) or {})
+                self.assertFalse(seen & addresses, (session["index"], unit_id))
+                seen |= addresses
+        joystick = sweep._unit_addresses(
+            "joystick2", units["joystick2"], profiles["joystick2"])
+        self.assertEqual(joystick, {0x63, 0x64})
+        self.assertTrue(all(session["units"] == ["bps"]
+                            for session in plan["sessions"]
+                            if "bps" in session["units"]))
+        self.assertEqual(sweep._unit_default_address(
+            "dof10", units["dof10"], profiles["dof10"]), 0x68)
+        self.assertEqual(sweep._unit_default_address(
+            "mini-imu-pro", units["mini-imu-pro"], profiles["mini-imu-pro"]), 0x68)
+
+    def test_isolation_sort_keeps_module_groups(self):
+        cases = [
+            {"id": "z", "module": "M5", "class": "", "chain": False},
+            {"id": "a", "module": "json", "class": "", "chain": False},
+            {"id": "b", "module": "json", "class": "", "chain": False},
+            {"id": "c", "module": "chain", "class": "", "chain": True},
+            {"id": "d", "module": "M5", "class": "", "chain": False},
+        ]
+        ordered = sorted(cases, key=lambda case: sweep.resume_sort_key(case, "a"))
+        self.assertEqual([row["id"] for row in ordered], ["a", "d", "z", "c", "b"])
+        self.assertEqual([row["module"] for row in ordered],
+                         ["json", "M5", "M5", "chain", "json"])
+
+    def test_display_new_is_the_i2c_constructor(self):
+        rows = [
+            dict(module="unit", **{"class": "OLEDUnit"}, name="OLEDUnit",
+                 kind="class", params="", doc="", source="m5stack/libs/unit/oled.py:15"),
+            dict(module="unit", **{"class": "OLEDUnit"}, name="__new__",
+                 kind="method", params="i2c:I2C | PAHUBUnit; address:int=0x3C",
+                 doc="", source="m5stack/libs/unit/oled.py:34"),
+            dict(module="unit", **{"class": "OLEDUnit"}, name="show",
+                 kind="method", params="", doc="", source="m5stack/libs/unit/oled.py:80"),
+        ]
+        groups, _ = sweep.generate(rows, {}, True, None, sweep.board_fixtures("cores3"))
+        cases = [case for group in groups.values() for case in group]
+        plan = sweep.unit_plan(cases, "cores3", sweep.board_fixtures("cores3"))
+        show = next(case for case in cases if case["key"] == "unit.OLEDUnit.show")
+        self.assertEqual(show["unit_id"], "oled")
+        self.assertEqual(show["ctor"], ["sweep_i2c", "60"])
+        self.assertEqual(plan["unit_by_class"]["OLEDUnit"], "oled")
+
+    def test_only_i2c_drivers_get_an_i2c_model(self):
+        rows = [
+            ("ACSSRModbusUnit", "acssr", ["uart"], ["UART"]),
+            ("CardKBUART", "cardkb", ["uart"], ["UART"]),
+            ("CardKBESPNOW", "cardkb", ["espnow"], ["object"]),
+            ("Roller485", "roller485", ["bus"], [""]),
+            ("RollerCAN", "rollercan", ["bus"], [""]),
+            ("RollerI2C", "roller485", ["i2c", "address"], ["I2C", "int"]),
+            ("CardKBI2C", "cardkb", ["i2c", "address"], ["I2C", "int"]),
+        ]
+        cases = []
+        for cls, stem, names, types in rows:
+            cases.append({
+                "module": "unit", "class": cls, "name": cls, "kind": "constructor",
+                "names": names, "param_types": types, "ctor_names": [],
+                "ctor_types": [], "source": f"m5stack/libs/unit/{stem}.py:1",
+                "key": "unit." + cls, "id": cls, "args": [], "ctor": None,
+            })
+        plan = sweep.unit_plan(cases, "cores3", sweep.board_fixtures("cores3"))
+        by_class = {case["class"]: case for case in cases}
+        for cls, transport in (("ACSSRModbusUnit", "Modbus"),
+                               ("CardKBUART", "UART"),
+                               ("CardKBESPNOW", "ESP-NOW"),
+                               ("Roller485", "RS485"),
+                               ("RollerCAN", "CAN")):
+            self.assertEqual(by_class[cls]["skip_reason"],
+                             f"needs peripheral model: {transport} peer")
+            self.assertNotIn("unit_id", by_class[cls])
+        self.assertEqual(by_class["RollerI2C"]["unit_id"], "roller485")
+        self.assertEqual(by_class["CardKBI2C"]["unit_id"], "cardkb")
+        self.assertEqual(plan["unit_by_class"]["RollerI2C"], "roller485")
+
+    def test_board_onboard_addresses_block_a_unit_session(self):
+        rows = [
+            dict(module="unit", **{"class": "DoF10Unit"}, name="DoF10Unit",
+                 kind="constructor", params="i2c:I2C; address:int=0x68",
+                 doc="", source="m5stack/libs/unit/dof10.py:1"),
+        ]
+        groups, _ = sweep.generate(rows, {}, True, None, sweep.board_fixtures("core2"))
+        cases = [case for group in groups.values() for case in group]
+        plan = sweep.unit_plan(cases, "core2", sweep.board_fixtures("core2"))
+        self.assertEqual(plan["sessions"], [])
+        self.assertEqual(cases[0]["skip_reason"],
+                         "needs peripheral model: Unit conflicts with an on-board I2C address")
+
+    def test_batches_keep_module_and_chain_boundaries(self):
+        def case(cid, module, chain=False):
+            return {"id": cid, "module": module, "chain": chain}
+
+        pending = [case("a", "json"), case("b", "json"), case("c", "M5"),
+                   case("d", "chain", True), case("e", "chain", True)]
+        batch = sweep.next_batch(pending, sweep.route_key(pending[0]), 150)
+        self.assertEqual([row["id"] for row in batch], ["a", "b"])
+        batch = sweep.next_batch(pending[2:], sweep.route_key(pending[2]), 150)
+        self.assertEqual([row["id"] for row in batch], ["c"])
+        batch = sweep.next_batch(pending[3:], sweep.route_key(pending[3]), 150)
+        self.assertEqual([row["id"] for row in batch], ["d"])
+
+    def test_session_recovers_a_404_evicted_base(self):
+        import io
+        import tempfile
+        from types import SimpleNamespace
+        from unittest import mock as umock
+        from urllib.error import HTTPError
+
+        calls = {"sessions": 0, "refresh": 0}
+        firmware = {"firmware_id": "a" * 64, "sha256": "b" * 64}
+
+        class FakeService:
+            def call(self, path, body=None, **kwargs):
+                if path == "/sessions" and body is None:
+                    return {"sessions": []}
+                if path == "/sessions":
+                    calls["sessions"] += 1
+                    if calls["sessions"] == 1:
+                        detail = json.dumps({"error": {"code": "unknown_firmware"}}).encode()
+                        raise HTTPError(path, 404, "Not Found", {}, io.BytesIO(detail))
+                    return {"session_id": "s-1", "device_id": "cores3"}
+                raise AssertionError(path)
+
+        args = SimpleNamespace(device="cores3", runtime="esp32sim",
+                               runtime_variant=None, out=Path(tempfile.mkdtemp()))
+        old = sweep.time.sleep
+        sweep.time.sleep = lambda _seconds: None
+        try:
+            with umock.patch.object(
+                    sweep, "upload_firmware",
+                    side_effect=lambda *_args: (calls.__setitem__("refresh", calls["refresh"] + 1)
+                                                or firmware)) as refresh:
+                path = sweep.session(FakeService(), args, firmware, args.out / "segment")
+        finally:
+            sweep.time.sleep = old
+        self.assertEqual(path, "/sessions/s-1")
+        self.assertEqual(calls, {"sessions": 2, "refresh": 1})
+        refresh.assert_called_once()
+
+    def test_reports_write_executable_denominator_and_share(self):
+        import csv
+        import tempfile
+
+        cases = [
+            dict(key="json.loads", module="json", **{"class": ""}, name="loads",
+                 kind="function", action="pos", args=["'[]'"], names=[],
+                 invalid=False, hardware=False, documented=False, ctor=None,
+                 id="okcase"),
+            dict(key="chain.KeyChain.run", module="chain", **{"class": "KeyChain"},
+                 name="run", kind="method", action="pos", args=[], names=[],
+                 invalid=False, hardware=True, documented=False, ctor=None,
+                 id="skipcase", skip_reason="needs peripheral model: Chain responder"),
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            sweep.reports(out, cases, {}, {"okcase": ["invoke", "", "[]"]},
+                          {"i2c": {"scl": 1, "sda": 2}, "gpio": [1, 2]})
+            summary = json.loads((out / "summary.json").read_text())
+            self.assertEqual((summary["planned"], summary["executable"],
+                              summary["invoked"], summary["invoked_share"]),
+                             (2, 1, 1, 1.0))
+            with (out / "coverage.csv").open() as stream:
+                rows = list(csv.DictReader(stream))
+            total = next(row for row in rows if row["callable"] == "(summary)")
+            self.assertIn("executable=1", total["class"])
+            self.assertIn("invoked_share=1.0000", total["class"])
+
+    def test_chain_policy_uses_only_a_modeled_responder(self):
+        rows = [dict(module="chain", **{"class": "KeyChain"}, name="get_button_status",
+                     kind="method", params="", doc="")]
+        groups, _ = sweep.generate(rows, {}, True)
+        cases = [case for group in groups.values() for case in group]
+        fixtures = sweep.board_fixtures("cores3")
+        self.assertEqual(sweep.apply_chain_policy(cases, "cores3", fixtures), 0)
+        self.assertEqual(cases[0]["skip_reason"],
+                         "needs peripheral model: Chain responder")
+        cases = [dict(cases[0])]
+        cases[0].pop("skip_reason", None)
+        self.assertEqual(sweep.apply_chain_policy(
+            cases, "chain-captain", sweep.board_fixtures("chain-captain")), 1)
+        self.assertTrue(cases[0]["chain"])
+        self.assertNotIn("skip_reason", cases[0])
+
     def test_resolution_failures_classify_by_blocker(self):
         case = dict(module="unit", **{"class": "AccelUnit"}, name="get_accel",
                     kind="method", action="pos", args=[], invalid=False,
@@ -415,7 +670,7 @@ class CliTest(unittest.TestCase):
             (out / "image-skips.json").write_text("{}")
             command = [sys.executable, str(Path(sweep.__file__)),
                        "--inventory", str(inventory), "--device", "comboboard",
-                       "--out", str(out), "--plan-only",
+                       "--out", str(out), "--plan-only", "--no-source-root",
                        "--exclude-module", "chain"]
             subprocess.run(command, check=True, capture_output=True)
             plan = json.loads((out / "plan.json").read_text())
@@ -476,9 +731,35 @@ class CliTest(unittest.TestCase):
             (out / "image-skips.json").write_text("{}")
             subprocess.run([sys.executable, str(Path(sweep.__file__)),
                             "--inventory", str(inventory), "--device", "comboboard",
-                            "--out", str(out), "--skip-reason", "blocked"],
+                            "--out", str(out), "--skip-reason", "blocked",
+                            "--no-source-root"],
                            check=True, capture_output=True)
             self.assertFalse((out / "image-skips.json").exists())
+
+    def test_source_root_is_required_unless_explicitly_disabled(self):
+        import subprocess
+        import sys
+        import tempfile
+
+        header = "module,class,name,kind,params,returns,source,doc,boards_included,notes\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            inventory = Path(tmp) / "inventory"
+            (inventory / "boards").mkdir(parents=True)
+            (inventory / "parameter-matrix.md").write_text("")
+            (inventory / "boards" / "comboboard.csv").write_text(
+                header + "json,,loads,function,s:str='[]',None,,,,\n")
+            out = Path(tmp) / "out"
+            out.mkdir()
+            command = [sys.executable, str(Path(sweep.__file__)),
+                       "--inventory", str(inventory), "--device", "comboboard",
+                       "--out", str(out), "--plan-only"]
+            failed = subprocess.run(command, capture_output=True, text=True)
+            self.assertNotEqual(failed.returncode, 0)
+            self.assertIn("--source-root is required", failed.stderr)
+            passed = subprocess.run(command + ["--no-source-root"],
+                                    capture_output=True, text=True)
+            self.assertEqual(passed.returncode, 0, passed.stderr)
+            self.assertIn("SOURCE_ROOT_DISABLED", passed.stdout)
 
     def test_unplanned_checkpoint_keeps_its_evidence_zip(self):
         import tempfile
