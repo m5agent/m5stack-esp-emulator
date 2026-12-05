@@ -2189,6 +2189,8 @@ class FirmwareStore:
         self.artifacts = artifacts
         self.specs = specs
         self._lock = threading.RLock()
+        self._usage_path = self.root / ".cache-usage.json"
+        self._pin_path = self.root / ".cache-pins.json"
 
     def _meta(self, firmware_id: str) -> Path:
         return self.root / f"{firmware_id}.json"
@@ -2645,6 +2647,82 @@ class FirmwareStore:
                 )
             return json.loads(meta.read_text())
 
+    def touch(self, firmware_id: str) -> dict:
+        """Record a cache use without changing the immutable firmware record."""
+        if not _is_sha256(firmware_id):
+            raise ServiceError("unknown_firmware", "invalid firmware id", 404)
+        self.get(firmware_id)
+        with self._lock:
+            usage = {}
+            try:
+                usage = json.loads(self._usage_path.read_text())
+            except (OSError, ValueError):
+                usage = {}
+            usage[firmware_id] = iso_now()
+            temporary = self._usage_path.with_name(
+                f".{self._usage_path.name}.{uuid.uuid4().hex}.tmp")
+            try:
+                temporary.write_text(json.dumps(usage, sort_keys=True) + "\n")
+                temporary.replace(self._usage_path)
+            except OSError:
+                temporary.unlink(missing_ok=True)
+                raise ServiceError("program_revision_storage_error",
+                                   "firmware cache usage could not be recorded", 503)
+            return {"firmware_id": firmware_id, "last_used_at": usage[firmware_id]}
+
+    def cache_used_at(self, firmware_id: str) -> str | None:
+        with self._lock:
+            try:
+                usage = json.loads(self._usage_path.read_text())
+            except (OSError, ValueError):
+                return None
+            value = usage.get(firmware_id)
+            return value if isinstance(value, str) else None
+
+    def _read_pins(self) -> dict:
+        try:
+            value = json.loads(self._pin_path.read_text())
+        except (OSError, ValueError):
+            return {}
+        return value if isinstance(value, dict) else {}
+
+    def _write_pins(self, pins: dict) -> None:
+        temporary = self._pin_path.with_name(
+            f".{self._pin_path.name}.{uuid.uuid4().hex}.tmp")
+        try:
+            temporary.write_text(json.dumps(pins, sort_keys=True) + "\n")
+            temporary.replace(self._pin_path)
+        except OSError:
+            temporary.unlink(missing_ok=True)
+            raise ServiceError("program_revision_storage_error",
+                               "firmware cache pin could not be recorded", 503)
+
+    def pin(self, firmware_id: str, ttl_seconds: int = 86400) -> dict:
+        """Protect a base from cache eviction for a bounded sweep."""
+        if type(ttl_seconds) is not int or not 1 <= ttl_seconds <= 7 * 86400:
+            raise ServiceError("invalid_firmware_pin",
+                               "ttl_seconds must be between 1 and 604800", 400)
+        self.get(firmware_id)
+        with self._lock:
+            pins = {key: value for key, value in self._read_pins().items()
+                    if isinstance(value, (int, float)) and value > time.time()}
+            pins[firmware_id] = time.time() + ttl_seconds
+            self._write_pins(pins)
+            return {"firmware_id": firmware_id, "expires_at": pins[firmware_id]}
+
+    def unpin(self, firmware_id: str) -> dict:
+        self.get(firmware_id)
+        with self._lock:
+            pins = self._read_pins()
+            removed = pins.pop(firmware_id, None) is not None
+            self._write_pins(pins)
+            return {"firmware_id": firmware_id, "unpinned": removed}
+
+    def is_pinned(self, firmware_id: str) -> bool:
+        with self._lock:
+            expiry = self._read_pins().get(firmware_id)
+            return isinstance(expiry, (int, float)) and expiry > time.time()
+
     def path(self, firmware_id: str) -> Path:
         self.get(firmware_id)
         path = self._data(firmware_id)
@@ -2694,7 +2772,8 @@ class FirmwareStore:
             records = [
                 json.loads(path.read_text())
                 for path in self.root.glob("*.json")
-                if not path.name.endswith(".analysis.json")
+                if not path.name.startswith(".")
+                and not path.name.endswith(".analysis.json")
             ]
         return sorted(
             records,
@@ -2710,6 +2789,17 @@ class FirmwareStore:
             (self.root / f"{firmware_id}.analysis.json").unlink(
                 missing_ok=True
             )
+            for path in (self._usage_path, self._pin_path):
+                try:
+                    values = json.loads(path.read_text())
+                except (OSError, ValueError):
+                    continue
+                if isinstance(values, dict) and firmware_id in values:
+                    values.pop(firmware_id, None)
+                    try:
+                        path.write_text(json.dumps(values, sort_keys=True) + "\n")
+                    except OSError:
+                        pass
         return {"firmware_id": firmware_id, "deleted": True, "record": record}
 
 
@@ -13860,7 +13950,29 @@ class DeviceService:
     def create_uiflow_firmware(self, payload: dict) -> dict:
         if "kind" in payload:
             raise ServiceError("invalid_uiflow_request", "kind is not accepted on the UIFlow source endpoint", 400)
-        return self.create_firmware({**payload, "kind": "uiflow"})
+        result = self.create_firmware({**payload, "kind": "uiflow"})
+        base_id = payload.get("base_firmware_id")
+        if isinstance(base_id, str) and self.firmware._meta(base_id).is_file():
+            # Successful composition is a use of the explicit base. Keep its
+            # cache-use time fresh for the next close/open session.
+            self.firmware.touch(base_id)
+        return result
+
+    def pin_firmware(self, firmware_id: str, payload: dict) -> dict:
+        if not isinstance(payload, dict) or set(payload) - {"ttl_seconds"}:
+            raise ServiceError("invalid_firmware_pin",
+                               "only ttl_seconds is accepted", 400)
+        ttl = payload.get("ttl_seconds", 86400)
+        try:
+            return self.firmware.pin(firmware_id, ttl)
+        except ServiceError:
+            raise
+
+    def unpin_firmware(self, firmware_id: str) -> dict:
+        try:
+            return self.firmware.unpin(firmware_id)
+        except ServiceError:
+            raise
 
     def program_base_info(self, spec: DeviceSpec, *, base_firmware_id=None, expected_base_sha256=None) -> dict:
         """Re-admit an optional live-program base without publishing anything."""
@@ -14055,6 +14167,54 @@ class DeviceService:
         except ProgramPackageError as error:
             raise ServiceError(error.code, error.message, error.status) from error
         return {**self._program_revision_response(revision), "files": source["files"]}
+
+    def collect_program_revisions(self) -> dict:
+        """Release source revisions that no retained session records reference.
+
+        Every retained session directory owns the revisions named by its
+        program records, including stopped history that may still be exported
+        as evidence. Only after a session is purged do its revisions become
+        eligible. Complete package checkpoints use the independent package
+        store and are not part of this collection.
+        """
+        with self._lock:
+            live = [session for session in self._sessions.values()
+                    if session.state in OCCUPIED_STATES]
+            retained = list(self._sessions.values())
+        session_dirs = {session.dir for session in retained}
+        sessions_root = self.state_dir / "sessions"
+        if sessions_root.is_dir():
+            session_dirs.update(path for path in sessions_root.iterdir()
+                                if path.is_dir())
+        keep: set[str] = set()
+        for directory in session_dirs:
+            for path in (directory / "programs").glob("*.json"):
+                try:
+                    record = json.loads(path.read_text())
+                except (OSError, ValueError, UnicodeError):
+                    continue
+                if not isinstance(record, dict):
+                    continue
+                if record.get("source_kind") == "uiflow2-package":
+                    continue
+                revision_id = record.get("revision_id")
+                if isinstance(revision_id, str):
+                    keep.add(revision_id)
+        for session in live:
+            program = getattr(session, "_program", None)
+            if isinstance(program, dict) and program.get("revision_id"):
+                keep.add(str(program["revision_id"]))
+        try:
+            result = self.program_revisions.gc(keep)
+        except RevisionError as error:
+            raise ServiceError(error.code, error.message, error.status) from error
+        return {
+            "revisions": {**result, "referenced": len(keep),
+                          "live_sessions": len(live),
+                          "retained_sessions": len(session_dirs)},
+            "limits": {"max_revisions": self.program_revisions.max_count,
+                       "gc_enabled": True},
+        }
 
     def preview_control(self):
         """Initialize the optional Preview coordinator without importing it early."""
@@ -15933,10 +16093,13 @@ class DeviceService:
         removed_firmware_ids = []
         for record in firmware_records:
             firmware_id = str(record.get("firmware_id") or "")
-            age = _timestamp_age_seconds(record.get("created_at"), now=now)
+            latest = max(filter(None, (self.firmware.cache_used_at(firmware_id),
+                                       record.get("created_at"))), default=None)
+            age = _timestamp_age_seconds(latest, now=now)
             if (
                 firmware_id
                 and firmware_id not in session_firmware_ids
+                and not self.firmware.is_pinned(firmware_id)
                 and age is not None
                 and age >= grace
             ):
@@ -16008,15 +16171,20 @@ class DeviceService:
             eviction_grace = min(grace, 60)
             for record in sorted(
                 self.firmware.list(),
-                key=lambda item: item.get("created_at", ""),
+                key=lambda item: max(filter(None, (
+                    self.firmware.cache_used_at(str(item.get("firmware_id") or "")),
+                    item.get("created_at")))),
             ):
                 if cache_bytes_after <= policy.max_cache_bytes:
                     break
                 firmware_id = str(record.get("firmware_id") or "")
-                age = _timestamp_age_seconds(record.get("created_at"), now=now)
+                latest = max(filter(None, (self.firmware.cache_used_at(firmware_id),
+                                           record.get("created_at"))), default=None)
+                age = _timestamp_age_seconds(latest, now=now)
                 if (
                     not firmware_id
                     or firmware_id in session_firmware_ids
+                    or self.firmware.is_pinned(firmware_id)
                     or (age is not None and age < eviction_grace)
                 ):
                     continue

@@ -16,6 +16,7 @@ import os
 from pathlib import Path
 import re
 import threading
+import time
 from typing import Any
 import uuid
 
@@ -194,6 +195,13 @@ class ProgramRevisionStore:
                 stored_source, stored_metadata = self._read(revision_id)
                 if stored_source != source:
                     raise RevisionError("program_revision_corrupt", "program revision content differs", 500)
+                # A duplicate submission is a use. Refresh its collection
+                # barrier so a live session cannot lose a revision it just
+                # re-submitted to the 60 s GC grace.
+                try:
+                    os.utime(path, None)
+                except OSError:
+                    pass
                 return stored_metadata
             count = sum(
                 1 for candidate in self.root.glob("*.json")
@@ -227,3 +235,37 @@ class ProgramRevisionStore:
         with self._locked(exclusive=False):
             source = self._read(revision_id)[0]
             return {"files": source["files"], "entrypoint": source["entrypoint"]}
+
+    def gc(self, keep: set[str], *, min_age_seconds: float = 60) -> dict:
+        """Remove source revisions no live session references.
+
+        The age floor keeps a revision that another request created between the
+        caller's reference snapshot and this collection. Stored records are
+        immutable, so removing an unreferenced one cannot change live bytes.
+        """
+        removed, retained = [], 0
+        now = time.time()
+        with self._locked(exclusive=True):
+            for path in self.root.glob("*.json"):
+                revision_id = path.stem
+                if _REVISION_ID.fullmatch(revision_id) is None:
+                    continue
+                if revision_id in keep:
+                    retained += 1
+                    continue
+                try:
+                    age = now - path.stat().st_mtime
+                except OSError:
+                    retained += 1
+                    continue
+                if age < min_age_seconds:
+                    retained += 1
+                    continue
+                try:
+                    path.unlink()
+                except OSError:
+                    retained += 1
+                    continue
+                removed.append(revision_id)
+        return {"removed": len(removed), "retained": retained,
+                "removed_revision_ids": sorted(removed)}

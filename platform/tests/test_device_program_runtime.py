@@ -1070,5 +1070,45 @@ class DeviceProgramHttpTests(_ProgramFixture):
         self.execute.assert_not_called()
 
 
+class ProgramRevisionGcTests(unittest.TestCase):
+    def test_collect_keeps_retained_session_source_revisions(self):
+        import os
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            store = ProgramRevisionStore(root / "revisions")
+            live = store.create({"files": {"main.py": "live = 1\n"}})
+            old = store.create({"files": {"main.py": "old = 1\n"}})
+            for revision in (live, old):
+                path = root / "revisions" / f"{revision['revision_id']}.json"
+                os.utime(path, (os.path.getmtime(path) - 600,) * 2)
+            session = SimpleNamespace(state="running", dir=root / "session",
+                                      _program={"revision_id": live["revision_id"]})
+            (session.dir / "programs").mkdir(parents=True)
+            (session.dir / "programs" / "exec.json").write_text(json.dumps({
+                "revision_id": live["revision_id"],
+                "source_kind": "uiflow2-python",
+            }))
+            api = object.__new__(DeviceService)
+            api._lock = threading.RLock()
+            api._sessions = {"live": session}
+            api.program_revisions = store
+            api.state_dir = root
+            result = api.collect_program_revisions()
+            self.assertEqual(result["revisions"]["removed"], 1)
+            self.assertEqual(result["revisions"]["removed_revision_ids"],
+                             [old["revision_id"]])
+            self.assertTrue(result["limits"]["gc_enabled"])
+            # A stopped session still owns its retained evidence history.
+            session.state = "stopped"
+            result = api.collect_program_revisions()
+            self.assertEqual(result["revisions"]["removed"], 0)
+            self.assertEqual(result["revisions"]["referenced"], 1)
+            # Purging the session directory releases its revision.
+            import shutil
+            shutil.rmtree(session.dir)
+            result = api.collect_program_revisions()
+            self.assertEqual(result["revisions"]["removed"], 1)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
