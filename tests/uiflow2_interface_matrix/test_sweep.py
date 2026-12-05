@@ -657,7 +657,7 @@ class CliTest(unittest.TestCase):
             (out / "image-skips.json").write_text("{}")
             command = [sys.executable, str(Path(sweep.__file__)),
                        "--inventory", str(inventory), "--device", "comboboard",
-                       "--out", str(out), "--plan-only",
+                       "--out", str(out), "--plan-only", "--no-source-root",
                        "--exclude-module", "chain"]
             subprocess.run(command, check=True, capture_output=True)
             plan = json.loads((out / "plan.json").read_text())
@@ -718,9 +718,35 @@ class CliTest(unittest.TestCase):
             (out / "image-skips.json").write_text("{}")
             subprocess.run([sys.executable, str(Path(sweep.__file__)),
                             "--inventory", str(inventory), "--device", "comboboard",
-                            "--out", str(out), "--skip-reason", "blocked"],
+                            "--out", str(out), "--skip-reason", "blocked",
+                            "--no-source-root"],
                            check=True, capture_output=True)
             self.assertFalse((out / "image-skips.json").exists())
+
+    def test_source_root_is_required_unless_explicitly_disabled(self):
+        import subprocess
+        import sys
+        import tempfile
+
+        header = "module,class,name,kind,params,returns,source,doc,boards_included,notes\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            inventory = Path(tmp) / "inventory"
+            (inventory / "boards").mkdir(parents=True)
+            (inventory / "parameter-matrix.md").write_text("")
+            (inventory / "boards" / "comboboard.csv").write_text(
+                header + "json,,loads,function,s:str='[]',None,,,,\n")
+            out = Path(tmp) / "out"
+            out.mkdir()
+            command = [sys.executable, str(Path(sweep.__file__)),
+                       "--inventory", str(inventory), "--device", "comboboard",
+                       "--out", str(out), "--plan-only"]
+            failed = subprocess.run(command, capture_output=True, text=True)
+            self.assertNotEqual(failed.returncode, 0)
+            self.assertIn("--source-root is required", failed.stderr)
+            passed = subprocess.run(command + ["--no-source-root"],
+                                    capture_output=True, text=True)
+            self.assertEqual(passed.returncode, 0, passed.stderr)
+            self.assertIn("SOURCE_ROOT_DISABLED", passed.stdout)
 
     def test_unplanned_checkpoint_keeps_its_evidence_zip(self):
         import tempfile

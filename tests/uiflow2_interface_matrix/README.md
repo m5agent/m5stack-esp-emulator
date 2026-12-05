@@ -64,9 +64,15 @@ the stored case IDs against the same device, firmware digest and runtime.
 ```sh
 python3 tests/uiflow2_interface_matrix/sweep.py \
   --inventory /path/to/api-inventory --device cores3 \
+  --source-root /path/to/uiflow_micropython \
   --firmware /path/to/cores3.bin --token-file /path/to/control.token \
   --out /path/to/ignored-output/cores3
 ```
+
+`--source-root` is required: it supplies the binding/kwargs table and the
+`docs:` examples. Pass `--no-source-root` only for a deliberately reduced plan;
+the runner prints a loud warning and the reduced plan is not comparable to a
+source-rooted run.
 
 `--module` narrows the plan to selected modules; `--exclude-module` keeps a
 module in the plan but skips its execution, which is useful when a module needs
@@ -166,8 +172,9 @@ class is still filtered.
 ### Device Service resilience
 
 The sweep prints the complete response body for a 409 or 429 from session or
-program creation. A 409 whose code names an evicted program base re-imports the
-same firmware bytes and retries. A revision-quota response calls
+program creation. A missing base is a 404 `unknown_firmware` (or a 409 for a
+base that exists but fails its manifest/content check); the sweep re-imports
+the same firmware bytes and retries. A revision-quota response calls
 `POST /program-revisions/gc` and retries the batch. If the janitor removes a
 session while the sweep is polling it, the 404 is treated as a lost transport:
 the batch is retried in a fresh session at the same route.

@@ -934,6 +934,7 @@ def sweep_identity(args, fixtures, artifact_sha):
         "device": args.device,
         "runtime": args.runtime,
         "runtime_variant": args.runtime_variant,
+        "source_root": str(args.source_root.resolve()) if args.source_root else None,
         "runner_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
         "fixtures_sha256": fixture_hash(fixtures),
         "probe_sha256": probe_hash(),
@@ -1883,7 +1884,7 @@ def close(service, path, directory):
     raise RuntimeError("Could not confirm guest cleanup")
 
 
-def reports(out, cases, skipped, checkpoint, fixtures):
+def reports(out, cases, skipped, checkpoint, fixtures, source_root=None):
     columns = ["id", "callable", "action", "args", "invalid", "stage",
                "exception", "value", "class", "unit", "repro"]
     totals = defaultdict(Counter)
@@ -1947,6 +1948,7 @@ def reports(out, cases, skipped, checkpoint, fixtures):
                      if executable_total else 0.0)
     summary = {
         "board": out.name,
+        "source_root": str(source_root.resolve()) if source_root else None,
         "planned": planned_total,
         "executable": executable_total,
         "invoked": invoked_total,
@@ -1987,6 +1989,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--inventory", type=Path, required=True)
     parser.add_argument("--source-root", type=Path)
+    parser.add_argument("--no-source-root", action="store_true",
+                        help="Plan without the UIFlow source tree; drops keyword and docs examples")
     parser.add_argument("--device", required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--firmware", type=Path)
@@ -2013,6 +2017,14 @@ def main():
         parser.error("Batch size, timeout and max sessions must be positive")
     if not args.plan_only and not args.skip_reason and not (args.firmware and args.token_file):
         parser.error("Live execution requires --firmware and --token-file")
+    if args.source_root is not None and not args.source_root.is_dir():
+        parser.error("--source-root must be an existing UIFlow source directory")
+    if args.source_root is not None and args.no_source_root:
+        parser.error("--source-root and --no-source-root are mutually exclusive")
+    if args.source_root is None and not args.no_source_root:
+        parser.error("--source-root is required; pass --no-source-root to plan without it")
+    if args.no_source_root:
+        print("SOURCE_ROOT_DISABLED: keyword and docs cases are omitted", flush=True)
     rows = inventory(args.inventory / "boards" / (args.device + ".csv"))
     fixtures = board_fixtures(args.device)
     matrix = matrix_values(args.inventory / "parameter-matrix.md")
@@ -2096,7 +2108,13 @@ def main():
             plan = apply_policies(cases)
             dump(args.out / "plan.json", cases)
     finally:
-        reports(args.out, cases, skipped, checkpoint, fixtures)
+        if service is not None and firmware:
+            try:
+                service.call(f"/firmware/{firmware['firmware_id']}/pin",
+                             method="DELETE")
+            except Exception as error:
+                print("FIRMWARE_UNPIN_FAILED", repr(error), flush=True)
+        reports(args.out, cases, skipped, checkpoint, fixtures, args.source_root)
 
 
 if __name__ == "__main__":

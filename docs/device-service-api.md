@@ -487,10 +487,12 @@ and uiflow_source_sha256 in this mode. Default creation uses the cached referenc
 
 An uploaded explicit base is still a bounded cache object. When no live session
 references it, storage-pressure eviction may remove it after the cache use
-grace. Creating a session with the pair refreshes `last_used_at`, so a normal
-close/open immediately reuses the base; after a longer gap or an eviction a
-client must re-import the same bytes and retry. A missing base returns a 409
-naming the firmware/base error rather than silently changing the base.
+grace. A successful UIFlow composition with the pair refreshes the base's
+cache-use time, so a normal close/open reuses it; after a longer gap or an
+eviction a client must re-import the same bytes and retry. A missing base is a
+404 `unknown_firmware`; a base that exists but fails its manifest or content
+check is a 409 naming that error. Cache pins are exempt from the
+`max_cache_bytes` eviction cap, so pin only the bases an operator needs.
 
 After the service's inert UART bootstrap, while the Session is still booting,
 a fixed official-compiler bytecode canary executes through the actual importer.
