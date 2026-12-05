@@ -1744,7 +1744,6 @@
       "error_codes": ["unauthorized"]
     },
     {
-      "case_id": "GET /capacity",
       "case_id": "GET /devices/{device_id}/network-capabilities cardputer-adv",
       "operation_id": "GET /devices/{device_id}/network-capabilities",
       "method": "GET",
