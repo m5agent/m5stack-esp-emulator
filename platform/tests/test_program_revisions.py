@@ -280,6 +280,15 @@ class ProgramRevisionTests(unittest.TestCase):
         self.assertEqual(os.stat(self.path(result["revision_id"])).st_mode & 0o777, 0o600)
 
 
+    def test_duplicate_create_refreshes_the_gc_barrier(self):
+        result = self.store.create(self.payload("same = 1\n"))
+        path = self.path(result["revision_id"])
+        os.utime(path, (os.path.getmtime(path) - 600,) * 2)
+        before = path.stat().st_mtime
+        self.assertEqual(self.store.create(self.payload("same = 1\n")), result)
+        self.assertGreater(path.stat().st_mtime, before)
+        self.assertEqual(self.store.gc(set())["removed"], 0)
+
     def test_gc_removes_only_old_unreferenced_source_revisions(self):
         kept = self.store.create(self.payload("kept = 1\n"))
         old = self.store.create(self.payload("old = 1\n"))

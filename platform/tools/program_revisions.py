@@ -195,6 +195,13 @@ class ProgramRevisionStore:
                 stored_source, stored_metadata = self._read(revision_id)
                 if stored_source != source:
                     raise RevisionError("program_revision_corrupt", "program revision content differs", 500)
+                # A duplicate submission is a use. Refresh its collection
+                # barrier so a live session cannot lose a revision it just
+                # re-submitted to the 60 s GC grace.
+                try:
+                    os.utime(path, None)
+                except OSError:
+                    pass
                 return stored_metadata
             count = sum(
                 1 for candidate in self.root.glob("*.json")

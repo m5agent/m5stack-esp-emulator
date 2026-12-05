@@ -619,14 +619,16 @@ paths:
           $ref: "#/components/responses/Error"
   /program-revisions/gc:
     post:
-      summary: Release source revisions no live session references
+      summary: Release source revisions no retained session references
       description: >
         Collects immutable source revisions created by /sessions/{id}/program
         source submissions. Any revision named by a retained program record of
-        a live session (starting, running or stopping) is retained so evidence
-        remains complete. Revisions newer than 60 seconds are also retained, to
-        avoid racing an in-flight create. Complete package checkpoints use the
-        independent package store and are not removed. No guest work occurs.
+        a session is kept, including stopped history retained up to the history
+        TTL, so evidence export remains complete. Live session states are
+        provisioning, flashing, booting, running and stopping. Revisions newer
+        than 60 seconds are also retained, to avoid racing an in-flight create.
+        Complete package checkpoints use the independent package store and are
+        not removed. No guest work occurs. A non-empty request body is rejected.
       responses:
         "200":
           description: Removal and retention counts
@@ -654,6 +656,8 @@ paths:
                       max_revisions: {type: integer, minimum: 1, maximum: 4096}
                       gc_enabled: {type: boolean}
         "401":
+          $ref: "#/components/responses/Error"
+        "400":
           $ref: "#/components/responses/Error"
         "503":
           $ref: "#/components/responses/Error"

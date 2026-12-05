@@ -581,13 +581,14 @@ Old `uiflow2-python` store IDs are not accepted as complete package references.
 
 `POST /program-revisions/gc` releases immutable source revisions created by
 `/sessions/{id}/program` source submissions. A revision named by any retained
-program record of a live session (`starting`, `running` or `stopping`) is kept,
-so that session's evidence bundle stays complete; revisions newer than 60
-seconds are also kept to avoid racing an in-flight create. Stopped sessions are
-history rather than owners, so their source revisions become eligible. Complete
-package checkpoints use the independent package store and are not removed. The
-sweep calls this endpoint when the source store reports
-`program_revision_quota_exceeded`.
+program record is kept, including stopped history retained up to the history
+TTL, so evidence export remains complete. Live session states are
+`provisioning`, `flashing`, `booting`, `running` and `stopping`; those states do
+not add ownership beyond the retained record rule. Revisions newer than 60
+seconds are also kept to avoid racing an in-flight create. Complete package
+checkpoints use the independent package store and are not removed. A non-empty
+request body returns 400 `invalid_program_revision_gc`. The sweep calls this
+endpoint when the source store reports `program_revision_quota_exceeded`.
 
 A third `/sessions/{id}/program` request form accepts only `revision_id`,
 `expected_execution_id` and optional `timeout_seconds` (1–120, default 120).

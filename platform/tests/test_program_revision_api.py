@@ -106,6 +106,13 @@ class ProgramRevisionApiTests(_PackageFixture):
         self.assertEqual(body["revisions"]["removed"], 2)
         self.api.collect_program_revisions.assert_called_once_with()
 
+    def test_gc_route_rejects_unknown_fields(self):
+        status, body, _ = self.request(
+            "POST", "/api/v1/program-revisions/gc",
+            payload={"unexpected": True})
+        self.assertEqual(status, 400)
+        self.assertEqual(body["error"]["code"], "invalid_program_revision_gc")
+
     def test_public_save_get_and_duplicate_are_immutable_without_guest_work(self):
         first = self.create()
         record = self.api.program_packages.root / (first["revision_id"] + ".json")

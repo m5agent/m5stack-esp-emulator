@@ -14159,20 +14159,26 @@ class DeviceService:
         return {**self._program_revision_response(revision), "files": source["files"]}
 
     def collect_program_revisions(self) -> dict:
-        """Release source revisions that no live session still references.
+        """Release source revisions that no retained session records reference.
 
-        A live session keeps every revision named by its retained program
-        records, so its evidence bundle remains complete. Stopped sessions are
-        history, not owners; their source revisions are eligible. Complete
-        package checkpoints use the independent package store and are not part
-        of this collection.
+        Every retained session directory owns the revisions named by its
+        program records, including stopped history that may still be exported
+        as evidence. Only after a session is purged do its revisions become
+        eligible. Complete package checkpoints use the independent package
+        store and are not part of this collection.
         """
         with self._lock:
-            sessions = [session for session in self._sessions.values()
-                        if session.state in OCCUPIED_STATES]
+            live = [session for session in self._sessions.values()
+                    if session.state in OCCUPIED_STATES]
+            retained = list(self._sessions.values())
+        session_dirs = {session.dir for session in retained}
+        sessions_root = self.state_dir / "sessions"
+        if sessions_root.is_dir():
+            session_dirs.update(path for path in sessions_root.iterdir()
+                                if path.is_dir())
         keep: set[str] = set()
-        for session in sessions:
-            for path in (session.dir / "programs").glob("*.json"):
+        for directory in session_dirs:
+            for path in (directory / "programs").glob("*.json"):
                 try:
                     record = json.loads(path.read_text())
                 except (OSError, ValueError, UnicodeError):
@@ -14184,6 +14190,7 @@ class DeviceService:
                 revision_id = record.get("revision_id")
                 if isinstance(revision_id, str):
                     keep.add(revision_id)
+        for session in live:
             program = getattr(session, "_program", None)
             if isinstance(program, dict) and program.get("revision_id"):
                 keep.add(str(program["revision_id"]))
@@ -14193,7 +14200,8 @@ class DeviceService:
             raise ServiceError(error.code, error.message, error.status) from error
         return {
             "revisions": {**result, "referenced": len(keep),
-                          "live_sessions": len(sessions)},
+                          "live_sessions": len(live),
+                          "retained_sessions": len(session_dirs)},
             "limits": {"max_revisions": self.program_revisions.max_count,
                        "gc_enabled": True},
         }

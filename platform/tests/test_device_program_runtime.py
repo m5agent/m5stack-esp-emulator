@@ -1071,7 +1071,7 @@ class DeviceProgramHttpTests(_ProgramFixture):
 
 
 class ProgramRevisionGcTests(unittest.TestCase):
-    def test_collect_keeps_only_live_session_source_revisions(self):
+    def test_collect_keeps_retained_session_source_revisions(self):
         import os
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -1092,15 +1092,22 @@ class ProgramRevisionGcTests(unittest.TestCase):
             api._lock = threading.RLock()
             api._sessions = {"live": session}
             api.program_revisions = store
+            api.state_dir = root
             result = api.collect_program_revisions()
             self.assertEqual(result["revisions"]["removed"], 1)
             self.assertEqual(result["revisions"]["removed_revision_ids"],
                              [old["revision_id"]])
             self.assertTrue(result["limits"]["gc_enabled"])
+            # A stopped session still owns its retained evidence history.
             session.state = "stopped"
             result = api.collect_program_revisions()
+            self.assertEqual(result["revisions"]["removed"], 0)
+            self.assertEqual(result["revisions"]["referenced"], 1)
+            # Purging the session directory releases its revision.
+            import shutil
+            shutil.rmtree(session.dir)
+            result = api.collect_program_revisions()
             self.assertEqual(result["revisions"]["removed"], 1)
-            self.assertEqual(api.program_revisions.gc(set())["removed"], 0)
 
 
 if __name__ == "__main__":
