@@ -55,6 +55,23 @@ class UnitRuntimeContractTests(unittest.TestCase):
                 self.registry.attachments(board, "esp32sim", rows)
             self.assertEqual((caught.exception.code, caught.exception.status), ("units_not_supported", 409))
 
+    def test_native_fire_and_m5go_reserve_the_onboard_imu(self):
+        for board in ("fire-v26", "m5go-v26"):
+            for unit in ("mini-imu", "dof6", "dof9", "dof10"):
+                with self.subTest(board=board, unit=unit), self.assertRaises(UnitError) as caught:
+                    self.registry.attachments(board, "esp32sim", [{
+                        "id": "imu", "unit_id": unit, "port_id": "port-a",
+                        "initial": {"imu-address": 0x68} if unit.startswith("dof") else {},
+                    }])
+                self.assertEqual(caught.exception.code, "unit_address_conflict")
+        # Cardputer-ADV's BMI270 answers at 0x69, not 0x68.
+        with self.assertRaises(UnitError) as caught:
+            self.registry.attachments("cardputer-adv", "esp32sim", [{
+                "id": "bmi", "unit_id": "dof9", "port_id": "port-a",
+                "initial": {"imu-address": 0x69},
+            }])
+        self.assertEqual(caught.exception.code, "unit_address_conflict")
+
     def test_native_joystick2_position_range_is_validated(self):
         with self.assertRaises(UnitError) as caught:
             self.registry.attachments("cores3", "esp32sim", [{
