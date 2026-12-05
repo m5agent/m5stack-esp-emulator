@@ -178,6 +178,70 @@ class FixtureTest(unittest.TestCase):
         self.assertEqual(set(dropped.values()), {"not in this image"})
         self.assertEqual(sweep.image_skips(dropped), {"modbus": 1, "usb": 1})
 
+    def test_filter_plan_keeps_the_synthesized_canvas_receiver(self):
+        rows = [dict(module="M5", **{"class": "Canvas"}, name=name, kind="method",
+                     params=params, doc="display.rst:1")
+                for name, params in (("drawArc", "x:int=1"), ("fillRect", "x:int=1"))]
+        groups, _ = sweep.generate(rows, {}, True)
+        cases = [case for group in groups.values() for case in group]
+        image = {"absent_paths": ["M5.Canvas"], "absent_modules": []}
+        kept, dropped = sweep.filter_plan(cases, image)
+        self.assertTrue(kept)
+        self.assertTrue(all(case["key"].startswith("M5.Canvas.") for case in kept))
+        self.assertFalse(dropped)
+        # A genuinely absent M5 receiver is still filtered.
+        rows[0]["class"] = "Sprite"
+        for row in rows[1:]:
+            row["class"] = "Sprite"
+        groups, _ = sweep.generate(rows, {}, True)
+        cases = [case for group in groups.values() for case in group]
+        kept, dropped = sweep.filter_plan(
+            cases, {"absent_paths": ["M5.Sprite"], "absent_modules": []})
+        self.assertEqual(kept, [])
+        self.assertEqual(set(dropped.values()), {"not in this image"})
+
+    def test_unit_plan_attaches_models_and_rewrites_constructor_buses(self):
+        rows = [
+            dict(module="unit", **{"class": "HbridgeUnit"}, name="HbridgeUnit",
+                 kind="constructor", params="i2c:I2C; address:int=0x20", doc="",
+                 source="m5stack/libs/unit/hbridge.py:47"),
+            dict(module="unit", **{"class": "HbridgeUnit"}, name="set_speed",
+                 kind="method", params="speed:int=1", doc="",
+                 source="m5stack/libs/unit/hbridge.py:60"),
+            dict(module="unit", **{"class": "RGBUnit"}, name="RGBUnit",
+                 kind="constructor", params="port; number:int=3", doc="",
+                 source="m5stack/libs/unit/rgb.py:9"),
+        ]
+        groups, _ = sweep.generate(rows, {}, True, None, sweep.board_fixtures("cores3"))
+        cases = [case for group in groups.values() for case in group]
+        plan = sweep.unit_plan(cases, "cores3", sweep.board_fixtures("cores3"))
+        by_key = {case["key"]: case for case in cases}
+        constructor = by_key["unit.HbridgeUnit.HbridgeUnit"]
+        method = by_key["unit.HbridgeUnit.set_speed"]
+        self.assertEqual(constructor["unit_id"], "hbridge")
+        self.assertEqual(method["ctor"], ["sweep_i2c", "32"])
+        self.assertIsNotNone(method["unit_session"])
+        self.assertEqual(plan["unit_by_class"]["HbridgeUnit"], "hbridge")
+        rgb = by_key["unit.RGBUnit.RGBUnit"]
+        self.assertNotIn("unit_id", rgb)
+        self.assertTrue(rgb["skip_reason"].startswith("needs peripheral model"))
+
+    def test_chain_policy_uses_only_a_modeled_responder(self):
+        rows = [dict(module="chain", **{"class": "KeyChain"}, name="get_button_status",
+                     kind="method", params="", doc="")]
+        groups, _ = sweep.generate(rows, {}, True)
+        cases = [case for group in groups.values() for case in group]
+        fixtures = sweep.board_fixtures("cores3")
+        self.assertEqual(sweep.apply_chain_policy(cases, "cores3", fixtures), 0)
+        self.assertEqual(cases[0]["skip_reason"],
+                         "needs peripheral model: Chain responder")
+        cases = [dict(cases[0])]
+        cases[0].pop("skip_reason", None)
+        self.assertEqual(sweep.apply_chain_policy(
+            cases, "chain-captain", sweep.board_fixtures("chain-captain")), 1)
+        self.assertTrue(cases[0]["chain"])
+        self.assertNotIn("skip_reason", cases[0])
+
     def test_resolution_failures_classify_by_blocker(self):
         case = dict(module="unit", **{"class": "AccelUnit"}, name="get_accel",
                     kind="method", action="pos", args=[], invalid=False,

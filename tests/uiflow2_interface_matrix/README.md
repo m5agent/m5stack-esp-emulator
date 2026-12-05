@@ -135,12 +135,42 @@ documented fallback table; an unregistered board gets no bus fixture rather
 than invented pin numbers. An SPI fixture is only built for a board whose
 fixture table declares the pins.
 
-Drivers that need an attached peer still stop while constructing the
-receiver. Those rows are reported as `needs peripheral model` and identify
-the driver, not a firmware failure. The esp32sim lane does not admit `units`
-attachments (only the QEMU lanes do), so a modeled Unit cannot answer on the
-sweep's bus; run the same inventory on a QEMU session with an admitted Unit
-when that peer must be exercised.
+Drivers that need an attached peer are planned against the native Port A Unit
+models. `unit-plan.json` records the exact Unit set for every session, the
+catalog id mapped to each driver class, and every blocked driver with its case
+count and reason. Units whose addresses collide are placed in separate
+sessions; units with distinct addresses share one session (up to the service's
+16-attachment limit). The Unit constructor receives the same Port A
+`sweep_i2c` fixture the session attaches the model on, and its address argument
+is the catalog's default address. A driver that still raises with its model
+attached remains a real candidate. A driver with no admitted model stays
+`needs peripheral model`; it is not executed and its reason names the missing
+peer.
+
+### Chain responder
+
+`chain` cases run only on a board whose peripheral catalog names a modeled
+`chain-uart` responder (currently Chain Captain, UART TX GPIO18 / RX GPIO17).
+Those cases execute one at a time with a 30 s per-call deadline, which covers
+the protocol's 3 s × 3 enumeration retries. Every other board records
+`needs peripheral model: Chain responder` instead of spending minutes on
+timeouts. No Python-side Chain responder is created.
+
+### Image probe exclusions
+
+The probe records an absent class when the image has no such attribute. The
+sweep builds `M5.Canvas` itself with `M5.Lcd.newCanvas`, so that receiver is
+kept even when the probe reports `M5.Canvas` absent; a genuinely absent `M5`
+class is still filtered.
+
+### Device Service resilience
+
+The sweep prints the complete response body for a 409 or 429 from session or
+program creation. A 409 whose code names an evicted program base re-imports the
+same firmware bytes and retries. A revision-quota response calls
+`POST /program-revisions/gc` and retries the batch. If the janitor removes a
+session while the sweep is polling it, the 404 is treated as a lost transport:
+the batch is retried in a fresh session at the same route.
 
 ### Shared agent service
 
