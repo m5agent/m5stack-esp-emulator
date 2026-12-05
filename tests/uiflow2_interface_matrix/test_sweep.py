@@ -262,6 +262,38 @@ class FixtureTest(unittest.TestCase):
         self.assertEqual(sweep._unit_default_address(
             "mini-imu-pro", units["mini-imu-pro"], profiles["mini-imu-pro"]), 0x68)
 
+    def test_only_i2c_drivers_get_an_i2c_model(self):
+        rows = [
+            ("ACSSRModbusUnit", "acssr", ["uart"], ["UART"]),
+            ("CardKBUART", "cardkb", ["uart"], ["UART"]),
+            ("CardKBESPNOW", "cardkb", ["espnow"], ["object"]),
+            ("Roller485", "roller485", ["bus"], [""]),
+            ("RollerCAN", "rollercan", ["bus"], [""]),
+            ("RollerI2C", "roller485", ["i2c", "address"], ["I2C", "int"]),
+            ("CardKBI2C", "cardkb", ["i2c", "address"], ["I2C", "int"]),
+        ]
+        cases = []
+        for cls, stem, names, types in rows:
+            cases.append({
+                "module": "unit", "class": cls, "name": cls, "kind": "constructor",
+                "names": names, "param_types": types, "ctor_names": [],
+                "ctor_types": [], "source": f"m5stack/libs/unit/{stem}.py:1",
+                "key": "unit." + cls, "id": cls, "args": [], "ctor": None,
+            })
+        plan = sweep.unit_plan(cases, "cores3", sweep.board_fixtures("cores3"))
+        by_class = {case["class"]: case for case in cases}
+        for cls, transport in (("ACSSRModbusUnit", "Modbus"),
+                               ("CardKBUART", "UART"),
+                               ("CardKBESPNOW", "ESP-NOW"),
+                               ("Roller485", "RS485"),
+                               ("RollerCAN", "CAN")):
+            self.assertEqual(by_class[cls]["skip_reason"],
+                             f"needs peripheral model: {transport} peer")
+            self.assertNotIn("unit_id", by_class[cls])
+        self.assertEqual(by_class["RollerI2C"]["unit_id"], "roller485")
+        self.assertEqual(by_class["CardKBI2C"]["unit_id"], "cardkb")
+        self.assertEqual(plan["unit_by_class"]["RollerI2C"], "roller485")
+
     def test_batches_keep_module_and_chain_boundaries(self):
         def case(cid, module, chain=False):
             return {"id": cid, "module": module, "chain": chain}

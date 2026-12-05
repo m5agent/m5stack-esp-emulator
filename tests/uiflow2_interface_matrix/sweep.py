@@ -419,12 +419,14 @@ def generate(rows, matrix, full_shared, source_root=None, fixtures=None):
             constructor = inherited_constructor(rows, module, cls)
         ctor_args = None
         ctor_names = []
+        ctor_types = []
         if constructor and kind not in {"constructor", "class"}:
             # Pass every constructor parameter with a valid baseline.  Driver
             # constructors validate their pins and buses even for defaults of
             # None or -1, so required-only arguments stop the callable early.
             ctor_params = parameters(constructor, matrix.get(section + "." + cls, {}), fixtures)
             ctor_names = [p[0] for p in ctor_params]
+            ctor_types = [p[1] for p in ctor_params]
             if any(p[4] for p in ctor_params):
                 # A bus, pin or untyped argument needs its substituted value,
                 # which requires passing the optional parameters before it.
@@ -482,7 +484,8 @@ def generate(rows, matrix, full_shared, source_root=None, fixtures=None):
                 "names": [p[0] for p in params], "invalid": invalid,
                 "hardware": accessory,
                 "documented": False, "ctor": ctor_args,
-                "ctor_names": ctor_names,
+                "ctor_names": ctor_names, "ctor_types": ctor_types,
+                "param_types": [p[1] for p in params],
                 "source": row.get("source", ""),
             }
             case["id"] = hashlib.sha256(json.dumps(case, sort_keys=True).encode()).hexdigest()[:20]
@@ -1148,8 +1151,45 @@ def _unit_default_address(unit_id, unit, profile):
     return addresses[0] if addresses else None
 
 
-def _unit_class_ids(cls, source, index, units, profiles, device):
-    """Return (attachable unit id, every catalog candidate) for a driver class."""
+def _driver_transport(case):
+    """Name the peer a Unit driver actually uses, from its class and signature."""
+    label = (case.get("class") or "").lower()
+    if "modbus" in label:
+        return "Modbus"
+    if "espnow" in label or "esp-now" in label:
+        return "ESP-NOW"
+    if "uart" in label:
+        return "UART"
+    if "roller485" in label or "485" in label:
+        return "RS485"
+    if "rollercan" in label or label == "canunit":
+        return "CAN"
+    if "i2c" in label or "iic" in label:
+        return "I2C"
+    names = (case.get("ctor_names") if case.get("kind") not in {"constructor", "class"}
+             else []) or []
+    types = (case.get("ctor_types") if case.get("kind") not in {"constructor", "class"}
+             else []) or []
+    if case.get("kind") in {"constructor", "class"}:
+        names = case.get("names") or []
+        types = case.get("param_types") or []
+    joined = " ".join([*(names or []), *(types or [])]).lower()
+    if any(name in {"i2c", "iic", "i2c_bus", "iic_bus"} for name in names) \
+            or "i2c" in joined or "pahub" in joined:
+        return "I2C"
+    if any(name in {"uart", "tx", "rx"} for name in names) or "uart" in joined:
+        return "UART"
+    if any(name in {"can", "twai"} for name in names) or "can" in joined:
+        return "CAN"
+    if "port" in names or not names:
+        return "GPIO/ADC"
+    return "non-I2C"
+
+
+def _unit_class_ids(case, index, units, profiles, device):
+    """Return (attachable I2C unit id, every catalog candidate, transport)."""
+    cls = case["class"]
+    source = case.get("source", "")
     identities, files = index
     if cls in UNIT_DRIVER_ALIASES:
         candidates = {UNIT_DRIVER_ALIASES[cls]}
@@ -1167,6 +1207,9 @@ def _unit_class_ids(cls, source, index, units, profiles, device):
             candidates = set(files[stem_key])
         else:
             candidates = set(files.get(class_key, set())) | set(files.get(stem_key, set()))
+    transport = _driver_transport(case)
+    if transport != "I2C":
+        return None, sorted(candidates), transport
     attachable = []
     for unit_id in sorted(candidates):
         unit = units.get(unit_id)
@@ -1174,7 +1217,7 @@ def _unit_class_ids(cls, source, index, units, profiles, device):
             continue
         if device in ((profiles.get(unit_id) or {}).get("esp32sim_hosts") or []):
             attachable.append(unit_id)
-    return (attachable[0] if attachable else None), sorted(candidates)
+    return (attachable[0] if attachable else None), sorted(candidates), transport
 
 
 def _rewrite_unit_args(expressions, names, address):
@@ -1215,16 +1258,20 @@ def unit_plan(cases, device, fixtures, units_file=UNIT_CATALOG,
         if case["class"] in UNIT_HELPER_CLASSES or re.search(
                 r"(Base|Packet|Helper)$", case["class"]):
             continue
-        unit_id, candidates = _unit_class_ids(
-            case["class"], case.get("source", ""), index, units, profiles, device)
+        unit_id, candidates, transport = _unit_class_ids(
+            case, index, units, profiles, device)
         if unit_id is None:
             if candidates:
                 buses = sorted({units[x]["interface"].get("bus") for x in candidates
                                 if x in units})
-                reason = ("needs peripheral model: Unit " + "/".join(buses) +
-                          " peer, not an I2C Port A model")
-                if any(device not in ((profiles.get(x) or {}).get("esp32sim_hosts") or [])
-                       for x in candidates):
+                if transport != "I2C":
+                    reason = f"needs peripheral model: {transport} peer"
+                else:
+                    reason = ("needs peripheral model: Unit " + "/".join(buses) +
+                              " peer, not an I2C Port A model")
+                if transport == "I2C" and any(
+                        device not in ((profiles.get(x) or {}).get("esp32sim_hosts") or [])
+                        for x in candidates):
                     reason = "needs peripheral model: Unit is not modeled on this board's Port A"
             else:
                 reason = "needs peripheral model: no catalog model"
