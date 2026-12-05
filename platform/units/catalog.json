@@ -20230,7 +20230,7 @@
       },
       "protocol": {
         "status": "documented",
-        "summary": "ATECC608B at 0x35: 0x03 command frames [0x03,count,opcode,p1,p2L,p2H,data...,CRC16] and responses [len,data...,CRC16] with CRC16 poly 0x8005. The model returns deterministic non-secret test vectors for INFO/RANDOM/SHA/GEN_KEY/SIGN/NONCE; no real keys or certificates exist.",
+        "summary": "ATECC608B at 0x35: 0x03 command frames [0x03,count,opcode,p1,p2L,p2H,data...,CRC16] and responses [len,data...,CRC16] with CRC16 poly 0x8005. The model returns deterministic non-secret test vectors for INFO/RANDOM/SHA/GEN_KEY/SIGN/NONCE/ECDH, checks the modeled signature in VERIFY (0x01 on miscompare) and supports AES-128-ECB with a fixed test key; AES-GFM is reported as unmodelled. No real keys or certificates exist.",
         "registers": [
           {
             "register": "0x03 frame",
@@ -20249,7 +20249,7 @@
           }
         ],
         "gaps": [
-          "Real ECDSA/AES-GCM/Trust&GO certificate chains, key-slot locking/permissions and the 10Kb EEPROM are NOT RUN.",
+          "Real ECDSA/AES-GCM/Trust&GO certificate chains, key-slot locking/permissions and the 10Kb EEPROM are NOT RUN. AES-GFM mode returns 0xff (unmodelled); only AES-128-ECB is modeled.",
           "Wake-to-address-0/idle/sleep signaling is not modeled on the Unit slave (guest wake behavior needs evidence).",
           "NO real private keys/certificates are present; only fixed test vectors.",
           "0x35 is free among registered Units."

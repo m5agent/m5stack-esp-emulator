@@ -9252,7 +9252,7 @@
       "hosts": [
         "cores3"
       ],
-      "blocker": "Native esp32sim ATECC608B fixture on cores3 answers the UIFlow2 IDUnit command set: INFO revision 0x260 and serial fixture, RANDOM, SHA-256 start/update/digest (FIPS abc vector ba7816bf...), GEN_KEY/SIGN 64-byte vectors, VERIFY, NONCE pass-through, ECDH 32 bytes and AES-128-ECB with a fixed non-secret test key. No real key, certificate, ECDSA conformance or secure-element behavior is claimed. The driver's randint()/randrange() defaults (min=max=0) still divide by zero; that is a driver issue.",
+      "blocker": "Native esp32sim ATECC608B fixture on cores3 answers the UIFlow2 IDUnit command set: INFO revision 0x260 and serial fixture, RANDOM, SHA-256 start/update/digest (FIPS abc vector ba7816bf...), GEN_KEY/SIGN 64-byte vectors, VERIFY (0x00 only for the modeled signature, 0x01 on miscompare), NONCE pass-through, ECDH 32 bytes and AES-128-ECB with a fixed non-secret test key. AES-GFM mode is reported as unmodelled (0xff). No real key, certificate, ECDSA conformance, AES-GCM or secure-element behavior is claimed. The driver's randint()/randrange() defaults (min=max=0) still divide by zero; that is a driver issue.",
       "inputs": {
         "revision": {
           "property": "revision"

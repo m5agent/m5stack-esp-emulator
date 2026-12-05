@@ -130,9 +130,10 @@ readback and session id.
   stock drivers read firmware 3, product id 1/2 and motor speed -101/-103, then
   round-tripped mode 2, speed -146/-148 and position -111.
 - **Unit ID crypto.** CoreS3 `IDUnit` now returns the FIPS SHA-256 of `abc`,
-  64-byte GEN_KEY/SIGN vectors, 32-byte ECDH, and AES-128-ECB round-trip. Keys
-  and AES use deterministic non-secret fixture material; this is not a secure
-  element or ECDSA-conformance claim.
+  64-byte GEN_KEY/SIGN vectors, VERIFY that returns 0x01 for a tampered
+  signature, 32-byte ECDH, and AES-128-ECB round-trip. AES-GFM is reported as
+  unmodelled. Keys and AES use deterministic non-secret fixture material; this
+  is not a secure element, AES-GCM or ECDSA-conformance claim.
 - **Stimulus.** CoreS3 creation inputs now reach the driver: encoder count
   -1234, motor speed -42, input current 1.25 A, 5.0 V; Encoder4 counts
   10/20/30/40; MQ ADC 209/3350 and 900 mV sensor; HBridge ADC 128/2048 and
