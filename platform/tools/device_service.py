@@ -2340,6 +2340,7 @@ class FirmwareStore:
                        "bootloader_region": "absent-known-core2-app-only-image" if bootloader_absent else "present",
                        "runtime": "NOT RUN"},
         }
+        self.touch(base_id)
         return base, manifest, provenance
 
     def create(self, payload: dict) -> dict:
@@ -2644,6 +2645,21 @@ class FirmwareStore:
                     "unknown_firmware", f"unknown firmware: {firmware_id}", 404
                 )
             return json.loads(meta.read_text())
+
+    def touch(self, firmware_id: str) -> dict:
+        """Refresh the cache-use time without changing immutable bytes."""
+        if not _is_sha256(firmware_id):
+            raise ServiceError("unknown_firmware", "invalid firmware id", 404)
+        with self._lock:
+            meta = self._meta(firmware_id)
+            if not meta.is_file():
+                raise ServiceError(
+                    "unknown_firmware", f"unknown firmware: {firmware_id}", 404
+                )
+            record = json.loads(meta.read_text())
+            record["last_used_at"] = iso_now()
+            meta.write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n")
+            return record
 
     def path(self, firmware_id: str) -> Path:
         self.get(firmware_id)
@@ -14046,6 +14062,46 @@ class DeviceService:
             raise ServiceError(error.code, error.message, error.status) from error
         return {**self._program_revision_response(revision), "files": source["files"]}
 
+    def collect_program_revisions(self) -> dict:
+        """Release source revisions that no live session still references.
+
+        A live session keeps every revision named by its retained program
+        records, so its evidence bundle remains complete. Stopped sessions are
+        history, not owners; their source revisions are eligible. Complete
+        package checkpoints use the independent package store and are not part
+        of this collection.
+        """
+        with self._lock:
+            sessions = [session for session in self._sessions.values()
+                        if session.state in OCCUPIED_STATES]
+        keep: set[str] = set()
+        for session in sessions:
+            for path in (session.dir / "programs").glob("*.json"):
+                try:
+                    record = json.loads(path.read_text())
+                except (OSError, ValueError, UnicodeError):
+                    continue
+                if not isinstance(record, dict):
+                    continue
+                if record.get("source_kind") == "uiflow2-package":
+                    continue
+                revision_id = record.get("revision_id")
+                if isinstance(revision_id, str):
+                    keep.add(revision_id)
+            program = getattr(session, "_program", None)
+            if isinstance(program, dict) and program.get("revision_id"):
+                keep.add(str(program["revision_id"]))
+        try:
+            result = self.program_revisions.gc(keep)
+        except RevisionError as error:
+            raise ServiceError(error.code, error.message, error.status) from error
+        return {
+            "revisions": {**result, "referenced": len(keep),
+                          "live_sessions": len(sessions)},
+            "limits": {"max_revisions": self.program_revisions.max_count,
+                       "gc_enabled": True},
+        }
+
     def preview_control(self):
         """Initialize the optional Preview coordinator without importing it early."""
         with self._preview_control_lock:
@@ -15923,7 +15979,8 @@ class DeviceService:
         removed_firmware_ids = []
         for record in firmware_records:
             firmware_id = str(record.get("firmware_id") or "")
-            age = _timestamp_age_seconds(record.get("created_at"), now=now)
+            age = _timestamp_age_seconds(
+                record.get("last_used_at") or record.get("created_at"), now=now)
             if (
                 firmware_id
                 and firmware_id not in session_firmware_ids
@@ -15998,12 +16055,13 @@ class DeviceService:
             eviction_grace = min(grace, 60)
             for record in sorted(
                 self.firmware.list(),
-                key=lambda item: item.get("created_at", ""),
+                key=lambda item: (item.get("last_used_at") or item.get("created_at", "")),
             ):
                 if cache_bytes_after <= policy.max_cache_bytes:
                     break
                 firmware_id = str(record.get("firmware_id") or "")
-                age = _timestamp_age_seconds(record.get("created_at"), now=now)
+                age = _timestamp_age_seconds(
+                    record.get("last_used_at") or record.get("created_at"), now=now)
                 if (
                     not firmware_id
                     or firmware_id in session_firmware_ids

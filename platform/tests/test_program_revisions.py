@@ -280,5 +280,21 @@ class ProgramRevisionTests(unittest.TestCase):
         self.assertEqual(os.stat(self.path(result["revision_id"])).st_mode & 0o777, 0o600)
 
 
+    def test_gc_removes_only_old_unreferenced_source_revisions(self):
+        kept = self.store.create(self.payload("kept = 1\n"))
+        old = self.store.create(self.payload("old = 1\n"))
+        fresh = self.store.create(self.payload("fresh = 1\n"))
+        old_path = self.path(old["revision_id"])
+        os.utime(old_path, (os.path.getmtime(old_path) - 600,) * 2)
+        result = self.store.gc({kept["revision_id"]})
+        self.assertEqual(result["removed"], 1)
+        self.assertEqual(result["removed_revision_ids"], [old["revision_id"]])
+        self.assertIn(kept["revision_id"], [path.stem for path in self.root.glob("*.json")])
+        self.assertIn(fresh["revision_id"], [path.stem for path in self.root.glob("*.json")])
+        self.assert_error("unknown_program_revision", self.store.get,
+                          old["revision_id"], status=404)
+        self.assertEqual(self.store.get(kept["revision_id"]), kept)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

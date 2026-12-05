@@ -1640,6 +1640,7 @@ def execute(service, args, cases, output, prior, firmware, fixtures, plan=None):
                 transport_error = str(error)
             throttled = 0
             conflict_retries = 0
+            revision_gcs = 0
             result = {}
             started = []
             invoked = set()
@@ -1736,8 +1737,9 @@ def execute(service, args, cases, output, prior, firmware, fixtures, plan=None):
                         or batch_limit == 1 or not complete):
                     # A new session also drops driver threads the interrupted
                     # program left behind (chain buses create one per receiver).
-                    closing, path = path, None
-                    close(service, closing, segment)
+                    if path is not None:
+                        closing, path = path, None
+                        close(service, closing, segment)
             for key in result:
                 evidence[key] = segment.name
             if missing and culprit in prior:

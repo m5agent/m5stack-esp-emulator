@@ -1053,6 +1053,8 @@ class Handler(SimpleHTTPRequestHandler):
                         "invalid_qom", "path and property query values are required", 400
                     )
                 response = session.qom_get(path_value, prop)
+            elif method == "POST" and parts == ["program-revisions", "gc"]:
+                response = service.collect_program_revisions()
             elif method == "POST" and parts == ["program-revisions"]:
                 response = service.create_program_revision(self._read_json(max_bytes=2 * 1024 * 1024, reject_duplicate_keys=True))
                 status = 201

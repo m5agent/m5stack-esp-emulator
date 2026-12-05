@@ -617,6 +617,46 @@ paths:
           $ref: "#/components/responses/Error"
         "503":
           $ref: "#/components/responses/Error"
+  /program-revisions/gc:
+    post:
+      summary: Release source revisions no live session references
+      description: >
+        Collects immutable source revisions created by /sessions/{id}/program
+        source submissions. Any revision named by a retained program record of
+        a live session (starting, running or stopping) is retained so evidence
+        remains complete. Revisions newer than 60 seconds are also retained, to
+        avoid racing an in-flight create. Complete package checkpoints use the
+        independent package store and are not removed. No guest work occurs.
+      responses:
+        "200":
+          description: Removal and retention counts
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [revisions, limits]
+                properties:
+                  revisions:
+                    type: object
+                    required: [removed, retained, referenced, live_sessions]
+                    properties:
+                      removed: {type: integer, minimum: 0}
+                      retained: {type: integer, minimum: 0}
+                      referenced: {type: integer, minimum: 0}
+                      live_sessions: {type: integer, minimum: 0}
+                      removed_revision_ids:
+                        type: array
+                        items: {type: string, pattern: "^[0-9a-f]{64}$"}
+                  limits:
+                    type: object
+                    required: [max_revisions, gc_enabled]
+                    properties:
+                      max_revisions: {type: integer, minimum: 1, maximum: 4096}
+                      gc_enabled: {type: boolean}
+        "401":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
   /program-revisions/{revision_id}:
     get:
       summary: Read a stored complete package checkpoint's metadata and limits

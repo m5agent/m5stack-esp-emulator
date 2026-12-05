@@ -482,6 +482,13 @@ manifest, actual-byte, partition, security/capability and PSRAM checks; the SHA
 pins normalized stored Flash bytes. Ordinary sessions still omit firmware_id
 and uiflow_source_sha256 in this mode. Default creation uses the cached reference.
 
+An uploaded explicit base is still a bounded cache object. When no live session
+references it, storage-pressure eviction may remove it after the cache use
+grace. Creating a session with the pair refreshes `last_used_at`, so a normal
+close/open immediately reuses the base; after a longer gap or an eviction a
+client must re-import the same bytes and retry. A missing base returns a 409
+naming the firmware/base error rather than silently changing the base.
+
 After the service's inert UART bootstrap, while the Session is still booting,
 a fixed official-compiler bytecode canary executes through the actual importer.
 It proves if-main, real file, main/__main__/import module identity and restoration
@@ -568,6 +575,16 @@ Clients editing `main.py` must preserve the remaining files and submit a complet
 new snapshot; a missing file means deletion. The response remains bounded by the
 decoded package limits and the 2 MiB JSON envelope.
 Old `uiflow2-python` store IDs are not accepted as complete package references.
+
+`POST /program-revisions/gc` releases immutable source revisions created by
+`/sessions/{id}/program` source submissions. A revision named by any retained
+program record of a live session (`starting`, `running` or `stopping`) is kept,
+so that session's evidence bundle stays complete; revisions newer than 60
+seconds are also kept to avoid racing an in-flight create. Stopped sessions are
+history rather than owners, so their source revisions become eligible. Complete
+package checkpoints use the independent package store and are not removed. The
+sweep calls this endpoint when the source store reports
+`program_revision_quota_exceeded`.
 
 A third `/sessions/{id}/program` request form accepts only `revision_id`,
 `expected_execution_id` and optional `timeout_seconds` (1–120, default 120).
