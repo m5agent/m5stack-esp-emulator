@@ -14,6 +14,18 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-12-06 Classic ESP32 I2C peer clock
+
+Virtual-device validation on stock UIFlow2 v2.5.5 images. The atom-lite
+`unit.ThermalUnit.get_frame()` probe hung past its 30 s program budget because
+the classic ESP32 controller never gave clocked peers the emulated transfer
+time; the S3 controller already did. After passing the transfer time to
+`I2c::synchronize_peers()` (esp32sim `fd5876de`), the same probe returned in
+2.38 s and a 150-case attached-Unit sweep replay fell from 319.19 s
+(4 sessions, 14 timeouts) to 8.25 s (1 session, 0 timeouts). core2 and cores3
+were unchanged (21.49 → 21.51 s, 7.82 → 7.62 s). Firmware, Unit sets, runtime
+hashes and per-board numbers are in the [summary](evidence/2026-12-06-classic-i2c-peer-clock/summary.json).
+
 ## 2026-12-05 CoreS3 final Port A I²C Units
 
 Virtual-device validation exercised the stock UIFlow2 v2.5.5 firmware through
