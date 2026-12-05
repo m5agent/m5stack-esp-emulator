@@ -202,6 +202,9 @@ The API uses `program_transport="uart-repl"` for both console types.
 CoreMatrix verifies live source execution at bootstrap and exposes `main.py`.
 Use `base_firmware_id` and `expected_base_sha256` to pin an uploaded UIFlow2
 base. The one-time filesystem bootstrap preserves the application partition.
+`POST /firmware/{firmware_id}/pin` holds a cache entry for a bounded sweep
+across stop/create gaps; `DELETE /firmware/{firmware_id}/pin` releases it. A
+pin suppresses cache eviction only and never executes firmware.
 
 Fetch the evidence ZIP before stopping with `purge=0`. It records serial,
 fresh framebuffer, the input timeline and `runtime/identity.json`, including

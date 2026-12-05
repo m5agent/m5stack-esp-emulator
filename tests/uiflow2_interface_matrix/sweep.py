@@ -131,6 +131,9 @@ UNIT_DRIVER_ALIASES = {
 # Classes in a unit driver module that are helpers rather than a Unit model.
 UNIT_HELPER_CLASSES = {"Pin", "KeyCode", "UnitError", "SerialCmdHelper",
                        "FingerprintPacket", "ByteUnit"}
+BASE_CACHE_ERRORS = {"unknown_firmware", "uiflow_base_unreadable",
+                     "uiflow_base_integrity_error", "uiflow_base_hash_mismatch",
+                     "reference_firmware_missing", "firmware_device_mismatch"}
 # Drivers that inspect only the first scanned address must be alone on the bus.
 EXCLUSIVE_UNIT_SESSIONS = {"bps"}
 # Boards whose Grove port is not registered in `platform/units/host-ports.json`.
@@ -864,16 +867,15 @@ def session(service, args, firmware, out, units=None):
                 continue
             detail = http_error_body(error)
             code = error_code(detail)
-            if error.code != 409 or conflicts >= 3 or time.monotonic() > deadline:
+            if error.code not in {404, 409} or conflicts >= 4 or time.monotonic() > deadline:
                 print("SESSION_ERROR", error.code, code, detail, flush=True)
                 raise
             conflicts += 1
-            print("SESSION_409", code, detail, flush=True)
-            if code in {"unknown_firmware", "uiflow_base_unreadable",
-                        "uiflow_base_integrity_error", "uiflow_base_hash_mismatch",
-                        "reference_firmware_missing"}:
-                # The storage cache may have evicted the uploaded base while no
-                # live session referenced it. Re-import the same bytes.
+            print("SESSION_RECOVER", error.code, code, detail, flush=True)
+            if code in BASE_CACHE_ERRORS:
+                # The cache may have evicted the uploaded base while no live
+                # session referenced it. The API reports a missing record as
+                # 404 unknown_firmware; older paths can report a 409 base error.
                 try:
                     firmware = upload_firmware(service, args, args.out)
                 except Exception as refresh:
@@ -955,6 +957,14 @@ def upload_firmware(service, args, output):
     dump(output / "firmware.json", firmware)
     if firmware.get("device_id") != args.device:
         raise RuntimeError("Imported firmware belongs to a different device")
+    try:
+        service.call(f"/firmware/{firmware['firmware_id']}/pin",
+                     {"ttl_seconds": 7 * 86400}, method="POST")
+    except HTTPError as error:
+        # Older services lack the pin endpoint; the sweep still re-imports on
+        # an explicit base error.
+        if error.code not in {404, 405}:
+            raise
     return firmware
 
 

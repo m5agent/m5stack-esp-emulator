@@ -1885,6 +1885,63 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
+  /firmware/{firmware_id}/pin:
+    post:
+      summary: Protect a firmware cache entry from eviction
+      description: >
+        A sweep can hold an explicit UIFlow program base across many
+        stop/create gaps. The pin is bounded (1-604800 seconds), survives
+        service restart, and only suppresses cache eviction; it does not
+        execute firmware or extend a session lease.
+      parameters:
+        - name: firmware_id
+          in: path
+          required: true
+          schema: {type: string}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                ttl_seconds: {type: integer, minimum: 1, maximum: 604800, default: 86400}
+      responses:
+        "200":
+          description: Pin receipt
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [firmware_id, expires_at]
+                properties:
+                  firmware_id: {type: string}
+                  expires_at: {type: number}
+        "400":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+    delete:
+      summary: Release a firmware cache pin
+      parameters:
+        - name: firmware_id
+          in: path
+          required: true
+          schema: {type: string}
+      responses:
+        "200":
+          description: Unpin receipt
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [firmware_id, unpinned]
+                properties:
+                  firmware_id: {type: string}
+                  unpinned: {type: boolean}
+        "404":
+          $ref: "#/components/responses/Error"
   /radio-pairs:
     post:
       summary: Create two linked native esp32sim radio leases

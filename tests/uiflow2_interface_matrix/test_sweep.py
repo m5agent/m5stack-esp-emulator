@@ -275,6 +275,44 @@ class FixtureTest(unittest.TestCase):
         batch = sweep.next_batch(pending[3:], sweep.route_key(pending[3]), 150)
         self.assertEqual([row["id"] for row in batch], ["d"])
 
+    def test_session_recovers_a_404_evicted_base(self):
+        import io
+        import tempfile
+        from types import SimpleNamespace
+        from unittest import mock as umock
+        from urllib.error import HTTPError
+
+        calls = {"sessions": 0, "refresh": 0}
+        firmware = {"firmware_id": "a" * 64, "sha256": "b" * 64}
+
+        class FakeService:
+            def call(self, path, body=None, **kwargs):
+                if path == "/sessions" and body is None:
+                    return {"sessions": []}
+                if path == "/sessions":
+                    calls["sessions"] += 1
+                    if calls["sessions"] == 1:
+                        detail = json.dumps({"error": {"code": "unknown_firmware"}}).encode()
+                        raise HTTPError(path, 404, "Not Found", {}, io.BytesIO(detail))
+                    return {"session_id": "s-1", "device_id": "cores3"}
+                raise AssertionError(path)
+
+        args = SimpleNamespace(device="cores3", runtime="esp32sim",
+                               runtime_variant=None, out=Path(tempfile.mkdtemp()))
+        old = sweep.time.sleep
+        sweep.time.sleep = lambda _seconds: None
+        try:
+            with umock.patch.object(
+                    sweep, "upload_firmware",
+                    side_effect=lambda *_args: (calls.__setitem__("refresh", calls["refresh"] + 1)
+                                                or firmware)) as refresh:
+                path = sweep.session(FakeService(), args, firmware, args.out / "segment")
+        finally:
+            sweep.time.sleep = old
+        self.assertEqual(path, "/sessions/s-1")
+        self.assertEqual(calls, {"sessions": 2, "refresh": 1})
+        refresh.assert_called_once()
+
     def test_reports_write_executable_denominator_and_share(self):
         import csv
         import tempfile

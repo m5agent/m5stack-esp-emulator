@@ -1162,6 +1162,10 @@ class Handler(SimpleHTTPRequestHandler):
             elif method == "POST" and parts == ["firmware", "import"]:
                 response = service.import_firmware_package(self._read_json())
                 status = 201
+            elif (method == "POST" and len(parts) == 3
+                  and parts[0] == "firmware" and parts[2] == "pin"):
+                response = service.pin_firmware(parts[1], self._read_json())
+                status = 200
             elif method == "POST" and parts == ["firmware", "uiflow"]:
                 response = service.create_uiflow_firmware(self._read_json())
                 status = 201
@@ -1362,6 +1366,9 @@ class Handler(SimpleHTTPRequestHandler):
                 response = service.abort_artifact_upload(parts[1])
             elif method == "DELETE" and len(parts) == 2 and parts[0] == "artifacts":
                 response = service.delete_artifact(parts[1])
+            elif (method == "DELETE" and len(parts) == 3
+                  and parts[0] == "firmware" and parts[2] == "pin"):
+                response = service.unpin_firmware(parts[1])
             elif method == "DELETE" and len(parts) == 2 and parts[0] == "evidence":
                 response = service.delete_remote_evidence(parts[1])
             elif method == "DELETE" and parts == ["sessions"]:

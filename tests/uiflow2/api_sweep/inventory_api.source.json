@@ -3,7 +3,7 @@
   "scope": "Every documented Device Service HTTP operation; positive functionality and rejection-only coverage are distinct.",
   "contract": "docs/device-service.openapi.yaml",
   "contract_version": "1.103.0",
-  "contract_sha256": "f1b4009ee6671292641bbc47ad0d1382e2cc5fc51ee1c1119dc927e6681a9299",
+  "contract_sha256": "a7eec9c16a6049ef5b344f8dd66b33db829a3aa753d5c06f05766c621d899c3e",
   "validation_category": "virtual-device and live HTTP; hardware NOT RUN",
   "operation_id_format": "METHOD /OpenAPI/path/{parameter}",
   "operations": [
@@ -858,6 +858,24 @@
       "case_ids": [
         "GET /firmware/{firmware_id}/analysis missing-resource"
       ],
+      "positive_status": "NOT RUN"
+    },
+    {
+      "operation_id": "POST /firmware/{firmware_id}/pin",
+      "method": "POST",
+      "path": "/firmware/{firmware_id}/pin",
+      "phase": "firmware-intake",
+      "required_fixtures": ["stored-firmware"],
+      "case_ids": ["POST /firmware/{firmware_id}/pin missing-resource"],
+      "positive_status": "NOT RUN"
+    },
+    {
+      "operation_id": "DELETE /firmware/{firmware_id}/pin",
+      "method": "DELETE",
+      "path": "/firmware/{firmware_id}/pin",
+      "phase": "firmware-intake",
+      "required_fixtures": ["stored-firmware"],
+      "case_ids": ["DELETE /firmware/{firmware_id}/pin missing-resource"],
       "positive_status": "NOT RUN"
     },
     {
@@ -2130,6 +2148,23 @@
       "expected_status": [
         404
       ]
+    },
+    {
+      "case_id": "POST /firmware/{firmware_id}/pin missing-resource",
+      "operation_id": "POST /firmware/{firmware_id}/pin",
+      "method": "POST",
+      "path": "/firmware/ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff/pin",
+      "coverage": "rejection-only",
+      "expected_status": [404],
+      "payload": {"ttl_seconds": 60}
+    },
+    {
+      "case_id": "DELETE /firmware/{firmware_id}/pin missing-resource",
+      "operation_id": "DELETE /firmware/{firmware_id}/pin",
+      "method": "DELETE",
+      "path": "/firmware/ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff/pin",
+      "coverage": "rejection-only",
+      "expected_status": [404]
     },
     {
       "case_id": "GET /sessions",
