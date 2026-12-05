@@ -130,6 +130,13 @@ def native_cardkb_fixture(unit_id: str, keycode: int, keys: list) -> str:
 
 
 def native_register_fixture(unit_id: str, initial: dict) -> str:
+    if unit_id == "joystick2":
+        values = {"x-position": 0, "y-position": 0, "button-pressed": False} | initial
+        for field in ("x-position", "y-position"):
+            if not -4096 <= values[field] <= 4096:
+                raise UnitError("invalid_unit_input", f"joystick2 {field} must be between -4096 and 4096")
+        return ",".join(["joystick2", str(values["x-position"]), str(values["y-position"]),
+                         str(values["button-pressed"]).lower()])
     values = NATIVE_REGISTER_DEFAULTS[unit_id] | initial
     if unit_id in {"cardkb", "cardkb-original"}:
         return native_cardkb_fixture(unit_id, values["keycode"], values["keys"])
@@ -481,6 +488,10 @@ class UnitRegistry:
                     raise UnitError("invalid_unit_topology", "PaHub children require channel-0 through channel-5")
                 channel = int(port_id[-1])
             initial = self.input_values(unit_id, row.get("initial", {}))
+            if unit_id == "joystick2":
+                for field in ("x-position", "y-position"):
+                    if not -4096 <= initial.get(field, 0) <= 4096:
+                        raise UnitError("invalid_unit_input", f"joystick2 {field} must be between -4096 and 4096")
             for field in initial:
                 if self.units[unit_id]["inputs"][field].get("readOnly"):
                     raise UnitError("invalid_unit_input", f"{unit_id}.{field} is read-only")

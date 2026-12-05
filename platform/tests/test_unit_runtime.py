@@ -55,6 +55,19 @@ class UnitRuntimeContractTests(unittest.TestCase):
                 self.registry.attachments(board, "esp32sim", rows)
             self.assertEqual((caught.exception.code, caught.exception.status), ("units_not_supported", 409))
 
+    def test_native_joystick2_position_range_is_validated(self):
+        with self.assertRaises(UnitError) as caught:
+            self.registry.attachments("cores3", "esp32sim", [{
+                "id": "stick", "unit_id": "joystick2", "port_id": "port-a",
+                "initial": {"x-position": 5000},
+            }])
+        self.assertEqual(caught.exception.code, "invalid_unit_input")
+        with self.assertRaises(UnitError):
+            native_register_fixture("joystick2", {"y-position": -4097})
+        self.assertEqual(
+            native_register_fixture("joystick2", {"x-position": 4096, "button-pressed": True}),
+            "joystick2,4096,0,true")
+
     def test_native_port_a_accepts_a_single_custom_grove_port(self):
         for board, pins in (("stickc", {"yellow": 32, "white": 33}),
                             ("atoms3", {"yellow": 2, "white": 1}),

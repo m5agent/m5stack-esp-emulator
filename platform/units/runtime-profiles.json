@@ -74,7 +74,7 @@
         "cores3"
       ],
       "esp32sim_hosts": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "papercolor", "stackchan", "stamplc", "stopwatch", "tab5", "atoms3r", "atoms3r-cam", "atoms3r-m12", "atoms3u", "atomu", "atom-echo", "atom-echos3r", "sticks3", "nanoc6", "cardputer-adv", "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3", "atoms3-lite", "stickc", "stickc-plus", "stickc-plus-se", "stickc-plus2", "tough", "fire-v26", "m5go-v26"],
-      "blocker": "Guest/Device Service evidence covers the official UIFlow2 Joystick2Unit register path on Port A: raw ADC 0x00..0x03 is derived from the creation-time -4096..4096 position, 0x50..0x53 follows the 0x40..0x4f mapping/deadzone registers, 0x30..0x32 LED writes and the 0xff address change are accepted. Only the register path and virtual-device session are covered; analog calibration, mechanical travel and optical RGB behavior remain unvalidated. The frozen driver decodes get_adc_value() with signed '<hh' although the documented range is 0..65535; that is a driver issue.",
+      "blocker": "Guest/Device Service evidence covers the official UIFlow2 Joystick2Unit register path on Port A: raw ADC 0x00..0x03 is unsigned 0..65535 derived from the creation-time -4096..4096 position, 0x50..0x53 follows the 0x40..0x4f mapping/deadzone registers, 0x30..0x32 LED writes and the 0xff address change are accepted. The frozen driver decodes get_adc_value() with signed '<hh' although the product page and M5 Arduino library use unsigned 0..65535 (UIFlow driver bug); that is not modeled as a signed value. Analog calibration, mechanical travel and optical RGB behavior remain unvalidated.",
       "address_input": "i2c-address",
       "default_address_7bit": 99,
       "inputs": {

@@ -5225,12 +5225,12 @@
       },
       "protocol": {
         "status": "documented",
-        "summary": "At 0x63 or 0x64, signed little-endian X/Y ADC values are in 0x00..0x03, button status in 0x20, mapped positions in 0x50..0x53 and firmware version in 0xFE.",
+        "summary": "At 0x63 or 0x64, unsigned little-endian X/Y ADC values (0..65535) are in 0x00..0x03, button status in 0x20, mapped positions in 0x50..0x53 and firmware version in 0xFE.",
         "registers": [
           {
             "register": "0x00..0x03",
             "length": 4,
-            "encoding": "x:int16le,y:int16le"
+            "encoding": "x:uint16le,y:uint16le (0..65535)"
           },
           {
             "register": "0x20",
@@ -5243,22 +5243,24 @@
             "encoding": "x:int16le,y:int16le"
           }
         ],
-        "gaps": []
+        "gaps": [
+          "The stock UIFlow2 get_adc_value() decodes 0x00..0x03 with signed '<hh>; the product page and M5 Arduino library use unsigned 0..65535 (UIFlow driver issue)."
+        ]
       },
       "inputs": {
         "x-position": {
           "type": "integer",
           "label": "X",
           "default": 0,
-          "minimum": -32768,
-          "maximum": 32767
+          "minimum": -4096,
+          "maximum": 4096
         },
         "y-position": {
           "type": "integer",
           "label": "Y",
           "default": 0,
-          "minimum": -32768,
-          "maximum": 32767
+          "minimum": -4096,
+          "maximum": 4096
         },
         "button-pressed": {
           "type": "boolean",
