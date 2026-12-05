@@ -1533,6 +1533,28 @@ def gc_revisions(service):
     return result
 
 
+def next_batch(pending, route, batch_limit):
+    """Take one batch from pending without crossing a route/module boundary.
+
+    A Chain case owns the guest UART and spawns a driver thread, so it must run
+    alone.  Other modules keep their phase-6 boundary so one module's receiver
+    state cannot leak into another module's batch.
+    """
+    if not pending:
+        return []
+    module = pending[0]["module"]
+    chain = bool(pending[0].get("chain"))
+    limit = 1 if chain else batch_limit
+    batch = []
+    for case in pending[:limit]:
+        if route_key(case) != route or case["module"] != module:
+            break
+        if bool(case.get("chain")) != chain:
+            break
+        batch.append(case)
+    return batch
+
+
 def execute(service, args, cases, output, prior, firmware, fixtures, plan=None):
     pending = [case for case in cases
                if case["id"] not in prior and not case.get("skip_reason")]
@@ -1550,7 +1572,8 @@ def execute(service, args, cases, output, prior, firmware, fixtures, plan=None):
     index = output / "evidence-index.json"
     evidence = json.loads(index.read_text()) if index.exists() else {}
     try:
-        pending.sort(key=lambda case: (route_key(case), case["id"]))
+        pending.sort(key=lambda case: (route_key(case), case["module"],
+                                       bool(case.get("chain")), case["id"]))
         while pending:
             wanted = route_key(pending[0])
             if wanted != route or path is None:
@@ -1567,14 +1590,9 @@ def execute(service, args, cases, output, prior, firmware, fixtures, plan=None):
                 status = ready(service, path)
                 dump(segment / "running.json", status)
                 execution = (status.get("program") or {}).get("execution_id")
-            batch = []
-            limit = 1 if any(case.get("chain") for case in pending[:1]) else batch_limit
-            for case in pending[:limit]:
-                if route_key(case) != route:
-                    break
-                batch.append(case)
+            batch = next_batch(pending, route, batch_limit)
             module = batch[0]["module"]
-            chain_batch = any(case.get("chain") for case in batch)
+            chain_batch = bool(batch[0].get("chain"))
             batch_timeout = max(args.timeout, 30) if chain_batch else args.timeout
             idle_limit = batch_timeout if batch_timeout > 30 else min(10, batch_timeout)
             if chain_batch:
@@ -1849,9 +1867,36 @@ def reports(out, cases, skipped, checkpoint, fixtures):
     dump(out / "unplanned-checkpoint.json", unplanned)
     if unplanned:
         print("REPORTS_UNPLANNED", len(unplanned), flush=True)
+    planned_total = len(cases)
+    skipped_reasons = Counter(case.get("skip_reason", "") for case in cases
+                              if case.get("skip_reason"))
+    skipped_total = sum(skipped_reasons.values())
+    executable_total = planned_total - skipped_total
+    invoked_total = sum(stats["attempted"] for stats in totals.values())
+    ok_total = sum(stats["ok"] for stats in totals.values())
+    exception_total = sum(stats["exception"] for stats in totals.values())
+    invoked_share = (round(invoked_total / executable_total, 4)
+                     if executable_total else 0.0)
+    summary = {
+        "board": out.name,
+        "planned": planned_total,
+        "executable": executable_total,
+        "invoked": invoked_total,
+        "ok": ok_total,
+        "exception": exception_total,
+        "invoked_share": invoked_share,
+        "skipped": dict(sorted(skipped_reasons.items())),
+        "image_skipped_callables": skipped,
+    }
+    dump(out / "summary.json", summary)
     with (out / "coverage.csv").open("w") as stream:
         writer = csv.writer(stream)
         writer.writerow(["callable", "planned", "attempted", "ok", "exception", "class"])
+        writer.writerow([
+            "(summary)", planned_total, invoked_total, ok_total, exception_total,
+            f"executable={executable_total}; invoked_share={invoked_share:.4f}; "
+            f"skipped={skipped_total}",
+        ])
         for name in sorted(set(totals) | set(skipped)):
             stats = totals[name]
             categories = set(stats) - {"planned", "attempted", "ok", "exception"}

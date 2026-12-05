@@ -262,6 +262,47 @@ class FixtureTest(unittest.TestCase):
         self.assertEqual(sweep._unit_default_address(
             "mini-imu-pro", units["mini-imu-pro"], profiles["mini-imu-pro"]), 0x68)
 
+    def test_batches_keep_module_and_chain_boundaries(self):
+        def case(cid, module, chain=False):
+            return {"id": cid, "module": module, "chain": chain}
+
+        pending = [case("a", "json"), case("b", "json"), case("c", "M5"),
+                   case("d", "chain", True), case("e", "chain", True)]
+        batch = sweep.next_batch(pending, sweep.route_key(pending[0]), 150)
+        self.assertEqual([row["id"] for row in batch], ["a", "b"])
+        batch = sweep.next_batch(pending[2:], sweep.route_key(pending[2]), 150)
+        self.assertEqual([row["id"] for row in batch], ["c"])
+        batch = sweep.next_batch(pending[3:], sweep.route_key(pending[3]), 150)
+        self.assertEqual([row["id"] for row in batch], ["d"])
+
+    def test_reports_write_executable_denominator_and_share(self):
+        import csv
+        import tempfile
+
+        cases = [
+            dict(key="json.loads", module="json", **{"class": ""}, name="loads",
+                 kind="function", action="pos", args=["'[]'"], names=[],
+                 invalid=False, hardware=False, documented=False, ctor=None,
+                 id="okcase"),
+            dict(key="chain.KeyChain.run", module="chain", **{"class": "KeyChain"},
+                 name="run", kind="method", action="pos", args=[], names=[],
+                 invalid=False, hardware=True, documented=False, ctor=None,
+                 id="skipcase", skip_reason="needs peripheral model: Chain responder"),
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            sweep.reports(out, cases, {}, {"okcase": ["invoke", "", "[]"]},
+                          {"i2c": {"scl": 1, "sda": 2}, "gpio": [1, 2]})
+            summary = json.loads((out / "summary.json").read_text())
+            self.assertEqual((summary["planned"], summary["executable"],
+                              summary["invoked"], summary["invoked_share"]),
+                             (2, 1, 1, 1.0))
+            with (out / "coverage.csv").open() as stream:
+                rows = list(csv.DictReader(stream))
+            total = next(row for row in rows if row["callable"] == "(summary)")
+            self.assertIn("executable=1", total["class"])
+            self.assertIn("invoked_share=1.0000", total["class"])
+
     def test_chain_policy_uses_only_a_modeled_responder(self):
         rows = [dict(module="chain", **{"class": "KeyChain"}, name="get_button_status",
                      kind="method", params="", doc="")]
