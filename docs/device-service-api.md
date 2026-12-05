@@ -3003,6 +3003,12 @@ not guarantee that the application reached its first frame or a serial marker.
 For application-level readiness, provide `ready_marker` in the create request
 or call `/wait`, then inspect serial and/or `/frame.png`.
 
+`M5EMU_UART_REPL_READY` belongs only to the service-composed `uiflow-live`
+bootstrap (`program_mode="uiflow-live"`). Stock/community BINs do not print it,
+so a marker wait on an unmodified image can only time out. Use frame readiness
+(`ready.frame_nonblank`), an application-specific serial marker, or a
+`uiflow-live` session for those images.
+
 Plain `runtime=qemu` on CoreS3, Cardputer, Cardputer ADV, StopWatch, StickS3 and Core2
 enables the emulated I2S DMA completion path and session-owned speaker PCM
 capture by default. A generated one-second 440 Hz microphone fixture uses
@@ -4079,6 +4085,17 @@ own field. `no_evidence` means the available console window contains no
 recognized evidence. `observation_unavailable` means the console had no
 captured bytes and stderr supplied no recognized event.
 
+The primary console and every separately retained stream (for example
+`usb-serial-jtag.log` or the UART0 capture of a USB Serial/JTAG board) are
+analysed on their own, and `boot` combines them without adding mirrored copies:
+banner, reboot and reset counts use the largest per-stream count, and a reset
+that appears on only one stream still counts. `boot_by_source` reports each
+stream's counts and `sources` carries its byte range and SHA-256. `serial0`
+remains the merged console stream for existing consumers, while the per-source
+logs preserve each console separately. A ROM banner printed on two consoles
+during one boot is therefore one boot, while a real second reset on either
+console remains visible.
+
 `panic` preserves the most recent guest panic line, reported core and reason.
 `cpus` records the core-tagged registers and backtraces the guest printed.
 An abort call-site address belongs to `panic.abort_call_site_pc`. On Core2
@@ -4512,7 +4529,9 @@ retained log; it never concatenates UART and USB output. `serial_channels` in
 the session/observation metadata lists readable channels, their `transport`
 and separate `bytes`. The USB option appears only when its capture exists.
 A default console already carried by USB is labeled accordingly and has no
-duplicate USB option.
+duplicate USB option. USB Serial/JTAG esp32sim boards additionally retain UART0
+as `uart0.log` in the serial evidence selection; it is archived and analysed by
+`/crash` but is not another selectable console.
 
 Every chunk echoes `channel` and `session_id`. Maintain offsets separately
 for each channel. Unknown channel names return `400 invalid_serial_channel`;

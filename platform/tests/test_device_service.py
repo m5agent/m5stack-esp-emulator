@@ -41,6 +41,7 @@ from device_service import (
     QMP,
     DeviceService,
     DeviceSession,
+    Esp32SimDeviceSession,
     ServiceError,
     StoragePolicy,
     default_session_ready_timeout,
@@ -7216,6 +7217,97 @@ class DeviceServiceUnitTests(unittest.TestCase):
         self.assertEqual(crash["status"], "observed")
         self.assertIsNone(crash["panic"])
         self.assertEqual(crash["backend_observations"][0]["pc"], "0x4ff10f12")
+
+    BOOT_MIRROR = (
+        b"ESP-ROM:esp32s3-20210327\n"
+        b"Build:Mar 27 2021\n"
+        b"rst:0x1 (POWERON),boot:0x8 (SPI_FAST_FLASH_BOOT)\n"
+        b"entry 0x403c98d4\n"
+    )
+
+    def _mirrored_session(self):
+        session = self._stopped_session()
+        session.board = self.service._esp32sim_board("atoms3r")
+        # serial0 keeps the merged console stream; the per-source logs are what
+        # crash analysis deduplicates.
+        session.serial0.write_bytes(self.BOOT_MIRROR + self.BOOT_MIRROR)
+        (session.dir / "uart0.log").write_bytes(self.BOOT_MIRROR)
+        (session.dir / "usb-serial-jtag.log").write_bytes(self.BOOT_MIRROR)
+        return session
+
+    def test_mirrored_boot_on_two_consoles_counts_once_and_is_not_a_crash(self):
+        session = self._mirrored_session()
+        crash = session.crash_diagnostics()
+        self.assertEqual(crash["status"], "no_evidence")
+        self.assertIsNone(crash["panic"])
+        self.assertEqual(crash["boot"]["rom_banners"], 1)
+        self.assertEqual(crash["boot"]["reset_reports"],
+                         [{"code": "0x1", "reason": "POWERON"}])
+        self.assertEqual(crash["boot_by_source"], {
+            "uart0": {"rom_banners": 1, "idf_banners": 0, "reboot_requests": 0, "reset_reports": 1},
+            "usb_serial_jtag": {"rom_banners": 1, "idf_banners": 0, "reboot_requests": 0, "reset_reports": 1},
+        })
+        self.assertEqual(crash["sources"]["console"]["bytes"], 2 * len(self.BOOT_MIRROR))
+        self.assertEqual(crash["sources"]["uart0"]["bytes"], len(self.BOOT_MIRROR))
+        self.assertEqual(crash["sources"]["usb_serial_jtag"]["status"], "available")
+        with zipfile.ZipFile(io.BytesIO(session.evidence_bundle({"serial"}))) as archive:
+            self.assertEqual(json.loads(archive.read("diagnostics/crash.json")), crash)
+            self.assertIn("uart0.log", archive.namelist())
+            self.assertIn("usb-serial-jtag.log", archive.namelist())
+
+    def test_real_second_reset_on_one_console_is_still_a_boot_loop(self):
+        session = self._mirrored_session()
+        session.serial0.write_bytes(self.BOOT_MIRROR * 3)
+        (session.dir / "uart0.log").write_bytes(self.BOOT_MIRROR + self.BOOT_MIRROR)
+        crash = session.crash_diagnostics()
+        self.assertEqual(crash["status"], "observed")
+        self.assertEqual(crash["boot"]["rom_banners"], 2)
+        self.assertEqual(len(crash["boot"]["reset_reports"]), 2)
+        self.assertEqual(crash["boot_by_source"]["uart0"]["rom_banners"], 2)
+        self.assertEqual(crash["boot_by_source"]["usb_serial_jtag"]["rom_banners"], 1)
+
+    def test_panic_followed_by_reboot_is_detected_across_mirrored_streams(self):
+        session = self._mirrored_session()
+        panic = (
+            b"Guru Meditation Error: Core 0 panic'ed (LoadProhibited). Exception was unhandled.\n"
+            b"Core  0 register dump:\n"
+            b"PC      : 0x42001234\n"
+            b"ELF file SHA256: 1916d0ba9\n"
+            b"Rebooting...\n"
+        )
+        session.serial0.write_bytes(panic + self.BOOT_MIRROR + self.BOOT_MIRROR)
+        (session.dir / "uart0.log").write_bytes(panic + self.BOOT_MIRROR)
+        crash = session.crash_diagnostics()
+        self.assertEqual(crash["status"], "observed")
+        self.assertEqual(crash["panic"]["kind"], "panic")
+        self.assertEqual(crash["panic"]["core"], 0)
+        self.assertEqual(crash["boot"]["rom_banners"], 1)
+        self.assertEqual(crash["panic_count"], 1)
+        self.assertEqual(crash["cpus"][0]["pc"], "0x42001234")
+
+    def test_esp32sim_console_keeps_serial0_merged_and_retains_each_source(self):
+        def session_for(device, session_id):
+            firmware = self.service.state_dir / f"firmware-{session_id}.bin"
+            firmware.write_bytes(b"\xff" * 1024)
+            session = Esp32SimDeviceSession(
+                self.service, session_id=session_id, spec=self.service.specs[device],
+                firmware_id="f" * 64, firmware_path=firmware, firmware_sha="f" * 64,
+                firmware_source="uploaded", source_artifacts=["e" * 64], ttl_seconds=60,
+                ready_marker=None, ready_timeout=10, ready_conditions=None,
+            )
+            self.service._sessions[session.id] = session
+            return session
+
+        session = session_for("atoms3r", "c" * 32)
+        session._receive_text({"t": "serial", "src": "uart0", "data": "uart\n"})
+        session._receive_text({"t": "serial", "src": "usb", "data": "usb\n"})
+        self.assertEqual(session.serial0.read_bytes(), b"uart\nusb\n")
+        self.assertEqual((session.dir / "uart0.log").read_bytes(), b"uart\n")
+        self.assertEqual((session.dir / "usb-serial-jtag.log").read_bytes(), b"usb\n")
+        classic = session_for("core2", "d" * 32)
+        classic._receive_text({"t": "serial", "src": "uart0", "data": "uart\n"})
+        self.assertEqual(classic.serial0.read_bytes(), b"uart\n")
+        self.assertFalse((classic.dir / "uart0.log").exists())
 
     def test_application_load_observation_is_not_crash_or_readiness_and_survives_zip(self):
         session = self._stopped_session()
