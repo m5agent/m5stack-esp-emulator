@@ -740,6 +740,8 @@ PERIPHERAL_MESSAGES = ("not connect", "not found", "maybe not", "no device",
 
 
 def classify(case, stage, error, detail):
+    peripheral = ("REVIEW unit model mismatch" if case.get("unit_id")
+                  else "needs peripheral model")
     if stage == "resolve":
         if detail.startswith("No receiver fixture for "):
             return "needs receiver fixture"
@@ -756,14 +758,14 @@ def classify(case, stage, error, detail):
             return "not in this image"
         if error in {"UnitError", "ModuleError"} or any(
                 text in detail.lower() for text in PERIPHERAL_MESSAGES):
-            return "needs peripheral model"
+            return peripheral
         if "NoneType" in detail:
             # A receiver or argument that stayed None: an accessory driver
             # needs its peer, a plain driver needs its bus fixture.
-            return "needs peripheral model" if accessory else "needs bus fixture"
+            return peripheral if accessory else "needs bus fixture"
         if accessory and error in {"AttributeError", "TypeError", "IndexError",
                                    "OSError", "Exception", "RuntimeError"}:
-            return "needs peripheral model"
+            return peripheral
         if error in {"AttributeError", "ImportError"}:
             return "not in this image"
         if case["hardware"] and (error in {"OSError", "RuntimeError"} or "ESP_ERR" in detail):
@@ -1132,7 +1134,7 @@ def _unit_default_address(unit_id, unit, profile):
         return 0x3e
     if profile.get("default_address_7bit") is not None:
         return profile["default_address_7bit"]
-    addresses = sorted(unit["interface"].get("address_7bit") or [])
+    addresses = unit["interface"].get("address_7bit") or []
     return addresses[0] if addresses else None
 
 

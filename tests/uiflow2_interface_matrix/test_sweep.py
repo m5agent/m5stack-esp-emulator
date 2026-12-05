@@ -257,6 +257,10 @@ class FixtureTest(unittest.TestCase):
         self.assertTrue(all(session["units"] == ["bps"]
                             for session in plan["sessions"]
                             if "bps" in session["units"]))
+        self.assertEqual(sweep._unit_default_address(
+            "dof10", units["dof10"], profiles["dof10"]), 0x68)
+        self.assertEqual(sweep._unit_default_address(
+            "mini-imu-pro", units["mini-imu-pro"], profiles["mini-imu-pro"]), 0x68)
 
     def test_chain_policy_uses_only_a_modeled_responder(self):
         rows = [dict(module="chain", **{"class": "KeyChain"}, name="get_button_status",
