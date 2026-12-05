@@ -292,7 +292,7 @@ from device_service_audio import (  # noqa: E402
 from esp32_uart_coredump import ESP32C6_CHIP_ID, ESP32S3_CHIP_ID, ESP32_CHIP_ID  # noqa: E402
 from device_service_crash import (  # noqa: E402
     crash_console_observations, crash_function_symbols, decode_flash_task_contexts, identify_crash_elf,
-    output_tail, qmp_cpu_pc_sample,
+    merge_stream_observations, output_tail, qmp_cpu_pc_sample,
 )
 from firmware_manifest import (  # noqa: E402
     ManifestError,
@@ -445,6 +445,7 @@ SPI_SD_READ_STATS_COUNTERS = ("reset_generation", "accepted_cmd17", "accepted_cm
 STICKS3_USB_SERIAL_JTAG_CAPTURE_ENV = "M5SW_USB_SERIAL_JTAG_CAPTURE"
 ATOMS3_GC9107_ENV = "M5SW_ATOMS3_GC9107"
 USB_SERIAL_JTAG_LOG_NAME = "usb-serial-jtag.log"
+UART0_SERIAL_LOG_NAME = "uart0.log"
 ALLOWED_RUNTIME_ENV = {
     CARDPUTER_ADV_CAP_CC1101_ENV,
     STICKS3_USB_SERIAL_JTAG_CAPTURE_ENV,
@@ -7436,7 +7437,7 @@ class DeviceSession:
 
     def crash_diagnostics(
         self, elf_artifact_id: str | None = None, *, console_bytes: bytes | None = None,
-        stderr_bytes: bytes | None = None,
+        stderr_bytes: bytes | None = None, stream_bytes: dict[str, bytes] | None = None,
     ) -> dict:
         DeviceSession._require_runtime_permission(self, "serial.read")
         if elf_artifact_id is not None and not _is_sha256(elf_artifact_id):
@@ -7475,6 +7476,56 @@ class DeviceSession:
             capture_task_core=capture_task_core,
             decode_flash_dump=decode_flash if core_dump_chip_id == ESP32S3_CHIP_ID else None,
         )
+        # A USB Serial/JTAG board can print the same ROM banner on UART0 and on
+        # USB. serial0 stays the merged console stream existing consumers read,
+        # but boot counts come from the per-source logs so one mirrored boot is
+        # not evidence of a second boot.
+        stream_sources: dict[str, dict] = {"console": console_source}
+        boot_inputs: list[tuple[str, Path, bytes | None]] = []
+        uart0_path = self.dir / UART0_SERIAL_LOG_NAME
+        uart0_captured = (stream_bytes or {}).get("uart0")
+        uart0_present = uart0_captured is not None
+        if not uart0_present:
+            try:
+                uart0_present = uart0_path.stat().st_size > 0
+            except OSError:
+                uart0_present = False
+        boot_inputs.append(
+            ("uart0", uart0_path, uart0_captured) if uart0_present
+            else ("console", self.serial0, console_bytes)
+        )
+        usb_path = self.dir / USB_SERIAL_JTAG_LOG_NAME
+        usb_captured = (stream_bytes or {}).get("usb_serial_jtag")
+        usb_present = usb_captured is not None
+        if not usb_present:
+            try:
+                usb_present = usb_path.stat().st_size > 0
+            except OSError:
+                usb_present = False
+        if usb_present:
+            boot_inputs.append(("usb_serial_jtag", usb_path, usb_captured))
+        if len(boot_inputs) > 1:
+            per_source: list[tuple[str, dict]] = []
+            for name, path, captured in boot_inputs:
+                source, stream_observed = crash_console_observations(
+                    path, "", captured, native_s3=False, esp32sim_core2=False,
+                    core_dump_chip_id=None, capture_task_core=None, decode_flash_dump=None,
+                )
+                stream_sources[name] = source
+                per_source.append((name, stream_observed))
+            boot_merged = merge_stream_observations(per_source)
+            observed["boot"] = boot_merged["boot"]
+            observed["boot_by_source"] = boot_merged["boot_by_source"]
+            observed["panic_count"] = boot_merged["panic_count"]
+            observed["task_watchdog_reports"] = boot_merged["task_watchdog_reports"]
+        else:
+            name = boot_inputs[0][0]
+            observed["boot_by_source"] = {name: {
+                "rom_banners": observed["boot"]["rom_banners"],
+                "idf_banners": observed["boot"]["idf_banners"],
+                "reboot_requests": observed["boot"]["reboot_requests"],
+                "reset_reports": len(observed["boot"]["reset_reports"]),
+            }}
         panic = observed["panic"] or {}
         reported = panic.get("elf_sha256_prefix")
         data = None
@@ -7509,7 +7560,7 @@ class DeviceSession:
             or any("WDT" in item["reason"].upper() for item in boot["reset_reports"])
         ):
             status = "observed"
-        elif console_source["status"] == "available":
+        elif any(source["status"] == "available" for source in stream_sources.values()):
             status = "no_evidence"
         else:
             status = "observation_unavailable"
@@ -7524,7 +7575,7 @@ class DeviceSession:
             "device_id": self.spec.id,
             "runtime": self.runtime,
             "status": status,
-            "sources": {"console": console_source, "runtime_stderr": stderr_source},
+            "sources": {**stream_sources, "runtime_stderr": stderr_source},
             **observed,
             "elf": elf,
             "symbols": symbols,
@@ -9572,6 +9623,7 @@ class DeviceSession:
                 ("serial.log", self.serial0),
                 ("serial1.log", self.serial1),
                 (USB_SERIAL_JTAG_LOG_NAME, self.dir / USB_SERIAL_JTAG_LOG_NAME),
+                (UART0_SERIAL_LOG_NAME, self.dir / UART0_SERIAL_LOG_NAME),
             ):
                 if path.is_file():
                     files[name] = path.read_bytes()
@@ -9601,6 +9653,12 @@ class DeviceSession:
             diagnostics = self.crash_diagnostics(
                 elf_artifact_id, console_bytes=files.get("serial.log"),
                 stderr_bytes=files.get("network-runner.stderr", files.get("qemu.stderr")),
+                stream_bytes={
+                    name: files[filename] for name, filename in (
+                        ("usb_serial_jtag", USB_SERIAL_JTAG_LOG_NAME),
+                        ("uart0", UART0_SERIAL_LOG_NAME),
+                    ) if filename in files
+                },
             )
             files["diagnostics/crash.json"] = json.dumps(
                 diagnostics, ensure_ascii=False, indent=2,
@@ -11511,6 +11569,13 @@ class Esp32SimDeviceSession(DeviceSession):
         usb = message["src"] == "usb"
         if usb:
             with (self.dir / USB_SERIAL_JTAG_LOG_NAME).open("ab") as stream:
+                stream.write(data)
+        if not usb and self.board.chip_id != 0:
+            # A USB Serial/JTAG board mirrors its ROM banner on UART0. Keep the
+            # UART0 source on its own so /crash can count each console once,
+            # while serial0 stays the merged console stream existing consumers
+            # already read.
+            with (self.dir / UART0_SERIAL_LOG_NAME).open("ab") as stream:
                 stream.write(data)
         if self._console_peer is not None:
             if message["src"] == self.board.repl_console:
