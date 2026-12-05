@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-06",
+  "validation": "virtual-device validation",
+  "scope": "Classic ESP32 I2C controller supplies emulated transfer time to clocked Unit peers; UIFlow2 v2.5.5 Unit driver progress and sweep throughput.",
+  "runtime": {
+    "repository": "https://github.com/m5agent/esp32sim",
+    "pr": "https://github.com/m5agent/esp32sim/pull/41",
+    "commit": "fd5876de21095972fb97c2534880b25f88c1b5c0",
+    "binary_sha256": "24c0d1b82ee931800aa9cbd7b2a22ea91e9004574afcb5c0583804cf5affb708",
+    "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7"
+  },
+  "root_cause": {
+    "path": "esp32/src/periph.rs",
+    "summary": "The classic controller started an I2C command list without calling I2c::synchronize_peers(). Time-dependent models (MLX90640 conversion, SHT30 measurement, ADS1115 conversion) never advanced, so their ready bits stayed clear and guest drivers such as unit.ThermalUnit.get_frame() polled past the program budget.",
+    "profiler": {
+      "tool": "macOS sample 5 s, 1 ms interval, while the baseline driver was blocked",
+      "samples": 3216,
+      "guest_cpu_samples": 2433,
+      "leaf": "machine::run_unmodeled_for_board -> emu_core::core::Core::run -> xtensa JIT h_read32 -> SocBus::read32",
+      "reading": "The wall time is guest polling, not host I2C model or GPIO-matrix work. Raw sample output is retained outside source Git."
+    }
+  },
+  "firmware": {
+    "atom-lite": "e212a8f9ee1370682b1c30afd18ca2c5e4121f60440ad2f86252fccd67250549",
+    "core2": "262ec17a3eb843b543a6763941d8945584763390b12cb7075ebfa28f88ab4105",
+    "cores3": "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833"
+  },
+  "probe": {
+    "program": "20000-iteration Python loop, 200 readfrom_mem() calls, then unit.ThermalUnit(i2c).get_frame()",
+    "atom-lite": {
+      "units": ["thermal"],
+      "before": {"python_us": 33541, "i2c_reads_us": 8489, "thermal_frame": "program budget exceeded (30 s)", "result": "HANG"},
+      "after": {"python_us": 33540, "i2c_reads_us": 8487, "thermal_frame_us": 2383238, "result": "PASS"}
+    },
+    "cores3": {
+      "units": ["thermal"],
+      "before": {"python_us": 33720, "i2c_reads_us": 31932, "thermal_frame_us": 2315137, "result": "PASS"},
+      "after": {"python_us": 33720, "i2c_reads_us": 31932, "thermal_frame_us": 2316186, "result": "PASS"}
+    }
+  },
+  "sweep": {
+    "inventory": "Checked-in UIFlow2 interface inventory rows generated for the attached Unit drivers (constructor plus public methods), --no-image-probe, 20 s timeout, 150-case batch.",
+    "atom-lite": {
+      "units": ["servo8-hat", "8servos", "joystick2", "nfc", "env-iii", "ultrasonic-i2c", "color", "joystick-v11", "ncir", "encoder", "thermal", "tvoc", "rfid2", "cardkb", "8encoder", "dlight"],
+      "before": {"cases": 150, "wall_seconds": 319.19, "sessions": 4, "timeouts": 14},
+      "after": {"cases": 150, "wall_seconds": 8.25, "sessions": 1, "timeouts": 0},
+      "full_inventory": {"cases": 338, "before_wall_seconds": 394.87, "after_wall_seconds": 20.83}
+    },
+    "core2": {
+      "units": ["joystick2", "joystick-v11", "ncir", "4relay", "bldc-driver", "ac-measure", "8angle", "unit-id", "thermal2", "cardkb2", "bmm350", "ina226-10a", "byteswitch", "bytebutton"],
+      "before": {"cases": 150, "wall_seconds": 21.49},
+      "after": {"cases": 150, "wall_seconds": 21.51}
+    },
+    "cores3": {
+      "units": ["servo8-hat", "8servos", "joystick2", "nfc", "env-iii", "ultrasonic-i2c", "color", "joystick-v11", "ncir", "encoder", "thermal", "tvoc", "rfid2", "cardkb", "8encoder", "dlight"],
+      "before": {"cases": 150, "wall_seconds": 7.82},
+      "after": {"cases": 150, "wall_seconds": 7.62}
+    }
+  },
+  "boundaries": [
+    "Virtual-device validation on stock UIFlow2 v2.5.5 images; no physical device, RF, power, optical or electrical claim.",
+    "The fix supplies the transfer time the guest actually reached. It does not shorten the modeled MLX90640 conversion or SHT30 measurement.",
+    "core2 admits a different Unit set and does not attach the deadline-driven MLX90640/SHT30 models, so its rate is unchanged.",
+    "cores3 already synchronized peers on the S3 controller and is unchanged by this commit."
+  ]
+}
