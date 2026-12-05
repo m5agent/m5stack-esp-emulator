@@ -1116,8 +1116,6 @@ def _unit_addresses(unit_id, unit, profile):
         return {0x3c}
     if unit_id == "lcd":
         return {0x3e}
-    if profile.get("default_address_7bit") is not None:
-        return {profile["default_address_7bit"]}
     return set(unit["interface"].get("address_7bit") or [])
 
 

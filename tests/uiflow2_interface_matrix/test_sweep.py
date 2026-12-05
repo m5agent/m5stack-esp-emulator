@@ -226,6 +226,34 @@ class FixtureTest(unittest.TestCase):
         self.assertNotIn("unit_id", rgb)
         self.assertTrue(rgb["skip_reason"].startswith("needs peripheral model"))
 
+    def test_unit_session_addresses_are_disjoint(self):
+        rows = [
+            dict(module="unit", **{"class": cls}, name=cls, kind="constructor",
+                 params="i2c:I2C; address:int", doc="", source=source)
+            for cls, source in (
+                ("Joystick2Unit", "m5stack/libs/unit/joystick2.py:1"),
+                ("RollerCAN", "m5stack/libs/unit/rollercan.py:1"),
+                ("HbridgeUnit", "m5stack/libs/unit/hbridge.py:1"),
+                ("IDUnit", "m5stack/libs/unit/id.py:1"),
+            )
+        ]
+        groups, _ = sweep.generate(rows, {}, True, None, sweep.board_fixtures("cores3"))
+        cases = [case for group in groups.values() for case in group]
+        plan = sweep.unit_plan(cases, "cores3", sweep.board_fixtures("cores3"))
+        units = {unit["id"]: unit for unit in json.loads(
+            sweep.UNIT_CATALOG.read_text())["units"]}
+        profiles = json.loads(sweep.UNIT_PROFILES.read_text())["units"]
+        for session in plan["sessions"]:
+            seen = set()
+            for unit_id in session["units"]:
+                addresses = sweep._unit_addresses(
+                    unit_id, units[unit_id], profiles.get(unit_id) or {})
+                self.assertFalse(seen & addresses, (session["index"], unit_id))
+                seen |= addresses
+        joystick = sweep._unit_addresses(
+            "joystick2", units["joystick2"], profiles["joystick2"])
+        self.assertEqual(joystick, {0x63, 0x64})
+
     def test_chain_policy_uses_only_a_modeled_responder(self):
         rows = [dict(module="chain", **{"class": "KeyChain"}, name="get_button_status",
                      kind="method", params="", doc="")]
