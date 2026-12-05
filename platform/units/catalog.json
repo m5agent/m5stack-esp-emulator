@@ -20451,7 +20451,7 @@
       },
       "protocol": {
         "status": "documented",
-        "summary": "MLX90640-based thermal camera behind an ESP32 MCU at 0x32: button/alarm status, device info, address pair, function/refresh/noise control, temperature monitor/alarm/buzzer/RGB, low/high thresholds, median/average/differential temperatures and the 768x2B temperature array (raw = temp*128 + 8192 per driver decode).",
+        "summary": "MLX90640-based thermal camera behind an ESP32 MCU at 0x32: button/alarm status, device info, address pair, function/refresh/noise control, temperature monitor/alarm/buzzer/RGB, low/high thresholds, median/average/differential temperatures, the most-different pixel X/Y position at 0x76/0x77 and the 768x2B temperature array (raw = temp*128 + 8192 per driver decode).",
         "registers": [
           {
             "register": "0x00..0x15",
@@ -20459,9 +20459,14 @@
             "encoding": "button/alarm/device info/func/refresh/thresholds/buzzer/RGB"
           },
           {
-            "register": "0x70..0x76",
+            "register": "0x70/0x72/0x74",
             "length": 2,
-            "encoding": "median/average/differential (raw=(C+64)*128)"
+            "encoding": "median/average/most-different temperature (raw=(C+64)*128)"
+          },
+          {
+            "register": "0x76/0x77",
+            "length": 1,
+            "encoding": "most-different pixel x (0..31) / y (0..23)"
           },
           {
             "register": "0x80..0x37F",
@@ -20506,6 +20511,24 @@
           "unit": "C",
           "minimum": -340,
           "maximum": 340
+        },
+        "most-diff-x": {
+          "type": "integer",
+          "label": "最大温差 X 坐标",
+          "default": 0,
+          "default_source": "synthetic-test-fixture",
+          "readOnly": false,
+          "minimum": 0,
+          "maximum": 31
+        },
+        "most-diff-y": {
+          "type": "integer",
+          "label": "最大温差 Y 坐标",
+          "default": 0,
+          "default_source": "synthetic-test-fixture",
+          "readOnly": false,
+          "minimum": 0,
+          "maximum": 23
         },
         "button-pressed": {
           "type": "boolean",

@@ -11673,10 +11673,13 @@ class Esp32SimDeviceSession(DeviceSession):
                     median = values.get("median-c", 25)
                     average = values.get("average-c", 25)
                     differential = values.get("differential-c", 0)
+                    most_x = values.get("most-diff-x", 0)
+                    most_y = values.get("most-diff-y", 0)
                     button = str(values.get("button-pressed", False)).lower()
                     alarm = values.get("alarm-status", 0)
                     refresh = values.get("refresh-rate", 4)
-                    fixture = f"{kind},{median},{average},{differential},{button},{alarm},{refresh}"
+                    fixture = (f"{kind},{median},{average},{differential},{most_x},{most_y},"
+                               f"{button},{alarm},{refresh}")
                     command += ["--i2c-unit", f"{route},{fixture}"]
                     continue
                 if kind in {"bytebutton", "byteswitch"}:

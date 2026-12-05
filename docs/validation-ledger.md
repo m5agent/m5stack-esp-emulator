@@ -137,8 +137,9 @@ readback and session id.
   -1234, motor speed -42, input current 1.25 A, 5.0 V; Encoder4 counts
   10/20/30/40; MQ ADC 209/3350 and 900 mV sensor; HBridge ADC 128/2048 and
   -0.5 A; Joystick2 position (1234, 2345) and remapped 1162 after a deadzone.
-- **Thermal2.** `get_temp_differential` reads the 0x76 register value instead
-  of zero.
+- **Thermal2.** The most-different temperature stays at 0x74; 0x76/0x77 are
+  the most-different pixel X/Y position (0..31 / 0..23), which
+  `get_temp_differential()` reads one byte at a time.
 
 Limits: virtual-device only. Motor/gas/mechanical physics, real RF/power,
 physical optics and electrical behavior remain NOT RUN. The UIFlow2

@@ -9353,7 +9353,7 @@
       "hosts": [
         "cores3"
       ],
-      "blocker": "Guest Thermal2Unit on cores3 at 0x32: device detail 0x4064/100.1, alarm 0, button 0, median 31.5C, 768-byte (384 u16) temperature buffer with fixture-exact head values, QOM median/average/differential fixtures exact. Page 0x33-vs-driver-0x32 ambiguity remains unresolved (0x33 collides with registered thermal; only 0x32 modeled). Thermal imaging optics/accuracy/refresh, ESP32 MCU alarm state machine and the 0x33 address are NOT RUN.",
+      "blocker": "Guest Thermal2Unit on cores3 at 0x32: device detail 0x4064/100.1, alarm 0, button 0, median 31.5C, differential at 0x74, most-different pixel X/Y at 0x76/0x77, and the 768-byte (384 u16) temperature buffer with fixture-exact head values. Page 0x33-vs-driver-0x32 ambiguity remains unresolved (0x33 collides with registered thermal; only 0x32 modeled). Thermal imaging optics/accuracy/refresh, ESP32 MCU alarm state machine and the 0x33 address are NOT RUN.",
       "inputs": {
         "median-c": {
           "property": "median-c"
@@ -9363,6 +9363,12 @@
         },
         "differential-c": {
           "property": "differential-c"
+        },
+        "most-diff-x": {
+          "property": "most-diff-x"
+        },
+        "most-diff-y": {
+          "property": "most-diff-y"
         },
         "button-pressed": {
           "property": "button-pressed"
