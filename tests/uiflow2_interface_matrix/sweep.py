@@ -384,6 +384,9 @@ def inherited_constructor(rows, module, cls):
 def generate(rows, matrix, full_shared, source_root=None, fixtures=None):
     constructors = {(r["module"], r["class"]): r for r in rows
                     if r["kind"] == "constructor"}
+    new_constructors = {(r["module"], r["class"]): r for r in rows
+                        if r["class"] and r["kind"] == "method"
+                        and r["name"] == "__new__"}
     groups = defaultdict(list)
     skipped = {}
     for row in rows:
@@ -415,6 +418,8 @@ def generate(rows, matrix, full_shared, source_root=None, fixtures=None):
                 ("cb", "sweep_callback", [("sweep_callback", False)], False, False),
             ]
         constructor = constructors.get((module, cls))
+        if constructor is None:
+            constructor = new_constructors.get((module, cls))
         if constructor is None and cls and kind not in {"constructor"}:
             constructor = inherited_constructor(rows, module, cls)
         ctor_args = None
@@ -433,6 +438,11 @@ def generate(rows, matrix, full_shared, source_root=None, fixtures=None):
                 ctor_args = [p[1] for p in ctor_params]
             else:
                 ctor_args = [p[1] for p in ctor_params if not p[3]]
+        if kind == "class" and constructor is not None:
+            class_params = parameters(
+                constructor, matrix.get(section + "." + cls, {}), fixtures)
+            ctor_names = [p[0] for p in class_params]
+            ctor_types = [p[1] for p in class_params]
         variants = []
         if kind in {"class", "property"}:
             variants.append(("get", [], False))
@@ -1166,13 +1176,10 @@ def _driver_transport(case):
         return "CAN"
     if "i2c" in label or "iic" in label:
         return "I2C"
-    names = (case.get("ctor_names") if case.get("kind") not in {"constructor", "class"}
-             else []) or []
-    types = (case.get("ctor_types") if case.get("kind") not in {"constructor", "class"}
-             else []) or []
-    if case.get("kind") in {"constructor", "class"}:
-        names = case.get("names") or []
-        types = case.get("param_types") or []
+    names = (case.get("ctor_names") or []) + ([] if case.get("ctor_names")
+                                               else (case.get("names") or []))
+    types = (case.get("ctor_types") or []) + ([] if case.get("ctor_types")
+                                               else (case.get("param_types") or []))
     joined = " ".join([*(names or []), *(types or [])]).lower()
     if any(name in {"i2c", "iic", "i2c_bus", "iic_bus"} for name in names) \
             or "i2c" in joined or "pahub" in joined:
@@ -1612,6 +1619,12 @@ def next_batch(pending, route, batch_limit):
     return batch
 
 
+def resume_sort_key(case, culprit):
+    """Keep route/module/Chain contiguity after moving a culprit first."""
+    return (route_key(case), case["id"] != culprit, case["module"],
+            bool(case.get("chain")), case["id"])
+
+
 def execute(service, args, cases, output, prior, firmware, fixtures, plan=None):
     pending = [case for case in cases
                if case["id"] not in prior and not case.get("skip_reason")]
@@ -1811,9 +1824,7 @@ def execute(service, args, cases, output, prior, firmware, fixtures, plan=None):
                         batch_limit = args.batch_size
                     else:
                         isolation[culprit] = detail
-                        pending.sort(key=lambda case: (route_key(case),
-                                                       case["id"] != culprit,
-                                                       case["id"]))
+                        pending.sort(key=lambda case: resume_sort_key(case, culprit))
                         batch_limit = 1
                 if (reboot or transport_error
                         or batch_limit == 1 or not complete):

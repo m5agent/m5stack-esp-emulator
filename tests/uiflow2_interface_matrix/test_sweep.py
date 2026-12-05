@@ -262,6 +262,37 @@ class FixtureTest(unittest.TestCase):
         self.assertEqual(sweep._unit_default_address(
             "mini-imu-pro", units["mini-imu-pro"], profiles["mini-imu-pro"]), 0x68)
 
+    def test_isolation_sort_keeps_module_groups(self):
+        cases = [
+            {"id": "z", "module": "M5", "class": "", "chain": False},
+            {"id": "a", "module": "json", "class": "", "chain": False},
+            {"id": "b", "module": "json", "class": "", "chain": False},
+            {"id": "c", "module": "chain", "class": "", "chain": True},
+            {"id": "d", "module": "M5", "class": "", "chain": False},
+        ]
+        ordered = sorted(cases, key=lambda case: sweep.resume_sort_key(case, "a"))
+        self.assertEqual([row["id"] for row in ordered], ["a", "d", "z", "c", "b"])
+        self.assertEqual([row["module"] for row in ordered],
+                         ["json", "M5", "M5", "chain", "json"])
+
+    def test_display_new_is_the_i2c_constructor(self):
+        rows = [
+            dict(module="unit", **{"class": "OLEDUnit"}, name="OLEDUnit",
+                 kind="class", params="", doc="", source="m5stack/libs/unit/oled.py:15"),
+            dict(module="unit", **{"class": "OLEDUnit"}, name="__new__",
+                 kind="method", params="i2c:I2C | PAHUBUnit; address:int=0x3C",
+                 doc="", source="m5stack/libs/unit/oled.py:34"),
+            dict(module="unit", **{"class": "OLEDUnit"}, name="show",
+                 kind="method", params="", doc="", source="m5stack/libs/unit/oled.py:80"),
+        ]
+        groups, _ = sweep.generate(rows, {}, True, None, sweep.board_fixtures("cores3"))
+        cases = [case for group in groups.values() for case in group]
+        plan = sweep.unit_plan(cases, "cores3", sweep.board_fixtures("cores3"))
+        show = next(case for case in cases if case["key"] == "unit.OLEDUnit.show")
+        self.assertEqual(show["unit_id"], "oled")
+        self.assertEqual(show["ctor"], ["sweep_i2c", "60"])
+        self.assertEqual(plan["unit_by_class"]["OLEDUnit"], "oled")
+
     def test_only_i2c_drivers_get_an_i2c_model(self):
         rows = [
             ("ACSSRModbusUnit", "acssr", ["uart"], ["UART"]),
