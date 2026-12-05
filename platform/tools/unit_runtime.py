@@ -224,7 +224,7 @@ NATIVE_SERVOS8_HEX_FIELDS = {
 # schematics; esp32sim attaches every peer with that same `I2cDevice::pins`
 # pair. A Port A Unit may reuse an internal address only when the board routes
 # the internal bus to different pins, so the model selects peers by net.
-NATIVE_BOARD_I2C_PEERS: dict[str, tuple[tuple[int, int], dict[int, str]]] = {
+NATIVE_BOARD_I2C_PEERS: dict[str, tuple[tuple[int, int] | None, dict[int, str]]] = {
     "basic-v27": ((21, 22), {0x75: "IP5306"}),
     "m5go-v26": ((21, 22), {0x68: "MPU6886", 0x75: "IP5306"}),
     "fire-v26": ((21, 22), {0x68: "MPU6886", 0x75: "IP5306"}),
