@@ -1,0 +1,263 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-05",
+  "validation": "virtual-device validation",
+  "scope": "Native esp32sim Port A Unit admission and UIFlow2 v2.5.5 driver compatibility (Step16, DDS, Joystick2, Roller485, RollerCAN).",
+  "runtime": {
+    "repository": "https://github.com/m5agent/esp32sim",
+    "pr": "https://github.com/m5agent/esp32sim/pull/40",
+    "commit": "0ea719140b20d215781d9bdd3b6b701fcbf11393",
+    "binary_sha256": "a8bca2bce2b8ca61635dba0408e3b8df3738bea06956ab0f02d802cf2a2e378f",
+    "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7"
+  },
+  "service": {
+    "bind": "127.0.0.1:19791",
+    "state": "agent-owned private state directory",
+    "program_mode": "uiflow-live",
+    "max_program_revisions": 4096
+  },
+  "boards": [
+    {
+      "device": "atom-lite",
+      "firmware_sha256": "e212a8f9ee1370682b1c30afd18ca2c5e4121f60440ad2f86252fccd67250549",
+      "port": {
+        "id": "port-a",
+        "sda": 26,
+        "scl": 32
+      },
+      "session_id": "4d7da042814f45d597f815f25f2e13e1",
+      "units": [
+        "step16",
+        "dds",
+        "joystick2"
+      ],
+      "guest_output": "NATIVE_PORT_A_UNITS 7 72 800068db (1234, 2345)",
+      "result": "PASS",
+      "runtime": {
+        "commit": "44a37532fcd4d594ae7ff8bb82b66bda58f69dee",
+        "binary_sha256": "28db5a3aac29e6e0700d0b95beefcc0de2f19bc1c04860190a671e3624c96c33"
+      },
+      "pin_note": "Ran on ancestor 44a37532fcd4d594ae7ff8bb82b66bda58f69dee; the pinned head only adds Unit ID TempKey handling and Thermal2 lowest/highest modelling. Recorded commit is unchanged."
+    },
+    {
+      "device": "atoms3",
+      "firmware_sha256": "eb1f4b7dbfabc0c82e3f56d8848d4cffcf49cc98b9156bbd4ed24a79ab233942",
+      "port": {
+        "id": "port-a",
+        "sda": 2,
+        "scl": 1
+      },
+      "session_id": "69cf2a974a8c47449c6aae51b0167825",
+      "units": [
+        "step16",
+        "dds",
+        "joystick2"
+      ],
+      "guest_output": "NATIVE_PORT_A_UNITS 7 72 800068db (1234, 2345)",
+      "result": "PASS",
+      "runtime": {
+        "commit": "44a37532fcd4d594ae7ff8bb82b66bda58f69dee",
+        "binary_sha256": "28db5a3aac29e6e0700d0b95beefcc0de2f19bc1c04860190a671e3624c96c33"
+      },
+      "pin_note": "Ran on ancestor 44a37532fcd4d594ae7ff8bb82b66bda58f69dee; the pinned head only adds Unit ID TempKey handling and Thermal2 lowest/highest modelling. Recorded commit is unchanged."
+    },
+    {
+      "device": "stickc",
+      "firmware_sha256": "1b28d3c45f8a68428d2d68d4863991571c05d8c268c855c332d74064dc11d4f9",
+      "port": {
+        "id": "custom",
+        "sda": 32,
+        "scl": 33
+      },
+      "session_id": "3253067a05b64d5fb72f7810104f2355",
+      "units": [
+        "step16",
+        "dds",
+        "joystick2"
+      ],
+      "guest_output": "NATIVE_PORT_A_UNITS 7 72 800068db (1234, 2345)",
+      "result": "PASS",
+      "runtime": {
+        "commit": "44a37532fcd4d594ae7ff8bb82b66bda58f69dee",
+        "binary_sha256": "28db5a3aac29e6e0700d0b95beefcc0de2f19bc1c04860190a671e3624c96c33"
+      },
+      "pin_note": "Ran on ancestor 44a37532fcd4d594ae7ff8bb82b66bda58f69dee; the pinned head only adds Unit ID TempKey handling and Thermal2 lowest/highest modelling. Recorded commit is unchanged."
+    }
+  ],
+  "core2_roller": [
+    {
+      "device": "core2",
+      "firmware_sha256": "262ec17a3eb843b543a6763941d8945584763390b12cb7075ebfa28f88ab4105",
+      "port": {
+        "id": "port-a",
+        "sda": 32,
+        "scl": 33
+      },
+      "unit": "roller485",
+      "session_id": "b1fa5563541948e380411b68da2ba6cb",
+      "guest_output": "NATIVE_ROLLER485UNIT_CORE2 2 -146 -111",
+      "result": "PASS",
+      "runtime": {
+        "commit": "44a37532fcd4d594ae7ff8bb82b66bda58f69dee",
+        "binary_sha256": "28db5a3aac29e6e0700d0b95beefcc0de2f19bc1c04860190a671e3624c96c33"
+      },
+      "pin_note": "Ran on ancestor 44a37532fcd4d594ae7ff8bb82b66bda58f69dee; the pinned head only adds Unit ID TempKey handling and Thermal2 lowest/highest modelling. Recorded commit is unchanged."
+    },
+    {
+      "device": "core2",
+      "firmware_sha256": "262ec17a3eb843b543a6763941d8945584763390b12cb7075ebfa28f88ab4105",
+      "port": {
+        "id": "port-a",
+        "sda": 32,
+        "scl": 33
+      },
+      "unit": "rollercan",
+      "session_id": "e095bde581a84b8f8bc9755260e5795d",
+      "guest_output": "NATIVE_ROLLERCANUNIT_CORE2 2 -148 -111",
+      "result": "PASS",
+      "runtime": {
+        "commit": "44a37532fcd4d594ae7ff8bb82b66bda58f69dee",
+        "binary_sha256": "28db5a3aac29e6e0700d0b95beefcc0de2f19bc1c04860190a671e3624c96c33"
+      },
+      "pin_note": "Ran on ancestor 44a37532fcd4d594ae7ff8bb82b66bda58f69dee; the pinned head only adds Unit ID TempKey handling and Thermal2 lowest/highest modelling. Recorded commit is unchanged."
+    }
+  ],
+  "stimulus_readback": {
+    "session_id": "9bc1e6efeb874b028b31771d53f8a30a",
+    "device": "cores3",
+    "firmware_sha256": "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833",
+    "encoder_motor_driver": {
+      "encoder-count": -1234,
+      "motor-speed": -42,
+      "input-current-a": 1.25,
+      "input-voltage-v": 5.0
+    },
+    "encoder4_motor_driver": {
+      "encoder-counts": [
+        10,
+        20,
+        30,
+        40
+      ],
+      "motor-speeds": [
+        1,
+        -2,
+        3,
+        -4
+      ],
+      "input-current-a": 0.5
+    },
+    "mq": {
+      "adc8": 209,
+      "adc12": 3350,
+      "reference-mv": 1100,
+      "sensor-mv": 900,
+      "ntc-mv": 1150,
+      "ntc-ohm": 12000
+    },
+    "hbridge": {
+      "adc8": 128,
+      "adc16": 2048,
+      "vin-current-a": -0.5
+    },
+    "joystick2": {
+      "position": [
+        1234,
+        2345
+      ],
+      "mapped-x-after-deadzone": 1162
+    },
+    "runtime": {
+      "commit": "44a37532fcd4d594ae7ff8bb82b66bda58f69dee",
+      "binary_sha256": "28db5a3aac29e6e0700d0b95beefcc0de2f19bc1c04860190a671e3624c96c33"
+    },
+    "pin_note": "Ran on ancestor 44a37532fcd4d594ae7ff8bb82b66bda58f69dee; the pinned head only adds Unit ID TempKey handling and Thermal2 lowest/highest modelling. Recorded commit is unchanged."
+  },
+  "unit_id": {
+    "session_id": "f8e81e1c6ca7496a87bb5347eba5cf98",
+    "runtime": {
+      "commit": "0ea719140b20d215781d9bdd3b6b701fcbf11393",
+      "binary_sha256": "a8bca2bce2b8ca61635dba0408e3b8df3738bea06956ab0f02d802cf2a2e378f"
+    },
+    "sha256_abc": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+    "revision": "0x260",
+    "serial": "101112131415161718",
+    "gen_key_bytes": 64,
+    "signature_bytes": 64,
+    "ecdh_bytes": 32,
+    "aes_round_trip": "PASS",
+    "verify_valid": true,
+    "verify_tampered_signature": false,
+    "aes_gfm": "unmodelled error status (driver surfaces CRC mismatch)",
+    "previous_runs": [
+      {
+        "session_id": "13f86f9b9ad74a0d8111b18131f9e0cf",
+        "runtime": {
+          "commit": "56f0dfb9f63daacdb7432eec761c5e9e0ae2cf9d",
+          "binary_sha256": "eaa36d8169eeb9ce5caf37d5454f1dba1763531994f637dac3e07993f5810e5d"
+        },
+        "verify_valid": true,
+        "verify_tampered_signature": false,
+        "verify_wrong_key": false
+      }
+    ]
+  },
+  "limitations": [
+    "Virtual-device validation only; no physical RF, power, acoustics, optics, mechanics or electrical behavior.",
+    "IDUnit keys and AES-128-ECB use deterministic non-secret test material; AES-GFM is unmodelled and no secure-element or AES-GCM claim is made.",
+    "Encoder/motor physics, gas-sensor chemistry and joystick mechanics remain unmodeled.",
+    "Roller485/RollerCAN lite variants share the validated register model but were not separately re-run on Core2."
+  ],
+  "thermal2": {
+    "session_id": "d26d51b6be7f4cd58a055e9513cdfcc3",
+    "device": "cores3",
+    "runtime": {
+      "commit": "0ea719140b20d215781d9bdd3b6b701fcbf11393",
+      "binary_sha256": "a8bca2bce2b8ca61635dba0408e3b8df3738bea06956ab0f02d802cf2a2e378f"
+    },
+    "firmware_sha256": "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833",
+    "inputs": {
+      "median-c": 31.5,
+      "average-c": 30.25,
+      "differential-c": 1.5,
+      "most-diff-x": 7,
+      "most-diff-y": 11,
+      "lowest-c": 20.0,
+      "lowest-x": 3,
+      "lowest-y": 17,
+      "highest-c": 42.5,
+      "highest-x": 29,
+      "highest-y": 2
+    },
+    "guest_readback": {
+      "median": 31.5,
+      "average": 30.25,
+      "most-different-temperature": 1.5,
+      "most-different-position": [
+        7,
+        11
+      ],
+      "lowest": 20.0,
+      "lowest-position": [
+        3,
+        17
+      ],
+      "highest": 42.5,
+      "highest-position": [
+        29,
+        2
+      ]
+    },
+    "result": "PASS",
+    "previous_runs": [
+      {
+        "session_id": "635ed618804b4c54a803d42bd2965756",
+        "runtime": {
+          "commit": "56f0dfb9f63daacdb7432eec761c5e9e0ae2cf9d",
+          "binary_sha256": "eaa36d8169eeb9ce5caf37d5454f1dba1763531994f637dac3e07993f5810e5d"
+        },
+        "result": "PASS"
+      }
+    ]
+  }
+}

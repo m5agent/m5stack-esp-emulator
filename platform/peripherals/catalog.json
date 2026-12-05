@@ -134,11 +134,11 @@
     "not-applicable"
   ],
   "models": {
-    "unit-roller485": {"name": "Unit Roller485", "status": "simulated", "interface": "i2c", "address": "0x64", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-roller485": {"name": "Unit Roller485", "status": "simulated", "interface": "i2c", "address": "0x64", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3", "core2"]},
     "unit-roller485-lite": {"name": "Unit Roller485-Lite", "status": "simulated", "interface": "i2c", "address": "0x64", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
-    "unit-rollercan": {"name": "Unit RollerCAN", "status": "simulated", "interface": "i2c", "address": "0x64", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-rollercan": {"name": "Unit RollerCAN", "status": "simulated", "interface": "i2c", "address": "0x64", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3", "core2"]},
     "unit-rollercan-lite": {"name": "Unit RollerCAN-Lite", "status": "simulated", "interface": "i2c", "address": "0x64", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
-    "unit-step16": {"name": "Unit Step16", "status": "simulated", "interface": "i2c", "address": "0x48", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-step16": {"name": "Unit Step16", "status": "simulated", "interface": "i2c", "address": "0x48", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3", "atom-lite", "atoms3", "stickc"]},
     "unit-timerpwr": {"name": "Unit TimerPWR", "status": "simulated", "interface": "i2c", "address": "0x56", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
     "unit-pbhub": {"name": "Unit PbHub", "status": "simulated", "interface": "i2c", "address": "0x61", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
     "unit-pbhub-v11": {"name": "Unit PbHUB v1.1", "status": "simulated", "interface": "i2c", "address": "0x61", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
@@ -166,7 +166,7 @@
     "unit-cardkb-original": {"name": "Unit CardKB (original MEGA328P U035)", "status": "simulated", "interface": "i2c", "address": "0x5f", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
     "unit-encoder": {"name": "Encoder", "status": "simulated", "interface": "i2c", "address": "0x40", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
     "unit-scroll": {"name": "Scroll", "status": "simulated", "interface": "i2c", "address": "0x40", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
-    "unit-dds": {"name": "Unit DDS", "status": "simulated", "interface": "i2c", "address": "0x31", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-dds": {"name": "Unit DDS", "status": "simulated", "interface": "i2c", "address": "0x31", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3", "atom-lite", "atoms3", "stickc"]},
     "unit-acssr": {"name": "Unit ACSSR", "status": "simulated", "interface": "i2c", "address": "0x50", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
     "unit-kmeter-iso-v11": {"name": "Unit KMeter-ISO v1.1", "status": "simulated", "interface": "i2c", "address": "0x66", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
     "unit-encoder-motor-driver": {"name": "Unit EncoderMotor Driver", "status": "simulated", "interface": "i2c", "address": "0x2f", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A.", "injection": ["Initial session fixtures", "Guest I2C transactions"], "tested_devices": ["cores3"]},
@@ -228,7 +228,7 @@
     "unit-ncir2": {"name": "NCIR2", "status": "simulated", "interface": "i2c", "address": "0x5a", "capabilities": [], "data_plane": "esp32sim controller registers and FIFOs through the Port A GPIO route. Object and chip temperature fixture; reads 0x00–0x01 and 0x90–0x91.", "injection": ["Session attachment and initial fixture values", "Guest I2C register writes"], "tested_devices": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "tab5", "papercolor", "stackchan", "stamplc", "stopwatch"]},
     "unit-bytebutton": {"name": "ByteButton", "status": "simulated", "interface": "i2c", "address": "0x47", "capabilities": [], "data_plane": "Native Port A I2C register transactions for status, firmware, LED brightness, IRQ enable and address.", "injection": ["Initial session fixtures", "Guest register writes"], "tested_devices": ["cores3"]},
     "unit-byteswitch": {"name": "ByteSwitch", "status": "simulated", "interface": "i2c", "address": "0x46", "capabilities": [], "data_plane": "Native Port A I2C register transactions for status, firmware, LED brightness, IRQ enable and address.", "injection": ["Initial session fixtures", "Guest register writes"], "tested_devices": ["cores3"]},
-    "unit-joystick2": {"name": "Joystick2", "status": "simulated", "interface": "i2c", "address": "0x63", "capabilities": [], "data_plane": "esp32sim controller registers and FIFOs through the Port A GPIO route. Position and button fixture; reads 0x50–0x53 and 0x20.", "injection": ["Session attachment and initial fixture values", "Guest I2C register writes"], "tested_devices": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "tab5", "papercolor", "stackchan", "stamplc", "stopwatch"]},
+    "unit-joystick2": {"name": "Joystick2", "status": "simulated", "interface": "i2c", "address": "0x63", "capabilities": [], "data_plane": "esp32sim controller registers and FIFOs through the Port A GPIO route. Position and button fixture; reads 0x50\u20130x53 and 0x20.", "injection": ["Session attachment and initial fixture values", "Guest I2C register writes"], "tested_devices": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "tab5", "papercolor", "stackchan", "stamplc", "stopwatch", "atom-lite", "atoms3", "stickc"]},
     "bm8563": {
       "kind": "sensor",
       "interface": "i2c",
@@ -2903,16 +2903,31 @@
         }
       ]
     },
-    "core2": {
+    "core2":     {
       "board_model": "m5core2",
       "evidence": [
         "https://docs.m5stack.com/en/core/Core2%20v1.1",
         "https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/486/Sch_Core2_v1.1_2023-07-20.pdf"
       ],
       "components": [
-        {"id": "port-a-joystick2", "model": "unit-joystick2", "bus": "port-a", "compatibility": "Optional native session attachment"},
-        {"id": "port-a-ncir2", "model": "unit-ncir2", "bus": "port-a", "compatibility": "Optional native session attachment"},
-        {"id": "port-a-4relay", "model": "unit-4relay", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {
+          "id": "port-a-joystick2",
+          "model": "unit-joystick2",
+          "bus": "port-a",
+          "compatibility": "Optional native session attachment"
+        },
+        {
+          "id": "port-a-ncir2",
+          "model": "unit-ncir2",
+          "bus": "port-a",
+          "compatibility": "Optional native session attachment"
+        },
+        {
+          "id": "port-a-4relay",
+          "model": "unit-4relay",
+          "bus": "port-a",
+          "compatibility": "Optional native session attachment"
+        },
         {
           "id": "pmic",
           "model": "axp2101",
@@ -2978,6 +2993,18 @@
             "miso": 38,
             "cs": 4
           }
+        },
+        {
+          "id": "port-a-roller485",
+          "model": "unit-roller485",
+          "bus": "port-a",
+          "compatibility": "Optional native session attachment"
+        },
+        {
+          "id": "port-a-rollercan",
+          "model": "unit-rollercan",
+          "bus": "port-a",
+          "compatibility": "Optional native session attachment"
         }
       ]
     },
@@ -3464,7 +3491,7 @@
         }
       ]
     },
-    "atoms3": {
+    "atoms3":     {
       "board_model": "m5atoms3-st7735",
       "status": "partial",
       "peripheral_status": "partial",
@@ -3501,6 +3528,24 @@
           "model": "ir-tx-rx",
           "status": "partial",
           "gpio": 4
+        },
+        {
+          "id": "port-a-step16",
+          "model": "unit-step16",
+          "bus": "port-a",
+          "compatibility": "Optional native session attachment"
+        },
+        {
+          "id": "port-a-dds",
+          "model": "unit-dds",
+          "bus": "port-a",
+          "compatibility": "Optional native session attachment"
+        },
+        {
+          "id": "port-a-joystick2",
+          "model": "unit-joystick2",
+          "bus": "port-a",
+          "compatibility": "Optional native session attachment"
         }
       ],
       "peripheral_blockers": [
@@ -3753,7 +3798,7 @@
         }
       ]
     },
-    "stickc": {
+    "stickc":     {
       "board_model": "m5stickc",
       "status": "partial",
       "peripheral_status": "partial",
@@ -3814,6 +3859,24 @@
           "model": "gpio-led",
           "gpio": 10,
           "status": "partial"
+        },
+        {
+          "id": "port-a-step16",
+          "model": "unit-step16",
+          "bus": "port-a",
+          "compatibility": "Optional native session attachment"
+        },
+        {
+          "id": "port-a-dds",
+          "model": "unit-dds",
+          "bus": "port-a",
+          "compatibility": "Optional native session attachment"
+        },
+        {
+          "id": "port-a-joystick2",
+          "model": "unit-joystick2",
+          "bus": "port-a",
+          "compatibility": "Optional native session attachment"
         }
       ],
       "peripheral_blockers": [
@@ -4055,7 +4118,7 @@
         }
       ]
     },
-    "atom-lite": {
+    "atom-lite":     {
       "board_model": "m5atomlite",
       "status": "partial",
       "peripheral_status": "partial",
@@ -4082,6 +4145,24 @@
           "model": "ir-tx-rx",
           "gpio": 12,
           "status": "partial"
+        },
+        {
+          "id": "port-a-step16",
+          "model": "unit-step16",
+          "bus": "port-a",
+          "compatibility": "Optional native session attachment"
+        },
+        {
+          "id": "port-a-dds",
+          "model": "unit-dds",
+          "bus": "port-a",
+          "compatibility": "Optional native session attachment"
+        },
+        {
+          "id": "port-a-joystick2",
+          "model": "unit-joystick2",
+          "bus": "port-a",
+          "compatibility": "Optional native session attachment"
         }
       ],
       "peripheral_blockers": [

@@ -87,18 +87,18 @@ class AtomS3CandidateTests(unittest.TestCase):
             with mock.patch.object(runtime_coverage, "CATALOG", catalog_path), \
                     mock.patch.object(runtime_coverage, "COVERAGE", coverage_path):
                 self.assertEqual(runtime_coverage.validate()[0], [])
-                catalog["devices"]["atoms3"]["components"][0]["status"] = "simulated"
+                catalog["devices"]["stickc-plus2"]["components"][0]["status"] = "simulated"
                 catalog_path.write_text(json.dumps(catalog))
                 errors, _ = runtime_coverage.validate()
-                self.assertIn("device atoms3: candidate case group cannot cover simulated components", errors)
+                self.assertIn("device stickc-plus2: candidate case group cannot cover simulated components", errors)
                 self.assertTrue(any("device-local case" in error for error in errors))
-                catalog["devices"]["atoms3"]["components"][0]["status"] = "partial"
+                catalog["devices"]["stickc-plus2"]["components"][0]["status"] = "partial"
                 catalog_path.write_text(json.dumps(catalog))
-                coverage["device_case_groups"]["atoms3"]["blocker"] = " "
+                coverage["device_case_groups"]["stickc-plus2"]["blocker"] = " "
                 coverage_path.write_text(json.dumps(coverage))
                 errors, _ = runtime_coverage.validate()
-                self.assertIn("device atoms3: candidate case group needs a concrete blocker", errors)
-                self.assertIn("device atoms3: runtime case group is empty", errors)
+                self.assertIn("device stickc-plus2: candidate case group needs a concrete blocker", errors)
+                self.assertIn("device stickc-plus2: runtime case group is empty", errors)
 
 
 if __name__ == "__main__":

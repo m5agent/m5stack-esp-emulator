@@ -6,6 +6,11 @@
     "m5cardputeradv": "cardputer-adv"
   },
   "external_cases": {
+    "atom-lite-native-port-a-units": {"device": "atom-lite", "test": "tests/uiflow2/native_port_a_atom_lite/main.py", "evidence": "docs/evidence/2026-12-05-native-port-a-boards/summary.json"},
+    "atoms3-native-port-a-units": {"device": "atoms3", "test": "tests/uiflow2/native_port_a_atoms3/main.py", "evidence": "docs/evidence/2026-12-05-native-port-a-boards/summary.json"},
+    "stickc-native-port-a-units": {"device": "stickc", "test": "tests/uiflow2/native_port_a_stickc/main.py", "evidence": "docs/evidence/2026-12-05-native-port-a-boards/summary.json"},
+    "core2-native-roller": {"device": "core2", "test": "tests/uiflow2/native_roller_core2/main.py", "evidence": "docs/evidence/2026-12-05-native-port-a-boards/summary.json"},
+    "core2-native-rollercan": {"device": "core2", "test": "tests/uiflow2/native_rollercan_core2/main.py", "evidence": "docs/evidence/2026-12-05-native-port-a-boards/summary.json"},
     "cores3-native-port-a-air-tags": {"device": "cores3", "test": "tests/uiflow2/native_port_a_air_tags/main.py", "evidence": "docs/evidence/2026-12-04-native-port-a-ranging/native-port-a-air-tags.json"},
     "cores3-native-port-a-nfc-tag": {"device": "cores3", "test": "tests/uiflow2/native_port_a_nfc_tag/main.py", "evidence": "docs/evidence/2026-12-04-native-port-a-ranging/native-port-a-nfc-tag.json"},
     "cores3-native-port-a-ranging": {"device": "cores3", "test": "tests/uiflow2/native_port_a_ranging/main.py", "evidence": "docs/evidence/2026-12-04-native-port-a-ranging/native-port-a-ranging.json"},
@@ -242,6 +247,11 @@
     }
   },
   "case_models": {
+    "atom-lite-native-port-a-units": ["unit-step16", "unit-dds", "unit-joystick2"],
+    "atoms3-native-port-a-units": ["unit-step16", "unit-dds", "unit-joystick2"],
+    "stickc-native-port-a-units": ["unit-step16", "unit-dds", "unit-joystick2"],
+    "core2-native-roller": ["unit-roller485"],
+    "core2-native-rollercan": ["unit-rollercan"],
     "cores3-native-port-a-air-tags": ["unit-co2", "unit-co2l", "unit-tmos-pir", "unit-rfid2", "unit-nfc"],
     "cores3-native-port-a-nfc-tag": ["unit-nfc"],
     "cores3-native-port-a-ranging": ["unit-tof", "unit-mini-tof-90", "unit-tof4m"],
@@ -1152,7 +1162,7 @@
         "servo"
       ]
     },
-    "core2": {
+    "core2":     {
       "matrix": [
         "core2-peripherals",
         "core2-audio",
@@ -1165,7 +1175,9 @@
       "external": [
         "core2-native-port-a-units",
         "core2-unified",
-        "core2-atecc608"
+        "core2-atecc608",
+        "core2-native-roller",
+        "core2-native-rollercan"
       ],
       "models": [
         "unit-joystick2",
@@ -1181,7 +1193,9 @@
         "pwr-button",
         "axp192",
         "atecc608",
-        "sd-card-spi"
+        "sd-card-spi",
+        "unit-roller485",
+        "unit-rollercan"
       ]
     },
     "nesso-n1": {
@@ -1271,12 +1285,16 @@
         "linux-bcm2837"
       ]
     },
-    "atoms3": {
-      "status": "candidate",
-      "blocker": "Selected native42 Device Service behaviors passed, recorded in docs/evidence/2026-10-29-expanded-hosts/summary.json. Full matrix/external case registration and all remaining device-local components are still open; candidate groups do not grant simulated coverage.",
+    "atoms3":     {
       "matrix": [],
-      "external": [],
-      "models": []
+      "external": [
+        "atoms3-native-port-a-units"
+      ],
+      "models": [
+        "unit-step16",
+        "unit-dds",
+        "unit-joystick2"
+      ]
     },
     "stickc-plus2": {
       "status": "candidate",
@@ -1297,12 +1315,16 @@
       "external": ["dial-native-port-a-units"],
       "models": ["unit-joystick2", "unit-ncir2", "unit-4relay"]
     },
-    "stickc": {
-      "status": "candidate",
-      "blocker": "Selected native42 Device Service behaviors passed, recorded in docs/evidence/2026-10-29-expanded-hosts/summary.json. Full matrix/external case registration and all remaining device-local components are still open; candidate groups do not grant simulated coverage.",
+    "stickc":     {
       "matrix": [],
-      "external": [],
-      "models": []
+      "external": [
+        "stickc-native-port-a-units"
+      ],
+      "models": [
+        "unit-step16",
+        "unit-dds",
+        "unit-joystick2"
+      ]
     },
     "stickc-plus": {
       "status": "candidate",
@@ -1318,12 +1340,16 @@
       "external": [],
       "models": []
     },
-    "atom-lite": {
-      "status": "candidate",
-      "blocker": "Device-local exact official-firmware boot, input and peripheral data-plane validation is NOT RUN; results from another board are not inherited.",
+    "atom-lite":     {
       "matrix": [],
-      "external": [],
-      "models": []
+      "external": [
+        "atom-lite-native-port-a-units"
+      ],
+      "models": [
+        "unit-step16",
+        "unit-dds",
+        "unit-joystick2"
+      ]
     },
     "atom-matrix": {
       "status": "candidate",
@@ -1455,11 +1481,11 @@
     }
   },
   "models": {
-    "unit-roller485": {"external": ["cores3-native-roller"]},
+    "unit-roller485": {"external": ["cores3-native-roller", "core2-native-roller"]},
     "unit-roller485-lite": {"external": ["cores3-native-roller"]},
-    "unit-rollercan": {"external": ["cores3-native-roller"]},
+    "unit-rollercan": {"external": ["cores3-native-roller", "core2-native-rollercan"]},
     "unit-rollercan-lite": {"external": ["cores3-native-roller"]},
-    "unit-step16": {"external": ["cores3-native-port-a-controls"]},
+    "unit-step16": {"external": ["cores3-native-port-a-controls", "atom-lite-native-port-a-units", "atoms3-native-port-a-units", "stickc-native-port-a-units"]},
     "unit-timerpwr": {"external": ["cores3-native-port-a-controls"]},
     "unit-pbhub": {"external": ["cores3-native-port-a-controls"]},
     "unit-pbhub-v11": {"external": ["cores3-native-port-a-controls"]},
@@ -1487,7 +1513,7 @@
     "unit-cardkb-original": {"external": ["cores3-native-port-a-instruments"]},
     "unit-encoder": {"external": ["cores3-native-port-a-instruments"]},
     "unit-scroll": {"external": ["cores3-native-port-a-instruments"]},
-    "unit-dds": {"external": ["cores3-native-port-a-instruments"]},
+    "unit-dds": {"external": ["cores3-native-port-a-instruments", "atom-lite-native-port-a-units", "atoms3-native-port-a-units", "stickc-native-port-a-units"]},
     "unit-acssr": {"external": ["cores3-native-port-a-instruments"]},
     "unit-kmeter-iso-v11": {"external": ["cores3-native-port-a-instruments"]},
     "unit-encoder-motor-driver": {"external": ["cores3-native-port-a-encoder-motor-driver"]},
@@ -1553,7 +1579,7 @@
     "unit-bytebutton": {"external": ["cores3-native-byte-units"]},
     "unit-4relay": {"external": ["tab5-native-port-a-units", "nesso-n1-native-port-a-units", "basic-v27-native-port-a-units", "dial-native-port-a-units", "core2-native-port-a-units", "cores3-native-port-a-units", "papercolor-native-port-a-units", "stackchan-native-port-a-units", "stamplc-native-port-a-units", "stopwatch-native-port-a-units"]},
     "unit-ncir2": {"external": ["tab5-native-port-a-units", "nesso-n1-native-port-a-units", "basic-v27-native-port-a-units", "dial-native-port-a-units", "core2-native-port-a-units", "cores3-native-port-a-units", "papercolor-native-port-a-units", "stackchan-native-port-a-units", "stamplc-native-port-a-units", "stopwatch-native-port-a-units"]},
-    "unit-joystick2": {"external": ["tab5-native-port-a-units", "nesso-n1-native-port-a-units", "cores3-native-pahub", "basic-v27-native-port-a-units", "dial-native-port-a-units", "core2-native-port-a-units", "cores3-native-port-a-units", "papercolor-native-port-a-units", "stackchan-native-port-a-units", "stamplc-native-port-a-units", "stopwatch-native-port-a-units"]},
+    "unit-joystick2": {"external": ["tab5-native-port-a-units", "nesso-n1-native-port-a-units", "cores3-native-pahub", "basic-v27-native-port-a-units", "dial-native-port-a-units", "core2-native-port-a-units", "cores3-native-port-a-units", "papercolor-native-port-a-units", "stackchan-native-port-a-units", "stamplc-native-port-a-units", "stopwatch-native-port-a-units", "atom-lite-native-port-a-units", "atoms3-native-port-a-units", "stickc-native-port-a-units"]},
     "chain-uart": {"external": ["chain-captain-userdemo"]},
     "tab5-standby-latch": {
       "external": [
