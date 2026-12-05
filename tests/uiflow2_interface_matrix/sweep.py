@@ -131,6 +131,8 @@ UNIT_DRIVER_ALIASES = {
 # Classes in a unit driver module that are helpers rather than a Unit model.
 UNIT_HELPER_CLASSES = {"Pin", "KeyCode", "UnitError", "SerialCmdHelper",
                        "FingerprintPacket", "ByteUnit"}
+# Drivers that inspect only the first scanned address must be alone on the bus.
+EXCLUSIVE_UNIT_SESSIONS = {"bps"}
 # Boards whose Grove port is not registered in `platform/units/host-ports.json`.
 # A driver needs a real bus object to run, so these bring the published board
 # pin map.  Entries are limited to boards whose Port A pins are documented by
@@ -1230,8 +1232,13 @@ def unit_plan(cases, device, fixtures, units_file=UNIT_CATALOG,
                               value, units[value], profiles.get(value) or {}) or {999}),
                               value)):
         addresses = _unit_addresses(unit_id, units[unit_id], profiles.get(unit_id) or {})
+        if unit_id in EXCLUSIVE_UNIT_SESSIONS:
+            sessions.append([unit_id])
+            continue
         for session in sessions:
             if len(session) >= 16:
+                continue
+            if any(other in EXCLUSIVE_UNIT_SESSIONS for other in session):
                 continue
             if all(not (addresses & _unit_addresses(
                     other, units[other], profiles.get(other) or {}))

@@ -235,6 +235,7 @@ class FixtureTest(unittest.TestCase):
                 ("RollerCAN", "m5stack/libs/unit/rollercan.py:1"),
                 ("HbridgeUnit", "m5stack/libs/unit/hbridge.py:1"),
                 ("IDUnit", "m5stack/libs/unit/id.py:1"),
+                ("BPSUnit", "m5stack/libs/unit/bps.py:1"),
             )
         ]
         groups, _ = sweep.generate(rows, {}, True, None, sweep.board_fixtures("cores3"))
@@ -253,6 +254,9 @@ class FixtureTest(unittest.TestCase):
         joystick = sweep._unit_addresses(
             "joystick2", units["joystick2"], profiles["joystick2"])
         self.assertEqual(joystick, {0x63, 0x64})
+        self.assertTrue(all(session["units"] == ["bps"]
+                            for session in plan["sessions"]
+                            if "bps" in session["units"]))
 
     def test_chain_policy_uses_only_a_modeled_responder(self):
         rows = [dict(module="chain", **{"class": "KeyChain"}, name="get_button_status",
