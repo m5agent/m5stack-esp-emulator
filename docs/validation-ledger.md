@@ -14,6 +14,24 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-12-07 Unit C6L BLE AES 单块 DMA
+
+Virtual-device validation of issue #415 with the MeshCore v1.19.0 Unit C6L
+Companion BLE image (`db509a04…`, composed 16 MiB `6570eb6f…`). esp32sim
+`e400f34b` models the BLE controller's AES-128 ECB single-block DMA engine at
+`0x600A9400`; the same image now reads the controller's `DONE` at `+0xC4` and
+no longer takes the `osi_assert_wrapper bt.c:451` path. In Device Service
+session `f642d27e01c342bb88628b3de652b93e` about 20 s of wall time produced
+`panic_count=0`, `reset_count=0` and only the `POWERON` reset report. The
+console passes SPIFFS, `disableCore0WDT()` and the PHY `pll_cal` messages with
+no assertion. BLE initialization then stops at the still-unmodelled baseband
+(`0x600A2000`)/PHY blocks and the `BT_MAC`/`BT_BB`/`BLE_TIMER`/`BLE_SEC`
+interrupt sources, so no advertising, connection or GATT result is claimed.
+Physical Unit C6L, RF and the QEMU backend for this image are `NOT RUN`. The
+[summary](evidence/2026-12-07-unit-c6l-ble-aes/summary.json) binds the
+firmware, runtime, ROM, service patch, session, serial and frame hashes;
+the 64×48 frame was captured but blank.
+
 ## 2026-12-06 Native Port A address reuse
 
 Virtual-device validation of stock UIFlow2 v2.5.5 on Core2, StickC Plus2 and
