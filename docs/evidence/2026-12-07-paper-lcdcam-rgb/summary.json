@@ -256,5 +256,134 @@
       "scan-frames": 297
     },
     "capture_in_bundle_same_png": true
+  },
+  "qualified-edc": {
+    "device": "paperdiy",
+    "source_firmware_sha256": "4d0d1cb8be62c90576a98bedc1a48f112fe93d296ce89d570d7f08f3d5e3412d",
+    "normalized_flash_sha256": "4d0d1cb8be62c90576a98bedc1a48f112fe93d296ce89d570d7f08f3d5e3412d",
+    "session_sha256": "d62dcfe92cd32ba569dd0d74e05f7b920a2242420e754bfffafd5f79ce7bb7ec",
+    "state": "running",
+    "stopped_state": "stopped",
+    "mutable_flash_retained": false,
+    "guest_virtual_time_ns_before_capture": 37300599754,
+    "guest_reset_count": 0,
+    "runtime": {
+      "commit": "03364af61329031e887eb508b89b079eae317c6b",
+      "binary_sha256": "27c563266467f9c3b110cfa269581344abbf4bf1ab761be9017f52b46e1f3938",
+      "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+      "board": "m5stack-paperdiy",
+      "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+      "flash_bytes": 16777216,
+      "psram_bytes": 8388608
+    },
+    "sd": {
+      "interface": "spi",
+      "sha256": "553ed21ee80e096d2ef2927a74efa08a05092936cbe957f6c7f3f23deb6f7414"
+    },
+    "frame": {
+      "width": 540,
+      "height": 960,
+      "distinct_rgb_colors": 2,
+      "nonwhite_pixels": 4736,
+      "png_sha256": "c2c619c0f8d83a2ab7c08ffec76e01c4aded276f9ad66e2a55d9bd4b5a2f8f30",
+      "rgb_sha256": "d60ab30bf838af8c44ba3287c700444fa06da23c17a60dc1cb04526c8051e207"
+    },
+    "serial_sha256": "f6b78df893421de6b6f9475f523881d39072afe5469af327405abed813fa842d",
+    "bundle_sha256": "4552b27eb7fea00ca76996dd82ca9a2b5012ad37797d3e87e0c0c54b938f8f90",
+    "crash": {
+      "panic_count": 0,
+      "reboot_requests": 0
+    },
+    "panel": {
+      "latched-lines": 37800,
+      "scan-frames": 70
+    },
+    "capture_in_bundle_same_png": true
+  },
+  "qualified-edc-papers3": {
+    "device": "papers3",
+    "source_firmware_sha256": "4d0d1cb8be62c90576a98bedc1a48f112fe93d296ce89d570d7f08f3d5e3412d",
+    "normalized_flash_sha256": "4d0d1cb8be62c90576a98bedc1a48f112fe93d296ce89d570d7f08f3d5e3412d",
+    "session_sha256": "0147720d2174e30e62de7c75f50f0f2718d4f02055c63bfa9654297235321fba",
+    "state": "running",
+    "stopped_state": "stopped",
+    "mutable_flash_retained": false,
+    "guest_virtual_time_ns_before_capture": 13920008516,
+    "guest_reset_count": 0,
+    "runtime": {
+      "commit": "03364af61329031e887eb508b89b079eae317c6b",
+      "binary_sha256": "27c563266467f9c3b110cfa269581344abbf4bf1ab761be9017f52b46e1f3938",
+      "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+      "board": "m5stack-papers3",
+      "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+      "flash_bytes": 16777216,
+      "psram_bytes": 8388608
+    },
+    "sd": {
+      "interface": "spi",
+      "sha256": "553ed21ee80e096d2ef2927a74efa08a05092936cbe957f6c7f3f23deb6f7414"
+    },
+    "frame": {
+      "width": 540,
+      "height": 960,
+      "distinct_rgb_colors": 4,
+      "nonwhite_pixels": 16297,
+      "png_sha256": "f3f5ade08a62573d60ac2d29a54461b730a5a1acf2b30591dfa794ef93a329e3",
+      "rgb_sha256": "76a5b64a1cd54a0d4c19b7b0095c6c0f3667ce3e27fddc0f26a8a0e30a957268"
+    },
+    "serial_sha256": "2d21edaced1c7dfbe885ebbbe3ac8afecbd564644f259cf0c9ca48f7c0c7cd1d",
+    "bundle_sha256": "19ba8545ddfee21ad0088e9251039b7c3cc669ee8615f40bf9de414818cfab28",
+    "crash": {
+      "panic_count": 0,
+      "reboot_requests": 0
+    },
+    "panel": {
+      "latched-lines": 41040,
+      "scan-frames": 76
+    },
+    "capture_in_bundle_same_png": true
+  },
+  "qualified-uiflow": {
+    "device": "papers3",
+    "source_firmware_sha256": "4ef076a5a2f002b27d3b6e67ad4ca758e4fefdb4d4849ea8cc1cb7a392203e50",
+    "normalized_flash_sha256": "03cd121c388387cd2894c99831831c3079a453bc53c271a6397db4deb3191b77",
+    "session_sha256": "ad2f2c7541eceee2f09eca3a5a0fc4674bc0cbe2ae5953208d4f880633bb49c0",
+    "state": "running",
+    "stopped_state": "stopped",
+    "mutable_flash_retained": false,
+    "guest_virtual_time_ns_before_capture": 10400015991,
+    "guest_reset_count": 0,
+    "runtime": {
+      "commit": "03364af61329031e887eb508b89b079eae317c6b",
+      "binary_sha256": "27c563266467f9c3b110cfa269581344abbf4bf1ab761be9017f52b46e1f3938",
+      "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+      "board": "m5stack-papers3",
+      "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+      "flash_bytes": 16777216,
+      "psram_bytes": 8388608
+    },
+    "sd": {
+      "interface": "spi",
+      "sha256": "f3771c01672902b89c1c28ef160887a2117854d1863ec8a74d1ada65bdde811e"
+    },
+    "frame": {
+      "width": 540,
+      "height": 960,
+      "distinct_rgb_colors": 16,
+      "nonwhite_pixels": 157355,
+      "png_sha256": "f2068808ddbff20ded15a18d2db3b9eae165838b3065b95a2bb177c042bca8ce",
+      "rgb_sha256": "0d62cac46e24ea3fe1873484f6e2dc8fe0af8190d118bf67a87e9be69c0a8cd0"
+    },
+    "serial_sha256": "ff39dfeb7c9a3e4aa68349f638300a96c777536809d1b9d027cdbd3ac7151262",
+    "bundle_sha256": "b121cbc4343da26d0f410a01e1f12be9d02cecb013bfb02a89680771109aa577",
+    "crash": {
+      "panic_count": 0,
+      "reboot_requests": 0
+    },
+    "panel": {
+      "latched-lines": 160919,
+      "scan-frames": 297
+    },
+    "capture_in_bundle_same_png": true
   }
 }

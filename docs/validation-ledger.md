@@ -16,7 +16,7 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 
 ## 2026-12-07：PaperDIY / PaperS3 的 EPDiy RGB 出帧
 
-Virtual-device validation。esp32sim `99c04c05bb95b81b8b7dbfb73f9dbd5ccb097a30` 运行同一原版
+Virtual-device validation。esp32sim `03364af61329031e887eb508b89b079eae317c6b` 运行同一原版
 EDC Book 3.2.1（`4d0d1cb8…412d`），PaperDIY 显示「最近阅读 / 快速入门指南」，
 PaperS3 显示「A EDC Book v3.2.1 / 继续阅读」。PaperS3 的 UIFlow2 2.5.5 i80
 回归显示 CODE INFORMATION。三个会话均在导出证据后执行 `purge=0`。

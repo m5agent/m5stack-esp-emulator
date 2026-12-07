@@ -44,7 +44,7 @@ PaperDIY 附加原复验的 64 MiB FAT32 卡镜像。先导出同会话帧、串
 
 同一原版 EDC Book BIN 的 SHA-256 为
 `4d0d1cb8be62c90576a98bedc1a48f112fe93d296ce89d570d7f08f3d5e3412d`。
-修复运行时是 esp32sim `99c04c05bb95b81b8b7dbfb73f9dbd5ccb097a30`。完整 binary、ROM、Flash、帧和 ZIP
+首次通过出帧的运行时是 esp32sim `99c04c05bb95b81b8b7dbfb73f9dbd5ccb097a30`。完整 binary、ROM、Flash、帧和 ZIP
 哈希以及同会话控制器计数见 [summary.json](summary.json)。
 
 | 会话用途 | 模型 | 屏幕观察 | ET047TC1 |
@@ -66,6 +66,16 @@ EDC Book 两个板型的 UART0 均记录
 修复后的三个会话均为零 panic、零复位请求。UIFlow2 源文件由 Device Service
 在末尾补 4,096 字节 `0xff` 至 16 MiB。两次 UIFlow2 帧取样的客体时间不同，
 回归覆盖了 i80 扫描和可见界面。
+
+## 固定版本复验
+
+合入主分支的 C6 BLE AES 修复后，使用 esp32sim `03364af61329031e887eb508b89b079eae317c6b` 重建原生运行时并重跑以上三个固件会话。EDC Book 使用相同固件和 FAT32 卡镜像，PaperS3 UIFlow2 使用相同源文件。下表的 PNG 与各自证据 ZIP 中保留的帧字节相同。
+
+| 固件 | 模型 | ET047TC1 扫描 | 行锁存 | 非白像素 |
+| --- | --- | ---: | ---: | ---: |
+| EDC Book 3.2.1 | PaperDIY | 70 | 37,800 | 4,736 |
+| EDC Book 3.2.1 | PaperS3 | 76 | 41,040 | 16,297 |
+| UIFlow2 2.5.5 | PaperS3 | 297 | 160,919 | 157,355 |
 
 证据等级为 **virtual-device validation**。物理接线测量、灰阶与光学精度、
 应用后续操作和联网为 `NOT RUN`。
