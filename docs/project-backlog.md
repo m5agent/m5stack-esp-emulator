@@ -329,6 +329,10 @@ Linux 后端启动、驱动及长期边界独立验收，不继承 ESP32。
 目标不支持、未建模、环境失败与有 guest 证据的应用失败分别归因，保留 #234 Flash 容量、
 XIAOZHI 目标受理及磁盘不足/同任务恢复的已验证边界，不回写成固件缺陷。[归因台账](validation-ledger.md)
 
+- PaperDIY/PaperS3：EDC Book 3.2.1 已越过 PIE 停止点，但 LCD_CAM RGB 输出未进入
+  ET047TC1（白色首帧）。按[运行时模型缺口](runtime-model-gap-register.md)
+  实现板级 RGB 数据面后，用同一原 BIN 复验内容帧；在那之前不把显示记为通过。[#432](https://github.com/m5agent/m5stack-esp-emulator/issues/432)
+
 ## 其它开放项：Unit 预览与新增主机
 
 ### 实时预览、程序与原驱动覆盖
