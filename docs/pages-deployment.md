@@ -83,6 +83,12 @@ CDN 镜像，设备目录中的旧 URL 返回 404。CoreS3 与 ADV 的原版参�
 启用此内核的页面运行原版 UIFlow2，网页 MicroPython 编程环境仍由 QEMU-WASM
 提供。浏览器 Unit 装配、联网和持久 Flash 不在本次接入范围。
 
+设备列表的「浏览器运行」表示可直接使用参考固件。「上传固件后可在浏览器运行」
+会显示已验证的文件名和 SHA-256，选择固件后才启用运行按钮。Pages 发布门禁
+读取导出的配置，通过浏览器校验直链，并用导出的 LittleFS 组合器复算示例的
+Flash SHA-256。CoreS3 默认启动本地 MicroPython 编辑环境，初始屏幕为黑色。
+选择「屏幕与按键示例」可运行归档中的 Arduino 触屏示例。
+
 用独立 HTTP 端口提供导出目录后，可复跑跨域验收。外部固件文件的准确身份见
 [验证台账](validation-ledger.md#2026-11-26esp32sim-浏览器工作台)。
 
@@ -120,8 +126,9 @@ M5_BROWSER_USE_DEFAULT=1 node platform/tests/test_public_esp32sim_stick_plus2_gu
 ```
 
 Tab5 的浏览器配置使用 GT911/ILI9881C。工作台根据 P4 引导程序头选择
-rev 0 或 rev 3 构造函数和匹配的 ROM。下载运行选项中的 ESP-Hosted
-2.0.13 C6 ZIP 后，在同一面板选取该 ZIP。工作台验证 ZIP 和四个固件段的
+rev 0 或 rev 3 构造函数和匹配的 ROM。默认启动从 M5Burner 下载 UIFlow2
+v2.5.5，并自动获取 ESP-Hosted 2.0.13 C6 ZIP。运行选项也接受本地 ZIP。
+工作台验证 ZIP 和四个固件段的
 SHA-256，按副处理器分区写入该会话的 Flash 并装入 C6 ROM。C6 固件和用户
 应用均留在会话内存。720 × 1280 的原始面板保留在平面触屏，3D 使用
 1280 × 720 纹理并逆变换触控坐标。
@@ -815,7 +822,11 @@ StackChan 后台 UART 示例。该包的 Cardputer/StackChan 在本地相同导�
 
 ### Core P4X
 
-Core P4X selects `m5stack-corep4x` with the ECO5 P4 ROM and a 480 × 480 touch surface. The stock board has no C6 module, so the workbench loads only the P4 ROM and the uploaded application image. The six Arduino archive examples use a partition table at `0x8000`. The hash-pinned factory UserDemo uses `0x9000`.
+Core P4X selects `m5stack-corep4x` with the ECO5 P4 ROM and a 480 × 480 touch surface.
+Run downloads the [archived Arduino touch example](https://github.com/m5agent/m5stack-firmware-archive/tree/31f7d1dbb9e19f08ca6c4ac286d1f6e131eb2468/devices/corep4x/arduino-docs/touch)
+and checks its SHA-256. The example displays the coordinates and increments
+its counter on a tap. The six Arduino archive examples use a partition table
+at `0x8000`. The hash-pinned factory UserDemo upload uses `0x9000`.
 
 The workbench releases held contacts when the window loses focus or the page
 becomes hidden. The visibility change leaves the guest running. Stop, Restart
