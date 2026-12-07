@@ -47,7 +47,7 @@ factoryLayout.copyWithin(0x9000, 0x8000, 0x8040);
 factoryLayout.fill(0, 0x8000, 0x8040);
 assert.throws(()=>validateBrowserFirmware(factoryLayout,corep4x),{code:'merged_firmware_required'});
 assert.equal(validateBrowserFirmware(factoryLayout, {
-  ...corep4x, referenceSha256:sha256Bytes(factoryLayout),
+  ...corep4x, factoryFirmwareSha256:sha256Bytes(factoryLayout),
 }),true);
 
 const basic = getBrowserProfile('basic-v27');

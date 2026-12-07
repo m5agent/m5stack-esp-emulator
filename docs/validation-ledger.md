@@ -5508,3 +5508,17 @@ reported `1 → 2 → 3 → 2 → 1 → 0` through CST3530. Workers and workbenc
 iframes both returned to zero after Stop. The browser summary records the
 earlier CDP failures, all fixture hashes and the regression results.
 [Browser replay evidence](evidence/2026-12-05-corep4x-browser-multitouch/summary.json)
+
+## 2026-12-07 Browser reference startup
+
+Virtual-device validation used the isolated Pages export and esp32sim WASM
+SHA-256 `8db166c9c3a9ac7baf7ee215c0246914bd99781e2fd5b8f7801ae513f9630644`.
+Fresh headed Chromium sessions started Core P4X, Tab5, both CoreS3 reference
+choices, Core2, Cardputer-ADV and AtomS3 without firmware uploads. Core P4X
+displayed the archived 480 × 480 touch example and reported
+`Touch clicked at 160, 230` after a browser pointer action. Tab5 displayed
+the UIFlow2 v2.5.5 launcher, and its C6 log reported ESP-Hosted RPC response
+`0x216` to request `0x116`. CoreS3's default programming environment printed
+`M5_UIFLOW_WORKBENCH_READY` with a black framebuffer, and its separate
+touch example drew a visible frame. Stop returned dedicated Workers and
+iframes to zero for each run. These results cover the browser export.

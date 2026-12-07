@@ -76,7 +76,8 @@
     "referenceSha256": "6a0187dad13c491129e9228ca36b9e04adb46ebf9d8d51fca8eca5f9b7332a53",
     "limitations": [
       "\u5df2\u9a8c\u8bc1 Arduino Touch \u793a\u4f8b\u3002\u539f\u7248 UIFlow2 \u7684\u89e6\u6478\u573a\u666f\u53ca\u65cb\u94ae\u65b9\u5411\u9a8c\u6536\u5f85\u8865\u3002"
-    ]
+    ],
+    "referenceUrl": "https://m5burner-cdn.m5stack.com/community/1/1897200000000000879/2098280307254054914/bin/2098280307254054915.bin"
   },
   {
     "deviceId": "sticks3",
@@ -379,7 +380,8 @@
     ],
     "limitations": [
       "\u5df2\u9a8c\u8bc1 GPIO9 \u6309\u952e\u548c RGB \u6307\u793a\u706f\u3002\u6d4f\u89c8\u5668 Thread \u548c Zigbee \u5f85\u9a8c\u8bc1\u3002"
-    ]
+    ],
+    "referenceUrl": "https://m5burner-cdn.m5stack.com/community/1/1897200000000001159/2098280414426910722/bin/2098280414426910723.bin"
   },
   {
     "deviceId": "atoms3r",
@@ -633,7 +635,8 @@
     "execution": "browser-wasm",
     "preferQemu": false,
     "referenceVersion": "v2.5.3",
-    "referenceSha256": "49c4a9a669a2bde5b95416fa19ab8e01fc6bdec6a81bb80f2a0fc07480e1444b"
+    "referenceSha256": "49c4a9a669a2bde5b95416fa19ab8e01fc6bdec6a81bb80f2a0fc07480e1444b",
+    "referenceUrl": "https://m5burner-cdn.m5stack.com/community/1/1897200000000002638/2098281060085485570/bin/2098281060085485571.bin"
   },
   {
     "deviceId": "atoms3r-cam",
@@ -652,9 +655,10 @@
     },
     "execution": "browser-wasm",
     "preferQemu": false,
-    "referenceVersion": "v2.5.3",
+    "referenceVersion": "v2.5.4",
     "referenceSha256": "1b29cc3d838834b3a4713130010815f952cff58619001c76183dd0b0a588f2c1",
-    "camera": true
+    "camera": true,
+    "referenceUrl": "https://m5burner-cdn.m5stack.com/community/1/1897200000000003117/2116030691759919106/bin/2116030691759919107.bin"
   },
   {
     "deviceId": "atoms3r-m12",
@@ -673,9 +677,10 @@
     },
     "execution": "browser-wasm",
     "preferQemu": false,
-    "referenceVersion": "v2.5.3",
+    "referenceVersion": "v2.5.4",
     "referenceSha256": "1b29cc3d838834b3a4713130010815f952cff58619001c76183dd0b0a588f2c1",
-    "camera": true
+    "camera": true,
+    "referenceUrl": "https://m5burner-cdn.m5stack.com/community/1/1897200000000003117/2116030691759919106/bin/2116030691759919107.bin"
   },
   {
     "deviceId": "atom-echos3r",
@@ -695,8 +700,9 @@
     },
     "execution": "browser-wasm",
     "preferQemu": false,
-    "referenceVersion": "v2.5.3",
-    "referenceSha256": "9348083af8a30e23bd832822eb81c8af86de8ef0e3f683fbc6c801d78bd6cd7b"
+    "referenceVersion": "v2.5.4",
+    "referenceSha256": "9348083af8a30e23bd832822eb81c8af86de8ef0e3f683fbc6c801d78bd6cd7b",
+    "referenceUrl": "https://m5burner-cdn.m5stack.com/community/1/1897200000000000775/2116030550617395201/bin/2116030550617395202.bin"
   },
   {
     "deviceId": "atoms3u",
@@ -715,11 +721,12 @@
     },
     "execution": "browser-wasm",
     "preferQemu": false,
-    "referenceVersion": "v2.5.3",
+    "referenceVersion": "v2.5.4",
     "referenceSha256": "7b8742931a2f88015a3419ba7aee22dfa56abd2c17c742426289a890f715ce1a",
     "ledTargets": [
       "rgb"
-    ]
+    ],
+    "referenceUrl": "https://m5burner-cdn.m5stack.com/community/1/2099000000000000005/2116030715159941121/bin/2116030715159941122.bin"
   },
   {
     "deviceId": "basic-v27",
@@ -746,7 +753,9 @@
       }
     },
     "execution": "browser-wasm",
-    "preferQemu": false
+    "preferQemu": false,
+    "referenceVersion": "v2.5.5",
+    "referenceSha256": "8a956b796c02c79d8be0918cfd546b1ffa5d5a404bb39d867668d4ffaad3dee9"
   },
   {
     "deviceId": "corep4x",
@@ -767,8 +776,11 @@
     },
     "execution": "browser-wasm",
     "preferQemu": false,
-    "referenceVersion": "Factory UserDemo",
-    "referenceSha256": "858b1c2194a9be201731c141ce87f4887149affef36b343cbc9761fddb278970"
+    "factoryFirmwareSha256": "858b1c2194a9be201731c141ce87f4887149affef36b343cbc9761fddb278970",
+    "referenceName": "Core P4X \u00b7 \u89e6\u5c4f\u793a\u4f8b",
+    "referenceLimit": "\u70b9\u6309\u5c4f\u5e55\uff0c\u89c2\u5bdf\u6765\u5bbe\u7ed8\u5236\u7684\u89e6\u70b9\u5750\u6807\u548c\u8ba1\u6570\u3002",
+    "referenceUrl": "https://media.githubusercontent.com/media/m5agent/m5stack-firmware-archive/31f7d1dbb9e19f08ca6c4ac286d1f6e131eb2468/devices/corep4x/arduino-docs/touch/sketch.ino.merged.bin",
+    "referenceSha256": "ed2f533f17c3e44d41d23457c1b55c8479ea77a8c4f75de3f185f21da9e26332"
   },
   {
     "deviceId": "tab5",
@@ -789,9 +801,14 @@
     },
     "execution": "browser-wasm",
     "preferQemu": false,
-    "referenceVersion": "v2.5.3",
-    "referenceSha256": "787d5e3c282bc3d200be941a48d7b7ff24acdbe0d9e682a2cfc14796b392feec",
-    "nativeRasterRotation": 90
+    "referenceVersion": "v2.5.5",
+    "referenceSha256": "979fb10cf27af7f3211e416531c255ffeaaa3415f22c35f41fa06811149733a8",
+    "nativeRasterRotation": 90,
+    "stockFirmwareSha256": [
+      "787d5e3c282bc3d200be941a48d7b7ff24acdbe0d9e682a2cfc14796b392feec",
+      "94b6b43c02a95cfac1e7c70a6166ad669f308d0d16389c272de5ca7c2d45ef37",
+      "979fb10cf27af7f3211e416531c255ffeaaa3415f22c35f41fa06811149733a8"
+    ]
   },
   {
     "deviceId": "m5stick",
@@ -812,7 +829,11 @@
       }
     },
     "execution": "browser-wasm",
-    "preferQemu": false
+    "preferQemu": false,
+    "uploadFirmware": {
+      "name": "m5stick/matrix.bin",
+      "sha256": "13aee21306a73621365a89d2107cd7bcea6d647bb5bb096a6ef6abcf4b3b55f9"
+    }
   },
   {
     "deviceId": "stickt2",
@@ -836,7 +857,11 @@
       "encoderButton": "press"
     },
     "execution": "browser-wasm",
-    "preferQemu": false
+    "preferQemu": false,
+    "uploadFirmware": {
+      "name": "stickt2/matrix.bin",
+      "sha256": "822cc3d86f8d037fbc444ca579d05aab9d9b57c4598628ebc695e700f63c2dce"
+    }
   },
   {
     "deviceId": "atomu",
@@ -886,7 +911,11 @@
       "led"
     ],
     "speaker": true,
-    "probeSha256": "5117d5358c3ec74ce5fc0607dda6a1b97395f60083dbe5a4ab558278a8925e01"
+    "probeSha256": "5117d5358c3ec74ce5fc0607dda6a1b97395f60083dbe5a4ab558278a8925e01",
+    "uploadFirmware": {
+      "name": "atom-echo/matrix.bin",
+      "sha256": "5117d5358c3ec74ce5fc0607dda6a1b97395f60083dbe5a4ab558278a8925e01"
+    }
   },
   {
     "deviceId": "corematrix",
@@ -931,6 +960,8 @@
       }
     },
     "execution": "browser-wasm",
-    "preferQemu": false
+    "preferQemu": false,
+    "referenceVersion": "v2.5.5",
+    "referenceSha256": "d2e554a207dc8cac003af65d1084151760d3a84eedbd47febba3c7ef029f41c6"
   }
 ]

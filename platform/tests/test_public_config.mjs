@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { assetUrl, siteRoot, resolveDevice, parseLaunchConfig, buildStandaloneUrl, buildShareUrl, normalizeServiceUrl, selectExecutionLane } from '../web/public-config.js';
 import { downloadFirmware, normalizeFirmwareUrl } from '../web/public-firmware.js';
 import { sha256Bytes } from '../web/sha256.js';
+import { checkBrowserReferences } from './public_reference_contract.mjs';
 
 const pageUrl = 'https://m5agent.github.io/m5stack-esp-emulator/';
 const catalog = { devices: [{id:'cores3',path:'esp32-s3/cores3'}, {id:'papermono',path:'esp32-s3/papermono'}] };
@@ -176,3 +177,4 @@ assert.equal(preferredEmbedHeight('cardputer-adv', 330, 72), 277);
   ]);
 }
 console.log('compact embed status and resize deduplication contracts passed');
+await checkBrowserReferences();

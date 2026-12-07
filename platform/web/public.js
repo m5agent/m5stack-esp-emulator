@@ -41,12 +41,13 @@ import {assetUrl, siteRoot, resolveDevice, parseLaunchConfig, buildStandaloneUrl
 import {downloadFirmware, normalizeFirmwareSha256, DEFAULT_MAX_FIRMWARE_BYTES, sha256Buffer} from './public-firmware.js';
 import {loadVerifiedRuntimeAsset} from './public-verified-assets.js';
 import {PublicDeviceService, deviceIdentityCapability} from './public-service.js';
-import {PublicBrowserRuntime, CHAIN_INPUT_FIELDS, getBrowserProfile, getBrowserReference, ESP32SIM_DUAL_KMETER_BOARD, ESP32SIM_CAP_RADIO_MAX_BYTES, esp32simCapRadioBoard, validEsp32simCapRadioFrame} from './public-browser-runtime.js';
+import {PublicBrowserRuntime, CHAIN_INPUT_FIELDS, getBrowserProfile, ESP32SIM_DUAL_KMETER_BOARD, ESP32SIM_CAP_RADIO_MAX_BYTES, esp32simCapRadioBoard, validEsp32simCapRadioFrame} from './public-browser-runtime.js';
+import {browserFirmwareAvailability, browserReferences} from './public-browser-reference.js';
 import {PublicQemuRuntime, browserQemuHistory} from './public-qemu-runtime.js';
 import {DUAL_KMETER_EXAMPLE_ID,dualKmeterExampleSource} from './public-qemu-unit-examples.js';
 import {CORES3_MIC_FIRMWARE_SHA,CORES3_WAV_SHA,CORES3_WAV_SD_SHA} from './public-qemu-audio.js';
 import {createBrowserAudioPlayer} from './public-browser-audio.js';
-import {TAB5_SIDECAR_URL} from './public-tab5-sidecar.js';
+import {TAB5_SIDECAR_URL, downloadTab5Sidecar} from './public-tab5-sidecar.js';
 import {createQemuAudioPlayer} from './public-qemu-audio-player.js';
 import {composeDemoFirmware, composeWallclockDemoFirmware, DEMO_FIRMWARE, WALLCLOCK_DEMO_FIRMWARE} from './public-demo-firmware.js';
 import {loadQemuBrowserProfiles,getQemuBrowserProfile,resolveQemuFirmwareProfile,advanceQemuEncoderTarget,supportsQemuCc1101Workbench,validCc1101PeerFrame,supportsQemuSx1262Workbench,validSx1262PeerPacket,qemuSx1262ReceiveArmed} from './public-qemu-profiles.js';
@@ -102,6 +103,8 @@ const node = (tag, className, value) => {
 };
 const bytes = (size) => (size >= 1048576 ? `${(size / 1048576).toFixed(1)} MiB` : `${size} B`);
 const source = () => document.querySelector('input[name="firmwareSource"]:checked').value;
+const firmwareSource = value => document.querySelector(`[name="firmwareSource"][value="${value}"]`);
+const uploadBrowserLabel = '上传固件后可在浏览器运行';
 const active = (run) => run && run === state.run && run.generation === state.runGeneration && !run.stopping;
 const drawingExampleId = 'cores3-display';
 const drawingExample = deviceId => getUIFlowWorkbenchExample(state.workbenchProfiles,deviceId,drawingExampleId);
@@ -152,19 +155,26 @@ function error(error) {
   message('errorBanner', detail);
   reportEmbedStatus('error', detail);
 }
-function browserProfile(id) {
-  if (state.config.browser_board_execution !== true || state.browserUnavailableReason) return null;
-  if (state.config.browser_runtime_engine === 'qemu-wasm') return state.qemuProfiles ? getQemuBrowserProfile(id,state.qemuProfiles,{allowCandidateProfiles:state.config.publication_eligible===false}) : null;
+function browserProfile(id, engine = state.config.browser_runtime_engine) {
+  if (state.config.browser_board_execution !== true || (state.browserUnavailableReason && engine === state.config.browser_runtime_engine)) return null;
+  if (engine === 'qemu-wasm') return state.qemuProfiles ? getQemuBrowserProfile(id,state.qemuProfiles,{allowCandidateProfiles:state.config.publication_eligible===false}) : null;
   return getBrowserProfile(id,state.config.browser_esp32sim_profiles || []);
 }
-function esp32simProbeProfile(id, profile = browserProfile(id)) {
-  const fixture = state.qemuProfiles?.profiles.find(row => row.deviceId === id);
-  return profile?.probeSha256 && fixture?.fixture?.firmwareSHA256 === profile.probeSha256 ? fixture : null;
+function startupReferences(device, engine = state.config.browser_runtime_engine) {
+  return browserReferences(device, browserProfile(device?.id, engine), {
+    engine, qemu:state.qemuProfiles?.profiles.find(row => row.deviceId === device?.id),
+    workbench:state.workbenchProfiles?.profiles.find(row => row.deviceId === device?.id),
+    composer:state.config.browser_firmware_composer, wallclock:state.config.browser_wallclock_example,
+  });
 }
 function defaultBrowserEngine(id, config = state.config, registry = state.qemuProfiles) {
   const profile = getBrowserProfile(id,config.browser_esp32sim_profiles || []);
   return (!profile || profile.preferQemu) && registry && getQemuBrowserProfile(id,registry)
     ? 'qemu-wasm' : 'esp32sim';
+}
+function deviceBrowserAvailability(device) {
+  const engine = state.followBrowserDefaults ? defaultBrowserEngine(device.id) : state.config.browser_runtime_engine;
+  return browserFirmwareAvailability(startupReferences(device, engine));
 }
 function availableDualKmeterSource(profile, workbench) {
   if (profile?.deviceId !== 'cores3') return null;
@@ -248,20 +258,11 @@ function reference(device = state.selected) {
     composedWorkbench:true,sx1262Example:sxId,sha256:workbench.firmwareSHA256} : null;
   if (lane(device)==='service' && serviceProgrammingDevice(device?.id) && $('referenceExample').value==='uiflow')
     return {name:`${device.name} · 本地 MicroPython 编程`,nativeWorkbench:true};
-  if(profile&&workbench&&$('referenceExample').value==='uiflow')return {name:`${device.name} · 本地 MicroPython 编程`,composedWorkbench:true,sha256:workbench.firmwareSHA256};
-  const espProbe = $('referenceExample').value === 'probe' && esp32simProbeProfile(device?.id,profile);
-  if (espProbe) return {name:`${device.name} · ${profile.display ? '屏幕与输入' : 'RGB 与按键'}示例`,
-    composedProbe:true,probeProfile:espProbe,sha256:profile.probeSha256};
-  if (['xtensa-board-display-v1','xtensa-board-led-v1','riscv-board-display-v1'].includes(profile?.fixture?.id)) return {
-    name:`${device.name} ${profile.display===null?'RGB 与按键':'屏幕与输入'}示例`,composedProbe:true,sha256:profile.fixture.firmwareSHA256};
-  if (device?.id === 'cores3' && state.config.browser_runtime_engine === 'qemu-wasm') {
-    if (state.config.browser_wallclock_example && $('referenceExample').value === 'wallclock-candidate')
-      return {name:'CoreS3 LVGL + PIR（正常速度，候选修复）',composed:true,wallclockCandidate:true,
-        sha256:WALLCLOCK_DEMO_FIRMWARE.firmwareSHA256};
-    return {name:'CoreS3 LVGL + PIR（原始程序，正常时钟）',composed:true,sha256:DEMO_FIRMWARE.firmwareSHA256};
+  if (profile) {
+    const startup = startupReferences(device)[$('referenceExample').value];
+    if (startup || lane(device) !== 'service') return startup || null;
   }
   const firmware = device?.uiflow2?.firmware;
-  if (profile?.referenceSha256) return getBrowserReference(device,profile);
   return (state.config.browser_runtime_engine !== 'qemu-wasm' && device?.browser?.reference)
     || (firmware?.download_url ? {url:firmware.download_url, name:`UIFlow2 ${firmware.version}`} : null);
 }
@@ -279,8 +280,12 @@ function serviceCloudIdentity(id=state.selected?.id) {
 function updateReferenceDefault() {
   if (!state.referenceExplicit && source()==='reference' && !$('firmwareSha').value.trim())
     $('referenceExample').value=serviceCloudStartup()&&!['browser','model'].includes($('runtimeMode').value)
-      && !($('runtimeMode').value==='auto' && browserProfile(state.selected?.id)?.referenceSha256)?'uiflow-cloud'
-      : esp32simProbeProfile(state.selected?.id) ? 'probe' : 'uiflow';
+      && !($('runtimeMode').value==='auto' && prefersBrowserReference(state.selected))?'uiflow-cloud'
+      : startupReferences(state.selected).defaultExample || 'uiflow';
+}
+function prefersBrowserReference(device) {
+  return state.config.browser_runtime_engine === 'esp32sim'
+    && browserFirmwareAvailability(startupReferences(device)) === 'reference';
 }
 function selectedAttachments() {
   try {
@@ -316,13 +321,15 @@ function lane(device = state.selected) {
     return mode!=='service'&&reference(device)?.sx1262Example&&!selectedAttachments().length?'browser':null;
   if (source()==='reference' && $('referenceExample').value==='uiflow-cloud' && mode!=='model')
     return mode!=='browser'&&serviceCloudStartup(device?.id)?'service':null;
-  if (mode === 'auto' && browserProfile(device?.id)?.referenceSha256 && !selectedAttachments().length) return 'browser';
+  if (mode === 'auto' && prefersBrowserReference(device) && !selectedAttachments().length) return 'browser';
   const serviceReady = state.serviceDevices.some((item) => item.device_id === device?.id && item.creatable);
-  return selectExecutionLane({mode,serviceReady,browserAvailable:!!browserProfile(device?.id),
+  return selectExecutionLane({mode,serviceReady,browserAvailable:!!browserFirmwareAvailability(startupReferences(device)),
     hasAttachments:selectedAttachments().length>0});
 }
 function deviceRuntimeLabel(device) {
-  if (browserProfile(device?.id)) return '浏览器运行';
+  const available = deviceBrowserAvailability(device);
+  if (available === 'reference') return '浏览器运行';
+  if (available === 'upload') return uploadBrowserLabel;
   if (
     state.serviceDevices.some(
       (item) => item.device_id === device?.id && item.creatable,
@@ -1059,7 +1066,7 @@ function updateCapability() {
   const device = state.selected,
     mode = $('runtimeMode').value,
     selectedLane = lane(),
-    supported = !!browserProfile(device?.id),
+    supported = !!browserFirmwareAvailability(startupReferences(device)),
     modelOnly = device?.visual_only || (state.config.browser_runtime_engine==='qemu-wasm'&&device?.browser_only&&!supported);
   $('capabilityTitle').textContent =
     selectedLane === 'browser'
@@ -1134,8 +1141,14 @@ function updateCapability() {
     $('capabilityTitle').textContent='请调整 Unit 连线';
     $('capabilityText').textContent=assembly.issues?.[0]?.message||'当前装配草稿与设备接口不兼容。';
   }
+  const inputNeeded = selectedLane === 'browser' && missingBrowserFirmware();
+  const upload = inputNeeded && startupReferences(device).upload;
+  if (upload && !invalidAssembly) {
+    $('capabilityTitle').textContent = uploadBrowserLabel;
+    $('capabilityText').textContent = `已验证固件 ${upload.name} · SHA-256 ${upload.sha256}`;
+  }
   $('openServiceBtn').hidden = !!selectedLane || !!modelOnly || mode === 'browser';
-  $('startBtn').disabled = state.busy || state.stopUnconfirmed || invalidAssembly || !device || !state.shell || !selectedLane;
+  $('startBtn').disabled = state.busy || state.stopUnconfirmed || invalidAssembly || !device || !state.shell || !selectedLane || inputNeeded;
   $('embedResetBtn').disabled = $('startBtn').disabled || !state.run;
   if (state.embedMode) $('stopBtn').hidden = !state.run && !state.busy;
   $('startBtn').textContent = state.embedMode ? state.embedLabels.run :
@@ -1203,7 +1216,7 @@ function renderDeviceChoice(device) {
   item.append(
     node(
       'small',
-      browserProfile(device.id) ? 'browser-marker' : '',
+      deviceBrowserAvailability(device) ? 'browser-marker' : '',
       `${[device.sku, device.group_label || device.hardware?.soc, runtimeLabel].filter(Boolean).join(' · ')}`,
     ),
   );
@@ -1236,7 +1249,7 @@ function deviceGroups(devices, mode) {
     if (!groups.has(key)) groups.set(key, {key, label, devices: []});
     groups.get(key).devices.push(device);
   }
-  const order = mode === 'series' ? Object.keys(state.series) : ['浏览器运行', '原生服务', '仅模型'];
+  const order = mode === 'series' ? Object.keys(state.series) : ['浏览器运行', uploadBrowserLabel, '原生服务', '仅模型'];
   return [...groups.values()].sort((a, b) => mode === 'chip'
     ? a.label.localeCompare(b.label)
     : order.indexOf(a.key) - order.indexOf(b.key));
@@ -1247,7 +1260,7 @@ function renderDevices() {
   const filtered = state.devices.filter(
     (d) =>
       `${d.name} ${d.id} ${d.sku || ''} ${d.hardware?.soc || d.group_label || ''} ${state.series[d.series] || state.series.other}`.toLowerCase().includes(query) &&
-      (state.deviceFilter !== 'browser' || browserProfile(d.id)),
+      (state.deviceFilter !== 'browser' || deviceBrowserAvailability(d)),
   );
   const nav = $('deviceNav');
   const jumps = $('deviceGroupJumps');
@@ -1331,9 +1344,10 @@ function renderDetails() {
   const device = state.selected,
     list = node('dl');
   const qemu=state.config.browser_runtime_engine==='qemu-wasm',profile=browserProfile(device?.id);
+  const startup = startupReferences(device);
   const legacy=qemu?null:device.browser;
   const workbench=state.workbenchProfiles?.profiles.find(row=>row.deviceId===device.id);
-  const range=qemu
+  const range=browserFirmwareAvailability(startup)==='upload' ? uploadBrowserLabel : qemu
     ? profile?(workbench?'浏览器本地运行 · MicroPython 编程':'浏览器候选预览 · 屏幕与按键示例')
       : device.visual_only||device.browser_only?'当前浏览器仅供模型预览':'浏览器尚未准入；需连接支持本型号的仿真服务'
     : profile?.referenceSha256 ? 'esp32sim · 浏览器本地运行' : legacy?.description||device.runtime?.execution||'独立视觉模型';
@@ -1359,10 +1373,11 @@ function renderDetails() {
     $('deviceDetails').append(node('p', '', text));
   const ref = reference();
   $('referenceExampleFields').hidden = !serviceCloudStartup() && !serviceProgrammingDevice()
-    && !esp32simProbeProfile(device.id,profile) && (!profile || !workbench);
+    && (!startup.probe || startup.probe === startup.uiflow) && !startup.uiflow?.composedWorkbench;
   $('referenceExample').querySelector('[value="uiflow"]').textContent =
-    profile && workbench || lane(device) === 'service' ? '本地 MicroPython 编程' : '原版 UIFlow2';
-  for(const option of $('referenceExample').options)option.hidden=option.value==='uiflow-cloud'
+    startup.uiflow?.composedWorkbench || lane(device) === 'service' ? '本地 MicroPython 编程' : '参考固件';
+  for(const option of $('referenceExample').options)option.hidden=option.value==='probe'
+    ? !startup.probe : option.value==='uiflow-cloud'
     ? !serviceCloudStartup() : usbHidExample(option.value)
       ? !availableUsbHidSource(profile,workbench,option.value) : networkFixtureSource(option.value)
       ? profile?.deviceId!=='cores3'||workbench?.firmwareSHA256!==QRCODE_MODULE_FIRMWARE||state.config.browser_runtime_engine!=='esp32sim'
@@ -1373,7 +1388,8 @@ function renderDetails() {
       ? !profile||!drawingExample(device?.id) : option.value===GNSS_EXAMPLE_ID
         ? !profile||!supportsQemuGnssWorkbench(workbench) : cc1101Roles.has(option.value)
           ? !cc1101Available(profile,workbench,cc1101Roles.get(option.value)) : sx1262Examples.has(option.value)
-            ? !sx1262Available(profile,workbench,option.value) : ['wallclock-candidate','stock-div8'].includes(option.value)&&device?.id!=='cores3';
+            ? !sx1262Available(profile,workbench,option.value)
+            : ['wallclock-candidate','stock-div8'].includes(option.value) && !startup[option.value];
   $('referenceTitle').textContent = ref?.name || '此型号暂无参考固件';
   $('referenceDescription').textContent = ref?.limit || (ref?.nativeCloud
     ? '保留官方 UIFlow2 开机流程，在原生服务中联网申请配对码。请在设备屏幕查看云端返回的配对码。'
@@ -1455,6 +1471,17 @@ function renderDetails() {
     : '请选择固件链接或本地 .bin 文件。');
 }
 function sourceChanged() {
+  const uploadOnly = lane() === 'browser'
+    && browserFirmwareAvailability(startupReferences(state.selected)) === 'upload';
+  firmwareSource('reference').disabled = uploadOnly;
+  if (uploadOnly && source() === 'reference') {
+    firmwareSource('local').checked = true;
+    state.automaticUploadSource = true;
+  } else if (!uploadOnly && state.automaticUploadSource && source() === 'local' && !$('firmwareFile').files.length) {
+    firmwareSource('reference').checked = true;
+    state.automaticUploadSource = false;
+    updateReferenceDefault();
+  }
   for (const [name, value] of [
     ['referenceFields', 'reference'],
     ['urlFields', 'url'],
@@ -1470,7 +1497,14 @@ function updateFirmwareSelection() {
   $('firmwareSetup').dataset.firmwareSource=selectedSource;
   $('firmwareSetup').dataset.firmwareSelected=String(selectedSource==='local'&&!!file);
   $('localFileName').textContent=file?.name||'选择 .bin 固件';
-  $('firmwareFileStatus').textContent=file?`已选择 ${bytes(file.size)}，启动时校验。`:'等待选择 .bin 固件';
+  const upload = lane() === 'browser' ? startupReferences(state.selected).upload : null;
+  $('firmwareFileStatus').textContent=file?`已选择 ${bytes(file.size)}，启动时校验。`
+    : upload ? `已验证固件 ${upload.name} · SHA-256 ${upload.sha256}` : '等待选择 .bin 固件';
+}
+function missingBrowserFirmware() {
+  if (source() === 'reference') return !reference();
+  if (source() === 'local') return !$('firmwareFile').files[0]?.size;
+  return !$('firmwareUrl').value.trim();
 }
 function clearBrowserFrame() {
   $('rawFramePanel').hidden=true;
@@ -1537,9 +1571,8 @@ async function selectDevice(id, {openGeneration} = {}) {
     : row;
   if (selection !== state.selection) return;
   state.selected = normalizeDevice(device);
-  renderDetails();
   sourceChanged();
-  updateCapability();
+  renderDetails();
   const mount = node('div', 'device-render-mount');
   let shell;
   try {
@@ -2006,6 +2039,10 @@ async function startRun(audio) {
   const assembly=state.picker?.snapshot?.();
   if(assembly?.valid===false){error(new Error(assembly.issues?.[0]?.message||'请先调整 Unit 连线。'));updateCapability();return;}
   const kind = lane();
+  if (kind === 'browser' && missingBrowserFirmware()) {
+    updateCapability();
+    return;
+  }
   if (kind === 'model') {
     view('shell');
     status('model', '模型交互不执行固件');
@@ -2150,7 +2187,8 @@ async function startRun(audio) {
         run.sx1262Example?{sx1262Example:run.sx1262Example}:{};
       const sidecarFile = state.selected.id === 'tab5' && $('browserSidecarFile').files[0];
       if (sidecarFile && sidecarFile.size > 1024 * 1024) throw new Error('Tab5 C6 ZIP 文件超过 1 MiB。');
-      const sidecarArchive = sidecarFile ? await sidecarFile.arrayBuffer() : undefined;
+      const sidecarArchive = sidecarFile ? await sidecarFile.arrayBuffer()
+        : state.selected.id === 'tab5' ? await downloadTab5Sidecar(abort.signal) : undefined;
       let peerImage;
       if (run.networkFixture === IMAGEPLUS_HTTPS_EXAMPLE_ID) {
         const file = $('browserImagePlusFile').files[0];
@@ -2750,7 +2788,8 @@ async function init() {
       state.referenceExplicit = true;
       $('referenceExample').value = programming.exampleId || 'uiflow';
     } else if (launch.sha256===DEMO_FIRMWARE.firmwareSHA256) $('referenceExample').value='stock-div8';
-    else if (launch.sha256===WALLCLOCK_DEMO_FIRMWARE.firmwareSHA256) $('referenceExample').value='wallclock-candidate';
+    else if (launch.sha256===WALLCLOCK_DEMO_FIRMWARE.firmwareSHA256)
+      $('referenceExample').value=config.browser_wallclock_example ? 'wallclock-candidate' : 'stock-div8';
     else if(state.qemuProfiles?.profiles.some(row=>row.deviceId===launch.device.id&&row.fixture?.firmwareSHA256===launch.sha256))$('referenceExample').value='probe';
     if(launch.sha256)$('firmwareSha').value=launch.sha256;
     renderDetails();updateCapability();
@@ -2804,7 +2843,10 @@ for (const button of document.querySelectorAll('[data-unit-filter]'))
     renderUnits();
   });
 for (const input of document.querySelectorAll('[name="firmwareSource"]'))
-  input.addEventListener('change', sourceChanged);
+  input.addEventListener('change', () => {
+    state.automaticUploadSource = false;
+    sourceChanged();
+  });
 $('referenceExample').addEventListener('change', () => {
   state.referenceExplicit=true;
   $('firmwareSha').value='';
@@ -2872,7 +2914,7 @@ $('browserCameraFile').addEventListener('change', async event => {
   }
 });
 $('cancelLoadBtn').addEventListener('click', () => void stopRun().catch(error));
-$('runtimeMode').addEventListener('change', ()=>{updateReferenceDefault();renderDetails();updateCapability();updatePythonControls();});
+$('runtimeMode').addEventListener('change', ()=>{updateReferenceDefault();sourceChanged();renderDetails();updatePythonControls();});
 $('refreshSessionsBtn').addEventListener('click',()=>void refreshServiceSessions());
 $('chainAccessory').addEventListener('change', renderChainFields);
 $('chainPanel').addEventListener('submit', async event => {
@@ -2924,7 +2966,11 @@ $('pauseBtn').addEventListener('click', async () => {
     if (active(run)) error(cause);
   }
 });
-$('firmwareFile').addEventListener('change', updateFirmwareSelection);
+$('firmwareFile').addEventListener('change', () => {
+  updateFirmwareSelection();
+  updateCapability();
+});
+$('firmwareUrl').addEventListener('input', updateCapability);
 $('pythonRunBtn').addEventListener('click',()=>void runPython());
 $('browserQrCodePresent').addEventListener('click',async()=>{
   const run=state.run;
