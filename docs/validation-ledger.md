@@ -45,6 +45,14 @@ frame in a median of 3.259 s on `938b9cea` and 3.254 s on the new runtime
 retains every timing sample, the slower intermediate variant, and the original
 acceptance under `previous_runs`.
 
+## 2026-12-07：PaperDIY / PaperS3 的 EPDiy RGB 出帧
+
+Virtual-device validation。esp32sim `03364af61329031e887eb508b89b079eae317c6b` 运行同一原版
+EDC Book 3.2.1（`4d0d1cb8…412d`），PaperDIY 显示「最近阅读 / 快速入门指南」，
+PaperS3 显示「A EDC Book v3.2.1 / 继续阅读」。PaperS3 的 UIFlow2 2.5.5 i80
+回归显示 CODE INFORMATION。三个会话均在导出证据后执行 `purge=0`。
+[总线、前后帧和身份摘要](evidence/2026-12-07-paper-lcdcam-rgb/README.md)。
+
 ## 2026-12-07 Unit C6L BLE AES 单块 DMA
 
 Virtual-device validation of issue #415 with the MeshCore v1.19.0 Unit C6L
@@ -5600,6 +5608,32 @@ reported `1 → 2 → 3 → 2 → 1 → 0` through CST3530. Workers and workbenc
 iframes both returned to zero after Stop. The browser summary records the
 earlier CDP failures, all fixture hashes and the regression results.
 [Browser replay evidence](evidence/2026-12-05-corep4x-browser-multitouch/summary.json)
+
+## 2026-12-07 Browser reference startup
+
+Virtual-device validation used the isolated Pages export and esp32sim WASM
+SHA-256 `8db166c9c3a9ac7baf7ee215c0246914bd99781e2fd5b8f7801ae513f9630644`.
+Fresh headed Chromium sessions started Core P4X, Tab5, both CoreS3 reference
+choices, Core2, Cardputer-ADV and AtomS3 without firmware uploads. Core P4X
+displayed the archived 480 × 480 touch example and reported
+`Touch clicked at 160, 230` after a browser pointer action. Tab5 displayed
+the UIFlow2 v2.5.5 launcher, and its C6 log reported ESP-Hosted RPC response
+`0x216` to request `0x116`. CoreS3's default programming environment printed
+`M5_UIFLOW_WORKBENCH_READY` with a black framebuffer, and its separate
+touch example drew a visible frame. Stop returned dedicated Workers and
+iframes to zero for each run. These results cover the browser export.
+
+## 2026-12-07 Tab5 companion archive and browser reference guard
+
+The [firmware archive PR](https://github.com/m5agent/m5stack-firmware-archive/pull/3)
+merged into `main` at `a533b674a9aa7289fd98712af829fbf8ca79c02e`. The
+existing pin `dfdbfc9979add686f0dfa316ff36e97b351c8be9` is an ancestor.
+A cross-origin GET of the pinned Tab5 companion ZIP returned HTTP 200 with
+`Access-Control-Allow-Origin: *`. Its 520,312 bytes matched SHA-256
+`73fba21169b8a518b7cc9f46681446f8a1e1b769a9084301d7501a2347b487c2`.
+The host reference contract rejected three independent changes: removing
+the CoreS3 touch download, restoring the Core P4X row without a URL, and
+restoring the old Tab5 version pin. The restored contract passed.
 
 ## 2026-12-07 Core P4X fallback and rear socket re-review
 

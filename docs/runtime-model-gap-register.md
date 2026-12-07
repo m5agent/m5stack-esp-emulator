@@ -161,18 +161,6 @@ side-channel、电气行为和真机仍为独立 `NOT RUN`。样本自身仍因�
 2026-11-27 的[同固件对照](esp32sim-backend-benchmark-2026-11-27.md#旧问题复验)
 记录 esp32sim 的独立执行结果。旧 QEMU/esp-emu 的失败和原运行时关闭条件保留。
 
-### PaperDIY / PaperS3：EDC Book 的 LCD_CAM RGB 输出未进入 ET047TC1
-
-2026-12-07 在 esp32sim `d4de7619` 上复验 EDC Book 3.2.1（
-`4d0d1cb8…412d`，任务 `job-53b23ff28679`）。`ee.ldxq.32` 修复后固件越过
-0.165 s、无 panic、无复位循环，但首帧仍为白色：guest 在 0.088 s 把 LCD_CAM
-置为 RGB 模式（`LCD_CTRL=0xc450f806`，`LCD_RGB_MODE_EN=1`），以 241×544、
-8 bpp 通过 GDMA trigger 5 输出 70 帧；`PaperParallel` 的板级数据面只处理
-i80（`lcd_i80_data`），RGB 帧走默认空实现，ET047TC1 保持 `scans=0`，
-PaperDIY 侧 `powered=false`。这是显示数据面缺口，不是 PIE、镜像或分区问题。
-关闭条件：把该 RGB 流按驱动实际时序交给 ET047TC1 管线，并在同一原 BIN
-上观察到非空白内容帧；在此之前不把白色帧算作应用 UI 通过。跟踪
-[#432](https://github.com/m5agent/m5stack-esp-emulator/issues/432)。
 ### PaperS3：FastEPD 最后一行锁存
 
 原生 esp32sim 的 ET047TC1 模型允许符合 FastEPD 时序的最后一行 DMA 数据在下一次

@@ -74,6 +74,12 @@ const PROFILES = {
   cores3: {deviceId:'cores3',board:'m5stack-cores3',chip:'esp32s3',flashMb:16,psramMb:8,jit:true,
     display:{width:320,height:240}, inputs:{touch:true,powerKey:true,microphone:true,camera:true}, execution:'browser-wasm',
     referenceSha256:'1324f12d3ddd5392f47a9eff537f9ce0b01a8e6e36d829b6bd22cdf82d2c1264',
+    probeDownloadSha256:'a3b1a46231ade128d44c0f1394febcadcb236d86d68ab67008fc19ab4be48c27',
+    probeReference:{
+      name:'CoreS3 · 触屏示例',
+      url:'https://media.githubusercontent.com/media/m5agent/m5stack-firmware-archive/829cfe6bc14cbdff40b1f4980a5e1ea4f130f66c/devices/cores3/arduino-docs/touch/touch.ino.merged.bin',
+      limit:'点按屏幕，观察来宾绘制的触点。',
+    },
     limitations:['浏览器内运行，支持屏幕、触摸与电源键；外接 Unit 和联网功能未启用。']},
   'cardputer-adv': {deviceId:'cardputer-adv',board:'m5stack-cardputer-adv',chip:'esp32s3',flashMb:8,psramMb:0,jit:true,
     display:{width:240,height:135}, inputs:{touch:false}, execution:'browser-wasm',
@@ -105,12 +111,13 @@ export function getBrowserProfile(deviceId, availableProfiles) {
   return previous && (!availableProfiles || availableProfiles.includes(previous.board)) ? structuredClone(previous) : null;
 }
 
-export function getBrowserReference(device, profile = getBrowserProfile(device?.id)) {
+export function getBrowserReference(device, profile = getBrowserProfile(device?.id), published) {
   const firmware = device?.uiflow2?.firmware;
   if (!profile?.referenceSha256) return null;
   const version = profile.referenceVersion || 'v2.5.3';
-  const url = profile.referenceUrl || (firmware?.version === version ? firmware.download_url : null);
-  return url ? {url, name:`UIFlow2 ${version}`, sha256:profile.referenceSha256, limit:profile.referenceLimit} : null;
+  const url = profile.referenceUrl || (firmware?.version === version ? firmware.download_url : null)
+    || (published?.sha256 === profile.referenceSha256 ? published.url : null);
+  return url ? {url, name:profile.referenceName || `UIFlow2 ${version}`, sha256:profile.referenceSha256, limit:profile.referenceLimit} : null;
 }
 
 export class BrowserRuntimeError extends Error {
@@ -137,7 +144,7 @@ export function validateBrowserFirmware(firmware, profile) {
   requireValue(bytes instanceof Uint8Array, 'invalid_firmware', '固件必须是二进制数据。');
   const flashBytes = profile.flashMb * 1024 * 1024;
   const factoryCoreP4x = profile.deviceId === 'corep4x' && bytes[0x9000] === 0xaa
-    && sha256Bytes(bytes) === profile.referenceSha256;
+    && sha256Bytes(bytes) === profile.factoryFirmwareSha256;
   const table = factoryCoreP4x ? 0x9000 : 0x8000;
   requireValue(Object.hasOwn(CHIP_LAYOUT,profile.chip), 'firmware_chip_mismatch', '所选芯片尚未配置浏览器 Flash 布局。');
   const layout = CHIP_LAYOUT[profile.chip];
@@ -158,9 +165,10 @@ export function validateBrowserFirmware(firmware, profile) {
   };
   image(bootloader, table);
   const flashSizeCode = bytes[bootloader + 3] >> 4;
-  // The pinned Tab5 stock image declares 32 MiB; real Tab5 has 16 MiB and
+  // Some pinned Tab5 stock images declare 32 MiB; real Tab5 has 16 MiB and
   // this image's partitions fit the native capacity.
-  const stockTab5 = profile.deviceId === 'tab5' && flashSizeCode === 4 && sha256Bytes(bytes) === profile.referenceSha256;
+  const stockTab5 = profile.deviceId === 'tab5' && flashSizeCode === 4
+    && profile.stockFirmwareSha256?.includes(sha256Bytes(bytes));
   requireValue(flashSizeCode <= 7 && (stockTab5 || 2 ** flashSizeCode <= profile.flashMb), 'flash_size_mismatch', '引导程序声明的 Flash 容量超过板型容量。');
   const partitions = [];
   let apps = 0;
