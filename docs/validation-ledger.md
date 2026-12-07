@@ -71,6 +71,41 @@ Virtual-device validation。esp32sim `d4de76199b811c45c5f222b19810d62bb7ea5ba8`
   LCD_CAM RGB 模式输出 241×544 帧，PaperDIY/PaperS3 板级模型没有把它交给
   ET047TC1，显示为该固件的下一个模型缺口，未计入 #426 的关闭条件，另见 [#432](https://github.com/m5agent/m5stack-esp-emulator/issues/432)。
   [身份、会话与串口/帧哈希](evidence/2026-12-07-s3-cache-occupy-pie/README.md)。
+
+## 2026-12-07 Core P4X exterior
+
+- 虚拟设备外观验证（浏览器）。本地静态导出使用 Chromium 检查 C157 WebGL
+  模型及关闭 WebGL 后的 DOM 外壳。模型使用官方 CAD，机身标称
+  54 × 54 × 23.5 mm，居中 LCD 可视面积 43.2 × 43.2 mm。DOM
+  机身与屏幕分别为 430 × 430 与 346 × 346 CSS px，电源键位于左侧。
+- 同次导出检查 CoreS3、Tab5、Core2 和 AtomS3 的 WebGL 外壳。
+  Core P4X 缺少参考照片资产，页面禁用照片切换按钮。
+- 工作台运行时保留模型与平面触屏。Core P4X Touch 固件运行后，WebGL LCD
+  显示与平面触屏相同序号的 480 × 480 客体帧。
+- 电源键输出沿用模型控制事件。Core P4X 浏览器板型未实现客体电源键；
+  本条记录覆盖外观，实物表面、内部结构和电源状态机未验证。
+- 模型来源为 `m5stack-models` 的
+  `ecd0481f876fcb26ea8bed25ef20a3f356962614`，由 vendor manifest 记录。
+
+### 评审修订
+
+- 模型固定到 `d1abae48bf3e9507f04376b2fc4c58cdb488c9cd`。官方 STL 的
+  10,806 个装配三角面对应前边框、中框和后周框。底部开口内可见重建的
+  PCB、M5-Bus、四个安装嵌件和端口外壳。后周框到达 Z = −11.75 mm。
+- 静态工作台的照片按钮可见且禁用。3D 电源键保留固定外形，DOM 电源键禁用，
+  两处显示“电源键暂未模拟”。DOM 玻璃实测 400 × 400 CSS px、圆角 24 px，
+  有效屏幕实测 346 × 346 CSS px、圆角 2 px。
+- Virtual-device validation。Chromium 158.0.8127.108 使用本地静态导出
+  `c4517e0a718897462e04d7d3036567e56b0a960b0dbd62213920e30bc31a606b`、
+  esp32sim WASM `8db166c9c3a9ac7baf7ee215c0246914bd99781e2fd5b8f7801ae513f9630644`
+  和 Core P4X Touch 固件 `ed2f533f17c3e44d41d23457c1b55c8479ea77a8c4f75de3f185f21da9e26332`。
+  Apple M4 Metal 的 3D 屏幕和禁用 WebGL 的 DOM 屏幕向 CST3530 分别发送
+  `(238,239)` 和 `(240,240)` 的按下及释放，串口返回相同点击坐标。
+  外壳和平面屏幕显示同序号的 480 × 480 客体帧，分别为 40 和 48。
+  点击电源键没有 Worker 输入或错误提示。两次 Stop 后 Worker 和 iframe 均为 0。
+  同次导出检查 C157 六视图以及 CoreS3、Tab5、Core2、AtomS3 外观。
+  物理硬件和原生 Device Service 本轮 `NOT RUN`。
+
 ## 2026-12-06 Native Port A address reuse
 
 Virtual-device validation of stock UIFlow2 v2.5.5 on Core2, StickC Plus2 and
@@ -5542,3 +5577,24 @@ reported `1 → 2 → 3 → 2 → 1 → 0` through CST3530. Workers and workbenc
 iframes both returned to zero after Stop. The browser summary records the
 earlier CDP failures, all fixture hashes and the regression results.
 [Browser replay evidence](evidence/2026-12-05-corep4x-browser-multitouch/summary.json)
+
+## 2026-12-07 Core P4X fallback and rear socket re-review
+
+- Core P4X 的银色机身、玻璃、屏幕和电源键样式以设备 ID 为作用域。
+  WebGL 禁用时，Cardputer、Cardputer-ADV、CardputerZero、CoreS3、Core2
+  和 Tab5 的机身、玻璃、屏幕及控制样式与
+  `7cb945d6202fe71424557b9847956f9378b5ff64` 的 Chromium 快照一致。
+  同一合约在旧 PR 提交 `6620559c34554cbe39a38d98a34616ea262c6e4f`
+  上复现前三款的背景、边框和阴影差异。
+- 模型来源 `b9351686340cdfa1a63111663a8effe147fdab27` 在 Stamp-P4X
+  模块上加入纵向 Wi-Fi SDIO 插座和横向 MIPI CSI 插座。位置和朝向以
+  C157 官方图 08 为依据，插座外形和触点为视觉重建。
+- Virtual-device validation。Chromium 156.0.8078.4 的静态导出清单 SHA-256 为
+  `a231bb52cd9a46f0d8b406a95c3329f1c9c54445f06cee4a02a07b2bb38a0d7e`。
+  esp32sim WASM 为 `8db166c9c3a9ac7baf7ee215c0246914bd99781e2fd5b8f7801ae513f9630644`，
+  Touch 固件为 `ed2f533f17c3e44d41d23457c1b55c8479ea77a8c4f75de3f185f21da9e26332`。
+  3D 屏幕和 DOM 屏幕分别向 CST3530 发送 `(239,239)` 和 `(240,240)`
+  的按下及释放，串口返回对应坐标。外壳与平面屏幕共享 480 × 480 客体帧，
+  两次运行的触摸后帧序号分别为 6 和 5。点击电源键未发送客体命令，
+  两次 Stop 后 Worker 和 iframe 均为 0。真机及原生 Device Service
+  本轮 `NOT RUN`。

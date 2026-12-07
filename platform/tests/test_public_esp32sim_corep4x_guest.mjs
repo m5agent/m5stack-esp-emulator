@@ -204,6 +204,22 @@ try {
     report.pointer = await page.evaluate(()=>guest.pointer);
   }
   if (kind === 'touch' || kind === 'user-demo') assert.ok(report.inputs.length > 2, 'No drag samples reached the Worker');
+  if (kind === 'touch') {
+    const shell = page.locator('#deviceMount');
+    const modelCanvas = shell.locator('.three-device-stage canvas');
+    const inputCount = await page.evaluate(() => guest.inputs.length);
+    const clickCount = await page.evaluate(() => (guest.serial.match(/Touch clicked at/g) || []).length);
+    await modelCanvas.click({delay:120});
+    await page.waitForFunction(count => (guest.serial.match(/Touch clicked at/g) || []).length > count, clickCount);
+    report.modelInputs = await page.evaluate(count => guest.inputs.slice(count), inputCount);
+    assert.deepEqual(report.modelInputs.map(input => input.down), [1,0]);
+    report.modelFrame = await page.waitForFunction(() => {
+      const sequence = document.querySelector('#deviceMount').dataset.frameSequence;
+      return sequence && sequence === document.querySelector('#rawFrameCanvas').dataset.frameSequence
+        ? Number(sequence) : false;
+    }).then(handle => handle.jsonValue());
+    await shell.screenshot({path:join(out,'model-guest.png')});
+  }
   report.sessionId = await page.evaluate(()=>guest.sessionId);
   report.serial = await page.evaluate(()=>guest.serial);
   report.iframeBeforeStop = await page.locator('iframe').count();

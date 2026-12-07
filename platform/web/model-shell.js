@@ -18,6 +18,7 @@ export { MODEL_METADATA, MODEL_DEVICES, UNIT_MODELS };
 const CONTROL_MAPS = {
   sticks3: { btnA: 'a', btnB: 'b', btnPWR: 'power' },
   cores3: { power: 'power' },
+  corep4x: { power: 'power' },
   stopwatch: { a: 'a', b: 'b', power: 'power' },
   core2: { a: 'a', b: 'b', c: 'c', power: 'power' },
   'cardputer-adv': { boot: 'boot' },
@@ -98,7 +99,7 @@ export class ModelDeviceShell {
     }
   }
 
-  constructor(host, device, model, { live = false } = {}) {
+  constructor(host, device, model, { live = false, disabledPowerReason } = {}) {
     this.host = host;
     this.device = device;
     this.model = model;
@@ -127,9 +128,13 @@ export class ModelDeviceShell {
       this.photoRoot.append(photo);
     }
     this.stage = node('div', 'three-device-stage');
+    const powerHint = device.id === 'corep4x' ? disabledPowerReason : undefined;
     this.hint = node('div', 'three-device-hint', device.id === 'stackchan'
       ? '聚焦模型：Z 前部触摸 · X 中部触摸 · C 后部触摸 · P 电源；鼠标可触摸顶部区域'
-      : '拖拽旋转 · 滚轮缩放 · 双击复位 · 聚焦模型后使用按键');
+      : powerHint
+        ? `拖拽旋转 · 滚轮缩放 · 双击复位 · ${powerHint}`
+        : '拖拽旋转 · 滚轮缩放 · 双击复位 · 聚焦模型后使用按键');
+    if (powerHint) this.stage.title = powerHint;
     this.overlay = node('div', 'three-device-overlay');
     const card = node('div', 'three-device-overlay-card');
     this.overlayTitle = node('b');

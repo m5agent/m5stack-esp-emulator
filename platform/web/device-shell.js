@@ -1,4 +1,5 @@
 const DEVICE_LAYOUTS = {
+  corep4x: { bodyW: 430, bodyH: 430, radius: '40px', bezel: 27 },
   sticks3: { bodyW: 240, bodyH: 480, radius: '30px', bezel: 12 },
   cores3: { bodyW: 430, bodyH: 430, radius: '30px', bezel: 18 },
   stopwatch: { bodyW: 500, bodyH: 500, radius: '50%', bezel: 20 },
@@ -81,9 +82,10 @@ function drawIdle(canvas, device) {
 }
 
 export class M5DeviceShell {
-  constructor(host, device) {
+  constructor(host, device, {disabledPowerReason} = {}) {
     this.host = host;
     this.device = device;
+    this.disabledPowerReason = device.id === 'corep4x' ? disabledPowerReason : undefined;
     this.listeners = { control: [], touch: [] };
     this.frameSeq = 0;
     this.mount();
@@ -165,6 +167,13 @@ export class M5DeviceShell {
       const button = el('button', 'device-control', item.label || item.id);
       button.dataset.slot = String(index);
       button.dataset.controlId = item.id;
+      if (item.id === 'power' && this.disabledPowerReason) {
+        button.disabled = true;
+        button.title = this.disabledPowerReason;
+        button.setAttribute('aria-label', this.disabledPowerReason);
+        controls.append(button);
+        return;
+      }
       const down = event => {
         event.preventDefault();
         button.classList.add('on');

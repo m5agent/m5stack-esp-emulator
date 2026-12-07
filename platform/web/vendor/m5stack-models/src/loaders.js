@@ -231,7 +231,8 @@ const bindings={
   "chain-joystick": {load:()=>import("./units/chain-joystick/index.js"),exportName:"Model",moduleExport:"GroveModule"},
   "chain-key": {load:()=>import("./units/chain-key/index.js"),exportName:"Model",moduleExport:"GroveModule"},
   "chain-angle": {load:()=>import("./units/chain-angle/index.js"),exportName:"Model",moduleExport:"GroveModule"},
-  "chain-tof": {load:()=>import("./units/chain-tof/index.js"),exportName:"Model",moduleExport:"GroveModule"}
+  "chain-tof": {load:()=>import("./units/chain-tof/index.js"),exportName:"Model",moduleExport:"GroveModule"},
+  "corep4x": {load:()=>import("./devices/corep4x/index.js"),exportName:"CoreP4X",moduleExport:null}
 };
 export const implementedModelIds=Object.freeze(Object.keys(bindings));
 export async function loadModelClass(id){const b=bindings[id];if(!b)throw new Error('Visual model is not implemented: '+id);return (await b.load())[b.exportName];}

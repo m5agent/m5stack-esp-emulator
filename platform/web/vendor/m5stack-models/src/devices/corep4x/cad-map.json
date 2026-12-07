@@ -1,0 +1,92 @@
+{
+  "source": "https://raw.githubusercontent.com/m5stack/M5_Hardware/99e69e112c7a01adad03a2b63edadb4ef439b10d/Products/C157_CoreP4X/Structures/CoreP4X.stl",
+  "commit": "99e69e112c7a01adad03a2b63edadb4ef439b10d",
+  "sha256": "050de2b1b9825abcbb556d26cbda8f9cd9435a4c89713f5b5161fd09b538c853",
+  "origin": [
+    40.631547451,
+    35.705813885,
+    -10.850000203
+  ],
+  "axes": [
+    [
+      1,
+      0,
+      0
+    ],
+    [
+      0,
+      1,
+      0
+    ],
+    [
+      0,
+      0,
+      1
+    ]
+  ],
+  "parts": [
+    {
+      "component": 1,
+      "name": "corep4x-mid-frame",
+      "description": "Middle housing with port cutouts and mounting bosses",
+      "material": "polymer",
+      "facets": 5674,
+      "translationIntoComponent0Mm": [
+        0,
+        193.992496014,
+        0
+      ],
+      "extentMm": [
+        53.999997,
+        54.0,
+        15.100001
+      ]
+    },
+    {
+      "component": 2,
+      "name": "corep4x-rear-frame",
+      "description": "Rear perimeter frame with port cutouts and an exposed PCB opening",
+      "material": "polymer",
+      "facets": 3392,
+      "translationIntoComponent0Mm": [
+        0,
+        93.207376003,
+        0
+      ],
+      "extentMm": [
+        53.999997,
+        54.000004,
+        12.901236
+      ]
+    },
+    {
+      "component": 3,
+      "name": "corep4x-front-bezel",
+      "description": "Front display bezel",
+      "material": "aluminum",
+      "facets": 1740,
+      "translationIntoComponent0Mm": [
+        0,
+        292.511424541,
+        0
+      ],
+      "extentMm": [
+        53.999997,
+        53.999985,
+        5.15
+      ]
+    }
+  ],
+  "notes": "Components 1–3 are exploded copies of component 0 regions. Align the X/Y bounds without rotating, scaling or moving Z. Matching unordered triangle vertices on a 0.01 mm grid assigns every assembled facet exactly once. Render component 0 positions and STL normals grouped by those three regions. The rear frame is open in the official product. The exposed PCB and fitted hardware are separate reference reconstructions.",
+  "gitBlob": "3a23a423a44d8ee0857da515a5b1c7de584cb999",
+  "assembledComponent": {
+    "component": 0,
+    "name": "Core P4X assembled enclosure",
+    "facets": 10806,
+    "extentMm": [
+      54,
+      54,
+      23.5
+    ]
+  }
+}
