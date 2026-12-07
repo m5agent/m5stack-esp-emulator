@@ -29,7 +29,7 @@ const products = JSON.parse(await readFile(resolve(root, vendorPath + 'catalog/p
 const assetPaths = Object.keys(manifest.runtime_assets.files);
 const runtimeControllers = catalog.devices.map(device => device.id);
 const withoutVisualModel = runtimeControllers.filter(id => !manifest.controllers.includes(id)).sort();
-assert.deepEqual(withoutVisualModel, ['fire-v26', 'm5go-v26', 'm5paper', 'tough', 'unit-c6l'],
+assert.deepEqual(withoutVisualModel, ['fire-v26', 'm5go-v26', 'm5paper', 'timercamera', 'tough', 'unit-c6l'],
   'A runtime controller lost its visual model');
 // A visual catalog entry is independently browsable; it does not admit a new
 // firmware/device profile into the Device Service catalog.
@@ -59,7 +59,7 @@ const modelCases = [...controllerDevices.map(device => ({kind: 'controller', id:
   ...[...manifest.controllers, ...manifest.units].map(id => ({kind: 'preview', id}))]
   .map(test => ({...test, key: `${test.kind}:${test.id}`, configuration: 'default', options: {}}));
 const full = settings.cases.length === 0;
-const selected = full ? modelCases : settings.cases.filter(key => !['assets', 'interactions', 'interfaces'].includes(key)).map(key => {
+const selected = full ? modelCases : settings.cases.filter(key => !['assets', 'fallback-styles', 'interactions', 'interfaces'].includes(key)).map(key => {
   const [identity, configuration] = key.split('#'), test = modelCases.find(test => test.key === identity);
   assert.ok(test, `Unknown model case ${key}`);
   if (!configuration) return {...test};
@@ -97,9 +97,9 @@ await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const base = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   headless: true, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']});
-const integrationFiles = ['platform/web/model-shell.js', 'platform/web/device-shell-factory.js', 'platform/web/unit-annotations.js',
+const integrationFiles = ['platform/web/device-shell.css', 'platform/web/device-shell.js', 'platform/web/model-shell.js', 'platform/web/device-shell-factory.js', 'platform/web/unit-annotations.js',
   'platform/web/unit-assembly-layout.js', 'platform/tools/sync_visual_models.py',
-  'platform/tests/test_model_shell.mjs', 'platform/tests/model_shell_probe_helpers.mjs', vendorPath + 'vendor-manifest.json', vendorPath + 'catalog/products.json'];
+  'platform/tests/test_model_shell.mjs', 'platform/tests/model_shell_probe_helpers.mjs', 'platform/tests/fixtures/device-fallback-styles.json', vendorPath + 'vendor-manifest.json', vendorPath + 'catalog/products.json'];
 const fingerprints = async () => Object.fromEntries(await Promise.all(integrationFiles.map(async name =>
   [name, createHash('sha256').update(await readFile(resolve(root, name))).digest('hex')])));
 const report = {status: 'FAIL', category: 'browser-visual-integration', captured_at: new Date().toISOString(),
@@ -238,6 +238,30 @@ try {
         }
         if (display.touchEnabled) { display.touch('start', 12, 34, 1); display.touch('end', 12, 34, 1); }
       }
+      let inactivePower = null;
+      if (device.id === 'corep4x') {
+        const {Box3, Vector3} = await import('three');
+        const {viewer,model} = shell;
+        const canvas = viewer.renderer.domElement;
+        viewer.setView('left', {duration:0});
+        await window.modelProbe.rendered(shell);
+        model.root.updateMatrixWorld(true);
+        const cap = model.root.getObjectByName('Left power button');
+        const point = new Box3().setFromObject(cap).getCenter(new Vector3()).project(viewer.camera);
+        const rect = canvas.getBoundingClientRect();
+        const clientX = rect.left + (point.x + 1) * rect.width / 2;
+        const clientY = rect.top + (1 - point.y) * rect.height / 2;
+        const hit = viewer.pick({clientX,clientY});
+        canvas.focus();
+        for (const type of ['keydown','keyup']) {
+          canvas.dispatchEvent(new KeyboardEvent(type,{code:'KeyP',key:'p',bubbles:true}));
+        }
+        inactivePower = {
+          cap:hit?.intersection.object.name, interactive:Boolean(hit?.component),
+          keymap:Object.values(model.keymap).includes('power'), tooltip:shell.stage.title,
+        };
+        viewer.setView('front', {duration:0});
+      }
       const button = shell.model.list('button').find(component => component.meta.electricalBehavior !== false);
       if (button) { button.press('integration-probe'); button.release('integration-probe'); }
       const allPhysicalControls=[];
@@ -343,13 +367,19 @@ try {
         id: device.id, visual_only: Boolean(device.visual_only), source: shell.root?.dataset.modelSource, ports: shell.listPorts(),
         display: display ? [display.width, display.height] : null,
         frame, controls, allPhysicalControls, bodyTouchCases, physicalAliases, pcAliases, chords, touches, resets, presentationRotation,
-        input_hint:shell.hint.textContent,
+        input_hint:shell.hint.textContent, inactivePower,
         ownership, outputs, artwork, outputEcho: raw.length - before,
       };
     }, {device, options: test.options, expectedMinimum: expectedArtwork(test),
       expectedControls:device.visual_only ? {} : physicalControls[device.id]});
     assert.equal(result.source, 'm5stack-models', `${device.id} fell back to the old renderer`);
     if (addedPanels[device.id]) assert.deepEqual(result.display, addedPanels[device.id]);
+    if (device.id === 'corep4x') {
+      assert.deepEqual(result.inactivePower, {
+        cap:'Left power button', interactive:false, keymap:false, tooltip:'电源键暂未模拟',
+      });
+      assert.deepEqual(result.controls, []);
+    }
     if (device.id === 'corematrix') assert.deepEqual(result.frame.matrix, [[0,0,0],[128,128,128],[255,255,255]]);
     if (device.visual_only) {
       assert.deepEqual(result.controls, [], `${device.id} visual-only controls must not reach a runtime`);
@@ -421,6 +451,28 @@ try {
     result.screenshots.push(await screenshot(filename + '-back'));
     result.disposal = await evaluate(() => window.modelProbe.disposeShell());
     console.log(`MODEL_CONTROLLER_PASS ${test.key} artwork=${result.artwork.layers}`);
+    if (device.id === 'corep4x') {
+      const fallback = await evaluate(async ({device}) => {
+        window.modelProbe.disposeShell();
+        const getContext = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function(type, ...args) {
+          return type.startsWith('webgl') ? null : getContext.call(this,type,...args);
+        };
+        try {
+          const {createDeviceShell} = await import('/platform/web/device-shell-factory.js');
+          const shell = await createDeviceShell(document.querySelector('#host'),device,{live:true});
+          window.testShell = shell;
+          const power = shell.controls.querySelector('[data-control-id="power"]');
+          const events = [];
+          shell.on('control', event => events.push(event));
+          for (const type of ['pointerdown','pointerup']) {
+            power.dispatchEvent(new PointerEvent(type,{bubbles:true}));
+          }
+          return {disabled:power.disabled, tooltip:power.title, events};
+        } finally { HTMLCanvasElement.prototype.getContext = getContext; }
+      }, {device});
+      assert.deepEqual(fallback, {disabled:true,tooltip:'电源键暂未模拟',events:[]});
+    }
   }
   const previewCases = selected.filter(test => test.kind === 'preview');
   for (const [index, test] of previewCases.entries()) {
@@ -629,6 +681,56 @@ try {
   }, stick);
   assert.deepEqual(fallback, { available: true, pixel: [2, 130, 203], sequence: 19, disposed: true });
   report.webgl_fallback = 'PASS';
+  }
+  if (full || settings.cases.includes('fallback-styles')) {
+    await openPage('webgl-disabled-fallback-styles');
+    await page.addStyleTag({url: `${base}/platform/web/device-shell.css`});
+    const baseline = JSON.parse(await readFile(resolve(root, 'platform/tests/fixtures/device-fallback-styles.json'), 'utf8'));
+    const deviceIds = ['cardputer', 'cardputer-adv', 'cardputer-zero', 'cores3', 'core2', 'tab5'];
+    const devices = deviceIds.map(id => {
+      const device = catalog.devices.find(row => row.id === id);
+      assert.ok(device, `Missing runtime device ${id}`);
+      return device;
+    });
+    report.fallback_styles = await evaluate(async devices => {
+      const original = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function(type, ...args) {
+        return type.startsWith('webgl') ? null : original.call(this, type, ...args);
+      };
+      const appearance = (element, pseudo = null) => {
+        const style = getComputedStyle(element, pseudo);
+        return Object.fromEntries([
+          'backgroundColor', 'backgroundImage', 'borderTop', 'borderRadius', 'boxShadow', 'display',
+        ].map(property => [property, style[property]]));
+      };
+      try {
+        const { createDeviceShell } = await import('/platform/web/device-shell-factory.js');
+        const host = document.querySelector('#host');
+        const snapshots = {};
+        for (const device of devices) {
+          const shell = await createDeviceShell(host, device, {live: true});
+          try {
+            const body = host.querySelector('[data-renderer-fallback="true"] .device-body');
+            const screen = body.querySelector('.device-screen-frame');
+            snapshots[device.id] = {
+              body: appearance(body),
+              glass: {content: getComputedStyle(body, '::before').content, ...appearance(body, '::before')},
+              screen: appearance(screen),
+              controls: Array.from(body.querySelectorAll('.device-control'), control => ({
+                id: control.dataset.controlId, disabled: control.disabled, ...appearance(control),
+              })),
+            };
+          } finally {
+            shell.dispose();
+          }
+        }
+        return snapshots;
+      } finally {
+        HTMLCanvasElement.prototype.getContext = original;
+      }
+    }, devices);
+    assert.deepEqual(report.fallback_styles, baseline.devices, `Fallback styles from ${baseline.source_commit}`);
+    console.log(`FALLBACK_STYLES_PASS ${devices.length} devices match ${baseline.source_commit}`);
   }
   await closePage();
   assert.deepEqual(errors, []); assert.deepEqual(missing, []);
