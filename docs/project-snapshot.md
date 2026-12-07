@@ -78,7 +78,7 @@
 
 ## 外接 Unit 库存与准入
 
-- Unit 登记：`164` 款；主机接线登记：`36` 款。
+- Unit 登记：`164` 款；主机接线登记：`37` 款。
 - Runtime profile 状态：`implemented` 160，`planned` 2，`unsupported` 2。
 - 固定视觉源：[https://github.com/yuyun2000/m5stack-models](https://github.com/yuyun2000/m5stack-models)，commit `b9351686340cdfa1a63111663a8effe147fdab27`；包含 `44` 款主机、`189` 款 Unit。视觉库存不构成控制器或电气验证。
 - 仅视觉主机：`atoms3r-ai-chatbot`，`atoms3r-cam-ai-chatbot`，`atoms3r-ext`，`atoms3r-m12-volcengine-kit`，`stickv`；这些型号没有设备运行登记，不能创建 Device Service 会话。
@@ -105,6 +105,7 @@
 | `cardputer-adv` | 0 | 0 | 0 |
 | `cardputer-zero` | 0 | 0 | 0 |
 | `core2` | 0 | 0 | 0 |
+| `corep4x` | 0 | 0 | 0 |
 | `cores3` | 134 | 134 | 0 |
 | `dial` | 1 | 1 | 0 |
 | `fire-v26` | 0 | 0 | 0 |
@@ -187,13 +188,13 @@
 | `serve.py` | 2042 |
 | `firmware_filesystems.py` | 1532 |
 
-- `tests/`：`187` 个可执行 Python 测试文件，分布在 `88` 个目录；`253` 个 evidence JSON。
+- `tests/`：`188` 个可执行 Python 测试文件，分布在 `88` 个目录；`253` 个 evidence JSON。
 - `patches/`：`17` 个补丁组，`386` 个 patch 文件。
-- 文档：`788` 个 Markdown 页面；除本生成页外共 `86206` 行。
+- 文档：`788` 个 Markdown 页面；除本生成页外共 `86236` 行。
 
 ## 文档与测试
 
-- 平台测试：`2657` 项。
+- 平台测试：`2659` 项。
 - Docs 新鲜度登记：`295` 行；其中非历史页 `274` 行，历史固定页 `21` 行。
 - 文档职责分布：待办 `3`，契约 `9`，证据/差异 `139`，历史固定 `21`，实现/设计 `15`，参考 `102`，工作流/导航 `6`。
 - 全量文档盘点：`788` 个 Markdown 页面；职责分布：权威/专题页 `295`，设备档案 `50`，示例 `1`，治理/入口 `9`，文档导航 `1`，其他 `10`，补丁说明 `22`，平台说明 `26`，仓内历史记录 `5`，测试/用例说明 `261`，未登记 docs 页面 `4`，第三方来源说明 `104`。

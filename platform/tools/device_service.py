@@ -14511,7 +14511,7 @@ class DeviceService:
             # Validate the installed pin before any firmware preparation.
             native_identity = spec.esp32sim_installation.identity(native_board)
             native_features = native_identity.get("service_features", ())
-            if units and device_id in {"nesso-n1", "tab5"} and "i2c-p4-c6" not in native_features:
+            if units and device_id in {"corep4x", "nesso-n1", "tab5"} and "i2c-p4-c6" not in native_features:
                 raise ServiceError("units_not_supported", "Runtime lacks native Port A support on this chip", 409)
             if any(unit["unit_id"] in {"pahub-v20", "pahub-v21"} for unit in units) and (
                 "i2c-pahub" not in native_features

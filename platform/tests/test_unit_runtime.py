@@ -42,6 +42,7 @@ class UnitRuntimeContractTests(unittest.TestCase):
         row = {"id": "external", "unit_id": "joystick2", "port_id": "port-a",
                "initial": {"x-position": 1234, "button-pressed": True}}
         for board, pins in (("core2", {"yellow": 32, "white": 33}),
+                            ("corep4x", {"yellow": 18, "white": 16}),
                             ("cores3", {"yellow": 2, "white": 1})):
             with self.subTest(board=board):
                 attachment, = self.registry.attachments(board, "esp32sim", [row])
@@ -203,7 +204,7 @@ class UnitRuntimeContractTests(unittest.TestCase):
     def test_full_visual_batch_has_explicit_runtime_boundaries(self):
         inventory = self.registry.inventory()
         self.assertEqual(len(inventory["units"]), 164)
-        self.assertEqual(len(inventory["hosts"]), 36)
+        self.assertEqual(len(inventory["hosts"]), 37)
 
 
 

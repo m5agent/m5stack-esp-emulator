@@ -18,6 +18,7 @@ PERIPHERAL_MODELS = json.loads((ROOT / "platform/peripherals/catalog.json").read
 sys.path.insert(0, str(ROOT / "platform/tools"))
 from serve import BrowserSite, Handler
 from device_service import DeviceService
+from device_service_specs import load_device_specs
 
 
 class ServeWorkbenchRouteTests(unittest.TestCase):
@@ -400,6 +401,38 @@ class ServePeripheralApiTests(unittest.TestCase):
         port = next(port for port in payload["hosts"][0]["ports"] if port["id"] == "port-a")
         self.assertEqual(port["pins"], {"yellow": 2, "white": 1})
         self.assertEqual(port["visual_port"], "grove")
+
+    def test_runtime_devices_have_unit_host_discovery_or_an_explicit_exception(self):
+        catalog = json.loads((ROOT / "devices/catalog.source.json").read_text())
+        qemu_browser = json.loads((ROOT / "platform/web/qemu-browser-profiles.json").read_text())
+        native_browser = json.loads((ROOT / "platform/web/esp32sim-browser-boards.json").read_text())
+        runtime_ids = (
+            {device_id for device_id, spec in load_device_specs().items() if spec.supported}
+            | {row["id"] for row in catalog["devices"] if row["runtime"].get("esp32sim")}
+            | {row["deviceId"] for row in qemu_browser["profiles"]}
+            | {row["deviceId"] for row in native_browser}
+        )
+        # Existing runtime devices awaiting a separate connector inventory.
+        exceptions = {
+            "cardputer", "chain-captain", "corematrix", "m5paper",
+            "paperdiy", "papers3", "timercamera", "unit-c6l",
+        }
+        hosts = {row["device_id"] for row in self.get_json("/api/v1/units")["hosts"]}
+        self.assertEqual((runtime_ids & DEVICE_IDS) - hosts, exceptions)
+
+    def test_corep4x_unit_inventory_exposes_qualified_port_a_attachment(self):
+        payload = self.get_json("/api/v1/units?device_id=corep4x")
+        host, = payload["hosts"]
+        self.assertEqual(host["device_id"], "corep4x")
+        port, = host["ports"]
+        self.assertEqual(port["id"], "port-a")
+        self.assertEqual(port["visual_port"], "grove")
+        self.assertEqual(port["pins"], {"yellow": 18, "white": 16})
+        admitted = [row for row in payload["units"] if row["host_admission"]["admitted"]]
+        self.assertEqual([row["id"] for row in admitted], ["joystick2"])
+        self.assertEqual(admitted[0]["host_admission"]["ports"], [
+            {"port_id": "port-a", "admitted": True, "runtime": "esp32sim"},
+        ])
 
     def test_unit_protocol_description_does_not_claim_guest_execution(self):
         payload = self.get_json("/api/v1/units/env-iii")

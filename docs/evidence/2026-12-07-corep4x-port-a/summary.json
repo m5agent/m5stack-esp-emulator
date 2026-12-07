@@ -1,0 +1,75 @@
+{
+  "validation": "virtual-device validation",
+  "status": "PASS",
+  "base_commit": "8f8d82428cc56e1b3d549e479627e19ef4ab519e",
+  "device_id": "corep4x",
+  "runtime": "esp32sim",
+  "runtime_identity": {
+    "commit": "334b8fcb98963e692a5d05c775e2b76b053ed0df",
+    "board": "m5stack-corep4x",
+    "binary_sha256": "001de80503e4f3a4ebda31ac47f52baada72f378ad80af51b4d7ed11ef29aa5f",
+    "rom_sha256": "90e723f71fe4701adee7e40bfab6971d8ecf5e356f4d5a81e77743248abc3a97"
+  },
+  "firmware": {
+    "fqbn": "m5stack:esp32:m5stack_corep4x",
+    "core_version": "3.3.10-a",
+    "merged_sha256": "527df1330b4c2007a28a0ef96d33cf6f682ba89d1ff8753bfb7fa2d0978e07e8",
+    "merged_bytes": 16777216
+  },
+  "discovery": {
+    "http_status": 200,
+    "admitted_units": [
+      "joystick2"
+    ]
+  },
+  "attached_fixture": {
+    "id": "joystick",
+    "unit_id": "joystick2",
+    "port_id": "port-a",
+    "initial": {
+      "x-position": 1234,
+      "y-position": -2345,
+      "button-pressed": true
+    },
+    "pins": {
+      "yellow": 18,
+      "white": 16
+    },
+    "visual_port": "grove"
+  },
+  "guest_bus": {
+    "controller": "I2C0",
+    "sda": 18,
+    "scl": 16,
+    "hz": 100000,
+    "address_7bit": "0x63",
+    "register_reads": [
+      "0x50..0x53",
+      "0x20"
+    ]
+  },
+  "runs": {
+    "detached": {
+      "session_id_sha256": "454d06e98cc4e98f9c02f3937c0c2ad150a03385e8db508d7fd4e261d8c23934",
+      "serial_marker": "COREP4X_PORT_A_NO_ACK status=2",
+      "board_controller_report": "[emu] Core P4X: DSI scans=0 panel_ready=false visible=false software I2C transactions=0 backlight PWM=None",
+      "raw_evidence_zip_sha256": "96f6fc382e471a40cf03c52ab07bf9b827d29eb62ec43a47267128e583eb8f51",
+      "cleanup": "stopped; purge=0"
+    },
+    "attached": {
+      "session_id_sha256": "635c17d42db10e314061d239e3d2c7259b56601939c3b4c5da368165a972117d",
+      "serial_marker": "COREP4X_PORT_A_JOYSTICK2 x=1234 y=-2345 button=0",
+      "board_controller_report": "[emu] Core P4X: DSI scans=0 panel_ready=false visible=false software I2C transactions=0 backlight PWM=None",
+      "raw_evidence_zip_sha256": "b5a1bc6c6b9a299b01bbae657bedc1720752e87bdb324c4a2eb59cd25c6a36e0",
+      "cleanup": "stopped; purge=0"
+    }
+  },
+  "observer_retry": "First detached run produced the expected NACK. The ZIP lacked controller telemetry because the request omitted the telemetry include; the corrected run collected it in both sessions.",
+  "not_run": [
+    "other Units",
+    "browser guest Unit attachment",
+    "physical hardware",
+    "Grove power switching",
+    "display rendering"
+  ]
+}
