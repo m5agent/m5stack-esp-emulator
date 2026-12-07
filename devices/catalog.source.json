@@ -1427,6 +1427,8 @@
         "architecture": "riscv32",
         "flash_bytes": 16777216,
         "psram_bytes": 33554432,
+        "dimensions_mm": [54.0, 54.0, 23.5],
+        "weight_g": 51.7,
         "display": {
           "type": "ips",
           "width": 480,
@@ -1463,8 +1465,8 @@
       "shell": {
         "preset": "core",
         "accent": "#5a8dee",
-        "screen_scale": 0.32,
-        "body_theme": "black-tablet"
+        "screen_scale": 0.72,
+        "body_theme": "silver"
       },
       "runtime": {
         "backend": "esp32sim",

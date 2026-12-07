@@ -1,0 +1,237 @@
+{
+  "source_commit": "7cb945d6202fe71424557b9847956f9378b5ff64",
+  "devices": {
+    "cardputer": {
+      "body": {
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "radial-gradient(circle at 35% 18%, rgba(255, 255, 255, 0.16), rgba(0, 0, 0, 0) 24%), linear-gradient(145deg, rgb(58, 64, 72), rgb(17, 21, 26) 58%, rgb(36, 42, 49))",
+        "borderTop": "1px solid rgba(255, 255, 255, 0.08)",
+        "borderRadius": "26px",
+        "boxShadow": "rgba(0, 0, 0, 0.55) 0px 30px 70px 0px, rgba(255, 255, 255, 0.2) 0px 1px 1px 0px inset, rgba(0, 0, 0, 0.45) 0px -8px 18px 0px inset",
+        "display": "flex"
+      },
+      "glass": {
+        "content": "none",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "none",
+        "borderTop": "0px none rgb(0, 0, 0)",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "display": "block"
+      },
+      "screen": {
+        "backgroundColor": "rgb(0, 0, 0)",
+        "backgroundImage": "none",
+        "borderTop": "0px none rgb(0, 0, 0)",
+        "borderRadius": "8px",
+        "boxShadow": "rgb(8, 10, 12) 0px 0px 0px 10px, rgb(36, 42, 49) 0px 0px 0px 12px, rgba(0, 0, 0, 0.9) 0px 0px 32px 0px inset",
+        "display": "block"
+      },
+      "controls": [
+        {
+          "id": "boot",
+          "disabled": false,
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "linear-gradient(color(srgb 0.642353 0.877647 0.764706), color(srgb 0.398118 0.609882 0.508235))",
+          "borderTop": "0px none rgb(16, 21, 26)",
+          "borderRadius": "8px",
+          "boxShadow": "rgba(0, 0, 0, 0.35) 0px 4px 10px 0px, rgba(255, 255, 255, 0.3) 0px 1px 0px 0px inset",
+          "display": "block"
+        },
+        {
+          "id": "reset",
+          "disabled": false,
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "linear-gradient(color(srgb 0.642353 0.877647 0.764706), color(srgb 0.398118 0.609882 0.508235))",
+          "borderTop": "0px none rgb(16, 21, 26)",
+          "borderRadius": "8px",
+          "boxShadow": "rgba(0, 0, 0, 0.35) 0px 4px 10px 0px, rgba(255, 255, 255, 0.3) 0px 1px 0px 0px inset",
+          "display": "block"
+        },
+        {
+          "id": "power",
+          "disabled": false,
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "linear-gradient(color(srgb 0.642353 0.877647 0.764706), color(srgb 0.398118 0.609882 0.508235))",
+          "borderTop": "0px none rgb(16, 21, 26)",
+          "borderRadius": "8px",
+          "boxShadow": "rgba(0, 0, 0, 0.35) 0px 4px 10px 0px, rgba(255, 255, 255, 0.3) 0px 1px 0px 0px inset",
+          "display": "block"
+        }
+      ]
+    },
+    "cardputer-adv": {
+      "body": {
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "linear-gradient(145deg, rgb(244, 244, 242), rgb(185, 190, 194) 46%, rgb(126, 133, 139))",
+        "borderTop": "1px solid rgba(25, 30, 35, 0.35)",
+        "borderRadius": "26px",
+        "boxShadow": "rgba(0, 0, 0, 0.55) 0px 30px 70px 0px, rgba(255, 255, 255, 0.2) 0px 1px 1px 0px inset, rgba(0, 0, 0, 0.45) 0px -8px 18px 0px inset",
+        "display": "flex"
+      },
+      "glass": {
+        "content": "none",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "none",
+        "borderTop": "0px none rgb(0, 0, 0)",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "display": "block"
+      },
+      "screen": {
+        "backgroundColor": "rgb(0, 0, 0)",
+        "backgroundImage": "none",
+        "borderTop": "0px none rgb(0, 0, 0)",
+        "borderRadius": "8px",
+        "boxShadow": "rgb(32, 35, 40) 0px 0px 0px 8px, rgb(136, 143, 148) 0px 0px 0px 10px, rgb(0, 0, 0) 0px 0px 20px 0px inset",
+        "display": "block"
+      },
+      "controls": []
+    },
+    "cardputer-zero": {
+      "body": {
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "linear-gradient(145deg, rgb(244, 244, 242), rgb(185, 190, 194) 46%, rgb(126, 133, 139))",
+        "borderTop": "1px solid rgba(25, 30, 35, 0.35)",
+        "borderRadius": "26px",
+        "boxShadow": "rgba(0, 0, 0, 0.55) 0px 30px 70px 0px, rgba(255, 255, 255, 0.2) 0px 1px 1px 0px inset, rgba(0, 0, 0, 0.45) 0px -8px 18px 0px inset",
+        "display": "flex"
+      },
+      "glass": {
+        "content": "none",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "none",
+        "borderTop": "0px none rgb(0, 0, 0)",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "display": "block"
+      },
+      "screen": {
+        "backgroundColor": "rgb(0, 0, 0)",
+        "backgroundImage": "none",
+        "borderTop": "0px none rgb(0, 0, 0)",
+        "borderRadius": "8px",
+        "boxShadow": "rgb(32, 35, 40) 0px 0px 0px 8px, rgb(136, 143, 148) 0px 0px 0px 10px, rgb(0, 0, 0) 0px 0px 20px 0px inset",
+        "display": "block"
+      },
+      "controls": []
+    },
+    "cores3": {
+      "body": {
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "linear-gradient(145deg, rgb(75, 79, 85), rgb(32, 35, 41) 45%, rgb(11, 13, 17))",
+        "borderTop": "1px solid rgba(255, 255, 255, 0.08)",
+        "borderRadius": "30px",
+        "boxShadow": "rgba(0, 0, 0, 0.55) 0px 30px 70px 0px, rgba(255, 255, 255, 0.2) 0px 1px 1px 0px inset, rgba(0, 0, 0, 0.45) 0px -8px 18px 0px inset",
+        "display": "flex"
+      },
+      "glass": {
+        "content": "none",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "none",
+        "borderTop": "0px none rgb(0, 0, 0)",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "display": "block"
+      },
+      "screen": {
+        "backgroundColor": "rgb(0, 0, 0)",
+        "backgroundImage": "none",
+        "borderTop": "0px none rgb(0, 0, 0)",
+        "borderRadius": "8px",
+        "boxShadow": "rgb(27, 30, 34) 0px 0px 0px 19px, rgb(75, 80, 86) 0px 0px 0px 21px, rgb(0, 0, 0) 0px 0px 32px 0px inset",
+        "display": "block"
+      },
+      "controls": [
+        {
+          "id": "power",
+          "disabled": false,
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "linear-gradient(color(srgb 0.366275 0.723922 1), color(srgb 0.149647 0.471529 0.72))",
+          "borderTop": "0px none rgb(16, 21, 26)",
+          "borderRadius": "8px",
+          "boxShadow": "rgba(0, 0, 0, 0.35) 0px 4px 10px 0px, rgba(255, 255, 255, 0.3) 0px 1px 0px 0px inset",
+          "display": "block"
+        }
+      ]
+    },
+    "core2": {
+      "body": {
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "linear-gradient(145deg, rgb(255, 255, 255), rgb(229, 229, 225) 52%, rgb(195, 197, 195))",
+        "borderTop": "1px solid rgba(100, 100, 100, 0.3)",
+        "borderRadius": "28px",
+        "boxShadow": "rgba(0, 0, 0, 0.55) 0px 30px 70px 0px, rgba(255, 255, 255, 0.2) 0px 1px 1px 0px inset, rgba(0, 0, 0, 0.45) 0px -8px 18px 0px inset",
+        "display": "flex"
+      },
+      "glass": {
+        "content": "none",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "none",
+        "borderTop": "0px none rgb(0, 0, 0)",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "display": "block"
+      },
+      "screen": {
+        "backgroundColor": "rgb(0, 0, 0)",
+        "backgroundImage": "none",
+        "borderTop": "0px none rgb(0, 0, 0)",
+        "borderRadius": "13px",
+        "boxShadow": "rgb(8, 9, 11) 0px 0px 0px 10px, rgb(140, 143, 142) 0px 0px 0px 12px, rgb(0, 0, 0) 0px 0px 20px 0px inset",
+        "display": "block"
+      },
+      "controls": [
+        {
+          "id": "power",
+          "disabled": false,
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "linear-gradient(color(srgb 0.902745 0.494902 0.494902), color(srgb 0.632471 0.265412 0.265412))",
+          "borderTop": "0px none rgb(16, 21, 26)",
+          "borderRadius": "8px",
+          "boxShadow": "rgba(0, 0, 0, 0.35) 0px 4px 10px 0px, rgba(255, 255, 255, 0.3) 0px 1px 0px 0px inset",
+          "display": "block"
+        }
+      ]
+    },
+    "tab5": {
+      "body": {
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "linear-gradient(145deg, rgb(217, 218, 221) 0px, rgb(217, 218, 221) 1%, rgb(17, 19, 21) 2%, rgb(17, 19, 21) 98%, rgb(184, 189, 193) 99%)",
+        "borderTop": "5px solid rgb(199, 201, 204)",
+        "borderRadius": "20px",
+        "boxShadow": "rgba(0, 0, 0, 0.55) 0px 30px 70px 0px, rgba(255, 255, 255, 0.2) 0px 1px 1px 0px inset, rgba(0, 0, 0, 0.45) 0px -8px 18px 0px inset",
+        "display": "flex"
+      },
+      "glass": {
+        "content": "none",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "none",
+        "borderTop": "0px none rgb(0, 0, 0)",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "display": "block"
+      },
+      "screen": {
+        "backgroundColor": "rgb(0, 0, 0)",
+        "backgroundImage": "none",
+        "borderTop": "0px none rgb(0, 0, 0)",
+        "borderRadius": "6px",
+        "boxShadow": "rgb(8, 9, 10) 0px 0px 0px 18px, rgb(45, 48, 51) 0px 0px 0px 20px",
+        "display": "block"
+      },
+      "controls": [
+        {
+          "id": "reset",
+          "disabled": false,
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "linear-gradient(color(srgb 0.482353 0.642353 0.946667), color(srgb 0.254118 0.398118 0.672))",
+          "borderTop": "0px none rgb(16, 21, 26)",
+          "borderRadius": "8px",
+          "boxShadow": "rgba(0, 0, 0, 0.35) 0px 4px 10px 0px, rgba(255, 255, 255, 0.3) 0px 1px 0px 0px inset",
+          "display": "block"
+        }
+      ]
+    }
+  }
+}

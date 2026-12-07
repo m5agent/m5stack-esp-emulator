@@ -448,11 +448,8 @@ summary {
   background: var(--m5-surface-subtle);
   color: var(--m5-ink);
 }
-.device-stage.has-raw-frame {
+.device-stage.has-raw-frame:where(:not([data-device-id="corep4x"])) {
   height: 260px;
-}
-#deviceMount[data-device-id="corep4x"].has-raw-frame {
-  display: none;
 }
 .raw-frame-panel {
   display: grid;
@@ -1176,8 +1173,14 @@ summary {
   .device-stage .device-body[data-device='papers3'] {
     transform: translate(-50%, -50%) scale(0.5);
   }
-  .device-stage.has-raw-frame {
+  .device-stage.has-raw-frame:where(:not([data-device-id="corep4x"])) {
     height: 200px;
+  }
+  .device-stage .device-body[data-device="corep4x"] {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(.64);
   }
   .device-stage .three-device-hint {
     max-width: calc(100% - 24px);

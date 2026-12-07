@@ -1976,9 +1976,11 @@ function applyBrowserFrame(frame, run) {
         state.shell?.viewer?.resize();
         state.shell?.resetView?.();
       }
-      $('frameStatus').textContent = `原始屏幕帧 ${frame.width} × ${frame.height} · 帧 ${frame.sequence}`;
-      canvas.dataset.frameSequence = frame.sequence;
-      return;
+      if (state.selected.id === 'stopwatch') {
+        $('frameStatus').textContent = `原始屏幕帧 ${frame.width} × ${frame.height} · 帧 ${frame.sequence}`;
+        canvas.dataset.frameSequence = frame.sequence;
+        return;
+      }
     }
     canvas.dataset.frameSequence = frame.sequence;
   }
