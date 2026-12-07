@@ -14,6 +14,14 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-12-07：PaperDIY / PaperS3 的 EPDiy RGB 出帧
+
+Virtual-device validation。esp32sim `99c04c05bb95b81b8b7dbfb73f9dbd5ccb097a30` 运行同一原版
+EDC Book 3.2.1（`4d0d1cb8…412d`），PaperDIY 显示「最近阅读 / 快速入门指南」，
+PaperS3 显示「A EDC Book v3.2.1 / 继续阅读」。PaperS3 的 UIFlow2 2.5.5 i80
+回归显示 CODE INFORMATION。三个会话均在导出证据后执行 `purge=0`。
+[总线、前后帧和身份摘要](evidence/2026-12-07-paper-lcdcam-rgb/README.md)。
+
 ## 2026-12-07：ESP32-S3 cache occupy 与 LX7 索引向量访问
 
 Virtual-device validation。esp32sim `d4de76199b811c45c5f222b19810d62bb7ea5ba8`
