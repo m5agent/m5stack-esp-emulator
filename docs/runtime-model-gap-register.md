@@ -377,6 +377,30 @@ StickS3 以同一固件会话的控制器与对端数据确认下列功能。矩
 均为 `NOT RUN`。浏览器 WASM 单独验证。剩余工作见
 [项目 Backlog](project-backlog.md)。
 
+### RUNTIME-11：C6 BLE 基带、PHY、中断与链路层 CCM（#415）
+
+| 字段 | 当前值 |
+| --- | --- |
+| 状态 | `OPEN`（`0x600A9400` 单块 AES 已修复，其余开放） |
+| 影响 | 使用真实 C6 BLE controller 的固件；没有 `--ble` + 匹配 ELF 时走原生 guest controller 的 Device Service 会话 |
+| 首次路径 | MeshCore v1.19.0 Unit C6L Companion BLE（`db509a04…`，组合 16 MiB `6570eb6f…`），BLE 初始化 |
+| 已修复 | `r_ble_hw_encrypt_block` 的 AES-128 ECB 单块 DMA：`MODE=1`、`LENGTH=16`、`DMA_ENABLE=3`、key/source/destination，成功后 `DONE`（`+0xC4`）可读。esp32sim `e400f34b` 引入，合并后 `a7fa0bf7` |
+| 当前现象 | 不再出现 `osi_assert_wrapper bt.c:451`，也不再软复位；控制台越过 SPIFFS 与 `disableCore0WDT()`，出现 PHY `pll_cal exceeds 2ms!!!`，随后空闲、没有广播 |
+| 当前阻断 | BLE 基带 `0x600A2000`、BLE PHY（`0x600A0800`/`0x600A0400` 的 PLL/PHY 校准）都只是寄存器 RAM；INTMTX 源 4/5/6/9/10（`BT_MAC`、`BT_BB`、`BT_BB_NMI`、`BLE_TIMER`、`BLE_SEC`）没有完成/事件语义——源 4 被映射到 CPU line 15，但 15 s 内 0 次中断，其余源从未断言 |
+| 链路层 CCM | `r_ble_phy_ccm_encrypt_block` 复用同一 `0x600A9400` 块（`+0x30`、`+0x38`，轮询 `+0xC0`）做链路层 CCM，当前仍落到寄存器 RAM；本轮只修复 HCI `LE Encrypt` 路径，CCM 数据面未验证 |
+| 证据 | [#415](https://github.com/m5agent/m5stack-esp-emulator/issues/415)；[同一固件证据](evidence/2026-12-07-unit-c6l-ble-aes/summary.json)；esp32sim [#43](https://github.com/m5agent/esp32sim/pull/43) |
+
+关闭条件：
+
+1. 按 guest 驱动建模 C6 BLE 基带与 PHY 的时钟、校准和握手寄存器，
+   不以 host 侧固定值代替 guest 路径；
+2. 让 INTMTX 源 4/5/6/9/10 由对应 BLE 控制器状态断言，并在同一会话中
+   观察到控制器继续初始化；
+3. 建模 `r_ble_phy_ccm_encrypt_block` 使用的 `+0x30`/`+0x38`/`+0xC0`
+   数据面，用 Core CCM 样本或真实加密链路验证密文和 MIC，而不是只置完成位；
+4. 同一固件至少到达广播或连接的可观察点；物理 RF、时序、广播内容与
+   电气行为仍单独标为 `NOT RUN`。
+
 ### RUNTIME-02：C6 Zigbee/802.15.4 运行时未建模
 
 | 字段 | 当前值 |
