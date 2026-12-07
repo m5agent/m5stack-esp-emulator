@@ -1,0 +1,932 @@
+{
+  "validation": "virtual-device validation",
+  "date": "2026-12-07",
+  "host_source_commit": "1c61899347b9cd6983a9869456f5ecf649d5cfc6",
+  "device": "Tab5 (ESP32-P4)",
+  "input": "Cold boot exact merged firmware with the default blank microSD and no peripheral input",
+  "cases": [
+    {
+      "issue": "#423",
+      "app": "Errant Moving Map v0.1.1",
+      "session": "60980cfca305…",
+      "firmware_sha256": "3605560af35c763f82fd4ff97e392040ef03f7446467fb66ce89f253c73e754b",
+      "flash_sha256": "b104ad8c84b767ed3f9dc6033a1041661969f156f70ff8dcccccffde8c06663b",
+      "runtime_commit": "334b8fcb98963e692a5d05c775e2b76b053ed0df",
+      "runtime_binary_sha256": "f51161cb81f9952d2d769696ad38117edffcced77e35340b8e32d3b602fb976c",
+      "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+      "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+      "runtime_board": "m5stack-tab5-auto",
+      "sd_sha256": "f3771c01672902b89c1c28ef160887a2117854d1863ec8a74d1ada65bdde811e",
+      "observation": "Map and Wi-Fi setup banner",
+      "app_frames": [
+        {
+          "path": "frame-002.png",
+          "started_s": 2.149,
+          "sampled_s": 2.355,
+          "colors": 3,
+          "nonblack": 2891,
+          "png_sha256": "7a680ef340f884d405ce00128a836d6d86599eb67372b21184dbd9e9edd22c43",
+          "pixel_sha256": "3d9cfa170b71f42f27c55ce4ea2291228748ded211704cce2610cda07db73bf0"
+        },
+        {
+          "path": "frame-017.png",
+          "started_s": 36.123,
+          "sampled_s": 36.378,
+          "colors": 51,
+          "nonblack": 878580,
+          "png_sha256": "128db44389fca2170395204eba31aeeed418b1552cdcfbc2e2f37a9270d0da90",
+          "pixel_sha256": "0cc9d3f83a636854a8c82c65d3cef552f037c0c370afb27e35ea79fbf3bb790c"
+        }
+      ],
+      "distinct_nonblank_frames": 6,
+      "serial_excerpt": [
+        "I (1193) feckless_umode: core 0: PMP granularity 128 bytes",
+        "I (1194) feckless_umode: core 1: PMP granularity 128 bytes",
+        "I (1915) feckless_umode: core 0: PMP granularity 128 bytes",
+        "I (1915) feckless_umode: core 1: PMP granularity 128 bytes",
+        "I (1197) feckless_umode: app_main on core 1",
+        "W (10057) feckless_umode: 1 window of 30 ms or more without a host call; the longest 30 ms on core 1, ending at a call to gfx_h from 0x000035bc in the app"
+      ],
+      "reset_count": 0,
+      "panic_count": 0,
+      "crash_status": "no_evidence",
+      "panel_scans_final": 2563,
+      "active_state": "running",
+      "cleanup": {
+        "state": "stopped",
+        "writable_flash_retained": false
+      },
+      "serial_capture_sha256": "cc7bf705bec24fd10d857d1c076f18c2f82f7c33e9e94a44da552f3449f894e5",
+      "session_evidence_zip_sha256": "48a83e6bf6148ef86f61c3f6e28fe30f0a39d36df53d8dcaa5f98e3b02854208",
+      "status": "PASS"
+    },
+    {
+      "issue": "#423",
+      "app": "Jinxed Writer v0.1.0",
+      "session": "f7ec1ce70eff…",
+      "firmware_sha256": "b3b2e572cc89546de7c87e242bd590ee89ab106c394ea41026779908a4693e2c",
+      "flash_sha256": "bdb32bedc5ae8aaf88fcccf5e5f1ce6fad738af9988c4550437a3e20343e8a63",
+      "runtime_commit": "334b8fcb98963e692a5d05c775e2b76b053ed0df",
+      "runtime_binary_sha256": "f51161cb81f9952d2d769696ad38117edffcced77e35340b8e32d3b602fb976c",
+      "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+      "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+      "runtime_board": "m5stack-tab5-auto",
+      "sd_sha256": "f3771c01672902b89c1c28ef160887a2117854d1863ec8a74d1ada65bdde811e",
+      "observation": "Editor with cursor and keyboard prompt",
+      "app_frames": [
+        {
+          "path": "frame-002.png",
+          "started_s": 2.161,
+          "sampled_s": 2.4,
+          "colors": 3,
+          "nonblack": 921600,
+          "png_sha256": "57dc8e58cb5767e07a99db61312d07e3efe34f8208249240f5b448fd3c8100fa",
+          "pixel_sha256": "5e0846db77220729b2e3c1350ffe7df09ef28ef27efe06c400034c00f8ec00e3"
+        }
+      ],
+      "distinct_nonblank_frames": 1,
+      "serial_excerpt": [
+        "I (577) feckless_umode: core 0: PMP granularity 128 bytes",
+        "I (577) feckless_umode: core 1: PMP granularity 128 bytes",
+        "I (578) feckless_umode: app_main on core 1",
+        "I (1194) feckless_umode: thread 1: 12288 bytes of stack in the box, priority 5, core 1"
+      ],
+      "reset_count": 0,
+      "panic_count": 0,
+      "crash_status": "no_evidence",
+      "panel_scans_final": 2768,
+      "active_state": "running",
+      "cleanup": {
+        "state": "stopped",
+        "writable_flash_retained": false
+      },
+      "serial_capture_sha256": "a0c7904c0b87ac3e827ba341c070aca3f23f2f4646ff1c0e4927749a8746420a",
+      "session_evidence_zip_sha256": "775b49945e3357eefec28d0a6b908251e782fd41c069565149050ebac9f5ff67",
+      "status": "PASS"
+    },
+    {
+      "issue": "#423",
+      "app": "Spurious Dictionary Reader v0.1.0",
+      "session": "b1e10489b38f…",
+      "firmware_sha256": "5774986f5cd107459631c87a51abd1de3702e2b79c3954cbe8b87c379deb5364",
+      "flash_sha256": "b70c3977627827d899a7b20b93fd541c61e8b3eaef4a78445294af7ac1c26f8b",
+      "runtime_commit": "334b8fcb98963e692a5d05c775e2b76b053ed0df",
+      "runtime_binary_sha256": "f51161cb81f9952d2d769696ad38117edffcced77e35340b8e32d3b602fb976c",
+      "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+      "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+      "runtime_board": "m5stack-tab5-auto",
+      "sd_sha256": "f3771c01672902b89c1c28ef160887a2117854d1863ec8a74d1ada65bdde811e",
+      "observation": "No dictionary screen with StarDict instructions",
+      "app_frames": [
+        {
+          "path": "frame-002.png",
+          "started_s": 2.174,
+          "sampled_s": 2.405,
+          "colors": 4,
+          "nonblack": 921600,
+          "png_sha256": "2082b7e3125e2c4be66359b8f85fa8d56d0393a17867b569040060b24189a7e3",
+          "pixel_sha256": "51ef93fcb8a52facff546a8c0e1739498f7e7e6bc3017cbfa68b13fbba14c12e"
+        },
+        {
+          "path": "frame-003.png",
+          "started_s": 4.418,
+          "sampled_s": 4.651,
+          "colors": 4,
+          "nonblack": 921600,
+          "png_sha256": "ff2c334d1c8d9ec346e6b5090c6ff2d5d5f824534b241d9696090a05cbb5c401",
+          "pixel_sha256": "e3d8ddad5659fd594a74e69495a5516d22a94c270c24373a9b60d3c9367c2421"
+        }
+      ],
+      "distinct_nonblank_frames": 2,
+      "serial_excerpt": [
+        "I (1342) feckless_umode: core 0: PMP granularity 128 bytes",
+        "I (1342) feckless_umode: core 1: PMP granularity 128 bytes",
+        "I (1343) feckless_umode: app_main on core 1",
+        "W (1343) spurious: === Spurious v0.1.0, built Dec  4 2026 18:40:55, ESP-IDF v6.1 ==="
+      ],
+      "reset_count": 0,
+      "panic_count": 0,
+      "crash_status": "no_evidence",
+      "panel_scans_final": 2759,
+      "active_state": "running",
+      "cleanup": {
+        "state": "stopped",
+        "writable_flash_retained": false
+      },
+      "serial_capture_sha256": "8fbf2004d663e133502445647f0b02abe14f22578814ff680551143ef82eeaf7",
+      "session_evidence_zip_sha256": "1c46cb69b9d920e756c4221e63e10bc4daa61ddce652d458268de8c911ecf725",
+      "status": "PASS"
+    },
+    {
+      "issue": "#419",
+      "app": "MeshCore-P4 Tab5 v1.0.1",
+      "session": "abca6b4f120e…",
+      "firmware_sha256": "f2cf86cdc1d66a4bd22e475e04fd6caf32c73eb56a7f0a0cca7c3ef3defb0837",
+      "flash_sha256": "86810613d3d791149a639174aee7b6677c26c1093cdea98afd2dc01c89731071",
+      "runtime_commit": "334b8fcb98963e692a5d05c775e2b76b053ed0df",
+      "runtime_binary_sha256": "f51161cb81f9952d2d769696ad38117edffcced77e35340b8e32d3b602fb976c",
+      "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+      "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+      "runtime_board": "m5stack-tab5-auto",
+      "sd_sha256": "f3771c01672902b89c1c28ef160887a2117854d1863ec8a74d1ada65bdde811e",
+      "observation": "Radio connection menu with changing frames",
+      "app_frames": [
+        {
+          "path": "frame-003.png",
+          "started_s": 4.35,
+          "sampled_s": 4.592,
+          "colors": 199,
+          "nonblack": 921600,
+          "png_sha256": "64f2cfca8d554c88c996b77f516d716fe7169785860318f54be3343eada3352a",
+          "pixel_sha256": "3e0f5178578da3672b9fa399fe9babf970d5f81ed7777f036698192153e89c23"
+        },
+        {
+          "path": "frame-010.png",
+          "started_s": 20.175,
+          "sampled_s": 20.421,
+          "colors": 109,
+          "nonblack": 921600,
+          "png_sha256": "6f02153efdc9f9576f0c8e37bb1289158c4011edf148dcafe6a4431d3f78074d",
+          "pixel_sha256": "7155ce2969e305a97d4ebdde4af31177423ad374e94272e36f54260d6e854baf"
+        }
+      ],
+      "distinct_nonblank_frames": 6,
+      "serial_excerpt": [
+        "I (2639) gpio: GPIO[7]| InputEn: 0| OutputEn: 0| OpenDrain: 0| Pullup: 1| Pulldown: 0| Intr:0",
+        "I (3219) tab5-meshcore: esp_hosted_init()",
+        "I (3239) tab5-meshcore: internal heap free 201 KB, PSRAM free 26176 KB"
+      ],
+      "reset_count": 0,
+      "panic_count": 0,
+      "crash_status": "no_evidence",
+      "panel_scans_final": 1517,
+      "active_state": "running",
+      "cleanup": {
+        "state": "stopped",
+        "writable_flash_retained": false
+      },
+      "serial_capture_sha256": "a535705802c3d59d26d91cb4f98b9c87680f07fc1295c49e596774e94a2674d9",
+      "session_evidence_zip_sha256": "ec3725ad11ddbc72ce656ecd55080123980798b0479e63e0fd9666d948a0de02",
+      "status": "PASS"
+    }
+  ],
+  "hamradio_cold_boot": {
+    "method": "Wall time from Device Service session create request to first received matching RGB frame",
+    "screen_pixel_sha256": "bfe3885ce8b5cf0516cfc2a9891ee88cfe930a32c8887db8f1f8231ef2372c9d",
+    "samples": {
+      "base": [
+        {
+          "sampled_s": 3.734,
+          "request_started_s": 3.5,
+          "host_load_1m": 4.89,
+          "runtime_commit": "6cb7d18f813376d5094221f06dd457b9be16562a",
+          "runtime_binary_sha256": "7d4599dc993936680b26517c789b5f30d8f9446f5926ac3ae042599e6f702637",
+          "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+          "firmware_sha256": "c910091ec7ec8e5823e97d967a28af023102f71c5d147bce5adb22e13895c3d0"
+        },
+        {
+          "sampled_s": 3.277,
+          "request_started_s": 3.033,
+          "host_load_1m": 4.9,
+          "runtime_commit": "6cb7d18f813376d5094221f06dd457b9be16562a",
+          "runtime_binary_sha256": "7d4599dc993936680b26517c789b5f30d8f9446f5926ac3ae042599e6f702637",
+          "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+          "firmware_sha256": "c910091ec7ec8e5823e97d967a28af023102f71c5d147bce5adb22e13895c3d0"
+        },
+        {
+          "sampled_s": 3.232,
+          "request_started_s": 2.998,
+          "host_load_1m": 4.68,
+          "runtime_commit": "6cb7d18f813376d5094221f06dd457b9be16562a",
+          "runtime_binary_sha256": "7d4599dc993936680b26517c789b5f30d8f9446f5926ac3ae042599e6f702637",
+          "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+          "firmware_sha256": "c910091ec7ec8e5823e97d967a28af023102f71c5d147bce5adb22e13895c3d0"
+        }
+      ],
+      "final": [
+        {
+          "sampled_s": 4.047,
+          "request_started_s": 3.81,
+          "host_load_1m": 4.98,
+          "runtime_commit": "334b8fcb98963e692a5d05c775e2b76b053ed0df",
+          "runtime_binary_sha256": "f51161cb81f9952d2d769696ad38117edffcced77e35340b8e32d3b602fb976c",
+          "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+          "firmware_sha256": "c910091ec7ec8e5823e97d967a28af023102f71c5d147bce5adb22e13895c3d0"
+        },
+        {
+          "sampled_s": 3.253,
+          "request_started_s": 3.012,
+          "host_load_1m": 4.83,
+          "runtime_commit": "334b8fcb98963e692a5d05c775e2b76b053ed0df",
+          "runtime_binary_sha256": "f51161cb81f9952d2d769696ad38117edffcced77e35340b8e32d3b602fb976c",
+          "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+          "firmware_sha256": "c910091ec7ec8e5823e97d967a28af023102f71c5d147bce5adb22e13895c3d0"
+        },
+        {
+          "sampled_s": 3.221,
+          "request_started_s": 2.987,
+          "host_load_1m": 4.63,
+          "runtime_commit": "334b8fcb98963e692a5d05c775e2b76b053ed0df",
+          "runtime_binary_sha256": "f51161cb81f9952d2d769696ad38117edffcced77e35340b8e32d3b602fb976c",
+          "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+          "firmware_sha256": "c910091ec7ec8e5823e97d967a28af023102f71c5d147bce5adb22e13895c3d0"
+        }
+      ]
+    },
+    "medians_s": {
+      "base": 3.277,
+      "final": 3.253
+    },
+    "slowdown_percent": -0.73
+  },
+  "previous_runs": [
+    {
+      "validation": "virtual-device validation",
+      "date": "2026-12-07",
+      "host_source_commit": "b490175fe5eadd4811025c486206772c749e2634",
+      "device": "Tab5 (ESP32-P4)",
+      "input": "Cold boot exact merged firmware with the default blank microSD and no peripheral input",
+      "cases": [
+        {
+          "issue": "#423",
+          "app": "Errant Moving Map v0.1.1",
+          "session": "43022769de04…",
+          "firmware_sha256": "3605560af35c763f82fd4ff97e392040ef03f7446467fb66ce89f253c73e754b",
+          "flash_sha256": "b104ad8c84b767ed3f9dc6033a1041661969f156f70ff8dcccccffde8c06663b",
+          "runtime_commit": "95c8d62f933795a1c8ba2a5ebbee21b69f3c750c",
+          "runtime_binary_sha256": "d2a4e4710e43c828fefad8f39adf60619e9cd7a40e3271e983ca45bc8ae1e3d2",
+          "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+          "runtime_board": "m5stack-tab5-auto",
+          "sd_sha256": "f3771c01672902b89c1c28ef160887a2117854d1863ec8a74d1ada65bdde811e",
+          "observation": "world map and the Wi-Fi setup banner",
+          "app_frames": [
+            {
+              "path": "frame-002.png",
+              "started_s": 2.161,
+              "sampled_s": 2.384,
+              "colors": 3,
+              "nonblack": 2891,
+              "png_sha256": "7a680ef340f884d405ce00128a836d6d86599eb67372b21184dbd9e9edd22c43",
+              "pixel_sha256": "3d9cfa170b71f42f27c55ce4ea2291228748ded211704cce2610cda07db73bf0"
+            },
+            {
+              "path": "frame-003.png",
+              "started_s": 4.4,
+              "sampled_s": 4.668,
+              "colors": 48,
+              "nonblack": 784507,
+              "png_sha256": "9361c344f8829a9b9457c44ac7f87b3eea5893d5732a73dd716b78c4d45f0bd1",
+              "pixel_sha256": "c591513b124783259c432d89b18d2d0f5673f89c48367a677ba6b9450ad60889"
+            },
+            {
+              "path": "frame-007.png",
+              "started_s": 13.53,
+              "sampled_s": 13.787,
+              "colors": 51,
+              "nonblack": 878272,
+              "png_sha256": "3339a6d4bfdf542b73d568ac9d5693edfa401316f9584cd984ce86350c46a39c",
+              "pixel_sha256": "ca71fbbd8957c12051181a6ddfa799408d73dafe183dbddc33604957787c84a3"
+            }
+          ],
+          "serial_excerpt": [
+            "I (1193) feckless_umode: core 0: PMP granularity 128 bytes",
+            "I (1197) feckless_umode: app_main on core 1",
+            "W (10057) feckless_umode: 1 window of 30 ms or more without a host call; the longest 30 ms on core 1, ending at a call to gfx_h from 0x000035bc in the app",
+            "I (10304) errant: net , build none, 0 requests (0 connections, 0 failed), 0 KB, last 0 ms; tiles 0 cache, 0 card, 0 network, 0 errors"
+          ],
+          "fault_lines": [],
+          "reset_count": 0,
+          "crash_status": "no_evidence",
+          "panel_scans_final": 1228,
+          "active_state": "running",
+          "cleanup": {
+            "state": "stopped",
+            "writable_flash_retained": false
+          },
+          "serial_capture_sha256": "124710ef141057029b8273f0f4c2022fafa187465134bdd6fc8821d0b02dc41e",
+          "session_evidence_zip_sha256": "31dc36b38065a4040dceea8bffd21afb900057c12dd5a54688930b0d9466bf93",
+          "status": "PASS"
+        },
+        {
+          "issue": "#423",
+          "app": "Jinxed Writer v0.1.0",
+          "session": "65e703c8ec74…",
+          "firmware_sha256": "b3b2e572cc89546de7c87e242bd590ee89ab106c394ea41026779908a4693e2c",
+          "flash_sha256": "bdb32bedc5ae8aaf88fcccf5e5f1ce6fad738af9988c4550437a3e20343e8a63",
+          "runtime_commit": "95c8d62f933795a1c8ba2a5ebbee21b69f3c750c",
+          "runtime_binary_sha256": "d2a4e4710e43c828fefad8f39adf60619e9cd7a40e3271e983ca45bc8ae1e3d2",
+          "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+          "runtime_board": "m5stack-tab5-auto",
+          "sd_sha256": "f3771c01672902b89c1c28ef160887a2117854d1863ec8a74d1ada65bdde811e",
+          "observation": "editor cursor, dated document, and no-keyboard indicator",
+          "app_frames": [
+            {
+              "path": "frame-002.png",
+              "started_s": 2.154,
+              "sampled_s": 2.394,
+              "colors": 3,
+              "nonblack": 921600,
+              "png_sha256": "57dc8e58cb5767e07a99db61312d07e3efe34f8208249240f5b448fd3c8100fa",
+              "pixel_sha256": "5e0846db77220729b2e3c1350ffe7df09ef28ef27efe06c400034c00f8ec00e3"
+            }
+          ],
+          "serial_excerpt": [
+            "I (577) feckless_umode: core 0: PMP granularity 128 bytes",
+            "I (578) feckless_umode: app_main on core 1",
+            "W (581) jinxed: RTC time not trusted; files keep FAT's default date",
+            "I (1194) feckless_umode: thread 1: 12288 bytes of stack in the box, priority 5, core 1"
+          ],
+          "fault_lines": [],
+          "reset_count": 0,
+          "crash_status": "no_evidence",
+          "panel_scans_final": 1153,
+          "active_state": "running",
+          "cleanup": {
+            "state": "stopped",
+            "writable_flash_retained": false
+          },
+          "serial_capture_sha256": "79bcdb77763a01b1965314b6c58555556198b842a26aa00f6bd8888408d2004c",
+          "session_evidence_zip_sha256": "2e4ffab8cad935ddebddfe32285c9e232dda4d18becdfdd4e61b45c297331639",
+          "status": "PASS"
+        },
+        {
+          "issue": "#423",
+          "app": "Spurious Dictionary Reader v0.1.0",
+          "session": "361b954c2256…",
+          "firmware_sha256": "5774986f5cd107459631c87a51abd1de3702e2b79c3954cbe8b87c379deb5364",
+          "flash_sha256": "b70c3977627827d899a7b20b93fd541c61e8b3eaef4a78445294af7ac1c26f8b",
+          "runtime_commit": "95c8d62f933795a1c8ba2a5ebbee21b69f3c750c",
+          "runtime_binary_sha256": "d2a4e4710e43c828fefad8f39adf60619e9cd7a40e3271e983ca45bc8ae1e3d2",
+          "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+          "runtime_board": "m5stack-tab5-auto",
+          "sd_sha256": "f3771c01672902b89c1c28ef160887a2117854d1863ec8a74d1ada65bdde811e",
+          "observation": "Spurious No dictionary screen with StarDict instructions",
+          "app_frames": [
+            {
+              "path": "frame-002.png",
+              "started_s": 2.163,
+              "sampled_s": 2.385,
+              "colors": 4,
+              "nonblack": 921600,
+              "png_sha256": "2082b7e3125e2c4be66359b8f85fa8d56d0393a17867b569040060b24189a7e3",
+              "pixel_sha256": "51ef93fcb8a52facff546a8c0e1739498f7e7e6bc3017cbfa68b13fbba14c12e"
+            },
+            {
+              "path": "frame-003.png",
+              "started_s": 4.403,
+              "sampled_s": 4.64,
+              "colors": 4,
+              "nonblack": 921600,
+              "png_sha256": "ff2c334d1c8d9ec346e6b5090c6ff2d5d5f824534b241d9696090a05cbb5c401",
+              "pixel_sha256": "e3d8ddad5659fd594a74e69495a5516d22a94c270c24373a9b60d3c9367c2421"
+            }
+          ],
+          "serial_excerpt": [
+            "I (1342) feckless_umode: core 0: PMP granularity 128 bytes",
+            "I (1343) feckless_umode: app_main on core 1",
+            "I (1343) standalone: the reader in a box of 24576 KB"
+          ],
+          "fault_lines": [],
+          "reset_count": 0,
+          "crash_status": "no_evidence",
+          "panel_scans_final": 1147,
+          "active_state": "running",
+          "cleanup": {
+            "state": "stopped",
+            "writable_flash_retained": false
+          },
+          "serial_capture_sha256": "85133f6bddd7033e1a9319076a0ea508b44e2d2b36ae916205e7e30946547bce",
+          "session_evidence_zip_sha256": "2a56bd311f02f679db1c99827646f7959ebe42d4382e16e2055d229b265bca25",
+          "status": "PASS"
+        },
+        {
+          "issue": "#419",
+          "app": "MeshCore-P4 Tab5 v1.0.1",
+          "session": "17cce9e89792…",
+          "firmware_sha256": "f2cf86cdc1d66a4bd22e475e04fd6caf32c73eb56a7f0a0cca7c3ef3defb0837",
+          "flash_sha256": "86810613d3d791149a639174aee7b6677c26c1093cdea98afd2dc01c89731071",
+          "runtime_commit": "95c8d62f933795a1c8ba2a5ebbee21b69f3c750c",
+          "runtime_binary_sha256": "d2a4e4710e43c828fefad8f39adf60619e9cd7a40e3271e983ca45bc8ae1e3d2",
+          "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+          "runtime_board": "m5stack-tab5-auto",
+          "sd_sha256": "f3771c01672902b89c1c28ef160887a2117854d1863ec8a74d1ada65bdde811e",
+          "observation": "radio connection menu with changing framebuffer",
+          "app_frames": [
+            {
+              "path": "frame-004.png",
+              "started_s": 6.584,
+              "sampled_s": 6.837,
+              "colors": 109,
+              "nonblack": 921600,
+              "png_sha256": "63fc2eadae254076aa9ed3109be612a5e36a9a6475d719bc80e91c8ac2153e7e",
+              "pixel_sha256": "3ee435bf9744fa8c3313c42fcba57185de49e879c8529c91232b07d4bfbbf49e"
+            },
+            {
+              "path": "frame-006.png",
+              "started_s": 11.115,
+              "sampled_s": 11.374,
+              "colors": 109,
+              "nonblack": 921600,
+              "png_sha256": "18bab8cd9e0f5cdbe1c8c47a512c44b4d20bbac0ae560c99abc80972578358f1",
+              "pixel_sha256": "b13b273ff69f892f45ebb8ac863a8ad3432a577e85377f2955355d0d84936d43"
+            },
+            {
+              "path": "frame-011.png",
+              "started_s": 22.472,
+              "sampled_s": 22.771,
+              "colors": 109,
+              "nonblack": 921600,
+              "png_sha256": "6f02153efdc9f9576f0c8e37bb1289158c4011edf148dcafe6a4431d3f78074d",
+              "pixel_sha256": "7155ce2969e305a97d4ebdde4af31177423ad374e94272e36f54260d6e854baf"
+            }
+          ],
+          "serial_excerpt": [
+            "I (2639) gpio: GPIO[7]| InputEn: 0| OutputEn: 0| OpenDrain: 0| Pullup: 1| Pulldown: 0| Intr:0",
+            "I (3219) tab5-meshcore: esp_hosted_init()",
+            "I (3219) mc-native: probe no SX126x: status 0x00 mode 0, sync 0000, BUSY stuck 100ms version '' errors 0x0000",
+            "I (3239) tab5-meshcore: internal heap free 201 KB, PSRAM free 26176 KB"
+          ],
+          "fault_lines": [],
+          "reset_count": 0,
+          "crash_status": "no_evidence",
+          "panel_scans_final": 879,
+          "active_state": "running",
+          "cleanup": {
+            "state": "stopped",
+            "writable_flash_retained": false
+          },
+          "serial_capture_sha256": "1d0d3d0242d60634d5fd57ca98ec20a1e13ad05fa233a74a67528e80764439e6",
+          "session_evidence_zip_sha256": "dc4764846491e2e93ad1c35071cc128355d986e462afb257dbe20cf9ec3047c3",
+          "status": "PASS"
+        }
+      ],
+      "not_run": [
+        "Physical Tab5",
+        "Typed text or dictionary lookup",
+        "GPS fix or over-the-air MeshCore transport"
+      ]
+    },
+    {
+      "validation": "virtual-device validation",
+      "date": "2026-12-07",
+      "host_source_commit": "e85835ab8cc1a1f7ec207de48b613cf3a82599df",
+      "device": "Tab5 (ESP32-P4)",
+      "input": "Cold boot exact merged firmware with the default blank microSD and no peripheral input",
+      "cases": [
+        {
+          "issue": "#423",
+          "app": "Errant Moving Map v0.1.1",
+          "session": "9e5c0f7b8c9b…",
+          "firmware_sha256": "3605560af35c763f82fd4ff97e392040ef03f7446467fb66ce89f253c73e754b",
+          "flash_sha256": "b104ad8c84b767ed3f9dc6033a1041661969f156f70ff8dcccccffde8c06663b",
+          "runtime_commit": "bd653f85a273037e9a4c283a0437d8df8aefac4e",
+          "runtime_binary_sha256": "8bda8a3a494c0ad2fb9950612793c90d1165d103ffc5d4105cefdd6ea6e64fb6",
+          "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+          "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+          "runtime_board": "m5stack-tab5-auto",
+          "sd_sha256": "f3771c01672902b89c1c28ef160887a2117854d1863ec8a74d1ada65bdde811e",
+          "observation": "Map and Wi-Fi setup banner",
+          "app_frames": [
+            {
+              "path": "frame-002.png",
+              "started_s": 2.144,
+              "sampled_s": 2.36,
+              "colors": 3,
+              "nonblack": 2891,
+              "png_sha256": "7a680ef340f884d405ce00128a836d6d86599eb67372b21184dbd9e9edd22c43",
+              "pixel_sha256": "3d9cfa170b71f42f27c55ce4ea2291228748ded211704cce2610cda07db73bf0"
+            },
+            {
+              "path": "frame-017.png",
+              "started_s": 36.206,
+              "sampled_s": 36.456,
+              "colors": 51,
+              "nonblack": 878580,
+              "png_sha256": "128db44389fca2170395204eba31aeeed418b1552cdcfbc2e2f37a9270d0da90",
+              "pixel_sha256": "0cc9d3f83a636854a8c82c65d3cef552f037c0c370afb27e35ea79fbf3bb790c"
+            }
+          ],
+          "distinct_nonblank_frames": 6,
+          "serial_excerpt": [
+            "I (1193) feckless_umode: core 0: PMP granularity 128 bytes",
+            "I (1194) feckless_umode: core 1: PMP granularity 128 bytes",
+            "I (1915) feckless_umode: core 0: PMP granularity 128 bytes",
+            "I (1915) feckless_umode: core 1: PMP granularity 128 bytes",
+            "I (1197) feckless_umode: app_main on core 1",
+            "W (10057) feckless_umode: 1 window of 30 ms or more without a host call; the longest 30 ms on core 1, ending at a call to gfx_h from 0x000035bc in the app"
+          ],
+          "reset_count": 0,
+          "panic_count": 0,
+          "crash_status": "no_evidence",
+          "panel_scans_final": 2568,
+          "active_state": "running",
+          "cleanup": {
+            "state": "stopped",
+            "writable_flash_retained": false
+          },
+          "serial_capture_sha256": "19d23dc4511debd85c850168418856178b4d0c70e70801e8bc53efaf6b7dccdc",
+          "session_evidence_zip_sha256": "3c7ed2a3dc375acb5181668f71ff5c75172c8cf1b6c32aeffcb6e61ebbf5c763",
+          "status": "PASS"
+        },
+        {
+          "issue": "#423",
+          "app": "Jinxed Writer v0.1.0",
+          "session": "24d8b18b93e9…",
+          "firmware_sha256": "b3b2e572cc89546de7c87e242bd590ee89ab106c394ea41026779908a4693e2c",
+          "flash_sha256": "bdb32bedc5ae8aaf88fcccf5e5f1ce6fad738af9988c4550437a3e20343e8a63",
+          "runtime_commit": "bd653f85a273037e9a4c283a0437d8df8aefac4e",
+          "runtime_binary_sha256": "8bda8a3a494c0ad2fb9950612793c90d1165d103ffc5d4105cefdd6ea6e64fb6",
+          "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+          "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+          "runtime_board": "m5stack-tab5-auto",
+          "sd_sha256": "f3771c01672902b89c1c28ef160887a2117854d1863ec8a74d1ada65bdde811e",
+          "observation": "Editor with cursor and keyboard prompt",
+          "app_frames": [
+            {
+              "path": "frame-002.png",
+              "started_s": 2.138,
+              "sampled_s": 2.372,
+              "colors": 3,
+              "nonblack": 921600,
+              "png_sha256": "57dc8e58cb5767e07a99db61312d07e3efe34f8208249240f5b448fd3c8100fa",
+              "pixel_sha256": "5e0846db77220729b2e3c1350ffe7df09ef28ef27efe06c400034c00f8ec00e3"
+            }
+          ],
+          "distinct_nonblank_frames": 1,
+          "serial_excerpt": [
+            "I (577) feckless_umode: core 0: PMP granularity 128 bytes",
+            "I (577) feckless_umode: core 1: PMP granularity 128 bytes",
+            "I (578) feckless_umode: app_main on core 1",
+            "I (1194) feckless_umode: thread 1: 12288 bytes of stack in the box, priority 5, core 1"
+          ],
+          "reset_count": 0,
+          "panic_count": 0,
+          "crash_status": "no_evidence",
+          "panel_scans_final": 2763,
+          "active_state": "running",
+          "cleanup": {
+            "state": "stopped",
+            "writable_flash_retained": false
+          },
+          "serial_capture_sha256": "c578f5b31e72764193fd8b8588d9651168736bb8640dedfe116d73811f41acfb",
+          "session_evidence_zip_sha256": "11488bf07ab9c86bb4bd5e601d62466a019aeb680fc8bbb2df87abdb47afd9bd",
+          "status": "PASS"
+        },
+        {
+          "issue": "#423",
+          "app": "Spurious Dictionary Reader v0.1.0",
+          "session": "21a1e9421465…",
+          "firmware_sha256": "5774986f5cd107459631c87a51abd1de3702e2b79c3954cbe8b87c379deb5364",
+          "flash_sha256": "b70c3977627827d899a7b20b93fd541c61e8b3eaef4a78445294af7ac1c26f8b",
+          "runtime_commit": "bd653f85a273037e9a4c283a0437d8df8aefac4e",
+          "runtime_binary_sha256": "8bda8a3a494c0ad2fb9950612793c90d1165d103ffc5d4105cefdd6ea6e64fb6",
+          "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+          "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+          "runtime_board": "m5stack-tab5-auto",
+          "sd_sha256": "f3771c01672902b89c1c28ef160887a2117854d1863ec8a74d1ada65bdde811e",
+          "observation": "No dictionary screen with StarDict instructions",
+          "app_frames": [
+            {
+              "path": "frame-002.png",
+              "started_s": 2.16,
+              "sampled_s": 2.39,
+              "colors": 4,
+              "nonblack": 921600,
+              "png_sha256": "2082b7e3125e2c4be66359b8f85fa8d56d0393a17867b569040060b24189a7e3",
+              "pixel_sha256": "51ef93fcb8a52facff546a8c0e1739498f7e7e6bc3017cbfa68b13fbba14c12e"
+            },
+            {
+              "path": "frame-003.png",
+              "started_s": 4.401,
+              "sampled_s": 4.633,
+              "colors": 4,
+              "nonblack": 921600,
+              "png_sha256": "ff2c334d1c8d9ec346e6b5090c6ff2d5d5f824534b241d9696090a05cbb5c401",
+              "pixel_sha256": "e3d8ddad5659fd594a74e69495a5516d22a94c270c24373a9b60d3c9367c2421"
+            }
+          ],
+          "distinct_nonblank_frames": 2,
+          "serial_excerpt": [
+            "I (1342) feckless_umode: core 0: PMP granularity 128 bytes",
+            "I (1342) feckless_umode: core 1: PMP granularity 128 bytes",
+            "I (1343) feckless_umode: app_main on core 1",
+            "W (1343) spurious: === Spurious v0.1.0, built Dec  4 2026 18:40:55, ESP-IDF v6.1 ==="
+          ],
+          "reset_count": 0,
+          "panic_count": 0,
+          "crash_status": "no_evidence",
+          "panel_scans_final": 2759,
+          "active_state": "running",
+          "cleanup": {
+            "state": "stopped",
+            "writable_flash_retained": false
+          },
+          "serial_capture_sha256": "1caac40d8d7c2e34fc471331a59f75531f8ab27adf201d05de141abb8988c8e7",
+          "session_evidence_zip_sha256": "92208b93b9a3ecd457f14443b9bcceccab8d9110e95cce0d8fcca282da12ee69",
+          "status": "PASS"
+        },
+        {
+          "issue": "#419",
+          "app": "MeshCore-P4 Tab5 v1.0.1",
+          "session": "39a833688447…",
+          "firmware_sha256": "f2cf86cdc1d66a4bd22e475e04fd6caf32c73eb56a7f0a0cca7c3ef3defb0837",
+          "flash_sha256": "86810613d3d791149a639174aee7b6677c26c1093cdea98afd2dc01c89731071",
+          "runtime_commit": "bd653f85a273037e9a4c283a0437d8df8aefac4e",
+          "runtime_binary_sha256": "8bda8a3a494c0ad2fb9950612793c90d1165d103ffc5d4105cefdd6ea6e64fb6",
+          "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+          "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+          "runtime_board": "m5stack-tab5-auto",
+          "sd_sha256": "f3771c01672902b89c1c28ef160887a2117854d1863ec8a74d1ada65bdde811e",
+          "observation": "Radio connection menu with changing frames",
+          "app_frames": [
+            {
+              "path": "frame-003.png",
+              "started_s": 4.365,
+              "sampled_s": 4.602,
+              "colors": 199,
+              "nonblack": 921600,
+              "png_sha256": "64f2cfca8d554c88c996b77f516d716fe7169785860318f54be3343eada3352a",
+              "pixel_sha256": "3e0f5178578da3672b9fa399fe9babf970d5f81ed7777f036698192153e89c23"
+            },
+            {
+              "path": "frame-009.png",
+              "started_s": 17.922,
+              "sampled_s": 18.169,
+              "colors": 109,
+              "nonblack": 921600,
+              "png_sha256": "6f02153efdc9f9576f0c8e37bb1289158c4011edf148dcafe6a4431d3f78074d",
+              "pixel_sha256": "7155ce2969e305a97d4ebdde4af31177423ad374e94272e36f54260d6e854baf"
+            }
+          ],
+          "distinct_nonblank_frames": 6,
+          "serial_excerpt": [
+            "I (2639) gpio: GPIO[7]| InputEn: 0| OutputEn: 0| OpenDrain: 0| Pullup: 1| Pulldown: 0| Intr:0",
+            "I (3219) tab5-meshcore: esp_hosted_init()",
+            "I (3239) tab5-meshcore: internal heap free 201 KB, PSRAM free 26176 KB"
+          ],
+          "reset_count": 0,
+          "panic_count": 0,
+          "crash_status": "no_evidence",
+          "panel_scans_final": 1517,
+          "active_state": "running",
+          "cleanup": {
+            "state": "stopped",
+            "writable_flash_retained": false
+          },
+          "serial_capture_sha256": "b55e56e72cafdcb7b6670ff08563e44cdae57e3a6c54f0664de80671f33317b4",
+          "session_evidence_zip_sha256": "bd3ff82135830c1fdb589e20d97088020fa8c9ea99239f03a8060dc8672348b0",
+          "status": "PASS"
+        }
+      ],
+      "hamradio_cold_boot": {
+        "method": "Wall time from Device Service session create request to first received matching RGB frame",
+        "screen_pixel_sha256": "bfe3885ce8b5cf0516cfc2a9891ee88cfe930a32c8887db8f1f8231ef2372c9d",
+        "samples": {
+          "base": [
+            {
+              "sampled_s": 3.259,
+              "request_started_s": 3.023,
+              "host_load_1m": 7.58,
+              "runtime_commit": "938b9cea5e9292da0a27df1b99064df75dd7dc61",
+              "runtime_binary_sha256": "a0434e29e37a696b596e9cfb55b6e9419c183f1b92ae987442fd7cd24191cfe2",
+              "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+              "firmware_sha256": "c910091ec7ec8e5823e97d967a28af023102f71c5d147bce5adb22e13895c3d0"
+            },
+            {
+              "sampled_s": 3.278,
+              "request_started_s": 3.041,
+              "host_load_1m": 6.92,
+              "runtime_commit": "938b9cea5e9292da0a27df1b99064df75dd7dc61",
+              "runtime_binary_sha256": "a0434e29e37a696b596e9cfb55b6e9419c183f1b92ae987442fd7cd24191cfe2",
+              "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+              "firmware_sha256": "c910091ec7ec8e5823e97d967a28af023102f71c5d147bce5adb22e13895c3d0"
+            },
+            {
+              "sampled_s": 3.247,
+              "request_started_s": 3.009,
+              "host_load_1m": 6.41,
+              "runtime_commit": "938b9cea5e9292da0a27df1b99064df75dd7dc61",
+              "runtime_binary_sha256": "a0434e29e37a696b596e9cfb55b6e9419c183f1b92ae987442fd7cd24191cfe2",
+              "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+              "firmware_sha256": "c910091ec7ec8e5823e97d967a28af023102f71c5d147bce5adb22e13895c3d0"
+            }
+          ],
+          "final": [
+            {
+              "sampled_s": 4.131,
+              "request_started_s": 3.886,
+              "host_load_1m": 7.26,
+              "runtime_commit": "bd653f85a273037e9a4c283a0437d8df8aefac4e",
+              "runtime_binary_sha256": "8bda8a3a494c0ad2fb9950612793c90d1165d103ffc5d4105cefdd6ea6e64fb6",
+              "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+              "firmware_sha256": "c910091ec7ec8e5823e97d967a28af023102f71c5d147bce5adb22e13895c3d0"
+            },
+            {
+              "sampled_s": 3.254,
+              "request_started_s": 3.003,
+              "host_load_1m": 6.53,
+              "runtime_commit": "bd653f85a273037e9a4c283a0437d8df8aefac4e",
+              "runtime_binary_sha256": "8bda8a3a494c0ad2fb9950612793c90d1165d103ffc5d4105cefdd6ea6e64fb6",
+              "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+              "firmware_sha256": "c910091ec7ec8e5823e97d967a28af023102f71c5d147bce5adb22e13895c3d0"
+            },
+            {
+              "sampled_s": 3.22,
+              "request_started_s": 2.983,
+              "host_load_1m": 6.37,
+              "runtime_commit": "bd653f85a273037e9a4c283a0437d8df8aefac4e",
+              "runtime_binary_sha256": "8bda8a3a494c0ad2fb9950612793c90d1165d103ffc5d4105cefdd6ea6e64fb6",
+              "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+              "firmware_sha256": "c910091ec7ec8e5823e97d967a28af023102f71c5d147bce5adb22e13895c3d0"
+            }
+          ]
+        },
+        "medians_s": {
+          "base": 3.259,
+          "final": 3.254
+        },
+        "slowdown_percent": -0.15
+      },
+      "previous_boot_benchmarks": [
+        {
+          "method": "Wall time from Device Service session create request to first received matching RGB frame",
+          "screen_pixel_sha256": "bfe3885ce8b5cf0516cfc2a9891ee88cfe930a32c8887db8f1f8231ef2372c9d",
+          "samples": {
+            "base": [
+              {
+                "sampled_s": 4.033,
+                "request_started_s": 3.781,
+                "host_load_1m": 5.48,
+                "runtime_commit": "938b9cea5e9292da0a27df1b99064df75dd7dc61",
+                "runtime_binary_sha256": "a0434e29e37a696b596e9cfb55b6e9419c183f1b92ae987442fd7cd24191cfe2",
+                "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+                "firmware_sha256": "c910091ec7ec8e5823e97d967a28af023102f71c5d147bce5adb22e13895c3d0"
+              },
+              {
+                "sampled_s": 3.231,
+                "request_started_s": 2.996,
+                "host_load_1m": 5.16,
+                "runtime_commit": "938b9cea5e9292da0a27df1b99064df75dd7dc61",
+                "runtime_binary_sha256": "a0434e29e37a696b596e9cfb55b6e9419c183f1b92ae987442fd7cd24191cfe2",
+                "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+                "firmware_sha256": "c910091ec7ec8e5823e97d967a28af023102f71c5d147bce5adb22e13895c3d0"
+              },
+              {
+                "sampled_s": 3.25,
+                "request_started_s": 3.014,
+                "host_load_1m": 5.38,
+                "runtime_commit": "938b9cea5e9292da0a27df1b99064df75dd7dc61",
+                "runtime_binary_sha256": "a0434e29e37a696b596e9cfb55b6e9419c183f1b92ae987442fd7cd24191cfe2",
+                "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+                "firmware_sha256": "c910091ec7ec8e5823e97d967a28af023102f71c5d147bce5adb22e13895c3d0"
+              }
+            ],
+            "candidate": [
+              {
+                "sampled_s": 4.252,
+                "request_started_s": 4.018,
+                "host_load_1m": 5.44,
+                "runtime_commit": "7029071109322a04d20447c2bfa1747fd84e4abb",
+                "runtime_binary_sha256": "f7419c5ca479960df0c0fbaf92f33d2ad240f4be87145af4429e5ac02ab6c332",
+                "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+                "firmware_sha256": "c910091ec7ec8e5823e97d967a28af023102f71c5d147bce5adb22e13895c3d0"
+              },
+              {
+                "sampled_s": 3.758,
+                "request_started_s": 3.523,
+                "host_load_1m": 4.99,
+                "runtime_commit": "7029071109322a04d20447c2bfa1747fd84e4abb",
+                "runtime_binary_sha256": "f7419c5ca479960df0c0fbaf92f33d2ad240f4be87145af4429e5ac02ab6c332",
+                "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+                "firmware_sha256": "c910091ec7ec8e5823e97d967a28af023102f71c5d147bce5adb22e13895c3d0"
+              },
+              {
+                "sampled_s": 3.769,
+                "request_started_s": 3.53,
+                "host_load_1m": 5.35,
+                "runtime_commit": "7029071109322a04d20447c2bfa1747fd84e4abb",
+                "runtime_binary_sha256": "f7419c5ca479960df0c0fbaf92f33d2ad240f4be87145af4429e5ac02ab6c332",
+                "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+                "firmware_sha256": "c910091ec7ec8e5823e97d967a28af023102f71c5d147bce5adb22e13895c3d0"
+              }
+            ]
+          },
+          "medians_s": {
+            "base": 3.25,
+            "candidate": 3.769
+          },
+          "slowdown_percent": 15.97
+        },
+        {
+          "method": "Wall time from Device Service session create request to first received matching RGB frame",
+          "screen_pixel_sha256": "bfe3885ce8b5cf0516cfc2a9891ee88cfe930a32c8887db8f1f8231ef2372c9d",
+          "samples": {
+            "base": [
+              {
+                "sampled_s": 3.276,
+                "request_started_s": 3.03,
+                "host_load_1m": 9.59,
+                "runtime_commit": "938b9cea5e9292da0a27df1b99064df75dd7dc61",
+                "runtime_binary_sha256": "a0434e29e37a696b596e9cfb55b6e9419c183f1b92ae987442fd7cd24191cfe2",
+                "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+                "firmware_sha256": "c910091ec7ec8e5823e97d967a28af023102f71c5d147bce5adb22e13895c3d0"
+              },
+              {
+                "sampled_s": 3.262,
+                "request_started_s": 3.021,
+                "host_load_1m": 8.82,
+                "runtime_commit": "938b9cea5e9292da0a27df1b99064df75dd7dc61",
+                "runtime_binary_sha256": "a0434e29e37a696b596e9cfb55b6e9419c183f1b92ae987442fd7cd24191cfe2",
+                "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+                "firmware_sha256": "c910091ec7ec8e5823e97d967a28af023102f71c5d147bce5adb22e13895c3d0"
+              },
+              {
+                "sampled_s": 3.281,
+                "request_started_s": 3.038,
+                "host_load_1m": 8.22,
+                "runtime_commit": "938b9cea5e9292da0a27df1b99064df75dd7dc61",
+                "runtime_binary_sha256": "a0434e29e37a696b596e9cfb55b6e9419c183f1b92ae987442fd7cd24191cfe2",
+                "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+                "firmware_sha256": "c910091ec7ec8e5823e97d967a28af023102f71c5d147bce5adb22e13895c3d0"
+              }
+            ],
+            "cached": [
+              {
+                "sampled_s": 3.905,
+                "request_started_s": 3.659,
+                "host_load_1m": 9.06,
+                "runtime_commit": "c6d27fed3e6d505b4614140f23fbfb9b290c5e83",
+                "runtime_binary_sha256": "dcc91fafb7813f79b8af280e235425172c46625c1b6a7b276866a31e18aec318",
+                "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+                "firmware_sha256": "c910091ec7ec8e5823e97d967a28af023102f71c5d147bce5adb22e13895c3d0"
+              },
+              {
+                "sampled_s": 3.26,
+                "request_started_s": 3.012,
+                "host_load_1m": 8.59,
+                "runtime_commit": "c6d27fed3e6d505b4614140f23fbfb9b290c5e83",
+                "runtime_binary_sha256": "dcc91fafb7813f79b8af280e235425172c46625c1b6a7b276866a31e18aec318",
+                "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+                "firmware_sha256": "c910091ec7ec8e5823e97d967a28af023102f71c5d147bce5adb22e13895c3d0"
+              },
+              {
+                "sampled_s": 3.234,
+                "request_started_s": 2.989,
+                "host_load_1m": 7.89,
+                "runtime_commit": "c6d27fed3e6d505b4614140f23fbfb9b290c5e83",
+                "runtime_binary_sha256": "dcc91fafb7813f79b8af280e235425172c46625c1b6a7b276866a31e18aec318",
+                "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+                "firmware_sha256": "c910091ec7ec8e5823e97d967a28af023102f71c5d147bce5adb22e13895c3d0"
+              }
+            ]
+          },
+          "medians_s": {
+            "base": 3.276,
+            "cached": 3.26
+          },
+          "slowdown_percent": -0.49
+        }
+      ]
+    }
+  ]
+}

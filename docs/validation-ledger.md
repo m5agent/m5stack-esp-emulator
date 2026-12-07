@@ -14,6 +14,51 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-12-07 Tab5 user-mode startup and UART2 configuration
+
+Virtual-device validation on `m5stack-tab5-auto` with esp32sim
+`95c8d62f933795a1c8ba2a5ebbee21b69f3c750c`. The three exact images in
+[#423](https://github.com/m5agent/m5stack-esp-emulator/issues/423) ran past
+their first U-mode system call. Errant Moving Map rendered the map, Jinxed
+Writer drew its editor, and Spurious Dictionary Reader showed its empty-media
+instructions. Both harts reported a 128-byte PMP granule. MeshCore-P4 1.0.1
+([#419](https://github.com/m5agent/m5stack-esp-emulator/issues/419)) logged past
+GPS UART setup, rendered the radio connection menu, and continued updating
+its framebuffer. None of the four sessions reset. The [replay summary](evidence/2026-12-07-tab5-privilege-uart/summary.json)
+binds the exact original and normalized Flash hashes to the runtime, serial
+markers, frame digests and evidence receipt. Physical hardware, dictionary
+lookup, keyboard editing, GPS fixes and RF transport were `NOT RUN`.
+
+### 2026-12-07 Merged-base Tab5 replay
+
+Virtual-device validation on `m5stack-tab5-auto` with esp32sim
+`bd653f85a273037e9a4c283a0437d8df8aefac4e` replayed the same four merged BINs.
+Errant updated its map, Jinxed drew its editor, and Spurious displayed the
+StarDict setup instructions after its first U-mode system call. MeshCore-P4
+passed GPS UART setup and reached the radio connection menu with six distinct
+nonblank frames and 1,517 panel scans. All four sessions had zero panics and
+zero resets. Evidence was collected before stopping each session.
+
+Three alternating HamRadio cold boots per revision reached the same language
+frame in a median of 3.259 s on `938b9cea` and 3.254 s on the new runtime
+(-0.15%). The [replay summary](evidence/2026-12-07-tab5-privilege-uart/summary.json)
+retains every timing sample, the slower intermediate variant, and the original
+acceptance under `previous_runs`.
+
+### 2026-12-07 Tab5 replay after the PaperDIY merge
+
+Virtual-device validation with esp32sim `334b8fcb98963e692a5d05c775e2b76b053ed0df` on
+`m5stack-tab5-auto` repeated the original four Tab5 cold boots after merging
+the PaperDIY runtime and host updates. Errant updated its map, Jinxed drew
+its editor, and Spurious showed its StarDict setup instructions. MeshCore-P4
+passed GPS UART setup and reached the radio menu with 6 distinct nonblank
+frames and 1,517 panel scans. All four sessions had zero resets and panics.
+
+Three alternating HamRadio cold boots per runtime reached the same language
+frame in a median of 3.277 s on `6cb7d18f` and 3.253 s on the new head
+(-0.73%). The [replay summary](evidence/2026-12-07-tab5-privilege-uart/summary.json)
+retains the firmware and runtime hashes, observations and both earlier runs.
+
 ## 2026-12-07：PaperDIY / PaperS3 的 EPDiy RGB 出帧
 
 Virtual-device validation。esp32sim `03364af61329031e887eb508b89b079eae317c6b` 运行同一原版
