@@ -66,8 +66,8 @@
       "serial_sha256": "e29e384fc917c1a4e0e65548d0f14986360b72aa6ff8bb5ebb567986bab88937",
       "crash_diagnostics": {
         "panic_count": 0,
-        "reboot_requests": 0,
-        "application_load_count": 2,
+        "boot_reboot_requests": 0,
+        "application_load_count": 1,
         "unimplemented_stops": 0
       },
       "past_0_165s": true,
