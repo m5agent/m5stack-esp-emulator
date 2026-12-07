@@ -448,7 +448,7 @@ summary {
   background: var(--m5-surface-subtle);
   color: var(--m5-ink);
 }
-.device-stage.has-raw-frame:not([data-device-id="corep4x"]) {
+.device-stage.has-raw-frame:where(:not([data-device-id="corep4x"])) {
   height: 260px;
 }
 .raw-frame-panel {
@@ -1173,7 +1173,7 @@ summary {
   .device-stage .device-body[data-device='papers3'] {
     transform: translate(-50%, -50%) scale(0.5);
   }
-  .device-stage.has-raw-frame:not([data-device-id="corep4x"]) {
+  .device-stage.has-raw-frame:where(:not([data-device-id="corep4x"])) {
     height: 200px;
   }
   .device-stage .device-body[data-device="corep4x"] {

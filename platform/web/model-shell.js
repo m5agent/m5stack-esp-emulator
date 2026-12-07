@@ -128,12 +128,13 @@ export class ModelDeviceShell {
       this.photoRoot.append(photo);
     }
     this.stage = node('div', 'three-device-stage');
+    const powerHint = device.id === 'corep4x' ? disabledPowerReason : undefined;
     this.hint = node('div', 'three-device-hint', device.id === 'stackchan'
       ? '聚焦模型：Z 前部触摸 · X 中部触摸 · C 后部触摸 · P 电源；鼠标可触摸顶部区域'
-      : disabledPowerReason
-        ? `拖拽旋转 · 滚轮缩放 · 双击复位 · ${disabledPowerReason}`
+      : powerHint
+        ? `拖拽旋转 · 滚轮缩放 · 双击复位 · ${powerHint}`
         : '拖拽旋转 · 滚轮缩放 · 双击复位 · 聚焦模型后使用按键');
-    if (disabledPowerReason) this.stage.title = disabledPowerReason;
+    if (powerHint) this.stage.title = powerHint;
     this.overlay = node('div', 'three-device-overlay');
     const card = node('div', 'three-device-overlay-card');
     this.overlayTitle = node('b');

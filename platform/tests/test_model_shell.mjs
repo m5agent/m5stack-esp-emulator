@@ -59,7 +59,7 @@ const modelCases = [...controllerDevices.map(device => ({kind: 'controller', id:
   ...[...manifest.controllers, ...manifest.units].map(id => ({kind: 'preview', id}))]
   .map(test => ({...test, key: `${test.kind}:${test.id}`, configuration: 'default', options: {}}));
 const full = settings.cases.length === 0;
-const selected = full ? modelCases : settings.cases.filter(key => !['assets', 'interactions', 'interfaces'].includes(key)).map(key => {
+const selected = full ? modelCases : settings.cases.filter(key => !['assets', 'fallback-styles', 'interactions', 'interfaces'].includes(key)).map(key => {
   const [identity, configuration] = key.split('#'), test = modelCases.find(test => test.key === identity);
   assert.ok(test, `Unknown model case ${key}`);
   if (!configuration) return {...test};
@@ -97,9 +97,9 @@ await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const base = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   headless: true, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']});
-const integrationFiles = ['platform/web/model-shell.js', 'platform/web/device-shell-factory.js', 'platform/web/unit-annotations.js',
+const integrationFiles = ['platform/web/device-shell.css', 'platform/web/device-shell.js', 'platform/web/model-shell.js', 'platform/web/device-shell-factory.js', 'platform/web/unit-annotations.js',
   'platform/web/unit-assembly-layout.js', 'platform/tools/sync_visual_models.py',
-  'platform/tests/test_model_shell.mjs', 'platform/tests/model_shell_probe_helpers.mjs', vendorPath + 'vendor-manifest.json', vendorPath + 'catalog/products.json'];
+  'platform/tests/test_model_shell.mjs', 'platform/tests/model_shell_probe_helpers.mjs', 'platform/tests/fixtures/device-fallback-styles.json', vendorPath + 'vendor-manifest.json', vendorPath + 'catalog/products.json'];
 const fingerprints = async () => Object.fromEntries(await Promise.all(integrationFiles.map(async name =>
   [name, createHash('sha256').update(await readFile(resolve(root, name))).digest('hex')])));
 const report = {status: 'FAIL', category: 'browser-visual-integration', captured_at: new Date().toISOString(),
@@ -681,6 +681,56 @@ try {
   }, stick);
   assert.deepEqual(fallback, { available: true, pixel: [2, 130, 203], sequence: 19, disposed: true });
   report.webgl_fallback = 'PASS';
+  }
+  if (full || settings.cases.includes('fallback-styles')) {
+    await openPage('webgl-disabled-fallback-styles');
+    await page.addStyleTag({url: `${base}/platform/web/device-shell.css`});
+    const baseline = JSON.parse(await readFile(resolve(root, 'platform/tests/fixtures/device-fallback-styles.json'), 'utf8'));
+    const deviceIds = ['cardputer', 'cardputer-adv', 'cardputer-zero', 'cores3', 'core2', 'tab5'];
+    const devices = deviceIds.map(id => {
+      const device = catalog.devices.find(row => row.id === id);
+      assert.ok(device, `Missing runtime device ${id}`);
+      return device;
+    });
+    report.fallback_styles = await evaluate(async devices => {
+      const original = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function(type, ...args) {
+        return type.startsWith('webgl') ? null : original.call(this, type, ...args);
+      };
+      const appearance = (element, pseudo = null) => {
+        const style = getComputedStyle(element, pseudo);
+        return Object.fromEntries([
+          'backgroundColor', 'backgroundImage', 'borderTop', 'borderRadius', 'boxShadow', 'display',
+        ].map(property => [property, style[property]]));
+      };
+      try {
+        const { createDeviceShell } = await import('/platform/web/device-shell-factory.js');
+        const host = document.querySelector('#host');
+        const snapshots = {};
+        for (const device of devices) {
+          const shell = await createDeviceShell(host, device, {live: true});
+          try {
+            const body = host.querySelector('[data-renderer-fallback="true"] .device-body');
+            const screen = body.querySelector('.device-screen-frame');
+            snapshots[device.id] = {
+              body: appearance(body),
+              glass: {content: getComputedStyle(body, '::before').content, ...appearance(body, '::before')},
+              screen: appearance(screen),
+              controls: Array.from(body.querySelectorAll('.device-control'), control => ({
+                id: control.dataset.controlId, disabled: control.disabled, ...appearance(control),
+              })),
+            };
+          } finally {
+            shell.dispose();
+          }
+        }
+        return snapshots;
+      } finally {
+        HTMLCanvasElement.prototype.getContext = original;
+      }
+    }, devices);
+    assert.deepEqual(report.fallback_styles, baseline.devices, `Fallback styles from ${baseline.source_commit}`);
+    console.log(`FALLBACK_STYLES_PASS ${devices.length} devices match ${baseline.source_commit}`);
   }
   await closePage();
   assert.deepEqual(errors, []); assert.deepEqual(missing, []);

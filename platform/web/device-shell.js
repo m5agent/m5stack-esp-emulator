@@ -85,7 +85,7 @@ export class M5DeviceShell {
   constructor(host, device, {disabledPowerReason} = {}) {
     this.host = host;
     this.device = device;
-    this.disabledPowerReason = disabledPowerReason;
+    this.disabledPowerReason = device.id === 'corep4x' ? disabledPowerReason : undefined;
     this.listeners = { control: [], touch: [] };
     this.frameSeq = 0;
     this.mount();
@@ -167,11 +167,11 @@ export class M5DeviceShell {
       const button = el('button', 'device-control', item.label || item.id);
       button.dataset.slot = String(index);
       button.dataset.controlId = item.id;
-      controls.append(button);
       if (item.id === 'power' && this.disabledPowerReason) {
         button.disabled = true;
         button.title = this.disabledPowerReason;
         button.setAttribute('aria-label', this.disabledPowerReason);
+        controls.append(button);
         return;
       }
       const down = event => {
@@ -187,6 +187,7 @@ export class M5DeviceShell {
       button.addEventListener('pointerup', up);
       button.addEventListener('pointercancel', up);
       button.addEventListener('pointerleave', event => { if (event.buttons) up(); });
+      controls.append(button);
     });
 
     if ((device.hardware.controls || []).some(item => item.type === 'keyboard')) {

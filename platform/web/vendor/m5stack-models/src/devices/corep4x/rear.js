@@ -34,7 +34,7 @@ export function addRearAssembly(host) {
   bus.name = 'M5-Bus 2 × 15 rear header';
   slab(board, 5.6, 38.6, 2.2, .45, [18.95,0,-2.7], black).name = 'M5-Bus base';
 
-  const module = slab(board, 21.7, 29.4, .9, 1.15, [-.2,6,-.9], black, [], .08);
+  const module = slab(board, 21.7, 31.4, .9, 1.15, [-.2,7,-.9], black, [], .08);
   module.name = 'Stamp-P4X module PCB';
   const cpu = slab(board, 10, 10, .85, .45, [-2,5.2,-1.75], chip, [], .06);
   cpu.name = 'ESP32-P4 package';
@@ -61,6 +61,34 @@ export function addRearAssembly(host) {
     for (const side of [-1,1]) {
       for (let dy=-height/2+.35; dy<height/2; dy+=.7) {
         mesh(board,pin,steel,[x+side*(width/2+.1),y+dy,-.18],'Surface-mount lead');
+      }
+    }
+  }
+
+  // Gallery 08 shows the vertical Wi-Fi socket beside the top USB-C
+  // shield and the horizontal camera socket below the ESP32-P4 package.
+  const socketContact = new BoxGeometry(.26, .16, .12);
+  for (const { name, x, y, length, contacts, rotation } of [
+    { name: 'Stamp-P4X Wi-Fi (SDIO) socket', x: -7.1, y: 19.2, length: 6.5, contacts: 10, rotation: 0 },
+    { name: 'Stamp-P4X MIPI CSI socket', x: -5.6, y: -2.7, length: 5.7, contacts: 8, rotation: Math.PI / 2 },
+  ]) {
+    const socket = new Group();
+    socket.name = name;
+    socket.position.set(x, y, -.9);
+    socket.rotation.z = rotation;
+    board.add(socket);
+    slab(socket, 2.5, length, .24, .22, [0,0,-.24], black, [], .04).name = 'Socket floor';
+    slab(socket, 2.5, length, .62, .22, [0,0,-.86], chip,
+      [{w:1.7,h:length-1.05,r:.18}], .04).name = 'Recessed socket housing';
+    slab(socket, .56, length-1.55, .52, .15, [0,0,-.76], black, [], .04)
+      .name = 'Socket center strip';
+    for (const side of [-1,1]) {
+      slab(socket, 2.5, .28, .15, .1, [0,side*(length/2-.25),-.88], steel, [], .025)
+        .name = 'Socket end reinforcement';
+      for (let contact = 0; contact < contacts; contact++) {
+        const contactY = (contact-(contacts-1)/2)*.4;
+        mesh(socket,socketContact,gold,[side*.39,contactY,-.68],'Strip contact');
+        mesh(socket,socketContact,steel,[side*1.34,contactY,-.08],'Surface-mount terminal');
       }
     }
   }

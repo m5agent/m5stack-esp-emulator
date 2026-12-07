@@ -97,7 +97,7 @@ async function render(device) {
 
   state.shell = await createDeviceShell($('deviceMount'), device, {live:!!state.browserProfile});
   for (const button of $('viewToggle').querySelectorAll('button')) {
-    if (!device.shell.reference_image) {
+    if (device.id === 'corep4x' && !device.shell.reference_image) {
       button.hidden = button.dataset.view === 'photo';
       button.classList.toggle('active', !button.hidden);
     }

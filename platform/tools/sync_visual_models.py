@@ -29,7 +29,7 @@ from urllib.parse import unquote, urlsplit
 ROOT = Path(__file__).resolve().parents[2]
 DESTINATION = ROOT / "platform/web/vendor/m5stack-models"
 RUNTIME_DEVICE_CATALOG = ROOT / "devices/catalog.source.json"
-PINNED_COMMIT = 'd1abae48bf3e9507f04376b2fc4c58cdb488c9cd'
+PINNED_COMMIT = 'b9351686340cdfa1a63111663a8effe147fdab27'
 PUBLIC_REPOSITORY = "https://github.com/yuyun2000/m5stack-models"
 REVIEWED_LOCAL_RUNTIME_PATCHES = ({
     "id": "device-viewer-render-lifecycle-and-focus-v2",
@@ -48,7 +48,7 @@ REVIEWED_LOCAL_RUNTIME_PATCHES = ({
     "scope": "Preserve mainline boot-time pause/resume/dispose rendering and focused device input on the upstream hidden-viewport fit fix; no model, resource or firmware admission changes",
 }, {'id': 'cardputer-zero-rj45-liner-clearance',
  'adapted_from': {'issue': 'https://github.com/m5agent/m5stack-esp-emulator/issues/75', 'kind': 'local geometry correction'},
- 'source_commit': 'd1abae48bf3e9507f04376b2fc4c58cdb488c9cd',
+ 'source_commit': 'b9351686340cdfa1a63111663a8effe147fdab27',
  'target': 'src/devices/cardputer-zero/ports.js',
  'upstream_sha256': 'aec19fdc527e90daf68844af0adbdfbf468edf1230f5df6d4d8e5c7b0f9cbccb',
  'effective_sha256': 'fbf7b53bbd0c878d447f8431700deede21bd8b11392eff4f9026546cf91dbbc1',

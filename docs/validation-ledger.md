@@ -5569,3 +5569,24 @@ reported `1 → 2 → 3 → 2 → 1 → 0` through CST3530. Workers and workbenc
 iframes both returned to zero after Stop. The browser summary records the
 earlier CDP failures, all fixture hashes and the regression results.
 [Browser replay evidence](evidence/2026-12-05-corep4x-browser-multitouch/summary.json)
+
+## 2026-12-07 Core P4X fallback and rear socket re-review
+
+- Core P4X 的银色机身、玻璃、屏幕和电源键样式以设备 ID 为作用域。
+  WebGL 禁用时，Cardputer、Cardputer-ADV、CardputerZero、CoreS3、Core2
+  和 Tab5 的机身、玻璃、屏幕及控制样式与
+  `7cb945d6202fe71424557b9847956f9378b5ff64` 的 Chromium 快照一致。
+  同一合约在旧 PR 提交 `6620559c34554cbe39a38d98a34616ea262c6e4f`
+  上复现前三款的背景、边框和阴影差异。
+- 模型来源 `b9351686340cdfa1a63111663a8effe147fdab27` 在 Stamp-P4X
+  模块上加入纵向 Wi-Fi SDIO 插座和横向 MIPI CSI 插座。位置和朝向以
+  C157 官方图 08 为依据，插座外形和触点为视觉重建。
+- Virtual-device validation。Chromium 156.0.8078.4 的静态导出清单 SHA-256 为
+  `a231bb52cd9a46f0d8b406a95c3329f1c9c54445f06cee4a02a07b2bb38a0d7e`。
+  esp32sim WASM 为 `8db166c9c3a9ac7baf7ee215c0246914bd99781e2fd5b8f7801ae513f9630644`，
+  Touch 固件为 `ed2f533f17c3e44d41d23457c1b55c8479ea77a8c4f75de3f185f21da9e26332`。
+  3D 屏幕和 DOM 屏幕分别向 CST3530 发送 `(239,239)` 和 `(240,240)`
+  的按下及释放，串口返回对应坐标。外壳与平面屏幕共享 480 × 480 客体帧，
+  两次运行的触摸后帧序号分别为 6 和 5。点击电源键未发送客体命令，
+  两次 Stop 后 Worker 和 iframe 均为 0。真机及原生 Device Service
+  本轮 `NOT RUN`。

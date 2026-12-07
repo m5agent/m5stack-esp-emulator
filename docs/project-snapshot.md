@@ -80,7 +80,7 @@
 
 - Unit 登记：`164` 款；主机接线登记：`36` 款。
 - Runtime profile 状态：`implemented` 160，`planned` 2，`unsupported` 2。
-- 固定视觉源：[https://github.com/yuyun2000/m5stack-models](https://github.com/yuyun2000/m5stack-models)，commit `d1abae48bf3e9507f04376b2fc4c58cdb488c9cd`；包含 `44` 款主机、`189` 款 Unit。视觉库存不构成控制器或电气验证。
+- 固定视觉源：[https://github.com/yuyun2000/m5stack-models](https://github.com/yuyun2000/m5stack-models)，commit `b9351686340cdfa1a63111663a8effe147fdab27`；包含 `44` 款主机、`189` 款 Unit。视觉库存不构成控制器或电气验证。
 - 仅视觉主机：`atoms3r-ai-chatbot`，`atoms3r-cam-ai-chatbot`，`atoms3r-ext`，`atoms3r-m12-volcengine-kit`，`stickv`；这些型号没有设备运行登记，不能创建 Device Service 会话。
 - 仅视觉、尚无内部协议契约：`c6l`，`cams3-5mp`，`chain-angle`，`chain-encoder`，`chain-joystick`，`chain-key`，`chain-tof`，`esp32cam`，`gateway-h2`，`grove-to-grove`，`m5-bit`，`m5camera`，`m5camera-x`，`mini-proto`，`poe-cam-w`，`poe-cam-w-v11`，`poe-p4`，`poesp32`，`proto`，`rca`，`timercamera`，`timercamera-f`，`timercamera-x`，`typec-to-grove`，`unit-396`，`unitv-m12`，`unitv-ov7740`，`unitv2`，`unitv2-m12`，`unitv2-usb`；这些型号不计 runtime 准入，也不能创建功能附件。
 - 数据源：[`catalog`](../platform/units/catalog.json)，[`runtime_profiles`](../platform/units/runtime-profiles.json)，[`host_ports`](../platform/units/host-ports.json)，[`visual_vendor`](../platform/web/vendor/m5stack-models/vendor-manifest.json)。
@@ -189,7 +189,7 @@
 
 - `tests/`：`187` 个可执行 Python 测试文件，分布在 `88` 个目录；`253` 个 evidence JSON。
 - `patches/`：`17` 个补丁组，`386` 个 patch 文件。
-- 文档：`787` 个 Markdown 页面；除本生成页外共 `86028` 行。
+- 文档：`787` 个 Markdown 页面；除本生成页外共 `86049` 行。
 
 ## 文档与测试
 
