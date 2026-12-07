@@ -38,6 +38,7 @@
 
 | 页面 | 类型 | 最近核对 | 事实基线 |
 | --- | --- | --- | --- |
+| [ESP32-S3 cache occupy 与索引向量访问](evidence/2026-12-07-s3-cache-occupy-pie/README.md) | 证据/差异 | `2026-12-07` | 原版 FeiyuOS 非黑 UI；EDC Book 越过 PIE，记录 RGB 显示缺口 |
 | [macOS 托管 Linux 审核 Worker](macos-linux-review-worker.md) | 部署说明 | `2026-11-19` | 固定来宾输入、ARM64 构建、认证准入、排空与同卷重启 |
 | [会话私有文件系统夹具](evidence/2026-11-17-internal-filesystem-fixtures/README.md) | 证据/差异 | `2026-11-17` | 原生 LittleFS/SPIFFS 挂载和复位读回 |
 | [原生语义输入](evidence/2026-11-17-semantic-native-input/README.md) | 证据/差异 | `2026-11-17` | 实际组合键、触摸、键盘与编码器，保留旧运行时对照 |

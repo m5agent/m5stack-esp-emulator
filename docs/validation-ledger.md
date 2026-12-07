@@ -14,6 +14,30 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-12-07：ESP32-S3 cache occupy 与 LX7 索引向量访问
+
+Virtual-device validation。esp32sim `d4de76199b811c45c5f222b19810d62bb7ea5ba8`
+（binary `ecbd124d…9bfc`，ROM `c0ce0f33…4cfd`）在独立 Device Service（端口 20871，
+自有状态目录与 token）运行两台设备的原版固件；物理设备 `NOT RUN`。
+
+- [#365](https://github.com/m5agent/m5stack-esp-emulator/issues/365)：Cardputer /
+  FeiyuOS v0.7.7（源 BIN `4a3cc46a…07d7`，补 `0xFF` 到 8 MiB 后
+  `8e6317bc…c8a`，任务 `job-1b87ad8974fb`）。会话
+  `ee05da8a0734494b98cce0603955d895`，观察 20 s：串口无
+  `StoreProhibited`、无 `Rebooting`，出现应用 `{"event":"boot","heap":282832,…}`
+  与后续 Wi-Fi 扫描事件；240×135 帧为非黑 UI（设置 · WiFi / 首次配置）。
+  `Cache_Occupy_Addr` 的 16 KiB SRAM 背书由 esp32sim `88d850a4` 引入，已包含在
+  本次 pin 中；旧审查运行时 `55fb180e` 没有它。
+- [#426](https://github.com/m5agent/m5stack-esp-emulator/issues/426)：PaperDIY /
+  EDC Book 3.2.1（`4d0d1cb8…412d`，任务 `job-53b23ff28679`）。会话
+  `23d5cb5b51094ecfb4981be86cd26ceb`，观察 40 s：越过原 0.165 s 的
+  `ee.ldxq.32`，串口无 `Unimplemented`、`panic_count=0`、`reboot_requests=0`，
+  app 完成加载。本 pin 实现 `ee.ldxq.32` 与 `ee.stxq.32`（另见
+  [运行时模型缺口](runtime-model-gap-register.md)）。首帧仍为白色：guest 以
+  LCD_CAM RGB 模式输出 241×544 帧，PaperDIY/PaperS3 板级模型没有把它交给
+  ET047TC1，显示为该固件的下一个模型缺口，未计入 #426 的关闭条件，另见 [#432](https://github.com/m5agent/m5stack-esp-emulator/issues/432)。
+  [身份、会话与串口/帧哈希](evidence/2026-12-07-s3-cache-occupy-pie/README.md)。
+
 ## 2026-12-01：esp32sim 原生默认逐板对照
 
 Virtual-device validation。fork `4f6d17de` 和服务 `1adf251d` 的影子环境使用相同
