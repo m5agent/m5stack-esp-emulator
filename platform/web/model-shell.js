@@ -18,6 +18,7 @@ export { MODEL_METADATA, MODEL_DEVICES, UNIT_MODELS };
 const CONTROL_MAPS = {
   sticks3: { btnA: 'a', btnB: 'b', btnPWR: 'power' },
   cores3: { power: 'power' },
+  corep4x: { power: 'power' },
   stopwatch: { a: 'a', b: 'b', power: 'power' },
   core2: { a: 'a', b: 'b', c: 'c', power: 'power' },
   'cardputer-adv': { boot: 'boot' },

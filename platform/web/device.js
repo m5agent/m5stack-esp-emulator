@@ -97,6 +97,10 @@ async function render(device) {
 
   state.shell = await createDeviceShell($('deviceMount'), device, {live:!!state.browserProfile});
   for (const button of $('viewToggle').querySelectorAll('button')) {
+    if (!device.shell.reference_image) {
+      button.hidden = button.dataset.view === 'photo';
+      button.classList.toggle('active', !button.hidden);
+    }
     button.addEventListener('click', () => {
       for (const item of $('viewToggle').querySelectorAll('button')) item.classList.toggle('active', item === button);
       state.shell.setViewMode(button.dataset.view);

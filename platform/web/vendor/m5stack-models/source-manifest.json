@@ -64146,6 +64146,25 @@
         "code": "Repository MIT",
         "geometry": "Original reconstruction"
       }
+    },
+    {
+      "id": "corep4x",
+      "sku": "C157",
+      "officialDocs": "https://docs.m5stack.com/en/core/CoreP4X",
+      "reference": {
+        "url": "https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/1302/C157_CoreP4X_main_pictures_01.jpg"
+      },
+      "structures": [
+        {
+          "url": "https://raw.githubusercontent.com/m5stack/M5_Hardware/99e69e112c7a01adad03a2b63edadb4ef439b10d/Products/C157_CoreP4X/Structures/CoreP4X.stl",
+          "gitBlob": "3a23a423a44d8ee0857da515a5b1c7de584cb999",
+          "sha256": "050de2b1b9825abcbb556d26cbda8f9cd9435a4c89713f5b5161fd09b538c853",
+          "license": "MIT",
+          "notice": "licenses/M5_Hardware-MIT.txt"
+        }
+      ],
+      "dimensionDrawing": "https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/1302/C157-CoreP4X_model_size.pdf",
+      "modeling": "src/devices/corep4x/cad-map.json"
     }
   ],
   "motionStructures": {

@@ -1,4 +1,5 @@
 const DEVICE_LAYOUTS = {
+  corep4x: { bodyW: 430, bodyH: 430, radius: '40px', bezel: 27 },
   sticks3: { bodyW: 240, bodyH: 480, radius: '30px', bezel: 12 },
   cores3: { bodyW: 430, bodyH: 430, radius: '30px', bezel: 18 },
   stopwatch: { bodyW: 500, bodyH: 500, radius: '50%', bezel: 20 },

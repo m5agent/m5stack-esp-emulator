@@ -47107,6 +47107,49 @@
       "externalLeds": [
         "rgb"
       ]
+    },
+    {
+      "id": "corep4x",
+      "emulatorId": "corep4x",
+      "category": "controller",
+      "name": "Core P4X",
+      "sku": "C157",
+      "scope": "visual-only",
+      "nominalMm": [
+        54,
+        54,
+        23.5
+      ],
+      "stage": "modeled",
+      "entry": "src/devices/corep4x/index.js",
+      "export": "CoreP4X",
+      "reference": "https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/1302/C157_CoreP4X_main_pictures_01.jpg",
+      "officialDocs": "https://docs.m5stack.com/en/core/CoreP4X",
+      "research": "source-manifest.json",
+      "display": {
+        "type": "ips",
+        "width": 480,
+        "height": 480,
+        "shape": "rect",
+        "driver": "ST7102",
+        "touch": true,
+        "diagonal_in": 2.64
+      },
+      "integration": {
+        "displayTarget": "lcd",
+        "controlMap": {
+          "power": "power"
+        },
+        "externalRuntime": "m5agent/m5stack-esp-emulator"
+      },
+      "verification": {
+        "geometry": null,
+        "visual": null
+      },
+      "limitations": [
+        "Connector internals and rear electronics are simplified."
+      ],
+      "nextAction": "Verify fit and appearance against a production unit."
     }
   ],
   "artworkPolicy": "Only reviewed raster stickers are distributed. CSV, private source mappings, vector originals and vector intermediates remain outside the repository. Photographic sticker crops remain disabled. Official physical adhesive films may span factory recesses; artwork must not substitute for missing assembly geometry."

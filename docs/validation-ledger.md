@@ -63,6 +63,22 @@ Virtual-device validation。esp32sim `d4de76199b811c45c5f222b19810d62bb7ea5ba8`
   LCD_CAM RGB 模式输出 241×544 帧，PaperDIY/PaperS3 板级模型没有把它交给
   ET047TC1，显示为该固件的下一个模型缺口，未计入 #426 的关闭条件，另见 [#432](https://github.com/m5agent/m5stack-esp-emulator/issues/432)。
   [身份、会话与串口/帧哈希](evidence/2026-12-07-s3-cache-occupy-pie/README.md)。
+
+## 2026-12-07 Core P4X exterior
+
+- 虚拟设备外观验证（浏览器）。本地静态导出使用 Chromium 检查 C157 WebGL
+  模型及关闭 WebGL 后的 DOM 外壳。模型使用官方 CAD，机身标称
+  54 × 54 × 23.5 mm，居中 LCD 可视面积 43.2 × 43.2 mm。DOM
+  机身与屏幕分别为 430 × 430 与 346 × 346 CSS px，电源键位于左侧。
+- 同次导出检查 CoreS3、Tab5、Core2 和 AtomS3 的 WebGL 外壳。
+  Core P4X 缺少参考照片资产，页面禁用照片切换按钮。
+- 工作台运行时保留模型与平面触屏。Core P4X Touch 固件运行后，WebGL LCD
+  显示与平面触屏相同序号的 480 × 480 客体帧。
+- 电源键输出沿用模型控制事件。Core P4X 浏览器板型未实现客体电源键；
+  本条记录覆盖外观，实物表面、内部结构和电源状态机未验证。
+- 模型来源为 `m5stack-models` 的
+  `ecd0481f876fcb26ea8bed25ef20a3f356962614`，由 vendor manifest 记录。
+
 ## 2026-12-06 Native Port A address reuse
 
 Virtual-device validation of stock UIFlow2 v2.5.5 on Core2, StickC Plus2 and

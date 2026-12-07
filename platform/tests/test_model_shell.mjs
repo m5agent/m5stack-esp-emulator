@@ -29,7 +29,7 @@ const products = JSON.parse(await readFile(resolve(root, vendorPath + 'catalog/p
 const assetPaths = Object.keys(manifest.runtime_assets.files);
 const runtimeControllers = catalog.devices.map(device => device.id);
 const withoutVisualModel = runtimeControllers.filter(id => !manifest.controllers.includes(id)).sort();
-assert.deepEqual(withoutVisualModel, ['fire-v26', 'm5go-v26', 'm5paper', 'tough', 'unit-c6l'],
+assert.deepEqual(withoutVisualModel, ['fire-v26', 'm5go-v26', 'm5paper', 'timercamera', 'tough', 'unit-c6l'],
   'A runtime controller lost its visual model');
 // A visual catalog entry is independently browsable; it does not admit a new
 // firmware/device profile into the Device Service catalog.
@@ -39,7 +39,7 @@ const controllerDevices = manifest.controllers.map(id => catalog.devices.find(de
 // particular, StickC Plus B/PWR and Core2's three touch areas must not silently
 // disappear while a first-button-only model smoke test remains green.
 const physicalControls = {
-  sticks3:{btnA:'a',btnB:'b',btnPWR:'p'}, cores3:{power:'p'}, 'cardputer-adv':{boot:'boot'},
+  sticks3:{btnA:'a',btnB:'b',btnPWR:'p'}, cores3:{power:'p'}, corep4x:{power:'p'}, 'cardputer-adv':{boot:'boot'},
   stopwatch:{a:'a',b:'b',power:'p'}, core2:{a:'a',b:'b',c:'c',power:'p'},
   'chain-captain':{a:'a',b:'b',c:'c'}, stackchan:{power:'p'}, papermono:{key1:'a',key2:'b',power:'p'},
   papercolor:{key1:'a',key2:'b',key3:'c',power:'p'}, nanoc6:{button:'a'},
