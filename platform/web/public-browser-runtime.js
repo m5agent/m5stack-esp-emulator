@@ -74,10 +74,10 @@ const PROFILES = {
   cores3: {deviceId:'cores3',board:'m5stack-cores3',chip:'esp32s3',flashMb:16,psramMb:8,jit:true,
     display:{width:320,height:240}, inputs:{touch:true,powerKey:true,microphone:true,camera:true}, execution:'browser-wasm',
     referenceSha256:'1324f12d3ddd5392f47a9eff537f9ce0b01a8e6e36d829b6bd22cdf82d2c1264',
+    probeDownloadSha256:'a3b1a46231ade128d44c0f1394febcadcb236d86d68ab67008fc19ab4be48c27',
     probeReference:{
       name:'CoreS3 · 触屏示例',
       url:'https://media.githubusercontent.com/media/m5agent/m5stack-firmware-archive/829cfe6bc14cbdff40b1f4980a5e1ea4f130f66c/devices/cores3/arduino-docs/touch/touch.ino.merged.bin',
-      sha256:'a3b1a46231ade128d44c0f1394febcadcb236d86d68ab67008fc19ab4be48c27',
       limit:'点按屏幕，观察来宾绘制的触点。',
     },
     limitations:['浏览器内运行，支持屏幕、触摸与电源键；外接 Unit 和联网功能未启用。']},

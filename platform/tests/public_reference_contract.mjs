@@ -3,6 +3,7 @@ import {readFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {browserFirmwareAvailability, browserReferences} from '../web/public-browser-reference.js';
 import {getBrowserProfile, getBrowserReference} from '../web/public-browser-runtime.js';
+import {normalizeFirmwareUrl} from '../web/public-firmware.js';
 
 const root = new URL('../../', import.meta.url);
 const exportPath = process.env.M5_PUBLIC_REFERENCE_EXPORT;
@@ -39,6 +40,29 @@ export async function checkBrowserReferences() {
         engine, qemu:qemuProfile, workbench:workbenchProfile,
         composer:config.browser_firmware_composer, wallclock:config.browser_wallclock_example,
       });
+      const label = `${engine}/${id}`;
+      const composer = config.browser_firmware_composer;
+      const fixture = qemuProfile?.fixture;
+      // The profile's probe pin declares the option even if its download is
+      // removed. A composition-only option requires an exported composer.
+      const probePin = engine === 'qemu-wasm'
+        ? composer && fixture?.id && fixture.firmwareSHA256
+        : (composer && fixture?.id && profile.probeSha256) || profile.probeDownloadSha256;
+      if (probePin || profile.probeReference) {
+        assert.ok(source.probe && source.probe.sha256 === probePin, `${label}: probe pin needs a usable reference`);
+      }
+      if (composer && workbenchProfile) {
+        assert.equal(source.uiflow?.sha256, workbenchProfile.firmwareSHA256, `${label}: workbench pin drift`);
+      }
+      const stock = engine === 'qemu-wasm' ? profile.reference
+        : profile.referenceSha256 ? getBrowserReference(device, profile, qemuProfile?.reference)
+        : profile.legacy ? device.browser?.reference : null;
+      if (stock || profile.referenceSha256) {
+        assert.ok(stock?.url, `${label}: pin and published version must resolve to a download`);
+        assert.doesNotThrow(() => normalizeFirmwareUrl(stock.url), `${label}: invalid firmware URL`);
+        assert.match(stock.sha256, hash);
+        published.push({id, engine, reference:stock});
+      }
       const availability = browserFirmwareAvailability(source);
       assert.ok(availability, `${engine}/${id} needs a pinned one-click reference or an explicit upload fixture`);
       if (availability === 'upload') {
@@ -48,19 +72,13 @@ export async function checkBrowserReferences() {
         continue;
       }
       references++;
-      if (engine === 'esp32sim' && profile.referenceSha256) {
-        const stock = getBrowserReference(device, profile, qemuProfile?.reference);
-        assert.ok(stock?.url, `${id}: pin and published version must resolve to a download`);
-        published.push({id, engine, reference:stock});
-      }
-      if (engine === 'esp32sim' && profile.probeSha256 && qemuProfile?.fixture?.id) {
-        assert.equal(source.probe?.sha256, profile.probeSha256, `${id}: browser probe pin drift`);
-      }
-      for (const reference of new Set([source.uiflow, source.probe, source['wallclock-candidate']])) {
+      const {defaultExample, upload, ...choices} = source;
+      for (const reference of new Set(Object.values(choices))) {
         if (!reference) continue;
         assert.match(reference.sha256, hash);
         if (!reference.url) {
-          assert.ok(config.browser_firmware_composer);
+          assert.ok(composer && (reference.composed || reference.composedWorkbench || reference.composedProbe),
+            `${label}: reference needs a published download or a composition recipe`);
           assert.ok(qemuProfile?.reference?.url, `${id}: composition requires a published base`);
           assert.match(qemuProfile.reference.sha256, hash);
           if (reference.composedWorkbench) assert.equal(workbenchProfile.baseSHA256, qemuProfile.reference.sha256);

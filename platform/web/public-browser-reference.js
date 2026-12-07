@@ -23,7 +23,7 @@ export function browserReferences(device, profile, {engine, qemu, workbench, com
   const probe = composeProbe ? {
     name: `${device.name} · ${profile.display ? '屏幕与输入' : 'RGB 与按键'}示例`,
     composedProbe: true, probeProfile: fixture, sha256: fixture.fixture.firmwareSHA256,
-  } : !isQemu ? pinnedDownload(profile.probeReference) : null;
+  } : !isQemu ? pinnedDownload({...profile.probeReference, sha256: profile.probeDownloadSha256}) : null;
   const demo = isQemu && composer && device.id === 'cores3' ? {
     name: 'CoreS3 LVGL + PIR（原始程序，正常时钟）', composed: true, sha256: DEMO_FIRMWARE.firmwareSHA256,
   } : null;

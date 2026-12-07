@@ -5522,3 +5522,15 @@ the UIFlow2 v2.5.5 launcher, and its C6 log reported ESP-Hosted RPC response
 `M5_UIFLOW_WORKBENCH_READY` with a black framebuffer, and its separate
 touch example drew a visible frame. Stop returned dedicated Workers and
 iframes to zero for each run. These results cover the browser export.
+
+## 2026-12-07 Tab5 companion archive and browser reference guard
+
+The [firmware archive PR](https://github.com/m5agent/m5stack-firmware-archive/pull/3)
+merged into `main` at `a533b674a9aa7289fd98712af829fbf8ca79c02e`. The
+existing pin `dfdbfc9979add686f0dfa316ff36e97b351c8be9` is an ancestor.
+A cross-origin GET of the pinned Tab5 companion ZIP returned HTTP 200 with
+`Access-Control-Allow-Origin: *`. Its 520,312 bytes matched SHA-256
+`73fba21169b8a518b7cc9f46681446f8a1e1b769a9084301d7501a2347b487c2`.
+The host reference contract rejected three independent changes: removing
+the CoreS3 touch download, restoring the Core P4X row without a URL, and
+restoring the old Tab5 version pin. The restored contract passed.
