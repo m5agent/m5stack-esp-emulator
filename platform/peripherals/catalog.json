@@ -228,7 +228,7 @@
     "unit-ncir2": {"name": "NCIR2", "status": "simulated", "interface": "i2c", "address": "0x5a", "capabilities": [], "data_plane": "esp32sim controller registers and FIFOs through the Port A GPIO route. Object and chip temperature fixture; reads 0x00–0x01 and 0x90–0x91.", "injection": ["Session attachment and initial fixture values", "Guest I2C register writes"], "tested_devices": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "tab5", "papercolor", "stackchan", "stamplc", "stopwatch"]},
     "unit-bytebutton": {"name": "ByteButton", "status": "simulated", "interface": "i2c", "address": "0x47", "capabilities": [], "data_plane": "Native Port A I2C register transactions for status, firmware, LED brightness, IRQ enable and address.", "injection": ["Initial session fixtures", "Guest register writes"], "tested_devices": ["cores3"]},
     "unit-byteswitch": {"name": "ByteSwitch", "status": "simulated", "interface": "i2c", "address": "0x46", "capabilities": [], "data_plane": "Native Port A I2C register transactions for status, firmware, LED brightness, IRQ enable and address.", "injection": ["Initial session fixtures", "Guest register writes"], "tested_devices": ["cores3"]},
-    "unit-joystick2": {"name": "Joystick2", "status": "simulated", "interface": "i2c", "address": "0x63", "capabilities": [], "data_plane": "esp32sim controller registers and FIFOs through the Port A GPIO route. Position and button fixture; reads 0x50\u20130x53 and 0x20.", "injection": ["Session attachment and initial fixture values", "Guest I2C register writes"], "tested_devices": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "tab5", "papercolor", "stackchan", "stamplc", "stopwatch", "atom-lite", "atoms3", "stickc"]},
+    "unit-joystick2": {"name": "Joystick2", "status": "simulated", "interface": "i2c", "address": "0x63", "capabilities": [], "data_plane": "esp32sim controller registers and FIFOs through the Port A GPIO route. Position and button fixture; reads 0x50\u20130x53 and 0x20.", "injection": ["Session attachment and initial fixture values", "Guest I2C register writes"], "tested_devices": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "tab5", "corep4x", "papercolor", "stackchan", "stamplc", "stopwatch", "atom-lite", "atoms3", "stickc"]},
     "bm8563": {
       "kind": "sensor",
       "interface": "i2c",
@@ -3104,6 +3104,7 @@
         "https://docs.m5stack.com/en/core/CoreP4X"
       ],
       "components": [
+        {"id": "port-a-joystick2", "model": "unit-joystick2", "bus": "port-a", "compatibility": "Optional native session attachment"},
         {"id": "microphone", "model": "es7210", "status": "planned"},
         {"id": "speaker", "model": "aw8737a", "status": "planned"},
         {

@@ -14,6 +14,18 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-12-07 Core P4X native Port A
+
+Virtual-device validation through Device Service returned HTTP 200 for
+`GET /api/v1/units?device_id=corep4x` and admitted Joystick2 on PORT.A. The
+Core P4X Arduino Wire probe used hardware I²C0 on SDA GPIO18 and SCL GPIO16.
+With no Unit attached, address `0x63` returned NACK. With Joystick2 attached,
+the same firmware read `x=1234`, `y=-2345` and `button=0` (pressed).
+Both sessions produced evidence ZIPs before stopping with `purge=0`.
+Browser Unit execution, physical hardware, other Units and Grove power
+switching were `NOT RUN`. [Reproduction](../tests/firmware/corep4x/README.md#native-port-a-joystick2)
+[SHA-bound evidence](evidence/2026-12-07-corep4x-port-a/summary.json)
+
 ## 2026-12-07 Tab5 user-mode startup and UART2 configuration
 
 Virtual-device validation on `m5stack-tab5-auto` with esp32sim

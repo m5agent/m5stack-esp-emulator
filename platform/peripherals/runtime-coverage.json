@@ -33,6 +33,7 @@
     "corep4x-touch": {"device": "corep4x", "test": "tests/firmware/corep4x/run_service.py", "evidence": "docs/evidence/2026-12-04-corep4x/backend-archive.json"},
     "corep4x-imu": {"device": "corep4x", "test": "tests/firmware/corep4x/run_service.py", "evidence": "docs/evidence/2026-12-04-corep4x/backend-archive.json"},
     "corep4x-battery": {"device": "corep4x", "test": "tests/firmware/corep4x/run_service.py", "evidence": "docs/evidence/2026-12-04-corep4x/backend-archive.json"},
+    "corep4x-port-a-joystick2": {"device": "corep4x", "test": "tests/firmware/corep4x/run_port_a.py", "evidence": "docs/evidence/2026-12-07-corep4x-port-a/summary.json"},
     "corep4x-rtc": {"device": "corep4x", "test": "tests/firmware/corep4x/run_service.py", "evidence": "docs/evidence/2026-12-04-corep4x/backend-archive.json"},
     "corep4x-multi-touch": {"device": "corep4x", "test": "tests/firmware/corep4x/run_service.py", "evidence": "docs/evidence/2026-12-04-corep4x/backend-archive.json"},
     "corep4x-user-demo": {"device": "corep4x", "test": "tests/firmware/corep4x/run_service.py", "evidence": "docs/evidence/2026-12-04-corep4x/backend-archive.json"},
@@ -274,6 +275,7 @@
     "corep4x-touch": ["corep4x-cst3530"],
     "corep4x-imu": ["corep4x-lsm6ds3tr-c"],
     "corep4x-battery": ["corep4x-m5pm1-battery"],
+    "corep4x-port-a-joystick2": ["unit-joystick2"],
     "corep4x-rtc": ["rx8130"],
     "corep4x-multi-touch": ["corep4x-cst3530"],
     "corep4x-user-demo": ["corep4x-st7102", "corep4x-cst3530"],
@@ -761,7 +763,7 @@
     ]
   },
   "device_case_groups": {
-    "corep4x": {"external": ["corep4x-display", "corep4x-touch", "corep4x-imu", "corep4x-battery", "corep4x-rtc", "corep4x-multi-touch", "corep4x-user-demo"], "models": ["corep4x-cst3530", "corep4x-lsm6ds3tr-c", "corep4x-m5pm1-battery", "corep4x-st7102", "rx8130"]},
+    "corep4x": {"external": ["corep4x-display", "corep4x-touch", "corep4x-imu", "corep4x-battery", "corep4x-rtc", "corep4x-multi-touch", "corep4x-user-demo", "corep4x-port-a-joystick2"], "models": ["corep4x-cst3530", "corep4x-lsm6ds3tr-c", "corep4x-m5pm1-battery", "corep4x-st7102", "rx8130", "unit-joystick2"]},
     "timercamera": {
       "status": "candidate",
       "blocker": "The factory AP JPEG path passes. A reusable matrix case and RTC wake qualification are pending.",
@@ -1579,7 +1581,7 @@
     "unit-bytebutton": {"external": ["cores3-native-byte-units"]},
     "unit-4relay": {"external": ["tab5-native-port-a-units", "nesso-n1-native-port-a-units", "basic-v27-native-port-a-units", "dial-native-port-a-units", "core2-native-port-a-units", "cores3-native-port-a-units", "papercolor-native-port-a-units", "stackchan-native-port-a-units", "stamplc-native-port-a-units", "stopwatch-native-port-a-units"]},
     "unit-ncir2": {"external": ["tab5-native-port-a-units", "nesso-n1-native-port-a-units", "basic-v27-native-port-a-units", "dial-native-port-a-units", "core2-native-port-a-units", "cores3-native-port-a-units", "papercolor-native-port-a-units", "stackchan-native-port-a-units", "stamplc-native-port-a-units", "stopwatch-native-port-a-units"]},
-    "unit-joystick2": {"external": ["tab5-native-port-a-units", "nesso-n1-native-port-a-units", "cores3-native-pahub", "basic-v27-native-port-a-units", "dial-native-port-a-units", "core2-native-port-a-units", "cores3-native-port-a-units", "papercolor-native-port-a-units", "stackchan-native-port-a-units", "stamplc-native-port-a-units", "stopwatch-native-port-a-units", "atom-lite-native-port-a-units", "atoms3-native-port-a-units", "stickc-native-port-a-units"]},
+    "unit-joystick2": {"external": ["corep4x-port-a-joystick2", "tab5-native-port-a-units", "nesso-n1-native-port-a-units", "cores3-native-pahub", "basic-v27-native-port-a-units", "dial-native-port-a-units", "core2-native-port-a-units", "cores3-native-port-a-units", "papercolor-native-port-a-units", "stackchan-native-port-a-units", "stamplc-native-port-a-units", "stopwatch-native-port-a-units", "atom-lite-native-port-a-units", "atoms3-native-port-a-units", "stickc-native-port-a-units"]},
     "chain-uart": {"external": ["chain-captain-userdemo"]},
     "tab5-standby-latch": {
       "external": [
