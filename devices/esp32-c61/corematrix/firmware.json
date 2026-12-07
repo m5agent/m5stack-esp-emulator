@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "device_id": "corematrix",
+  "uiflow2": {
+    "supported": true,
+    "m5ui": false,
+    "firmware": {
+      "version": "v2.5.5",
+      "firmware_id": "2104482080746106881",
+      "download_url": "https://m5burner-cdn.m5stack.com/community/1/2104482080746106881/2122949518179647490/bin/2122949518179647491.bin"
+    }
+  },
+  "runtime": {
+    "backend": "esp32sim-esp32c61",
+    "chip": "esp32c61",
+    "status": "reference-ready",
+    "display_protocol": "i2c-tm1680",
+    "execution": "native-esp32sim",
+    "peripheral_status": "partial",
+    "blockers": [
+      "Wi-Fi/BLE 数据面与硬件 RF 未验证。",
+      "原生来宾已验证 microSD、BMI270 中断与唤醒、数字蜂鸣器和 PM1。浏览器的存储、音频及断电重启尚未验收。"
+    ],
+    "esp32sim": {
+      "board": "m5stack-corematrix",
+      "flash_bytes": 16777216,
+      "psram_bytes": 8388608,
+      "frame_size": [
+        16,
+        16
+      ],
+      "default": true
+    },
+    "validation": {
+      "date": "2026-12-01",
+      "status": "stock-display-and-buttons-pass",
+      "detail": "官方 UIFlow2 v2.5.4 经 esp32sim 启动，Device Service 校验 16×16 矩阵、USB REPL、A/B/C 单按与组合按键，并导出同会话证据。"
+    }
+  },
+  "cache_path": "platform/.cache/firmware/corematrix/uiflow2.bin"
+}

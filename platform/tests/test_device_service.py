@@ -41,6 +41,7 @@ from device_service import (
     QMP,
     DeviceService,
     DeviceSession,
+    Esp32SimDeviceSession,
     ServiceError,
     StoragePolicy,
     default_session_ready_timeout,
@@ -338,7 +339,8 @@ class DeviceServiceUnitTests(unittest.TestCase):
                 compose.assert_not_called()
                 self.assertEqual(self.service.capacity()["active_sessions"], 0)
 
-    def test_program_modes_are_advertised_only_on_admitted_devices(self):
+    @mock.patch.object(device_service_module.esp32sim.Installation, "ready", return_value=False)
+    def test_program_modes_are_advertised_only_on_admitted_devices(self, _ready):
         for device_id in ("cores3", "atoms3r", "sticks3", "stopwatch", "core2"):
             self.assertEqual(self.service.get_device(device_id)["program_modes"], ["uiflow-live"])
             features = self.service.get_device(device_id)["program_features"]
@@ -353,11 +355,35 @@ class DeviceServiceUnitTests(unittest.TestCase):
             self.assertEqual(self.service.get_device(device_id)["program_modes"], [])
             self.assertEqual(self.service.get_device(device_id)["program_features"], {})
 
+    @mock.patch.object(device_service_module.esp32sim.Installation, "ready", return_value=True)
+    def test_native_uiflow_profiles_advertise_live_programming(self, _ready):
+        for device_id in ("sticks3", "stickc-plus-se", "cardputer", "nanoc6", "corematrix", "m5go-v26"):
+            with self.subTest(device_id=device_id):
+                features = self.service.get_device(device_id)["program_features"]
+                self.assertIn("esp32sim", features["runtimes"])
+                self.assertEqual(features["entrypoints"], ["main.py"])
+
+    def test_native_builtin_repl_is_not_reopened_as_a_uart_driver(self):
+        for device_id in ("atom-echo", "atomu", "atom-echos3r"):
+            with self.subTest(device_id=device_id):
+                files = device_service_module.live_bootstrap_files(device_id, native=True)
+                self.assertIn("M5EMU_UART_REPL_READY", files["boot.py"])
+                self.assertNotIn("from machine import UART", files["boot.py"])
+
+    def test_tab5_live_bootstrap_and_panel_variants_use_uart0(self):
+        runtime = device_service_module.esp32sim
+        for variant in runtime.TAB5_PANELS.values():
+            self.assertEqual(variant.repl_console, "uart0")
+        files = device_service_module.live_bootstrap_files("tab5", native=True)
+        self.assertIn("UART(0,", files["boot.py"])
+        self.assertIn("os.dupterm(_repl_uart, 0)", files["boot.py"])
+
     def test_unit_creation_uses_one_catalog_snapshot_for_wiring_and_contract(self):
         registry = device_service_module.UnitRegistry()
         with mock.patch.object(device_service_module, "UnitRegistry", side_effect=[registry]) as factory, mock.patch.object(DeviceSession, "start"):
             result = self.service.create_session({
-                "device_id": "cores3", "units": [{"id": "button1", "unit_id": "button", "port_id": "port-a"}],
+                "device_id": "cores3", "runtime": "qemu",
+                "units": [{"id": "button1", "unit_id": "button", "port_id": "port-a"}],
             })
         session = self.service.get_session(result["session_id"])
         self.assertEqual(factory.call_count, 1)
@@ -444,8 +470,9 @@ class DeviceServiceUnitTests(unittest.TestCase):
             [row["device_id"] for row in supported],
             [device_id for device_id, row in rows.items() if row["supported"]],
         )
-        self.assertEqual({row["device_id"] for row in supported if not row["creatable"]}, {"m5stick", "stickt2"})
-        for device_id in ("m5stick", "stickt2"):
+        self.assertEqual({row["device_id"] for row in supported if not row["creatable"]},
+                         {"m5stick", "stickt2", "corematrix", "tough", "fire-v26", "unit-c6l", "m5go-v26", "m5paper", "chain-captain", "timercamera", "corep4x"})
+        for device_id in ("m5stick", "stickt2", "corematrix", "tough", "fire-v26", "unit-c6l", "m5go-v26", "m5paper", "chain-captain", "timercamera", "corep4x"):
             self.assertIn("esp32sim", rows[device_id]["runtimes"])
             self.assertFalse(rows[device_id]["runtimes"]["qemu"]["backend_ready"])
         self.assertNotIn("cardputer-zero", {row["device_id"] for row in supported})
@@ -458,7 +485,8 @@ class DeviceServiceUnitTests(unittest.TestCase):
                 self.assertEqual(rows[device_id]["machine"], f"m5{device_id}")
                 self.assertTrue(rows[device_id]["creatable"])
                 self.assertEqual(rows[device_id]["peripheral_status"], "partial")
-        self.assertEqual(original["program_modes"], [])
+        self.assertEqual(original["program_modes"], ["uiflow-live"] if
+                         original["runtimes"]["esp32sim"]["backend_ready"] else [])
         for candidate in (
             "atoms3", "atoms3-lite", "dial", "stickc", "stickc-plus-se",
             "stickc-plus2", "atom-lite", "atom-matrix", "atom-matrix-v11",
@@ -577,6 +605,18 @@ class DeviceServiceUnitTests(unittest.TestCase):
         self.assertEqual(rows["tab5"]["network_review"],
                          {"network": "unsupported", "reason": "no_review_sta_model"})
         self.assertTrue(payload["network_enabled"])
+
+    def test_portable_review_sta_requires_a_modeled_radio(self):
+        installation = self.service._device_spec("corematrix").esp32sim_installation
+        with mock.patch.object(type(installation), "ready", return_value=True):
+            for device_id in ("corematrix", "tab5"):
+                with self.subTest(device_id=device_id):
+                    capability = self.service.get_network_capabilities(device_id)
+                    self.assertEqual(capability["network"], "unsupported")
+                    self.assertIsNone(capability["review_sta"])
+                    self.assertEqual(capability["reason"], "no_review_sta_model")
+            supported = self.service.get_network_capabilities("cardputer-adv")
+            self.assertIn("esp32sim", supported["review_sta"]["runtimes"])
 
     def test_review_create_publish_after_missing_reconcile_is_fenced(self):
         self.service.set_api_tokens("test-auth-value")
@@ -941,6 +981,36 @@ class DeviceServiceUnitTests(unittest.TestCase):
             self.service.firmware.path(firmware["firmware_id"]).stat().st_size,
             8 << 20,
         )
+
+    def test_native_flash_expansion_preserves_uploaded_firmware_identity(self):
+        device = "basic-v27"
+        image = bytearray(build_flash(chip_id=0))
+        image[0x1000:0x1040] = image[:0x40]
+        image[:0x40] = b"\xff" * 0x40
+        artifact = self.service.upload_artifact(bytes(image))["artifact_id"]
+        for kind, source in (
+            ("merged", {"artifact_id": artifact}),
+            ("segmented", {"segments": [{"offset": 0, "artifact_id": artifact}]}),
+        ):
+            with self.subTest(kind=kind):
+                firmware = self.service.create_firmware({"device_id": device, "kind": kind, **source})
+                with (mock.patch.object(device_service_module.esp32sim.Installation, "identity", return_value={}),
+                      mock.patch.object(device_service_module.Esp32SimDeviceSession, "start")):
+                    snapshot = self.service.create_session({
+                        "device_id": device, "firmware_id": firmware["firmware_id"], "runtime": "esp32sim",
+                    })
+                session = self.service.get_session(snapshot["session_id"])
+                try:
+                    self.assertEqual(snapshot["firmware_sha256"], firmware["sha256"])
+                    self.assertEqual(snapshot["artifact_sha256"], artifact)
+                    self.assertNotEqual(firmware["sha256"], artifact)
+                    prepared = self.service.prepare_flash(
+                        session.spec, session.firmware_path, session.firmware_sha, runtime="esp32sim",
+                    )
+                    padded = bytes(image).ljust(16 << 20, b"\xff")
+                    self.assertEqual(prepared["info"]["firmware_sha256"], hashlib.sha256(padded).hexdigest())
+                finally:
+                    session.stop()
 
     def test_same_merged_bytes_keep_independent_board_bindings(self):
         artifact = self.service.upload_artifact(b"\xe9" + b"X" * 1023)
@@ -4747,6 +4817,7 @@ class DeviceServiceUnitTests(unittest.TestCase):
                     "flashing",
                     "booting",
                     "running",
+                    "stopping",
                 }
             ):
                 time.sleep(0.02)
@@ -7177,6 +7248,97 @@ class DeviceServiceUnitTests(unittest.TestCase):
         self.assertIsNone(crash["panic"])
         self.assertEqual(crash["backend_observations"][0]["pc"], "0x4ff10f12")
 
+    BOOT_MIRROR = (
+        b"ESP-ROM:esp32s3-20210327\n"
+        b"Build:Mar 27 2021\n"
+        b"rst:0x1 (POWERON),boot:0x8 (SPI_FAST_FLASH_BOOT)\n"
+        b"entry 0x403c98d4\n"
+    )
+
+    def _mirrored_session(self):
+        session = self._stopped_session()
+        session.board = self.service._esp32sim_board("atoms3r")
+        # serial0 keeps the merged console stream; the per-source logs are what
+        # crash analysis deduplicates.
+        session.serial0.write_bytes(self.BOOT_MIRROR + self.BOOT_MIRROR)
+        (session.dir / "uart0.log").write_bytes(self.BOOT_MIRROR)
+        (session.dir / "usb-serial-jtag.log").write_bytes(self.BOOT_MIRROR)
+        return session
+
+    def test_mirrored_boot_on_two_consoles_counts_once_and_is_not_a_crash(self):
+        session = self._mirrored_session()
+        crash = session.crash_diagnostics()
+        self.assertEqual(crash["status"], "no_evidence")
+        self.assertIsNone(crash["panic"])
+        self.assertEqual(crash["boot"]["rom_banners"], 1)
+        self.assertEqual(crash["boot"]["reset_reports"],
+                         [{"code": "0x1", "reason": "POWERON"}])
+        self.assertEqual(crash["boot_by_source"], {
+            "uart0": {"rom_banners": 1, "idf_banners": 0, "reboot_requests": 0, "reset_reports": 1},
+            "usb_serial_jtag": {"rom_banners": 1, "idf_banners": 0, "reboot_requests": 0, "reset_reports": 1},
+        })
+        self.assertEqual(crash["sources"]["console"]["bytes"], 2 * len(self.BOOT_MIRROR))
+        self.assertEqual(crash["sources"]["uart0"]["bytes"], len(self.BOOT_MIRROR))
+        self.assertEqual(crash["sources"]["usb_serial_jtag"]["status"], "available")
+        with zipfile.ZipFile(io.BytesIO(session.evidence_bundle({"serial"}))) as archive:
+            self.assertEqual(json.loads(archive.read("diagnostics/crash.json")), crash)
+            self.assertIn("uart0.log", archive.namelist())
+            self.assertIn("usb-serial-jtag.log", archive.namelist())
+
+    def test_real_second_reset_on_one_console_is_still_a_boot_loop(self):
+        session = self._mirrored_session()
+        session.serial0.write_bytes(self.BOOT_MIRROR * 3)
+        (session.dir / "uart0.log").write_bytes(self.BOOT_MIRROR + self.BOOT_MIRROR)
+        crash = session.crash_diagnostics()
+        self.assertEqual(crash["status"], "observed")
+        self.assertEqual(crash["boot"]["rom_banners"], 2)
+        self.assertEqual(len(crash["boot"]["reset_reports"]), 2)
+        self.assertEqual(crash["boot_by_source"]["uart0"]["rom_banners"], 2)
+        self.assertEqual(crash["boot_by_source"]["usb_serial_jtag"]["rom_banners"], 1)
+
+    def test_panic_followed_by_reboot_is_detected_across_mirrored_streams(self):
+        session = self._mirrored_session()
+        panic = (
+            b"Guru Meditation Error: Core 0 panic'ed (LoadProhibited). Exception was unhandled.\n"
+            b"Core  0 register dump:\n"
+            b"PC      : 0x42001234\n"
+            b"ELF file SHA256: 1916d0ba9\n"
+            b"Rebooting...\n"
+        )
+        session.serial0.write_bytes(panic + self.BOOT_MIRROR + self.BOOT_MIRROR)
+        (session.dir / "uart0.log").write_bytes(panic + self.BOOT_MIRROR)
+        crash = session.crash_diagnostics()
+        self.assertEqual(crash["status"], "observed")
+        self.assertEqual(crash["panic"]["kind"], "panic")
+        self.assertEqual(crash["panic"]["core"], 0)
+        self.assertEqual(crash["boot"]["rom_banners"], 1)
+        self.assertEqual(crash["panic_count"], 1)
+        self.assertEqual(crash["cpus"][0]["pc"], "0x42001234")
+
+    def test_esp32sim_console_keeps_serial0_merged_and_retains_each_source(self):
+        def session_for(device, session_id):
+            firmware = self.service.state_dir / f"firmware-{session_id}.bin"
+            firmware.write_bytes(b"\xff" * 1024)
+            session = Esp32SimDeviceSession(
+                self.service, session_id=session_id, spec=self.service.specs[device],
+                firmware_id="f" * 64, firmware_path=firmware, firmware_sha="f" * 64,
+                firmware_source="uploaded", source_artifacts=["e" * 64], ttl_seconds=60,
+                ready_marker=None, ready_timeout=10, ready_conditions=None,
+            )
+            self.service._sessions[session.id] = session
+            return session
+
+        session = session_for("atoms3r", "c" * 32)
+        session._receive_text({"t": "serial", "src": "uart0", "data": "uart\n"})
+        session._receive_text({"t": "serial", "src": "usb", "data": "usb\n"})
+        self.assertEqual(session.serial0.read_bytes(), b"uart\nusb\n")
+        self.assertEqual((session.dir / "uart0.log").read_bytes(), b"uart\n")
+        self.assertEqual((session.dir / "usb-serial-jtag.log").read_bytes(), b"usb\n")
+        classic = session_for("core2", "d" * 32)
+        classic._receive_text({"t": "serial", "src": "uart0", "data": "uart\n"})
+        self.assertEqual(classic.serial0.read_bytes(), b"uart\n")
+        self.assertFalse((classic.dir / "uart0.log").exists())
+
     def test_application_load_observation_is_not_crash_or_readiness_and_survives_zip(self):
         session = self._stopped_session()
         session.serial0.write_bytes(
@@ -8049,7 +8211,8 @@ class DeviceServiceHttpTests(unittest.TestCase):
         request, proof = review_create_request()
         auth = {"Authorization": "Bearer test-auth-value", "Content-Type": "application/json"}
         ready = replace(self.service.specs["sticks3"], qemu=Path(sys.executable),
-                        rom_dir=Path(self.tmp.name), flash_emulator=None, require_machine_probe=False)
+                        rom_dir=Path(self.tmp.name), flash_emulator=None, require_machine_probe=False,
+                        default_runtime="qemu")
         with tempfile.TemporaryDirectory() as folder:
             journal = Path(folder) / "review-session-create.json"
             journal.write_text("{corrupt")

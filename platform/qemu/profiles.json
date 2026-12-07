@@ -37,9 +37,31 @@
       "machine": "qemu-system-aarch64:raspi3b",
       "status": "boot-display-input-peripherals-partial",
       "peripheral_status": "partial"
+    },
+    "esp32sim-esp32c61": {
+      "soc_family": "esp32c61",
+      "machine": "m5stack-corematrix",
+      "status": "reference-ready",
+      "peripheral_status": "partial"
     }
   },
   "devices": [
+    {
+      "id": "tough",
+      "name": "Tough",
+      "group": "esp32-lx6",
+      "soc": "ESP32-D0WDQ6-V3",
+      "backend": "esp32sim-esp32lx6",
+      "qemu_status": "separate-backend",
+      "display": {
+        "driver": "ILI9342C",
+        "width": 320,
+        "height": 240,
+        "shape": "rect",
+        "touch": true
+      },
+      "reason": "Tough uses the native esp32sim board; no QEMU profile is available."
+    },
     {
       "id": "atoms3",
       "name": "AtomS3",
@@ -1139,6 +1161,35 @@
       }
     },
     {
+      "id": "corep4x",
+      "name": "Core P4X",
+      "group": "esp32-p4",
+      "soc": "ESP32-P4NRW32X",
+      "backend": "esp32sim-esp32p4",
+      "qemu_status": "separate-backend",
+      "display": {
+        "type": "ips",
+        "width": 480,
+        "height": 480,
+        "shape": "square",
+        "driver": "ST7102",
+        "touch": true
+      },
+      "peripheral_status": "partial",
+      "blockers": [
+        "EMAC DMA and PHY link are absent",
+        "Optional C6 module and host transport are absent",
+        "I2S PCM and codec audio are absent",
+        "SDMMC media path is absent",
+        "USB host controller and endpoints are absent",
+        "CSI and JPEG paths are absent",
+        "IR board routing and waveform input are unverified",
+        "Board power-button state machine is absent",
+        "I/O expander coverage is limited to factory startup"
+      ],
+      "reason": "Core P4X uses the ESP32-P4 rev3 esp32sim board."
+    },
+    {
       "id": "tab5",
       "name": "Tab5",
       "group": "esp32-p4",
@@ -1366,12 +1417,8 @@
       "peripheral_status": "partial",
       "priority": 1,
       "board_model": "m5atoms3rcam",
-      "display_model": "spi-gc9107",
-      "display": {
-        "driver": "GC9107",
-        "width": 128,
-        "height": 128
-      },
+      "display_model": "none",
+      "display": null,
       "input": [
         "gpio-button"
       ],
@@ -1398,7 +1445,7 @@
         }
       },
       "board_work": [
-        "Official UIFlow2 v2.5.4 boot, board id 144, 128x128 GC9107 init",
+        "Official UIFlow2 v2.5.4 boot, board id 144, historical virtual GC9107 init",
         "Software SCCB camera path: camera.init() True and capture() 153600-byte QVGA RGB565 frame",
         "LCD_CAM DVP geometry follows the GC0308 window/subsample registers: QQVGA, 240x240, QVGA, CIF and VGA frames match the reconstructed waveform",
         "QOM-driven five-frame QVGA stream: distinct digests, each a reconstructed scene frame"
@@ -1424,12 +1471,8 @@
       "peripheral_status": "partial",
       "priority": 1,
       "board_model": "m5atoms3rm12",
-      "display_model": "spi-gc9107",
-      "display": {
-        "driver": "GC9107",
-        "width": 128,
-        "height": 128
-      },
+      "display_model": "none",
+      "display": null,
       "input": [
         "gpio-button"
       ],
@@ -1463,7 +1506,7 @@
         }
       },
       "board_work": [
-        "Official UIFlow2 v2.5.4 shared image (M5Burner entry declares AtomS3R-CAM and AtomS3R-M12) boot, board id 144, 128x128 GC9107 init",
+        "Official UIFlow2 v2.5.4 shared image (M5Burner entry declares AtomS3R-CAM and AtomS3R-M12) boot, board id 144, historical virtual GC9107 init",
         "OV3660 16-bit SCCB model: guest scan reads PID 0x3660 at 0x3c; camera.init() True",
         "LCD_CAM DVP geometry follows OV3660 output-size registers (0x3808-0x380b): QQVGA, QVGA, VGA and HD frames match the reconstructed waveform",
         "QOM-driven five-frame QVGA stream: distinct digests, each a reconstructed scene frame",
@@ -2236,6 +2279,145 @@
         "detail": "由官方源码构建的 V1.0 出厂固件通过 ESP32-S3 LCD_CAM/GDMA 驱动 ET047TC1；分别验证 G4/G3 的 A/B 按住和松开。官方 UIFlow2 v2.5.4 启动并绘制界面。",
         "evidence": "docs/evidence/2026-11-09-paper-et047tc1/summary.json"
       }
+    },
+    {
+      "id": "corematrix",
+      "name": "CoreMatrix",
+      "group": "esp32-c61",
+      "soc": "ESP32-C61HR8",
+      "backend": "esp32sim-esp32c61",
+      "machine": "m5stack-corematrix",
+      "peripheral_status": "partial",
+      "display": {
+        "type": "white-led-matrix",
+        "width": 16,
+        "height": 16,
+        "shape": "square",
+        "driver": "TM1680",
+        "touch": false
+      },
+      "peripherals": [
+        "power:m5pm1",
+        "io-expander:m5ioe1",
+        "imu:bmi270",
+        "buzzer",
+        "storage:microsd"
+      ],
+      "blockers": [
+        "Wi-Fi/BLE 数据面与硬件 RF 未验证。",
+        "原生来宾已验证 microSD、BMI270 中断与唤醒、数字蜂鸣器和 PM1。浏览器的存储、音频及断电重启尚未验收。"
+      ],
+      "qemu_status": "separate-backend"
+    },
+    {
+      "id": "fire-v26",
+      "name": "Fire v2.6",
+      "group": "esp32-lx6",
+      "soc": "ESP32-D0WDQ6-V3",
+      "backend": "esp32sim-esp32lx6",
+      "qemu_status": "separate-backend",
+      "display": {
+        "driver": "ILI9342C",
+        "width": 320,
+        "height": 240,
+        "shape": "rect",
+        "touch": false
+      },
+      "reason": "Fire v2.6 uses the native esp32sim board."
+    },
+    {
+      "id": "unit-c6l",
+      "name": "Unit C6L",
+      "group": "esp32-c6",
+      "soc": "ESP32-C6",
+      "backend": "esp32sim-esp32c6",
+      "qemu_status": "separate-backend",
+      "display": {
+        "driver": "SSD1306",
+        "width": 64,
+        "height": 48,
+        "shape": "rect",
+        "touch": false
+      },
+      "peripheral_status": "partial",
+      "blockers": [
+        "SX1262 packet exchange and GPIO-expander button operation lack device-local guest evidence.",
+        "RGB output and buzzer are not wired in the native board."
+      ],
+      "reason": "Unit C6L uses its native esp32sim board."
+    },
+    {
+      "id": "m5go-v26",
+      "name": "M5GO v2.6",
+      "group": "esp32-lx6",
+      "soc": "ESP32-D0WDQ6-V3",
+      "backend": "esp32sim-esp32lx6",
+      "qemu_status": "separate-backend",
+      "display": {
+        "driver": "ILI9342C",
+        "width": 320,
+        "height": 240,
+        "shape": "rect",
+        "touch": false
+      },
+      "reason": "M5GO v2.6 uses its native esp32sim board."
+    },
+    {
+      "id": "m5paper",
+      "name": "M5Paper",
+      "group": "esp32-lx6",
+      "soc": "ESP32-D0WDQ6-V3",
+      "backend": "esp32sim-esp32lx6",
+      "qemu_status": "separate-backend",
+      "display": {
+        "driver": "IT8951",
+        "width": 960,
+        "height": 540,
+        "shape": "rect",
+        "touch": true,
+        "touch_driver": "GT911"
+      },
+      "peripheral_status": "partial",
+      "blockers": [
+        "Slow Draw artwork and rocker wake pass. Touch, RTC alarms, SHT30 readings and SD media still require their device-local tests.",
+        "Battery ADC and FM24C02 data paths, and physical e-paper waveforms, are outside current coverage."
+      ],
+      "reason": "Original M5Paper uses its native esp32sim board."
+    },
+    {
+      "id": "chain-captain",
+      "name": "Chain Captain",
+      "group": "esp32-s3",
+      "soc": "ESP32-S3R8",
+      "backend": "esp32sim-esp32s3",
+      "qemu_status": "separate-backend",
+      "display": {
+        "driver": "JD9853A",
+        "width": 240,
+        "height": 240,
+        "shape": "rect",
+        "touch": false
+      },
+      "peripheral_status": "partial",
+      "blockers": [
+        "On-board peripheral qualification beyond the UserDemo startup path requires device-local probes.",
+        "IR and analog audio paths lack device-local validation."
+      ],
+      "reason": "Chain Captain uses its native esp32sim board."
+    },
+    {
+      "id": "timercamera",
+      "name": "TimerCamera",
+      "group": "esp32-lx6",
+      "soc": "ESP32-D0WDQ6-V3",
+      "backend": "esp32sim-esp32lx6",
+      "qemu_status": "separate-backend",
+      "display": null,
+      "peripheral_status": "partial",
+      "blockers": [
+        "RTC wake and battery/power behavior remain unqualified."
+      ],
+      "reason": "TimerCamera uses its native esp32sim OV3660 board."
     }
   ]
 }

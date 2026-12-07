@@ -1,0 +1,42 @@
+[
+  {
+    "id": "hub",
+    "unit_id": "pahub-v20",
+    "port_id": "port-a"
+  },
+  {
+    "id": "glass",
+    "unit_id": "glass",
+    "port_id": "port-a",
+    "initial": {
+      "button-states": 2
+    }
+  },
+  {
+    "id": "lcd",
+    "unit_id": "lcd",
+    "port_id": "port-a",
+    "initial": {}
+  },
+  {
+    "id": "glass2",
+    "unit_id": "glass2",
+    "port_id": "channel-0",
+    "initial": {},
+    "parent_id": "hub"
+  },
+  {
+    "id": "mini-oled",
+    "unit_id": "mini-oled",
+    "port_id": "channel-1",
+    "initial": {},
+    "parent_id": "hub"
+  },
+  {
+    "id": "oled",
+    "unit_id": "oled",
+    "port_id": "channel-2",
+    "initial": {},
+    "parent_id": "hub"
+  }
+]

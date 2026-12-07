@@ -1,0 +1,137 @@
+{
+  "validation": "virtual-device validation",
+  "board": "CoreMatrix C158",
+  "machine": "m5stack-corematrix",
+  "runtime": "esp32sim",
+  "runtime_identity": {
+    "runtime": "esp32sim",
+    "commit": "3d84a44a70543157ef7cdcff8963b2d3df3b2a96",
+    "binary_sha256": "65ad64b3d7aa3bfa438422efe3ba683e3c04a7ced48b26b61e30e2d05a904eb0",
+    "rom_sha256": "c4ee94d3a8e335da4ef5f30a8a1ebb9691e639f1c773f484e9ba721aa1557c2e",
+    "board": "m5stack-corematrix",
+    "control_protocol": 1,
+    "service_patch_sha256": "85000d8fbe016fb4d808bfacf077c1ed9805367ab2a6e64101a7a3337a3ff5c6",
+    "flash_bytes": 16777216,
+    "psram_bytes": 8388608,
+    "service_features": [
+      "state-snapshot",
+      "flash-snapshot",
+      "net-restricted",
+      "sd-media",
+      "controller-report",
+      "sd-initially-ejected",
+      "spi-sd-read-stats",
+      "camera-sequence",
+      "grove-tmp105",
+      "network-fault",
+      "dial-encoder-state",
+      "touch-drag",
+      "board-device-state",
+      "tab5-stereo-capture",
+      "expanded-board-state",
+      "tab5-touch-receipt",
+      "stackchan-ir-rx",
+      "module-llm",
+      "adv-ir-envelope",
+      "dual-kmeter",
+      "review-sta",
+      "tab5-tdm-microphone",
+      "sticks3-provisioning",
+      "papercolor-unified"
+    ]
+  },
+  "firmware_sha256": "0bfbe5a4acb467d93a7ded2186a4f73adea37511869328b563c15ab73163a018",
+  "boot_markers": [
+    "V2.5.4",
+    "WiFi initialized",
+    "SSID: Not Found",
+    "M5Stack CoreMatrix with ESP32-C61HR8",
+    ">>>"
+  ],
+  "board_marker": "CM_BOARD 152 16 16",
+  "heap_marker": "CM_HEAP 8600999",
+  "usb_tx": {
+    "payload_bytes": 216,
+    "payload_sha256": "650e7ae860976fe12955162581e0e362cefb7b29521c7005929ac250a9868404",
+    "next_program_completed": true
+  },
+  "boot_frame": {
+    "sha256": "f8610ca3bdce3e03e66f45721659db00008eab7b707f63bcf3bff8b017d65ab3",
+    "width": 16,
+    "height": 16,
+    "lit_pixels": 36
+  },
+  "program_frame": {
+    "sha256": "1cc6e03073113931be94493d2f1dddcc2846e42a2ba074a180679b4b095e0dd7",
+    "width": 16,
+    "height": 16,
+    "lit_pixels": 12
+  },
+  "cases": [
+    {
+      "key": null,
+      "action": null,
+      "marker": "CM_BUTTONS False False False",
+      "pm1_gpio": 15
+    },
+    {
+      "key": "a",
+      "action": "down",
+      "marker": "CM_BUTTONS True False False",
+      "pm1_gpio": 14
+    },
+    {
+      "key": "a",
+      "action": "up",
+      "marker": "CM_BUTTONS False False False",
+      "pm1_gpio": 15
+    },
+    {
+      "key": "b",
+      "action": "down",
+      "marker": "CM_BUTTONS False True False",
+      "pm1_gpio": 13
+    },
+    {
+      "key": "b",
+      "action": "up",
+      "marker": "CM_BUTTONS False False False",
+      "pm1_gpio": 15
+    },
+    {
+      "key": "c",
+      "action": "down",
+      "marker": "CM_BUTTONS False False True",
+      "pm1_gpio": 11
+    },
+    {
+      "key": "a",
+      "action": "down",
+      "marker": "CM_BUTTONS True False True",
+      "pm1_gpio": 10
+    },
+    {
+      "key": "c",
+      "action": "up",
+      "marker": "CM_BUTTONS True False False",
+      "pm1_gpio": 14
+    },
+    {
+      "key": "a",
+      "action": "up",
+      "marker": "CM_BUTTONS False False False",
+      "pm1_gpio": 15
+    }
+  ],
+  "quickstart_frame": {
+    "sha256": "13ec11b1bfcebaa388cd594669b06f63f4459f0543ea0e60353604200920cf93",
+    "width": 16,
+    "height": 16,
+    "lit_pixels": 38
+  },
+  "evidence_sha256": "b765233bae94b8e608ed57dbb7822a8f4dbe1b152c9839c886ae7bba4ca95276",
+  "stock_only_admission": false,
+  "stop_state": "stopped",
+  "lease_released": true,
+  "flash_released": true
+}

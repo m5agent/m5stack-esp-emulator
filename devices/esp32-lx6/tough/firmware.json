@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "device_id": "tough",
+  "uiflow2": {
+    "supported": true,
+    "firmware": {
+      "version": "v2.5.5",
+      "firmware_id": "2099000000000000006",
+      "download_url": "https://m5burner-cdn.m5stack.com/community/1/2099000000000000006/2122950124407570434/bin/2122950124407570435.bin"
+    }
+  },
+  "runtime": {
+    "backend": "esp32sim-esp32lx6",
+    "chip": "esp32",
+    "status": "boot-capable",
+    "display_protocol": "spi-ili9342",
+    "execution": "native-esp32sim",
+    "peripheral_status": "partial",
+    "validation": {
+      "date": "2026-12-03",
+      "status": "native-boot-display-touch-pass"
+    },
+    "blockers": [
+      "The reviewed 4.21 firmware boots and accepts touch; physical orientation and other peripherals are unverified."
+    ],
+    "esp32sim": {
+      "board": "m5stack-tough",
+      "default": true,
+      "flash_bytes": 16777216,
+      "psram_bytes": 8388608,
+      "frame_size": [
+        320,
+        240
+      ],
+      "touch": true
+    }
+  },
+  "cache_path": "platform/.cache/firmware/tough/uiflow2.bin"
+}

@@ -2,22 +2,21 @@
 
 日期：`2026-11-30`
 
-Core2、CoreS3、Cardputer、Cardputer-ADV、Dial、StickC Plus SE、Atom Lite、Atom Matrix、Atom Matrix v1.1、AtomU、Atom Echo、M5Stick、StickT2、AtomS3、AtomS3R、Atom EchoS3R、AtomS3U、AtomS3 Lite、AtomS3R-CAM、AtomS3R-M12、Basic v2.7、NanoC6、Nesso N1、PaperDIY、PaperMono、PaperS3、StamPLC、StickC、StickC Plus 与 StickC Plus2 的普通 Device Service 会话在源码中默认使用原生 `esp32sim`。
-显式 `runtime=qemu` 和旧版身份、Unit、运行时环境、NVS 与文件系统夹具使用 QEMU 路径。
-Tab5 支持原生 esp32sim 的 GT911/ILI9881C
-与 ST7123，在经同固件对照验收的 UIFlow2 v2.5.4 和 Maker Fighter 1.4
-面板组合上选择新默认。其他 Tab5 固件及需要旧版音频等能力的请求沿用 esp-emu。v2.5.4 已通过 USB Serial/JTAG REPL 运行 Python 源码、GT911 触摸和重绘。[验证台账](validation-ledger.md#2026-11-30-tab5-uiflow2-v254-实时编程)
-35 款 ESP32 目录设备提供原生 `runtime=esp32sim` 板型。其余双后端设备的普通会话保留
+Core2、CoreS3、Cardputer、Cardputer-ADV、Dial、StickC Plus SE、Atom Lite、Atom Matrix、Atom Matrix v1.1、AtomU、Atom Echo、M5Stick、StickT2、AtomS3、AtomS3R、Atom EchoS3R、AtomS3U、AtomS3 Lite、AtomS3R-CAM、AtomS3R-M12、Basic v2.7、NanoC6、Nesso N1、PaperColor、PaperDIY、PaperMono、PaperS3、StackChan、StamPLC、StickC、StickC Plus、StickC Plus2 与 StopWatch 的普通 Device Service 会话在源码中默认使用原生 `esp32sim`。 PaperS3 的原生 ET047TC1 模型支持 FastEPD 流水行扫描和逐像素驱动积分。静默或面板断电时提交可见帧，末行锁存仍有待真机验证。见[末行锁存缺口](runtime-model-gap-register.md#papers3fastepd-最后一行锁存)。
+PaperDIY 的原生 ET047TC1 与 PaperS3 共用 FastEPD 流水行处理。原版 TRMNL 1.8.20-1 已通过原生出帧复验。见[前后证据](evidence/2026-12-03-paperdiy-fastepd/summary.json)。ESP32-S3 已建模 ESP-IDF 占用的数据缓存堆区，FeiyuOS v0.7.7 通过原版启动出帧。[验证记录](evidence/2026-12-03-m5go-and-cache-heap/summary.json)
+显式 `runtime=qemu` 和旧版身份、运行时环境、NVS 与文件系统夹具使用 QEMU 路径。原生 Port A 会话支持地址不冲突的多个 Unit，并按主机目录的引脚连接到 I2C 控制器。PaHub 可为不同通道上的相同地址提供隔离。当前有 94 种 Unit 已通过官方 UIFlow2 v2.5.5 虚拟设备驱动验证。原版 KMeter 另外通过 CoreS3 I2C 寄存器验证，原版驱动在读取温度前触发 AttributeError。[本轮证据](validation-ledger.md#2026-12-05-cores3-final-port-a-ic-units)。Unit 目录中的 32 款 Grove 主机支持原生准入；2026-12-05 新增 Atom Lite、Atom Matrix、AtomS3/Lite、StickC/Plus/Plus2/SE、Tough、Fire/M5GO v2.6 等主机，并在 Atom Lite、AtomS3、StickC 完成 Step16/DDS/Joystick2 设备侧抽查。[本轮证据](evidence/2026-12-05-native-port-a-boards/summary.json)支持的默认组合可省略 `runtime`，其他组合需显式选择运行时。[验证记录](validation-ledger.md#2026-12-04-native-port-a-model-expansion) StickS3 的普通离线会话使用 esp32sim。原版配网审查继续使用显式 `qemu-wifi`，Wi-Fi monitor 夹具使用 QEMU。讯飞 IAT 和 PC 助手仍待验证。StopWatch 专用网络和已保存托管审查沿用原有路径。
+Tab5 的普通 Device Service 会话默认使用 esp32sim。原生自动档案按来宾首次访问的触控地址选择 GT911/ILI9881C 或 ST7123，已知板型可以显式选择运行时变体。旧版音频等功能请求沿用 esp-emu。v2.5.4 已通过 USB Serial/JTAG REPL 运行 Python 源码、GT911 触摸和重绘。[验证台账](validation-ledger.md#2026-11-30-tab5-uiflow2-v254-实时编程)
+Fire v2.6 增加独立的原生 Device Service 档案。原版 Kids Clock 与官方 UIFlow2 均验证启动出帧和 A 键输入，板载外设覆盖仍为 partial。见[验证台账](validation-ledger.md#2026-12-03-fire-v26-原生设备档案)。 Unit C6L 原生档案已用原版 MeshCore repeater v1.18.0 验证启动和 OLED 出帧，板载外设覆盖为 partial。[验证记录](evidence/2026-12-03-unit-c6l/summary.json) M5GO v2.6 使用独立板型，已用官方归档 v0.16 验证启动出帧。[验证记录](evidence/2026-12-03-m5go-and-cache-heap/summary.json) 初代 M5Paper 增加原生 IT8951 板型，Slow Draw 原版应用通过出帧和拨杆唤醒。见[验证记录](evidence/2026-12-03-original-m5paper/summary.json)。 M5GO v2.6 的官方 UIFlow2 v2.5.5 镜像已通过原生实时程序的串口与文字出帧验证。Tab5 v2.5.4 和 v2.5.5 的显式上传镜像均通过 UART0 实时程序、`M5.begin()` 和文字出帧验证。[验证台账](validation-ledger.md#2026-12-03-uiflow2-live-program-follow-up)
+36 款 ESP32 目录设备提供原生 `runtime=esp32sim` 板型。其余双后端设备的普通会话保留
 原有后端选择。原生服务提供[双租约无线配对](device-service-api.md#paired-esp32sim-radios)，
 受支持的来宾断电会结束租约并保留最终帧。浏览器工作台在 CoreS3、Cardputer-ADV 和 Cardputer K132
 之外提供 S3、经典 ESP32、C6 和 Tab5 的逐板 esp32sim WASM 配置。
 Cardputer K132、StickS3、Core2、StamPLC 和两版 Atom Matrix 的[双内核来宾对照](validation-ledger.md#2026-11-27esp32sim-wasm-第二轮)
-输出一致且 esp32sim 更快，默认选择 esp32sim。Paper 系列也默认使用 esp32sim，[浏览器发布门禁](pages-deployment.md)记录 MicroPython Run/Interrupt 和适用固件。
+输出一致且 esp32sim 更快，默认选择 esp32sim。Paper 系列、AtomU、初代 Atom Echo、AtomS3R 和 StickC Plus2 也默认使用 esp32sim，K132 门禁验证全部 56 键。[浏览器发布门禁](pages-deployment.md) CoreMatrix C158 候选通过原版 v2.5.4 隔离 Device Service 和本地浏览器默认后端对照。[同固件验证](validation-ledger.md#2026-12-01-corematrix-esp32sim-候选)
 [Device Service 候选取证](validation-ledger.md#2026-11-27esp32sim-device-service-控制候选验证)记录来宾 Flash、状态快照、SD 热插拔与 restricted STA。安装、输入、媒体、网络和证据边界见[后端迁移指南](esp32sim-migration.md)及
-[板载状态与受限 Wi-Fi 候选验证](validation-ledger.md#2026-11-27板载状态兼容候选)。
+[板载状态与受限 Wi-Fi 候选验证](validation-ledger.md#2026-11-27板载状态兼容候选)。原生 esp32sim 会话可实时读取[来宾 CPU 指令计数](device-service-api.md#guest-cpu-progress)与 SoC 复位原因。CoreS3 和 Cardputer-ADV 已通过[同会话虚拟设备验证](validation-ledger.md#2026-12-01-esp32sim-guest-cpu-progress)。 Chain Captain C160 原生档案通过官方 UserDemo V0.2 出帧、五个 Chain 节点枚举和编码器读值变化。浏览器 esp32sim-WASM 也通过该固件的 240×240 出帧、五节点枚举、网页注入编码器 0→192 与停止后 Worker 回收。板载外设覆盖仍为 partial。[原生验证记录](evidence/2026-12-03-chain-captain/summary.json) · [浏览器复测步骤](../tests/firmware/chain_captain/README.md)。 TimerCamera 原生档案已用原厂 AP 固件验证 DHCP 和 HTTP JPEG 拍摄，RTC 唤醒与电源行为仍待验证。
 
-本页维护当前能力和风险。[项目待办](project-backlog.md)保留未完成需求，
-[验证台账](validation-ledger.md)保存原版固件、运行时、操作和结果的精确身份。
+[项目待办](project-backlog.md)保留未完成需求。[验证台账](validation-ledger.md)保存原版固件、运行时、操作和结果的精确身份。
 [工作流总台账](workstreams.md)提供领域分工及相关 Task ID。
 
 | 入口 | 当前结果 |
@@ -29,6 +28,7 @@ Cardputer K132、StickS3、Core2、StamPLC 和两版 Atom Matrix 的[双内核�
 | StopWatch 原版首次配网与重启 | Demo Plus V0.6-OPT 从原始空 NVS 经真实设置、AP 门户 JSON 提交和退出配网取得 STA 地址，原应用保存凭据后同会话重启自动回连。独立 `stopwatch-open-softap-provisioning` 为零主机 IP backend 的固定开放实验网络；WPA2、外网、浏览器及物理 RF 未验证。 [原版冷启动证据](evidence/2026-11-23-stopwatch-factory-provisioning/summary.json) |
 | 已知原版边界 | M5TabOS 在 ST7123 通过连续触摸，98TAB5 无卡冷启仍复位。Core2 2048 真机对照、UIFlow2 云端控制帧 Pong 和 NC1020 原版完整画面仍需验证。 [待办与关闭条件](runtime-model-gap-register.md) |
 | esp32sim 浏览器工作台 | CoreS3 和 Cardputer-ADV 的本地导出在跨站无隔离 iframe 中通过 UIFlow2 编辑器运行、中断、重跑与 Worker 清理。双内核导出提供 QEMU-WASM 选项。 [浏览器实测与边界](validation-ledger.md#2026-11-30esp32sim-浏览器工作台-uart-与文档例程) |
+| 文档嵌入 | `embed=1` 提供 esp32sim 浏览器虚拟设备、固定固件及可选 Wi-Fi/NTP 夹具，正式 Pages 部署待验。Tab5 需要浏览器 C6 sidecar，当前未嵌入。Cardputer Zero 使用独立后端。多文件 Camera quickstart 尚未挂接。M5GFX 0.3.0 的方向变化使 17 个归档文档示例画面旋转，跟踪见 docs repo issue #820。 [部署契约](pages-deployment.md#跨站文档嵌入) · [验证记录](validation-ledger.md#2026-12-02-virtual-device-validation-browser-wasm) |
 | 线上浏览器 | GitHub Pages 使用独立发布的 WASM 产物。已验证的板型、正式站点版本与适用边界见 [Pages 指南](pages-deployment.md)。 |
 | 设备与 Unit | [设备目录](../devices/README.md)和[自动项目快照](project-snapshot.md)提供可用项。[视觉与 Unit 接入汇总](evidence/2026-11-03-visual-campaign-summary/README.md)保存历史里程碑。 |
 
@@ -401,6 +401,7 @@ CoreS3 无 DinBase、单层直连 HUB 的紧凑附件布局已加入全尺寸展
 | Nesso N1 | ESP32-C6 / QEMU | 显示、触摸、扩展 IO、电源、IMU、LoRa、IR、蜂鸣器、WiFi/BLE | RGB 未验；Meshtastic 独立应用异常待归因 |
 | Core2 | ESP32 LX6 / QEMU | 显示、触摸、PMIC、IMU、RTC、音频、WiFi、公网、HCI/native-HCI、PSRAM/MMU、timer/WDT-mask/stateful SSI、pending SPI/INTMATRIX remap fixes | legacy normal-WDT stock startup 已在 virtual-device scope 关闭；setup/REPL、任意 factory application、其它应用路径的 display completion、物理 PSRAM/cache、bit-exact controller 和真机仍独立 |
 | Tab5 | ESP32-P4 / esp-emu | 烧录、启动、1280×720、触摸、RS-485、ESP-Hosted、静态 I2C、[合格原生后端的会话 SDMMC 槽位 0](../tests/firmware/tab5_sdmmc/README.md)及[复审输入窗口的写入证据](../tests/firmware/tab5_sdmmc_action/README.md) | P4 其他外设和 P4↔C6 unified network 仍 `partial` |
+| Core P4X | ESP32-P4 rev3 / esp32sim | 480×480 ST7102、CST3530 触摸、RTC、静态 IMU 样本、M5PM1 固定电量（3900 mV、75%、未充电）及原厂 Function 切换。浏览器 WASM 支持最多五个同时触点，Device Service 通过板级 `contact` 命令支持最多五个带索引的触点。[Device Service 证据](evidence/2026-12-04-corep4x/device-service.json) | 无板载 C6。Ethernet、可选 C6、PCM、SD、USB Host、CSI/JPEG、IR 和电源键仍待建模 |
 | CardputerZero | BCM2837 / Linux ARM64 | 系统、显示、键盘、I2C、PCM、USB Hub、摄像头、Ethernet | 完整系统回归、生产级 USB/时序和真机 |
 
 初代 Cardputer 和 PaperS3 的原生 Device Service 已开放 SPI SD 镜像挂载，[guest 验证](evidence/2026-11-17-spi-sd-admission/README.md)覆盖 FAT32 读写及初代 Cardputer 的跨会话读回。PaperDIY 在具备 CARD_DET 模型的原生后端通过 [GPIO48 有卡／无卡及 FAT32 读写](../tests/firmware/spi_sd_media/paperdiy-sd-detect-api-summary.json)。具备热插拔模型时，[同会话 GPIO48 中断、拔卡超时、重新插卡和 FAT32 内容回读](../tests/firmware/spi_sd_media/paperdiy-hotplug-summary.json)已验证。 原生热插拔后端也提供 SD 写入时间戳与能力预检，同会话实测区分写入与仅读取，验证拔卡拒绝、重新插卡更新介质身份及停机后的文件内容。[虚拟设备证据](../tests/firmware/spi_sd_media/paperdiy-write-stamp-summary.json)以上设备矩阵描述原生后端能力，不代表 WASM 准入；已编译 Xtensa 板型须逐板绑定完整 Flash SHA、ROM/eFuse、真实帧/输入及清理。C6 RISC-V、Tab5 P4、CardputerZero Linux ARM64 是独立浏览器目标，不继承 Xtensa 或 native PASS。动态计数见[自动项目快照](project-snapshot.md)。 PaperS3 Factory V0.5 的浏览器触控已验证图标切换，连续点按仍有漏响应。已观测到按住时 GPIO48 就绪而固件在松手后才清除旧报告。稳定图标区域的双路逐像素对照见[浏览器触控边界](evidence/2026-11-18-papers3-browser-gt911/README.md)。 CardputerDict ADV 0.5.0 的原版查词已验证完整 FAT32 词库读取，以及缺正文和无卡的负对照。[ADV 0.5.0 原生证据](evidence/2026-11-17-cardputerdict-stock/adv-0.5.0-summary.json) 初代和 ADV 的[原生 SPI SD 会话统计](../tests/firmware/spi_sd_media/read-stats-summary.json)无需启用控制器日志。计数覆盖已接受的命令和完整返回的数据块，并区分无卡与旧后端不支持。
@@ -433,7 +434,6 @@ CoreS3 无 DinBase、单层直连 HUB 的紧凑附件布局已加入全尺寸展
 
 ## 证据与文档职责
 
-- 当前能力与风险：本文。
 - 未完成范围、优先级和验收：[项目 Backlog](project-backlog.md)。
 - 带日期的运行结果和 evidence：[验证证据台账](validation-ledger.md)。
 - 设备、固件样本、模型缺口和 Task 计数：[自动项目快照](project-snapshot.md)。

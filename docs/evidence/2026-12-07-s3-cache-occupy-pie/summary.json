@@ -5,9 +5,10 @@
   "runtime": {
     "name": "esp32sim",
     "commit": "d4de76199b811c45c5f222b19810d62bb7ea5ba8",
-    "binary_sha256": "ecbd124d251fb074930b906a94f9f5cd8121a6a30e134288b6821faf14c69bfc",
+    "binary_sha256": "f1676946fbce877f85baaa537b5a810fb3dc12d88de6ff1de2e6edb3ba2a2d5f",
     "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
-    "service": "agent-owned Device Service on 127.0.0.1:20871, own state dir and bearer token, --max-program-revisions 4096"
+    "service": "agent-owned Device Service on 127.0.0.1:20871, own state dir and bearer token, --max-program-revisions 4096",
+    "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7"
   },
   "issues": {
     "365": {
@@ -22,7 +23,7 @@
       },
       "composed_firmware_sha256": "8e6317bce1c7736abf80d80cc2cd8092aaa111ef31d9a7ef936b4b0f6305bc8a",
       "job": "job-1b87ad8974fb",
-      "session_id": "ee05da8a0734494b98cce0603955d895",
+      "session_id": "c8f202dee8484e8aaaf195a59544a24a",
       "state_after_observe": "running",
       "wait": {
         "ready": true,
@@ -30,12 +31,12 @@
           "frame_nonblank"
         ]
       },
-      "serial_sha256": "6c00d12516936cf9257afd2194b1a8638904338f920215c8bcbf78fbbb378e34",
+      "serial_sha256": "ca2d5ede05f38df54a8c065d9f7cf7fac5931210dba5edd8a95822275bec2773",
       "serial_observations": [
         "no StoreProhibited",
         "no Rebooting",
-        "application boot event with heap=282832",
-        "wifi_nodes scan after 4.7 s"
+        "application boot event with heap=260940",
+        "Wi-Fi/TF configuration message at 357 ms"
       ],
       "frame_sha256": "b0e21709c6365db6a189e5970b2d866623359f895ab33b76292c7c270de689c3",
       "frame_size": [
@@ -43,7 +44,7 @@
         135
       ],
       "frame_nonblack": true,
-      "evidence_zip_sha256": "fe2ae32f4c5c660b21e3e5220e1250158e74968da887c49b4d1d5bea9788a3a2",
+      "evidence_zip_sha256": "ba504bd511ac7429b1a3b25ed0d3fecbfc46ed77463e30ded37a2b3f7a185094",
       "fix_commit": "88d850a4 Model ESP32-S3 cache lines reserved for the internal heap (ancestor of the pinned runtime)"
     },
     "426": {
@@ -53,7 +54,7 @@
       "psram_bytes": 8388608,
       "firmware_sha256": "4d0d1cb8be62c90576a98bedc1a48f112fe93d296ce89d570d7f08f3d5e3412d",
       "job": "job-53b23ff28679",
-      "session_id": "23d5cb5b51094ecfb4981be86cd26ceb",
+      "session_id": "d0e7fc7026c7430b9367d0db59eca0d7",
       "sd_image_sha256": "553ed21ee80e096d2ef2927a74efa08a05092936cbe957f6c7f3f23deb6f7414",
       "state_after_observe": "running",
       "wait": {
@@ -62,7 +63,7 @@
           "frame_nonblank"
         ]
       },
-      "serial_sha256": "6356a23ba8f03bc32058cc1594e649cfc038d21f1ca4fe1187206b1a2206606a",
+      "serial_sha256": "e29e384fc917c1a4e0e65548d0f14986360b72aa6ff8bb5ebb567986bab88937",
       "crash_diagnostics": {
         "panic_count": 0,
         "reboot_requests": 0,
@@ -77,7 +78,7 @@
       ],
       "frame_nonblack": true,
       "frame_blank_content": true,
-      "evidence_zip_sha256": "21b4b3052a98449bee9d87c115cd3d36be86027a2fc1fd8ab5defed449f9427f",
+      "evidence_zip_sha256": "9aa5d688b40544c9c35dbf220f63391826abfdb25f9be278b6d17791f88f75bd",
       "next_gap": "guest drives LCD_CAM RGB (241x544, 8bpp); PaperParallel board model does not feed ET047TC1 (scans=0, frame is white). See docs/runtime-model-gap-register.md."
     }
   },

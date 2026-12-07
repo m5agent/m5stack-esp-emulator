@@ -4,6 +4,7 @@
   "sku": "K016-P",
   "group": "esp32-lx6",
   "category": "stick",
+  "series": "stick",
   "hardware": {
     "soc": "ESP32-PICO-D4",
     "architecture": "xtensa-lx6",
@@ -93,17 +94,10 @@
     "supported": true,
     "m5ui": false,
     "firmware": {
-      "version": "v2.5.2",
+      "version": "v2.5.5",
+      "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000003037/2122950031046557698/bin/2122950031046557699.bin",
       "firmware_id": "1897200000000003037",
-      "version_id": "2094351510644318209",
-      "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000003037/2094351510644318209/bin/2094351510644318210.bin",
-      "sha256": "6e82447cc87695703dc973a3d2bac00e34619bd5d011970df19f548923241cb2",
-      "bytes": 4186112,
-      "source_type": "OFFICIAL",
-      "supported_device_code": "STICKC_PLUS",
-      "metadata_url": "https://burner.m5stack.com/api/v1/firmwares/1897200000000003037/versions",
-      "official_product_url": "https://docs.m5stack.com/en/core/StickC-Plus",
-      "official_uiflow2_url": "https://docs.m5stack.com/en/uiflow2/m5stickcplus/program"
+      "sha256": "6b4f0d8d6743d07bd5b9895d51da39c8d5593d2356e54b9e9a391d218e250e74"
     }
   },
   "group_label": "ESP32 LX6",

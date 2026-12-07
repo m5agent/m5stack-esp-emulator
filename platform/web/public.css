@@ -255,6 +255,60 @@ summary {
   overscroll-behavior: contain;
   scrollbar-width: thin;
 }
+.device-group-tools,
+.device-group-actions:not([hidden]),
+.device-group-jumps:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+.device-group-tools {
+  margin-bottom: 0.4rem;
+  font-size: 0.8rem;
+}
+.device-group-tools select {
+  width: auto;
+  max-width: 100%;
+  padding: 0.35rem;
+}
+.device-group-actions button,
+.device-group-jumps button,
+.device-group-toggle {
+  min-height: 32px;
+  border: 1px solid var(--m5-line);
+  border-radius: var(--m5-radius-md);
+  padding: 0.25rem 0.5rem;
+  background: var(--m5-surface-subtle);
+  color: var(--m5-ink);
+  font: inherit;
+  cursor: pointer;
+}
+.device-group-jumps {
+  font-size: 0.75rem;
+  margin-bottom: 0.35rem;
+}
+.device-group-toggle {
+  width: 100%;
+  text-align: left;
+}
+.device-group-toggle::before {
+  content: "";
+  display: inline-block;
+  width: 0.4em;
+  height: 0.4em;
+  margin: 0 0.55em 0.12em 0.1em;
+  border-top: 1px solid;
+  border-right: 1px solid;
+  transform: rotate(45deg);
+}
+.device-group-toggle[aria-expanded="true"]::before {
+  transform: rotate(135deg);
+}
+.device-series-title {
+  font-size: 0.875rem;
+  margin: 0.5rem 0 0.25rem;
+}
 .device-choice {
   display: block;
   width: 100%;
@@ -396,6 +450,9 @@ summary {
 }
 .device-stage.has-raw-frame {
   height: 260px;
+}
+#deviceMount[data-device-id="corep4x"].has-raw-frame {
+  display: none;
 }
 .raw-frame-panel {
   display: grid;
@@ -984,10 +1041,12 @@ summary {
     padding: 0 var(--m5-space-l) var(--m5-space-l);
   }
   .device-list {
+    max-height: 160px;
+  }
+  .device-group-items:not([hidden]) {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
     gap: var(--m5-space-xs);
-    max-height: 160px;
   }
   .device-choice {
     margin: 0;
@@ -1166,3 +1225,79 @@ summary {
     gap: var(--m5-space-s);
   }
 }
+
+
+/* The document is a fixed-size viewport. The model's existing resize
+   observer fits the device to the space left by the wrapping toolbar. */
+.public-embed-root,
+.public-embed { height: 100%; overflow: hidden; }
+.public-embed .public-main {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 0;
+}
+.public-embed .public-main > :not(.workbench-grid):not(#errorBanner),
+.public-embed .public-header,
+.public-embed .workbench-grid > :not(.simulator-stage),
+.public-embed .simulator-stage > :not(.embed-toolbar):not(.device-stage):not(#rawFramePanel):not(#serialDrawer),
+.public-embed #serialDrawer > summary {
+  display: none;
+}
+.public-embed #errorBanner {
+  margin: 0;
+  padding: 4px 8px;
+  max-height: 32%;
+  overflow: auto;
+}
+.public-embed .workbench-grid { display: flex; flex: 1; min-height: 0; align-items: stretch; }
+.public-embed .simulator-stage {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+}
+.public-embed .embed-toolbar {
+  z-index: 2;
+  display: flex;
+  flex: none;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  padding: 4px 8px;
+  border-block-end: 1px solid var(--m5-line);
+  background: var(--m5-surface);
+  font-size: 12px;
+}
+.public-embed .embed-toolbar button {
+  width: auto;
+  min-height: 32px;
+  margin: 0;
+  padding: 4px 7px;
+  font-size: inherit;
+}
+.public-embed #openStandalone { white-space: nowrap; }
+.public-embed .device-stage { flex: 1; min-height: 0; height: auto; }
+.public-embed .three-device-hint { display: none; }
+.public-embed #rawFramePanel { flex: 0 1 35%; min-height: 0; padding: 0; }
+.public-embed #rawFramePanel :is(h3, p) { display: none; }
+.public-embed #rawFrameCanvas { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+.public-embed #serialDrawer {
+  display: none;
+  position: absolute;
+  z-index: 1;
+  inset: auto 0 0;
+  max-height: 62%;
+  overflow: auto;
+  background: var(--m5-surface);
+  box-shadow: var(--m5-shadow-lg);
+}
+.public-embed #serialDrawer[open] { display: block; }
+.public-embed #serialDrawer .console-content { padding: 8px; }
+.public-embed #serialOutput,
+.public-embed #pythonOutput { min-height: 0; max-height: 24vh; }
+.public-embed #serialChannel { width: auto; margin-inline-start: 6px; }

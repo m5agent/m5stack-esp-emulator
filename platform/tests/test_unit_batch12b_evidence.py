@@ -111,10 +111,10 @@ class UnitBatch12bEvidenceTests(unittest.TestCase):
         self.assertIn("2026-11-03-unit-batch12b-evidence", register)
 
     def test_inventory_counts(self):
-        self.assertEqual(len(self.catalog["units"]), 160)
-        self.assertEqual(len(self.profiles), 160)
-        self.assertEqual(sum(1 for p in self.profiles.values() if p["status"] == "implemented"), 158)
-        self.assertEqual(sum(1 for p in self.profiles.values() if p["status"] != "implemented"), 2)
+        self.assertEqual(len(self.catalog["units"]), 164)
+        self.assertEqual(len(self.profiles), 164)
+        self.assertEqual(sum(1 for p in self.profiles.values() if p["status"] == "implemented"), 160)
+        self.assertEqual(sum(1 for p in self.profiles.values() if p["status"] != "implemented"), 4)
 
 
 if __name__ == "__main__":

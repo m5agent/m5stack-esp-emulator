@@ -18,6 +18,8 @@ Run M5Stack firmware in a browser or a local service. Inspect the display and se
 - **Local Device Service.** Use `/api/v1` to manage images, sessions, displays, controller input, and evidence. Version 1.99.5 was validated with the original Tab5 UserDemo dual-microphone recording and playback. Admission depends on the board, firmware, and runtime. [Project status](docs/project-status.md) · [Validation ledger](docs/validation-ledger.md)
 - **Firmware review.** Reviews distinguish image admission, application behavior, and model gaps. Saved snapshots support original Core2 and Cardputer ADV re-review with source and results retained. [Review workflow](docs/firmware-review-and-simulation-workflow.md)
 
+- Core P4X uses the ESP32-P4 rev3 runtime with a 480 × 480 touch display. [Device profile](devices/esp32-p4/corep4x/README.md)
+
 ## Remaining work
 
 - **P0.** Continue fast Dial input, same-BIN Core2 2048 hardware comparison, stock firmware storage and controlled networking, and Tab5 startup, RTC, and crash observations.
@@ -30,6 +32,10 @@ See the [project backlog](docs/project-backlog.md) for open issues, priorities, 
 Open the [workbench](https://m5agent.github.io/m5stack-esp-emulator/) in desktop Chromium. Select a device with browser execution and start the UIFlow2 programming environment or a fixed example. Once the programming environment is ready, run MicroPython in the editor. Verify behavior in the display and serial log, then stop the guest.
 
 Browser execution requires HTTPS, a Service Worker, and shared memory. The first startup downloads and verifies WASM, the ROM, and firmware. Review the [image and board requirements](docs/pages-deployment.md#访问者流程与浏览器要求) before importing a BIN.
+
+## Embed in documentation
+
+Use `embed=1` to run supported, SHA-pinned esp32sim firmware in a compact iframe. A static HTTPS export can run on its own. See the [documentation embed guide](docs/pages-deployment.md#跨站文档嵌入) for parameters, messaging, and limits.
 
 ## Run locally
 

@@ -605,6 +605,19 @@ class PublicSiteTests(unittest.TestCase):
         self.assertIn('          M5_QEMU_GATE_WORKERS: "1"\n', build)
         self.assertIn("          M5_QEMU_GATE_PHASE: all\n", build)
         self.assertIn('          M5_QEMU_GATE_DEVICES: ""\n', build)
+        steps = dict(re.findall(r"(?ms)^      - name: ([^\n]+)\n(.*?)(?=^      - |\Z)", build))
+        stock = steps["Run the unmodified official CoreMatrix firmware on the browser default"]
+        diagnostic = steps["Observe the frozen CoreMatrix QEMU-WASM profile"]
+        aggregate = steps["Run the browser default release gate and QEMU-WASM diagnostics"]
+        self.assertIn("          M5_ESP32SIM_COREMATRIX_EVIDENCE: .work/public-qemu-corematrix-stock/report.json\n", aggregate)
+        self.assertIn("          M5_COREMATRIX_ENGINE: esp32sim\n", stock)
+        self.assertIn('          M5_COREMATRIX_FOLLOW_DEFAULT: "1"\n', stock)
+        self.assertNotIn("continue-on-error:", stock)
+        self.assertIn("        continue-on-error: true\n", diagnostic)
+        self.assertIn("          M5_COREMATRIX_ENGINE: qemu-wasm\n", diagnostic)
+        self.assertIn('          M5_COREMATRIX_FOLLOW_DEFAULT: "0"\n', diagnostic)
+        for step in (stock, diagnostic):
+            self.assertIn("node platform/tests/test_public_qemu_corematrix_stock.mjs\n", step)
         guest_runner = (public.ROOT / "platform/tests/test_public_qemu_guest.mjs").read_text()
         self.assertIn("const chromeExecutable=process.env.M5_WASM_CHROME||process.env.M5_CHROME", guest_runner)
         self.assertRegex(deploy, r"^    " + re.escape(gate) + r"\n")

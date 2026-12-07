@@ -188,6 +188,7 @@ CLI、HTTP 或测试契约，而不是导入对方的内部实现细节。
 | `platform/tools/generate_catalog.py` | 从源 catalog 生成设备 JSON/README | 发布与 CI |
 | `platform/tools/export_bundle.py` | 导出可移植设备/运行时资产包 | 部署 |
 | `platform/tools/build_public_site.py` | 显式白名单导出 Pages 静态资源、项目子路径、站点配置及纯视觉目录；不自动部署 | 公众入口与 URL/下载契约测试；架构边界见[浏览器调研](browser-runtime-feasibility.md) |
+| `platform/tools/build_workbench_tls.py` | 构建浏览器 Workbench 隔离对端使用的 TLS WASM 和 Go 运行时许可 | `test_bootstrap_browser_runtime.py` 校验 Worker 模块来源，Pages 导出生成 TLS 资源摘要 |
 | `platform/tools/browser_docs_sd_fixture.py` | 从固定素材和 FAT 时间生成 CoreS3 Arduino WAV 原始 SD 种子及导出清单 | 完整种子与 WAV 摘要随生成校验，浏览器按固件摘要挂接 |
 | `platform/tools/bootstrap_browser_runtime.py` | 固定 esp32sim 源码与 lockfile 构建 WASM，校验 ROM 来源、许可和 SHA，生成可审计 runtime manifest | `test_bootstrap_browser_runtime.py`；构建产物仅存 ignored cache / 静态导出 |
 | `platform/tools/bootstrap_qemu_browser_runtime.py`、`scripts/qemu-wasm-build/` | 固定 C/QEMU、Emscripten 及依赖完整源码构建和对应源码归档；生产者路径映射、依赖策略与分发扫描，默认不打包 ROM/固件 | `test_bootstrap_qemu_browser_runtime.py`；[Pages 部署](pages-deployment.md) |
@@ -201,6 +202,8 @@ CLI、HTTP 或测试契约，而不是导入对方的内部实现细节。
 | `platform/tests/public_qemu_pixel_observer.mjs` | 显式 await 实际 canvas 观察；先取单份完整 RGBA，再异步计算两个 ROI SHA，并核对输入后的序号与时间边界 | `test_public_qemu_pixel_observer.mjs` 与 `test_public_qemu_pixel_observer_browser.mjs` 只验证 host oracle；真实固件画面由 `test_public_qemu_guest.mjs` 独立验证 |
 | `platform/web/public.js`、`public.css`、`public-config.js`、`public-firmware.js` | 公众工作台、URL 设备选择、固件下载/取消/SHA 与项目路径；浏览器方向更新按 owner 重绘保留的真实帧，不生成新帧或序号 | `test_public_config.mjs`、`test_public_workbench_browser.mjs`、`test_public_qemu_entry.mjs` |
 | `platform/web/public-coi-serviceworker.js` | 项目作用域隔离 Worker；保留第三方原始来源，重建 204/205/304 时使用空正文；COOP/COEP 外另加 `Document-Isolation-Policy`，使跨站文档 iframe 也可隔离 | `test_public_coi.mjs` 为无浏览器合同；单独运行 `node platform/tests/test_public_coi_worker_browser.mjs` 验证真实浏览器条件响应与已有注册更新，只使用 HTTP fixture、不启动 guest。默认使用 Playwright Chromium，可通过 `PLAYWRIGHT_CHROMIUM_EXECUTABLE` 指定浏览器；不并入普通 contracts。`test_public_coi_browser.mjs` 另含跨站文档 iframe 夹具；来宾用例可设 `M5_PUBLIC_DOCS_EMBED=1`（`public_docs_embed.mjs`）在同一嵌入条件下运行 |
+| `platform/web/public-embed.js` | 紧凑 iframe 的消息版本、父窗口与 origin 校验、64 KiB 源码限制、状态及高度去重、工具栏语言 | `test_public_config.mjs` |
+| `platform/web/public-network-fixtures.js` | 文档导出根目录的 `docs-network-fixtures.json` 按设备及固件 SHA-256 准入 Wi-Fi/SNTP，`public-browser-runtime.js` 在启动 Worker 前验收 | `test_public_browser_runtime.mjs` |
 | `platform/web/public-browser-runtime.js`、`public-browser-audio.js`、`vendor/esp32sim/source.json` | esp32sim 独立 Worker/WASM、板级 RGB565 与 PCM、串口及机身输入；PaperS3/StopWatch 使用独立旧版 | `test_public_browser_runtime.mjs`；opt-in `test_public_esp32sim_guest.mjs` 运行跨源工作台，`test_public_browser_guest.mjs` 回归旧板 |
 | `platform/web/public-service.js`、`public-session-controller.js`、`serial-channel-state.js` | 可选服务桥接、owned session 输入/帧/独立串口通道与迟到响应隔离、证据与保留历史停止、失败重试 | `test_public_session_controller.mjs`、`test_public_service_idempotency.mjs`；opt-in真实丢收据回归 `test_public_session_recovery_service.mjs` |
 | `platform/web/public-service-program.js`、`public-unit-assembly.js` | 首页原生 Preview 编程、既有会话接入与非拥有视图清理；每设备 Unit 草稿、主机装配与运行拓扑锁定 | `test_public_service_program.mjs`、`test_public_unit_assembly.mjs`；opt-in 新首页实际验收 `test_public_unified_service_browser.mjs` |
@@ -802,3 +805,5 @@ Dial 转环输入由 `test_public_qemu_encoder.mjs` 检查固定路径和不回�
 
 `tests/browser-qemu/startup_timing/prepare.py` 为原固定示例生成只读启动时戳观测器。
 源码锁、完整脚本等价与路径合同用于复现已有计时方法；生成与语法检查不授予 guest PASS。
+
+Core P4X uses the shared P4 native executable. Its [board descriptors](../devices/esp32-p4/corep4x/) and [archive replay cases](../tests/firmware/corep4x/) record the board profile and firmware hashes.

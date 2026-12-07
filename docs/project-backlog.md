@@ -25,6 +25,15 @@
 | P1 | 服务、外设与视觉 | 接管/服务池/编排、未验外设、浏览器与正式托管门禁 | 不从已验组合或原生路径继承 |
 | P2 | CardputerZero 与准入归因 | 独立 Linux 后端、更多能力/布局/故障场景 | 不混淆不支持、未建模、环境与应用失败 |
 
+## 文档嵌入（P1）
+
+- 发布启用紧凑模式的 Pages 导出后，从正式 HTTPS 文档验证固定固件启动、父页消息、界面适配及 Worker 清理。
+- 在文档仓库本地化示例选择器的名称，验收中英日选项和路由。
+- 为多文件 Camera quickstart 绑定完整归档源码与镜像，验收同一来宾的相机输出。
+- 为 Tab5 提供经验证的 ESP-Hosted C6 sidecar，验收界面挂接、启动与来宾行为。
+
+[部署契约](pages-deployment.md#跨站文档嵌入) · [已有本地验证](validation-ledger.md#2026-12-02-virtual-device-validation-browser-wasm)
+
 ## 当前执行顺序
 
 恢复执行后先按下列 P0 的最小交付推进，再处理 P1、P2；依赖未满足时保持阻塞，不宣称已开始。
@@ -80,6 +89,12 @@ Linux/浏览器及其它安全模式仍需各自证据，不能从 HTTP PASS 外
 | `UI-04` | 进行中 | 托管门禁验证 esp32sim ADV 的 11 键；保留 QEMU-WASM ADV IRQ 键盘诊断，继续定位 QMP 已确认后来宾键码残留 | 保留两条来宾路径、输入和 Worker 证据，执行同一导出的完整 hosted 门禁 |
 | `UNIT-01` | 已完成（virtual-device） | 接入战役已完成；仅保留 `UNIT-DEFER-01` 和下文预览/原驱动覆盖的独立余量 | 不把视觉模型、主机通过或已选组合结果转授未验 Unit/主机 |
 | `CZ-01` | 待做 | CardputerZero 系统、驱动、USB/网络竞态及摄像头/音频/电源/键盘长期回归 | 独立 Linux 后端的功能与长期边界明确，不继承 ESP32 结果 |
+
+## 原生 Port A Unit
+
+原版 KMeter 的 UIFlow2 v2.5.5 驱动访问私有常量时抛出 AttributeError。
+CoreS3 已通过原始 I2C 寄存器验证。后续以修正后的官方驱动复测。
+其余主机按实际 Port A 引脚和原版固件分别验收，单板通过结果按已测组合登记。
 
 ## P0：固件审查数据面
 
@@ -296,9 +311,8 @@ AtomS3R-Ext、StickV 为 boundary-only；AtomS3R-AI Chatbot、AtomS3R-CAM AI Cha
 - 排查 Cardputer-Adv 原版 Button 偶发启动异常和 GPIO44 LEDC 的 NEC 脉宽误差。[启动 #268](https://github.com/m5agent/m5stack-esp-emulator/issues/268) · [IR 时序 #258](https://github.com/m5agent/m5stack-esp-emulator/issues/258)
 - CoreS3 旧 SDK 旋转时需使目标画面与真实触点使用同一坐标；已验证 v2.5.5 显式预览支持原 Switch。ModuleLLM 原语音助手还需要可控 UART2 对端及原回调验收。[M5UI 坐标 #273](https://github.com/m5agent/m5stack-esp-emulator/issues/273) · [ModuleLLM #274](https://github.com/m5agent/m5stack-esp-emulator/issues/274)
 
-### UNIT-DEFER-01：Unit 剩余 planned/DEFER（收口后仅 2 项）
+### UNIT-DEFER-01：Unit 剩余 planned/DEFER
 
-- `mini-bps-v11`（U090-B）：QMP6988 页面/I2C 索引 0x56 与冻结驱动 0x70 冲突；取得确证地址的官方 datasheet/驱动或产品实测前不猜地址、不建模型。
 - `mini-pdm`（U089）：缺公开 Unit PDM 驱动；板级 SPM1423 PDM RX 不等于 Unit attachment，取得官方协议/驱动及可复现挂载路径前不伪造 PCM。
 - 关闭前 catalog/profile 保持 planned；不把主机、模型或其它 Unit 的结果转授。[接入与边界汇总](evidence/2026-11-03-visual-campaign-summary/README.md)
 
@@ -331,11 +345,14 @@ XIAOZHI 目标受理及磁盘不足/同任务恢复的已验证边界，不回�
 - `UNIT-HOST-23`：三主机 HUB 数字 token 换行另行改善，保留 controller 前置。
 - 补 ADC app calibration/ADC2 oracle、Thermal fixture、Core2 IMU、新 HUB 拓扑/视觉、原 IR GC 长期风险、原 Buzzer 自然 timer-zero 和完整 PWM 周期语义。
 - FlashLight 实时 Web 轮询、动态 S1、PWM 和完整 controller/电气边界仍开放；已关闭的 `UNIT-HOST-35`、`UNIT-HOST-36`、`UNIT-HOST-37` 窄屏、Relay reset 与 cold 路由不重开。
+- 2026-12-05 补齐 Unit ID ATECC 命令、Joystick2 映射/改址、Thermal2 0x74/0x76/0x78/0x7C 温度与坐标、EncoderMotor/Encoder4 遥测和 12 款 Grove 主机准入；剩余模型缺口是电机/编码器物理、传感器化学/机械响应，以及 UIFlow2 驱动侧 `IDUnit.randint(0,0)`/`randrange(0,0)` 除零和 Joystick2 有符号 ADC 解码，按上游 issue 处理，不用模型迁就；Unit ID 只建模 AES-128-ECB，AES-GFM 返回未建模错误。
 - native/IRQ/thread 不可中断及重连清理保守处理，不承诺低秒级 SLA。[API 指南](unit-agent-api.md) · [AIFlow 计划](plans/2026-10-26-aiflow-live-preview-api.md)
 
 ### 新增主机剩余工作
 
-- **CoreMatrix C158**：原版浏览器外部堆为空，补 8 MiB Quad PSRAM、Wi-Fi 数据面和浏览器硬 reset；默认 Device Service 上传契约和普通会话生命周期单独验收。
+- **CoreMatrix C158**：esp32sim 候选已通过原版离线启动、点阵、USB REPL、
+  A/B/C 键及组合键，在浏览器逐帧匹配 QEMU-WASM。原生来宾已验证 PM1、microSD、蜂鸣器
+  和 BMI270 唤醒。继续验收 Wi-Fi 数据面以及浏览器硬复位、存储、音频与电源流程。
 - **PaperS3**：Factory V0.5 仍间歇漏响应；关联原生 GT911 迟采样与原版前台绘图入队/其它操作，再用稳定帧、浏览器及同板真机对照区分各运行时延迟。已修扫描周期不关闭应用响应。[既有总线与帧](evidence/2026-11-18-papers3-browser-gt911/README.md)
 - PaperDIY、初代 Cardputer 与 PaperS3 的其它电源、音频、存储和外设按上方数据面逐型号验收。
 
@@ -349,3 +366,9 @@ XIAOZHI 目标受理及磁盘不足/同任务恢复的已验证边界，不回�
 研发恢复后的代码/发布变更按根仓库和 tests 指南执行受影响检查、必要矩阵、同目标重建及相应文档更新；
 纯文档整理不启动 guest 或服务。外部功能结论须附 full-commit-SHA 证据并准确标注 virtual-device validation/hardware validation，
 不得把静态、构建或一次工具成功替代同路径验证。[仓库规则](../AGENTS.md) · [验证台账](validation-ledger.md)
+
+## Core P4X peripheral qualification
+
+- Implement the Ethernet EMAC DMA and IP101GRI link path and qualify the optional ESP32-C6 module separately.
+- Qualify I2S audio, SDMMC, USB host, CSI/JPEG, IR and the power-button state machine.
+- Verify electrical behavior, audio and Ethernet link behavior on physical Core P4X hardware.

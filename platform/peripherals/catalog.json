@@ -3,6 +3,16 @@
   "completion_policy": {
     "rule": "A simulated model must declare its bus/controller data plane, an injection interface and at least one device on which the UIFlow2 path was exercised. A partial or planned model must declare a concrete blocker. Device manifests must expose the same blocker set. Hardware requirements and modeled components are checked in both directions so a new device cannot hide a peripheral outside its inventory. Every runtime case must declare the exact models it covers, and every simulated component must have a device-local case. A device with any unfinished component must be explicitly allowlisted for temporary backend work; all new devices must be peripheral-complete.",
     "incomplete_device_allowlist": {
+      "corep4x": {"reason": "Unmodeled board peripherals require controller and guest validation", "review_by": "2027-03-04"},
+      "timercamera": {
+        "reason": "Factory AP JPEG capture passes. RTC wake and power remain unqualified.",
+        "review_by": "2027-01-15"
+      },
+      "chain-captain": {"reason": "Awaiting official UserDemo guest evidence for Chain Captain.", "review_by": "2027-02-01"},
+      "tough": {
+        "reason": "Tough device-local guest driver evidence is pending.",
+        "review_by": "2027-01-15"
+      },
       "cardputer": {
         "reason": "Stock K132 display and original GPIO keyboard passed. SPI microSD data, audio, IR, RGB, ADC calibration, USB, networking and power sequencing remain partial.",
         "review_by": "2026-12-31"
@@ -94,6 +104,26 @@
       "paperdiy": {
         "reason": "Device-local factory display and primary input pass; board-local storage and power remain partial, and ET047TC1 optical behavior is outside the digital model.",
         "review_by": "2026-12-31"
+      },
+      "corematrix": {
+        "reason": "The stock matrix and A/B/C keys have device-local evidence. Power, SD, IMU interrupt and PWM need separate guest cases.",
+        "review_by": "2026-12-31"
+      },
+      "fire-v26": {
+        "reason": "Fire v2.6 device-local peripheral qualification is incomplete.",
+        "review_by": "2027-01-15"
+      },
+      "unit-c6l": {
+        "reason": "SX1262 packet exchange and GPIO-expander button operation lack device-local guest evidence. RGB output and buzzer are not wired in the native board.",
+        "review_by": "2027-01-15"
+      },
+      "m5go-v26": {
+        "reason": "M5GO v2.6 device-local peripheral qualification is incomplete.",
+        "review_by": "2027-01-15"
+      },
+      "m5paper": {
+        "reason": "Slow Draw artwork and rocker wake pass. Touch, RTC alarms, SHT30 readings and SD media still require their device-local tests. Battery ADC and FM24C02 data paths, and physical e-paper waveforms, are outside current coverage.",
+        "review_by": "2027-01-15"
       }
     }
   },
@@ -104,6 +134,145 @@
     "not-applicable"
   ],
   "models": {
+    "unit-roller485": {"name": "Unit Roller485", "status": "simulated", "interface": "i2c", "address": "0x64", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3", "core2"]},
+    "unit-roller485-lite": {"name": "Unit Roller485-Lite", "status": "simulated", "interface": "i2c", "address": "0x64", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-rollercan": {"name": "Unit RollerCAN", "status": "simulated", "interface": "i2c", "address": "0x64", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3", "core2"]},
+    "unit-rollercan-lite": {"name": "Unit RollerCAN-Lite", "status": "simulated", "interface": "i2c", "address": "0x64", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-step16": {"name": "Unit Step16", "status": "simulated", "interface": "i2c", "address": "0x48", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3", "atom-lite", "atoms3", "stickc"]},
+    "unit-timerpwr": {"name": "Unit TimerPWR", "status": "simulated", "interface": "i2c", "address": "0x56", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-pbhub": {"name": "Unit PbHub", "status": "simulated", "interface": "i2c", "address": "0x61", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-pbhub-v11": {"name": "Unit PbHUB v1.1", "status": "simulated", "interface": "i2c", "address": "0x61", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-8encoder": {"name": "Unit 8Encoder", "status": "simulated", "interface": "i2c", "address": "0x41", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-extencoder": {"name": "Unit ExtEncoder", "status": "simulated", "interface": "i2c", "address": "0x59", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-8servos": {"name": "8Servos Unit", "status": "simulated", "interface": "i2c", "address": "0x25", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-rtc": {"name": "Unit RTC", "status": "simulated", "interface": "i2c", "address": "0x51", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-ameter": {"name": "Unit AMeter", "status": "simulated", "interface": "i2c", "address": "0x48", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-vmeter": {"name": "Unit VMeter", "status": "simulated", "interface": "i2c", "address": "0x49", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-accel": {"name": "Accel", "status": "simulated", "interface": "i2c", "address": "0x53", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-ain4-20ma": {"name": "Unit AIN4-20mA", "status": "simulated", "interface": "i2c", "address": "0x55", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-mq": {"name": "Unit MQ", "status": "simulated", "interface": "i2c", "address": "0x11", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-qrcode": {"name": "Unit QRCode", "status": "simulated", "interface": "i2c", "address": "0x21", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-hbridge": {"name": "HBridge", "status": "simulated", "interface": "i2c", "address": "0x20", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-hbridge-v11": {"name": "Unit HBridge v1.1", "status": "simulated", "interface": "i2c", "address": "0x20", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-weight-i2c": {"name": "Weight-I2C", "status": "simulated", "interface": "i2c", "address": "0x26", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-scales": {"name": "Unit Scales", "status": "simulated", "interface": "i2c", "address": "0x26", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-mini-scales": {"name": "Unit Mini Scales", "status": "simulated", "interface": "i2c", "address": "0x26", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-mini-imu": {"name": "Unit Mini IMU", "status": "simulated", "interface": "i2c", "address": "0x68", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-mini-imu-pro": {"name": "Unit Mini IMU-Pro", "status": "simulated", "interface": "i2c", "address": "0x68", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-heart": {"name": "Heart Rate", "status": "simulated", "interface": "i2c", "address": "0x57", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-thermal": {"name": "Thermal", "status": "simulated", "interface": "i2c", "address": "0x33", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-env-pro": {"name": "Unit ENV-Pro", "status": "simulated", "interface": "i2c", "address": "0x77", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-cardkb": {"name": "CardKB v1.1", "status": "simulated", "interface": "i2c", "address": "0x5f", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-cardkb-original": {"name": "Unit CardKB (original MEGA328P U035)", "status": "simulated", "interface": "i2c", "address": "0x5f", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-encoder": {"name": "Encoder", "status": "simulated", "interface": "i2c", "address": "0x40", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-scroll": {"name": "Scroll", "status": "simulated", "interface": "i2c", "address": "0x40", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-dds": {"name": "Unit DDS", "status": "simulated", "interface": "i2c", "address": "0x31", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3", "atom-lite", "atoms3", "stickc"]},
+    "unit-acssr": {"name": "Unit ACSSR", "status": "simulated", "interface": "i2c", "address": "0x50", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-kmeter-iso-v11": {"name": "Unit KMeter-ISO v1.1", "status": "simulated", "interface": "i2c", "address": "0x66", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-encoder-motor-driver": {"name": "Unit EncoderMotor Driver", "status": "simulated", "interface": "i2c", "address": "0x2f", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A.", "injection": ["Initial session fixtures", "Guest I2C transactions"], "tested_devices": ["cores3"]},
+    "unit-encoder4-motor-driver": {"name": "Unit 4EncoderMotor Driver", "status": "simulated", "interface": "i2c", "address": "0x24", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A.", "injection": ["Initial session fixtures", "Guest I2C transactions"], "tested_devices": ["cores3"]},
+    "unit-digi-clock": {"name": "Unit DigiClock", "status": "simulated", "interface": "i2c", "address": "0x30", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A.", "injection": ["Initial session fixtures", "Guest I2C transactions"], "tested_devices": ["cores3"]},
+    "unit-kmeter": {"name": "Unit KMeter", "status": "simulated", "interface": "i2c", "address": "0x66", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A.", "injection": ["Initial session fixtures", "Guest I2C transactions"], "tested_devices": ["cores3"]},
+    "unit-mini-bps-v11": {"name": "Unit Mini BPS v1.1", "status": "simulated", "interface": "i2c", "address": "0x70", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A.", "injection": ["Initial session fixtures", "Guest I2C transactions"], "tested_devices": ["cores3"]},
+    "unit-bps": {"name": "Unit Mini BPS", "status": "simulated", "interface": "i2c", "address": "0x76", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-env": {"name": "Unit ENV", "status": "simulated", "interface": "i2c", "address": "0x5c", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-env-ii": {"name": "Unit ENV-II", "status": "simulated", "interface": "i2c", "address": "0x44", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-env-iii": {"name": "ENV III", "status": "simulated", "interface": "i2c", "address": "0x44", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-env-iv": {"name": "Unit ENV-IV", "status": "simulated", "interface": "i2c", "address": "0x44", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-rfid": {"name": "Unit RFID", "status": "simulated", "interface": "i2c", "address": "0x28", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-dac2": {"name": "Unit DAC2", "status": "simulated", "interface": "i2c", "address": "0x59", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-tvoc": {"name": "Mini TVOC/eCO2", "status": "simulated", "interface": "i2c", "address": "0x58", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-ultrasonic-i2c": {"name": "Ultrasonic-I2C", "status": "simulated", "interface": "i2c", "address": "0x57", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-gesture": {"name": "Unit Gesture", "status": "simulated", "interface": "i2c", "address": "0x73", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-adc-v11": {"name": "Unit ADC v1.1", "status": "simulated", "interface": "i2c", "address": "0x48", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-adc": {"name": "Unit ADC", "status": "simulated", "interface": "i2c", "address": "0x48", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-glass": {"name": "Unit Glass", "status": "simulated", "interface": "i2c", "address": "0x3d", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-glass2": {"name": "Unit Glass2", "status": "simulated", "interface": "i2c", "address": "0x3c", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-lcd": {"name": "Unit LCD", "status": "simulated", "interface": "i2c", "address": "0x3e", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-mini-oled": {"name": "Unit Mini OLED", "status": "simulated", "interface": "i2c", "address": "0x3c", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-oled": {"name": "Unit OLED", "status": "simulated", "interface": "i2c", "address": "0x3c", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-color": {"name": "Color", "status": "simulated", "interface": "i2c", "address": "0x29", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-dac": {"name": "Unit DAC", "status": "simulated", "interface": "i2c", "address": "0x60", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-dcssr": {"name": "Unit DCSSR", "status": "simulated", "interface": "i2c", "address": "0x50", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-dlight": {"name": "DLight", "status": "simulated", "interface": "i2c", "address": "0x23", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-extio": {"name": "Unit EXT.IO", "status": "simulated", "interface": "i2c", "address": "0x27", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-extio2": {"name": "EXT.IO2", "status": "simulated", "interface": "i2c", "address": "0x45", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-servo8-hat": {"name": "8Servos HAT v1.1", "status": "simulated", "interface": "i2c", "address": "0x36", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-tof": {"name": "ToF", "status": "simulated", "interface": "i2c", "address": "0x29", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-mini-tof-90": {"name": "Unit Mini ToF-90°", "status": "simulated", "interface": "i2c", "address": "0x29", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-tof4m": {"name": "Unit ToF4M", "status": "simulated", "interface": "i2c", "address": "0x29", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-co2": {"name": "Unit CO2", "status": "simulated", "interface": "i2c", "address": "0x62", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-co2l": {"name": "Unit CO2L", "status": "simulated", "interface": "i2c", "address": "0x62", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-tmos-pir": {"name": "Unit TMOS PIR", "status": "simulated", "interface": "i2c", "address": "0x5a", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-rfid2": {"name": "RFID2", "status": "simulated", "interface": "i2c", "address": "0x28", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-nfc": {"name": "NFC Unit", "status": "simulated", "interface": "i2c", "address": "0x50", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
+    "unit-joystick": {"name": "Joystick", "status": "simulated", "interface": "i2c", "address": "0x52", "capabilities": [], "data_plane": "Legacy joystick axis and button register bytes.", "injection": ["Session fixtures and guest I2C transactions"], "tested_devices": ["cores3"]},
+    "unit-joystick-v11": {"name": "Joystick v1.1", "status": "simulated", "interface": "i2c", "address": "0x52", "capabilities": [], "data_plane": "Legacy joystick axis and button register bytes.", "injection": ["Session fixtures and guest I2C transactions"], "tested_devices": ["cores3"]},
+    "unit-ncir": {"name": "NCIR", "status": "simulated", "interface": "i2c", "address": "0x5a", "capabilities": [], "data_plane": "MLX90614 ambient and object temperature SMBus words.", "injection": ["Session fixtures and guest I2C transactions"], "tested_devices": ["cores3"]},
+    "unit-unit-id": {"name": "Unit ID", "status": "simulated", "interface": "i2c", "address": "0x35", "capabilities": [], "data_plane": "ATECC command framing and synthetic revision, identity and random fixtures.", "injection": ["Session fixtures and guest I2C transactions"], "tested_devices": ["cores3"]},
+    "unit-8angle": {"name": "8Angle", "status": "simulated", "interface": "i2c", "address": "0x43", "capabilities": [], "data_plane": "Native Port A ADC12, ADC8, switch and RGB register behavior.", "injection": ["Initial session fixtures", "Guest register writes"], "tested_devices": ["cores3"]},
+    "unit-cardkb2": {"name": "CardKB2", "status": "simulated", "interface": "i2c", "address": "0x5f", "capabilities": [], "data_plane": "Native Port A legacy I2C key bytes and firmware version.", "injection": ["Initial session fixtures", "Guest register writes"], "tested_devices": ["cores3"]},
+    "unit-bldc-driver": {"name": "BLDC Driver", "status": "simulated", "interface": "i2c", "address": "0x65", "capabilities": [], "data_plane": "Native Port A I2C register reads and writes with fixture-backed measurements.", "injection": ["Initial session fixtures", "Guest register writes"], "tested_devices": ["cores3"]},
+    "unit-ac-measure": {"name": "AC Measure", "status": "simulated", "interface": "i2c", "address": "0x42", "capabilities": [], "data_plane": "Native Port A I2C register reads and writes with fixture-backed measurements.", "injection": ["Initial session fixtures", "Guest register writes"], "tested_devices": ["cores3"]},
+    "unit-8servos2-i2c": {"name": "Servos8 V2", "status": "simulated", "interface": "i2c", "address": "0x25–0x34", "capabilities": [], "data_plane": "Native Port A register transactions, guest configuration writes and fixture readback.", "injection": ["Initial session fixtures", "Guest register writes"], "tested_devices": ["cores3"]},
+    "unit-ina226-1a": {"name": "INA226 1A", "status": "simulated", "interface": "i2c", "address": "0x41", "capabilities": [], "data_plane": "Native Port A register transactions, guest configuration writes and fixture readback.", "injection": ["Initial session fixtures", "Guest register writes"], "tested_devices": ["cores3"]},
+    "unit-ina226-10a": {"name": "INA226 10A", "status": "simulated", "interface": "i2c", "address": "0x41", "capabilities": [], "data_plane": "Native Port A register transactions, guest configuration writes and fixture readback.", "injection": ["Initial session fixtures", "Guest register writes"], "tested_devices": ["cores3"]},
+    "unit-dof6": {"name": "DoF6", "status": "simulated", "interface": "i2c", "address": "0x68, 0x69", "capabilities": [], "data_plane": "Native I2C Unit chip addressing and stock UIFlow2 sensor reads through the controller.", "injection": ["Initial session fixtures", "Guest register writes"], "tested_devices": ["cores3"]},
+    "unit-dof9": {"name": "DoF9", "status": "simulated", "interface": "i2c", "address": "0x68, 0x69, 0x14", "capabilities": [], "data_plane": "Native I2C Unit chip addressing and stock UIFlow2 sensor reads through the controller.", "injection": ["Initial session fixtures", "Guest register writes"], "tested_devices": ["cores3"]},
+    "unit-dof10": {"name": "DoF10", "status": "simulated", "interface": "i2c", "address": "0x68, 0x69, 0x14, 0x76", "capabilities": [], "data_plane": "Native I2C Unit chip addressing and stock UIFlow2 sensor reads through the controller.", "injection": ["Initial session fixtures", "Guest register writes"], "tested_devices": ["cores3"]},
+    "unit-pahub-v20": {"name": "PaHub v2.0", "status": "simulated", "interface": "i2c", "address": "0x70", "capabilities": [], "data_plane": "Native Port A channel-mask reads and writes gate downstream devices at their own I2C addresses.", "injection": ["Guest channel register writes", "Session attachment topology"], "tested_devices": ["cores3"]},
+    "unit-pahub-v21": {"name": "PaHub v2.1", "status": "simulated", "interface": "i2c", "address": "0x70", "capabilities": [], "data_plane": "Native Port A channel-mask reads and writes gate downstream devices at their own I2C addresses.", "injection": ["Guest channel register writes", "Session attachment topology"], "tested_devices": ["cores3"]},
+    "unit-bmm350": {"name": "BMM350 Unit", "status": "simulated", "interface": "i2c", "address": "0x14", "capabilities": [], "data_plane": "Native Port A register reads with Bosch I2C dummy bytes, synthetic OTP completion and fixture-derived magnetic field and temperature samples.", "injection": ["Initial session fixtures", "Guest register writes"], "tested_devices": ["cores3"]},
+    "unit-thermal2": {"name": "Thermal2", "status": "simulated", "interface": "i2c", "address": "0x32", "capabilities": [], "data_plane": "Native Port A I2C register transactions for device identity, button, alarm, refresh rate, threshold, temperature statistics and packed samples.", "injection": ["Initial session fixtures", "Guest register writes"], "tested_devices": ["cores3"]},
+    "unit-4relay": {"name": "4Relay", "status": "simulated", "interface": "i2c", "address": "0x26", "capabilities": [], "data_plane": "esp32sim controller registers and FIFOs through the Port A GPIO route. Guest-written mode and relay bits round-trip at 0x10–0x11.", "injection": ["Session attachment and initial fixture values", "Guest I2C register writes"], "tested_devices": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "tab5", "papercolor", "stackchan", "stamplc", "stopwatch"]},
+    "unit-ncir2": {"name": "NCIR2", "status": "simulated", "interface": "i2c", "address": "0x5a", "capabilities": [], "data_plane": "esp32sim controller registers and FIFOs through the Port A GPIO route. Object and chip temperature fixture; reads 0x00–0x01 and 0x90–0x91.", "injection": ["Session attachment and initial fixture values", "Guest I2C register writes"], "tested_devices": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "tab5", "papercolor", "stackchan", "stamplc", "stopwatch"]},
+    "unit-bytebutton": {"name": "ByteButton", "status": "simulated", "interface": "i2c", "address": "0x47", "capabilities": [], "data_plane": "Native Port A I2C register transactions for status, firmware, LED brightness, IRQ enable and address.", "injection": ["Initial session fixtures", "Guest register writes"], "tested_devices": ["cores3"]},
+    "unit-byteswitch": {"name": "ByteSwitch", "status": "simulated", "interface": "i2c", "address": "0x46", "capabilities": [], "data_plane": "Native Port A I2C register transactions for status, firmware, LED brightness, IRQ enable and address.", "injection": ["Initial session fixtures", "Guest register writes"], "tested_devices": ["cores3"]},
+    "unit-joystick2": {"name": "Joystick2", "status": "simulated", "interface": "i2c", "address": "0x63", "capabilities": [], "data_plane": "esp32sim controller registers and FIFOs through the Port A GPIO route. Position and button fixture; reads 0x50\u20130x53 and 0x20.", "injection": ["Session attachment and initial fixture values", "Guest I2C register writes"], "tested_devices": ["basic-v27", "core2", "cores3", "dial", "nesso-n1", "tab5", "papercolor", "stackchan", "stamplc", "stopwatch", "atom-lite", "atoms3", "stickc"]},
+    "bm8563": {
+      "kind": "sensor",
+      "interface": "i2c",
+      "address": "0x51",
+      "capabilities": [
+        "rtc"
+      ],
+      "status": "partial",
+      "injection": [
+        "guest-i2c-register-write"
+      ],
+      "evidence": [
+        "https://github.com/m5stack/TimerCam-arduino"
+      ],
+      "data_plane": "ESP32 hardware I2C transactions against BM8563 registers",
+      "tested_devices": [],
+      "blocker": "TimerCamera RTC alarms and wake behavior are pending device-local tests."
+    },
+    "chain-uart": {
+      "kind": "accessory-bus",
+      "interface": "uart",
+      "capabilities": [
+        "chain-uart"
+      ],
+      "status": "simulated",
+      "injection": [
+        "chain-input"
+      ],
+      "data_plane": "ESP32-S3 UART TX GPIO18 and RX GPIO17 through the Chain byte protocol.",
+      "tested_devices": ["chain-captain"]
+    },
+    "touch-chsc6540": {
+      "kind": "touch",
+      "injection": [
+        "esp32sim-touch"
+      ],
+      "interface": "i2c",
+      "address": "0x2e",
+      "capabilities": [
+        "touch"
+      ],
+      "status": "partial",
+      "blocker": "Tough device-local guest driver evidence is pending."
+    },
     "gpio-button": {
       "kind": "button",
       "interface": "gpio",
@@ -527,11 +696,102 @@
     "tab5-standby-latch": {
       "kind": "power-control",
       "interface": "power-path",
-      "capabilities": ["io-expander", "power-control"],
+      "capabilities": [
+        "io-expander",
+        "power-control"
+      ],
       "status": "simulated",
-      "injection": ["guest-i2c-expander-output", "session-reset"],
+      "injection": [
+        "guest-i2c-expander-output",
+        "session-reset"
+      ],
       "data_plane": "Qualified ST7123 board only: HP I2C1 U7 P4 output asserts the virtual chip EN hold; session reset recreates the board with EN released",
-      "tested_devices": ["tab5"]
+      "tested_devices": [
+        "tab5"
+      ]
+    },
+    "ethernet-emac-ip101gri": {
+      "interface": "rmii",
+      "capabilities": [
+        "ethernet"
+      ],
+      "status": "planned",
+      "injection": [
+        "none"
+      ],
+      "blocker": "EMAC DMA and PHY link are absent"
+    },
+    "corep4x-csi": {
+      "interface": "mipi-csi",
+      "capabilities": [
+        "camera"
+      ],
+      "status": "planned",
+      "injection": [
+        "none"
+      ],
+      "blocker": "CSI and JPEG paths are absent"
+    },
+    "corep4x-st7102": {
+      "interface": "mipi-dsi",
+      "status": "simulated",
+      "capabilities": [
+        "display-output"
+      ],
+      "injection": [
+        "guest firmware"
+      ],
+      "data_plane": "P4 DSI panel raster",
+      "tested_devices": [
+        "corep4x"
+      ]
+    },
+    "corep4x-cst3530": {
+      "interface": "i2c",
+      "status": "simulated",
+      "capabilities": [
+        "touch"
+      ],
+      "injection": [
+        "Browser WASM pointer input (up to five indexed contacts)",
+        "Device Service board contact command (up to five indexed contacts)"
+      ],
+      "data_plane": "P4 I2C touch frames and GPIO interrupt",
+      "tested_devices": [
+        "corep4x"
+      ],
+      "address": "0x58"
+    },
+    "corep4x-lsm6ds3tr-c": {
+      "interface": "i2c",
+      "status": "simulated",
+      "capabilities": [
+        "accel",
+        "gyro"
+      ],
+      "injection": [
+        "Built-in stationary IMU sample"
+      ],
+      "data_plane": "P4 I2C identity, configuration and stationary samples",
+      "tested_devices": [
+        "corep4x"
+      ],
+      "address": "0x6a"
+    },
+    "corep4x-m5pm1-battery": {
+      "interface": "i2c",
+      "status": "simulated",
+      "capabilities": [
+        "battery"
+      ],
+      "injection": [
+        "Built-in fixed fuel-gauge fixture: 3900 mV, 75%, not charging"
+      ],
+      "data_plane": "P4 I2C fuel-gauge register reads",
+      "tested_devices": [
+        "corep4x"
+      ],
+      "address": "0x6e"
     },
     "rx8130": {
       "kind": "rtc",
@@ -547,6 +807,7 @@
       ],
       "data_plane": "RX8130CE BCD date/time and control registers over the board I2C bus; UIFlow2 tests use raw I2C register transactions because machine.RTC only controls the SoC system clock, while QOM absolute/relative time injection drives the same controller-visible registers",
       "tested_devices": [
+        "corep4x",
         "stopwatch",
         "papercolor",
         "papermono",
@@ -1540,9 +1801,300 @@
         "https://github.com/espressif/esp-idf/blob/v5.1.4/components/hal/esp32c6/include/hal/usb_serial_jtag_ll.h",
         "tests/firmware/esp32c6_usb_serial_jtag/evidence-summary.json"
       ]
+    },
+    "corematrix-keys": {
+      "kind": "controls",
+      "interface": "i2c",
+      "address": "0x6e",
+      "capabilities": [
+        "button"
+      ],
+      "status": "simulated",
+      "injection": [
+        "service-key-down-up"
+      ],
+      "data_plane": "Active-low M5PM1 GPIO0–2 and IRQ on ESP32-C61 GPIO2. The UIFlow2 guest reads keys over board I2C.",
+      "tested_devices": [
+        "corematrix"
+      ]
+    },
+    "corematrix-tm1680": {
+      "kind": "display",
+      "interface": "i2c",
+      "address": "0x72",
+      "capabilities": [
+        "display-output",
+        "framebuffer-capture"
+      ],
+      "status": "simulated",
+      "injection": [
+        "guest-tm1680-i2c"
+      ],
+      "data_plane": "TM1680 scan mode and display RAM through board I2C. M5IOE1 IO4 supplies the matrix rail.",
+      "tested_devices": [
+        "corematrix"
+      ]
+    },
+    "bse3729": {
+      "kind": "analog-microphone",
+      "interface": "adc",
+      "capabilities": [
+        "microphone"
+      ],
+      "status": "planned",
+      "injection": [
+        "No BSE3729 ADC sample source is available yet"
+      ],
+      "data_plane": "Analog microphone input is not modeled.",
+      "blocker": "Missing GPIO34 ADC audio injection and guest ADC sample readback."
+    },
+    "sht30": {
+      "kind": "temperature-humidity",
+      "interface": "i2c",
+      "address": "0x44",
+      "capabilities": [
+        "temperature",
+        "humidity"
+      ],
+      "status": "partial",
+      "injection": [
+        "nominal-model-sample"
+      ],
+      "data_plane": "SHT30 measurement words and CRC-8 over native board I2C.",
+      "blocker": "Dynamic samples and a same-board guest readback remain unvalidated."
+    },
+    "m5paper-battery-adc": {
+      "kind": "power-monitor",
+      "interface": "gpio-adc",
+      "capabilities": [
+        "battery"
+      ],
+      "status": "planned",
+      "injection": [
+        "unavailable"
+      ],
+      "blocker": "Original Paper GPIO35 battery divider has no board analog source."
+    },
+    "fm24c02": {
+      "kind": "eeprom",
+      "interface": "i2c",
+      "address": "0x50",
+      "capabilities": [
+        "eeprom"
+      ],
+      "status": "planned",
+      "injection": [
+        "unavailable"
+      ],
+      "blocker": "The FM24C02 I2C register and storage path is not implemented."
     }
   },
   "devices": {
+    "timercamera": {
+      "board_model": "m5stack-timercamera",
+      "status": "partial",
+      "peripheral_status": "partial",
+      "evidence": [
+        "https://github.com/m5stack/TimerCam-arduino"
+      ],
+      "components": [
+        {
+          "id": "camera",
+          "model": "ov3660",
+          "address": "0x3c",
+          "status": "partial"
+        },
+        {
+          "id": "rtc",
+          "model": "bm8563",
+          "address": "0x51",
+          "status": "partial"
+        }
+      ],
+      "peripheral_blockers": [
+        {
+          "model": "ov3660",
+          "reason": "Factory AP JPEG at 320x240 passes. Other formats and sensor register behavior remain unqualified."
+        },
+        {
+          "model": "bm8563",
+          "reason": "RTC alarm and wake loop remain unqualified."
+        }
+      ]
+    },
+    "chain-captain": {
+      "board_model": "m5stack-chain-captain",
+      "status": "partial",
+      "peripheral_status": "partial",
+      "evidence": [
+        "https://docs.m5stack.com/en/chain/Chain_Captain"
+      ],
+      "components": [
+        {
+          "id": "pmic",
+          "model": "m5pm1",
+          "status": "partial"
+        },
+        {
+          "id": "io-expander",
+          "model": "m5ioe1",
+          "status": "partial"
+        },
+        {
+          "id": "imu",
+          "model": "bmi270",
+          "status": "partial"
+        },
+        {
+          "id": "rtc",
+          "model": "rx8130",
+          "status": "partial"
+        },
+        {
+          "id": "audio-codec",
+          "model": "es8311",
+          "status": "partial"
+        },
+        {
+          "id": "buttons",
+          "model": "gpio-button",
+          "status": "partial"
+        },
+        {
+          "id": "power-key",
+          "model": "pwr-button",
+          "status": "partial"
+        },
+        {
+          "id": "microphone",
+          "model": "es8311",
+          "status": "partial"
+        },
+        {
+          "id": "speaker",
+          "model": "aw8737a",
+          "status": "partial"
+        },
+        {
+          "id": "battery",
+          "model": "m5pm1",
+          "status": "partial"
+        },
+        {
+          "id": "rgb",
+          "model": "rgb-led",
+          "status": "partial"
+        },
+        {
+          "id": "infrared",
+          "model": "ir-tx-rx",
+          "status": "partial"
+        },
+        {
+          "id": "chain",
+          "model": "chain-uart"
+        }
+      ],
+      "peripheral_blockers": [
+        {
+          "model": "m5pm1",
+          "reason": "Awaiting official UserDemo guest evidence for Chain Captain."
+        },
+        {
+          "model": "m5ioe1",
+          "reason": "Awaiting official UserDemo guest evidence for Chain Captain."
+        },
+        {
+          "model": "bmi270",
+          "reason": "Awaiting official UserDemo guest evidence for Chain Captain."
+        },
+        {
+          "model": "rx8130",
+          "reason": "Awaiting official UserDemo guest evidence for Chain Captain."
+        },
+        {
+          "model": "es8311",
+          "reason": "Awaiting official UserDemo guest evidence for Chain Captain."
+        },
+        {
+          "model": "gpio-button",
+          "reason": "Awaiting official UserDemo guest evidence for Chain Captain."
+        },
+        {
+          "model": "pwr-button",
+          "reason": "Awaiting official UserDemo guest evidence for Chain Captain."
+        },
+        {
+          "model": "aw8737a",
+          "reason": "Awaiting official UserDemo guest evidence for Chain Captain."
+        },
+        {
+          "model": "rgb-led",
+          "reason": "Awaiting official UserDemo guest evidence for Chain Captain."
+        },
+        {
+          "model": "ir-tx-rx",
+          "reason": "Awaiting official UserDemo guest evidence for Chain Captain."
+        }
+      ]
+    },
+    "tough": {
+      "board_model": "m5stack-tough",
+      "peripheral_status": "partial",
+      "evidence": [
+        "https://docs.m5stack.com/en/core/Tough"
+      ],
+      "components": [
+        {
+          "id": "touch",
+          "model": "touch-chsc6540",
+          "status": "partial"
+        },
+        {
+          "id": "pmic",
+          "model": "axp192",
+          "status": "partial",
+          "compatibility": true
+        },
+        {
+          "id": "rtc",
+          "model": "pcf8563",
+          "status": "partial"
+        },
+        {
+          "id": "speaker",
+          "model": "ns4168",
+          "status": "partial"
+        },
+        {
+          "id": "sd",
+          "model": "sd-card-spi",
+          "status": "partial"
+        }
+      ],
+      "peripheral_blockers": [
+        {
+          "model": "touch-chsc6540",
+          "reason": "Tough device-local guest driver evidence is pending."
+        },
+        {
+          "model": "axp192",
+          "reason": "Tough device-local guest driver evidence is pending."
+        },
+        {
+          "model": "pcf8563",
+          "reason": "Tough device-local guest driver evidence is pending."
+        },
+        {
+          "model": "ns4168",
+          "reason": "Tough device-local guest driver evidence is pending."
+        },
+        {
+          "model": "sd-card-spi",
+          "reason": "Tough device-local guest driver evidence is pending."
+        }
+      ]
+    },
     "sticks3": {
       "board_model": "m5sticks3",
       "evidence": [
@@ -1594,6 +2146,9 @@
         "https://docs.m5stack.com/en/core/StopWatch"
       ],
       "components": [
+        {"id": "port-a-joystick2", "model": "unit-joystick2", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-ncir2", "model": "unit-ncir2", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-4relay", "model": "unit-4relay", "bus": "port-a", "compatibility": "Optional native session attachment"},
         {
           "id": "pmic",
           "model": "m5pm1",
@@ -1687,6 +2242,101 @@
         "https://docs.m5stack.com/en/core/CoreS3"
       ],
       "components": [
+        {"id": "port-a-roller485", "model": "unit-roller485", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-roller485-lite", "model": "unit-roller485-lite", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-rollercan", "model": "unit-rollercan", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-rollercan-lite", "model": "unit-rollercan-lite", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-step16", "model": "unit-step16", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-timerpwr", "model": "unit-timerpwr", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-pbhub", "model": "unit-pbhub", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-pbhub-v11", "model": "unit-pbhub-v11", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-8encoder", "model": "unit-8encoder", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-extencoder", "model": "unit-extencoder", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-8servos", "model": "unit-8servos", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-rtc", "model": "unit-rtc", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-ameter", "model": "unit-ameter", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-vmeter", "model": "unit-vmeter", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-accel", "model": "unit-accel", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-ain4-20ma", "model": "unit-ain4-20ma", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-mq", "model": "unit-mq", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-qrcode", "model": "unit-qrcode", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-hbridge", "model": "unit-hbridge", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-hbridge-v11", "model": "unit-hbridge-v11", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-weight-i2c", "model": "unit-weight-i2c", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-scales", "model": "unit-scales", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-mini-scales", "model": "unit-mini-scales", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-mini-imu", "model": "unit-mini-imu", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-mini-imu-pro", "model": "unit-mini-imu-pro", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-heart", "model": "unit-heart", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-thermal", "model": "unit-thermal", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-env-pro", "model": "unit-env-pro", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-cardkb", "model": "unit-cardkb", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-cardkb-original", "model": "unit-cardkb-original", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-encoder", "model": "unit-encoder", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-scroll", "model": "unit-scroll", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-dds", "model": "unit-dds", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-acssr", "model": "unit-acssr", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-kmeter-iso-v11", "model": "unit-kmeter-iso-v11", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-encoder-motor-driver", "model": "unit-encoder-motor-driver", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-encoder4-motor-driver", "model": "unit-encoder4-motor-driver", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-digi-clock", "model": "unit-digi-clock", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-kmeter", "model": "unit-kmeter", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-mini-bps-v11", "model": "unit-mini-bps-v11", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-bps", "model": "unit-bps", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-env", "model": "unit-env", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-env-ii", "model": "unit-env-ii", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-env-iii", "model": "unit-env-iii", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-env-iv", "model": "unit-env-iv", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-rfid", "model": "unit-rfid", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-dac2", "model": "unit-dac2", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-tvoc", "model": "unit-tvoc", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-ultrasonic-i2c", "model": "unit-ultrasonic-i2c", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-gesture", "model": "unit-gesture", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-adc-v11", "model": "unit-adc-v11", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-adc", "model": "unit-adc", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-glass", "model": "unit-glass", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-glass2", "model": "unit-glass2", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-lcd", "model": "unit-lcd", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-mini-oled", "model": "unit-mini-oled", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-oled", "model": "unit-oled", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-color", "model": "unit-color", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-dac", "model": "unit-dac", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-dcssr", "model": "unit-dcssr", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-dlight", "model": "unit-dlight", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-extio", "model": "unit-extio", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-extio2", "model": "unit-extio2", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-servo8-hat", "model": "unit-servo8-hat", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-tof", "model": "unit-tof", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-mini-tof-90", "model": "unit-mini-tof-90", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-tof4m", "model": "unit-tof4m", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-co2", "model": "unit-co2", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-co2l", "model": "unit-co2l", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-tmos-pir", "model": "unit-tmos-pir", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-rfid2", "model": "unit-rfid2", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-nfc", "model": "unit-nfc", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-joystick", "model": "unit-joystick", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-joystick-v11", "model": "unit-joystick-v11", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-ncir", "model": "unit-ncir", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-unit-id", "model": "unit-unit-id", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-8angle", "model": "unit-8angle", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-cardkb2", "model": "unit-cardkb2", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-bldc-driver", "model": "unit-bldc-driver", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-ac-measure", "model": "unit-ac-measure", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-8servos2-i2c", "model": "unit-8servos2-i2c", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-ina226-1a", "model": "unit-ina226-1a", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-ina226-10a", "model": "unit-ina226-10a", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-dof6", "model": "unit-dof6", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-dof9", "model": "unit-dof9", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-dof10", "model": "unit-dof10", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-pahub-v20", "model": "unit-pahub-v20", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-pahub-v21", "model": "unit-pahub-v21", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-bmm350", "model": "unit-bmm350", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-thermal2", "model": "unit-thermal2", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-bytebutton", "model": "unit-bytebutton", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-byteswitch", "model": "unit-byteswitch", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-joystick2", "model": "unit-joystick2", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-ncir2", "model": "unit-ncir2", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-4relay", "model": "unit-4relay", "bus": "port-a", "compatibility": "Optional native session attachment"},
         {
           "id": "pmic",
           "model": "axp2101",
@@ -1939,6 +2589,9 @@
         "https://docs.m5stack.com/en/core/PaperColor"
       ],
       "components": [
+        {"id": "port-a-joystick2", "model": "unit-joystick2", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-ncir2", "model": "unit-ncir2", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-4relay", "model": "unit-4relay", "bus": "port-a", "compatibility": "Optional native session attachment"},
         {
           "id": "pmic",
           "model": "m5pm1",
@@ -2080,6 +2733,9 @@
         "https://m5stack.oss-cn-shenzhen.aliyuncs.com/resource/docs/static/pdf/static/en/core/StamPLC.pdf"
       ],
       "components": [
+        {"id": "port-a-joystick2", "model": "unit-joystick2", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-ncir2", "model": "unit-ncir2", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-4relay", "model": "unit-4relay", "bus": "port-a", "compatibility": "Optional native session attachment"},
         {
           "id": "io-expander",
           "model": "pi4ioe5v6408",
@@ -2144,6 +2800,9 @@
       ],
       "peripheral_blockers": [],
       "components": [
+        {"id": "port-a-joystick2", "model": "unit-joystick2", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-ncir2", "model": "unit-ncir2", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-4relay", "model": "unit-4relay", "bus": "port-a", "compatibility": "Optional native session attachment"},
         {
           "id": "pmic",
           "model": "axp2101",
@@ -2244,13 +2903,31 @@
         }
       ]
     },
-    "core2": {
+    "core2":     {
       "board_model": "m5core2",
       "evidence": [
         "https://docs.m5stack.com/en/core/Core2%20v1.1",
         "https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/486/Sch_Core2_v1.1_2023-07-20.pdf"
       ],
       "components": [
+        {
+          "id": "port-a-joystick2",
+          "model": "unit-joystick2",
+          "bus": "port-a",
+          "compatibility": "Optional native session attachment"
+        },
+        {
+          "id": "port-a-ncir2",
+          "model": "unit-ncir2",
+          "bus": "port-a",
+          "compatibility": "Optional native session attachment"
+        },
+        {
+          "id": "port-a-4relay",
+          "model": "unit-4relay",
+          "bus": "port-a",
+          "compatibility": "Optional native session attachment"
+        },
         {
           "id": "pmic",
           "model": "axp2101",
@@ -2316,6 +2993,18 @@
             "miso": 38,
             "cs": 4
           }
+        },
+        {
+          "id": "port-a-roller485",
+          "model": "unit-roller485",
+          "bus": "port-a",
+          "compatibility": "Optional native session attachment"
+        },
+        {
+          "id": "port-a-rollercan",
+          "model": "unit-rollercan",
+          "bus": "port-a",
+          "compatibility": "Optional native session attachment"
         }
       ]
     },
@@ -2325,6 +3014,9 @@
         "https://docs.m5stack.com/en/core/Arduino_Nesso_N1"
       ],
       "components": [
+        {"id": "port-a-joystick2", "model": "unit-joystick2", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-ncir2", "model": "unit-ncir2", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-4relay", "model": "unit-4relay", "bus": "port-a", "compatibility": "Optional native session attachment"},
         {
           "id": "imu",
           "model": "bmi270",
@@ -2404,6 +3096,123 @@
         }
       ]
     },
+    "corep4x": {
+      "board_model": "m5stack-corep4x",
+      "status": "partial",
+      "peripheral_status": "partial",
+      "evidence": [
+        "https://docs.m5stack.com/en/core/CoreP4X"
+      ],
+      "components": [
+        {"id": "microphone", "model": "es7210", "status": "planned"},
+        {"id": "speaker", "model": "aw8737a", "status": "planned"},
+        {
+          "id": "corep4x-st7102",
+          "model": "corep4x-st7102"
+        },
+        {
+          "id": "corep4x-cst3530",
+          "model": "corep4x-cst3530"
+        },
+        {
+          "id": "corep4x-lsm6ds3tr-c",
+          "model": "corep4x-lsm6ds3tr-c"
+        },
+        {
+          "id": "corep4x-m5pm1-battery",
+          "model": "corep4x-m5pm1-battery"
+        },
+        {
+          "id": "rx8130",
+          "model": "rx8130"
+        },
+        {
+          "id": "ethernet-emac-ip101gri",
+          "model": "ethernet-emac-ip101gri",
+          "status": "planned"
+        },
+        {
+          "id": "esp32c6-hosted",
+          "model": "esp32c6-hosted",
+          "status": "planned"
+        },
+        {
+          "id": "es8311",
+          "model": "es8311",
+          "status": "planned"
+        },
+        {
+          "id": "sd-card",
+          "model": "sd-card",
+          "status": "planned"
+        },
+        {
+          "id": "usb-host-p4-dwc",
+          "model": "usb-host-p4-dwc",
+          "status": "planned"
+        },
+        {
+          "id": "corep4x-csi",
+          "model": "corep4x-csi",
+          "status": "planned"
+        },
+        {
+          "id": "ir-tx-rx",
+          "model": "ir-tx-rx",
+          "status": "planned"
+        },
+        {
+          "id": "pwr-button",
+          "model": "pwr-button",
+          "status": "planned"
+        },
+        {
+          "id": "m5ioe1",
+          "model": "m5ioe1",
+          "status": "partial"
+        }
+      ],
+      "peripheral_blockers": [
+        {"model": "es7210", "reason": "I2S ADC samples and PCM capture are absent"},
+        {"model": "aw8737a", "reason": "I2S playback and speaker data plane are absent"},
+        {
+          "model": "ethernet-emac-ip101gri",
+          "reason": "EMAC DMA and PHY link are absent"
+        },
+        {
+          "model": "esp32c6-hosted",
+          "reason": "Optional C6 module and host transport are absent"
+        },
+        {
+          "model": "es8311",
+          "reason": "I2S PCM and codec audio are absent"
+        },
+        {
+          "model": "sd-card",
+          "reason": "SDMMC media path is absent"
+        },
+        {
+          "model": "usb-host-p4-dwc",
+          "reason": "USB host controller and endpoints are absent"
+        },
+        {
+          "model": "corep4x-csi",
+          "reason": "CSI and JPEG paths are absent"
+        },
+        {
+          "model": "ir-tx-rx",
+          "reason": "IR board routing and waveform input are unverified"
+        },
+        {
+          "model": "pwr-button",
+          "reason": "Board power-button state machine is absent"
+        },
+        {
+          "model": "m5ioe1",
+          "reason": "I/O expander coverage is limited to factory startup"
+        }
+      ]
+    },
     "tab5": {
       "board_model": "tab5",
       "status": "partial",
@@ -2455,6 +3264,9 @@
         }
       ],
       "components": [
+        {"id": "port-a-joystick2", "model": "unit-joystick2", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-ncir2", "model": "unit-ncir2", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-4relay", "model": "unit-4relay", "bus": "port-a", "compatibility": "Optional native session attachment"},
         {
           "id": "hosted-coprocessor",
           "model": "esp32c6-hosted",
@@ -2679,7 +3491,7 @@
         }
       ]
     },
-    "atoms3": {
+    "atoms3":     {
       "board_model": "m5atoms3-st7735",
       "status": "partial",
       "peripheral_status": "partial",
@@ -2716,6 +3528,24 @@
           "model": "ir-tx-rx",
           "status": "partial",
           "gpio": 4
+        },
+        {
+          "id": "port-a-step16",
+          "model": "unit-step16",
+          "bus": "port-a",
+          "compatibility": "Optional native session attachment"
+        },
+        {
+          "id": "port-a-dds",
+          "model": "unit-dds",
+          "bus": "port-a",
+          "compatibility": "Optional native session attachment"
+        },
+        {
+          "id": "port-a-joystick2",
+          "model": "unit-joystick2",
+          "bus": "port-a",
+          "compatibility": "Optional native session attachment"
         }
       ],
       "peripheral_blockers": [
@@ -2896,6 +3726,9 @@
         "https://docs.m5stack.com/en/core/M5Dial"
       ],
       "components": [
+        {"id": "port-a-joystick2", "model": "unit-joystick2", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-ncir2", "model": "unit-ncir2", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-4relay", "model": "unit-4relay", "bus": "port-a", "compatibility": "Optional native session attachment"},
         {
           "id": "button",
           "model": "gpio-button",
@@ -2965,7 +3798,7 @@
         }
       ]
     },
-    "stickc": {
+    "stickc":     {
       "board_model": "m5stickc",
       "status": "partial",
       "peripheral_status": "partial",
@@ -3026,6 +3859,24 @@
           "model": "gpio-led",
           "gpio": 10,
           "status": "partial"
+        },
+        {
+          "id": "port-a-step16",
+          "model": "unit-step16",
+          "bus": "port-a",
+          "compatibility": "Optional native session attachment"
+        },
+        {
+          "id": "port-a-dds",
+          "model": "unit-dds",
+          "bus": "port-a",
+          "compatibility": "Optional native session attachment"
+        },
+        {
+          "id": "port-a-joystick2",
+          "model": "unit-joystick2",
+          "bus": "port-a",
+          "compatibility": "Optional native session attachment"
         }
       ],
       "peripheral_blockers": [
@@ -3267,7 +4118,7 @@
         }
       ]
     },
-    "atom-lite": {
+    "atom-lite":     {
       "board_model": "m5atomlite",
       "status": "partial",
       "peripheral_status": "partial",
@@ -3294,6 +4145,24 @@
           "model": "ir-tx-rx",
           "gpio": 12,
           "status": "partial"
+        },
+        {
+          "id": "port-a-step16",
+          "model": "unit-step16",
+          "bus": "port-a",
+          "compatibility": "Optional native session attachment"
+        },
+        {
+          "id": "port-a-dds",
+          "model": "unit-dds",
+          "bus": "port-a",
+          "compatibility": "Optional native session attachment"
+        },
+        {
+          "id": "port-a-joystick2",
+          "model": "unit-joystick2",
+          "bus": "port-a",
+          "compatibility": "Optional native session attachment"
         }
       ],
       "peripheral_blockers": [
@@ -3632,6 +4501,9 @@
         "https://docs.m5stack.com/en/core/basic_v2.7"
       ],
       "components": [
+        {"id": "port-a-joystick2", "model": "unit-joystick2", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-ncir2", "model": "unit-ncir2", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {"id": "port-a-4relay", "model": "unit-4relay", "bus": "port-a", "compatibility": "Optional native session attachment"},
         {
           "id": "button-a",
           "model": "gpio-button",
@@ -4196,6 +5068,434 @@
         {
           "model": "pwr-button",
           "reason": "The factory PM1 shutdown command exits the guest; independent power-key, standby and restart behavior were not validated."
+        }
+      ]
+    },
+    "corematrix": {
+      "board_model": "m5stack-corematrix",
+      "status": "partial",
+      "peripheral_status": "partial",
+      "evidence": [
+        "https://docs.m5stack.com/en/core/CoreMatrix"
+      ],
+      "components": [
+        {
+          "id": "keys",
+          "model": "corematrix-keys"
+        },
+        {
+          "id": "matrix",
+          "model": "corematrix-tm1680"
+        },
+        {
+          "id": "pm1",
+          "model": "m5pm1",
+          "status": "partial"
+        },
+        {
+          "id": "ioe1",
+          "model": "m5ioe1",
+          "status": "partial"
+        },
+        {
+          "id": "imu",
+          "model": "bmi270",
+          "status": "partial",
+          "address": "0x68"
+        },
+        {
+          "id": "sd",
+          "model": "sd-card-spi",
+          "status": "partial"
+        },
+        {
+          "id": "buzzer",
+          "model": "buzzer",
+          "status": "partial"
+        }
+      ],
+      "peripheral_blockers": [
+        {
+          "model": "m5pm1",
+          "reason": "Native guests cover battery readback, charge settings, timed power and power-key restart. Browser power transitions and electrical charging remain unverified."
+        },
+        {
+          "model": "m5ioe1",
+          "reason": "Native guests cover the matrix rail, SD enable and detect, and buzzer pins. Other expander modes and outputs remain unverified."
+        },
+        {
+          "model": "bmi270",
+          "reason": "The native guest observes injected motion and INT1 through PM1. Browser injection and other BMI270 feature modes remain unverified."
+        },
+        {
+          "model": "sd-card-spi",
+          "reason": "The original native Arduino sketch reads card detect and performs SPI file IO. DMA and browser media workflows remain unverified."
+        },
+        {
+          "model": "buzzer",
+          "reason": "The original Arduino sketch produces ordered digital PWM tones. Browser audio and physical acoustics remain unverified."
+        }
+      ]
+    },
+    "fire-v26": {
+      "board_model": "m5stack-fire-v26",
+      "status": "partial",
+      "peripheral_status": "partial",
+      "evidence": [
+        "https://docs.m5stack.com/en/core/Fire_v2.6"
+      ],
+      "components": [
+        {
+          "id": "button-a",
+          "model": "gpio-button",
+          "gpio": 39,
+          "status": "partial"
+        },
+        {
+          "id": "button-b",
+          "model": "gpio-button",
+          "gpio": 38,
+          "status": "partial"
+        },
+        {
+          "id": "button-c",
+          "model": "gpio-button",
+          "gpio": 37,
+          "status": "partial"
+        },
+        {
+          "id": "pmic",
+          "model": "ip5306",
+          "address": "0x75",
+          "pins": "sda=21,scl=22",
+          "qom_path": "/machine/ip5306",
+          "status": "partial"
+        },
+        {
+          "id": "speaker",
+          "model": "esp32-i2s-dac",
+          "interface": "i2s0",
+          "gpio": 25,
+          "status": "partial"
+        },
+        {
+          "id": "power-key",
+          "model": "pwr-button",
+          "source": "ip5306-key",
+          "status": "planned"
+        },
+        {
+          "id": "micro-sd",
+          "model": "sd-card-spi",
+          "pins": "clk=18,mosi=23,miso=19,cs=4",
+          "status": "planned"
+        },
+        {
+          "id": "imu",
+          "model": "mpu6886",
+          "status": "partial",
+          "address": "0x68",
+          "pins": "sda=21,scl=22"
+        },
+        {
+          "id": "led-bar",
+          "model": "rgb-led",
+          "status": "partial",
+          "gpio": 15
+        },
+        {
+          "id": "microphone",
+          "model": "bse3729",
+          "status": "planned",
+          "gpio": 34
+        }
+      ],
+      "peripheral_blockers": [
+        {
+          "model": "gpio-button",
+          "reason": "Fire v2.6 needs device-local guest and peripheral data-plane validation."
+        },
+        {
+          "model": "ip5306",
+          "reason": "Fire v2.6 needs device-local guest and peripheral data-plane validation."
+        },
+        {
+          "model": "esp32-i2s-dac",
+          "reason": "Fire v2.6 needs device-local guest and peripheral data-plane validation."
+        },
+        {
+          "model": "pwr-button",
+          "reason": "Fire v2.6 needs device-local guest and peripheral data-plane validation."
+        },
+        {
+          "model": "sd-card-spi",
+          "reason": "Fire v2.6 needs device-local guest and peripheral data-plane validation."
+        },
+        {
+          "model": "mpu6886",
+          "reason": "Fire v2.6 needs device-local guest and peripheral data-plane validation."
+        },
+        {
+          "model": "rgb-led",
+          "reason": "Fire v2.6 needs device-local guest and peripheral data-plane validation."
+        },
+        {
+          "model": "bse3729",
+          "reason": "Analog microphone data plane is missing."
+        }
+      ]
+    },
+    "unit-c6l": {
+      "board_model": "m5stack-unit-c6l",
+      "status": "partial",
+      "peripheral_status": "partial",
+      "evidence": [
+        "https://docs.m5stack.com/en/unit/Unit_C6L"
+      ],
+      "components": [
+        {
+          "id": "sys-key",
+          "model": "gpio-button",
+          "source": "pi4ioe5v6408-p0",
+          "status": "partial"
+        },
+        {
+          "id": "io-expander",
+          "model": "pi4ioe5v6408",
+          "address": "0x43",
+          "pins": "sda=10,scl=8,irq=3",
+          "qom_path": "/board/pi4ioe-43",
+          "status": "partial"
+        },
+        {
+          "id": "lora",
+          "model": "lora-sx1262",
+          "pins": "sclk=20,mosi=21,miso=22,cs=23,busy=19,irq=7",
+          "status": "partial"
+        },
+        {
+          "id": "rgb",
+          "model": "rgb-led",
+          "gpio": 2,
+          "status": "planned"
+        },
+        {
+          "id": "buzzer",
+          "model": "buzzer",
+          "gpio": 11,
+          "status": "planned"
+        }
+      ],
+      "peripheral_blockers": [
+        {
+          "model": "gpio-button",
+          "reason": "SX1262 packet exchange and GPIO-expander button operation lack device-local guest evidence."
+        },
+        {
+          "model": "pi4ioe5v6408",
+          "reason": "SX1262 packet exchange and GPIO-expander button operation lack device-local guest evidence."
+        },
+        {
+          "model": "lora-sx1262",
+          "reason": "SX1262 packet exchange and GPIO-expander button operation lack device-local guest evidence."
+        },
+        {
+          "model": "rgb-led",
+          "reason": "RGB output and buzzer are not wired in the native board."
+        },
+        {
+          "model": "buzzer",
+          "reason": "RGB output and buzzer are not wired in the native board."
+        }
+      ]
+    },
+    "m5go-v26": {
+      "board_model": "m5stack-m5go-v26",
+      "status": "partial",
+      "peripheral_status": "partial",
+      "evidence": [
+        "https://docs.m5stack.com/en/core/M5GO_IoT_Kit_v2.6"
+      ],
+      "components": [
+        {
+          "id": "button-a",
+          "model": "gpio-button",
+          "gpio": 39,
+          "status": "partial"
+        },
+        {
+          "id": "button-b",
+          "model": "gpio-button",
+          "gpio": 38,
+          "status": "partial"
+        },
+        {
+          "id": "button-c",
+          "model": "gpio-button",
+          "gpio": 37,
+          "status": "partial"
+        },
+        {
+          "id": "pmic",
+          "model": "ip5306",
+          "address": "0x75",
+          "pins": "sda=21,scl=22",
+          "qom_path": "/machine/ip5306",
+          "status": "partial"
+        },
+        {
+          "id": "speaker",
+          "model": "esp32-i2s-dac",
+          "interface": "i2s0",
+          "gpio": 25,
+          "status": "partial"
+        },
+        {
+          "id": "power-key",
+          "model": "pwr-button",
+          "source": "ip5306-key",
+          "status": "planned"
+        },
+        {
+          "id": "micro-sd",
+          "model": "sd-card-spi",
+          "pins": "clk=18,mosi=23,miso=19,cs=4",
+          "status": "planned"
+        },
+        {
+          "id": "imu",
+          "model": "mpu6886",
+          "status": "partial",
+          "address": "0x68",
+          "pins": "sda=21,scl=22"
+        },
+        {
+          "id": "led-bar",
+          "model": "rgb-led",
+          "status": "partial",
+          "gpio": 15
+        },
+        {
+          "id": "microphone",
+          "model": "bse3729",
+          "status": "planned",
+          "gpio": 34
+        }
+      ],
+      "peripheral_blockers": [
+        {
+          "model": "gpio-button",
+          "reason": "M5GO v2.6 needs device-local guest and peripheral data-plane validation."
+        },
+        {
+          "model": "ip5306",
+          "reason": "M5GO v2.6 needs device-local guest and peripheral data-plane validation."
+        },
+        {
+          "model": "esp32-i2s-dac",
+          "reason": "M5GO v2.6 needs device-local guest and peripheral data-plane validation."
+        },
+        {
+          "model": "pwr-button",
+          "reason": "M5GO v2.6 needs device-local guest and peripheral data-plane validation."
+        },
+        {
+          "model": "sd-card-spi",
+          "reason": "M5GO v2.6 needs device-local guest and peripheral data-plane validation."
+        },
+        {
+          "model": "mpu6886",
+          "reason": "M5GO v2.6 needs device-local guest and peripheral data-plane validation."
+        },
+        {
+          "model": "rgb-led",
+          "reason": "M5GO v2.6 needs device-local guest and peripheral data-plane validation."
+        },
+        {
+          "model": "bse3729",
+          "reason": "Analog microphone data plane is missing."
+        }
+      ]
+    },
+    "m5paper": {
+      "board_model": "m5stack-m5paper",
+      "status": "partial",
+      "peripheral_status": "partial",
+      "evidence": [
+        "https://docs.m5stack.com/en/core/Paper"
+      ],
+      "components": [
+        {
+          "id": "rocker",
+          "model": "gpio-button",
+          "pins": "left=37,push=38,right=39",
+          "status": "partial"
+        },
+        {
+          "id": "touch",
+          "model": "touch-gt911",
+          "pins": "sda=21,scl=22,irq=36",
+          "status": "partial"
+        },
+        {
+          "id": "rtc",
+          "model": "pcf8563",
+          "pins": "sda=21,scl=22",
+          "status": "partial"
+        },
+        {
+          "id": "environment",
+          "model": "sht30",
+          "pins": "sda=21,scl=22",
+          "status": "partial"
+        },
+        {
+          "id": "sd",
+          "model": "sd-card-spi",
+          "pins": "sck=14,mosi=12,miso=13,cs=4",
+          "status": "partial"
+        },
+        {
+          "id": "battery",
+          "model": "m5paper-battery-adc",
+          "gpio": 35,
+          "status": "planned"
+        },
+        {
+          "id": "eeprom",
+          "model": "fm24c02",
+          "pins": "sda=21,scl=22",
+          "status": "planned"
+        }
+      ],
+      "peripheral_blockers": [
+        {
+          "model": "gpio-button",
+          "reason": "Slow Draw artwork and rocker wake pass. Touch, RTC alarms, SHT30 readings and SD media still require their device-local tests."
+        },
+        {
+          "model": "touch-gt911",
+          "reason": "Slow Draw artwork and rocker wake pass. Touch, RTC alarms, SHT30 readings and SD media still require their device-local tests."
+        },
+        {
+          "model": "pcf8563",
+          "reason": "Slow Draw artwork and rocker wake pass. Touch, RTC alarms, SHT30 readings and SD media still require their device-local tests."
+        },
+        {
+          "model": "sht30",
+          "reason": "Slow Draw artwork and rocker wake pass. Touch, RTC alarms, SHT30 readings and SD media still require their device-local tests."
+        },
+        {
+          "model": "sd-card-spi",
+          "reason": "Slow Draw artwork and rocker wake pass. Touch, RTC alarms, SHT30 readings and SD media still require their device-local tests."
+        },
+        {
+          "model": "m5paper-battery-adc",
+          "reason": "Battery ADC and FM24C02 data paths, and physical e-paper waveforms, are outside current coverage."
+        },
+        {
+          "model": "fm24c02",
+          "reason": "Battery ADC and FM24C02 data paths, and physical e-paper waveforms, are outside current coverage."
         }
       ]
     }

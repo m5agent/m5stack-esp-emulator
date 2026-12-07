@@ -1,0 +1,545 @@
+diff --git a/service/app.py b/service/app.py
+index f4f9333..b8aec82 100644
+--- a/service/app.py
++++ b/service/app.py
+@@ -1697,6 +1697,10 @@ class Reviewer:
+                     SimApi(config["sim_base_url"], config.get("sim_token", "")))
+         self.agent = DshRunner(config.get("dsh_command", "dsh"), config)
+
++    def uses_native_managed_stopwatch(self):
++        worker = getattr(self, "managed_worker", None)
++        return bool(getattr(worker, "native_commit", None))
++
+     def review_device(self, code):
+         code = str(code).upper()
+         if self.config.get("esp32sim_review_enabled") is True:
+@@ -2092,9 +2096,10 @@ class Reviewer:
+             if capability := review_sta_network.advertised(device):
+                 runtime_map = config.get("esp32sim_review_runtime_map")
+                 jobs = runtime_map.get(profile) if isinstance(runtime_map, dict) else None
++                job = managed_linux_worker.STOPWATCH_STA if self.uses_native_managed_stopwatch() else "review_sta"
+                 native = (
+                     config.get("esp32sim_review_enabled") is True
+-                    and isinstance(jobs, dict) and jobs.get("review_sta") == "esp32sim"
++                    and isinstance(jobs, dict) and jobs.get(job) == "esp32sim"
+                     and "esp32sim" in capability.get("runtimes", ())
+                 )
+                 return {
+@@ -2222,6 +2227,8 @@ class Reviewer:
+             try:
+                 session = self.post_review_session(jid, payload)
+             except SimApiError as exc:
++                if self.uses_native_managed_stopwatch():
++                    raise
+                 if (exc.status, exc.code) not in {
+                     (409, "unsupported_network_profile"), (400, "unsupported_network_profile"),
+                     (409, "qemu_wifi_not_supported"), (403, "runtime_acl_denied"),
+@@ -3777,7 +3784,8 @@ class Reviewer:
+                 claims["network_required"] = True
+             # Exact-firmware lanes keep their own pinned profiles and evidence;
+             # every other network claim may use the portable review-sta path.
+-            review_sta_eligible = not (
++            managed_stopwatch_native = self.uses_native_managed_stopwatch()
++            review_sta_eligible = managed_stopwatch_native or not (
+                 sta_operation or pronunciation or sta_time_requested or sticks3_provisioning_requested
+                 or fixed_softap_requested or stopwatch_sta or unit_options or managed is not None
+             )
+@@ -3896,10 +3904,19 @@ class Reviewer:
+                 execution["sd_write_admission"] = sd_admission
+             if managed is not None:
+                 execution["managed_linux_case"] = managed_case
+-                runtime = "qemu" if managed_case == managed_linux_worker.CORE2 else NATIVE_WIFI_RUNTIME
++                runtime = ("esp32sim" if managed_stopwatch_native else
++                           "qemu" if managed_case == managed_linux_worker.CORE2 else NATIVE_WIFI_RUNTIME)
++                if managed_stopwatch_native and (
++                    execution.get("runtime") != "esp32sim"
++                    or execution.get("profile") != review_sta_network.PROFILE
++                ):
++                    finish_current(jid, started, "manual_review", "SIM_PARTIAL", False,
++                                   "受管 StopWatch 工作节点未公布 esp32sim review-sta。",
++                                   "E_LINUX_SNAPSHOT_UNAVAILABLE", evidence)
++                    return
+                 native_sta = execution.get("native_sta") or {}
+                 network = execution.get("network") or {}
+-                if managed_case in managed_linux_worker.STA_CASES and (
++                if managed_case in managed_linux_worker.STA_CASES and not managed_stopwatch_native and (
+                     native_sta.get("status") != "pending_admission"
+                     or network.get("profile") != NATIVE_STA_PROFILE
+                     or network.get("policy") != NATIVE_STA_POLICY
+@@ -3946,6 +3963,15 @@ class Reviewer:
+             if pronunciation:
+                 network_setup_source, network_setup_steps = pronunciation_review.SCOPE, pronunciation_firmware.inputs
+             review_sta_planned = execution.get("profile") == review_sta_network.PROFILE
++            if managed_stopwatch_native:
++                network_setup_source = "stopwatch-native-pinned-crops"
++                network_setup_steps = managed_linux_worker.stopwatch_native_setup_steps()
++                job_network = {"review_sta": {
++                    "ssid": self.config.get("managed_stopwatch_review_sta_ssid"),
++                    "fixtures": {"dhcp": True},
++                    "assertions": [{"type": "dhcp_lease"}],
++                    "preset": {},
++                }}
+             if review_sta_planned:
+                 # Gated setup steps (frame/serial checks) stay with this process;
+                 # the Device Service window is lengthened to cover them and still
+@@ -3953,6 +3979,8 @@ class Reviewer:
+                 execution["network"] = review_sta_network.settings(
+                     job_network, network_setup_steps, review_sta_network.advertised(execution["device"]),
+                     profile)
++                if managed_stopwatch_native:
++                    execution["network"].pop("preset", None)
+                 if network_setup_source is None and execution["network"].get("setup_inputs"):
+                     network_setup_source = review_sta_network.PROBE_SOURCE
+                 execution["review_sta"]["setup_source"] = network_setup_source
+@@ -4312,7 +4340,10 @@ class Reviewer:
+             def setup_network(running):
+                 if not running:
+                     result = {**network_setup, "reason": "session_not_running"}
+-                elif not features.get("input") or execution.get("runtime") not in {QEMU_UNIFIED_RUNTIME, NATIVE_WIFI_RUNTIME}:
++                elif not features.get("input") or execution.get("runtime") not in {
++                    QEMU_UNIFIED_RUNTIME, NATIVE_WIFI_RUNTIME,
++                    *({"esp32sim"} if managed_stopwatch_native else ()),
++                }:
+                     result = {**network_setup, "reason": "same_guest_network_input_not_available"}
+                 else:
+                     if pronunciation:
+@@ -4329,6 +4360,7 @@ class Reviewer:
+                 })
+                 return result
+
++            session_running = False
+             try:
+                 if sd_admission and session.get("runtime", runtime) != "qemu":
+                     sd_admission = {"status": "unavailable", "reason": "sd_write_requires_native_qemu"}
+@@ -4373,6 +4405,11 @@ class Reviewer:
+                 try:
+                     startup_started = time.monotonic()
+                     session = self.wait_session_running(sid, timeout=VIRTUAL_STARTUP_TIMEOUT_SECONDS)
++                    if managed_stopwatch_native:
++                        identity = (session.get("flash") or {}).get("runtime_identity") or {}
++                        if (session.get("runtime") != "esp32sim" or identity.get("commit") != managed.native_commit
++                                or identity.get("cpu_execution") != "interpreter"):
++                            raise SessionStartupError("Managed StopWatch runtime identity mismatch", session)
+                     self.store.event(jid, "session_running", "virtual device reached running", {
+                         "elapsed_seconds": time.monotonic() - startup_started,
+                     })
+@@ -5839,17 +5876,25 @@ class Runtime:
+         self.config = config
+         self.config_path = config_path
+         self.managed_worker = managed_linux_worker.ManagedLinuxWorker.from_config(config)
++        self.stopwatch_worker = managed_linux_worker.ManagedLinuxWorker.stopwatch_from_config(
++            config, self.managed_worker,
++        )
+         self.runtime_dir = Path(config.get("runtime_dir", DEFAULT_RUNTIME)).expanduser()
+         self.runtime_dir.mkdir(parents=True, exist_ok=True)
+         self.store = Store(self.runtime_dir / "state.db")
+         self.reviewer = Reviewer(config, self.store, self.runtime_dir)
+         self.managed_reviewer = (Reviewer(config, self.store, self.runtime_dir, managed_worker=self.managed_worker)
+                                  if self.managed_worker is not None else None)
+-        additional = [(self.managed_reviewer.sim, self.managed_worker.worker_id)] if self.managed_reviewer else []
++        self.stopwatch_reviewer = (
++            Reviewer(config, self.store, self.runtime_dir, managed_worker=self.stopwatch_worker)
++            if self.stopwatch_worker is not None else None
++        )
++        managed_reviewers = [reviewer for reviewer in (self.managed_reviewer, self.stopwatch_reviewer) if reviewer]
++        additional = [(reviewer.sim, reviewer.managed_worker.worker_id) for reviewer in managed_reviewers]
+         self.session_recovery = SessionRecovery(self.store, self.reviewer.sim, additional_workers=additional)
+         self.reviewer.session_recovery = self.session_recovery
+-        if self.managed_reviewer is not None:
+-            self.managed_reviewer.session_recovery = self.session_recovery
++        for reviewer in managed_reviewers:
++            reviewer.session_recovery = self.session_recovery
+         # The main process holds the state-directory lock before opening SQLite. Its old worker threads
+         # cannot survive a restart; leave interrupted jobs retryable, not manual.
+         for interrupted in self.store.jobs(10000):
+@@ -6029,10 +6074,16 @@ class Runtime:
+
+     def _snapshot_worker(self, job, saved, normalized, *, network_override=False):
+         managed = getattr(self, "managed_worker", None)
+-        if managed is None or not managed.admit or not isinstance(saved, dict):
++        if not isinstance(saved, dict):
+             return None
+         profiles = {DEVICE_MAP.get(str(code).upper()) for code in saved.get("device_codes") or []}
+         profile = next(iter(profiles)) if len(profiles) == 1 else None
++        dedicated = getattr(self, "stopwatch_worker", None)
++        if (dedicated is not None and profile == "stopwatch" and isinstance(normalized, dict)
++                and normalized.get(managed_linux_worker.STOPWATCH_STA) is True):
++            managed = dedicated
++        if managed is None or not managed.admit:
++            return None
+         network_required = (bool(managed.admit & managed_linux_worker.STA_CASES)
+                             and profile in managed_linux_worker.STA_BOARDS
+                             and review_claims(saved, device_profile=profile)["network_required"])
+@@ -6105,6 +6156,12 @@ class Runtime:
+                 raise
+         return {**response, "jobIds": [jid], "queued": 1}
+
++    def _managed_reviewer_for_case(self, case):
++        dedicated = getattr(self, "stopwatch_reviewer", None)
++        if case == managed_linux_worker.STOPWATCH_STA and dedicated is not None:
++            return dedicated
++        return self.managed_reviewer
++
+     def safe_run_review(
+         self, jid: str, network_config: Optional[Dict[str, Any]] = None, *, managed_case: Optional[str] = None,
+     ) -> None:
+@@ -6118,7 +6175,8 @@ class Runtime:
+             if managed_case is None:
+                 self.reviewer.run(jid, network_config)
+             else:
+-                self.managed_reviewer.run(jid, network_config, managed_case=managed_case)
++                reviewer = self._managed_reviewer_for_case(managed_case)
++                reviewer.run(jid, network_config, managed_case=managed_case)
+         except BaseException as exc:
+             self.store.event(
+                 jid,
+diff --git a/service/managed_linux_worker.py b/service/managed_linux_worker.py
+index 605529f..79e9974 100644
+--- a/service/managed_linux_worker.py
++++ b/service/managed_linux_worker.py
+@@ -1,6 +1,7 @@
+ """Admission and identity checks for the optional managed Linux snapshot worker."""
++from __future__ import annotations
+ from dataclasses import dataclass, field
+ from hashlib import sha256
+ from http.client import HTTPException
+ import json
+ import os
+@@ -50,6 +51,7 @@ class ManagedLinuxWorker:
+     openapi_sha256: str
+     admit: frozenset
+     token: str = field(repr=False)
++    native_commit: str | None = None
+
+     @classmethod
+     def from_config(cls, config):
+@@ -75,6 +77,33 @@ class ManagedLinuxWorker:
+             raise ValueError("managed_linux_worker admit must list known distinct snapshot lanes")
+         return cls(url.rstrip("/"), worker_id, digest, frozenset(admit), _token(value["token_file"]))
+
++    @classmethod
++    def stopwatch_from_config(cls, config, legacy):
++        value = config.get("managed_stopwatch_worker")
++        if value is None:
++            return None
++        jobs = (config.get("esp32sim_review_runtime_map") or {}).get("stopwatch") or {}
++        if config.get("esp32sim_review_enabled") is not True or jobs.get(STOPWATCH_STA) != "esp32sim":
++            return None
++        if not isinstance(value, dict):
++            raise ValueError("invalid managed_stopwatch_worker configuration")
++        binding = dict(value)
++        commit = binding.pop("native_commit", None)
++        if not isinstance(commit, str) or not re.fullmatch(r"[a-f0-9]{40}", commit):
++            raise ValueError("managed_stopwatch_worker requires an exact native_commit")
++        worker = cls.from_config({**config, "managed_linux_worker": binding})
++        ssid = config.get("managed_stopwatch_review_sta_ssid")
++        if (not isinstance(ssid, str) or not ssid.isprintable() or "," in ssid
++                or not 1 <= len(ssid.encode("utf-8")) <= 32):
++            raise ValueError("managed_stopwatch_worker requires the sealed fixture SSID")
++        if worker.admit != {STOPWATCH_STA}:
++            raise ValueError("managed_stopwatch_worker only admits StopWatch preconfigured STA")
++        if legacy is None or any(
++            getattr(worker, key) == getattr(legacy, key) for key in ("base_url", "worker_id", "token")
++        ):
++            raise ValueError("managed_stopwatch_worker requires a distinct origin, identity and credential")
++        return cls(worker.base_url, worker.worker_id, worker.openapi_sha256, worker.admit, worker.token, commit)
++
+     def select(self, job, profile, validation, *, network_override=False, network_required=False):
+         if not self.admit or network_override or not isinstance(validation, dict):
+             return None
+@@ -125,3 +154,8 @@ class ManagedLinuxWorker:
+         except (HTTPException, OSError, RuntimeError, TypeError, ValueError):
+             return "worker_unavailable"
+         return None
++
++
++def stopwatch_native_setup_steps():
++    """Exact native framebuffer checkpoints for the managed original snapshot."""
++    return json.loads(Path(__file__).with_name("stopwatch_native_sta_plan.json").read_text())
+diff --git a/service/stopwatch_native_sta_plan.json b/service/stopwatch_native_sta_plan.json
+new file mode 100644
+index 0000000..124f66f
+--- /dev/null
++++ b/service/stopwatch_native_sta_plan.json
+@@ -0,0 +1,232 @@
++[
++  {
++    "name": "dismiss_first_run",
++    "before": {
++      "kind": "frame_region_sha256",
++      "frame_size": [
++        466,
++        466
++      ],
++      "region": [
++        109,
++        114,
++        245,
++        42
++      ],
++      "sha256": "16f9cc7de3d1c7e887ccd37590f28968416d865460200d94c5a864e9286a9fe1"
++    },
++    "after": {
++      "kind": "frame_region_sha256",
++      "frame_size": [
++        466,
++        466
++      ],
++      "region": [
++        170,
++        373,
++        128,
++        32
++      ],
++      "sha256": "daabdb8edc1ade998d991c37f003b9f959ae4875586360bdaaa33b079abce571"
++    },
++    "input": {
++      "kind": "chord",
++      "target": "button",
++      "keys": [
++        "a",
++        "b"
++      ],
++      "seconds": 1.5,
++      "settle_seconds": 1.0
++    },
++    "timeout_seconds": 35
++  },
++  {
++    "name": "select_settings_card",
++    "before": {
++      "kind": "frame_region_sha256",
++      "frame_size": [
++        466,
++        466
++      ],
++      "region": [
++        170,
++        373,
++        128,
++        32
++      ],
++      "sha256": "daabdb8edc1ade998d991c37f003b9f959ae4875586360bdaaa33b079abce571"
++    },
++    "after": {
++      "kind": "frame_region_sha256",
++      "frame_size": [
++        466,
++        466
++      ],
++      "region": [
++        174,
++        373,
++        118,
++        33
++      ],
++      "sha256": "a61803519e4b75915cf89d726f9b3ac06851eb35418ccefc43e45d495518f72a"
++    },
++    "input": {
++      "kind": "touch",
++      "x": 32,
++      "y": 233,
++      "action": "click",
++      "settle_seconds": 0.6
++    },
++    "timeout_seconds": 15
++  },
++  {
++    "name": "open_settings",
++    "before": {
++      "kind": "frame_region_sha256",
++      "frame_size": [
++        466,
++        466
++      ],
++      "region": [
++        174,
++        373,
++        118,
++        33
++      ],
++      "sha256": "a61803519e4b75915cf89d726f9b3ac06851eb35418ccefc43e45d495518f72a"
++    },
++    "after": {
++      "kind": "frame_region_sha256",
++      "frame_size": [
++        466,
++        466
++      ],
++      "region": [
++        182,
++        34,
++        101,
++        29
++      ],
++      "sha256": "c893a6de7b742a73fa2593c626a41e237e064130f6f874184deabdd4d68210d7"
++    },
++    "input": {
++      "kind": "touch",
++      "x": 234,
++      "y": 230,
++      "action": "click",
++      "settle_seconds": 0.6
++    },
++    "timeout_seconds": 15
++  },
++  {
++    "name": "scroll_to_wifi",
++    "before": {
++      "kind": "frame_region_sha256",
++      "frame_size": [
++        466,
++        466
++      ],
++      "region": [
++        182,
++        34,
++        101,
++        29
++      ],
++      "sha256": "c893a6de7b742a73fa2593c626a41e237e064130f6f874184deabdd4d68210d7"
++    },
++    "after": {
++      "kind": "frame_region_sha256",
++      "frame_size": [
++        466,
++        466
++      ],
++      "region": [
++        184,
++        100,
++        95,
++        36
++      ],
++      "sha256": "efeafe6489aec57d29421f777618c582a53c5900fa8243020d5248358f1cbcc0",
++      "vertical_tolerance_px": 12
++    },
++    "input": {
++      "kind": "drag",
++      "x1": 236,
++      "y1": 398,
++      "x2": 236,
++      "y2": 130,
++      "settle_seconds": 0.8
++    },
++    "timeout_seconds": 15
++  },
++  {
++    "name": "open_wifi",
++    "before": {
++      "kind": "frame_region_sha256",
++      "frame_size": [
++        466,
++        466
++      ],
++      "region": [
++        184,
++        100,
++        95,
++        36
++      ],
++      "sha256": "efeafe6489aec57d29421f777618c582a53c5900fa8243020d5248358f1cbcc0",
++      "vertical_tolerance_px": 12
++    },
++    "after": {
++      "kind": "frame_region_sha256",
++      "frame_size": [
++        466,
++        466
++      ],
++      "region": [
++        202,
++        245,
++        63,
++        35
++      ],
++      "sha256": "5e6adc4e1b79f78fb45e249786a2d660245a5bb311a6659428a70630a6e51843"
++    },
++    "input": {
++      "kind": "touch",
++      "x": 234,
++      "y": 132,
++      "action": "click",
++      "settle_seconds": 0.9
++    },
++    "timeout_seconds": 15
++  },
++  {
++    "name": "enable_wifi",
++    "before": {
++      "kind": "frame_region_sha256",
++      "frame_size": [
++        466,
++        466
++      ],
++      "region": [
++        202,
++        245,
++        63,
++        35
++      ],
++      "sha256": "5e6adc4e1b79f78fb45e249786a2d660245a5bb311a6659428a70630a6e51843"
++    },
++    "after": {
++      "kind": "serial_marker",
++      "marker": "Got IP:"
++    },
++    "input": {
++      "kind": "touch",
++      "x": 340,
++      "y": 160,
++      "action": "click",
++      "settle_seconds": 1.0
++    },
++    "timeout_seconds": 20
++  }
++]
+diff --git a/tests/test_managed_linux_worker.py b/tests/test_managed_linux_worker.py
+index 523cb05..f17fbb3 100644
+--- a/tests/test_managed_linux_worker.py
++++ b/tests/test_managed_linux_worker.py
+@@ -127,6 +127,44 @@ class ManagedWorkerTests(unittest.TestCase):
+         self.assertEqual(runtime.managed_worker.readiness_failure(client, managed.STOPWATCH_STA),
+                          "native_sta_unavailable")
+
++    def test_stopwatch_binding_keeps_other_exact_managed_routes(self):
++        stopwatch_token = self.directory / "stopwatch-token"
++        stopwatch_token.write_text("distinct-test-token\n")
++        stopwatch_token.chmod(0o600)
++        binding = {
++            **self.options, "base_url": "http://127.0.0.1:40503",
++            "worker_id": "stopwatch-worker", "token_file": str(stopwatch_token),
++            "native_commit": "b" * 40, "admit": [managed.STOPWATCH_STA],
++        }
++        config = {
++            **self.config, "runtime_dir": str(self.directory), "burner_base_url": "http://unused.invalid",
++            "managed_stopwatch_worker": binding, "managed_stopwatch_review_sta_ssid": "offline-test",
++            "esp32sim_review_enabled": True,
++            "esp32sim_review_runtime_map": {"stopwatch": {managed.STOPWATCH_STA: "esp32sim"}},
++        }
++        runtime = app.Runtime(config, Path("unused-config"))
++        self.addCleanup(runtime.shutdown)
++        self.assertIs(runtime._managed_reviewer_for_case(managed.STOPWATCH_STA), runtime.stopwatch_reviewer)
++        self.assertIs(runtime._managed_reviewer_for_case(managed.CORE2), runtime.managed_reviewer)
++        self.assertEqual(runtime.stopwatch_worker.native_commit, "b" * 40)
++        self.assertIsNone(managed.ManagedLinuxWorker.stopwatch_from_config(
++            {**config, "esp32sim_review_enabled": False}, runtime.managed_worker,
++        ))
++        for key, value in (("base_url", self.options["base_url"]), ("token_file", str(self.token)),
++                           ("admit", [managed.CORE2]), ("native_commit", "unversioned")):
++            with self.subTest(key=key), self.assertRaises(ValueError):
++                managed.ManagedLinuxWorker.stopwatch_from_config(
++                    {**config, "managed_stopwatch_worker": {**binding, key: value}}, runtime.managed_worker,
++                )
++        job = {"declared_sha256": managed.STOPWATCH_ORIGINAL_SHA256}
++        saved = {"device_codes": ["STOPWATCH"], "firmware_description": "Connects to Wi-Fi."}
++        validation = {managed.STOPWATCH_STA: True, "pre_network_steps": [{}]}
++        self.assertEqual(runtime._snapshot_worker(job, saved, validation), managed.STOPWATCH_STA)
++        self.assertIsNone(runtime._snapshot_worker({**job, "declared_sha256": "e" * 64}, saved, validation))
++        self.assertIsNone(runtime._snapshot_worker(job, saved, validation, network_override=True))
++        core = {"declared_sha256": managed.core2.ORIGINAL_SHA256}
++        self.assertEqual(runtime._snapshot_worker(core, {"device_codes": ["CORE2"]}, core2_options()), managed.CORE2)
++
+     def test_generic_sta_checks_linux_namespace_advertisement(self):
+         self.options["admit"] = [managed.NATIVE_STA]
+         worker = managed.ManagedLinuxWorker.from_config(self.config)

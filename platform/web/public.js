@@ -2,14 +2,46 @@ import {renderSerialChannelSelect} from './serial-channel-state.js';
 import {renderUIFlowCloudStatus} from './uiflow-cloud-status.js';
 import {composeUIFlowWorkbenchFirmware,loadUIFlowWorkbenchProfiles,getUIFlowWorkbenchExample,getUIFlowWorkbenchFirmware} from './public-uiflow-firmware.js';
 import {openQemuPeerPair,newQemuPeerCode} from './public-qemu-peer-pair.js';
+import {capGpsExample} from './public-cap-gps-examples.js';
 import {GNSS_EXAMPLE_ID,supportsQemuGnssWorkbench} from './public-qemu-gnss-example.js';
+import {ARDUINO_RTC_EXAMPLE_ID,WIFI_NTP_FIXTURE,IMAGEPLUS_HTTPS_EXAMPLE_ID,IMAGEPLUS_PEER_IMAGE,LAN_MODULE_EXAMPLE_ID,MODBUS_TCP_SERVER_EXAMPLE_ID,LABEL_PLUS_EXAMPLE_ID,MQTT_SSL_EXAMPLE_ID,NETWORK_STATION_PREP,networkFixtureSource,usesExampleStation,usesTextTcpPeer,usesWorkbenchTls} from './public-network-fixtures.js';
+import {QRCODE_MODULE_ID,QRCODE_MODULE_BOARD,QRCODE_MODULE_FIRMWARE,qrcodeModuleExample} from './public-qrcode-module.js';
+import {FINGER_ID,FINGERPRINT2_ID,fingerprint2Example} from './public-fingerprint2-examples.js';
+import {SERVOS8_ID,servos8Example} from './public-8servos-examples.js';
+import {portAUnitExample} from './public-port-a-examples.js';
+import {HALL_EFFECT_ID,SSR_GPIO_ATTACHMENT,gpioUnitExample} from './public-gpio-unit-examples.js';
+import {driveModuleExample} from './public-drive-module-examples.js';
+import {usbModuleExample} from './public-usb-module-examples.js';
+import {portBUnitExample} from './public-port-b-examples.js';
+import {pwmUnitExample} from './public-pwm-unit-examples.js';
+import {THERMAL_ID, thermalExample} from './public-thermal-example.js';
+import {ASR_UNIT_ID, ECG_MODULE_ID, uartUnitExample} from './public-uart-unit-examples.js';
+import {cores3SensorExample} from './public-cores3-sensor-examples.js';
+import {DISPLAY_MODULE_ID, drawDisplayUnitFrame, displayUnitExample} from './public-display-unit-examples.js';
+import {serialSensorExample} from './public-serial-sensor-examples.js';
+import {dofBoard,dofExample} from './public-dof-examples.js';
+import {moduleRadioExample,moduleRadioAttachment} from './public-module-radio-examples.js';
+import {instrumentExample,instrumentSamplesAvailable} from './public-instrument-examples.js';
+import {nbiotExample} from './public-nbiot-examples.js';
+import {mqttUnitExample,serialMqttAttachment} from './public-mqtt-unit-examples.js';
+import {espNowExample} from './public-espnow-example.js';
+import {gatewayH2Example} from './public-gateway-h2-examples.js';
+import {RUI3_MODULE_ID,rui3ModuleExample} from './public-rui3-module-example.js';
+import {MINI_SCALES_ID,miniScalesExample} from './public-mini-scales.js';
+import {MODULE_LLM_EXAMPLE_ID,moduleLlmExample} from './public-module-llm-example.js';
+import {AUDIO_MODULE_ID,PDM_UNIT_ID,audioModuleExample} from './public-audio-module.js';
+import {envBoard,envExample} from './public-env-examples.js';
+import {facesModuleExample} from './public-faces-module.js';
+import {MODBUS_RTU_FIRMWARE,modbusRtuExample} from './public-modbus-rtu.js';
+import {USB_HID_FIRMWARE,usbHidExample} from './public-usb-hid-examples.js';
 import {PublicMicroPythonRunner} from './public-micropython.js';
-import {importWorkbenchResource} from './public-workbench-resources.js';
-import {assetUrl, siteRoot, resolveDevice, parseLaunchConfig, buildShareUrl, normalizeServiceUrl, selectExecutionLane} from './public-config.js';
+import {importWorkbenchFixtureCa,importWorkbenchResource} from './public-workbench-resources.js';
+import {EMBED_PROTOCOL_VERSION, parseEmbedCommand, createEmbedReporter, preferredEmbedHeight, embedLabels} from './public-embed.js';
+import {assetUrl, siteRoot, resolveDevice, parseLaunchConfig, buildStandaloneUrl, buildShareUrl, normalizeServiceUrl, selectExecutionLane} from './public-config.js';
 import {downloadFirmware, normalizeFirmwareSha256, DEFAULT_MAX_FIRMWARE_BYTES, sha256Buffer} from './public-firmware.js';
 import {loadVerifiedRuntimeAsset} from './public-verified-assets.js';
 import {PublicDeviceService, deviceIdentityCapability} from './public-service.js';
-import {PublicBrowserRuntime, getBrowserProfile, getBrowserReference, ESP32SIM_DUAL_KMETER_BOARD, ESP32SIM_CAP_RADIO_MAX_BYTES, esp32simCapRadioBoard, validEsp32simCapRadioFrame} from './public-browser-runtime.js';
+import {PublicBrowserRuntime, CHAIN_INPUT_FIELDS, getBrowserProfile, getBrowserReference, ESP32SIM_DUAL_KMETER_BOARD, ESP32SIM_CAP_RADIO_MAX_BYTES, esp32simCapRadioBoard, validEsp32simCapRadioFrame} from './public-browser-runtime.js';
 import {PublicQemuRuntime, browserQemuHistory} from './public-qemu-runtime.js';
 import {DUAL_KMETER_EXAMPLE_ID,dualKmeterExampleSource} from './public-qemu-unit-examples.js';
 import {CORES3_MIC_FIRMWARE_SHA,CORES3_WAV_SHA,CORES3_WAV_SD_SHA} from './public-qemu-audio.js';
@@ -31,6 +63,8 @@ import {PublicServiceProgram} from './public-service-program.js';
 const $ = (id) => document.getElementById(id),
   root = siteRoot();
 const state = {
+  embedMode: false,
+  embed: null,
   devices: [],
   units: [],
   config: {},
@@ -113,7 +147,10 @@ function message(id, text = '') {
   $(id).hidden = !text;
 }
 function error(error) {
-  if (error?.name !== 'AbortError') message('errorBanner', error?.message || String(error));
+  if (error?.name === 'AbortError') return;
+  const detail = error?.message || String(error);
+  message('errorBanner', detail);
+  reportEmbedStatus('error', detail);
 }
 function browserProfile(id) {
   if (state.config.browser_board_execution !== true || state.browserUnavailableReason) return null;
@@ -136,6 +173,28 @@ function availableDualKmeterSource(profile, workbench) {
   if (!state.config.browser_esp32sim_profiles?.includes(ESP32SIM_DUAL_KMETER_BOARD) || !state.qemuProfiles) return null;
   return dualKmeterExampleSource(getQemuBrowserProfile('cores3',state.qemuProfiles),workbench,state.config.browser_dual_kmeter_example);
 }
+function documentedAttachmentExample(id) {
+  return espNowExample(id) || gatewayH2Example(id) || mqttUnitExample(id) || nbiotExample(id) || instrumentExample(id) || uartUnitExample(id) || portAUnitExample(id) || moduleRadioExample(id) || driveModuleExample(id) || usbModuleExample(id) || displayUnitExample(id) || pwmUnitExample(id) || portBUnitExample(id) || serialSensorExample(id) || dofExample(id) || thermalExample(id) || cores3SensorExample(id) || audioModuleExample(id) || gpioUnitExample(id) || rui3ModuleExample(id) || capGpsExample(id) || moduleLlmExample(id) || fingerprint2Example(id) || miniScalesExample(id) || servos8Example(id) || envExample(id) || facesModuleExample(id) || qrcodeModuleExample(id);
+}
+function availableAttachmentSource(profile, workbench, id) {
+  const example=documentedAttachmentExample(id);
+  return example && profile?.deviceId===(example.deviceId||'cores3')
+    && workbench?.firmwareSHA256===(example.firmware||QRCODE_MODULE_FIRMWARE)
+    && state.config.browser_runtime_engine==='esp32sim' && state.config.browser_esp32sim_profiles?.includes(example.board||QRCODE_MODULE_BOARD)
+    ? example : null;
+}
+function availableModbusRtuSource(profile, workbench, id) {
+  const rtu=modbusRtuExample(id);
+  return rtu && profile?.deviceId==='cores3' && workbench?.firmwareSHA256===MODBUS_RTU_FIRMWARE
+    && state.config.browser_runtime_engine==='esp32sim' && state.config.browser_esp32sim_profiles?.includes(rtu.board)
+    ? rtu : null;
+}
+function availableUsbHidSource(profile, workbench, id) {
+  const usb=usbHidExample(id);
+  return usb&&profile?.deviceId==='cores3'&&workbench?.firmwareSHA256===USB_HID_FIRMWARE
+    && state.config.browser_runtime_engine==='esp32sim'&&state.config.browser_esp32sim_profiles?.includes(usb.board)
+    ? usb : null;
+}
 function reference(device = state.selected) {
   const profile=browserProfile(device?.id);
   if ($('referenceExample').value===drawingExampleId) {
@@ -148,6 +207,31 @@ function reference(device = state.selected) {
     return startup ? {name:`${device.name} · 官方 UIFlow2 · 云端配对`,nativeCloud:true,sha256:startup.reference_sha256} : null;
   }
   const workbench=state.workbenchProfiles?.profiles.find(row=>row.deviceId===device?.id);
+  const usbHidId=$('referenceExample').value;
+  if(usbHidExample(usbHidId)){
+    const usbHidSource=availableUsbHidSource(profile,workbench,usbHidId);
+    return usbHidSource ? {name:`CoreS3 ${usbHidSource.name} · UIFlow2 v2.5.3`,composedWorkbench:true,
+      usbHidId,usbHidSource,sha256:workbench.firmwareSHA256} : null;
+  }
+  const networkId=$('referenceExample').value, networkSource=networkFixtureSource(networkId);
+  if (networkSource) {
+    if(profile?.deviceId!=='cores3'||workbench?.firmwareSHA256!==QRCODE_MODULE_FIRMWARE
+      ||usesWorkbenchTls(networkId)&&!state.config.browser_esp32sim_workbench_tls
+      ||state.config.browser_runtime_engine!=='esp32sim')return null;
+    return {name:`CoreS3 ${networkSource.name} · UIFlow2 v2.5.3`,composedWorkbench:true,networkFixture:networkId,
+      sha256:workbench.firmwareSHA256};
+  }
+  const modbusId=$('referenceExample').value;
+  if (modbusRtuExample(modbusId)) {
+    const modbusSource=availableModbusRtuSource(profile,workbench,modbusId);
+    return modbusSource ? {name:`CoreS3 ${modbusSource.name} · UIFlow2 v2.5.3`,composedWorkbench:true,
+      modbusId,modbusSource,sha256:workbench.firmwareSHA256} : null;
+  }
+  if (documentedAttachmentExample($('referenceExample').value)) {
+    const moduleSource=availableAttachmentSource(profile,workbench,$('referenceExample').value);
+    return moduleSource ? {name:`${moduleSource.deviceId ? device.name : 'CoreS3'} ${moduleSource.name||'QRCode Module'} · UIFlow2 v2.5.3`,composedWorkbench:true,
+      moduleSource,sha256:workbench.firmwareSHA256} : null;
+  }
   if ($('referenceExample').value===DUAL_KMETER_EXAMPLE_ID) {
     const dualKmeterSource=availableDualKmeterSource(profile,workbench);
     return dualKmeterSource ? {name:'CoreS3 Dual Kmeter · UIFlow2 v2.5.3',
@@ -207,11 +291,23 @@ function selectedAttachments() {
 }
 function lane(device = state.selected) {
   const mode = $('runtimeMode').value;
+  if (state.docsNetworkKind !== undefined) {
+    return mode === 'browser' && state.config.browser_runtime_engine === 'esp32sim'
+      && browserProfile(device?.id) && !selectedAttachments().length ? 'browser' : null;
+  }
   const drawing = source()==='reference'&&$('referenceExample').value===drawingExampleId;
   if(drawing&&mode!=='model')return mode!=='service'&&drawingExample(device?.id)
     &&browserProfile(device?.id)&&!selectedAttachments().length?'browser':null;
   if(source()==='reference'&&$('referenceExample').value===DUAL_KMETER_EXAMPLE_ID&&mode!=='model')
     return mode!=='service'&&reference(device)?.dualKmeterSource&&!selectedAttachments().length?'browser':null;
+  if(source()==='reference'&&networkFixtureSource($('referenceExample').value)&&mode!=='model')
+    return mode!=='service'&&reference(device)?.networkFixture&&!selectedAttachments().length?'browser':null;
+  if(source()==='reference'&&documentedAttachmentExample($('referenceExample').value)&&mode!=='model')
+    return mode!=='service'&&reference(device)?.moduleSource&&!selectedAttachments().length?'browser':null;
+  if(source()==='reference'&&modbusRtuExample($('referenceExample').value)&&mode!=='model')
+    return mode!=='service'&&reference(device)?.modbusSource&&!selectedAttachments().length?'browser':null;
+  if(source()==='reference'&&usbHidExample($('referenceExample').value)&&mode!=='model')
+    return mode!=='service'&&reference(device)?.usbHidSource&&!selectedAttachments().length?'browser':null;
   if(source()==='reference'&&$('referenceExample').value===GNSS_EXAMPLE_ID&&mode!=='model')
     return mode!=='service'&&reference(device)?.gnssExample&&!selectedAttachments().length?'browser':null;
   if(source()==='reference'&&cc1101Role()&&mode!=='model')
@@ -299,7 +395,290 @@ function updateBrowserUnitExample(run) {
   const panel=$('browserExampleUnitPanel'), input=$('browserExampleDistance'), output=$('browserExampleUnitState');
   const temperature=$('browserExampleTemperature');
   const reading=live?controller.lastUnitExampleState:null;
-  panel.hidden=!live;
+  const qrcode=live&&kind===QRCODE_MODULE_ID;
+  const qrcodeInput=$('browserQrCodePayload');
+  $('browserQrCodeModulePanel').hidden=!qrcode;
+  $('browserQrCodePresent').disabled=!qrcode||controller.status!=='running'||!!run?.qrcodePending;
+  if(qrcode && qrcodeInput.dataset.sessionId!==controller.sessionId){
+    qrcodeInput.dataset.sessionId=controller.sessionId;
+    qrcodeInput.value='';
+  }
+  $('browserQrCodeStatus').textContent=qrcode?run.qrcodeStatus||'':'';
+  const usb=live&&!!usbHidExample(kind);
+  const keyboard=usb&&kind==='usb-hid-keyboard';
+  const usbReady=usb&&controller.status==='running'&&!run.usbHidPending;
+  $('browserUsbHidPanel').hidden=!usb;
+  $('browserUsbHidAttach').disabled=!usbReady||!!run.usbHidAttached;
+  $('browserUsbHidPoll').disabled=$('browserUsbHidDetach').disabled=!usbReady||!run.usbHidAttached;
+  $('browserCardKbControl').hidden=$('browserCardKbSend').hidden=!keyboard;
+  $('browserCardKbSend').disabled=!keyboard||!usbReady||!run.usbHidAttached;
+  const keyInput=$('browserCardKbKey');
+  if(keyboard&&keyInput.dataset.sessionId!==controller.sessionId){
+    keyInput.dataset.sessionId=controller.sessionId;
+    keyInput.value='';
+  }
+  $('browserUsbHidStatus').textContent=usb?run.usbHidStatus||'':'';
+  const rtu=live&&kind==='modbus-rtu-slave';
+  const canRequest=rtu&&controller.status==='running'&&!run.rtuPending;
+  $('browserModbusRtuPanel').hidden=!rtu;
+  $('browserModbusRtuRead').disabled=$('browserModbusRtuWrite').disabled=!canRequest;
+  $('browserModbusRtuStatus').textContent=rtu?run.rtuStatus||'':'';
+  const faces=live&&facesModuleExample(kind);
+  const gamepad=kind==='faces-gamepad';
+  const facesDisabled=!faces||controller.status!=='running'||!!run?.facesPending;
+  $('browserFacesModulePanel').hidden=!faces;
+  $('browserFacesText').hidden=gamepad;
+  $('browserFacesGamepad').hidden=!gamepad;
+  $('browserFacesSend').disabled=facesDisabled;
+  $('browserFacesStatus').textContent=faces?run.facesStatus||'':'';
+  for(const [button,id] of [['up','browserFacesUp'],['down','browserFacesDown']]){
+    $(id).disabled=facesDisabled;
+    $(id).setAttribute('aria-pressed',String(!!(faces&&run.facesButtons?.[button])));
+  }
+  const fingerprint=live&&[FINGER_ID,FINGERPRINT2_ID].includes(kind);
+  const fingerprintReady=fingerprint&&controller.status==='running'&&!run.fingerprintPending;
+  $('browserFingerprintPanel').hidden=!fingerprint;
+  $('browserFingerprintA').disabled=$('browserFingerprintB').disabled=$('browserFingerprintRelease').disabled=!fingerprintReady;
+  $('browserFingerprintStatus').textContent=fingerprint?run.fingerprintStatus||'':'';
+  const servos=live&&kind===SERVOS8_ID;
+  $('browser8ServosPanel').hidden=!servos;
+  const servoState=servos?reading:null;
+  if(servoState?.kind===SERVOS8_ID){
+    const color=servoState.rgb[0].map(n=>n.toString(16).padStart(2,'0')).join('');
+    $('browser8ServosState').textContent=`通道 3 · ${servoState.angle[3]}°｜通道 7 · ${servoState.angle[7]}°｜RGB 通道 0 · #${color}`;
+  } else $('browser8ServosState').textContent='';
+  const hall=live&&kind===HALL_EFFECT_ID;
+  $('browserHallPanel').hidden=!hall;
+  $('browserHallPresent').disabled=$('browserHallRemove').disabled=!hall||controller.status!=='running'||!!run?.hallPending;
+  $('browserHallStatus').textContent=hall?run.hallStatus||'':'';
+  const driveModule=live&&driveModuleExample(kind);
+  const driveState=driveModule&&reading?.kind===kind?reading:null;
+  const motor=driveModule&&kind==='dc-motor-module';
+  $('browserDriveModulePanel').hidden=!driveModule;
+  $('browserDriveEncoderControls').hidden=!motor;
+  $('browserDriveFanControls').hidden=!driveModule||!!motor;
+  $('browserDriveApply').disabled=!driveModule||controller.status!=='running'||!!run?.drivePending;
+  $('browserDriveModuleState').textContent=!driveState?'':motor
+    ? `通道 1 · 速度命令 ${driveState['motor-1-command']} · 计数 ${driveState['encoder-1-count']}`
+    : `风扇 ${driveState.enabled?'开启':'关闭'} · PWM ${driveState['pwm-duty-percent']}% · ${driveState['tach-rpm']} RPM`;
+  if(driveModule){
+    for(const id of ['browserDriveEncoderStep','browserDriveFanRpm','browserDriveFanFrequency']){
+      const input=$(id);
+      if(input.dataset.sessionId!==controller.sessionId){
+        input.dataset.sessionId=controller.sessionId;
+        input.value=input.defaultValue;
+      }
+    }
+  }
+  $('browserDriveModuleStatus').textContent=driveModule?run.driveStatus||'':'';
+  const usbModule=live&&usbModuleExample(kind);
+  const moduleState=usbModule&&reading?.kind===kind?reading:null;
+  const moduleAvailable=usbModule&&controller.status==='running'&&!run.usbModulePending;
+  const usbGpio=usbModule&&kind==='usb-module-gpio';
+  const usbMouse=usbModule&&kind==='usb-module-mouse';
+  $('browserUsbModulePanel').hidden=!usbModule;
+  $('browserUsbModuleGpio').hidden=!usbGpio;
+  $('browserUsbModuleApply').disabled=!moduleAvailable||!usbGpio;
+  $('browserUsbModuleConnect').hidden=$('browserUsbModuleDisconnect').hidden=!usbModule||!!usbGpio;
+  $('browserUsbModuleConnect').disabled=!moduleAvailable||moduleState?.connected===true;
+  $('browserUsbModuleDisconnect').disabled=!moduleAvailable||moduleState?.connected!==true;
+  $('browserUsbModuleLeft').hidden=$('browserUsbModuleRight').hidden=!usbMouse;
+  $('browserUsbModuleLeft').disabled=$('browserUsbModuleRight').disabled=!moduleAvailable||moduleState?.configured!==true;
+  $('browserUsbModuleState').textContent=!moduleState?'':usbGpio
+    ? `GPIO 输入 ${moduleState['gpio-in']} · 输出 ${moduleState['gpio-out']}`
+    : moduleState.configured?'USB 设备已就绪':moduleState.connected?'等待来宾配置 USB 设备':'USB 设备未连接';
+  $('browserUsbModuleStatus').textContent=usbModule?run.usbModuleStatus||'':'';
+  const serialSensor=live&&serialSensorExample(kind);
+  const weight=serialSensor&&kind==='weight-unit';
+  $('browserSerialSensorPanel').hidden=!serialSensor;
+  $('browserWeightInput').hidden=!weight;
+  $('browserWeightApply').disabled=!weight||controller.status!=='running'||!!run.weightPending;
+  $('browserWeightStatus').textContent=weight?run.weightStatus||'':'';
+  if(serialSensor){
+    const sensorState=reading?.kind===kind?reading:null;
+    const payload=bytes=>String.fromCharCode(...bytes);
+    if(kind==='uhf-rfid-unit') {
+      $('browserSerialSensorState').textContent=sensorState?.inventories
+        ? `标签扫描 ${sensorState.inventories} · 读 ${sensorState.reads} · 写 ${sensorState.writes}`
+        : '等待标签扫描';
+    } else $('browserSerialSensorState').textContent=weight
+      ? (sensorState?.['last-transferred']!=null?`来宾已读取 ADC ${sensorState['last-transferred']}`:'等待 ADC 读数')
+      : sensorState?.configured
+        ? `UART${sensorState.uart} · 单播 ${sensorState.directed} ${payload(sensorState['last-directed'])} · 广播 ${sensorState.broadcasts} ${payload(sensorState['last-broadcast'])}`
+        : '等待来宾配置 Zigbee';
+  }
+  const portB=live&&portBUnitExample(kind);
+  const portBState=portB&&reading?.kind===kind?reading:null;
+  const key=portB&&kind==='key-unit';
+  const portBAdc=portB?.adc===true;
+  const portBReady=portB&&controller.status==='running'&&!run.portBPending;
+  $('browserPortBUnitPanel').hidden=!portB;
+  $('browserPortBKey').hidden=!key;
+  $('browserPortBFader').hidden=!portBAdc;
+  $('browserPortBKeyPress').disabled=!portBReady||!key||portBState?.pressed===true;
+  $('browserPortBKeyRelease').disabled=!portBReady||!key||portBState?.pressed!==true;
+  $('browserPortBAdcApply').disabled=!portBReady||!portBAdc;
+  const led=portBState?.leds?.[0];
+  const keyColor=led?.length===3?led.map(value=>value.toString(16).padStart(2,'0')).join(''):'';
+  $('browserPortBUnitState').textContent=!portBState?''
+    :key?`GPIO8 · ${portBState.pressed?'已按下':'已松开'}${keyColor ? ` · RGB #${keyColor}` : ''}`
+    :portB.rmt?`GPIO9 · ${portBState.frames} 帧 · ${portBState.payload.map(value=>value.toString(16).padStart(2,'0')).join(' ')}`
+    :portBAdc?`ADC ${portBState['adc-raw']} / 4095${portB.output
+      ? ` · ${portB.output} ${portBState['output-high']?'高电平':'低电平'}` : ''}`
+    :`GPIO9 · ${portBState['output-high']?'高电平':'低电平'} · 上次脉冲 ${((portBState['last-high-us']??0)/1000).toFixed(1)} ms`;
+  $('browserPortBUnitStatus').textContent=portB?run.portBStatus||'':'';
+  const pwm=live&&pwmUnitExample(kind);
+  $('browserPwmUnitPanel').hidden=!pwm;
+  const activePwm=pwm&&reading?.kind===kind?reading:null;
+  const frequency=activePwm?.['frequency-hz'] ?? activePwm?.['last-frequency-hz'];
+  const high=activePwm?.['high-time-us'] ?? activePwm?.['last-high-time-us'];
+  const burst=activePwm?.['last-burst-ms'];
+  $('browserPwmUnitState').textContent=pwm&&frequency!=null
+    ? `GPIO ${pwm.pin} · ${frequency.toFixed(1)} Hz · ${high.toFixed(1)} μs${burst!=null?` · ${burst.toFixed(1)} ms`:''}`
+    : pwm?'等待 PWM 信号':'';
+  const displayUnit=live&&displayUnitExample(kind);
+  $('browserOledPanel').hidden=!displayUnit;
+  const hdmi=displayUnit&&kind===DISPLAY_MODULE_ID;
+  const hdmiButton=$('browserDisplayModuleSnapshot');
+  hdmiButton.hidden=$('browserDisplayModuleStatus').hidden=!hdmi;
+  hdmiButton.disabled=!hdmi||controller.status!=='running'||reading?.kind!==kind||!reading['draw-commands']||!!run.hdmiPending;
+  $('browserDisplayModuleStatus').textContent=hdmi?run.hdmiError||'':'';
+  if(displayUnit){
+    $('browserOledTitle').textContent=displayUnit.name;
+    const canvas=$('browserOledCanvas');
+    const frame=hdmi?run.hdmiFrame:reading?.kind===kind?reading:null;
+    canvas.hidden=!frame;
+    if(frame&&run.oledFrame!==frame){
+      drawDisplayUnitFrame(canvas,frame);
+      run.oledFrame=frame;
+    }
+  }
+  const thermal=live&&kind===THERMAL_ID;
+  const thermalState=thermal&&reading?.kind===kind?reading:null;
+  $('browserThermalPanel').hidden=!thermal;
+  $('browserThermalLeft').disabled=$('browserThermalRight').disabled=!thermal||controller.status!=='running'||!!run.thermalPending;
+  $('browserThermalStatus').textContent=!thermal?'':run.thermalError
+    || (thermalState?.subpages ? `I²C 已读取 ${thermalState.subpages} 个子页` : '等待来宾读取图像');
+  const uartUnit = live && uartUnitExample(kind);
+  const uartState = uartUnit && reading?.kind === kind ? reading : null;
+  const asr = uartUnit && kind === ASR_UNIT_ID;
+  const ecg = uartUnit && kind === ECG_MODULE_ID;
+  $('browserUartUnitPanel').hidden = !uartUnit;
+  $('browserAsrUnitControls').hidden = !asr;
+  $('browserAsrUnitHello').disabled = $('browserAsrUnitUp').disabled = !asr || controller.status !== 'running' || !!run.uartSamplePending;
+  $('browserAsrUnitError').textContent = asr ? run.uartSampleError || '' : '';
+  $('browserEcgModuleControls').hidden = !ecg;
+  $('browserEcgModuleA').disabled = $('browserEcgModuleB').disabled = !ecg || controller.status !== 'running' || !!run.uartSamplePending;
+  $('browserEcgModuleStatus').textContent = ecg ? run.uartSampleError || '' : '';
+  $('browserUartUnitState').textContent = uartState
+    ? 'TX ' + uartState['tx-bytes'] + ' B · RX ' + uartState['rx-bytes'] + ' B' +
+      (uartState['tx-tail-hex'] ? ' · ' + uartState['tx-tail-hex'] : '')
+    : uartUnit ? '等待来宾 UART 数据' : '';
+  const cores3Sensor=live&&cores3SensorExample(kind);
+  const sampling=live&&(!!dofBoard(kind)||!!cores3Sensor);
+  $('browserDofPanel').hidden=!sampling;
+  $('browserDofA').textContent=cores3Sensor?.labels[0]||'传感器采样 A';
+  $('browserDofB').textContent=cores3Sensor?.labels[1]||'传感器采样 B';
+  $('browserDofA').disabled=$('browserDofB').disabled=!sampling||controller.status!=='running'||!!run?.dofPending;
+  $('browserDofStatus').textContent=sampling?run.dofStatus||'':'';
+  const portAUnit=live&&portAUnitExample(kind);
+  const portAInput=portAUnit?.inputLabel;
+  const unitValue=$('browserPortAUnitValue');
+  $('browserPortAUnitPanel').hidden=!portAInput;
+  if(portAInput&&unitValue.dataset.unit!==kind){
+    unitValue.dataset.unit=kind;
+    unitValue.min=portAUnit.minimum;
+    unitValue.max=portAUnit.maximum;
+    unitValue.value=portAUnit.defaultValue;
+    $('browserPortAUnitLabel').textContent=portAUnit.inputLabel;
+  } else if(!portAInput){
+    delete unitValue.dataset.unit;
+  }
+  unitValue.disabled=$('browserPortAUnitApply').disabled=!portAInput||controller.status!=='running'||!!run?.portAUnitPending;
+  $('browserPortAUnitStatus').textContent=portAInput?run.portAUnitStatus||'':'';
+  const instrument=live&&instrumentSamplesAvailable(kind);
+  const instrumentReady=instrument&&controller.status==='running'&&!run.instrumentPending;
+  $('browserInstrumentPanel').hidden=!instrument;
+  $('browserInstrumentSampleA').disabled=$('browserInstrumentSampleB').disabled=!instrumentReady;
+  $('browserInstrumentStatus').textContent=instrument?run.instrumentStatus||'':'';
+  const rs232=live&&kind==='rs232-module';
+  $('browserRs232Panel').hidden=!rs232;
+  $('browserRs232Send').disabled=!rs232||controller.status!=='running'||!!run.rs232Pending;
+  const rs232Line=$('browserRs232Line');
+  if(rs232&&rs232Line.dataset.sessionId!==controller.sessionId){
+    rs232Line.dataset.sessionId=controller.sessionId;
+    rs232Line.value='';
+  }
+  $('browserRs232Status').textContent=rs232?run.rs232Status||'':'';
+  const nbiot=live&&serialMqttAttachment(kind);
+  const subscribed=nbiot&&reading?.kind===kind&&reading.listening;
+  $('browserNbiotPanel').hidden=!nbiot;
+  if(nbiot)$('browserNbiotTopicLabel').textContent=`发布到 ${nbiot.topic}`;
+  const nbiotMessage=$('browserNbiotMessage');
+  if(nbiot&&nbiotMessage.dataset.sessionId!==controller.sessionId){
+    nbiotMessage.dataset.sessionId=controller.sessionId;
+    nbiotMessage.value='';
+  }
+  $('browserNbiotSend').disabled=!subscribed||controller.status!=='running'||!!run?.nbiotPending;
+  $('browserNbiotStatus').textContent=nbiot?run.nbiotStatus||(subscribed?'客体已订阅。':'等待客体订阅。'):'';
+  const espnow=live&&espNowExample(kind);
+  $('browserEspNowPanel').hidden=!espnow;
+  $('browserEspNowToggle').disabled=!espnow||controller.status!=='running'||!!run?.espnowPending;
+  $('browserEspNowToggle').textContent=espnow&&run.espnowAttached?'断开虚拟对端':'连接虚拟对端';
+  $('browserEspNowStatus').textContent=espnow?run.espnowError||'':'';
+  const gateway=live&&gatewayH2Example(kind);
+  const gatewayState=gateway&&reading?.kind===kind?reading:null;
+  $('browserGatewayH2Panel').hidden=!gateway;
+  $('browserGatewayH2Join').disabled=!gatewayState?.ready||gatewayState.joined
+    ||controller.status!=='running'||!!run?.gatewayH2Pending;
+  $('browserGatewayH2Status').textContent=gateway?run.gatewayH2Error||(gatewayState?.bound
+    ?(gatewayState.light?'灯具已开启。':'灯具已关闭。')
+    :gatewayState?.joined?'灯具正在绑定。':gatewayState?.ready?'网络已就绪。':'等待客体建立网络。'):'';
+  const rui3=live&&kind===RUI3_MODULE_ID;
+  const rui3Listening=rui3&&reading?.kind===RUI3_MODULE_ID&&reading.listening;
+  const payload=$('browserRui3Payload');
+  $('browserRui3Panel').hidden=!rui3;
+  $('browserRui3Send').disabled=!rui3Listening||controller.status!=='running'||!!run?.rui3Pending;
+  $('browserRui3State').textContent=rui3?run.rui3Status||(rui3Listening?'正在监听。':'等待客体开始监听。'):'';
+  if(rui3&&payload.dataset.sessionId!==controller.sessionId){
+    payload.dataset.sessionId=controller.sessionId;
+    payload.value='';
+  }
+  const scale=live&&kind===MINI_SCALES_ID;
+  const adc=$('browserMiniScalesAdc');
+  $('browserMiniScalesPanel').hidden=!scale;
+  $('browserMiniScalesApply').disabled=!scale||controller.status!=='running'||!!run?.miniScalesPending;
+  $('browserMiniScalesStatus').textContent=scale?run.miniScalesStatus||'':'';
+  if(scale&&adc.dataset.sessionId!==controller.sessionId){
+    adc.dataset.sessionId=controller.sessionId;
+    adc.value=adc.defaultValue;
+  }
+  const moduleLlm=live&&kind===MODULE_LLM_EXAMPLE_ID;
+  const moduleLlmAsr=$('browserModuleLlmAsr');
+  if(moduleLlm&&moduleLlmAsr.dataset.sessionId!==controller.sessionId){
+    const reply=$('browserModuleLlmReply');
+    moduleLlmAsr.dataset.sessionId=controller.sessionId;
+    moduleLlmAsr.value=moduleLlmAsr.defaultValue;
+    reply.value=reply.defaultValue;
+    run.moduleLlmAttached=false;
+    run.moduleLlmStatus='';
+  }
+  const moduleLlmReady=moduleLlm&&controller.status==='running'&&!run.moduleLlmPending;
+  $('browserModuleLlmPanel').hidden=!moduleLlm;
+  $('browserModuleLlmAttach').disabled=!moduleLlmReady||!!run.moduleLlmAttached;
+  $('browserModuleLlmDetach').disabled=$('browserModuleLlmSend').disabled=!moduleLlmReady||!run.moduleLlmAttached;
+  $('browserModuleLlmStatus').textContent=moduleLlm?run.moduleLlmStatus||'':'';
+  const env=live&&envBoard(kind);
+  const envInput=$('browserEnvTemperature');
+  $('browserEnvPanel').hidden=!env;
+  $('browserEnvApply').disabled=!env||controller.status!=='running'||!!run?.envPending;
+  if(env&&envInput.dataset.sessionId!==controller.sessionId){
+    envInput.dataset.sessionId=controller.sessionId;
+    envInput.value=envInput.defaultValue;
+    $('browserEnvHumidity').value=$('browserEnvHumidity').defaultValue;
+  }
+  $('browserEnvStatus').textContent=env?run.envStatus||'':'';
+  panel.hidden=!live||qrcode||!!faces||!!env||!!modbusRtuExample(kind)||usb||scale||fingerprint||moduleLlm||usbModule||driveModule||displayUnit||pwm||portB||serialSensor||thermal||uartUnit||sampling||portAUnit||[AUDIO_MODULE_ID,PDM_UNIT_ID].includes(kind)||!!moduleRadioAttachment(kind);
   panel.dataset.kind=live?kind:'';
   $('browserExampleDistanceControl').hidden=!live||kind!=='ultrasonic-i2c';
   input.disabled=!reading||controller.status!=='running'||!!run?.unitDistancePending;
@@ -323,7 +702,7 @@ function updateBrowserUnitExample(run) {
   if(output.textContent!==text)output.textContent=text;
 }
 function updateBrowserGnssExample(run) {
-  const controller=active(run)&&run.controller instanceof PublicQemuRuntime?run.controller:null;
+  const controller=active(run)&&run.kind==='browser'?run.controller:null;
   const live=controller?.profile?.gnssExample&&['booting','running','paused'].includes(controller.status);
   const locked=!live||controller.status!=='running'||Boolean(run.gnssPending);
   $('browserGnssPanel').hidden=!live;
@@ -333,6 +712,9 @@ function updateBrowserGnssExample(run) {
 }
 function browserRadio(run) {
   const profile=run?.controller?.profile;
+  const module=run?.moduleSource;
+  if(module?.role&&module.attachment===profile?.unitExample&&module.protocol===profile.capRadioProtocol)
+    return {...module,source:module};
   const sx=run?.sx1262Example&&profile?.sx1262Example===run.sx1262Example
     ? sx1262Examples.get(run.sx1262Example) : null;
   if(sx)return {...sx,source:sx1262Source(run.sx1262Example)};
@@ -407,6 +789,7 @@ function connectBrowserRadioPair(){
   }
 }
 function status(status, detail, session = state.run?.controller?.current) {
+  $('chainSend').disabled = !chainSession();
   const labels = {
     loading: '正在加载固件',
     booting: '设备启动中',
@@ -421,27 +804,37 @@ function status(status, detail, session = state.run?.controller?.current) {
     error: '运行未完成',
     model: '模型预览',
   };
-  $('runtimeStatus').replaceChildren(node('i'), document.createTextNode(labels[status] || status));
-  $('runtimeStatus').dataset.status = status;
+  const badge = $('runtimeStatus');
+  if (badge.dataset.status !== status) {
+    badge.replaceChildren(node('i'), document.createTextNode(state.embedLabels?.[status] || labels[status] || status));
+    badge.dataset.status = status;
+  }
+  if (state.embedMode || state.docsNetworkKind !== undefined) {
+    const fixture = state.run?.controller?.receipt?.networkFixture;
+    $('embedNetwork').hidden = !['running', 'paused'].includes(status)
+      || ![WIFI_NTP_FIXTURE, ARDUINO_RTC_EXAMPLE_ID].includes(fixture);
+  }
+  const embedStatus = {loading:'booting', booting:'booting', running:'running', stopped:'stopped', error:'error'}[status];
+  if (embedStatus) reportEmbedStatus(embedStatus, detail || labels[status]);
   if (detail) $('frameStatus').textContent = detail;
   renderUIFlowCloudStatus($('uiflowCloudStatus'), session, {cloudExpected: !!state.run?.cloudStartup});
   updatePythonControls(status);
   $('pauseBtn').hidden = !state.run || state.run.kind !== 'browser' || !['running', 'paused'].includes(status);
   $('pauseBtn').textContent = status === 'paused' ? '继续' : '暂停';
-  $('nativeScreenBtn').hidden = !(state.run?.controller?.profile?.display && (state.run.controller instanceof PublicQemuRuntime || state.run.controller instanceof PublicBrowserRuntime));
+  $('nativeScreenBtn').hidden = state.selected?.id === 'corep4x' || !(state.run?.controller?.profile?.display && (state.run.controller instanceof PublicQemuRuntime || state.run.controller instanceof PublicBrowserRuntime));
   $('browserPirPanel').hidden = !(state.run?.controller instanceof PublicQemuRuntime && !!state.run.controller.profile?.inputs.pir);
   $('browserPir').disabled = status !== 'running';
   updateBrowserUnitExample(state.run);
   updateBrowserGnssExample(state.run);
   updateBrowserRadioPair(state.run);
   updateBrowserEvidence();
-  $('stopBtn').hidden = !state.run;
-  $('stopBtn').textContent = state.stopUnconfirmed ? '重试停止' : state.run?.owned===false ? '停止查看' : '停止';
+  $('stopBtn').hidden = !state.run && !(state.embedMode && state.busy);
+  $('stopBtn').textContent = state.embedMode ? state.embedLabels.stop : state.stopUnconfirmed ? '重试停止' : state.run?.owned===false ? '停止查看' : '停止';
 }
 const pythonPhases={connecting:'正在连接 MicroPython…',uploading:'正在传输代码…',running:'代码正在运行',complete:'运行完成',error:'代码执行出现异常',interrupted:'已中断',failed:'运行未完成',noRepl:'当前固件未响应网页 MicroPython REPL 握手'};
 function browserEditor(controller) {
   if (controller instanceof PublicQemuRuntime) return controller.profile?.inputs.uart;
-  return controller instanceof PublicBrowserRuntime && !!controller.receipt?.uiflowWorkbench;
+  return controller instanceof PublicBrowserRuntime && Boolean(controller.receipt?.uiflowWorkbench || controller.receipt?.stockRepl);
 }
 function pythonUnavailableReason() {
   const device=state.selected;
@@ -481,20 +874,50 @@ function updatePythonControls(currentStatus=state.run?.controller?.status || sta
   const receipt=run?.controller?.receipt;
   const programming=!!receipt?.uiflowWorkbench&&receipt.deviceId===state.selected?.id
     &&!!getUIFlowWorkbenchFirmware(state.workbenchProfiles,receipt.deviceId,receipt.firmwareSha256);
-  const resource=run?.preparingResource;
-  const pythonBusy=!!run?.python?.busy,busy=pythonBusy||!!run?.serialSending||!!run?.loadingExample||!!resource;
+  const resource=run?.preparingResource, network=run?.preparingNetwork;
+  const pythonBusy=!!run?.python?.busy,busy=pythonBusy||!!run?.serialSending||!!run?.loadingExample||!!resource||!!network;
   const replace=pythonBusy&&run.python.canReplace===true&&run.pythonPhase==='running';
+  const fixtureId=receipt?.networkFixture;
+  const modbusTcp=fixtureId===MODBUS_TCP_SERVER_EXAMPLE_ID;
+  const httpData=fixtureId===LABEL_PLUS_EXAMPLE_ID;
+  const tcpPeer=active(run)&&run.kind==='browser'&&(usesTextTcpPeer(fixtureId)||modbusTcp||httpData);
+  const tcpInput=$('browserTcpPeerText');
+  const peerReady=tcpPeer&&pythonBusy&&run.pythonPhase==='running'&&!run.tcpPeerPending;
+  $('browserTcpPeerPanel').hidden=!tcpPeer;
+  $('browserTcpPeerTextLabel').hidden=tcpInput.hidden=$('browserTcpPeerSend').hidden=modbusTcp;
+  $('browserTcpPeerTextLabel').textContent=httpData?'虚拟 HTTP 响应数据':'虚拟 TCP 客户端';
+  tcpInput.maxLength=httpData?32:64;
+  $('browserTcpPeerSend').textContent=httpData?'设置数据':'发送';
+  $('browserTcpPeerSend').disabled=!peerReady||modbusTcp;
+  $('browserModbusTcpRead').hidden=$('browserModbusTcpWrite').hidden=!modbusTcp;
+  $('browserModbusTcpRead').disabled=$('browserModbusTcpWrite').disabled=!peerReady||!modbusTcp;
+  $('browserTcpPeerStatus').textContent=tcpPeer?run.tcpPeerStatus||'':'';
+  if(tcpPeer&&tcpInput.dataset.sessionId!==run.controller.sessionId){
+    tcpInput.dataset.sessionId=run.controller.sessionId;
+    tcpInput.value='';
+  }
   $('pythonRunBtn').disabled=!supported||currentStatus!=='running'||busy&&!replace;
+  if (state.embed) {
+    const codeReady = !!(programming && supported && currentStatus === 'running');
+    if (codeReady !== state.embed.codeReady) {
+      state.embed.codeReady = codeReady;
+      if (codeReady) reportEmbedStatus('running', 'MicroPython ready');
+    }
+  }
   const exampleButton=$('loadWorkbenchExampleBtn');
   const radio=browserRadio(run);
+  const fixture=programming&&networkFixtureSource(receipt.networkFixture);
   const meter=programming&&receipt.unitExample===DUAL_KMETER_EXAMPLE_ID&&run.dualKmeterSource;
-  exampleButton.hidden=!(programming&&receipt.uiflowWorkbench.exampleId===drawingExampleId||radio?.source||meter);
-  exampleButton.textContent=meter?'载入 Dual Kmeter 官方例程'
+  const usb=programming&&receipt.unitExample===run.usbHidId&&run.usbHidSource;
+  const rtu=programming&&receipt.unitExample===run.modbusId&&run.modbusSource;
+  const module=programming&&run.moduleSource&&receipt.unitExample===(run.moduleSource.attachment||QRCODE_MODULE_ID);
+  exampleButton.hidden=!(programming&&receipt.uiflowWorkbench.exampleId===drawingExampleId||radio?.source||meter||module||rtu||fixture||usb);
+  exampleButton.textContent=usb?`载入 ${usb.name} 官方例程`:fixture?`载入 ${fixture.name} 官方例程`:rtu?`载入 ${rtu.name} 官方例程`:module?`载入 ${run.moduleSource.name||'QRCode Module'} 官方例程`:meter?'载入 Dual Kmeter 官方例程'
     :radio?.source?`载入 ${radio.protocol==='cc1101'?'CC1101':radio.name} 官方例程`:'载入绘图例程';
   exampleButton.disabled=currentStatus!=='running'||busy;
-  $('pythonInterruptBtn').disabled=!supported||currentStatus!=='running'||!!resource||!pythonBusy||run.pythonPhase!=='running'||run.python?.canInterrupt===false;
+  $('pythonInterruptBtn').disabled=!supported||currentStatus!=='running'||!!resource||!!network||!pythonBusy||run.pythonPhase!=='running'||run.python?.canInterrupt===false;
   $('pythonInterruptBtn').title=run?.python?.canInterrupt===false?'此旧会话不提供中断；新建 UIFlow 编程环境可使用中断。':'';
-  $('pauseBtn').disabled=!!resource||!!run?.serialSending||pythonBusy&&run.pythonPhase!=='running';
+  $('pauseBtn').disabled=!!resource||!!network||!!run?.serialSending||pythonBusy&&run.pythonPhase!=='running';
   const usbReceiveOnly=browserUsb&&run.controller.serialChannel==='usb-serial-jtag';
   $('serialInput').disabled=$('serialSendBtn').disabled=!!native||!supported||currentStatus!=='running'||busy||!!usbReceiveOnly;
   if(native&&!supported)$('pythonStatus').textContent='正在同步服务中的 UIFlow 编程环境…';
@@ -503,7 +926,7 @@ function updatePythonControls(currentStatus=state.run?.controller?.status || sta
   else if(currentStatus==='error')$('pythonStatus').textContent='设备运行未完成，请停止或重新启动';
   else if(currentStatus==='sleeping')$('pythonStatus').textContent='设备已休眠，请唤醒后运行代码';
   else if(currentStatus==='booting')$('pythonStatus').textContent=programming?'正在启动 MicroPython…':'正在启动固件…';
-  else if(currentStatus==='running')$('pythonStatus').textContent=resource?`正在准备官方例程素材${resource.progress === undefined ? '…' : ` · ${resource.progress}%`}`:
+  else if(currentStatus==='running')$('pythonStatus').textContent=network?'正在连接本次会话的虚拟网络…':resource?`正在准备官方例程素材${resource.progress === undefined ? '…' : ` · ${resource.progress}%`}`:
     pythonPhases[run.pythonPhase]||(native||programming?'MicroPython 已就绪':'当前固件的 MicroPython REPL 未验证，运行代码时尝试连接');
   const readyWorkbench = currentStatus === 'running' && supported && (programming || (native && run.owned !== false && run.python.ready));
   updateStageFirmwareNotice($('runtimeStatus').dataset.status, readyWorkbench && !busy && !run.pythonPhase);
@@ -512,7 +935,7 @@ async function loadWorkbenchExample() {
   const run=state.run,button=$('loadWorkbenchExampleBtn');
   if(!active(run)||button.hidden||button.disabled)return;
   const receipt=run.controller.receipt;
-  const exampleSource=browserRadio(run)?.source||(receipt.unitExample===DUAL_KMETER_EXAMPLE_ID
+  const exampleSource=networkFixtureSource(receipt.networkFixture)||run.usbHidSource||run.modbusSource||run.moduleSource||browserRadio(run)?.source||(receipt.unitExample===DUAL_KMETER_EXAMPLE_ID
     ? run.dualKmeterSource : drawingExample(receipt.deviceId)?.source);
   if(!exampleSource)return;
   const editor=$('pythonSource'), previous=editor.value, epoch=run.controller.consoleEpoch;
@@ -522,7 +945,7 @@ async function loadWorkbenchExample() {
   updatePythonControls();
   try {
     const {path,sha256,bytes}=exampleSource;
-    const url=assetUrl('platform/runtime/qemu-probe/fixture/'+path.split('/').at(-1),root);
+    const url=exampleSource.url||assetUrl('platform/runtime/qemu-probe/fixture/'+path.split('/').at(-1),root);
     const asset=await loadVerifiedRuntimeAsset(url,{signal,expectedSha256:sha256,expectedBytes:bytes,maxBytes:bytes});
     if(!active(run)||signal?.aborted||run.controller.consoleEpoch!==epoch)return;
     if(editor.value!==previous)throw new Error('编辑器内容已变化，请再次载入例程。');
@@ -542,13 +965,29 @@ async function runPython() {
   const run=state.run;
   if(!active(run)||$('pythonRunBtn').disabled||(!run.python&&!browserEditor(run.controller)))return;
   run.python ||= new PublicMicroPythonRunner(run.controller);
-  if(run.preparingVirtualMic||run.python.busy&&!(run.python.canReplace===true&&run.pythonPhase==='running')||run.serialSending||run.loadingExample)return;
+  if(run.preparingVirtualMic||run.preparingNetwork||run.python.busy&&!(run.python.canReplace===true&&run.pythonPhase==='running')||run.serialSending||run.loadingExample)return;
   const epoch=run.controller.consoleEpoch, click=run.pythonClick=(run.pythonClick||0)+1;
   const current=()=>active(run)&&run.pythonClick===click&&run.controller.consoleEpoch===epoch;
   $('pythonOutput').textContent='';
   const code=$('pythonSource').value;
   let releaseMic;
   try {
+    if(usesExampleStation(run.controller.receipt?.networkFixture)&&run.networkEpoch!==epoch){
+      run.preparingNetwork=true;
+      updatePythonControls();
+      try {
+        const {stdout,stderr}=await run.python.run(NETWORK_STATION_PREP,{signal:state.abort?.signal,timeoutMs:90000});
+        if(!current())return;
+        if(stderr||!/M5_FIXTURE_STA 10\.0\.2\.15/.test(stdout))throw new Error('无法连接虚拟网络。');
+        if (run.controller.receipt.networkFixture === MQTT_SSL_EXAMPLE_ID) {
+          await importWorkbenchFixtureCa(run.controller.fixtureCertificate, run.python, {signal:state.abort?.signal,current});
+          if(!current())return;
+        }
+        run.networkEpoch=epoch;
+      } finally {
+        run.preparingNetwork=false;
+      }
+    }
     const resources = run.controller.editorResources?.(code);
     if (resources?.length) {
       const preparing = run.preparingResource = {};
@@ -587,14 +1026,36 @@ async function runPython() {
 }
 function browserAudioExample() {
   const profile = browserProfile(state.selected?.id);
-  if ((profile?.referenceSha256 || profile?.speaker) && lane() === 'browser') return 'speaker';
+  const moduleAudio = source()==='reference'&&[AUDIO_MODULE_ID,PDM_UNIT_ID].includes(reference()?.moduleSource?.attachment);
+  if ((moduleAudio || profile?.referenceSha256 || profile?.speaker) && lane() === 'browser') return 'speaker';
   if (state.config.browser_cores3_audio !== true || state.selected?.id !== 'cores3' || lane() !== 'browser') return null;
   if (source() === 'reference' && $('referenceExample').value === 'uiflow' && reference()?.sha256 === CORES3_MIC_FIRMWARE_SHA) return 'mic';
   if (source() === 'local' && state.config.browser_sd_examples?.some(row =>
     row.device === 'cores3' && row.firmware_sha256 === CORES3_WAV_SHA && row.sha256 === CORES3_WAV_SD_SHA)) return 'wav';
   return null;
 }
+function chainSession() {
+  const controller = state.run?.controller;
+  if (controller instanceof PublicBrowserRuntime) {
+    return controller.profile?.deviceId === 'chain-captain' && controller.status === 'running';
+  }
+  const session = state.run?.controller?.current;
+  return session?.device_id === 'chain-captain' && session.runtime === 'esp32sim' &&
+    session.state === 'running';
+}
+function renderChainFields() {
+  const fields = Object.entries(CHAIN_INPUT_FIELDS[$('chainAccessory').value]);
+  $('chainFields').replaceChildren(...fields.map(([name, [min, max]]) => {
+    const label = node('label', 'field-label', name);
+    const input = node('input', 'field');
+    Object.assign(input, {name, type: 'number', min, max, step: 1, value: 0, required: true});
+    label.append(input);
+    return label;
+  }));
+}
 function updateCapability() {
+  $('chainPanel').hidden = state.selected?.id !== 'chain-captain';
+  $('chainSend').disabled = !chainSession();
   const device = state.selected,
     mode = $('runtimeMode').value,
     selectedLane = lane(),
@@ -614,9 +1075,13 @@ function updateCapability() {
               : '此设备需要仿真服务';
   $('capabilityText').textContent =
     selectedLane === 'browser'
-      ? '固件在当前浏览器中执行，屏幕与串口来自模拟器。不同固件的兼容性仍有边界。'
+      ? device?.id === 'corep4x'
+        ? '固件在当前浏览器中执行，支持最多五个同时触点。'
+        : '固件在当前浏览器中执行，屏幕与串口来自模拟器。不同固件的兼容性仍有边界。'
       : selectedLane === 'service'
-        ? '固件运行在你连接的原生设备服务中，画面与输入绑定本次会话。'
+        ? device?.id === 'corep4x'
+          ? '固件运行在设备服务中，板级 contact 命令支持最多五个带索引的触点。'
+          : '固件运行在你连接的原生设备服务中，画面与输入绑定本次会话。'
         : selectedLane === 'model'
           ? '可旋转、缩放并探索模型；本模式不执行固件。'
           : modelOnly
@@ -671,7 +1136,9 @@ function updateCapability() {
   }
   $('openServiceBtn').hidden = !!selectedLane || !!modelOnly || mode === 'browser';
   $('startBtn').disabled = state.busy || state.stopUnconfirmed || invalidAssembly || !device || !state.shell || !selectedLane;
-  $('startBtn').textContent =
+  $('embedResetBtn').disabled = $('startBtn').disabled || !state.run;
+  if (state.embedMode) $('stopBtn').hidden = !state.run && !state.busy;
+  $('startBtn').textContent = state.embedMode ? state.embedLabels.run :
     selectedLane === 'model' ? '浏览设备模型 →' : state.busy ? '正在加载…' : state.run ? '重新运行 →' : '开始运行 →';
   $('cancelLoadBtn').hidden = !state.busy;
   const audioExample = browserAudioExample();
@@ -683,7 +1150,10 @@ function updateCapability() {
     && state.run.controller.status === 'running' && state.run.controller.profile?.inputs?.camera;
   $('browserCameraInput').hidden = !cameraEnabled;
   if (cameraEnabled) $('browserCameraPanel').hidden = false;
-  $('browserSidecarSetting').hidden = selectedLane !== 'browser' || browserProfile(device?.id)?.chip !== 'esp32p4'
+  $('browserImagePlusSetting').hidden = selectedLane !== 'browser' || reference()?.networkFixture !== IMAGEPLUS_HTTPS_EXAMPLE_ID;
+  $('browserImagePlusDownload').href = IMAGEPLUS_PEER_IMAGE.url;
+  $('browserImagePlusFile').disabled = state.busy;
+  $('browserSidecarSetting').hidden = selectedLane !== 'browser' || device?.id !== 'tab5'
     || state.config.browser_runtime_engine !== 'esp32sim';
   $('browserSidecarFile').disabled = state.busy;
   $('browserAudioOptIn').disabled = state.busy;
@@ -691,46 +1161,172 @@ function updateCapability() {
   $('browserAudioHelp').textContent = audioExample === 'speaker' ? '播放虚拟设备扬声器的 PCM 输出。' : audioExample === 'mic'
     ? '仅原始官方麦克风 Python 例程使用合成测试音。'
     : '需要原始 Arduino WAV 固件和匹配的示例 microSD 素材。';
-  $('addSelectedUnitBtn').disabled=!state.selectedUnit||state.busy||!!state.run;
+  $('addSelectedUnitBtn').disabled = unitAddDisabled();
   const identitySupported=serviceCloudIdentity();
   $('cloudIdentityFields').hidden = source() !== 'reference' || !reference()?.nativeCloud || selectedLane !== 'service' || !identitySupported;
   $('cloudIdentityMac').disabled = state.busy || !!state.run || !identitySupported;
 }
+const devicePickerStorageKey = 'm5stack-device-picker-v1';
+const deviceGrouping = $('deviceGrouping');
+let pickerPreferences = {};
+try {
+  pickerPreferences = JSON.parse(localStorage.getItem(devicePickerStorageKey)) || {};
+} catch {}
+const validGroups = [...deviceGrouping.options].map(option => option.value);
+deviceGrouping.value = validGroups.includes(pickerPreferences.mode) ? pickerPreferences.mode : 'series';
+const collapsedGroups = new Set(Array.isArray(pickerPreferences.collapsed) ? pickerPreferences.collapsed : []);
+let recentDevices = Array.isArray(pickerPreferences.recent) ? pickerPreferences.recent.slice(0, 5) : [];
+let searchCollapsedGroups = new Set();
+
+function saveDevicePicker() {
+  try {
+    localStorage.setItem(devicePickerStorageKey, JSON.stringify({
+      mode: deviceGrouping.value,
+      collapsed: [...collapsedGroups],
+      recent: recentDevices,
+    }));
+  } catch {}
+}
+
+function rememberDevice(id) {
+  recentDevices = [id, ...recentDevices.filter(recent => recent !== id)].slice(0, 5);
+  saveDevicePicker();
+}
+
+function renderDeviceChoice(device) {
+  const item = node('button', 'device-choice');
+  const runtimeLabel = deviceRuntimeLabel(device);
+  item.type = 'button';
+  item.dataset.deviceId = device.id;
+  item.setAttribute('aria-pressed', String(state.selected?.id === device.id));
+  item.append(node('strong', '', device.name));
+  item.append(
+    node(
+      'small',
+      browserProfile(device.id) ? 'browser-marker' : '',
+      `${[device.sku, device.group_label || device.hardware?.soc, runtimeLabel].filter(Boolean).join(' · ')}`,
+    ),
+  );
+  item.addEventListener('click', () => {
+    rememberDevice(device.id);
+    if (state.followBrowserDefaults && defaultBrowserEngine(device.id) !== state.config.browser_runtime_engine) {
+      const url = new URL(location.href);
+      url.searchParams.set('device',device.id);
+      for (const key of ['firmware','sha256','autostart']) url.searchParams.delete(key);
+      location.assign(url);
+    } else void selectDevice(device.id).catch(error);
+  });
+  return item;
+}
+
+function deviceGroups(devices, mode) {
+  const groups = new Map();
+  for (const device of devices) {
+    let key;
+    let label;
+    if (mode === 'series') {
+      key = state.series[device.series] ? device.series : 'other';
+      label = state.series[key];
+    } else if (mode === 'chip') {
+      label = key = device.hardware?.soc || device.group_label || '其他';
+    } else {
+      const runtime = deviceRuntimeLabel(device);
+      label = key = ['连接服务', '服务可运行'].includes(runtime) ? '原生服务' : runtime;
+    }
+    if (!groups.has(key)) groups.set(key, {key, label, devices: []});
+    groups.get(key).devices.push(device);
+  }
+  const order = mode === 'series' ? Object.keys(state.series) : ['浏览器运行', '原生服务', '仅模型'];
+  return [...groups.values()].sort((a, b) => mode === 'chip'
+    ? a.label.localeCompare(b.label)
+    : order.indexOf(a.key) - order.indexOf(b.key));
+}
+
 function renderDevices() {
   const query = $('search').value.trim().toLowerCase();
   const filtered = state.devices.filter(
     (d) =>
-      `${d.name} ${d.id} ${d.sku || ''} ${d.hardware?.soc || d.group_label || ''}`.toLowerCase().includes(query) &&
+      `${d.name} ${d.id} ${d.sku || ''} ${d.hardware?.soc || d.group_label || ''} ${state.series[d.series] || state.series.other}`.toLowerCase().includes(query) &&
       (state.deviceFilter !== 'browser' || browserProfile(d.id)),
   );
-  $('deviceNav').replaceChildren();
-  for (const device of filtered) {
-    const item = node('button', 'device-choice');
-    const runtimeLabel = deviceRuntimeLabel(device);
-    item.type = 'button';
-    item.dataset.deviceId = device.id;
-    item.setAttribute('aria-pressed', String(state.selected?.id === device.id));
-    item.append(node('strong', '', device.name));
-    item.append(
-      node(
-        'small',
-        browserProfile(device.id) ? 'browser-marker' : '',
-        `${device.sku || device.group_label || 'M5Stack'} · ${runtimeLabel}`,
-      ),
-    );
-    item.addEventListener('click', () => {
-      if (state.followBrowserDefaults && defaultBrowserEngine(device.id) !== state.config.browser_runtime_engine) {
-        const url = new URL(location.href);
-        url.searchParams.set('device',device.id);
-        for (const key of ['firmware','sha256','autostart']) url.searchParams.delete(key);
-        location.assign(url);
-      } else void selectDevice(device.id).catch(error);
+  const nav = $('deviceNav');
+  const jumps = $('deviceGroupJumps');
+  const focusedId = nav.contains(document.activeElement) && document.activeElement.dataset.deviceId;
+  const mode = deviceGrouping.value;
+  const collapsed = query ? searchCollapsedGroups : collapsedGroups;
+  const groups = mode === 'flat' ? [] : deviceGroups(filtered, mode);
+  const recent = recentDevices.map(id => filtered.find(device => device.id === id)).filter(Boolean);
+  nav.replaceChildren();
+  jumps.replaceChildren();
+  const toggles = [];
+
+  function appendGroup(key, label, devices) {
+    const section = node('section', 'device-series');
+    section.dataset.deviceGroup = key;
+    const heading = node('h3', 'device-series-title');
+    const toggle = node('button', 'device-group-toggle', `${label} (${devices.length})`);
+    toggle.type = 'button';
+    const items = node('div', 'device-group-items');
+    items.id = `device-group-items-${toggles.length}`;
+    toggle.setAttribute('aria-controls', items.id);
+    items.append(...devices.map(renderDeviceChoice));
+    heading.append(toggle);
+    section.append(heading, items);
+    nav.append(section);
+
+    function setExpanded(expanded) {
+      if (expanded) collapsed.delete(key);
+      else collapsed.add(key);
+      items.hidden = !expanded;
+      toggle.setAttribute('aria-expanded', String(expanded));
+    }
+    setExpanded(!collapsed.has(key));
+    toggles.push(setExpanded);
+    toggle.addEventListener('click', () => {
+      setExpanded(items.hidden);
+      if (!query) saveDevicePicker();
     });
-    $('deviceNav').append(item);
+    return toggle;
   }
-  if (!filtered.length) $('deviceNav').append(node('p', 'empty-list', '没有匹配设备。试试产品名或 SKU。'));
+
+  if (recent.length) appendGroup('recent', '最近使用', recent);
+  for (const group of groups) {
+    const toggle = appendGroup(`${mode}:${group.key}`, group.label, group.devices);
+    if (mode !== 'series') continue;
+    const jump = node('button', '', group.label);
+    jump.type = 'button';
+    jump.addEventListener('click', () => {
+      if (toggle.getAttribute('aria-expanded') === 'false') toggle.click();
+      toggle.focus({preventScroll: true});
+      toggle.scrollIntoView({block: 'nearest', inline: 'nearest'});
+    });
+    jumps.append(jump);
+  }
+  if (mode === 'flat' && filtered.length) {
+    const items = node('div', 'device-group-items');
+    items.append(...filtered.sort((a, b) => a.name.localeCompare(b.name, 'en', {numeric: true})).map(renderDeviceChoice));
+    nav.append(items);
+  }
+  for (const [id, expanded] of [['expandDeviceGroups', true], ['collapseDeviceGroups', false]]) {
+    $(id).onclick = () => {
+      toggles.forEach(setExpanded => setExpanded(expanded));
+      if (!query) saveDevicePicker();
+    };
+  }
+  $('deviceGroupActions').hidden = !toggles.length;
+  jumps.hidden = !jumps.childElementCount;
+  if (!filtered.length) nav.append(node('p', 'empty-list', '没有匹配设备。试试产品名或 SKU。'));
   $('deviceResults').textContent = `${filtered.length} 个匹配设备`;
+  if (focusedId) [...nav.querySelectorAll('.device-choice')].find(button =>
+    button.dataset.deviceId === focusedId && !button.closest('[hidden]'))?.focus({preventScroll: true});
 }
+deviceGrouping.addEventListener('change', () => {
+  saveDevicePicker();
+  renderDevices();
+});
+$('search').addEventListener('input', () => {
+  searchCollapsedGroups.clear();
+});
 function renderDetails() {
   const device = state.selected,
     list = node('dl');
@@ -767,7 +1363,12 @@ function renderDetails() {
   $('referenceExample').querySelector('[value="uiflow"]').textContent =
     profile && workbench || lane(device) === 'service' ? '本地 MicroPython 编程' : '原版 UIFlow2';
   for(const option of $('referenceExample').options)option.hidden=option.value==='uiflow-cloud'
-    ? !serviceCloudStartup() : option.value===DUAL_KMETER_EXAMPLE_ID
+    ? !serviceCloudStartup() : usbHidExample(option.value)
+      ? !availableUsbHidSource(profile,workbench,option.value) : networkFixtureSource(option.value)
+      ? profile?.deviceId!=='cores3'||workbench?.firmwareSHA256!==QRCODE_MODULE_FIRMWARE||state.config.browser_runtime_engine!=='esp32sim'
+        ||usesWorkbenchTls(option.value)&&!state.config.browser_esp32sim_workbench_tls : modbusRtuExample(option.value)
+      ? !availableModbusRtuSource(profile,workbench,option.value) : documentedAttachmentExample(option.value)
+      ? !availableAttachmentSource(profile,workbench,option.value) : option.value===DUAL_KMETER_EXAMPLE_ID
       ? !availableDualKmeterSource(profile,workbench) : option.value===drawingExampleId
       ? !profile||!drawingExample(device?.id) : option.value===GNSS_EXAMPLE_ID
         ? !profile||!supportsQemuGnssWorkbench(workbench) : cc1101Roles.has(option.value)
@@ -782,6 +1383,49 @@ function renderDetails() {
     ? '启动后载入官方绘图例程，运行代码查看图形与二维码。'
     : ref?.dualKmeterSource
     ? '启动后载入并运行官方例程，再调整模拟温度观察屏幕读数。'
+    : ref?.usbHidSource
+    ? '运行官方例程后连接虚拟 USB 主机。输入 CardKB 按键或操作触屏，然后读取 HID 报文。'
+    : ref?.networkFixture
+    ? (ref.networkFixture===LAN_MODULE_EXAMPLE_ID?'运行原例程，通过虚拟有线端口读取 HTTPS 响应。'
+      : usesExampleStation(ref.networkFixture)?'运行例程前，工作台会连接本次会话的虚拟网络。':'启动后载入并运行官方例程。虚拟客户端会连接来宾的热点。')
+    : ref?.modbusSource
+    ? (ref.modbusId==='acssr-rtu'?'运行官方例程后，触摸来宾屏幕上的开关。'
+      :'加载并运行官方例程。主站连接虚拟从站，从站可接收虚拟主站的读写请求。')
+    : ref?.moduleSource
+    ? (capGpsExample(ref.moduleSource.attachment)?'运行官方例程后，点击地点 A 或 B，查看来宾屏幕的坐标和时间。'
+      :ref.moduleSource.attachment===MODULE_LLM_EXAMPLE_ID?'运行原语音助手例程后挂接模块，再发送模拟结果。'
+      :[FINGER_ID,FINGERPRINT2_ID].includes(ref.moduleSource.attachment)?'运行官方例程后使用来宾屏幕选择操作，在提示时放置或移开合成样本。'
+      :ref.moduleSource.attachment===SERVOS8_ID?'运行官方例程后，在工作台查看 I²C 控制的舵机角度或 RGB 颜色。'
+      :ref.moduleSource.attachment===HALL_EFFECT_ID?'运行官方例程后，放置或移开模拟磁铁，查看来宾画面的颜色变化。'
+      :ref.moduleSource.attachment===SSR_GPIO_ATTACHMENT?'运行官方例程后，在工作台查看 Port B 的 GPIO 输出。'
+      :driveModuleExample(ref.moduleSource.attachment)?'运行原例程后设置 M-Bus 反馈，查看来宾显示。'
+      :usbModuleExample(ref.moduleSource.attachment)?'运行例程后，设置 GPIO 输入或连接虚拟 USB 设备。'
+      :portBUnitExample(ref.moduleSource.attachment)?.rmt?'运行原例程后按电源键，查看 Port B 的 RMT 输出。'
+      :portBUnitExample(ref.moduleSource.attachment)?'运行例程后操作可用的 Port B 输入，查看来宾读数或输出。'
+      :pwmUnitExample(ref.moduleSource.attachment)?'运行官方例程，查看 Unit 引脚的 PWM 输出。'
+      :ref.moduleSource.attachment===DISPLAY_MODULE_ID?'运行官方例程并读取显示模块画面。'
+      :displayUnitExample(ref.moduleSource.attachment)?'运行官方例程后，在工作台查看通过 I²C 绘制的 Unit 画面。'
+      :thermalExample(ref.moduleSource.attachment)?'运行官方例程并切换模拟热源位置。'
+      :ref.moduleSource.attachment===ASR_UNIT_ID?'运行官方例程，发送模拟的 ASR 命令。'
+      :ref.moduleSource.attachment===ECG_MODULE_ID?'运行官方例程后发送采样 A 或 B，查看波形和数值。'
+      :uartUnitExample(ref.moduleSource.attachment)?'运行官方例程，在工作台查看来宾 UART 数据。'
+      :cores3SensorExample(ref.moduleSource.attachment)?'运行官方例程并切换板载传感器采样。'
+      :serialSensorExample(ref.moduleSource.attachment)?'运行官方例程并查看已连接附件的读写结果。'
+      :dofBoard(ref.moduleSource.attachment)?'运行官方例程后选择采样 A 或 B，查看来宾的传感器读数。'
+      :moduleRadioAttachment(ref.moduleSource.attachment)?'在两个标签页运行同一模块的发送端与接收端，使用相同配对码连接。'
+      :portAUnitExample(ref.moduleSource.attachment)?.inputLabel?'运行官方例程后调整附件输入，查看来宾画面。'
+      :portAUnitExample(ref.moduleSource.attachment)?'运行官方例程，查看来宾的速度显示。'
+      :instrumentSamplesAvailable(ref.moduleSource.attachment)?'选择虚拟采样，查看来宾画面读数。'
+      :ref.moduleSource.attachment==='rs232-module'?'从 RS232 发送一行，查看来宾串口输出。'
+      :serialMqttAttachment(ref.moduleSource.attachment)?'运行官方例程，待客体订阅后发布消息。'
+      :espNowExample(ref.moduleSource.attachment)?'连接虚拟对端后，在串口输出中查看原版例程收到的数据。'
+      :gatewayH2Example(ref.moduleSource.attachment)?'运行原版例程后加入虚拟灯具，再按设备电源键切换灯具。'
+      :ref.moduleSource.attachment===RUI3_MODULE_ID?'运行官方例程并触摸来宾屏幕。模块开始监听后，发送一条模拟消息。'
+      :ref.moduleSource.attachment===MINI_SCALES_ID?'启动后载入并运行官方例程，再调整模拟 ADC 读数。'
+      :[AUDIO_MODULE_ID,PDM_UNIT_ID].includes(ref.moduleSource.attachment)?'启动时打开声音，载入并运行官方例程。录音例程可先导入麦克风 WAV。'
+      :envBoard(ref.moduleSource.attachment)?'启动后载入并运行官方例程，再调整温度和湿度。'
+      :ref.moduleSource.attachment?'启动后载入并运行官方例程，再使用 FACES 模块控件。'
+      :'启动后载入并运行官方例程，再向模块呈现扫码结果。连续和脉冲模式使用电源键触发。')
     : ref?.gnssExample
     ? '载入并运行官方 LoRa1262 或 LoRa868 GPS 例程后，点击地点 A 或 B 模拟定位。'
     : ref?.cc1101Role
@@ -869,12 +1513,15 @@ async function selectDevice(id, {openGeneration} = {}) {
   state.inventory = state.localUnitInventory;
   await state.picker?.attachShell(null);
   if(selection!==state.selection)return;
+  await state.picker?.updateInventory(state.localUnitInventory);
+  if(selection!==state.selection)return;
   await state.picker?.setDevice(id);
   if(selection!==state.selection)return;
   if(state.selected?.id!==row.id){$('firmwareSha').value='';$('cloudIdentityMac').value='';}
   state.referenceExplicit=false;
   $('referenceExample').value='uiflow';
   state.selected = row;
+  if (id === 'chain-captain') renderChainFields();
   updateReferenceDefault();
   renderDevices();
   $('stageTitle').textContent = row.name;
@@ -931,6 +1578,11 @@ async function selectDevice(id, {openGeneration} = {}) {
       const profile = state.run?.kind === 'browser' ? state.run.controller.profile : null;
       const [x,y] = profile?.nativeRasterRotation === 90
         ? [event.y,profile.display.height - 1 - event.x] : [event.x,event.y];
+      if (indexedTouch()) {
+        updateContact('shell', event.pointerId, event.phase ?? event.action, {x,y});
+        return;
+      }
+      if (event.phase === 'lost') return;
       void deliverInput({type:'touch',x,y,down:event.down ?? !['end','cancel'].includes(event.action)},event);
     },
   );
@@ -951,10 +1603,82 @@ async function selectDevice(id, {openGeneration} = {}) {
   renderUnits();
   if (state.service) await loadServiceUnits(selection);
 }
-async function releaseInputs(run = state.run) {
+const contacts = new Map();
+const pendingContactReleases = new Set();
+function indexedTouch() {
+  return state.run?.kind === 'browser' && state.run.controller.profile?.deviceId === 'corep4x';
+}
+async function sendContact(contact, point, down) {
+  const command = {type:'touch-contact', slot:contact.slot, ...point, down};
+  const key = `touch-contact-${contact.slot}`;
+  if (down) state.holds.set(key, command);
+  else state.holds.delete(key);
+  contact.point = point;
+  contact.last = performance.now();
+  return contact.run.controller.input(command).catch(cause => {
+    if (active(contact.run)) error(cause);
+  });
+}
+function flushContact(contact) {
+  clearTimeout(contact.timer);
+  contact.timer = null;
+  if (!contact.pending) return;
+  const point = contact.pending;
+  contact.pending = null;
+  void sendContact(contact, point, true);
+}
+function endContact(key, contact) {
+  contacts.delete(key);
+  flushContact(contact);
+  const release = sendContact(contact, contact.point, false).finally(() => {
+    pendingContactReleases.delete(release);
+  });
+  pendingContactReleases.add(release);
+  return release;
+}
+function updateContact(surface, pointerId, action, point) {
+  if (!Number.isInteger(pointerId)) return false;
+  const key = `${surface}:${pointerId}`;
+  const contact = contacts.get(key);
+  if (action === 'start') {
+    if (contact || !active(state.run) || state.busy || state.run.releasingInputs
+        || state.run.controller.status !== 'running') return false;
+    const used = new Set([...contacts.values()].map(entry => entry.slot));
+    const slot = [0,1,2,3,4].find(index => !used.has(index));
+    if (slot === undefined) return false;
+    const next = {slot, run:state.run, timer:null};
+    contacts.set(key, next);
+    void sendContact(next, point, true);
+    return true;
+  }
+  if (!contact || contact.run !== state.run) return false;
+  if (action === 'move') {
+    contact.pending = point;
+    const remaining = 8 - (performance.now() - contact.last);
+    if (remaining <= 0) flushContact(contact);
+    else if (contact.timer === null) contact.timer = setTimeout(() => flushContact(contact), Math.ceil(remaining));
+  } else {
+    void endContact(key, contact);
+  }
+  return true;
+}
+async function releaseInputs(run = state.run, timeoutMs) {
+  for (const [key, contact] of contacts) {
+    if (contact.run === run) endContact(key, contact);
+  }
   const held = [...state.holds.values()];
   state.holds.clear();
-  await Promise.allSettled(held.map((command) => run?.controller.input({...command, down: false})));
+  const settled = Promise.allSettled([
+    ...pendingContactReleases,
+    ...held.map(async command => run?.controller.input({...command, down: false})),
+  ]);
+  if (timeoutMs === undefined) return settled;
+  let timer;
+  try {
+    await Promise.race([settled, new Promise(resolve => { timer = setTimeout(resolve, timeoutMs); })]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 async function deliverInput(command, original = {}) {
   const run = state.run;
@@ -962,7 +1686,17 @@ async function deliverInput(command, original = {}) {
   try {
     if (run.kind === 'browser') {
       if (command.type==='touch' && (run.controller.profile?.inputs?.touch === false || run.controller instanceof PublicQemuRuntime && !run.controller.profile?.inputs?.touch)) return;
-      if (command.type === 'reset') {closeBrowserRadioPair(run);await releaseInputs(run);}
+      if (command.type === 'reset') {
+        closeBrowserRadioPair(run);
+        run.releasingInputs = true;
+        try {
+          await releaseInputs(run);
+          if (active(run)) await run.controller.input(command);
+        } finally {
+          run.releasingInputs = false;
+        }
+        return;
+      }
       if (command.type === 'capacitive-touch') {
         const key = `capacitive-touch-${command.zone}`;
         if (command.down) state.holds.set(key, command);
@@ -1013,10 +1747,11 @@ async function stopRun() {
   if (state.stopping) return state.stopping;
   const generation = ++state.runGeneration;
   message('browserAudioStatus');
-  state.abort?.abort();
+  const abort = state.abort;
   state.abort = null;
   const run = state.run;
   if (!run) {
+    abort?.abort();
     setBrowserModelsPaused(false);
     state.busy = false;
     await state.picker?.setLocked(false);
@@ -1033,7 +1768,12 @@ async function stopRun() {
   updateCapability();
   const attempt = (async () => {
     try {
-      await releaseInputs(run);
+      try {
+        // The esp32sim abort listener terminates its Worker synchronously.
+        await releaseInputs(run, 250);
+      } finally {
+        abort?.abort();
+      }
       const lastSession = run.controller.current;
       const result=await run.controller.stop();
       if (run.controller instanceof PublicQemuRuntime) {
@@ -1228,7 +1968,7 @@ function applyBrowserFrame(frame, run) {
     $('rawFrameDescription').textContent = portrait
       ? `竖屏应用 · ${frame.height} × ${frame.width} · 设备视图已同步旋转`
       : `完整 ${frame.width} × ${frame.height} 固件帧 · ${touch?'支持触摸':'请使用设备按键'}`;
-    if (state.selected.id === 'stopwatch' && !(run.controller instanceof PublicQemuRuntime)) {
+    if (['stopwatch', 'corep4x'].includes(state.selected.id) && !(run.controller instanceof PublicQemuRuntime)) {
       const first = $('rawFramePanel').hidden;
       $('rawFramePanel').hidden = false;
       $('deviceMount').classList.add('has-raw-frame');
@@ -1311,7 +2051,11 @@ async function startRun(audio) {
     message('runProgress', nativeCloud ? '正在启动官方 UIFlow2，联网与配对进度请查看设备屏幕…' : nativeWorkbench ? '正在启动本地 MicroPython 并连接所选 Unit…' : `已校验 ${loaded.name} · ${bytes(loaded.size)}，正在启动…`);
     run = {kind, generation, controller: null,cloudStartup:!!nativeCloud,
       cc1101Role:source()==='reference'?ref?.cc1101Role:undefined,sx1262Example:source()==='reference'?ref?.sx1262Example:undefined,
-      dualKmeterSource:source()==='reference'?ref?.dualKmeterSource:undefined};
+      dualKmeterSource:source()==='reference'?ref?.dualKmeterSource:undefined,
+      networkFixture:source()==='reference'?ref?.networkFixture:undefined,
+      moduleSource:source()==='reference'?ref?.moduleSource:undefined,
+      modbusId:source()==='reference'?ref?.modbusId:undefined,modbusSource:source()==='reference'?ref?.modbusSource:undefined,
+      usbHidId:source()==='reference'?ref?.usbHidId:undefined,usbHidSource:source()==='reference'?ref?.usbHidSource:undefined};
     const callbacks = {
       onSerial: (text) => {
         if (active(run)&&!(run.controller instanceof PublicQemuRuntime&&run.controller.receipt?.usbSerialJtag)) appendSerial(text);
@@ -1404,13 +2148,28 @@ async function startRun(audio) {
       const gnssOptions=source()==='reference'&&ref?.gnssExample?{gnssExample:ref.gnssExample}:{};
       const radioOptions=run.cc1101Role?{capExample:`cc1101-rf-${run.cc1101Role}`,capPeer:true}:
         run.sx1262Example?{sx1262Example:run.sx1262Example}:{};
-      const sidecarFile = browserProfile(state.selected.id)?.chip === 'esp32p4' && $('browserSidecarFile').files[0];
+      const sidecarFile = state.selected.id === 'tab5' && $('browserSidecarFile').files[0];
       if (sidecarFile && sidecarFile.size > 1024 * 1024) throw new Error('Tab5 C6 ZIP 文件超过 1 MiB。');
       const sidecarArchive = sidecarFile ? await sidecarFile.arrayBuffer() : undefined;
+      let peerImage;
+      if (run.networkFixture === IMAGEPLUS_HTTPS_EXAMPLE_ID) {
+        const file = $('browserImagePlusFile').files[0];
+        if (!file || file.size !== IMAGEPLUS_PEER_IMAGE.bytes) throw new Error('请选择官方 Image+ PNG。');
+        peerImage = await file.arrayBuffer();
+        if (await sha256Buffer(peerImage, {signal:abort.signal}) !== IMAGEPLUS_PEER_IMAGE.sha256)
+          throw new Error('Image+ PNG 的 SHA-256 不匹配。');
+      }
       if (!active(run) || abort.signal.aborted) return;
       await run.controller.start({device: state.selected.id,firmware:loaded.bytes,signal:abort.signal,...gnssOptions,...radioOptions,
         ...(sidecarArchive ? {sidecarArchive} : {}),
+        ...(peerImage ? {peerImage} : {}),
         ...(run.dualKmeterSource ? {unitExample:DUAL_KMETER_EXAMPLE_ID} : {}),
+        ...(run.networkFixture ? {networkFixture:run.networkFixture} : {}),
+        ...(state.docsNetworkKind !== undefined && run.controller instanceof PublicBrowserRuntime
+          ? {docsNetworkKind:state.docsNetworkKind} : {}),
+        ...(run.moduleSource ? {unitExample:run.moduleSource.attachment||QRCODE_MODULE_ID} : {}),
+        ...(run.modbusSource ? {unitExample:run.modbusId} : {}),
+        ...(run.usbHidSource ? {unitExample:run.usbHidId} : {}),
         ...(audio ? {audio} : {})});
       if (audio && active(run) && run.controller instanceof PublicQemuRuntime && !run.controller.receipt?.audio) {
         message('browserAudioStatus','本次固件和素材未匹配已验证的声音示例。');
@@ -1627,12 +2386,31 @@ async function openServiceSession(id) {
   $('stopBtn').textContent='停止查看';
   $('deviceMount').scrollIntoView({block:'center'});
 }
+function chainAccessory(id) {
+  const accessory = id?.startsWith('chain-') ? id.slice(6) : '';
+  return Object.hasOwn(CHAIN_INPUT_FIELDS, accessory) ? accessory : null;
+}
+function unitAvailability(id) {
+  if (chainAccessory(id)) {
+    if (state.selected?.id !== 'chain-captain') return '本机未接入';
+    if (lane() === 'browser' && state.config.browser_runtime_engine === 'esp32sim') return '本机可运行';
+    const device = state.serviceDevices.find(row => row.device_id === 'chain-captain');
+    return device?.creatable && device.runtimes?.esp32sim?.backend_ready
+      ? '本机可运行' : '需可用的 esp32sim 服务';
+  }
+  const unit = state.inventory?.units?.find(row => row.id === id);
+  if (!['implemented', 'validated'].includes(unit?.runtime?.status)) return '仅模型';
+  const deviceId = state.selected?.id;
+  if (!unit.runtime.hosts?.includes(deviceId) || unit.host_admission?.admitted === false) return '本机未接入';
+  const device = state.serviceDevices.find(row => row.device_id === deviceId);
+  if (!state.service || !device?.creatable ||
+      !(device.runtimes?.qemu?.backend_ready ?? (device.runtime === 'qemu' && device.backend_ready))) {
+    return '需可用的 QEMU 服务';
+  }
+  return '本机可运行';
+}
 function runnableUnit(id) {
-  if(!state.service||!state.serviceDevices.some(d=>d.device_id===state.selected?.id&&d.creatable))return false;
-  const unit = state.inventory?.units?.find((unit) => unit.id === id);
-  return (
-    ['implemented', 'validated'].includes(unit?.runtime?.status) && unit.runtime.hosts?.includes(state.selected?.id)
-  );
+  return unitAvailability(id) === '本机可运行';
 }
 function renderUnits() {
   const query = $('unitSearch').value.trim().toLowerCase(),
@@ -1651,7 +2429,7 @@ function renderUnits() {
     button.setAttribute('aria-pressed', String(state.selectedUnit === unit.id));
     button.append(
       node('strong', '', unit.name),
-      node('small', '', `${unit.sku || unit.id} · ${runnableUnit(unit.id) ? '本机可运行' : '模型预览'}`),
+      node('small', '', `${unit.sku || unit.id} · ${unitAvailability(unit.id)}`),
     );
     button.addEventListener('click', () => void selectUnit(unit.id).catch(error));
     $('unitList').append(button);
@@ -1668,12 +2446,18 @@ function renderUnits() {
     );
   renderSelectedUnit();
 }
+function unitAddDisabled() {
+  if (!state.selectedUnit || state.busy) return true;
+  if (chainAccessory(state.selectedUnit)) return state.selected?.id !== 'chain-captain';
+  return !state.picker || !!state.run;
+}
 function renderSelectedUnit() {
   const unit = state.units.find(row => row.id === state.selectedUnit);
   if (!unit) return;
   $('unitTitle').textContent = unit.name;
-  $('unitCapability').textContent = runnableUnit(unit.id) ? '当前服务支持此主机' : '运行能力待确认';
-  $('addSelectedUnitBtn').disabled = !state.picker || !!state.run || state.busy;
+  $('unitCapability').textContent = unitAvailability(unit.id);
+  $('addSelectedUnitBtn').disabled = unitAddDisabled();
+  $('addSelectedUnitBtn').textContent = chainAccessory(unit.id) ? '打开 Chain 配件控制' : '添加到当前设备';
   $('unitPreviewNote').textContent = `下方为独立目录模型，不连接运行中的设备。添加到 ${state.selected?.name || '所选设备'} 后可在上方主机模型中查看连线；运行能力以所选后端为准。`;
 }
 function setBrowserModelsPaused(paused) {
@@ -1735,8 +2519,8 @@ async function share() {
         firmware: firmwareUrl,
         sha256: $('firmwareSha').value.trim() || (selectedSource === 'reference'&&!ref?.nativeCloud ? ref?.sha256 : null),
         serviceUrl: $('serviceUrl').value.trim(),
-        mode: selectedSource==='reference'&&(ref?.exampleId||ref?.gnssExample||ref?.cc1101Role||ref?.sx1262Example||ref?.dualKmeterSource)&&$('runtimeMode').value==='auto'?'browser':$('runtimeMode').value,
-        autostart: $('runtimeMode').value !== 'model'&&!(selectedSource==='reference'&&(ref?.nativeCloud||ref?.gnssExample||ref?.cc1101Role||ref?.sx1262Example||ref?.dualKmeterSource)),
+        mode: selectedSource==='reference'&&(ref?.exampleId||ref?.gnssExample||ref?.cc1101Role||ref?.sx1262Example||ref?.dualKmeterSource||ref?.moduleSource||ref?.modbusSource||ref?.networkFixture||ref?.usbHidSource)&&$('runtimeMode').value==='auto'?'browser':$('runtimeMode').value,
+        autostart: $('runtimeMode').value !== 'model'&&!(selectedSource==='reference'&&(ref?.nativeCloud||ref?.gnssExample||ref?.cc1101Role||ref?.sx1262Example||ref?.dualKmeterSource||ref?.moduleSource||ref?.modbusSource||ref?.networkFixture||ref?.usbHidSource)),
       },
       new URL(root),
     );
@@ -1755,6 +2539,10 @@ async function share() {
           ? '已复制工作台链接。打开后选择对应的 LoRa Cap 和角色，再输入当前配对码。'
           : selectedSource === 'reference'&&ref?.dualKmeterSource
           ? '已复制工作台链接。打开后选择「CoreS3 Dual Kmeter」。'
+          : selectedSource === 'reference'&&ref?.moduleSource
+          ? '已复制工作台链接。打开后选择对应的 CoreS3 模块例程。'
+          : selectedSource === 'reference'&&ref?.modbusSource
+          ? '已复制工作台链接。打开后选择对应的 CoreS3 Modbus RTU 角色。'
           : selectedSource === 'local'
           ? '已复制设备链接。本地文件需由对方重新选择。'
           : '已复制链接，打开即可加载对应设备与固件。';
@@ -1771,7 +2559,72 @@ async function json(url, fallback) {
   }
   return response.json();
 }
+function sendEmbed(type, fields = {}) {
+  if (state.embed) {
+    window.parent.postMessage({type: `m5emu:${type}`, version: EMBED_PROTOCOL_VERSION, ...fields}, state.embed.origin);
+  }
+}
+
+function reportEmbedStatus(status, message, fields = {}) {
+  state.embed?.reporter.status(status, message, state.embed.codeReady, fields);
+}
+
+function configureEmbed(launch, programming) {
+  const toolbar = $('embedToolbar');
+  toolbar.prepend($('startBtn'), $('stopBtn'));
+  toolbar.append($('embedNetwork'), $('runtimeStatus'), $('openStandalone'));
+  const labels = state.embedLabels;
+  $('embedResetBtn').textContent = labels.reset;
+  $('embedSerialBtn').textContent = labels.serial;
+  $('openStandalone').textContent = labels.full;
+  toolbar.hidden = false;
+  if (programming) $('serialDrawer').querySelector('.console-content').append($('pythonOutput'));
+  const serial = $('serialDrawer');
+  serial.addEventListener('toggle', () => $('embedSerialBtn').setAttribute('aria-expanded', String(serial.open)));
+  $('embedSerialBtn').addEventListener('click', () => {
+    serial.open = !serial.open;
+    if (serial.open) $('serialOutput').scrollTop = $('serialOutput').scrollHeight;
+  });
+  $('embedResetBtn').addEventListener('click', () => {
+    if (!$('embedResetBtn').disabled) $('startBtn').click();
+  });
+
+  if (window.parent === window || !launch.parentOrigin) return;
+  state.embed = {origin: launch.parentOrigin, codeReady: false, reporter: createEmbedReporter(sendEmbed)};
+  window.addEventListener('message', event => {
+    const command = parseEmbedCommand(event, window.parent, state.embed.origin);
+    if (!command) return;
+    if (command.type === 'm5emu:stop') {
+      void stopRun().then(() => reportEmbedStatus('stopped', '', {command: 'stop'})).catch(error);
+    } else if (command.type === 'm5emu:start') {
+      if (!state.run && !$('startBtn').disabled) $('startBtn').click();
+    } else if (programming && state.embed.codeReady && !$('pythonRunBtn').disabled
+      && state.run?.controller?.receipt?.firmwareInputSha256 === launch.sha256) {
+      $('pythonSource').value = command.code;
+      void runPython();
+    }
+  });
+  sendEmbed('ready');
+  const reportSize = () => {
+    const width = document.documentElement.clientWidth;
+    const toolbarHeight = toolbar.getBoundingClientRect().height;
+    state.embed.reporter.resize(preferredEmbedHeight(launch.device.id, width, toolbarHeight));
+  };
+  const resize = new ResizeObserver(reportSize);
+  resize.observe(toolbar);
+  reportSize();
+}
+
 async function init() {
+  const params = new URLSearchParams(location.search);
+  state.embedMode = params.get('embed') === '1';
+  if (state.embedMode) {
+    const language = params.get('lang');
+    state.embedLabels = embedLabels(language);
+    document.documentElement.lang = language === 'zh_CN' ? 'zh-CN' : language === 'ja' ? 'ja' : 'en';
+    document.documentElement.classList.add('public-embed-root');
+    document.body.classList.add('public-embed');
+  }
   for (const item of document.querySelectorAll('[data-site-link]')) item.href = assetUrl(item.dataset.siteLink, root);
   updateServiceLinks();
   for (const item of document.querySelectorAll('[data-asset]')) item.src = assetUrl(item.dataset.asset, root);
@@ -1782,7 +2635,6 @@ async function init() {
     json(assetUrl('platform/web/site-config.json'), {}),
   ]);
   const engines = $('browserEngine');
-  const params = new URLSearchParams(location.search);
   const mixed = config.browser_qemu_available && config.browser_esp32sim_profiles?.length;
   if (mixed) {
     state.followBrowserDefaults = !['qemu-wasm','esp32sim'].includes(params.get('engine'));
@@ -1850,6 +2702,7 @@ async function init() {
       rows.set(profile.id, profile);
     }
   }
+  state.series = catalog.series;
   state.devices = [...rows.values()];
   state.units = visual.products.filter((model) => model.category === 'unit');
   const [unitCatalog,hostPorts,runtimeProfiles]=await Promise.all([
@@ -1869,6 +2722,11 @@ async function init() {
   } catch (cause) {
     error(cause);
     launch = {device: null, warnings: [], mode: 'auto', serviceUrl: '', firmware: null};
+  }
+  if (!launch.device && params.get('embed') === '1') return;
+  state.docsNetworkKind = launch.docsNetworkKind;
+  if (state.embedMode || launch.docsNetworkKind !== undefined) {
+    $('embedNetwork').textContent = (state.embedLabels || embedLabels(params.get('lang') ?? 'zh_CN')).wifiNtp;
   }
   $('runtimeMode').value = launch.mode;
   const configuredServiceUrl = launch.serviceUrl || config.service_url || '';
@@ -1896,11 +2754,14 @@ async function init() {
     else if(state.qemuProfiles?.profiles.some(row=>row.deviceId===launch.device.id&&row.fixture?.firmwareSHA256===launch.sha256))$('referenceExample').value='probe';
     if(launch.sha256)$('firmwareSha').value=launch.sha256;
     renderDetails();updateCapability();
-    if (window.parent !== window) {
-      const standalone = new URL(buildShareUrl({deviceId:launch.device.id, firmware:launch.firmware,
-        sha256:launch.sha256, mode:launch.mode, autostart:launch.autostart}, location.href));
-      if (['esp32sim','qemu-wasm'].includes(params.get('engine'))) standalone.searchParams.set('engine',params.get('engine'));
-      $('openStandalone').href = standalone.href;
+    if (launch.embed && (config.browser_runtime_engine !== 'esp32sim' || !browserProfile(launch.device.id) || !(programming || launch.firmware))) {
+      throw new Error('该设备或固件尚未取得 esp32sim 浏览器嵌入准入。');
+    }
+    if (launch.embed) configureEmbed(launch, programming);
+    if (launch.embed || window.parent !== window) {
+      $('openStandalone').href = buildStandaloneUrl(launch, {
+        engine:params.get('engine'), language:params.get('lang'), pageUrl:location.href,
+      });
       $('openStandalone').hidden = false;
     }
   }
@@ -1917,6 +2778,7 @@ async function init() {
   const sharedReference = (reference()?.composed || reference()?.composedProbe || reference()?.composedWorkbench) && launch.sha256 === reference().sha256;
   if ((launch.firmware || sharedReference) && launch.autostart && launch.device) {
     if (lane()) await startRun();
+    else if (launch.embed) throw new Error('设备的浏览器运行环境不可用。');
     else message('launchNotice', '已读取链接中的设备与固件。此设备需要仿真服务，连接后点击开始运行。');
   }
 }
@@ -2012,7 +2874,28 @@ $('browserCameraFile').addEventListener('change', async event => {
 $('cancelLoadBtn').addEventListener('click', () => void stopRun().catch(error));
 $('runtimeMode').addEventListener('change', ()=>{updateReferenceDefault();renderDetails();updateCapability();updatePythonControls();});
 $('refreshSessionsBtn').addEventListener('click',()=>void refreshServiceSessions());
+$('chainAccessory').addEventListener('change', renderChainFields);
+$('chainPanel').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!chainSession()) return;
+  const run = state.run;
+  const fields = Object.fromEntries(Array.from(new FormData(event.currentTarget), ([name, value]) => [name, Number(value)]));
+  try {
+    const receipt = await run.controller.input({kind: 'chain-input', accessory: $('chainAccessory').value, ...fields});
+    if (active(run)) message('chainStatus', receipt ? '已发送 UART 配件输入' : '');
+  } catch (cause) {
+    if (active(run)) message('chainStatus', cause.message);
+  }
+});
 $('addSelectedUnitBtn').addEventListener('click',async()=>{
+  const accessory = chainAccessory(state.selectedUnit);
+  if (accessory && state.selected?.id === 'chain-captain') {
+    $('chainAccessory').value = accessory;
+    renderChainFields();
+    $('chainPanel').scrollIntoView({block: 'center'});
+    $('chainAccessory').focus({preventScroll: true});
+    return;
+  }
   try {await state.picker?.addUnit(state.selectedUnit);$('unitAssemblyPanel').scrollIntoView({block:'center'});}
   catch(cause){error(cause);}
 });
@@ -2043,7 +2926,458 @@ $('pauseBtn').addEventListener('click', async () => {
 });
 $('firmwareFile').addEventListener('change', updateFirmwareSelection);
 $('pythonRunBtn').addEventListener('click',()=>void runPython());
+$('browserQrCodePresent').addEventListener('click',async()=>{
+  const run=state.run;
+  if(!active(run)||$('browserQrCodePresent').disabled)return;
+  run.qrcodePending=true;
+  updateBrowserUnitExample(run);
+  try {
+    const {accepted}=await run.controller.input({type:'qrcode-module-result',payload:$('browserQrCodePayload').value});
+    run.qrcodeStatus=accepted?'扫码结果已进入模块 UART 队列。':'模块尚未触发扫描或正在发送。';
+  } catch(cause) {
+    run.qrcodeStatus=cause.message;
+  } finally {
+    run.qrcodePending=false;
+    if(active(run))updateBrowserUnitExample(run);
+  }
+});
+async function sendFacesInput(button) {
+  const run=state.run;
+  const control=button==='up'?'browserFacesUp':button==='down'?'browserFacesDown':'browserFacesSend';
+  if(!active(run)||$(control).disabled)return;
+  const press=button&&!run.facesButtons?.[button];
+  const event=button?{action:'button',value:button,state:press?'down':'up'}
+    :{action:'key',value:$('browserFacesKey').value};
+  run.facesPending=true;
+  updateBrowserUnitExample(run);
+  try {
+    const {accepted}=await run.controller.input({type:'faces-input',...event});
+    run.facesStatus=accepted?'输入已进入 FACES I²C 队列。':'FACES 未接收按键。';
+    if(accepted&&button)run.facesButtons={...run.facesButtons,[button]:press};
+    if(accepted&&!button&&active(run))$('browserFacesKey').value='';
+  } catch(cause) {
+    run.facesStatus=cause.message;
+  } finally {
+    run.facesPending=false;
+    if(active(run))updateBrowserUnitExample(run);
+  }
+}
+$('browserFacesSend').addEventListener('click',()=>void sendFacesInput());
+$('browserFacesUp').addEventListener('click',()=>void sendFacesInput('up'));
+$('browserFacesDown').addEventListener('click',()=>void sendFacesInput('down'));
+for(const [id,action] of [['browserHallPresent','present'],['browserHallRemove','remove']]){
+  $(id).addEventListener('click',async()=>{
+    const run=state.run;
+    if(!active(run)||$(id).disabled)return;
+    run.hallPending=true;
+    updateBrowserUnitExample(run);
+    try{
+      const {accepted}=await run.controller.input({type:'hall-magnet',action});
+      run.hallStatus=accepted?(action==='present'?'已放置模拟磁铁。':'已移开模拟磁铁。'):'磁感应附件未收到输入。';
+    }catch(cause){
+      run.hallStatus=cause.message;
+    }finally{
+      run.hallPending=false;
+      if(active(run))updateBrowserUnitExample(run);
+    }
+  });
+}
+$('browserDriveApply').addEventListener('click',async()=>{
+  const run=state.run;
+  if(!active(run)||$('browserDriveApply').disabled)return;
+  run.drivePending=true;
+  updateBrowserUnitExample(run);
+  try {
+    const sample=run.controller.profile.unitExample==='dc-motor-module'
+      ? {step:$('browserDriveEncoderStep').valueAsNumber}
+      : {rpm:$('browserDriveFanRpm').valueAsNumber,frequency:$('browserDriveFanFrequency').valueAsNumber};
+    const {accepted}=await run.controller.input({type:'drive-module-sample',...sample});
+    run.driveStatus=accepted?'已设置反馈':'无法设置反馈';
+  } catch(cause) { run.driveStatus=cause.message; }
+  finally {
+    run.drivePending=false;
+    if(active(run))updateBrowserUnitExample(run);
+  }
+});
+for (const [id,action,value] of [
+  ['browserUsbModuleApply','gpio'],['browserUsbModuleConnect','attach'],['browserUsbModuleDisconnect','detach'],
+  ['browserUsbModuleLeft','mouse','left'],['browserUsbModuleRight','mouse','right'],
+]) {
+  $(id).addEventListener('click',async()=>{
+    const run=state.run;
+    if(!active(run)||$(id).disabled)return;
+    run.usbModulePending=true;
+    updateBrowserUnitExample(run);
+    try {
+      const input=action==='gpio'?$('browserUsbModuleBits').valueAsNumber:value;
+      const {accepted}=await run.controller.input({type:'usb-module-input',action,value:input});
+      run.usbModuleStatus=accepted?'输入已送达 USB Module。':'USB Module 未接受输入。';
+    } catch(cause) { run.usbModuleStatus=cause.message; }
+    finally {
+      run.usbModulePending=false;
+      if(active(run))updateBrowserUnitExample(run);
+    }
+  });
+}
+for (const [id,action] of [['browserPortBKeyPress','press'],['browserPortBKeyRelease','release'],['browserPortBAdcApply',null]]) {
+  $(id).addEventListener('click',async()=>{
+    const run=state.run;
+    if(!active(run)||$(id).disabled)return;
+    run.portBPending=true;
+    updateBrowserUnitExample(run);
+    try {
+      const event=action?{type:'port-b-key',action}:{type:'port-b-adc',raw:$('browserPortBAdc').valueAsNumber};
+      const {accepted}=await run.controller.input(event);
+      run.portBStatus=accepted?'已设置输入':'无法设置输入';
+    } catch(cause) { run.portBStatus=cause.message; }
+    finally {
+      run.portBPending=false;
+      if(active(run))updateBrowserUnitExample(run);
+    }
+  });
+}
+$('browserDisplayModuleSnapshot').addEventListener('click',async()=>{
+  const run=state.run;
+  if(!active(run)||$('browserDisplayModuleSnapshot').disabled)return;
+  run.hdmiPending=true;
+  run.hdmiError='';
+  updateBrowserUnitExample(run);
+  try {
+    run.hdmiFrame=await run.controller.input({type:'display-module-frame'});
+  } catch(cause) { run.hdmiError=cause.message; }
+  finally {
+    run.hdmiPending=false;
+    if(active(run))updateBrowserUnitExample(run);
+  }
+});
+for (const [id,scene] of [['browserThermalLeft','left'],['browserThermalRight','right']]) {
+  $(id).addEventListener('click',async()=>{
+    const run=state.run;
+    if(!active(run)||$(id).disabled)return;
+    run.thermalPending=true;
+    run.thermalError='';
+    updateBrowserUnitExample(run);
+    try {
+      const {accepted}=await run.controller.input({type:'thermal-scene',scene});
+      if(!accepted)run.thermalError='无法切换模拟热源';
+    } catch(cause) { run.thermalError=cause.message; }
+    finally {
+      run.thermalPending=false;
+      if(active(run))updateBrowserUnitExample(run);
+    }
+  });
+}
+for (const [id, sample] of [
+  ['browserAsrUnitHello', 'hello'], ['browserAsrUnitUp', 'up'],
+  ['browserEcgModuleA', 'sample-a'], ['browserEcgModuleB', 'sample-b'],
+]) {
+  $(id).addEventListener('click', async () => {
+    const run = state.run;
+    if (!active(run) || $(id).disabled) return;
+    run.uartSamplePending = true;
+    run.uartSampleError = '';
+    updateBrowserUnitExample(run);
+    try {
+      const {accepted} = await run.controller.input({type:'uart-example-sample', sample});
+      if (!accepted) run.uartSampleError = '无法发送命令';
+    } catch (cause) { run.uartSampleError = cause.message; }
+    finally {
+      run.uartSamplePending = false;
+      if (active(run)) updateBrowserUnitExample(run);
+    }
+  });
+}
+$('browserWeightApply').addEventListener('click',async()=>{
+  const run=state.run;
+  if(!active(run)||$('browserWeightApply').disabled)return;
+  run.weightPending=true;
+  updateBrowserUnitExample(run);
+  try {
+    const {accepted}=await run.controller.input({type:'weight-unit-sample',raw:$('browserWeightRaw').valueAsNumber});
+    run.weightStatus=accepted?'已设置 ADC 输入':'无法设置 ADC 输入';
+  } catch(cause) { run.weightStatus=cause.message; }
+  finally {
+    run.weightPending=false;
+    if(active(run))updateBrowserUnitExample(run);
+  }
+});
+for(const [id,sample] of [['browserDofA','a'],['browserDofB','b']]){
+  $(id).addEventListener('click',async()=>{
+    const run=state.run;
+    if(!active(run)||$(id).disabled)return;
+    run.dofPending=true;
+    updateBrowserUnitExample(run);
+    try {
+      const sensor=cores3SensorExample(run.controller.receipt?.unitExample);
+      const type=sensor?'cores3-sensor-sample':'dof-sample';
+      const {accepted}=await run.controller.input({type,sample});
+      run.dofStatus=accepted?`已设置采样 ${sample.toUpperCase()}`:'无法设置采样';
+    } catch(cause) { run.dofStatus=cause.message; }
+    finally {
+      run.dofPending=false;
+      if(active(run))updateBrowserUnitExample(run);
+    }
+  });
+}
+$('browserPortAUnitPanel').addEventListener('submit',async(event)=>{
+  event.preventDefault();
+  const run=state.run;
+  if(!active(run)||$('browserPortAUnitApply').disabled)return;
+  const value=$('browserPortAUnitValue').valueAsNumber;
+  run.portAUnitPending=true;
+  updateBrowserUnitExample(run);
+  try {
+    const {accepted}=await run.controller.input({type:'unit-example-value',value});
+    run.portAUnitStatus=accepted?'已应用':'无法应用';
+  } catch(cause) { run.portAUnitStatus=cause.message; }
+  finally {
+    run.portAUnitPending=false;
+    if(active(run))updateBrowserUnitExample(run);
+  }
+});
+for(const [id,sample] of [['browserInstrumentSampleA','a'],['browserInstrumentSampleB','b']]){
+  $(id).addEventListener('click',async()=>{
+    const run=state.run;
+    if(!active(run)||$(id).disabled)return;
+    run.instrumentPending=true;
+    updateBrowserUnitExample(run);
+    try {
+      const {accepted}=await run.controller.input({type:'instrument-sample',sample});
+      run.instrumentStatus=accepted?`已设置采样 ${sample.toUpperCase()}`:'无法设置采样';
+    } catch(cause) { run.instrumentStatus=cause.message; }
+    finally {
+      run.instrumentPending=false;
+      if(active(run))updateBrowserUnitExample(run);
+    }
+  });
+}
+$('browserRs232Panel').addEventListener('submit',async(event)=>{
+  event.preventDefault();
+  const run=state.run;
+  if(!active(run)||$('browserRs232Send').disabled)return;
+  const line=$('browserRs232Line').value;
+  run.rs232Pending=true;
+  updateBrowserUnitExample(run);
+  try {
+    const {accepted}=await run.controller.input({type:'rs232-line',line});
+    run.rs232Status=accepted?'已排队发送。':'暂时无法发送。';
+  } catch(cause) { run.rs232Status=cause.message; }
+  finally {
+    run.rs232Pending=false;
+    if(active(run))updateBrowserUnitExample(run);
+  }
+});
+$('browserNbiotPanel').addEventListener('submit',async(event)=>{
+  event.preventDefault();
+  const run=state.run;
+  if(!active(run)||$('browserNbiotSend').disabled)return;
+  const attachment=serialMqttAttachment(run.controller.profile?.unitExample);
+  if(!attachment)return;
+  const message=$('browserNbiotMessage').value;
+  run.nbiotPending=true;
+  updateBrowserUnitExample(run);
+  try {
+    const {accepted}=await run.controller.input({type:attachment.event,message});
+    run.nbiotStatus=accepted?'已发布到本地对端。':'对端未接受消息。';
+  } catch(cause) { run.nbiotStatus=cause.message; }
+  finally {
+    run.nbiotPending=false;
+    if(active(run))updateBrowserUnitExample(run);
+  }
+});
+$('browserEspNowToggle').addEventListener('click',async()=>{
+  const run=state.run;
+  if(!active(run)||$('browserEspNowToggle').disabled)return;
+  const action=run.espnowAttached?'detach':'attach';
+  run.espnowPending=true;
+  updateBrowserUnitExample(run);
+  try {
+    const {accepted}=await run.controller.input({type:'espnow-peer',action});
+    if(accepted)run.espnowAttached=action==='attach';
+    run.espnowError=accepted?'':'暂时无法切换对端连接。';
+  } catch(cause) { run.espnowError=cause.message; }
+  finally {
+    run.espnowPending=false;
+    if(active(run))updateBrowserUnitExample(run);
+  }
+});
+$('browserGatewayH2Join').addEventListener('click',async()=>{
+  const run=state.run;
+  if(!active(run)||$('browserGatewayH2Join').disabled)return;
+  run.gatewayH2Pending=true;
+  updateBrowserUnitExample(run);
+  try {
+    const {accepted}=await run.controller.input({type:'gateway-h2-join'});
+    run.gatewayH2Error=accepted?'':'灯具暂时无法加入。';
+  } catch(cause) { run.gatewayH2Error=cause.message; }
+  finally {
+    run.gatewayH2Pending=false;
+    if(active(run))updateBrowserUnitExample(run);
+  }
+});
+$('browserRui3Send').addEventListener('click',async()=>{
+  const run=state.run;
+  if(!active(run)||$('browserRui3Send').disabled)return;
+  const payload=$('browserRui3Payload').value;
+  run.rui3Pending=true;
+  updateBrowserUnitExample(run);
+  try{
+    const {accepted}=await run.controller.input({type:'rui3-payload',payload});
+    run.rui3Status=accepted?'消息已送入虚拟模块。':'接收窗口已关闭，下次监听时可重新发送。';
+  }catch(cause){
+    run.rui3Status=cause.message;
+  }finally{
+    run.rui3Pending=false;
+    if(active(run))updateBrowserUnitExample(run);
+  }
+});
+$('browserMiniScalesApply').addEventListener('click',async()=>{
+  const run=state.run;
+  if(!active(run)||$('browserMiniScalesApply').disabled)return;
+  const adc=$('browserMiniScalesAdc').valueAsNumber;
+  run.miniScalesPending=true;
+  updateBrowserUnitExample(run);
+  try{
+    const {accepted}=await run.controller.input({type:'mini-scales-adc',adc});
+    run.miniScalesStatus=accepted?'ADC 读数已更新。':'Mini Scales 未接收读数。';
+  }catch(cause){
+    run.miniScalesStatus=cause.message;
+  }finally{
+    run.miniScalesPending=false;
+    if(active(run))updateBrowserUnitExample(run);
+  }
+});
+$('browserEnvApply').addEventListener('click',async()=>{
+  const run=state.run;
+  if(!active(run)||$('browserEnvApply').disabled)return;
+  const temperature=$('browserEnvTemperature').valueAsNumber;
+  const humidity=$('browserEnvHumidity').valueAsNumber;
+  run.envPending=true;
+  updateBrowserUnitExample(run);
+  try {
+    const {accepted}=await run.controller.input({type:'env-sample',
+      temperature:Math.round(temperature*100),humidity:Math.round(humidity*100)});
+    run.envStatus=accepted?'采样值已更新。':'ENV 传感器未接收采样值。';
+  } catch(cause) {
+    run.envStatus=cause.message;
+  } finally {
+    run.envPending=false;
+    if(active(run))updateBrowserUnitExample(run);
+  }
+});
+for(const [id,action] of [['browserFingerprintA','sample-a'],['browserFingerprintB','sample-b'],['browserFingerprintRelease','release']]){
+  $(id).addEventListener('click',async()=>{
+    const run=state.run;
+    if(!active(run)||$(id).disabled)return;
+    run.fingerprintPending=true;
+    updateBrowserUnitExample(run);
+    try{
+      const type=run.controller.profile.unitExample===FINGER_ID?'finger-input':'fingerprint2-input';
+      const {accepted}=await run.controller.input({type,action});
+      run.fingerprintStatus=accepted?$(id).textContent:'输入未送达。';
+    }catch(cause){
+      run.fingerprintStatus=cause.message;
+    }finally{
+      run.fingerprintPending=false;
+      if(active(run))updateBrowserUnitExample(run);
+    }
+  });
+}
+for (const [id,action] of [
+  ['browserModuleLlmAttach','attach'],['browserModuleLlmDetach','detach'],['browserModuleLlmSend','utterance'],
+]) {
+  $(id).addEventListener('click',async()=>{
+    const run=state.run;
+    if(!active(run)||$(id).disabled)return;
+    run.moduleLlmPending=true;
+    updateBrowserUnitExample(run);
+    try{
+      const event={type:'module-llm',action};
+      if(action==='utterance'){
+        event.asr=$('browserModuleLlmAsr').value;
+        event.llm=$('browserModuleLlmReply').value;
+      }
+      await run.controller.input(event);
+      if(action==='attach')run.moduleLlmAttached=true;
+      if(action==='detach')run.moduleLlmAttached=false;
+      run.moduleLlmStatus=action==='attach'?'模块已挂接。':action==='detach'?'模块已移除。':'模拟结果已送入 UART。';
+    }catch(cause){
+      run.moduleLlmStatus=cause.message;
+    }finally{
+      run.moduleLlmPending=false;
+      if(active(run))updateBrowserUnitExample(run);
+    }
+  });
+}
 $('loadWorkbenchExampleBtn').addEventListener('click',loadWorkbenchExample);
+for (const [id,action] of [['browserModbusRtuRead','read-holding'],['browserModbusRtuWrite','write-single']]) {
+  $(id).addEventListener('click',async()=>{
+    const run=state.run;
+    if(!active(run)||$(id).disabled)return;
+    run.rtuPending=true;
+    updateBrowserUnitExample(run);
+    try {
+      const {accepted}=await run.controller.input({type:'rtu-peer',action});
+      run.rtuStatus=accepted?'请求已进入 UART 队列。':'上一请求尚未结束。';
+    } catch(cause) {
+      run.rtuStatus=cause.message;
+    } finally {
+      run.rtuPending=false;
+      updateBrowserUnitExample(run);
+    }
+  });
+}
+for(const [id,action] of [
+  ['browserUsbHidAttach','attach'],['browserUsbHidPoll','poll'],
+  ['browserUsbHidDetach','detach'],['browserCardKbSend','key'],
+]){
+  $(id).addEventListener('click',async()=>{
+    const run=state.run;
+    if(!active(run)||$(id).disabled)return;
+    run.usbHidPending=true;
+    updateBrowserUnitExample(run);
+    try{
+      let result;
+      if(action==='key'){
+        result=await run.controller.input({type:'cardkb-key',key:$('browserCardKbKey').value});
+        run.usbHidStatus=result.accepted?'按键已进入 CardKB I²C 队列。':'按键队列已满。';
+      }else{
+        result=await run.controller.input({type:'usb-hid-host',action});
+        if(action==='attach')run.usbHidAttached=true;
+        if(action==='detach')run.usbHidAttached=false;
+        run.usbHidStatus=action==='attach'?`已连接 HID 端点 ${result.endpoint}`
+          :action==='detach'?'虚拟 USB 主机已断开。'
+          :result.reportHex?`HID 报文 ${result.reportHex}`:'当前没有 HID 报文。';
+      }
+    }catch(cause){
+      run.usbHidStatus=cause.message;
+    }finally{
+      run.usbHidPending=false;
+      if(active(run))updateBrowserUnitExample(run);
+    }
+  });
+}
+for (const [id,payload] of [
+  ['browserTcpPeerSend',null],['browserModbusTcpRead','read-holding'],['browserModbusTcpWrite','write-single'],
+]) $(id).addEventListener('click',async()=>{
+  const run=state.run;
+  if(!active(run)||$(id).disabled)return;
+  run.tcpPeerPending=true;
+  updatePythonControls();
+  try{
+    const http=run.controller.receipt.networkFixture===LABEL_PLUS_EXAMPLE_ID;
+    const type=http?'review-http-data':'review-server-send';
+    const {accepted}=await run.controller.input({type,payload:payload??$('browserTcpPeerText').value});
+    run.tcpPeerStatus=http
+      ? (accepted?'下次请求将返回已设置的数据。':'无法设置响应数据。')
+      : (accepted?'数据已进入虚拟客户端的发送队列。':'上一条消息尚未完成。');
+  }catch(cause){
+    run.tcpPeerStatus=cause.message;
+  }finally{
+    run.tcpPeerPending=false;
+    if(active(run))updatePythonControls();
+  }
+});
 $('browserCc1101NewCode').addEventListener('click',()=>{
   $('browserCc1101Code').value=newQemuPeerCode();
   $('browserCc1101Code').select();
@@ -2166,7 +3500,9 @@ for (const [id,fix,label] of [['browserGnssPositionA','position-a','地点 A'],[
     updateBrowserGnssExample(run);
     try {
       const result=await run.controller.applyGnssFix(fix);
-      run.gnssMessage=`${label} · UART2 已读取 ${result.bytesConsumed} 字节`;
+      run.gnssMessage=result.bytesQueued===undefined
+        ? `${label} · UART2 已读取 ${result.bytesConsumed} 字节`
+        : `${label} · 已向 UART2 排队 ${result.bytesQueued} 字节`;
     } catch(cause) {
       run.gnssMessage='';
       if(active(run))error(cause);
@@ -2197,12 +3533,11 @@ $('unitExplorer').addEventListener('toggle', () => {
   if (!$('unitExplorer').open) disposeUnitPreview();
   else if (!state.unitShell && state.units[0]) void selectUnit(state.selectedUnit || state.units[0].id).catch(error);
 });
-for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'])
+for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'lostpointercapture'])
   $('rawFrameCanvas').addEventListener(type, (event) => {
     if (type === 'pointermove' && !event.buttons) return;
     const canvas = $('rawFrameCanvas'),
       rect = canvas.getBoundingClientRect();
-    if (type === 'pointerdown') canvas.setPointerCapture(event.pointerId);
     const shownX = Math.max(0, Math.min(canvas.width - 1, Math.floor(((event.clientX - rect.left) * canvas.width) / rect.width)));
     const shownY = Math.max(0, Math.min(canvas.height - 1, Math.floor(((event.clientY - rect.top) * canvas.height) / rect.height)));
     const panel = canvas.closest('#rawFramePanel');
@@ -2210,20 +3545,34 @@ for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'])
     const counterclockwise = panel?.dataset.portraitRotationDeg === '90';
     let x=shownX,y=shownY;
     if(portrait)[x,y]=counterclockwise?[canvas.height-1-shownY,shownX]:[shownY,canvas.width-1-shownX];
+    if (indexedTouch()) {
+      const action = type === 'pointerdown' ? 'start' : type === 'pointermove' ? 'move' : 'end';
+      if (updateContact('raw', event.pointerId, action, {x,y}) && action === 'start')
+        canvas.setPointerCapture(event.pointerId);
+      return;
+    }
+    if (type === 'lostpointercapture') return;
+    if (type === 'pointerdown') canvas.setPointerCapture(event.pointerId);
     void deliverInput({
       type: 'touch', x, y,
       down: ['pointerdown', 'pointermove'].includes(type),
     });
   });
 window.addEventListener('blur', () => void releaseInputs());
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') void releaseInputs();
+});
+// Stop, Restart and device changes can wait for release acknowledgements up to
+// the timeout. Navigation is best-effort because the page can freeze first.
 window.addEventListener('pagehide', () => {
   state.selection++;
-  closeBrowserRadioPair(state.run);
+  const {shell, picker} = state;
+  state.shell = null;
+  state.picker = null;
+  void stopRun().catch(error);
   disposeUnitPreview();
-  state.abort?.abort();
-  state.run?.controller.stop();
-  state.shell?.dispose();
-  state.picker?.dispose();
+  shell?.dispose();
+  picker?.dispose();
 });
 
 $('serialChannel').addEventListener('change', () => {

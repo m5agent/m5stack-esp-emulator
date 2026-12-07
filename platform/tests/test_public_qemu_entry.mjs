@@ -17,6 +17,37 @@ import * as qemuFrame from '../web/public-qemu-frame.js';
 import * as qemuServo from '../web/public-qemu-servo.js';
 import * as qemuPeerPair from '../web/public-qemu-peer-pair.js';
 import * as qemuUnitExamples from '../web/public-qemu-unit-examples.js';
+import * as fingerprint2 from '../web/public-fingerprint2-examples.js';
+import * as miniScales from '../web/public-mini-scales.js';
+import * as servos8 from '../web/public-8servos-examples.js';
+import * as capGps from '../web/public-cap-gps-examples.js';
+import * as dofExamples from '../web/public-dof-examples.js';
+import * as moduleRadios from '../web/public-module-radio-examples.js';
+import * as instruments from '../web/public-instrument-examples.js';
+import * as uartUnits from '../web/public-uart-unit-examples.js';
+import * as nbiotExamples from '../web/public-nbiot-examples.js';
+import * as mqttUnitExamples from '../web/public-mqtt-unit-examples.js';
+import * as espNow from '../web/public-espnow-example.js';
+import * as gatewayH2 from '../web/public-gateway-h2-examples.js';
+import * as rui3Module from '../web/public-rui3-module-example.js';
+import * as portAUnitExamples from '../web/public-port-a-examples.js';
+import * as usbModuleExamples from '../web/public-usb-module-examples.js';
+import * as displayUnitExamples from '../web/public-display-unit-examples.js';
+import * as driveModuleExamples from '../web/public-drive-module-examples.js';
+import * as gpioExamples from '../web/public-gpio-unit-examples.js';
+import * as portBUnitExamples from '../web/public-port-b-examples.js';
+import * as serialSensorExamples from '../web/public-serial-sensor-examples.js';
+import * as pwmUnitExamples from '../web/public-pwm-unit-examples.js';
+import * as thermalExamples from '../web/public-thermal-example.js';
+import * as cores3SensorExamples from '../web/public-cores3-sensor-examples.js';
+import * as moduleLlm from '../web/public-module-llm-example.js';
+import * as audioModule from '../web/public-audio-module.js';
+import * as envExamples from '../web/public-env-examples.js';
+import * as facesModule from '../web/public-faces-module.js';
+import * as networkFixtures from '../web/public-network-fixtures.js';
+import * as qrcodeModule from '../web/public-qrcode-module.js';
+import * as modbusRtu from '../web/public-modbus-rtu.js';
+import * as usbHidExamples from '../web/public-usb-hid-examples.js';
 import {PublicQemuRuntime,QEMU_BROWSER_PROFILE} from '../web/public-qemu-runtime.js';
 import {GNSS_EXAMPLE_ID,supportsQemuGnssWorkbench} from '../web/public-qemu-gnss-example.js';
 
@@ -71,7 +102,7 @@ async function entry({search='',pageUrl=pageRoot,siteServiceUrl='',isolationErro
   element('referenceExample').options=[...html.matchAll(/<option value="([^"]+)"/g)]
     .map(([,value])=>({value,hidden:false,textContent:''}));
   const radios=new Map(['reference','url','local'].map(value=>[value,{value,checked:value==='reference'}]));
-  const document={getElementById:element,querySelectorAll:()=>[],
+  const document={addEventListener(){},getElementById:element,querySelectorAll:()=>[],
     querySelector(selector){if(selector.includes(':checked'))return [...radios.values()].find(item=>item.checked);
       const match=selector.match(/\[value="([^"]+)"\]/);return match?radios.get(match[1]):null;},
     createElement:makeElement,createTextNode:text=>({textContent:text})};
@@ -88,7 +119,7 @@ async function entry({search='',pageUrl=pageRoot,siteServiceUrl='',isolationErro
     throw new Error('Unexpected fetch '+url);
   };
   const dependencies=Object.fromEntries(required.map(name=>[name,()=>{throw new Error(`Unexpected execution boundary ${name}`);} ]));
-  Object.assign(dependencies,config,firmware,demoFirmware,uiflowFirmware,cloudStatus,qemuProfiles,qemuFrame,qemuServo,qemuPeerPair,qemuUnitExamples,{
+  Object.assign(dependencies,config,firmware,demoFirmware,uiflowFirmware,cloudStatus,qemuProfiles,qemuFrame,qemuServo,qemuPeerPair,qemuUnitExamples,qrcodeModule,facesModule,envExamples,moduleLlm,miniScales,servos8,capGps,rui3Module,espNow,gatewayH2,nbiotExamples,mqttUnitExamples,instruments,uartUnits,dofExamples,moduleRadios,gpioExamples,portAUnitExamples,usbModuleExamples,displayUnitExamples,driveModuleExamples,portBUnitExamples,serialSensorExamples,pwmUnitExamples,thermalExamples,cores3SensorExamples,fingerprint2,modbusRtu,networkFixtures,usbHidExamples,audioModule,{
     siteRoot:()=>new URL(pageUrl),
     ensurePublicIsolation:async()=>{events.push('isolation');if(isolationError)throw isolationError;return isolation;},
     PublicMicroPythonRunner,deviceIdentityCapability,GNSS_EXAMPLE_ID,supportsQemuGnssWorkbench,
@@ -109,7 +140,7 @@ async function entry({search='',pageUrl=pageRoot,siteServiceUrl='',isolationErro
   windowFixture.parent=embedded?{}:windowFixture;
   const context=vm.createContext({...dependencies,document,window:windowFixture,
     navigator:{clipboard:{writeText:async url=>clipboard.push(url)}},location:{href:new URL(search,pageUrl).href,search},
-    URL:TestURL,URLSearchParams,Map,TextEncoder,TextDecoder,AbortController,DOMException,Blob,console,setTimeout,BroadcastChannel,
+    URL:TestURL,URLSearchParams,Map,TextEncoder,TextDecoder,AbortController,DOMException,Blob,console,setTimeout,clearTimeout,BroadcastChannel,
     fetch:fetchFixture,events,serviceRows,
   });
   vm.runInContext(body+`
@@ -300,6 +331,8 @@ cc1101Cleanup.state.picker=null;
 cc1101Cleanup.windowListeners.get('pagehide')();
 assert.equal(closeCount,2,'navigation closes the pair before the guest stop');
 assert.equal(pairOptions.canUse(),false);
+await cc1101Cleanup.state.stopping;
+
 assert.equal(stopped,true);
 const cc1101WrongBoard=await entry({search:'?device=cores3&autostart=0',cc1101Examples});
 cc1101WrongBoard.element('referenceExample').value='cc1101-rf-rx';

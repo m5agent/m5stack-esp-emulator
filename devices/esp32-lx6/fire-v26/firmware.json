@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "device_id": "fire-v26",
+  "uiflow2": {
+    "supported": true,
+    "firmware": {
+      "version": "v2.5.5",
+      "firmware_id": "1897200000000003412",
+      "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000003412/2122949597049339905/bin/2122949597049339906.bin"
+    }
+  },
+  "runtime": {
+    "backend": "esp32sim-esp32lx6",
+    "chip": "esp32",
+    "status": "boot-capable",
+    "display_protocol": "spi-ili9342",
+    "execution": "native-esp32sim",
+    "peripheral_status": "partial",
+    "blockers": [
+      "Guest board-level peripheral validation is incomplete. Microphone capture and power-key state transitions are not modeled."
+    ],
+    "esp32sim": {
+      "board": "m5stack-fire-v26",
+      "default": true,
+      "flash_bytes": 16777216,
+      "psram_bytes": 8388608,
+      "frame_size": [
+        320,
+        240
+      ]
+    },
+    "validation": {
+      "date": "2026-12-03",
+      "status": "native-boot-display-pass"
+    }
+  },
+  "cache_path": "platform/.cache/firmware/fire-v26/uiflow2.bin"
+}

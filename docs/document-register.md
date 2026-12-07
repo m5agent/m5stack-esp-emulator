@@ -6,6 +6,9 @@
 
 | 文档 | 职责 | 最近核对 | 范围 |
 | --- | --- | --- | --- |
+| [经典 ESP32 I2C 对端时钟证据](evidence/2026-12-06-classic-i2c-peer-clock/README.md) | 证据摘要 | `2026-12-06` | atom-lite 时钟型 Unit 就绪位与扫描吞吐、core2/cores3 对照；不含物理转换与电气结论 |
+| [Port A 复用板上 I2C 地址](evidence/2026-12-06-native-port-a-address-reuse/README.md) | 证据摘要 | `2026-12-06` | core2/StickC Plus2/AtomS3 上 DoF9@0x68 与板上 IMU 同会话并存、逐板引脚表与保留地址范围 |
+| [CoreS3 Port A Unit 寄存器资料](evidence/2026-12-05-native-port-a-final/register-sources.md) | 日期化验证 | `2026-12-05` | 五款 Unit、Mini BPS 地址冲突及 KMeter 驱动限制 |
 | [esp32sim 与封存后端对照](esp32sim-backend-benchmark-2026-11-27.md) | 日期化验证 | `2026-11-27` | 同固件原生与 WASM 中位数、旧缺口逐路径验证 |
 | [Arduino 文档和库缺陷](arduino-docs-defects-2026-11-27.md) | 日期化交接 | `2026-11-27` | 固定文档版本与行号、原版 UIFlow2 启动差异 |
 | [QEMU 后端封存记录](qemu-backend-freeze.md) | 运行时封存 | `2026-11-26` | 封存提交与标签、rollout 与二进制哈希、保留内容、重启步骤；不改变既有验证结论 |
@@ -161,14 +164,14 @@
 | [工程交接总览](engineering-handoff.md) | 人读交接 | `2026-11-03` | 先按本轮 P0 区分已完成、在推进和未开始，再给出产品边界、代码盘点、成熟度、阅读顺序、工作流、下一步和文档职责；新增“本轮收口”节（158 implemented/2 DEFER/41 层/模型 bug 入口）；动态事实仍链接权威入口 |
 | [工作流总台账](workstreams.md) | 工作流导航与当前在途 | `2026-11-03` | 维护已交付代码面、当前在途、推进顺序、下一验收门禁、稳定代码入口和未完成 Task ID；`UNIT-01` 标记为已完成（virtual-device），`UI-01` 外壳保真仍开放 |
 | [自动项目快照](project-snapshot.md) | 生成事实 | `2026-11-03` | 分别记录 catalog 日期、当前事实复核和最新 evidence；从 profile/evidence/Backlog 自动生成设备、样本、缺口、Task、测试规模，并盘点权威页和委派文档的新鲜度 |
-| [项目当前状态](project-status.md) | 当前结论 | `2026-11-23` | 运行时、设备和已验证范围、风险及复核后的当前版本 |
-| [项目 Backlog](project-backlog.md) | 待办 | `2026-11-23` | 开放问题、P0–P2 任务、依赖及验收条件 |
-| [代码与验证入口地图](code-map.md) | 实现地图 | `2026-11-14` | 当前源码、FirmwareManifest/Secure Boot、runtime priority、Core2 flash-IPC/timer/stateful-SSI/cross-core、CIDR/domain/CNAME、multicast/unicast discovery、worker-local QEMU 与 `qemu-unified` partition fencing、namespace/container-local execution、Unit、测试/evidence/文档生成入口；包含 `SVC-03` 的低风险拆分顺序 |
-| [验证证据台账](validation-ledger.md) | 证据历史 | `2026-11-03` | 按日期追加当时结论、检查项和 evidence，不反向定义当前能力 |
+| [项目当前状态](project-status.md) | 当前结论 | `2026-12-03` | 运行时、设备和已验证范围、风险及复核后的当前版本 |
+| [项目 Backlog](project-backlog.md) | 待办 | `2026-12-03` | 开放问题、P0–P2 任务、依赖及验收条件 |
+| [代码与验证入口地图](code-map.md) | 实现地图 | `2026-12-03` | 当前源码、FirmwareManifest/Secure Boot、runtime priority、Core2 flash-IPC/timer/stateful-SSI/cross-core、CIDR/domain/CNAME、multicast/unicast discovery、worker-local QEMU 与 `qemu-unified` partition fencing、namespace/container-local execution、Unit、测试/evidence/文档生成入口；包含 `SVC-03` 的低风险拆分顺序 |
+| [验证证据台账](validation-ledger.md) | 证据历史 | `2026-12-03` | 按日期追加当时结论、检查项和 evidence，不反向定义当前能力 |
 | [GitHub issues #2–#10 顺序复测](evidence/2026-10-27-issues-2-10/README.md) | 历史证据 | `2026-10-27` | 固定最终 runtime、session、固件、串口/QOM/帧/evidence 哈希；#2/#3 失败保持 open，#4–#10 的限定虚拟设备结论不转授物理硬件 |
 | [证据保留规则](evidence-retention.md) | 交付契约 | `2026-10-27` | 必要 fixture、哈希、精简总结和复现入口；历史 raw 外置，普通 CI 与显式归档审计分开 |
 | [纯浏览器执行调研](browser-runtime-feasibility.md) | 架构调查 | `2026-10-28` | esp-online-tester 固定源码、体积与板级范围；独立源码构建的当前浏览器实验及不可继承边界 |
-| [GitHub Pages 虚拟设备部署](pages-deployment.md) | 部署契约 | `2026-11-19` | 正式 Pages 产物身份、发布门禁和浏览器范围 |
+| [GitHub Pages 虚拟设备部署](pages-deployment.md) | 部署契约 | `2026-12-03` | 正式 Pages 产物身份、发布门禁和浏览器范围 |
 | [WASM 性能与多设备计划](plans/2026-10-29-wasm-performance-devices.md) | 本轮交付计划 | `2026-10-29` | 共享帧、宿主等待、正常时钟候选和四板逐例准入；归档、验证和 PR 交付范围 |
 | [运动、电源与复位修复](plans/2026-10-29-motion-power-device-adaptation.md) | 当前交付计划 | `2026-10-29` | Arduino/UIFlow 舵机输出、板级 PMIC 与保持供电、同实例复位、剩余 Atom/Stick 接入 |
 | [StackChan Arduino 浏览器兼容性](stackchan-arduino-browser.md) | 固件行为与实现边界 | `2026-10-29` | 固定 Dance 的扭矩策略、真实串口/位置诊断、S3 Flash QIOR 相位与同实例复位 |
@@ -261,7 +264,7 @@
 | [Unit Relay/Relay2 hard-reset边界](evidence/2026-10-29-unit-hard-reset-output-boundary/README.md) | 当前 Unit 复位证据 | `2026-10-29` | `0087` 让共享 GPIO reset 先建立复位后电平/通知 observer，再走正常 listener；AtomS3R 同固件 A/B 中 pre-fix 单 Relay/Relay2 计数跨 reset 泄漏，fixed 在 reset 清零后分别从独立高电平重新计数；数字 GPIO only，机械/电气/其它 Unit reset 不继承 |
 | [FlashLight cold-route四host](evidence/2026-10-29-flashlight-cold-route-four-host/README.md) | 当前 Unit 冷启动证据 | `2026-10-29` | `0047/e318` 在 CoreS3/AtomS3R/StickS3/StopWatch 用原厂constructor、100%/220ms Flash和Run替换，从`ready-low`到`flash-active`再回`ready-low`；actual QOM mounted replay PASS，实时Web、动态S1/PWM/光电/热/真机不继承 |
 | [esp32sim 迁移指南](esp32sim-migration.md) | 调用与部署指南 | `2026-11-27` | 三台设备的运行时选择、输入、API 差异与证据边界 |
-| [Device Service API](device-service-api.md) / [OpenAPI](device-service.openapi.yaml) | 契约 | `2026-11-24` | HTTP 与 OpenAPI，对应 Device Service 1.102.0 |
+| [Device Service API](device-service-api.md) / [OpenAPI](device-service.openapi.yaml) | 契约 | `2026-12-01` | HTTP 与 OpenAPI，对应 Device Service 1.103.0 |
 | [Tab5 ST7123 单点拖动](evidence/2026-11-17-tab5-st7123-drag/README.md) | 原生来宾证据 | `2026-11-17` | 来宾正反向轨迹、释放以及原版回归 |
 | [Tab5 ST7123 关机锁存](evidence/2026-11-17-tab5-power-latch/README.md) | 原生来宾证据 | `2026-11-17` | 原版关机脉冲、EN、重启和 ZIP 取证 |
 | [Tab5 ST7123 长按](evidence/2026-11-17-tab5-st7123-hold/README.md) | 原生来宾证据 | `2026-11-17` | 单触点持续、释放及原版关机总线请求 |

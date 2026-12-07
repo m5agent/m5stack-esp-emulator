@@ -1,0 +1,52 @@
+{
+  "validation": "virtual-device validation",
+  "runtime_commit": "f7848793ed8a39cb2d839dad477e9fca238362ae",
+  "runtime_sha256": "1736a16b12467e9bac210eda979ac1eb9cef08ceeacb4160ea442f7c48aba31b",
+  "cases": [
+    {
+      "device": "cores3",
+      "firmware_sha256": "9867ac7fc10f1a419a932c8369c80dbae2aa88faa2d53f22e66dfb2c9620f091",
+      "pins": [
+        2,
+        1
+      ],
+      "readback": [
+        "NATIVE_BYTE bytebutton 165 1 87 67 1",
+        "NATIVE_BYTE byteswitch 90 1 86 67 1",
+        "MATRIX_PASS"
+      ],
+      "stop": "stopped; purge=0"
+    },
+    {
+      "device": "dial",
+      "firmware_sha256": "6860c57639b4021deea480b913dfad75fe528ee53bb3263e32ab9d550d53be5e",
+      "pins": [
+        13,
+        15
+      ],
+      "readback": [
+        "NATIVE_PORT_A joystick2 (1234, 2345) 1",
+        "NATIVE_PORT_A ncir2 (31.25, 24.5)",
+        "NATIVE_PORT_A 4relay 1 (0, 1, 0, 0)",
+        "MATRIX_PASS"
+      ],
+      "stop": "stopped; purge=0"
+    },
+    {
+      "device": "basic-v27",
+      "firmware_sha256": "720056945e4dbed76fb2c5c844f88ea6576233e3daedf19d0cb102460b0ee38d",
+      "pins": [
+        21,
+        22
+      ],
+      "readback": [
+        "NATIVE_PORT_A joystick2 (1234, 2345) 1",
+        "NATIVE_PORT_A ncir2 (31.25, 24.5)",
+        "NATIVE_PORT_A 4relay 1 (0, 1, 0, 0)",
+        "MATRIX_PASS"
+      ],
+      "stop": "stopped; purge=0",
+      "image": "4 MiB variant"
+    }
+  ]
+}

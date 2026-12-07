@@ -31,7 +31,9 @@ ROM_NAME = "esp32s3_rev0_rom.elf"
 CLASSIC_ROM_NAME = "esp32_rev300_rom.elf"
 P4_ROM_NAME = "esp32p4_rev0_rom.elf"
 P4_REV3_ROM_NAME = "esp32p4_rev300_rom.elf"
+COREP4X_FACTORY_SHA256 = "858b1c2194a9be201731c141ce87f4887149affef36b343cbc9761fddb278970"
 C6_ROM_NAME = "esp32c6_rev0_rom.elf"
+C61_ROM_NAME = "esp32c61_rev100_rom.elf"
 MAX_PCM_BYTES = 16 * 1024 * 1024
 CARDPUTER_SOFTAP_DEVICE = "cardputer-adv"
 DUAL_KMETER_BOARD = "m5stack-cores3+dual-kmeter"
@@ -46,6 +48,9 @@ class Board:
     size: tuple[int, int] | None
     chip_id: int = 9
     touch: bool = False
+    repl: str = "uart0"
+    uiflow2: bool = False
+    needs_uart_dupterm: bool = False
 
     @property
     def control_name(self):
@@ -53,16 +58,32 @@ class Board:
         return "m5stack-cores3" if self.name == DUAL_KMETER_BOARD else self.name
 
     @property
-    def is_tab5(self):
+    def is_p4(self):
         return self.chip_id == 0x12
 
     @property
+    def is_tab5(self):
+        return self.name.startswith("m5stack-tab5")
+
+    @property
+    def has_review_sta_radio(self):
+        return self.chip_id in {0, 9, 13}
+
+    @property
+    def repl_console(self):
+        return self.repl
+
+    @property
+    def backend(self):
+        return "esp32sim-esp32c61" if self.chip_id == 0x14 else BACKEND
+
+    @property
     def rom_name(self):
-        return {0: CLASSIC_ROM_NAME, 13: C6_ROM_NAME}.get(self.chip_id, ROM_NAME)
+        return {0: CLASSIC_ROM_NAME, 13: C6_ROM_NAME, 0x12: P4_REV3_ROM_NAME, 0x14: C61_ROM_NAME}.get(self.chip_id, ROM_NAME)
 
 
 def _load_boards():
-    groups = {"esp32-lx6": 0, "esp32-s3": 9, "esp32-c6": 13, "esp32-p4": 0x12}
+    groups = {"esp32-lx6": 0, "esp32-s3": 9, "esp32-c6": 13, "esp32-p4": 0x12, "esp32-c61": 0x14}
     catalog = json.loads((ROOT / "devices/catalog.source.json").read_text())
     boards, variants = {}, {}
     for device in catalog["devices"]:
@@ -74,6 +95,11 @@ def _load_boards():
             native["board"], native["flash_bytes"], native["psram_bytes"],
             tuple(native["frame_size"]) if "frame_size" in native else None,
             groups[device["group"]], native.get("touch", False),
+            "usb" if device["group"] in {"esp32-c6", "esp32-c61"} else "uart0",
+            device.get("uiflow2", {}).get("supported") is True,
+            # Tab5 v2.5.5 does not expose the MicroPython REPL on USB-JTAG.
+            device_id == "tab5"
+            or (device["group"] == "esp32-s3" and device_id not in {"atoms3", "atom-echos3r"}),
         )
         boards[device_id] = board
         if native.get("variants"):
@@ -87,18 +113,19 @@ def _load_boards():
 
 BOARDS, BOARD_VARIANTS = _load_boards()
 TAB5_PANELS = {
+    "auto": replace(BOARDS["tab5"], name="m5stack-tab5-auto"),
     "gt911-ili9881c": BOARDS["tab5"],
     **BOARD_VARIANTS["tab5"],
 }
 SD_DEVICES = frozenset({
-    "cores3", "stackchan", "cardputer", "cardputer-adv", "tab5", "basic-v27",
+    "cores3", "stackchan", "cardputer", "cardputer-adv", "tab5", "basic-v27", "fire-v26", "m5go-v26", "m5paper",
     "core2", "paperdiy", "papermono", "papers3", "papercolor", "stamplc",
 })
-CAMERA_DEVICES = frozenset({"cores3", "stackchan", "atoms3r-cam", "atoms3r-m12"})
+CAMERA_DEVICES = frozenset({"timercamera", "cores3", "stackchan", "atoms3r-cam", "atoms3r-m12"})
 CAMERA_SEQUENCE_DEVICES = frozenset({"atoms3r-cam", "atoms3r-m12"})
 GROVE_TMP105_DEVICES = frozenset({"atom-echo", "basic-v27"})
 ATOM_IO_DEVICES = frozenset({"atom-echo", "atomu", "atom-lite", "atom-matrix", "atom-matrix-v11"})
-REPL_DEVICES = ATOM_IO_DEVICES | {"atoms3", "cores3", "core2", "stickc-plus2", "tab5"}
+REPL_DEVICES = frozenset(device_id for device_id, board in BOARDS.items() if board.uiflow2)
 S3_ATOM_IO_PINS = {
     "atoms3-lite": 41, "atoms3u": 41, "atom-echos3r": 41,
     "atoms3r-cam": 41, "atoms3r-m12": 41,
@@ -139,6 +166,10 @@ BOARD_STATE_DEVICES = frozenset({
     "stickc-plus2", "sticks3", "stopwatch",
 })
 NATIVE_BOARD_STATE_PATHS = {
+    "chain-captain": {name: f"/machine/board/{name}" for name in ("pmic", "chain", "rgb")},
+    "corematrix": {name: f"/machine/board/{path}" for name, path in (
+        ("pm1", "pmic"), ("ioe1", "ioe1"), ("matrix", "matrix"), ("imu", "imu"),
+    )},
     "nanoc6": {"rgb": "/machine/board/rgb", "ir": "/machine/board/ir",
                "button": "/machine/soc/gpio/9"},
     "nesso-n1": {name: f"/machine/board/{path}" for name, path in (
@@ -159,12 +190,11 @@ def supports_device_state(device, features):
             or device in NATIVE_BOARD_STATE_PATHS and "expanded-board-state" in features
             or device in BOARD_STATE_DEVICES and "board-device-state" in features)
 
-# Normalized Flash digests with same-firmware HTTP session comparison.
-# Keep unspecified images and legacy-only feature requests on esp-emu.
-TAB5_DEFAULT_FIRMWARE = {
-    "507f2aeeddfdd71357c019122cc76785b710ba24a4dc3adeb840d61c9ee8b1a7": "st7123",
-    "4da826b590d879ccb7728b20257c1847a8093868eb2752600994f1242438bdeb": "gt911-ili9881c",
-}
+def partition_table_offset(device_id, firmware_sha):
+    # The verified ESP-IDF UserDemo bootloader extends through 0x8000.
+    if device_id == "corep4x" and firmware_sha == COREP4X_FACTORY_SHA256:
+        return 0x9000
+    return 0x8000
 
 
 def p4_rom_name(flash):
@@ -191,11 +221,11 @@ class Installation:
         return cls(folder / "esp32sim", rom_dir / ROM_NAME, folder / "runtime.json")
 
     def binary_for(self, board):
-        return self.binary.with_name("esp32sim-p4") if board.is_tab5 else self.binary
+        return self.binary.with_name("esp32sim-p4") if board.is_p4 else self.binary
 
     def runtime_paths(self, board, lock):
         if not board.is_tab5:
-            return [self.binary, self.board_rom(board)]
+            return [self.binary_for(board), self.board_rom(board)]
         return [
             self.binary_for(board),
             *(self.rom.with_name(name) for name in (P4_ROM_NAME, P4_REV3_ROM_NAME, C6_ROM_NAME)),
@@ -215,7 +245,7 @@ class Installation:
             manifest = json.loads(self.manifest.read_text())
             binary, *assets = self.runtime_paths(board, lock)
             digest = asset_sha(binary)
-            expected_binary = manifest["p4_binary_sha256" if board.is_tab5 else "binary_sha256"]
+            expected_binary = manifest["p4_binary_sha256" if board.is_p4 else "binary_sha256"]
             if (manifest["commit"] != lock["commit"] or expected_binary != digest
                     or manifest["service_patch_sha256"] != lock["service_patch_sha256"]
                     or not os.access(binary, os.X_OK)):
@@ -331,13 +361,22 @@ def spawn_command(installation, board, fd, flash, *, sd=None, cam=None, mic=None
         "--boot", "rom", "--flash-image", str(flash), "--console", "none",
         "--service-fd", str(fd),
     ]
-    uses_fixture = network and (
+    timer_capture = (network and network["profile"] == "esp32sim-softap"
+                     and board.name == "m5stack-timercamera")
+    uses_fixture = timer_capture or network and (
         network["profile"] in {REVIEW_STA_PROFILE, STICKS3_PROVISION_PROFILE, CARDPUTER_SOFTAP_PROFILE} or hci_port is not None
     )
     if fixture_fd is not None:
         if (not uses_fixture
-                or network["mode"] != "restricted" or board.is_tab5 or fixture_mac is None or fixture_fd == fd):
+                or network["mode"] != "restricted" or board.is_p4 or fixture_mac is None or fixture_fd == fd):
             raise ValueError("esp32sim requires a separate restricted fixture socket")
+        if timer_capture:
+            if portal_mac is None:
+                raise ValueError("TimerCamera capture requires a virtual station")
+            settings = f"ssid={network['ssid']},mac={portal_mac}"
+            if network["psk"]:
+                settings += f",psk={network['psk']}"
+            command += ["--wifi-sta", settings]
         if network["profile"] == STICKS3_PROVISION_PROFILE:
             if board.name != "m5stack-sticks3" or portal_mac is None:
                 raise ValueError("esp32sim provisioning requires the StickS3 portal station")
@@ -354,9 +393,13 @@ def spawn_command(installation, board, fd, flash, *, sd=None, cam=None, mic=None
         command += ["--mac", fixture_mac]
     elif uses_fixture:
         raise ValueError("esp32sim fixture socket is missing")
-    if board.chip_id in {0, 13}:
-        command += ["--chip", "esp32" if board.chip_id == 0 else "c6",
-                    "--flash-mb", str(board.flash >> 20)]
+    chip = {0: "esp32", 13: "c6", 0x14: "c61"}.get(board.chip_id)
+    if chip:
+        command += ["--chip", chip, "--flash-mb", str(board.flash >> 20)]
+    if board.name == "m5stack-chain-captain":
+        command += ["--flash-mb", str(board.flash >> 20), "--psram-mb", str(board.psram >> 20)]
+    if chip == "c61":
+        command += ["--psram-mb", str(board.psram >> 20)]
     if board.is_tab5:
         lock = json.loads(LOCK.read_text())["tab5_c6"]
         paths = {"rom": installation.rom.with_name(C6_ROM_NAME)}
@@ -384,7 +427,9 @@ def spawn_command(installation, board, fd, flash, *, sd=None, cam=None, mic=None
         settings = f"ssid={network['ssid']}"
         if network["psk"]:
             settings += f",psk={network['psk']}"
-        if network.get("profile") == "esp32sim-softap":
+        if timer_capture:
+            command += ["--wifi", "ssid=timer-camera-validation-fixture", "--net", "restricted"]
+        elif network.get("profile") == "esp32sim-softap":
             command += ["--wifi-sta", settings]
         else:
             command += ["--wifi", settings, "--net", network.get("mode", "nat")]
@@ -415,6 +460,21 @@ def input_command(device, payload, *, board=None):
     action = action.lower()
     settle = action_seconds(payload, "settle_seconds", 0.3, minimum=0)
     board = board or BOARDS[device]
+    if kind == "chain-input" and device == "chain-captain":
+        accessory = payload.get("accessory")
+        layouts = {
+            "encoder": (1, (("count", -32768, 32767), ("delta", -32768, 32767), ("button", 0, 1))),
+            "joystick": (2, (("x", 0, 65535), ("y", 0, 65535), ("button", 0, 1))),
+            "key": (3, (("button", 0, 1),)),
+            "angle": (4, (("value", 0, 4095),)),
+            "tof": (5, (("mm", 0, 65535),)),
+        }
+        if not isinstance(accessory, str) or accessory not in layouts:
+            raise ServiceError("invalid_input", "Unknown Chain accessory", 400)
+        index, fields = layouts[accessory]
+        values = tuple(bounded_int(payload.get(field), field, maximum, minimum=minimum)
+                       for field, minimum, maximum in fields)
+        return "chain-input", (index, accessory, *values), settle
     if kind == "module-llm" and device == "cores3":
         if action in {"attach", "detach"}:
             return "module-llm", (action,), settle
@@ -448,7 +508,7 @@ def input_command(device, payload, *, board=None):
             return "encoder-step", (delta,), settle
         period = validate_encoder_edge_period_ms(payload.get("edge_period_ms", DEFAULT_EDGE_PERIOD_MS))
         return "encoder", (delta, period), settle
-    if device == "tab5" and kind == "touch-contact":
+    if device in {"tab5", "corep4x"} and kind == "touch-contact":
         width, height = BOARDS[device].size
         contact = bounded_int(payload.get("contact_id"), "contact_id", 4)
         x = bounded_int(payload.get("x"), "x", width - 1)
@@ -469,6 +529,10 @@ def input_command(device, payload, *, board=None):
     if kind in {"key", "keyboard", "button"}:
         field = "control" if kind == "button" else "key"
         name = control_name(payload.get(field), field)
+        if device == "corematrix" and kind in {"button", "key"} and name in {"a", "b", "c"}:
+            if action not in {"down", "up"}:
+                raise ServiceError("invalid_input", "CoreMatrix matrix keys require down or up", 400)
+            return "key-edge", (name, int(action == "down")), settle
         if kind == "key" and name in {"p", "3"} and device in {
             "cores3", "papercolor", "papermono", "stackchan", "sticks3", "stopwatch",
         }:
@@ -491,10 +555,12 @@ def input_command(device, payload, *, board=None):
         mapped = gpio_button(device, name) if kind in {"button", "key"} else None
         if mapped and action in {"down", "up"}:
             return "button", (mapped, int(action == "up"), 0), settle
-        nesso_key = ({"key1": "A", "key2": "B", "a": "A", "b": "B"}.get(name)
+        expander_key = ({"key1": "A", "key2": "B", "a": "A", "b": "B"}.get(name)
                      if kind in {"button", "key"} and device == "nesso-n1" else None)
-        if nesso_key and action in {"down", "up"}:
-            return "key", (nesso_key, action), settle
+        if device == "unit-c6l" and kind in {"button", "key"} and name in {"a", "key1"}:
+            expander_key = "A"
+        if expander_key and action in {"down", "up"}:
+            return "key", (expander_key, action), settle
         if action not in ("tap", "click", "hold"):
             raise ServiceError("invalid_input", "Expected tap, click or hold", 400)
         duration = action_seconds(payload, "seconds", 1, maximum=10 if kind == "button" else 5) if action == "hold" else (
@@ -502,12 +568,12 @@ def input_command(device, payload, *, board=None):
         hold = math.ceil(duration * 1000)
         if mapped:
             return "button", (mapped, 0, hold), settle
-        if nesso_key:
-            return "key", (nesso_key, "down", hold), settle
+        if expander_key:
+            return "key", (expander_key, "down", hold), settle
         if kind in {"button", "key"}:
-            if device in {"cores3", "stackchan"} and name == "power":
+            if device in {"cores3", "stackchan", "corematrix"} and name in {"power", "pwr"}:
                 return "pwrkey", (hold,), settle
-            if device in {"papercolor", "papermono", "sticks3", "stopwatch"} and name in {"power", "pwr"}:
+            if device in {"papercolor", "papermono", "sticks3", "stopwatch", "chain-captain"} and name in {"power", "pwr"}:
                 if action == "hold":
                     raise ServiceError("not_supported_on_runtime", "This PM1 model exposes a power-key pulse", 409)
                 return "pwrkey", (), settle
@@ -521,8 +587,10 @@ def input_command(device, payload, *, board=None):
                 return "pmic-key", ("long" if action == "hold" else "short",), settle
         if kind != "button" and device in {"cardputer", "cardputer-adv"}:
             key = KEY_ALIASES.get(name, name)
-            if key in KEYS:
-                return "key", (key, hold), settle
+            if key not in KEYS:
+                raise ServiceError("not_supported_on_runtime",
+                                   f"Keyboard key {name!r} has no esp32sim mapping for {device}", 409)
+            return "key", (key, hold), settle
     if kind == "imu":
         accel = vector(payload, "accel", 32)
         gyro = vector(payload, "gyro", 4000)
@@ -610,7 +678,7 @@ def gpio_button(device, name):
         return "a" if name == "a" else None
     if device == "stickc-plus2" and name in {"c", "pwr", "power"}:
         return "pwr"
-    if device == "basic-v27":
+    if device in {"basic-v27", "fire-v26", "m5go-v26", "m5paper", "chain-captain"}:
         return name if name in {"a", "b", "c"} else None
     if device in {"papermono", "papercolor"}:
         return {
@@ -642,7 +710,7 @@ def battery_command(device, board, payload):
         if board.name == "m5stack-core2-axp192":
             return "battery", (number("mv", 65535), number("ma", 32767, -32768))
         return "battery", (number("mv", 16383), number("percent", 100), flag("charging"))
-    if device == "basic-v27":
+    if device in {"basic-v27", "fire-v26", "m5go-v26"}:
         return "battery", (number("bars", 4), flag("charging"), flag("full"))
     if device == "nesso-n1":
         return "battery", (number("mv", 65535), number("ma", 32767, -32768),
@@ -680,6 +748,31 @@ def decode_frame(data, board):
     if (width, height) != board.size or len(data) != 5 + width * height * 2:
         raise ServiceError("invalid_runtime_frame", "Unexpected esp32sim framebuffer geometry", 502)
     return width, height, data[5:]
+
+
+def read_guest_progress(control):
+    reply = control.request("guest-progress")
+    progress = reply.get("value") if isinstance(reply, dict) else None
+
+    def is_counter(value):
+        return type(value) is int and value >= 0
+
+    if (isinstance(progress, dict)
+            and type(progress.get("schema_version")) is int and progress["schema_version"] == 1
+            and progress.get("source") == "runtime" and progress.get("kind") == "retired_instructions"
+            and all(is_counter(progress.get(key)) for key in ("value", "virtual_time_ns", "reset_count"))
+            and "last_reset_reason" in progress):
+        reason = progress["last_reset_reason"]
+        cores = progress.get("cores")
+        if (((progress["reset_count"] == 0 and reason is None)
+             or (progress["reset_count"] > 0 and is_counter(reason)))
+                and isinstance(cores, list) and cores
+                and all(isinstance(core, dict) and is_counter(core.get("id"))
+                        and core["id"] == index and is_counter(core.get("retired"))
+                        for index, core in enumerate(cores))
+                and progress["value"] == sum(core["retired"] for core in cores)):
+            return progress
+    raise ServiceError("invalid_runtime_state", "Invalid esp32sim guest-progress sample", 502)
 
 
 def read_state(control):
@@ -755,9 +848,13 @@ def state_type(value):
 class Control:
     """Single socket reader, bounded waits, and a reply ID for each scheduler sample."""
 
+    IDLE_TIMEOUT_SECONDS = 15
+
     def __init__(self, sock, on_text, on_audio, on_stereo=None):
         self.socket = sock
-        self.socket.settimeout(5)
+        # A busy host can leave a guest unscheduled for several seconds.
+        # Keep the stream open through a bounded scheduling gap.
+        self.socket.settimeout(self.IDLE_TIMEOUT_SECONDS)
         self.on_text = on_text
         self.on_audio = on_audio
         self.on_stereo = on_stereo
@@ -823,7 +920,11 @@ class Control:
             raise ServiceError("runtime_control_unavailable", "esp32sim control socket closed", 503) from error
 
     def request(self, op, args=(), *, allow_disconnect=False):
-        deadline = time.monotonic() + 10
+        # Frame observation can wait as long as the native transport stays open.
+        reply_timeout = self.IDLE_TIMEOUT_SECONDS if op == "frame" else 10
+        if op == "guest-progress":
+            reply_timeout = 1
+        deadline = time.monotonic() + reply_timeout
         with self.condition:
             if self.closed or len(self.pending) >= 32:
                 raise ServiceError("runtime_control_unavailable", "esp32sim control unavailable", 503)

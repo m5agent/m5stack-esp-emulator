@@ -2,8 +2,8 @@
   "schema_version": 1,
   "scope": "Every documented Device Service HTTP operation; positive functionality and rejection-only coverage are distinct.",
   "contract": "docs/device-service.openapi.yaml",
-  "contract_version": "1.102.0",
-  "contract_sha256": "f085aff35ddd0973eb67e10f20d4b713e30f55a4f12d4b5062c21e0c0f812764",
+  "contract_version": "1.103.0",
+  "contract_sha256": "83b764806f6a16beb18d3651977c6e59e0602de0c44363d6a24b66a7438e6e33",
   "validation_category": "virtual-device and live HTTP; hardware NOT RUN",
   "operation_id_format": "METHOD /OpenAPI/path/{parameter}",
   "operations": [
@@ -186,6 +186,15 @@
       "case_ids": [
         "POST /program-revisions invalid-admission"
       ],
+      "positive_status": "NOT RUN"
+    },
+    {
+      "operation_id": "POST /program-revisions/gc",
+      "method": "POST",
+      "path": "/program-revisions/gc",
+      "phase": "checkpoint-store",
+      "required_fixtures": ["source-revision-store"],
+      "case_ids": ["POST /program-revisions/gc invalid-admission"],
       "positive_status": "NOT RUN"
     },
     {
@@ -849,6 +858,24 @@
       "case_ids": [
         "GET /firmware/{firmware_id}/analysis missing-resource"
       ],
+      "positive_status": "NOT RUN"
+    },
+    {
+      "operation_id": "POST /firmware/{firmware_id}/pin",
+      "method": "POST",
+      "path": "/firmware/{firmware_id}/pin",
+      "phase": "firmware-intake",
+      "required_fixtures": ["stored-firmware"],
+      "case_ids": ["POST /firmware/{firmware_id}/pin missing-resource"],
+      "positive_status": "NOT RUN"
+    },
+    {
+      "operation_id": "DELETE /firmware/{firmware_id}/pin",
+      "method": "DELETE",
+      "path": "/firmware/{firmware_id}/pin",
+      "phase": "firmware-intake",
+      "required_fixtures": ["stored-firmware"],
+      "case_ids": ["DELETE /firmware/{firmware_id}/pin missing-resource"],
       "positive_status": "NOT RUN"
     },
     {
@@ -1559,6 +1586,20 @@
       "payload": {}
     },
     {
+      "case_id": "POST /program-revisions/gc invalid-admission",
+      "operation_id": "POST /program-revisions/gc",
+      "method": "POST",
+      "path": "/program-revisions/gc",
+      "coverage": "rejection-only",
+      "expected_status": [
+        400,
+        401
+      ],
+      "payload": {
+        "unexpected": true
+      }
+    },
+    {
       "case_id": "GET /program-revisions/{revision_id} missing-resource",
       "operation_id": "GET /program-revisions/{revision_id}",
       "method": "GET",
@@ -1703,7 +1744,6 @@
       "error_codes": ["unauthorized"]
     },
     {
-      "case_id": "GET /capacity",
       "case_id": "GET /devices/{device_id}/network-capabilities cardputer-adv",
       "operation_id": "GET /devices/{device_id}/network-capabilities",
       "method": "GET",
@@ -2107,6 +2147,23 @@
       "expected_status": [
         404
       ]
+    },
+    {
+      "case_id": "POST /firmware/{firmware_id}/pin missing-resource",
+      "operation_id": "POST /firmware/{firmware_id}/pin",
+      "method": "POST",
+      "path": "/firmware/ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff/pin",
+      "coverage": "rejection-only",
+      "expected_status": [404],
+      "payload": {"ttl_seconds": 60}
+    },
+    {
+      "case_id": "DELETE /firmware/{firmware_id}/pin missing-resource",
+      "operation_id": "DELETE /firmware/{firmware_id}/pin",
+      "method": "DELETE",
+      "path": "/firmware/ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff/pin",
+      "coverage": "rejection-only",
+      "expected_status": [404]
     },
     {
       "case_id": "GET /sessions",

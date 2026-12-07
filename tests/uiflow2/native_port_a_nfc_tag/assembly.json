@@ -1,0 +1,10 @@
+[
+  {
+    "id": "nfc",
+    "unit_id": "nfc",
+    "port_id": "port-a",
+    "initial": {
+      "tag-present": true
+    }
+  }
+]

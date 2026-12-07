@@ -39,7 +39,7 @@ class PeripheralInventoryTests(unittest.TestCase):
                 if not row["complete"]
             },
             {
-                "tab5", "atoms3", "atoms3-lite", "dial", "stickc",
+                "tab5", "corep4x", "corematrix", "tough", "fire-v26", "unit-c6l", "m5go-v26", "m5paper", "chain-captain", "timercamera", "atoms3", "atoms3-lite", "dial", "stickc",
                 "stickc-plus", "stickc-plus-se", "stickc-plus2",
                 "atom-lite", "atom-matrix", "atom-matrix-v11", "atoms3u", "atom-echos3r", "atoms3r-cam", "atoms3r-m12",
                 "m5stick", "stickt2",

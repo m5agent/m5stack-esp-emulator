@@ -4,6 +4,7 @@
   "sku": "K141",
   "group": "esp32-s3",
   "category": "industrial",
+  "series": "stamp",
   "hardware": {
     "soc": "ESP32-S3FN8",
     "architecture": "xtensa-lx7",
@@ -86,9 +87,9 @@
     "supported": true,
     "m5ui": false,
     "firmware": {
-      "version": "v2.5.3",
+      "version": "v2.5.5",
       "firmware_id": "1897200000000001222",
-      "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000001222/2098280653347049473/bin/2098280653347049474.bin"
+      "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000001222/2122949834350477314/bin/2122949834350477315.bin"
     }
   },
   "group_label": "ESP32-S3",

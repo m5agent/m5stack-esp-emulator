@@ -4,6 +4,7 @@
   "sku": "C126",
   "group": "esp32-s3",
   "category": "atom",
+  "series": "atom",
   "hardware": {
     "soc": "ESP32-S3-PICO-1-N8R8",
     "architecture": "xtensa-lx7",
@@ -79,9 +80,9 @@
     "supported": true,
     "m5ui": false,
     "firmware": {
-      "version": "v2.5.3",
+      "version": "v2.5.5",
       "firmware_id": "1897200000000001772",
-      "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000001772/2098279973173547010/bin/2098279973173547011.bin"
+      "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000001772/2122949224620310530/bin/2122949224620310531.bin"
     }
   },
   "group_label": "ESP32-S3",

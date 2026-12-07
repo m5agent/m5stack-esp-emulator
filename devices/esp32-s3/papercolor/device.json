@@ -4,6 +4,7 @@
   "sku": "C151",
   "group": "esp32-s3",
   "category": "paper",
+  "series": "paper",
   "hardware": {
     "soc": "ESP32-S3R8",
     "architecture": "xtensa-lx7",
@@ -78,6 +79,7 @@
     },
     "esp32sim": {
       "board": "m5stack-papercolor",
+      "default": true,
       "flash_bytes": 16777216,
       "psram_bytes": 8388608,
       "frame_size": [
@@ -90,9 +92,9 @@
     "supported": true,
     "m5ui": false,
     "firmware": {
-      "version": "v2.5.3",
+      "version": "v2.5.5",
       "firmware_id": "1897200000000002033",
-      "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000002033/2098280498975690753/bin/2098280498975690754.bin"
+      "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000002033/2122949696710197249/bin/2122949696710197250.bin"
     }
   },
   "group_label": "ESP32-S3",

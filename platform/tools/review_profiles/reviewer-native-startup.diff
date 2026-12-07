@@ -1,0 +1,9 @@
+diff --git a/service/app.py b/service/app.py
+index 9bbfd0f..d0faeb9 100644
+--- a/service/app.py
++++ b/service/app.py
+@@ -219,2 +219,4 @@ ESP32SIM_REVIEW_DEVICE_MAP = {
+     "M5STACK_BASIC": "basic-v27",
++    "PAPERCOLOR": "papercolor",
++    "STACKCHAN": "stackchan",
+ }

@@ -94,6 +94,43 @@ class ProgramRevisionApiTests(_PackageFixture):
         self.popen.assert_not_called()
         self.assertFalse(self.target._program_lock.locked())
 
+    def test_gc_route_returns_the_service_collection(self):
+        self.api.collect_program_revisions = mock.Mock(return_value={
+            "revisions": {"removed": 2, "retained": 1, "referenced": 1,
+                          "live_sessions": 1, "removed_revision_ids": []},
+            "limits": {"max_revisions": 4096, "gc_enabled": True},
+        })
+        status, body, _ = self.request("POST", "/api/v1/program-revisions/gc", payload={})
+        self.assertEqual(status, 200)
+        self.assertTrue(body["limits"]["gc_enabled"])
+        self.assertEqual(body["revisions"]["removed"], 2)
+        self.api.collect_program_revisions.assert_called_once_with()
+
+    def test_gc_route_rejects_unknown_fields(self):
+        status, body, _ = self.request(
+            "POST", "/api/v1/program-revisions/gc",
+            payload={"unexpected": True})
+        self.assertEqual(status, 400)
+        self.assertEqual(body["error"]["code"], "invalid_program_revision_gc")
+
+    def test_pin_routes_forward_ttl_and_release(self):
+        firmware_id = "a" * 64
+        self.api.pin_firmware = mock.Mock(return_value={
+            "firmware_id": firmware_id, "expires_at": 1.0})
+        self.api.unpin_firmware = mock.Mock(return_value={
+            "firmware_id": firmware_id, "unpinned": True})
+        status, body, _ = self.request(
+            "POST", f"/api/v1/firmware/{firmware_id}/pin",
+            payload={"ttl_seconds": 60})
+        self.assertEqual(status, 200)
+        self.assertEqual(body["firmware_id"], firmware_id)
+        self.api.pin_firmware.assert_called_once_with(firmware_id, {"ttl_seconds": 60})
+        status, body, _ = self.request(
+            "DELETE", f"/api/v1/firmware/{firmware_id}/pin")
+        self.assertEqual(status, 200)
+        self.assertTrue(body["unpinned"])
+        self.api.unpin_firmware.assert_called_once_with(firmware_id)
+
     def test_public_save_get_and_duplicate_are_immutable_without_guest_work(self):
         first = self.create()
         record = self.api.program_packages.root / (first["revision_id"] + ".json")

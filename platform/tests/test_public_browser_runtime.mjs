@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
-import {PublicBrowserRuntime,getBrowserProfile,validateBrowserFirmware,decodeBrowserFrame,ESP32SIM_SOURCE_COMMIT,ESP32SIM_LEGACY_COMMIT} from '../web/public-browser-runtime.js';
+import {mock} from 'node:test';
+import {PublicBrowserRuntime,getBrowserProfile,resolveBrowserFirmwareProfile,validateBrowserFirmware,decodeBrowserFrame,ESP32SIM_SOURCE_COMMIT,ESP32SIM_LEGACY_COMMIT} from '../web/public-browser-runtime.js';
 import {createBrowserAudioPlayer} from '../web/public-browser-audio.js';
+import {parseLaunchConfig} from '../web/public-config.js';
 import {sha256Bytes} from '../web/sha256.js';
 
 const romSha = 'c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd';
@@ -36,6 +38,26 @@ assert.throws(()=>validateBrowserFirmware(overlap,getBrowserProfile('cores3')),{
 const corrupt = firmware(); new DataView(corrupt).setUint32(0x10000+28,0xfffffff,true);
 assert.throws(()=>validateBrowserFirmware(corrupt,getBrowserProfile('papers3')),{code:'truncated_firmware'});
 assert.equal(validateBrowserFirmware(firmware(0,0x1000),getBrowserProfile('stickc')),true);
+const corep4x = getBrowserProfile('corep4x');
+assert.equal(corep4x.board, 'm5stack-corep4x');
+assert.equal(corep4x.romChip, 'esp32p4-rev3');
+assert.deepEqual(corep4x.display, {width:480, height:480});
+const factoryLayout = new Uint8Array(firmware(0x12, 0x2000));
+factoryLayout.copyWithin(0x9000, 0x8000, 0x8040);
+factoryLayout.fill(0, 0x8000, 0x8040);
+assert.throws(()=>validateBrowserFirmware(factoryLayout,corep4x),{code:'merged_firmware_required'});
+assert.equal(validateBrowserFirmware(factoryLayout, {
+  ...corep4x, referenceSha256:sha256Bytes(factoryLayout),
+}),true);
+
+const basic = getBrowserProfile('basic-v27');
+const classicMerged = new Uint8Array(firmware(0,0x1000));
+classicMerged[0x1003] = 0x20;
+assert.equal(resolveBrowserFirmwareProfile(classicMerged,basic).flashMb,4);
+assert.equal(basic.flashMb,16);
+classicMerged[0x1003] = 0x30;
+assert.throws(()=>resolveBrowserFirmwareProfile(classicMerged,basic),{code:'flash_size_mismatch'});
+
 assert.equal(validateBrowserFirmware(firmware(13),getBrowserProfile('nanoc6')),true);
 assert.throws(()=>validateBrowserFirmware(firmware(0),getBrowserProfile('stickc')),{code:'merged_firmware_required'});
 assert.throws(()=>validateBrowserFirmware(firmware(9),getBrowserProfile('nanoc6')),{code:'firmware_chip_mismatch'});
@@ -84,6 +106,15 @@ assert.equal(runtime.observe().persistentStorage,false);
 assert.equal((await runtime.input({type:'touch',x:10,y:20,down:true})).delivery,'queued');
 assert.equal(JSON.parse(worker.calls.at(-1).data).down,1);
 await assert.rejects(runtime.input({type:'button',id:'power',down:true}),{code:'unsupported_control'});
+const originalProfile = runtime.profile;
+const indexed = {type:'touch-contact',slot:4,x:10,y:20,down:true};
+await assert.rejects(runtime.input(indexed),{code:'unsupported_control'});
+runtime.profile = corep4x;
+await runtime.input(indexed);
+assert.deepEqual(JSON.parse(worker.calls.at(-1).data),{t:'touch-contact',slot:4,x:10,y:20,down:1});
+await assert.rejects(runtime.input({...indexed,slot:5}),{code:'invalid_input'});
+runtime.profile = originalProfile;
+
 await runtime.pause();
 assert.equal(runtime.observe().status,'paused');
 await assert.rejects(runtime.input({type:'touch',x:10,y:20,down:true}),{code:'not_running'});
@@ -116,13 +147,90 @@ const newLane = (worker) => options({availableProfiles:currentManifest.profiles,
   assert.match(url,/runtime\/esp32sim\/runtime.json$/);
   return new Response(JSON.stringify(currentManifest));
 }});
+const docsFirmware = firmware();
+const docsSha = sha256Bytes(docsFirmware);
+const docsNetwork = {kind:'wifi-ntp',ssid:'Docs Example',psk:'***********'};
+const docsFixture = {device:'cores3',firmwareSha256:docsSha,network:docsNetwork};
+function docsRuntime(worker, fixtures, serve = true) {
+  const normal = newLane(worker);
+  return new PublicBrowserRuntime({...normal,fetchImpl:async (url, init) => {
+    if (url.endsWith('/docs-network-fixtures.json')) {
+      assert.equal(url,'https://example.test/repo/docs-network-fixtures.json');
+      assert.equal(init.redirect,'error');
+      return serve ? Response.json({version:1,fixtures}) : new Response('',{status:404});
+    }
+    return normal.fetchImpl(url);
+  }});
+}
+const docsWorker = new WorkerFixture();
+const docs = docsRuntime(docsWorker,[docsFixture]);
+const beforeEpoch = Math.floor(Date.now()/1000);
+await docs.start({device:'cores3',firmware:docsFirmware,docsNetworkKind:'wifi-ntp'});
+const epoch = docs.receipt.networkEpochSeconds;
+assert(epoch >= beforeEpoch && epoch <= Math.floor(Date.now()/1000));
+assert.equal(docs.receipt.networkFixture,'wifi-ntp');
+assert.deepEqual(docsWorker.calls.slice(-2),[
+  {op:'wifi',spec:`ssid=Docs Example,psk=***********,epoch=${epoch}`},
+  {op:'start',appDirect:false},
+]);
+docs.stop();
+
+for (const {fixtures,kind='wifi-ntp',serve=true} of [
+  {fixtures:[{...docsFixture,firmwareSha256:'0'.repeat(64)}]},
+  {fixtures:[{...docsFixture,device:'cardputer-adv'}]},
+  {fixtures:[docsFixture,docsFixture]},
+  {fixtures:[{...docsFixture,network:{...docsNetwork,psk:'password,epoch=1'}}]},
+  {fixtures:[docsFixture],kind:'arbitrary-network'},
+  {fixtures:[docsFixture],serve:false},
+]) {
+  const worker = new WorkerFixture();
+  const rejected = docsRuntime(worker,fixtures,serve);
+  await assert.rejects(rejected.start({device:'cores3',firmware:docsFirmware,docsNetworkKind:kind}),
+    {code:'browser_fixture_mismatch'});
+  assert.equal(worker.calls.length,0);
+}
+const unlistedFirmware = docsFirmware.slice(0);
+new Uint8Array(unlistedFirmware)[0x100ff] = 1;
+const standalone = parseLaunchConfig(new URLSearchParams({
+  device:'cores3', mode:'browser', engine:'esp32sim', firmware:'https://example.test/display.bin',
+  sha256:sha256Bytes(unlistedFirmware), network:'wifi-ntp',
+}), [{id:'cores3'}]);
+const standaloneRejected = docsRuntime(null,[docsFixture]);
+standaloneRejected.workerFactory = () => assert.fail('Unlisted standalone firmware must never create a Worker');
+await assert.rejects(standaloneRejected.start({
+  device:standalone.device.id, firmware:unlistedFirmware, docsNetworkKind:standalone.docsNetworkKind,
+}), {code:'browser_fixture_mismatch'});
+const noRequestWorker = new WorkerFixture();
+const noRequest = docsRuntime(noRequestWorker,[docsFixture]);
+await noRequest.start({device:'cores3',firmware:docsFirmware});
+assert(!noRequestWorker.calls.some(call=>call.op==='wifi'));
+noRequest.stop();
+
 const c3Worker = new WorkerFixture(), pcm = [];
 const c3 = new PublicBrowserRuntime({...newLane(c3Worker)});
 const player = {push:packet=>pcm.push(packet),close:()=>pcm.push('closed')};
 await c3.start({device:'cores3',firmware:firmware(),audio:{player}});
-await c3.input({type:'button',id:'p',down:true});
-assert.deepEqual(JSON.parse(c3Worker.calls.at(-1).data),{t:'power-key'});
-await c3.input({type:'button',id:'p',down:false});
+let powerKeyClock = 0;
+const powerKeyNow = mock.method(performance,'now',() => powerKeyClock);
+try {
+  const button = (id,down) => c3.input({type:'button',id,down});
+  const count = () => c3Worker.calls.filter(call=>call.op==='text').length;
+  for (const [duration,expected] of [[80,200],[1250,1250],[2700,2700],[5000,3000]]) {
+    const before = count();
+    await button('p',true);
+    await button('power',false);
+    assert.equal(count(),before);
+    powerKeyClock += 40;
+    await button('p',true);
+    powerKeyClock += duration - 40;
+    await button('p',false);
+    assert.deepEqual(JSON.parse(c3Worker.calls.at(-1).data),{t:'power-key',duration_ms:expected});
+    await button('p',false);
+    assert.equal(count(),before+1);
+  }
+} finally {
+  powerKeyNow.mock.restore();
+}
 const audio = new Uint8Array([2,0x80,0xbb,0,0,0x12,0]).buffer;
 c3Worker.emit({bin:audio});
 assert.deepEqual(pcm,[audio]);
@@ -262,5 +370,62 @@ console.log('browser adapter image admission, worker lifecycle, native-frame, in
   } finally {
     if (priorAudioContext) globalThis.AudioContext = priorAudioContext;
     else delete globalThis.AudioContext;
+  }
+}
+
+// Exercise the workbench's actual raw-canvas handlers.
+{
+  const {readFileSync} = await import('node:fs');
+  const {runInNewContext} = await import('node:vm');
+  const source = readFileSync(new URL('../web/public.js', import.meta.url), 'utf8');
+  const handlers = new Map();
+  const touches = [];
+  const canvas = {
+    width:480, height:480,
+    addEventListener: (type, handler) => handlers.set(type, handler),
+    getBoundingClientRect: () => ({left:0, top:0, width:480, height:480}),
+    setPointerCapture() {},
+    closest: () => null,
+  };
+  const controller = {
+    status:'running', profile:{deviceId:'corep4x'},
+    input: async event => touches.push(event.type === 'reset' ? 'reset' : [event.slot, event.x, event.down]),
+  };
+  const state = {run:{kind:'browser', controller}, holds:new Map()};
+  const input = runInNewContext(
+    source.slice(source.indexOf('const contacts = new Map();'), source.indexOf('async function deliverEncoderInput')) +
+    source.slice(source.indexOf("for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'lostpointercapture'])"),
+      source.indexOf("window.addEventListener('blur'")) + '\ndeliverInput;',
+    {state, $:() => canvas, active:() => true, error:assert.fail, closeBrowserRadioPair() {},
+      performance:{now:() => 0}, setTimeout, clearTimeout,
+      PublicQemuRuntime:class {}},
+  );
+  const emit = (type, pointerId, clientX=pointerId) =>
+    handlers.get(type)({pointerId, clientX, clientY:40, buttons:1});
+  for (let id=1; id<=6; id++) emit('pointerdown', id);
+  emit('pointermove', 6);
+  emit('pointerup', 6);
+  emit('pointermove', 2, 20);
+  emit('pointermove', 2, 21);
+  emit('pointercancel', 2);
+  emit('lostpointercapture', 2);
+  emit('pointerdown', 7);
+  emit('lostpointercapture', 7);
+  await input({type:'reset'});
+  emit('pointermove', 1);
+  emit('pointerup', 1);
+  assert.deepEqual(touches, [
+    [0,1,true], [1,2,true], [2,3,true], [3,4,true], [4,5,true],
+    [1,21,true], [1,21,false], [1,7,true], [1,7,false],
+    [0,1,false], [2,3,false], [3,4,false], [4,5,false], 'reset',
+  ]);
+  assert.equal(state.holds.size, 0);
+  for (const id of ['cores3', 'core2', 'tab5']) {
+    touches.length = 0;
+    controller.profile.deviceId = id;
+    emit('pointerdown', 4);
+    emit('pointerup', 4);
+    emit('lostpointercapture', 4);
+    assert.deepEqual(touches, [[undefined,4,true], [undefined,4,false]]);
   }
 }

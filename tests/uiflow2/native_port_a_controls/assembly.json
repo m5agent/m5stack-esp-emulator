@@ -1,0 +1,117 @@
+[
+  {
+    "id": "hub",
+    "unit_id": "pahub-v20",
+    "port_id": "port-a"
+  },
+  {
+    "id": "pbhub",
+    "unit_id": "pbhub",
+    "port_id": "channel-0",
+    "parent_id": "hub",
+    "initial": {
+      "digital-inputs": [
+        false,
+        false,
+        false,
+        true,
+        false,
+        false
+      ],
+      "analog-inputs": [
+        0,
+        0,
+        0,
+        511,
+        0,
+        0
+      ]
+    }
+  },
+  {
+    "id": "pbhub-v11",
+    "unit_id": "pbhub-v11",
+    "port_id": "channel-1",
+    "parent_id": "hub",
+    "initial": {
+      "digital-inputs": [
+        false,
+        false,
+        false,
+        true,
+        false,
+        false
+      ],
+      "analog-inputs": [
+        0,
+        0,
+        0,
+        1023,
+        0,
+        0
+      ]
+    }
+  },
+  {
+    "id": "unit-step16",
+    "unit_id": "step16",
+    "port_id": "port-a",
+    "initial": {
+      "position": 13
+    }
+  },
+  {
+    "id": "unit-timerpwr",
+    "unit_id": "timerpwr",
+    "port_id": "port-a",
+    "initial": {
+      "usb-v": 5.01,
+      "battery-mv": 3770,
+      "charging": true
+    }
+  },
+  {
+    "id": "unit-8encoder",
+    "unit_id": "8encoder",
+    "port_id": "port-a",
+    "initial": {
+      "counters": [
+        -41,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "pressed": [
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "switch-on": true
+    }
+  },
+  {
+    "id": "unit-extencoder",
+    "unit_id": "extencoder",
+    "port_id": "port-a",
+    "initial": {
+      "counter": -8192,
+      "perimeter": 4294967295,
+      "pulse": 2048
+    }
+  },
+  {
+    "id": "unit-8servos",
+    "unit_id": "8servos",
+    "port_id": "port-a",
+    "initial": {}
+  }
+]

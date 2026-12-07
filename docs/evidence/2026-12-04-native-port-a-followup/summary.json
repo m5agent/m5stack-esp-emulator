@@ -1,0 +1,268 @@
+{
+ "validation": "virtual-device validation",
+ "device": "cores3",
+ "firmware": "UIFlow2 v2.5.5 stock merged image, Device Service uiflow-live source bootstrap",
+ "source_firmware_sha256": "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833",
+ "service_patch_sha256": "468322dd1dd465d74ad75d8716e19f39fec1558e8ec85dadcd9878747c139fe1",
+ "physical_hardware": "NOT RUN",
+ "status": "PASS",
+ "cases": [
+  {
+   "case": "sensors-qr-custom",
+   "session_id": "8d1b8bdedc044188b960ff6c53088a68",
+   "runtime_commit": "0e29bcf535d93aa069f396361c2a7cb1b5edc736",
+   "runtime_sha256": "ccc59506b5e2580a6f672c36f002dec568754ae083d6567710d4a2074948181c",
+   "firmware_sha256": "c985f73bc51301c9b608694c04937651b321dd0d44bcc27d4febfba418cbdfc0",
+   "readback": [
+    "NATIVE_SENSORS rtc 3 6",
+    "NATIVE_SENSORS ameter 1250.08 -8000",
+    "NATIVE_SENSORS vmeter -5001.898 1274",
+    "NATIVE_SENSORS accel (-5.021005, 2.5105026, 10.04201)",
+    "NATIVE_SENSORS ain4-20ma 2048 12.5",
+    "NATIVE_SENSORS mq 2048 10000 True",
+    "NATIVE_SENSORS qrcode 34 0",
+    "MATRIX_PASS"
+   ],
+   "status": "PASS"
+  },
+  {
+   "case": "port-a-controls",
+   "session_id": "c89e7e74bfed4494b3152b762bb923dc",
+   "runtime_commit": "0e29bcf535d93aa069f396361c2a7cb1b5edc736",
+   "runtime_sha256": "ccc59506b5e2580a6f672c36f002dec568754ae083d6567710d4a2074948181c",
+   "firmware_sha256": "c985f73bc51301c9b608694c04937651b321dd0d44bcc27d4febfba418cbdfc0",
+   "readback": [
+    "NATIVE_CONTROLS step16 13 73 (18, 52, 86)",
+    "NATIVE_CONTROLS timerpwr 5010 3770 True",
+    "NATIVE_CONTROLS pbhub 1 511 80",
+    "NATIVE_CONTROLS pbhub-v11 2 1023 80",
+    "NATIVE_CONTROLS 8encoder 0 True",
+    "NATIVE_CONTROLS extencoder 310 2048 8192",
+    "NATIVE_CONTROLS 8servos 76 150",
+    "MATRIX_PASS"
+   ],
+   "status": "PASS"
+  },
+  {
+   "case": "roller",
+   "session_id": "67727ba4610a4fc3bc3f232a1e251306",
+   "runtime_commit": "0e29bcf535d93aa069f396361c2a7cb1b5edc736",
+   "runtime_sha256": "ccc59506b5e2580a6f672c36f002dec568754ae083d6567710d4a2074948181c",
+   "firmware_sha256": "c985f73bc51301c9b608694c04937651b321dd0d44bcc27d4febfba418cbdfc0",
+   "readback": [
+    "NATIVE_ROLLER roller485 1 -146 -111 101",
+    "NATIVE_ROLLER roller485-lite 1 -147 -111 102",
+    "NATIVE_ROLLER rollercan 2 -148 -111 103",
+    "NATIVE_ROLLER rollercan-lite 2 -149 -111 104",
+    "MATRIX_PASS"
+   ],
+   "status": "PASS"
+  },
+  {
+   "case": "port-a-environment",
+   "session_id": "12f184cdc1c74280b1b2dc4d58de6eb1",
+   "runtime_commit": "0e29bcf535d93aa069f396361c2a7cb1b5edc736",
+   "runtime_sha256": "ccc59506b5e2580a6f672c36f002dec568754ae083d6567710d4a2074948181c",
+   "firmware_sha256": "c985f73bc51301c9b608694c04937651b321dd0d44bcc27d4febfba418cbdfc0",
+   "readback": [
+    "NATIVE_ENVIRONMENT bps 24.0 997.0",
+    "DHT12_NEGATIVE 38080583c8 5.3",
+    "NATIVE_ENVIRONMENT env (5.3, 56.8, 995.0)",
+    "NATIVE_ENVIRONMENT env-ii (-5.25, 62.4, 996.0)",
+    "NATIVE_ENVIRONMENT env-iii (27.25, 63.4, 997.0)",
+    "NATIVE_ENVIRONMENT env-iv (28.25, 64.4, 998.0)",
+    "MATRIX_PASS"
+   ],
+   "status": "PASS"
+  },
+  {
+   "case": "port-a-displays",
+   "session_id": "0aff884ec9c2414d937555676a288f3c",
+   "runtime_commit": "0e29bcf535d93aa069f396361c2a7cb1b5edc736",
+   "runtime_sha256": "ccc59506b5e2580a6f672c36f002dec568754ae083d6567710d4a2074948181c",
+   "firmware_sha256": "c985f73bc51301c9b608694c04937651b321dd0d44bcc27d4febfba418cbdfc0",
+   "readback": [
+    "NATIVE_DISPLAYS glass 61 (128, 64)",
+    "NATIVE_DISPLAYS lcd 62 (135, 240)",
+    "NATIVE_DISPLAYS glass2 60 (64, 128)",
+    "NATIVE_DISPLAYS mini-oled 60 (40, 72)",
+    "NATIVE_DISPLAYS oled 60 (64, 128)",
+    "MATRIX_PASS"
+   ],
+   "status": "PASS"
+  },
+  {
+   "case": "port-a-mixed",
+   "session_id": "4085803d879e4fc7aaf8dcfd6f80d891",
+   "runtime_commit": "0e29bcf535d93aa069f396361c2a7cb1b5edc736",
+   "runtime_sha256": "ccc59506b5e2580a6f672c36f002dec568754ae083d6567710d4a2074948181c",
+   "firmware_sha256": "c985f73bc51301c9b608694c04937651b321dd0d44bcc27d4febfba418cbdfc0",
+   "readback": [
+    "NATIVE_MIXED adc 1.7499024",
+    "NATIVE_MIXED adc-v11 2.5",
+    "NATIVE_MIXED dac2 11cc4c9999",
+    "NATIVE_MIXED ultrasonic-i2c 345.25",
+    "NATIVE_MIXED tvoc [23456, 12345]",
+    "NATIVE_MIXED rfid 04010203 0102030405060708090a0b0c0d0e0f10",
+    "NATIVE_MIXED gesture 01",
+    "MATRIX_PASS"
+   ],
+   "status": "PASS"
+  },
+  {
+   "case": "port-a-instruments",
+   "session_id": "93b13c71f2ff4bc994dafd05ca3a3672",
+   "runtime_commit": "0e29bcf535d93aa069f396361c2a7cb1b5edc736",
+   "runtime_sha256": "ccc59506b5e2580a6f672c36f002dec568754ae083d6567710d4a2074948181c",
+   "firmware_sha256": "c985f73bc51301c9b608694c04937651b321dd0d44bcc27d4febfba418cbdfc0",
+   "readback": [
+    "NATIVE_INSTRUMENTS cardkb [81] 1",
+    "NATIVE_INSTRUMENTS cardkb-original [97, 98] 1",
+    "NATIVE_INSTRUMENTS encoder -16 True",
+    "NATIVE_INSTRUMENTS scroll 0 True",
+    "NATIVE_INSTRUMENTS dds c032914cc200",
+    "NATIVE_INSTRUMENTS acssr 3 0",
+    "NATIVE_INSTRUMENTS kmeter-iso-v11 -12.5 30.0",
+    "MATRIX_PASS"
+   ],
+   "status": "PASS"
+  },
+  {
+   "case": "port-a-motion",
+   "session_id": "d7bde81504574a47be268bfce46ff489",
+   "runtime_commit": "0e29bcf535d93aa069f396361c2a7cb1b5edc736",
+   "runtime_sha256": "ccc59506b5e2580a6f672c36f002dec568754ae083d6567710d4a2074948181c",
+   "firmware_sha256": "c985f73bc51301c9b608694c04937651b321dd0d44bcc27d4febfba418cbdfc0",
+   "readback": [
+    "NATIVE_MOTION mini-imu (-4.903325, 0.0, 9.80665)",
+    "NATIVE_MOTION mini-imu-pro (0.0, 0.25, 1.0) (30.0354, 0.0, 0.0) 987.5",
+    "NATIVE_MOTION heart (3200, 1600)",
+    "NATIVE_MOTION thermal 768 27.22937 34.996248",
+    "NATIVE_MOTION env-pro -12.5 63.0 989.99976 82.025",
+    "MATRIX_PASS"
+   ],
+   "status": "PASS"
+  },
+  {
+   "case": "port-a-ranging",
+   "session_id": "3bb13490d19e4496993370684c4f4a79",
+   "runtime_commit": "0e29bcf535d93aa069f396361c2a7cb1b5edc736",
+   "runtime_sha256": "ccc59506b5e2580a6f672c36f002dec568754ae083d6567710d4a2074948181c",
+   "firmware_sha256": "c985f73bc51301c9b608694c04937651b321dd0d44bcc27d4febfba418cbdfc0",
+   "readback": [
+    "NATIVE_RANGING tof 734",
+    "NATIVE_RANGING mini-tof-90 1250",
+    "NATIVE_RANGING tof4m 2800 42",
+    "MATRIX_PASS"
+   ],
+   "status": "PASS"
+  },
+  {
+   "case": "port-a-air-tags",
+   "session_id": "22263b5af1134d17a03ea6859586c432",
+   "runtime_commit": "0e29bcf535d93aa069f396361c2a7cb1b5edc736",
+   "runtime_sha256": "ccc59506b5e2580a6f672c36f002dec568754ae083d6567710d4a2074948181c",
+   "firmware_sha256": "c985f73bc51301c9b608694c04937651b321dd0d44bcc27d4febfba418cbdfc0",
+   "readback": [
+    "NATIVE_AIR_TAGS co2 660 -5.64 -5.500496 41.0",
+    "NATIVE_AIR_TAGS co2l 950 27.26 27.200348 63.0",
+    "NATIVE_AIR_TAGS tmos-pir (3240, 2130) (True, False, True)",
+    "NATIVE_AIR_TAGS rfid2 04010203040506 0102030405060708090a0b0c0d0e0f10",
+    "NATIVE_AIR_TAGS nfc 80 no-tag",
+    "MATRIX_PASS"
+   ],
+   "status": "PASS"
+  },
+  {
+   "case": "port-a-nfc-tag",
+   "session_id": "fbbcad89ce9d4e089e47fc58ff7e31c9",
+   "runtime_commit": "0e29bcf535d93aa069f396361c2a7cb1b5edc736",
+   "runtime_sha256": "ccc59506b5e2580a6f672c36f002dec568754ae083d6567710d4a2074948181c",
+   "firmware_sha256": "c985f73bc51301c9b608694c04937651b321dd0d44bcc27d4febfba418cbdfc0",
+   "readback": [
+    "NATIVE_PORT_A_NFC_TAG F1256072 MIFARE_Classic_1K 4 8",
+    "MATRIX_PASS"
+   ],
+   "status": "PASS"
+  },
+  {
+   "case": "gpio",
+   "session_id": "6ea2d327894048f19b8e431e9f22fe59",
+   "runtime_commit": "0e29bcf535d93aa069f396361c2a7cb1b5edc736",
+   "runtime_sha256": "ccc59506b5e2580a6f672c36f002dec568754ae083d6567710d4a2074948181c",
+   "firmware_sha256": "c985f73bc51301c9b608694c04937651b321dd0d44bcc27d4febfba418cbdfc0",
+   "readback": [
+    "NATIVE_GPIO color (1024, 234, 65, 1000)",
+    "NATIVE_GPIO dac 1234",
+    "NATIVE_GPIO dcssr 0",
+    "NATIVE_GPIO dlight 520.0 520.0",
+    "NATIVE_GPIO extio 129",
+    "NATIVE_GPIO extio2 1 2048 70",
+    "NATIVE_GPIO servo8-hat (73, 1500, 1)",
+    "MATRIX_PASS"
+   ],
+   "status": "PASS"
+  },
+  {
+   "case": "byte-unit",
+   "session_id": "f199b9b23a634ef8805726515d1970f5",
+   "runtime_commit": "0e29bcf535d93aa069f396361c2a7cb1b5edc736",
+   "runtime_sha256": "ccc59506b5e2580a6f672c36f002dec568754ae083d6567710d4a2074948181c",
+   "firmware_sha256": "c985f73bc51301c9b608694c04937651b321dd0d44bcc27d4febfba418cbdfc0",
+   "readback": [
+    "NATIVE_BYTE bytebutton 165 1 87 67 1 (False, True, False, True, True, False, True, False)",
+    "NATIVE_BYTE byteswitch 90 1 86 67 1 (True, False, True, False, False, True, False, True)",
+    "MATRIX_PASS"
+   ],
+   "status": "PASS"
+  },
+  {
+   "case": "port-a-actuators",
+   "session_id": "a2d78a1a2b044a8eab8354233ba4c3ca",
+   "runtime_commit": "0e29bcf535d93aa069f396361c2a7cb1b5edc736",
+   "runtime_sha256": "ccc59506b5e2580a6f672c36f002dec568754ae083d6567710d4a2074948181c",
+   "firmware_sha256": "c985f73bc51301c9b608694c04937651b321dd0d44bcc27d4febfba418cbdfc0",
+   "readback": [
+    "NATIVE_ACTUATORS hbridge 2048 0.25",
+    "NATIVE_ACTUATORS hbridge-v11 2048 0.5",
+    "NATIVE_ACTUATORS weight-i2c 123456 0.0",
+    "NATIVE_ACTUATORS scales -777 0",
+    "NATIVE_ACTUATORS mini-scales 120000 0.0 5",
+    "MATRIX_PASS"
+   ],
+   "status": "PASS"
+  },
+  {
+   "case": "legacy",
+   "session_id": "8ce34ebb04404750ad52d1c735c5d0ef",
+   "runtime_commit": "0e29bcf535d93aa069f396361c2a7cb1b5edc736",
+   "runtime_sha256": "ccc59506b5e2580a6f672c36f002dec568754ae083d6567710d4a2074948181c",
+   "firmware_sha256": "c985f73bc51301c9b608694c04937651b321dd0d44bcc27d4febfba418cbdfc0",
+   "readback": [
+    "NATIVE_LEGACY_JOYSTICK 0 (35, 207, True)",
+    "NATIVE_LEGACY_JOYSTICK 1 (201, 49, False)",
+    "NATIVE_NCIR 23.25 37.649992",
+    "NATIVE_ID 0x260 20",
+    "MATRIX_PASS"
+   ],
+   "status": "PASS"
+  }
+ ],
+ "negative": {
+  "case": "PaHub child at the hub upstream address",
+  "request": "POST /sessions cores3 + pahub-v21 (0x70) + env-iii on channel-3",
+  "response": {
+   "status": 409,
+   "code": "unit_address_conflict",
+   "message": "I2C address 0x70 conflicts with PaHub hub upstream address; set a different PaHub DIP address"
+  },
+  "reason": "The TCA9548A switches the upstream bus to the selected channel; the hub controller and a downstream device at the same address both answer, so the configuration is rejected instead of modeled."
+ },
+ "notes": [
+  "Every summary was re-run at runtime 0e29bcf5 (binary ccc59506); runtime_commit and runtime_sha256 are the observed values.",
+  "ENV-I is injected at -5.3 C. The guest driver returns +5.3 C for the DHT12 bytes 0x38 0x08 0x05 0x83; the sign is bit 7 of byte 3 and the stock driver only inspects the integer byte (uiflow_micropython issue #193).",
+  "The sensors session used a custom QRCode payload (CUSTOM-QR-2026) and read it back through QRCodeUnit.",
+  "Physical RF, optics, acoustics, electrical and sensor accuracy behavior are NOT RUN."
+ ],
+ "pin_note": "runtime_commit 0e29bcf535d93aa069f396361c2a7cb1b5edc736 is an ancestor of this PR's pinned runtime 573dc9d1; these runs predate the pin."
+}

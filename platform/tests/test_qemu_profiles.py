@@ -285,7 +285,7 @@ class QemuProfileTest(unittest.TestCase):
         esp32_ids = {
             row["id"]
             for row in self.registry["devices"]
-            if row["backend"].startswith(("qemu-esp32", "esp-emulator"))
+            if row["backend"].startswith(("qemu-esp32", "esp-emulator", "esp32sim-esp32"))
             and row["id"] != "cardputer-zero"
             and not row.get("service_admission", {}).get("blocked", False)
         }
@@ -300,9 +300,9 @@ class QemuProfileTest(unittest.TestCase):
             self.assertTrue(row["service_admission"]["reason"].strip())
         source = json.loads((ROOT / "devices/catalog.source.json").read_text())
         original_plus = next(row for row in source["devices"] if row["id"] == "stickc-plus")
-        self.assertEqual(original_plus["uiflow2"]["firmware"]["version"], "v2.5.2")
+        self.assertEqual(original_plus["uiflow2"]["firmware"]["version"], "v2.5.5")
         self.assertEqual(original_plus["uiflow2"]["firmware"]["sha256"],
-                         "6e82447cc87695703dc973a3d2bac00e34619bd5d011970df19f548923241cb2")
+                         "6b4f0d8d6743d07bd5b9895d51da39c8d5593d2356e54b9e9a391d218e250e74")
         self.assertFalse(original_plus["runtime"]["service_admission"]["blocked"])
         self.assertEqual(original_plus["runtime"]["validation"]["status"], "native-selected-behaviors-pass")
         self.assertIn("independent native display, GPIO37 and MPU6886 paths verified",
@@ -312,10 +312,10 @@ class QemuProfileTest(unittest.TestCase):
         groups = {}
         for row in self.registry["devices"]:
             groups[row["group"]] = groups.get(row["group"], 0) + 1
-        self.assertEqual(groups["esp32-s3"], 19)
-        self.assertEqual(groups["esp32-c6"], 2)
-        self.assertEqual(groups["esp32-p4"], 1)
-        self.assertEqual(groups["esp32-lx6"], 13)
+        self.assertEqual(groups["esp32-s3"], 20)
+        self.assertEqual(groups["esp32-c6"], 3)
+        self.assertEqual(groups["esp32-p4"], 2)
+        self.assertEqual(groups["esp32-lx6"], 18)
         self.assertEqual(groups["linux-arm64"], 1)
         qemu_count = sum(
             row["backend"].startswith("qemu-esp32")

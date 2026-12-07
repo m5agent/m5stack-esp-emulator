@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: M5Stack Device Service API
-  version: 1.102.0
+  version: 1.103.0
   description: >
     Leased, on-demand virtual M5Stack device service. QEMU unified sessions
     keep board and radio evidence in one guest; separate esp-emu network/BLE
@@ -617,6 +617,50 @@ paths:
           $ref: "#/components/responses/Error"
         "503":
           $ref: "#/components/responses/Error"
+  /program-revisions/gc:
+    post:
+      summary: Release source revisions no retained session references
+      description: >
+        Collects immutable source revisions created by /sessions/{id}/program
+        source submissions. Any revision named by a retained program record of
+        a session is kept, including stopped history retained up to the history
+        TTL, so evidence export remains complete. Live session states are
+        provisioning, flashing, booting, running and stopping. Revisions newer
+        than 60 seconds are also retained, to avoid racing an in-flight create.
+        Complete package checkpoints use the independent package store and are
+        not removed. No guest work occurs. A non-empty request body is rejected.
+      responses:
+        "200":
+          description: Removal and retention counts
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [revisions, limits]
+                properties:
+                  revisions:
+                    type: object
+                    required: [removed, retained, referenced, live_sessions]
+                    properties:
+                      removed: {type: integer, minimum: 0}
+                      retained: {type: integer, minimum: 0}
+                      referenced: {type: integer, minimum: 0}
+                      live_sessions: {type: integer, minimum: 0}
+                      removed_revision_ids:
+                        type: array
+                        items: {type: string, pattern: "^[0-9a-f]{64}$"}
+                  limits:
+                    type: object
+                    required: [max_revisions, gc_enabled]
+                    properties:
+                      max_revisions: {type: integer, minimum: 1, maximum: 4096}
+                      gc_enabled: {type: boolean}
+        "401":
+          $ref: "#/components/responses/Error"
+        "400":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
   /program-revisions/{revision_id}:
     get:
       summary: Read a stored complete package checkpoint's metadata and limits
@@ -769,7 +813,8 @@ paths:
             preserves historical protocol research, not current capability.
             Host admission does not inherit another host's validation.
             With device_id, every Unit also contains host_admission for
-            standalone/default-initial runtime=qemu placement, including
+            standalone placement with default inputs, using esp32sim for supported
+            native combinations and qemu for other combinations, including
             admitted, port_ids and per-port structured rejection reasons.
             Topology and requested initial values are revalidated at creation.
           content:
@@ -1844,6 +1889,63 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
+  /firmware/{firmware_id}/pin:
+    post:
+      summary: Protect a firmware cache entry from eviction
+      description: >
+        A sweep can hold an explicit UIFlow program base across many
+        stop/create gaps. The pin is bounded (1-604800 seconds), survives
+        service restart, and only suppresses cache eviction; it does not
+        execute firmware or extend a session lease.
+      parameters:
+        - name: firmware_id
+          in: path
+          required: true
+          schema: {type: string}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                ttl_seconds: {type: integer, minimum: 1, maximum: 604800, default: 86400}
+      responses:
+        "200":
+          description: Pin receipt
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [firmware_id, expires_at]
+                properties:
+                  firmware_id: {type: string}
+                  expires_at: {type: number}
+        "400":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+    delete:
+      summary: Release a firmware cache pin
+      parameters:
+        - name: firmware_id
+          in: path
+          required: true
+          schema: {type: string}
+      responses:
+        "200":
+          description: Unpin receipt
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [firmware_id, unpinned]
+                properties:
+                  firmware_id: {type: string}
+                  unpinned: {type: boolean}
+        "404":
+          $ref: "#/components/responses/Error"
   /radio-pairs:
     post:
       summary: Create two linked native esp32sim radio leases
@@ -2200,6 +2302,16 @@ paths:
                 type: object
                 additionalProperties: true
                 properties:
+                  guest_progress:
+                    $ref: "#/components/schemas/GuestProgress"
+                  reset_count:
+                    type: integer
+                    minimum: 0
+                    description: Mirrors guest_progress.reset_count when available.
+                  reset_reason:
+                    type: [integer, "null"]
+                    minimum: 0
+                    description: Mirrors guest_progress.last_reset_reason when available.
                   session_id:
                     type: string
                   device_id:
@@ -5198,8 +5310,9 @@ components:
           type: string
           pattern: "^[a-z][a-z0-9_-]{0,47}$"
           description: >
-            Optional passive HUB instance. Its child port_id must be grove-1,
-            grove-2 or grove-3. Pins inherit from the upstream host connector.
+            Parent HUB or PaHub instance. Passive HUB children use grove-1
+            through grove-3. Native PaHub children use channel-0 through
+            channel-5. Pins inherit from the upstream host connector.
         initial:
           type: object
           additionalProperties: true
@@ -5661,6 +5774,15 @@ components:
             program_modes per device; admission alone is not hardware validation.
         units:
           type: array
+          description: >
+            With i2c-unit, esp32sim supports distinct-address modeled units on
+            Port A. Unit runtime profiles list supported connectors. With i2c-pahub,
+            children on separate PaHub channels can share an address. Runtimes
+            with only port-a-unit support a single attachment on Core2 or CoreS3.
+            Address conflicts return 409. The Dual Kmeter variant is excluded.
+            Fixture inputs are creation-only. For a nonempty attachment list,
+            omit runtime only on a native default with supported attachments.
+            Other combinations must specify runtime explicitly.
           maxItems: 16
           items:
             $ref: "#/components/schemas/UnitAttachment"
@@ -5867,7 +5989,10 @@ components:
             - $ref: "#/components/schemas/NetworkExecution"
             - $ref: "#/components/schemas/Esp32SimNetworkExecution"
         storage:
-          $ref: "#/components/schemas/StorageExecution"
+          description: Omit to attach an empty FAT32 card on supported runtimes. Set null to start without media.
+          anyOf:
+            - $ref: "#/components/schemas/StorageExecution"
+            - type: "null"
         nvs:
           $ref: "#/components/schemas/NvsExecution"
     StorageExecution:
@@ -6057,7 +6182,7 @@ components:
         profile:
           enum: [esp32sim-sta, esp32sim-softap]
           default: esp32sim-sta
-          description: esp32sim-softap joins the guest access point on NanoC6 and Nesso N1 in restricted mode.
+          description: esp32sim-softap joins the guest access point in restricted mode on NanoC6, Nesso N1, and TimerCamera. TimerCamera requests one JPEG from the guest capture endpoint.
         mode:
           enum: [nat, restricted]
           default: nat
@@ -6637,11 +6762,54 @@ components:
             status: {type: string, enum: [complete, partial, unavailable]}
             reason: {type: [string, "null"]}
             capture_bytes: {type: integer, minimum: 0}
+    GuestProgress:
+      type: object
+      description: Fresh scheduler-boundary sample from a running esp32sim runtime with guest-progress support.
+      required: [schema_version, source, kind, value, cores, virtual_time_ns, reset_count, last_reset_reason]
+      properties:
+        schema_version: {type: integer, const: 1}
+        source: {type: string, const: runtime}
+        kind: {type: string, const: retired_instructions}
+        value:
+          type: integer
+          minimum: 0
+          description: Sum of cumulative per-core retired instructions since runtime launch.
+        cores:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [id, retired]
+            properties:
+              id: {type: integer, minimum: 0}
+              retired: {type: integer, minimum: 0}
+        virtual_time_ns:
+          type: integer
+          minimum: 0
+          description: Scheduler clock, which can advance during CPU sleep.
+        reset_count:
+          type: integer
+          minimum: 0
+          description: Number of completed whole-chip reboots after initial launch.
+        last_reset_reason:
+          type: [integer, "null"]
+          minimum: 0
+          description: Chip-specific SoC reset cause, or null before the first reboot.
     Session:
       type: object
       additionalProperties: true
       required: [session_id, device_id, state]
       properties:
+        guest_progress:
+          $ref: "#/components/schemas/GuestProgress"
+        reset_count:
+          type: integer
+          minimum: 0
+          description: Mirrors guest_progress.reset_count when available.
+        reset_reason:
+          type: [integer, "null"]
+          minimum: 0
+          description: Mirrors guest_progress.last_reset_reason when available.
         device_identity:
           $ref: "#/components/schemas/ResolvedDeviceIdentity"
           description: Frozen at admission and retained in history; absent for legacy session-scoped identity.
@@ -6691,6 +6859,10 @@ components:
           type: string
         firmware_sha256:
           type: string
+          description: >
+            Session firmware digest. Expanding the native board Flash capacity
+            preserves the firmware record digest, including in evidence manifests.
+            The prepared Flash digest is recorded separately in flash.firmware_sha256.
         firmware_source:
           type: string
         firmware_provenance:
@@ -6750,6 +6922,7 @@ components:
           additionalProperties: true
         artifact_sha256:
           type: [string, "null"]
+          description: First source artifact digest when present. See source_artifacts for the full list.
         source_artifacts:
           type: array
           description: For uiflow, contains caller-source JSON artifact IDs, not image SHA256.
@@ -7471,6 +7644,7 @@ components:
                 not:
                   required: [hold_seconds]
         - type: object
+          description: esp32sim double clicks require a mapped press and release for the selected control.
           required: [kind, control]
           additionalProperties: false
           properties:
@@ -7503,6 +7677,13 @@ components:
                 properties:
                   action: {const: hold}
         - type: object
+          description: >-
+            Hold two to four distinct physical controls. Cardputer and
+            Cardputer-ADV keyboard chords are supported by QEMU and esp32sim.
+            esp32sim button chords require independent press and release
+            mappings for all selected controls. Missing or shared edges
+            return HTTP 409 unsupported_input before any input is sent.
+            Send physical keys for Fn combinations, for example [fn, comma].
           required: [kind, keys]
           additionalProperties: false
           properties:

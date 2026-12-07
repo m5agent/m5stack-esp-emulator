@@ -59,6 +59,15 @@ class PrScopeTests(unittest.TestCase):
         self.commit("aliases", "docs/evidence/a.json", "docs/evidence/a.zip")
         self.assertEqual(scope.inspect(self.base, "HEAD")["status"], "FAIL")
 
+    def test_duplicate_json_keys_fail_a_parseable_document(self):
+        # json.load keeps the last value, so a duplicated case_id would silently
+        # drop a planned case. The repository-wide scan must reject it.
+        self.write("platform/duplicate.json", b'{"case_id": "a", "case_id": "b"}')
+        head = self.commit("duplicate", "platform/duplicate.json")
+        result = scope.inspect(self.base, head)
+        self.assertEqual(result["status"], "FAIL", result)
+        self.assertTrue(any("duplicate object key" in error for error in result["errors"]), result)
+
     def test_content_budget_counts_blobs_deleted_from_final_tree(self):
         self.write("large.txt", b"x" * 128)
         self.commit("large", "large.txt")

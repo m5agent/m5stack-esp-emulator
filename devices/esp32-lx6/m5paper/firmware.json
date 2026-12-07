@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "device_id": "m5paper",
+  "uiflow2": {
+    "supported": true,
+    "firmware": {
+      "version": "v2.5.5",
+      "firmware_id": "1897200000000002120",
+      "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000002120/2122949643413176321/bin/2122949643413176322.bin"
+    }
+  },
+  "runtime": {
+    "backend": "esp32sim-esp32lx6",
+    "chip": "esp32",
+    "status": "boot-capable",
+    "display_protocol": "spi-it8951",
+    "execution": "native-esp32sim",
+    "peripheral_status": "partial",
+    "blockers": [
+      "Slow Draw artwork and rocker wake pass. Touch, RTC alarms, SHT30 readings and SD media still require their device-local tests.",
+      "Battery ADC and FM24C02 data paths, and physical e-paper waveforms, are outside current coverage."
+    ],
+    "esp32sim": {
+      "board": "m5stack-m5paper",
+      "default": true,
+      "flash_bytes": 16777216,
+      "psram_bytes": 8388608,
+      "frame_size": [
+        960,
+        540
+      ],
+      "touch": true
+    },
+    "validation": {
+      "date": "2026-12-03",
+      "status": "native-boot-display-wake-pass"
+    }
+  },
+  "cache_path": "platform/.cache/firmware/m5paper/uiflow2.bin"
+}

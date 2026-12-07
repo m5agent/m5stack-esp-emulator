@@ -1,0 +1,53 @@
+[
+  {
+    "id": "hub",
+    "unit_id": "pahub-v20",
+    "port_id": "port-a"
+  },
+  {
+    "id": "mini-imu",
+    "unit_id": "mini-imu",
+    "port_id": "channel-0",
+    "initial": {
+      "accel-x-g": -0.5
+    },
+    "parent_id": "hub"
+  },
+  {
+    "id": "mini-imu-pro",
+    "unit_id": "mini-imu-pro",
+    "port_id": "channel-1",
+    "initial": {
+      "acceleration-y": 0.25,
+      "magnetic-x": 30,
+      "pressure-pa": 98750
+    },
+    "parent_id": "hub"
+  },
+  {
+    "id": "heart",
+    "unit_id": "heart",
+    "port_id": "port-a",
+    "initial": {
+      "ir-sample": 3200,
+      "red-sample": 1600
+    }
+  },
+  {
+    "id": "thermal",
+    "unit_id": "thermal",
+    "port_id": "port-a",
+    "initial": {}
+  },
+  {
+    "id": "env-pro",
+    "unit_id": "env-pro",
+    "port_id": "port-a",
+    "initial": {
+      "temperature-c": -12.5,
+      "humidity-pct": 63,
+      "pressure-pa": 99000,
+      "gas-resistance-ohm": 82000
+    }
+  }
+]

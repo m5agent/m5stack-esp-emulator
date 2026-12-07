@@ -11,13 +11,13 @@ import generate_catalog
 ROOT = Path(__file__).resolve().parents[2]
 EXPECTED = {
     "sticks3", "cores3", "stopwatch", "cardputer-adv", "cardputer-zero",
-    "papermono", "core2", "papercolor", "nanoc6", "stackchan", "tab5",
-    "atoms3r", "nesso-n1", "stamplc",
+    "papermono", "core2", "papercolor", "nanoc6", "stackchan", "tab5", "corep4x",
+    "atoms3r", "nesso-n1", "stamplc", "corematrix",
     "atoms3", "atoms3-lite", "dial", "stickc", "stickc-plus",
     "stickc-plus-se", "stickc-plus2", "atom-lite", "atom-matrix",
     "atom-matrix-v11", "atoms3u", "atom-echos3r", "atoms3r-cam", "atoms3r-m12",
     "basic-v27", "atomu", "atom-echo",
-    "m5stick", "stickt2", "cardputer", "papers3", "paperdiy",
+    "m5stick", "stickt2", "cardputer", "papers3", "paperdiy", "tough", "fire-v26", "unit-c6l", "m5go-v26", "m5paper", "chain-captain", "timercamera",
 }
 CANDIDATES = {
     "atoms3", "atoms3-lite", "dial", "stickc", "stickc-plus",
@@ -144,7 +144,7 @@ class CatalogTests(unittest.TestCase):
             self.assertEqual("candidate", by_id[device_id]["runtime"]["status"])
         for device in self.source["devices"]:
             if device["runtime"]["status"] == "boot-capable":
-                self.assertIn(device["runtime"]["chip"], {"esp32s3", "esp32c6", "esp32p4"})
+                self.assertIn(device["runtime"]["chip"], {"esp32", "esp32s3", "esp32c6", "esp32p4"})
 
     def test_uiflow_firmware_source_contract(self) -> None:
         """Reviewed firmware sources: M5Burner CDN or a SHA-pinned official release.

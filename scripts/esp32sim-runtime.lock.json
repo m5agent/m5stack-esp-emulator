@@ -7,6 +7,7 @@
     "esp32p4_rev0_rom.elf": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
     "esp32p4_rev300_rom.elf": "90e723f71fe4701adee7e40bfab6971d8ecf5e356f4d5a81e77743248abc3a97",
     "esp32c6_rev0_rom.elf": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+    "esp32c61_rev100_rom.elf": "c4ee94d3a8e335da4ef5f30a8a1ebb9691e639f1c773f484e9ba721aa1557c2e",
     "esp32_rev300_rom.elf": "920b70635440517866aab2230964a570d2cf2b676658d93c52fbac108c1cca31"
   },
   "tab5_c6": {
@@ -35,7 +36,7 @@
       "sha256": "73fba21169b8a518b7cc9f46681446f8a1e1b769a9084301d7501a2347b487c2"
     }
   },
-  "service_patch_sha256": "85a64904201e52ce2ee831a920da0973f29ede3a699cc8b421cd915f686a9550",
+  "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
   "service_features": [
     "state-snapshot",
     "flash-snapshot",
@@ -46,6 +47,17 @@
     "spi-sd-read-stats",
     "camera-sequence",
     "grove-tmp105",
+    "port-a-unit",
+    "i2c-unit",
+    "i2c-byte-unit",
+    "i2c-thermal2",
+    "i2c-bmm350",
+    "i2c-pahub",
+    "i2c-p4-c6",
+    "i2c-dof",
+    "i2c-servo-ina",
+    "i2c-drive-ac",
+    "i2c-angle-cardkb",
     "network-fault",
     "dial-encoder-state",
     "touch-drag",
@@ -60,6 +72,13 @@
     "review-sta",
     "tab5-tdm-microphone",
     "sticks3-provisioning",
-    "papercolor-unified"
+    "papercolor-unified",
+    "guest-progress",
+    "cardputer-microphone-load",
+    "atom-stackchan-microphone-load",
+    "i2c-legacy",
+    "i2c-port-a-controls",
+    "i2c-port-a-sensors",
+    "i2c-port-a-instruments"
   ]
 }

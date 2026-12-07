@@ -948,6 +948,390 @@
         }
       ],
       "unconfirmed": []
+    },
+    {
+      "device_id": "atom-lite",
+      "ports": [
+        {
+          "id": "port-a",
+          "label": "PORT.A",
+          "visual_port": "grove",
+          "connector": "HY2.0-4P",
+          "pins": {
+            "yellow": 26,
+            "white": 32
+          },
+          "power": {
+            "nominal_v": 5,
+            "control": "unknown"
+          },
+          "wiring_status": "confirmed",
+          "physical_presence": "main-device",
+          "evidence": [
+            {
+              "url": "https://docs.m5stack.com/en/core/Atom_Lite",
+              "checked_at": "2026-12-05",
+              "locator": "PinMap > HY2.0-4P (Black/Red/Yellow/White) GND 5V G26 G32"
+            }
+          ],
+          "limitations": [
+            "Runtime controller routing and per-Unit protocols are validated separately; this entry only records the official connector GPIO assignment."
+          ]
+        }
+      ],
+      "unconfirmed": []
+    },
+    {
+      "device_id": "atom-matrix",
+      "ports": [
+        {
+          "id": "port-a",
+          "label": "PORT.A",
+          "visual_port": "grove",
+          "connector": "HY2.0-4P",
+          "pins": {
+            "yellow": 26,
+            "white": 32
+          },
+          "power": {
+            "nominal_v": 5,
+            "control": "unknown"
+          },
+          "wiring_status": "confirmed",
+          "physical_presence": "main-device",
+          "evidence": [
+            {
+              "url": "https://docs.m5stack.com/en/core/Atom_Matrix",
+              "checked_at": "2026-12-05",
+              "locator": "PinMap > HY2.0-4P (Black/Red/Yellow/White) GND 5V G26 G32"
+            }
+          ],
+          "limitations": [
+            "Runtime controller routing and per-Unit protocols are validated separately; this entry only records the official connector GPIO assignment."
+          ]
+        }
+      ],
+      "unconfirmed": []
+    },
+    {
+      "device_id": "atom-matrix-v11",
+      "ports": [
+        {
+          "id": "port-a",
+          "label": "PORT.A",
+          "visual_port": "grove",
+          "connector": "HY2.0-4P",
+          "pins": {
+            "yellow": 26,
+            "white": 32
+          },
+          "power": {
+            "nominal_v": 5,
+            "control": "unknown"
+          },
+          "wiring_status": "confirmed",
+          "physical_presence": "main-device",
+          "evidence": [
+            {
+              "url": "https://docs.m5stack.com/en/core/Atom_Matrix_v1.1",
+              "checked_at": "2026-12-05",
+              "locator": "PinMap > HY2.0-4P (Black/Red/Yellow/White) GND 5V G26 G32"
+            }
+          ],
+          "limitations": [
+            "Runtime controller routing and per-Unit protocols are validated separately; this entry only records the official connector GPIO assignment."
+          ]
+        }
+      ],
+      "unconfirmed": []
+    },
+    {
+      "device_id": "atoms3",
+      "ports": [
+        {
+          "id": "port-a",
+          "label": "PORT.A",
+          "visual_port": "grove",
+          "connector": "HY2.0-4P",
+          "pins": {
+            "yellow": 2,
+            "white": 1
+          },
+          "power": {
+            "nominal_v": 5,
+            "control": "unknown"
+          },
+          "wiring_status": "confirmed",
+          "physical_presence": "main-device",
+          "evidence": [
+            {
+              "url": "https://docs.m5stack.com/en/core/AtomS3",
+              "checked_at": "2026-12-05",
+              "locator": "PinMap > HY2.0-4P (Black/Red/Yellow/White) GND 5V G1 G2"
+            }
+          ],
+          "limitations": [
+            "Runtime controller routing and per-Unit protocols are validated separately; this entry only records the official connector GPIO assignment."
+          ]
+        }
+      ],
+      "unconfirmed": []
+    },
+    {
+      "device_id": "atoms3-lite",
+      "ports": [
+        {
+          "id": "port-a",
+          "label": "PORT.A",
+          "visual_port": "grove",
+          "connector": "HY2.0-4P",
+          "pins": {
+            "yellow": 2,
+            "white": 1
+          },
+          "power": {
+            "nominal_v": 5,
+            "control": "unknown"
+          },
+          "wiring_status": "confirmed",
+          "physical_presence": "main-device",
+          "evidence": [
+            {
+              "url": "https://docs.m5stack.com/en/core/AtomS3_Lite",
+              "checked_at": "2026-12-05",
+              "locator": "PinMap > HY2.0-4P (Black/Red/Yellow/White) GND 5V G1 G2"
+            }
+          ],
+          "limitations": [
+            "Runtime controller routing and per-Unit protocols are validated separately; this entry only records the official connector GPIO assignment."
+          ]
+        }
+      ],
+      "unconfirmed": []
+    },
+    {
+      "device_id": "stickc",
+      "ports": [
+        {
+          "id": "custom",
+          "label": "PORT.CUSTOM",
+          "visual_port": "grove",
+          "connector": "HY2.0-4P",
+          "pins": {
+            "yellow": 32,
+            "white": 33
+          },
+          "power": {
+            "nominal_v": 5,
+            "control": "unknown"
+          },
+          "wiring_status": "confirmed",
+          "physical_presence": "main-device",
+          "evidence": [
+            {
+              "url": "https://docs.m5stack.com/en/core/StickC",
+              "checked_at": "2026-12-05",
+              "locator": "PinMap > HY2.0-4P (Black/Red/Yellow/White) GND 5V G32 G33"
+            }
+          ],
+          "limitations": [
+            "Runtime controller routing and per-Unit protocols are validated separately; this entry only records the official connector GPIO assignment."
+          ]
+        }
+      ],
+      "unconfirmed": []
+    },
+    {
+      "device_id": "stickc-plus",
+      "ports": [
+        {
+          "id": "custom",
+          "label": "PORT.CUSTOM",
+          "visual_port": "grove",
+          "connector": "HY2.0-4P",
+          "pins": {
+            "yellow": 32,
+            "white": 33
+          },
+          "power": {
+            "nominal_v": 5,
+            "control": "unknown"
+          },
+          "wiring_status": "confirmed",
+          "physical_presence": "main-device",
+          "evidence": [
+            {
+              "url": "https://docs.m5stack.com/en/core/StickC_Plus",
+              "checked_at": "2026-12-05",
+              "locator": "PinMap > HY2.0-4P (Black/Red/Yellow/White) GND 5V G32 G33"
+            }
+          ],
+          "limitations": [
+            "Runtime controller routing and per-Unit protocols are validated separately; this entry only records the official connector GPIO assignment."
+          ]
+        }
+      ],
+      "unconfirmed": []
+    },
+    {
+      "device_id": "stickc-plus-se",
+      "ports": [
+        {
+          "id": "custom",
+          "label": "PORT.CUSTOM",
+          "visual_port": "grove",
+          "connector": "HY2.0-4P",
+          "pins": {
+            "yellow": 32,
+            "white": 33
+          },
+          "power": {
+            "nominal_v": 5,
+            "control": "unknown"
+          },
+          "wiring_status": "confirmed",
+          "physical_presence": "main-device",
+          "evidence": [
+            {
+              "url": "https://docs.m5stack.com/en/core/StickC_Plus_SE",
+              "checked_at": "2026-12-05",
+              "locator": "PinMap > HY2.0-4P (Black/Red/Yellow/White) GND 5V G32 G33"
+            }
+          ],
+          "limitations": [
+            "Runtime controller routing and per-Unit protocols are validated separately; this entry only records the official connector GPIO assignment."
+          ]
+        }
+      ],
+      "unconfirmed": []
+    },
+    {
+      "device_id": "stickc-plus2",
+      "ports": [
+        {
+          "id": "custom",
+          "label": "PORT.CUSTOM",
+          "visual_port": "grove",
+          "connector": "HY2.0-4P",
+          "pins": {
+            "yellow": 32,
+            "white": 33
+          },
+          "power": {
+            "nominal_v": 5,
+            "control": "unknown"
+          },
+          "wiring_status": "confirmed",
+          "physical_presence": "main-device",
+          "evidence": [
+            {
+              "url": "https://docs.m5stack.com/en/core/StickC_Plus2",
+              "checked_at": "2026-12-05",
+              "locator": "PinMap > HY2.0-4P (Black/Red/Yellow/White) GND 5V G32 G33"
+            }
+          ],
+          "limitations": [
+            "Runtime controller routing and per-Unit protocols are validated separately; this entry only records the official connector GPIO assignment."
+          ]
+        }
+      ],
+      "unconfirmed": []
+    },
+    {
+      "device_id": "tough",
+      "ports": [
+        {
+          "id": "port-a",
+          "label": "PORT.A",
+          "visual_port": "grove",
+          "connector": "HY2.0-4P",
+          "pins": {
+            "yellow": 32,
+            "white": 33
+          },
+          "power": {
+            "nominal_v": 5,
+            "control": "unknown"
+          },
+          "wiring_status": "confirmed",
+          "physical_presence": "main-device",
+          "evidence": [
+            {
+              "url": "https://docs.m5stack.com/en/core/Tough",
+              "checked_at": "2026-12-05",
+              "locator": "PinMap > HY2.0-4P (Black/Red/Yellow/White) GND 5V G32 G33"
+            }
+          ],
+          "limitations": [
+            "Runtime controller routing and per-Unit protocols are validated separately; this entry only records the official connector GPIO assignment."
+          ]
+        }
+      ],
+      "unconfirmed": []
+    },
+    {
+      "device_id": "fire-v26",
+      "ports": [
+        {
+          "id": "port-a",
+          "label": "PORT.A",
+          "visual_port": "grove",
+          "connector": "HY2.0-4P",
+          "pins": {
+            "yellow": 21,
+            "white": 22
+          },
+          "power": {
+            "nominal_v": 5,
+            "control": "unknown"
+          },
+          "wiring_status": "confirmed",
+          "physical_presence": "main-device",
+          "evidence": [
+            {
+              "url": "https://docs.m5stack.com/en/core/Fire_v2.6",
+              "checked_at": "2026-12-05",
+              "locator": "PinMap > HY2.0-4P PORT.A (GND / 5V / G21 / G22)"
+            }
+          ],
+          "limitations": [
+            "Runtime controller routing and per-Unit protocols are validated separately; this entry only records the official connector GPIO assignment."
+          ]
+        }
+      ],
+      "unconfirmed": []
+    },
+    {
+      "device_id": "m5go-v26",
+      "ports": [
+        {
+          "id": "port-a",
+          "label": "PORT.A",
+          "visual_port": "grove",
+          "connector": "HY2.0-4P",
+          "pins": {
+            "yellow": 21,
+            "white": 22
+          },
+          "power": {
+            "nominal_v": 5,
+            "control": "unknown"
+          },
+          "wiring_status": "confirmed",
+          "physical_presence": "main-device",
+          "evidence": [
+            {
+              "url": "https://docs.m5stack.com/en/core/M5GO_v2.6",
+              "checked_at": "2026-12-05",
+              "locator": "PinMap > HY2.0-4P PORT.A (GND / 5V / G21 / G22)"
+            }
+          ],
+          "limitations": [
+            "Runtime controller routing and per-Unit protocols are validated separately; this entry only records the official connector GPIO assignment."
+          ]
+        }
+      ],
+      "unconfirmed": []
     }
   ]
 }

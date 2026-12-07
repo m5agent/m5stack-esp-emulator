@@ -99,6 +99,26 @@ node platform/tests/test_public_esp32sim_guest.mjs
 提供该测试锁定的 Arduino 合并镜像。测试保留同一页面的来宾输出和 Stop 前后
 的实际 DedicatedWorker 观察。[逐板记录](validation-ledger.md#2026-11-27esp32sim-wasm-逐板验收)
 
+AtomU 和初代 Atom Echo 由 esp32sim 运行。发布用例从固定 UIFlow2 基底
+组合测试源码，在同一会话验证 GPIO39 按下和松开、SK6812 颜色回读、
+I²S 麦克风静音与 WAV 输入，以及初代 Echo 的非零扬声器 PCM。AtomU
+的原版入口使用 M5Burner v0.1。发布包不含这些来宾镜像。
+Cardputer K132 的门禁在原 GPIO 矩阵驱动上逐个检查全部 56 个键，
+每个键分别用键盘和模型指针操作，记录按下及释放。AtomS3R 的固定
+用例要求原按键驱动产生计数，并在 128 × 128 帧上观察到红变绿标记。
+StickC Plus2 的默认门禁使用 2 MiB PSRAM，检查原版 UIFlow2 显示，
+并在同底版的编程工作台验证 A/B/PWR、IMU 静态样本、RTC 写入与计时
+及 GPIO2 蜂鸣器的非零 PCM。
+
+```sh
+python3 -m pip install littlefs-python==0.19.0
+python3 platform/tests/prepare_public_esp32sim_atom_fixtures.py --output .work/esp32sim-classic-atom-fixtures
+M5_CLASSIC_ATOM_FIXTURES=.work/esp32sim-classic-atom-fixtures \
+  M5_BROWSER_USE_DEFAULT=1 node platform/tests/test_public_esp32sim_board_guest.mjs atomu atom-echo atoms3r
+M5_BROWSER_USE_DEFAULT=1 node platform/tests/test_public_cardputer_k132_keyboard_guest.mjs esp32sim
+M5_BROWSER_USE_DEFAULT=1 node platform/tests/test_public_esp32sim_stick_plus2_guest.mjs
+```
+
 Tab5 的浏览器配置使用 GT911/ILI9881C。工作台根据 P4 引导程序头选择
 rev 0 或 rev 3 构造函数和匹配的 ROM。下载运行选项中的 ESP-Hosted
 2.0.13 C6 ZIP 后，在同一面板选取该 ZIP。工作台验证 ZIP 和四个固件段的
@@ -251,6 +271,10 @@ ESP32 rev300 及 C6 rev0 ELF 均来自
 检查 `ROM_LICENSE` 与 `NOTICE`，在发布记录写明比对结果。ROM ELF 随静态发布资产
 交付，禁止提交 Git。发布包禁止包含来宾固件、未登记 ROM 或本机路径。对应源码和许可
 随包保留，构建执行路径映射并保留原始 WASM 字节。
+
+标准混合导出的 CoreMatrix 原版固件发布门禁跟随板型链接，要求默认选中 esp32sim，
+并验证官方 UIFlow2 v2.5.4 的启动、USB REPL、矩阵画面和按键。固定 QEMU-WASM
+配置用同一镜像独立执行诊断，诊断失败不阻止发布。
 
 CoreMatrix C158 的 ESP32-C61 使用单独固定的 RISC-V QEMU 来源、WASM、Worker
 和对应源码包。导出器的 `--qemu-c61-runtime` 在主 Xtensa 导出旁添加这个运行时。
@@ -462,6 +486,51 @@ Cardputer-ADV 使用 `device=cardputer-adv`，组合镜像 SHA-256 为
 父页 CSP 需要允许从模拟器站点加载 iframe。esp32sim 不依赖共享内存，
 工作台的「在新标签页打开模拟器」保留设备、引擎与固件选择。
 
+文档可为自托管导出添加 `embed=1`，以紧凑模式显示设备、运行、停止、重置、串口和
+完整工作台链接。模型视图适配 iframe 高度。上述示例保留完整工作台布局，
+紧凑模式的参数如下。
+
+| 参数 | 用途 |
+| --- | --- |
+| `device` | 目录设备 ID，如 `cores3`、`cardputer-adv` |
+| `mode=browser`、`engine=esp32sim`、`embed=1` | 选择紧凑浏览器模式 |
+| `sha256` | 固件 SHA-256。浏览器校验 HTTP 解压后的实际镜像字节 |
+| `firmware` | Arduino 等外部镜像的 URL。跨源下载需允许 CORS。省略时摘要必须匹配该设备的 UIFlow2 编程镜像 |
+| `parentOrigin` | 可选，URL 编码后的单个精确父页 origin，包含 scheme、host 和非默认端口。支持 HTTPS 及本地开发的 loopback HTTP |
+| `network=wifi-ntp` | 可选，外部固件请求已准入的虚拟 Wi-Fi + SNTP |
+| `lang` | 紧凑工具栏语言，支持 `en`、`zh_CN`、`ja`，默认 `en` |
+| `autostart=0` | 可选，等待运行按钮或 `m5emu:start`，默认自动启动 |
+
+消息使用 `postMessage` 对象和 `version: 1`。双方发送时指定对方的精确
+`targetOrigin`。iframe 同时校验发送方 origin 与直接父窗口 `event.source`；
+父页应同时校验模拟器 origin 与当前 iframe 的 `contentWindow`。省略
+`parentOrigin` 时，仍可通过 iframe 工具栏控制。
+
+| 方向 | `type` | 数据 |
+| --- | --- | --- |
+| iframe → 父页 | `m5emu:ready` | 消息接口已启用 |
+| iframe → 父页 | `m5emu:status` | `status` 为 `booting`、`running`、`stopped` 或 `error`，包含 `message` 和 `codeReady` |
+| iframe → 父页 | `m5emu:resize` | `height` 为建议的 iframe 高度，单位为 CSS 像素 |
+| 父页 → iframe | `m5emu:start` / `m5emu:stop` | 停止完成后收到带 `command: "stop"` 的 `stopped` 状态 |
+| 父页 → iframe | `m5emu:run-code` | `code` 为最多 64 KiB 的 UTF-8 文本，同一 SHA 的 UIFlow2 编程来宾已就绪时才执行 |
+
+重复的状态和高度合并发送，停止确认逐次发送。完整工作台链接保留设备、
+固件及网络请求，移除 iframe 控制参数。
+
+文档的发布流程在模拟器导出根目录提供 `docs-network-fixtures.json`。
+运行时在创建 Worker 前要求 `version: 1` 清单中存在唯一的
+`device` + `firmwareSha256` 匹配项，并检查 `network.kind`、
+`network.ssid` 和 `network.psk` 的格式。单独设置 URL 参数不能启用夹具。
+仅支持通过准入的非 legacy ESP32/ESP32-S3 配置。虚拟 AP 的 SNTP 初始
+epoch 取自 `Math.floor(Date.now() / 1000)`，随后按来宾时间推进。
+来宾网络仅在浏览器内模拟，无 NAT、无互联网访问。
+
+静态 HTTPS 托管即可，供 `crypto.subtle` 和 Service Worker 使用，无需
+Device Service。父页与模拟器同源时，第三方会话回放脚本可以访问 iframe
+并记录持续刷新的设备视图，造成内存上涨和帧率下降。请停用同源页面的会话回放，
+或将模拟器部署到独立 origin。紧凑模式已有本地浏览器验证，正式 Pages 部署待验。
+[验证记录](validation-ledger.md#2026-12-02-virtual-device-validation-browser-wasm)
+
 ### CoreS3 超声波和继电器例程
 
 使用 CoreS3 浏览器工作台加载验收过的 Arduino Ultrasonic-I2C 或 Unit Relay 完整
@@ -471,6 +540,125 @@ Cardputer-ADV 使用 `device=cardputer-adv`，组合镜像 SHA-256 为
 支持的固件摘要随工作台的 `public-qemu-unit-examples.js` 提供。
 esp32sim 通过运行时清单中的 `m5stack-cores3+ultrasonic-i2c` 及
 `m5stack-cores3+relay` 构造同一来宾的附件。
+
+### CoreS3 Unit 8Servos 例程
+
+选择 8Servos 舵机或 RGB 例程，再载入并运行官方源码。官方例程的来宾 LCD
+显示 8Servos Unit。工作台显示 Port A 的 I²C 寄存器读数。舵机例程交替写入
+通道 3、7 的 45° 和 150°，RGB 例程轮流写入通道 0 的三种颜色。
+
+### Cardputer-ADV LoRa CAP 定位例程
+
+使用 esp32sim 时选择 LoRa1262 Cap 定位或 LoRa868 Cap 定位，载入并运行
+官方例程。点击地点 A 或 B，固定 NMEA 定位数据通过 CAP 的 UART2 接收路径
+送入来宾。屏幕显示例程解析出的经度、纬度与时间。
+
+### CoreS3 Hall Effect 与 SSR Unit 例程
+
+运行 Hall Effect Unit 原例程，放置和移开模拟磁铁。来宾通过 Port B GPIO8
+接收输入，方块颜色随输入改变。SSR Unit 原例程周期切换 GPIO9，
+工作台显示虚拟组件检测到的输出电平和跳变次数。
+
+### CoreS3 LoRaWAN 868 RUI3 模块例程
+
+载入并运行官方点对点接收例程。触摸来宾屏幕后，例程开启接收窗口。
+用工作台发送文本，来宾通过 M-Bus UART2 接收模块帧并在屏幕显示十六进制载荷。
+
+### CoreS3 Fingerprint2 例程
+
+在 CoreS3 工作台选择 Fingerprint2 基础、模板传输或图像传输例程。
+加载并运行官方源码后，使用来宾屏幕操作和工作台的合成样本 A、B。
+两种样本供模拟器验证识别和不匹配路径。模板经来宾 LittleFS 和 UART2 传输，
+图像由原例程从 UART2 接收后绘制。
+
+### CoreS3 Mini Scales 例程
+
+选择 Mini Scales 或 Mini Scales 校准，启动后载入并运行官方例程。用模拟 ADC
+控件改变读数。校准例程按客体屏幕提示更改负载并点击屏幕按钮。来宾在 Port A 通过
+I²C 读出数据并写入校准增益。
+
+### CoreS3 Module LLM 语音助手
+
+在 CoreS3 工作台选择 Module LLM 语音助手，载入并运行官方 Blockly 工程生成的
+完整 Python。来宾画面显示等待后，点击挂接模块。就绪后输入要呈现给来宾的
+模拟 ASR 文本和 LLM 回复，再发送。来宾通过 Port C UART2 接收结果并更新画面。
+
+### CoreS3 EasySocket 例程
+
+在 CoreS3 工作台选择 EasySocket TCP Client 或 Server，载入官方例程。
+Client 在本次会话的虚拟网络连接 TCP 对端。原 Client 例程将画面设为纵向，
+而发送按钮使用横向布局坐标。若需发送数据，在编辑器中将
+`Widgets.setRotation(0)` 改为 `Widgets.setRotation(1)`，再运行。
+Server 可接收工作台的文本输入，来宾串口和屏幕显示收到的内容。
+
+### CoreS3 Modbus TCP 例程
+
+在 CoreS3 工作台选择 Modbus TCP Client 或 Server，再载入并运行官方例程。
+Client 通过会话内的虚拟服务器读写寄存器。Server 预设的读取和写入按钮使用同会话的
+虚拟客户端。来宾界面显示实际收到的功能码和寄存器数据。
+
+### CoreS3 ACSSR Modbus RTU 例程
+
+选择 ACSSR Modbus RTU，载入并运行官方例程。来宾通过 Port C 的 UART2 与
+虚拟 ISO485 对端通信。触摸来宾屏幕开关，观察实际线圈状态在 On 和 Off 之间切换。
+
+### CoreS3 Modbus RTU 例程
+
+在 CoreS3 浏览器工作台选择 Modbus RTU Master 或 Slave，启动后载入并运行官方例程。
+主站预设连接会话内的虚拟从站，直接读写地址 1000–1004。
+从站预设等待虚拟主站的读写按钮。写入 4660 后再次读取可在来宾屏幕核对值。
+两种角色均通过 UART2 传输 Modbus RTU 报文。
+
+### CoreS3 WLAN AP、TCP、MQTT 和 Arduino RTC 例程
+
+选择 CoreS3 WLAN AP 或 TCP Client 预设，载入并运行官方例程。WLAN AP 的
+虚拟客户端连接来宾创建的热点，屏幕显示实际连接状态。TCP Client 在运行原例程
+前加入当前会话的虚拟网络。原程序发送计数，内存中的对端回传带前缀的相同计数。
+该网络仅处理已声明的例程连接。
+在 TCP Server 预设中，运行原例程后通过虚拟 TCP 客户端发送文本。
+来宾从自己的监听套接字读到文本并在屏幕上显示，然后原样回传给会话内的客户端。
+MQTT Client 预设在同一会话内通过虚拟 DNS 和 MQTT 3.1.1 对端连接。
+加载并运行原例程后，订阅区收到对端发来的文本。点击设备画面的 publish 可向对端发送内容。
+该对端只接收官方例程使用的主题 `testtopic/test`。
+
+上传原文使用占位 Wi-Fi 参数的 CoreS3 Arduino RTC 固件
+`cf450835c9b8d88f815272158040afee79f0d88cf32b1f46add9bd783b8ab00d`。
+浏览器按该摘要挂接当前会话的虚拟热点和固定起点的 SNTP 时钟。
+原例程完成联网后会显示外部 RTC、ESP32 UTC 和 UTC+8 本地时间。
+
+### CoreS3 USB Keyboard 和 Mouse 例程
+
+在 CoreS3 工作台选择 USB Keyboard 或 USB Mouse，启动后载入运行官方例程。
+点击连接虚拟 USB 主机，让客体通过 USB 枚举。Keyboard 使用虚拟 CardKB 输入，
+Mouse 使用设备触屏。点击读取 HID 报文查看虚拟主机从客体端点收到的数据。
+
+### CoreS3 QRCode Module 例程
+
+在 CoreS3 的浏览器工作台选择 QRCode Module 的自动、连续、移动感应或脉冲例程，
+启动后通过编辑器载入并运行锁定版本的官方 Python。连续与脉冲例程通过设备电源键
+触发扫描。输入可打印的 ASCII 扫码文本，点击「呈现扫码结果」。文本经模型的 UART
+交付，原例程更新来宾显示。模块的电源与触发由 M-Bus I²C 扩展器控制。每个工作台
+会话独立构造附件。
+
+### CoreS3 FACES III 例程
+
+选择 FACES Calculator3、Keyboard3 或 Gamepad3 后启动 CoreS3 工作台。载入官方
+例程并运行。Calculator3 和 Keyboard3 接受单个可打印 ASCII 字符。Gamepad3
+的上、下按钮点击一次按下，再次点击释放。按键经模块的 M-Bus I²C 送到来宾，
+键盘和手柄通过 GPIO10 提示来宾读取。每次启动独立挂接所选模块。
+
+### CoreS3 ENV 例程
+
+选择 ENV III 折线图或 ENV Pro 温度计后启动 CoreS3 工作台。载入官方源码并运行。
+温度与湿度字段更新 Port A 的虚拟 I²C 传感器采样值。原例程从来宾驱动读取
+实际寄存器数据，更新屏幕上的读数和图表。
+
+### CoreS3 Audio Module 例程
+
+选择 Audio Module 的 WAV、暂停与继续或录音预设，勾选播放模拟器音频后启动。
+载入官方例程，录音可先通过麦克风控件输入 PCM16 WAV。播放例程运行时从锁定的
+官方来源获取 `66.wav`，校验摘要后导入来宾 LittleFS。虚拟音频模块使用 M-Bus
+I²C 配置编解码器，音频数据经 I²S0 和浏览器播放控件。
 
 ### CoreS3 Dual Kmeter 例程
 
@@ -624,3 +812,18 @@ StackChan 后台 UART 示例。该包的 Cardputer/StackChan 在本地相同导�
 这次 fork 预览没有执行标准 all-admitted 发布门禁，也未作部署后公网 guest
 复测；公网文件一致不能写成全设备或公网 guest 功能 PASS。原仓库正式发布
 仍由管理员按前述工作流执行，并单独记录正式 HTTPS 验收。
+
+### Core P4X
+
+Core P4X selects `m5stack-corep4x` with the ECO5 P4 ROM and a 480 × 480 touch surface. The stock board has no C6 module, so the workbench loads only the P4 ROM and the uploaded application image. The six Arduino archive examples use a partition table at `0x8000`. The hash-pinned factory UserDemo uses `0x9000`.
+
+The workbench releases held contacts when the window loses focus or the page
+becomes hidden. The visibility change leaves the guest running. Stop, Restart
+and device changes wait for release acknowledgements before terminating the
+Worker, with a 250 ms timeout. On navigation, the `pagehide` handler dispatches
+releases immediately. Acknowledgement is best-effort because the browser may
+freeze the page before the Worker replies or the timeout fires.
+
+For isolated validation, build with `bootstrap_browser_runtime.py`, then pass that runtime to `build_public_site.py`. Run the [Core P4X headless guest check](../platform/tests/test_public_esp32sim_corep4x_guest.mjs) with `M5_BROWSER_SITE`, `M5_COREP4X_CASE`, `M5_COREP4X_FIRMWARE` and `M5_BROWSER_EVIDENCE`. The firmware hashes are in the [archive case list](../tests/firmware/corep4x/cases.json).
+
+The isolated export passed all three Core P4X browser checks, including the factory Function swipe with Chrome CPU throttling. The build, firmware, input and cleanup receipts are in the [Core P4X browser evidence](evidence/2026-12-04-corep4x/browser.json).

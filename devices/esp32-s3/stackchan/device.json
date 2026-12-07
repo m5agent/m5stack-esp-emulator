@@ -4,6 +4,7 @@
   "sku": "K151 / K151-R",
   "group": "esp32-s3",
   "category": "robot",
+  "series": "robot",
   "hardware": {
     "soc": "ESP32-S3",
     "architecture": "xtensa-lx7",
@@ -85,6 +86,7 @@
     },
     "esp32sim": {
       "board": "m5stack-stackchan",
+      "default": true,
       "flash_bytes": 16777216,
       "psram_bytes": 8388608,
       "frame_size": [

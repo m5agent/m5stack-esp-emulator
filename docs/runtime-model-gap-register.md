@@ -173,6 +173,12 @@ PaperDIY 侧 `powered=false`。这是显示数据面缺口，不是 PIE、镜像
 关闭条件：把该 RGB 流按驱动实际时序交给 ET047TC1 管线，并在同一原 BIN
 上观察到非空白内容帧；在此之前不把白色帧算作应用 UI 通过。跟踪
 [#432](https://github.com/m5agent/m5stack-esp-emulator/issues/432)。
+### PaperS3：FastEPD 最后一行锁存
+
+原生 esp32sim 的 ET047TC1 模型允许符合 FastEPD 时序的最后一行 DMA 数据在下一次
+SPV、面板断电或 2 ms 虚拟等待结束时生效。该兼容处理仍缺真机时序证据。
+关闭条件是在 ET047TC1 真机上捕获最后一行的 SPV、LE、DMA 与电源切换，
+并核对末行显示效果。虚拟帧验证不覆盖物理反射率。
 
 ### PaperS3：原厂应用间歇延后读取 GT911
 
@@ -263,10 +269,13 @@ Device Service 1.99 的原版只读追踪确认 DCS `0x00` 请求到达 DSI 发�
 及[浏览器摘要](../tests/firmware/corematrix_backend_feasibility/browser-qualification-summary.json)
 分别记录同路径证据。
 
-剩余验收覆盖 8 MiB Quad PSRAM 分配与内存读写、Wi-Fi 实际收发、浏览器硬件
-复位及默认 Device Service 固件准入。原生诊断仍使用独立入口。
-同一官方镜像在[本地浏览器的来宾堆查询](validation-ledger.md#2026-11-19-corematrix-原版浏览器外部堆)
-未报告外部区域。32 KiB 写读通过，1 MiB 分配返回 `MemoryError`。
+esp32sim 候选通过同一原版固件的 Device Service 和浏览器验收。
+单独的 ESP-IDF 探针识别 8 MiB Quad PSRAM 并验证 7 MiB 写读。旧 QEMU
+[来宾堆查询](validation-ledger.md#2026-11-19-corematrix-原版浏览器外部堆)
+记录 32 KiB 写读通过及 1 MiB `MemoryError`。
+
+原生来宾已验证 PM1 定时断电及重启、BMI270 唤醒、microSD 文件读写和数字蜂鸣器输出。
+剩余验收覆盖 Wi-Fi 实际收发和浏览器硬复位、存储、音频与断电重启。正式发布依赖完整回归。
 
 ### RUNTIME-09：AtomS3 Lite 工作台首次启动及硬复位后的 SYSTIMER PIF
 

@@ -21,11 +21,36 @@ import urllib.request
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE_URL = "https://github.com/m5agent/esp32sim.git"
-SOURCE_COMMIT = "4f6d17deff0c635f9b07bdc2c718221bcde8a0d9"
+SOURCE_COMMIT = "e603ab27e56cf1d073d8498ef84672d172f6eea6"
 BOARD_PROFILES = json.loads((ROOT / "platform/web/esp32sim-browser-boards.json").read_text())
 SOURCE_PROFILES = [
     "m5stack-cores3", "m5stack-cores3+dual-kmeter",
-    "m5stack-cores3+ultrasonic-i2c", "m5stack-cores3+relay",
+    "m5stack-cores3+ultrasonic-i2c", "m5stack-cores3+relay", "m5stack-cores3+qrcode-module",
+    "m5stack-cores3+mini-scales", "m5stack-cores3+finger-unit", "m5stack-cores3+fingerprint2", "m5stack-cores3+8servos", "m5stack-cores3+rui3-module", "m5stack-cores3+hall-effect",
+    "m5stack-cores3+dof6", "m5stack-cores3+dof9", "m5stack-cores3+dof10", "m5stack-cores3+bmm350",
+    "m5stack-cores3+cc1101", "m5stack-cores3+lora868-sx1276", "m5stack-cores3+lora868-v12", "m5stack-cores3+lora1262",
+    "m5stack-cores3+e220-433", "m5stack-cores3+espnow-echo",
+    "m5stack-cores3+usb-module-gpio", "m5stack-cores3+usb-module-mouse", "m5stack-cores3+lan-module",
+    "m5stack-cores3+gateway-h2-unit", "m5stack-cores3+gateway-h2-module", "m5stack-cores3+display-module",
+    "m5stack-cores3+sim7020", "m5stack-cores3+sim7028",
+    "m5stack-cores3+mqtt-unit", "m5stack-cores3+mqttpoe-unit",
+    "m5stack-cores3+dc-motor-module", "m5stack-cores3+fan-module",
+    "m5stack-cores3+bldc-driver", "m5stack-cores3+hbridge",
+    "m5stack-cores3+lcd-unit", "m5stack-cores3+glass", "m5stack-cores3+glass2", "m5stack-cores3+mini-oled", "m5stack-cores3+oled",
+    "m5stack-cores3+laser-tx", "m5stack-cores3+midi-unit", "m5stack-cores3+synth-unit", "m5stack-cores3+asr-unit",
+    "m5stack-cores3+ecg-module",
+    "m5stack-cores3+module-16340", "m5stack-cores3+pps-module", "m5stack-cores3+rs232-module",
+    "m5stack-cores3+weight-unit", "m5stack-cores3+zigbee-unit", "m5stack-cores3+zigbee-module",
+    "m5stack-cores3+uhf-rfid-unit",
+    "m5stack-cores3+env-iii", "m5stack-cores3+env-pro",
+    "m5stack-cores3+audio-module", "m5stack-cores3+pdm-unit", "m5stack-cores3+byteswitch", "m5stack-cores3+step16", "m5stack-cores3+ncir2",
+    "m5stack-cores3+key-unit", "m5stack-cores3+fader-unit", "m5stack-cores3+flashlight-unit",
+    "m5stack-cores3+servo180", "m5stack-cores3+servo360", "m5stack-cores3+catch-unit",
+    "m5stack-cores3+rf433t-unit", "m5stack-cores3+watering-unit", "m5stack-cores3+grove2grove-unit",
+    "m5stack-cores3+thermal-unit", "m5stack-cores3+nfc-unit",
+    "m5stack-cores3+faces-calculator", "m5stack-cores3+faces-keyboard", "m5stack-cores3+faces-gamepad",
+    "m5stack-cores3+acssr-rtu", "m5stack-cores3+modbus-rtu-master", "m5stack-cores3+modbus-rtu-slave",
+    "m5stack-cores3+cardkb",
     "m5stack-cardputer-adv", "m5stack-cardputer-adv+cc1101",
     "m5stack-cardputer-adv+lora1262", "m5stack-cardputer-adv+lora868",
     "m5stack-cardputer", *(row["board"] for row in BOARD_PROFILES),
@@ -42,14 +67,16 @@ ROM_RELEASE = "20260528"
 ROM_ARCHIVE_URL = f"https://github.com/espressif/esp-rom-elfs/releases/download/{ROM_RELEASE}/esp-rom-elfs-{ROM_RELEASE}.tar.gz"
 ROM_ARCHIVE_SHA256 = "caa463d3cbef2430a5a35847c1d9f2f152403b17a802050927ff60c8da54fe46"
 S3_ROM = "esp32s3_rev0_rom.elf"
-ROM_NAMES = {"esp32": "esp32_rev300_rom.elf", "esp32c6": "esp32c6_rev0_rom.elf"}
+ROM_NAMES = {"esp32": "esp32_rev300_rom.elf", "esp32c6": "esp32c6_rev0_rom.elf",
+             "esp32c61": "esp32c61_rev100_rom.elf"}
 EXTRA_ROMS = {chip: ROM_NAMES[chip] for chip in ROM_NAMES if any(row["chip"] == chip for row in BOARD_PROFILES)}
 if any(row["chip"] == "esp32p4" for row in BOARD_PROFILES):
     EXTRA_ROMS.update(esp32c6=ROM_NAMES["esp32c6"], esp32p4="esp32p4_rev0_rom.elf",
                       **{"esp32p4-rev3": "esp32p4_rev300_rom.elf"})
 ROM_LOCK = json.loads((ROOT / "scripts/esp32sim-runtime.lock.json").read_text())["roms"]
 DIAGNOSTIC_WASM_SHA256 = "8ef640bf8d525c5fec9d071bf12fba43765a5de549c1fcc8f4b4772d3a1fc72a"
-CRATES = ["emu-core", "esp-periph", "esp-soc", "xtensa-lx7", "esp32s3", "cli", "wasm", "wasm-jit", "riscv-rv32", "esp32c3", "esp32c6", "esp32", "esp32p4", "esp32s31"]
+CRATES = ["emu-core", "esp-periph", "esp-soc", "xtensa-lx7", "esp32s3", "cli", "wasm", "wasm-jit",
+          "riscv-rv32", "esp32c3", "esp32c6", "esp32c61", "esp32", "esp32p4", "esp32s31"]
 
 
 def sha256(data: bytes) -> str:
@@ -157,7 +184,9 @@ def compile_runtime(source: Path, cache: Path, cargo: str, commit: str = SOURCE_
                 target = snapshot / member.name
                 if member.issym() or member.islnk() or target.is_absolute() and snapshot not in target.resolve().parents or ".." in Path(member.name).parts:
                     raise ValueError("source archive contains an unsafe path")
-            archive.extractall(snapshot, filter="data")
+            # Git archives carry commit timestamps. Give each snapshot fresh
+            # timestamps so a shared Cargo target rechecks changed package sources.
+            archive.extractall(snapshot, filter=lambda member, path: tarfile.data_filter(member, path).replace(mtime=None))
         subprocess.run([cargo, f"+{RUST_VERSION}", "build", "--locked", "--offline", "--release", "--target", "wasm32-unknown-unknown", "--package", "esp32sim-wasm"], cwd=snapshot, env=environment, check=True)
     data = (cache / "target/wasm32-unknown-unknown/release/esp32sim_wasm.wasm").read_bytes()
     return data, {

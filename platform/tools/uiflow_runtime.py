@@ -9,25 +9,26 @@ from __future__ import annotations
 import time
 import re
 
+from device_service_esp32sim import BOARDS, REPL_DEVICES
 from guest_console import GuestConsoleError, MAX_RESPONSE_BYTES
 
 QEMU_LIVE_PROGRAM_DEVICES = (
     "cores3", "atoms3r", "sticks3", "stopwatch", "cardputer-adv", "core2", "atoms3", "stickc-plus2",
     "atom-echo", "atomu", "atom-lite", "atom-matrix", "atom-matrix-v11",
 )
-LIVE_PROGRAM_DEVICES = (*QEMU_LIVE_PROGRAM_DEVICES, "tab5")
+LIVE_PROGRAM_DEVICES = frozenset(QEMU_LIVE_PROGRAM_DEVICES) | REPL_DEVICES
 LIVE_READY_MARKER = "M5EMU_UART_REPL_READY"
 
 
-def live_bootstrap_files(device_id: str = "cores3") -> dict[str, str]:
+def live_bootstrap_files(device_id: str = "cores3", *, native: bool = False) -> dict[str, str]:
     """One-time filesystem initialization for admitted UIFlow2 builds.
 
     UART bytes still go through the emulated FIFO and the actual guest IRQ.
     These files are packaged by the existing source composer, never host-exec'd.
-    Native UART-REPL boards require separate admission, not this bootstrap.
+    Native sessions can use the firmware’s built-in REPL when it is available.
     """
-    if device_id in {"core2", "atoms3", "stickc-plus2", "atom-lite", "atom-matrix", "atom-matrix-v11", "tab5"}:
-        # These builds have a console REPL already (USB Serial/JTAG on Tab5).
+    builtin_repl = {"core2", "atoms3", "stickc-plus2", "atom-lite", "atom-matrix", "atom-matrix-v11"}
+    if device_id in builtin_repl or (native and not BOARDS[device_id].needs_uart_dupterm):
         boot = (
             "_uiflow_run_main = False\n"
             f"print({LIVE_READY_MARKER!r})\n"
@@ -41,6 +42,10 @@ def live_bootstrap_files(device_id: str = "cores3") -> dict[str, str]:
             "_uiflow_run_main = False\n"
             f"print({LIVE_READY_MARKER!r})\n"
         )
+    # Distinct profiles can share a reference image but retain separate
+    # verified firmware contexts. Bind the composed bytes to the profile.
+    if native:
+        boot = f"# Device Service live bootstrap for {device_id}\n" + boot
     return {"boot.py": boot, "main.py": "pass\n"}
 
 

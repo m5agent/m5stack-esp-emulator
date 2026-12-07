@@ -1,8 +1,8 @@
 # esp32sim browser execution glue
 
-The four ES modules and MIT license in this directory are exact copies from the
-[M5Stack esp32sim fork](https://github.com/m5agent/esp32sim/tree/4f6d17deff0c635f9b07bdc2c718221bcde8a0d9).
-The browser runtime uses the
+The ES modules and MIT license in this directory come from the
+[M5Stack esp32sim fork](https://github.com/m5agent/esp32sim/tree/e603ab27e56cf1d073d8498ef84672d172f6eea6).
+The browser runtime extends the
 [backend completion milestone](https://github.com/m5agent/esp32sim/tree/m5-milestone-backend-complete-20261201).
 It includes PaperMono and PaperColor timed PM1 input and PaperColor SPI SD.
 The SCSCL model uses the protocol header, packet length and checksum to frame
@@ -10,7 +10,10 @@ StackChan's UART messages across guest scheduling gaps.
 The CoreS3 fixture profiles use per-session Port A
 Ultrasonic-I²C and Port B Relay models. The Dual Kmeter preset uses the optional
 I²C board profile `m5stack-cores3+dual-kmeter`. Cardputer-ADV's CAP profiles
-connect the modeled radios through a same-origin browser pair.
+connect the modeled radios through a same-origin browser pair. LoRa1262 and
+LoRa868 CAP GNSS fixes use the modeled UART2 receive path.
+The optional CoreS3 QRCode Module profile combines a PI4IOE5V6408 expander
+with a baud-timed M14 UART endpoint for its four documented scan modes.
 The browser pin extends `m5-milestone-service-parity-20261127` with classic
 ESP32 PSRAM sizes, board eFuse parity, Tab5 revision selection, and board
 input and media transport. The browser API descends from the CoreS3 and Cardputer-ADV milestone
@@ -19,6 +22,10 @@ physical keyboard edges and PMIC power presses, queue acknowledgements, resume,
 and ADV presentation rotation. The existing `esp32sim_in_text` WASM export
 dispatches input through the board model. The Worker publishes panel RGB565,
 console bytes and speaker PCM.
+
+The optional CoreS3 profiles add FACES, ENV, CardKB, Modbus RTU,
+Fingerprint2, Mini Scales, Unit 8Servos and ACSSR Modbus RTU.
+The Worker routes the documented browser network cases through in-memory peers.
 
 `legacy/` preserves the exact previously reviewed sources from
 [esp-online-tester](https://github.com/zhuzhe1983/esp-online-tester/tree/3cd3db3b7202e9fc559328c7247c11134c0437f9)

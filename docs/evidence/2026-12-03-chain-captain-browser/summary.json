@@ -1,0 +1,66 @@
+{
+  "status": "PASS",
+  "execution": "virtual-device validation",
+  "lane": "browser-wasm",
+  "device": "chain-captain",
+  "browser": "156.0.8078.4",
+  "firmware": {
+    "release": "https://github.com/m5stack/M5Chain-Captain-UserDemo/releases/tag/V0.2",
+    "sha256": "fe8404adc64c12638eeec92be6fd545ec456a257bd784509b6c269ee6edc67b0",
+    "flash_sha256": "203c10f2257b65eb88b1623a60bf249d6c68a9d7059c64a7e434f9076e8f877c"
+  },
+  "runtime": {
+    "commit": "6b5335bdc34bb4a2ddd65a3785f197936c4794af",
+    "source_tree": "9f02146bd4ce80c6b08181c5291fe81a2f815331",
+    "profile": "m5stack-chain-captain",
+    "wasm_sha256": "479cbd37b03746c7511d50e5e5194325744e7e12b0db65ae9c464863df977c78",
+    "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd"
+  },
+  "site_manifest_sha256": "f2f20f8cab3e3c4b0cb3e096cf5c272d8a7f35cc444a7564b07aaf864b381744",
+  "input": {
+    "accessory": "encoder",
+    "count": 192,
+    "delta": 192,
+    "button": 0
+  },
+  "observations": {
+    "accessories_enumerated": 5,
+    "encoder_before": 0,
+    "encoder_after": 192,
+    "frames": {
+      "boot": {
+        "sha256": "1156b72af1b9571ad165335d01963d042020c3e19c93743be00430591b74bccc",
+        "dimensions": [
+          240,
+          240
+        ]
+      },
+      "enumeration": {
+        "sha256": "b1f7bff8709dd9517de7c689db3543372a8d56c0e9bce5be4155c104cca2b9f0",
+        "dimensions": [
+          240,
+          240
+        ]
+      },
+      "before": {
+        "sha256": "37830128974fc96a8c1ac42741896638598a9eb9569ff767b364c3e45ffc2ea2",
+        "dimensions": [
+          240,
+          240
+        ]
+      },
+      "after": {
+        "sha256": "3dbb620e1b1230fb2f2cc9724b7fa954bc483d088714007ed7b0e6d2a605b0e2",
+        "dimensions": [
+          240,
+          240
+        ]
+      }
+    },
+    "dedicated_workers_before_stop": 1,
+    "dedicated_workers_after_stop": 0
+  },
+  "limits": [
+    "Other accessory input values and physical hardware were not independently verified."
+  ]
+}

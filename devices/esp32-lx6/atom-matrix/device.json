@@ -4,6 +4,7 @@
   "sku": "C008-B",
   "group": "esp32-lx6",
   "category": "atom",
+  "series": "atom",
   "hardware": {
     "soc": "ESP32-PICO-D4",
     "architecture": "xtensa-lx6",
@@ -67,9 +68,9 @@
     "supported": true,
     "m5ui": false,
     "firmware": {
-      "version": "v2.5.3",
+      "version": "v2.5.5",
       "firmware_id": "2099000000000000002",
-      "download_url": "https://m5burner-cdn.m5stack.com/community/1/2099000000000000002/2098279897621549057/bin/2098279897621549058.bin"
+      "download_url": "https://m5burner-cdn.m5stack.com/community/1/2099000000000000002/2122949144702042114/bin/2122949144702042115.bin"
     }
   },
   "group_label": "ESP32 LX6",

@@ -441,8 +441,20 @@ class ExplicitMainLoaderBaseSelectionTests(ServiceFixture, unittest.TestCase):
         self.assertEqual(firmware["base_manifest"], base["manifest"])
         self.assertEqual(created["firmware_provenance"], source)
         self.assertEqual(created["program_transport"], "uart-repl")
-        self.assertEqual(self.service.artifacts.read(source["artifact_id"]), canonical(live_bootstrap_files()))
+        files = live_bootstrap_files()
+        files["boot.py"] = f'# Device Service base {base["firmware_id"]}\n' + files["boot.py"]
+        self.assertEqual(self.service.artifacts.read(source["artifact_id"]), canonical(files))
         self.assertFalse(self.service.get_session(created["session_id"]).program_capabilities()["mpy_entrypoint"])
+
+    def test_uploaded_base_can_match_cached_reference_bytes(self):
+        base = store_explicit_base(self.service)
+        self.reference.write_bytes(self.service.firmware.path(base["firmware_id"]).read_bytes())
+        with mock.patch.object(service_module.DeviceSession, "start"):
+            cached = self.service.create_session({"device_id": "cores3", "program_mode": "uiflow-live"})
+            self.service.get_session(cached["session_id"]).stop()
+            uploaded = self.service.create_session(self.request(base))
+        self.assertNotEqual(cached["firmware_id"], uploaded["firmware_id"])
+        self.assertEqual(self.service.firmware.get(uploaded["firmware_id"])["base_manifest"], base["manifest"])
 
     def test_base_selection_requires_both_fields_and_live_program_mode(self):
         base = store_explicit_base(self.service)

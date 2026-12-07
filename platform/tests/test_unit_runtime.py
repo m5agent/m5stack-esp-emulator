@@ -6,7 +6,9 @@ import json
 import math
 import unittest
 
-from unit_runtime import UnitError, UnitRegistry, scalar_value
+from unit_runtime import (NATIVE_BOARD_I2C_PEERS, NATIVE_PORT_A_BOARD_ADDRESSES,
+                          NATIVE_SERVOS8_HEX_FIELDS, UnitError, UnitRegistry,
+                          native_register_fixture, scalar_value)
 from _unit_host_control_evidence import CONTROL_WEB_CONTRACT
 from _unit_host_sensor_evidence import SENSOR_WEB_CONTRACT
 
@@ -15,10 +17,193 @@ class UnitRuntimeContractTests(unittest.TestCase):
     def setUp(self):
         self.registry = UnitRegistry()
 
+    def test_native_servos8_fixture_field_order(self):
+        # Positional register blocks consumed by cli/src/port_a.rs::parse_servos8.
+        self.assertEqual(list(NATIVE_SERVOS8_HEX_FIELDS.items()), [
+            ("channel-modes-hex", 8), ("servo-angles-hex", 8),
+            ("adc-values-hex", 16), ("rgb-hex", 64), ("pwm-hex", 8),
+            ("timer-freq-hex", 4), ("uid-hex", 12), ("input-levels-hex", 8),
+        ])
+
+    def test_native_encoder_motor_fixture_field_order(self):
+        self.assertEqual(
+            native_register_fixture("encoder-motor-driver", {
+                "encoder-count": -41, "motor-speed": 12, "input-current-a": 1.5,
+                "input-voltage-mv": 5001, "input-voltage-adc": 3001}),
+            "encoder-motor-driver,-41,12,1.5,5001,3001")
+        self.assertEqual(
+            native_register_fixture("encoder4-motor-driver", {
+                "encoder-counts": [1, 2, 3, 4], "motor-speeds": [-5, 6, 7, 8],
+                "input-current-a": 0.5, "input-voltage-mv": 12000,
+                "input-voltage-adc": 1000}),
+            "encoder4-motor-driver,1,2,3,4,-5,6,7,8,0.5,12000,1000")
+
+    def test_native_port_a_uses_board_wiring_and_fails_closed(self):
+        row = {"id": "external", "unit_id": "joystick2", "port_id": "port-a",
+               "initial": {"x-position": 1234, "button-pressed": True}}
+        for board, pins in (("core2", {"yellow": 32, "white": 33}),
+                            ("cores3", {"yellow": 2, "white": 1})):
+            with self.subTest(board=board):
+                attachment, = self.registry.attachments(board, "esp32sim", [row])
+                self.assertEqual(attachment["pins"], pins)
+                self.assertEqual(attachment["initial"], row["initial"])
+        for board, rows in (
+            ("paperdiy", [row]),
+            ("cores3", [{**row, "port_id": "port-b"}]),
+            ("cores3", [{**row, "unit_id": "pir"}]),
+        ):
+            with self.subTest(board=board, rows=rows), self.assertRaises(UnitError) as caught:
+                self.registry.attachments(board, "esp32sim", rows)
+            self.assertEqual((caught.exception.code, caught.exception.status), ("units_not_supported", 409))
+
+    def test_native_fire_and_m5go_reserve_the_onboard_imu(self):
+        for board in ("fire-v26", "m5go-v26"):
+            for unit in ("mini-imu", "dof6", "dof9", "dof10"):
+                with self.subTest(board=board, unit=unit), self.assertRaises(UnitError) as caught:
+                    self.registry.attachments(board, "esp32sim", [{
+                        "id": "imu", "unit_id": unit, "port_id": "port-a",
+                        "initial": {"imu-address": 0x68} if unit.startswith("dof") else {},
+                    }])
+                self.assertEqual(caught.exception.code, "unit_address_conflict")
+
+    def test_native_separate_internal_bus_allows_reused_addresses(self):
+        # Port A is a different net from the internal bus on these boards, so
+        # a Unit may reuse the on-board address.
+        for board in ("core2", "tough", "stickc", "stickc-plus", "stickc-plus2",
+                      "atoms3", "atoms3r", "atoms3r-cam", "atoms3r-m12"):
+            with self.subTest(board=board):
+                attachment, = self.registry.attachments(board, "esp32sim", [{
+                    "id": "imu", "unit_id": "dof9", "port_id": "port-a",
+                    "initial": {"imu-address": 0x68},
+                }])
+                self.assertEqual(attachment["unit_id"], "dof9")
+        # Cardputer-ADV's BMI270 is at 0x69 on the internal G8/G9 net.
+        attachment, = self.registry.attachments("cardputer-adv", "esp32sim", [{
+            "id": "bmi", "unit_id": "dof9", "port_id": "port-a",
+            "initial": {"imu-address": 0x69},
+        }])
+        self.assertEqual(attachment["unit_id"], "dof9")
+
+    def test_native_port_a_reservations_match_shared_nets(self):
+        def port_a(host):
+            port = next((row for row in host["ports"] if row["id"] == "port-a"), None)
+            if port is None:
+                grove = [row for row in host["ports"] if row.get("visual_port") == "grove"]
+                port = grove[0] if len(grove) == 1 else None
+            return port
+
+        expected = {}
+        for board, (internal, devices) in NATIVE_BOARD_I2C_PEERS.items():
+            port = port_a(self.registry.hosts[board])
+            self.assertIsNotNone(port, board)
+            pins = (port["pins"].get("yellow"), port["pins"].get("white"))
+            expected[board] = tuple(sorted(devices)) if internal == pins else ()
+        self.assertEqual(set(NATIVE_PORT_A_BOARD_ADDRESSES), {board for board, rows in expected.items() if rows})
+        for board, rows in expected.items():
+            self.assertEqual(tuple(NATIVE_PORT_A_BOARD_ADDRESSES.get(board, ())), rows, board)
+
+    def test_native_joystick2_position_range_is_validated(self):
+        with self.assertRaises(UnitError) as caught:
+            self.registry.attachments("cores3", "esp32sim", [{
+                "id": "stick", "unit_id": "joystick2", "port_id": "port-a",
+                "initial": {"x-position": 5000},
+            }])
+        self.assertEqual(caught.exception.code, "invalid_unit_input")
+        with self.assertRaises(UnitError):
+            native_register_fixture("joystick2", {"y-position": -4097})
+        self.assertEqual(
+            native_register_fixture("joystick2", {"x-position": 4096, "button-pressed": True}),
+            "joystick2,4096,0,true")
+
+    def test_native_port_a_accepts_a_single_custom_grove_port(self):
+        for board, pins in (("stickc", {"yellow": 32, "white": 33}),
+                            ("atoms3", {"yellow": 2, "white": 1}),
+                            ("nanoc6", {"yellow": 2, "white": 1})):
+            with self.subTest(board=board):
+                attachment, = self.registry.attachments(
+                    board, "esp32sim",
+                    [{"id": "step", "unit_id": "step16", "port_id": "port-a"}])
+                self.assertEqual(attachment["pins"], pins)
+        inventory = {unit["id"]: unit for unit in self.registry.inventory("stickc")["units"]}
+        self.assertTrue(inventory["step16"]["host_admission"]["admitted"])
+
+    def test_native_port_a_shares_bus_only_for_distinct_addresses(self):
+        joystick = {"id": "joystick", "unit_id": "joystick2", "port_id": "port-a"}
+        relay = {"id": "relay", "unit_id": "4relay", "port_id": "port-a"}
+        attachments = self.registry.attachments("cores3", "esp32sim", [joystick, relay])
+        self.assertEqual([row["id"] for row in attachments], ["joystick", "relay"])
+        self.assertEqual(attachments[0]["pins"], attachments[1]["pins"])
+        with self.assertRaises(UnitError) as caught:
+            self.registry.attachments("cores3", "esp32sim", [joystick, {**joystick, "id": "duplicate"}])
+        self.assertEqual((caught.exception.code, caught.exception.status), ("unit_address_conflict", 409))
+
+    def test_native_pahub_dip_address_respects_onboard_reservation(self):
+        row = {"id": "hub", "unit_id": "pahub-v21", "port_id": "port-a",
+               "initial": {"i2c-address": 0x75}}
+        with self.assertRaises(UnitError) as caught:
+            self.registry.attachments("basic-v27", "esp32sim", [row])
+        self.assertEqual((caught.exception.code, caught.exception.status), ("unit_address_conflict", 409))
+        self.assertEqual(len(self.registry.attachments("cores3", "esp32sim", [row])), 1)
+
+    def test_native_pahub_rejects_read_only_initial_values(self):
+        for field in ("channel-mask", "channel-writes", "i2c-address"):
+            row = {"id": "hub", "unit_id": "pahub-v20", "port_id": "port-a",
+                   "initial": {field: 1}}
+            with self.subTest(field=field), self.assertRaises(UnitError) as caught:
+                self.registry.attachments("cores3", "esp32sim", [row])
+            self.assertEqual(caught.exception.code, "invalid_unit_input")
+
+    def test_native_pahub_child_cannot_reuse_the_hub_upstream_address(self):
+        # ENV-III's QMP6988 answers 0x70, the PaHub default. The TCA9548A does
+        # not isolate the hub from the selected channel, so both devices would
+        # answer; the child must use a hub DIP address that does not collide.
+        # ENV admission arrives with a later batch; the topology rule is here.
+        self.registry.profiles["env-iii"]["esp32sim_hosts"] = ("cores3",)
+        for hub_first in (True, False):
+            hub = {"id": "hub", "unit_id": "pahub-v21", "port_id": "port-a"}
+            env3 = {"id": "env3", "unit_id": "env-iii", "port_id": "channel-3", "parent_id": "hub"}
+            rows = [hub, env3] if hub_first else [env3, hub]
+            with self.subTest(hub_first=hub_first), self.assertRaises(UnitError) as caught:
+                self.registry.attachments("cores3", "esp32sim", rows)
+            self.assertEqual((caught.exception.code, caught.exception.status), ("unit_address_conflict", 409))
+            self.assertIn("PaHub", caught.exception.message)
+            self.assertIn("DIP", caught.exception.message)
+
+    def test_native_pahub_upstream_conflicts_name_the_hub(self):
+        self.registry.profiles["env-iii"]["esp32sim_hosts"] = ("cores3",)
+        hub = {"id": "hub", "unit_id": "pahub-v20", "port_id": "port-a"}
+        root = {"id": "env", "unit_id": "env-iii", "port_id": "port-a"}
+        for rows in ([hub, root], [root, hub]):
+            with self.subTest(rows=[row["id"] for row in rows]), self.assertRaises(UnitError) as caught:
+                self.registry.attachments("cores3", "esp32sim", rows)
+            self.assertEqual((caught.exception.code, caught.exception.status), ("unit_address_conflict", 409))
+            self.assertIn("PaHub hub", caught.exception.message)
+
+    def test_native_pahub_channels_isolate_equal_addresses(self):
+        hub = {"id": "hub", "unit_id": "pahub-v20", "port_id": "port-a"}
+        one = {"id": "first", "unit_id": "joystick2", "port_id": "channel-0", "parent_id": "hub"}
+        two = {**one, "id": "second", "port_id": "channel-1"}
+        rows = self.registry.attachments("cores3", "esp32sim", [one, hub, two])
+        self.assertEqual([row["id"] for row in rows], ["hub", "first", "second"])
+        self.assertEqual([row["channel"] for row in rows[1:]], [0, 1])
+        with self.assertRaises(UnitError) as caught:
+            self.registry.attachments("cores3", "esp32sim", [hub, one, {**two, "port_id": "channel-0"}])
+        self.assertEqual((caught.exception.code, caught.exception.status), ("unit_address_conflict", 409))
+
+    def test_native_inventory_reports_admission_on_both_boards(self):
+        for board in ("core2", "cores3"):
+            inventory = {unit["id"]: unit for unit in self.registry.inventory(board)["units"]}
+            for unit in ("joystick2", "ncir2", "4relay"):
+                with self.subTest(board=board, unit=unit):
+                    admission = inventory[unit]["host_admission"]
+                    self.assertTrue(admission["admitted"])
+                    self.assertEqual(admission["runtime"], "esp32sim")
+                    self.assertEqual(admission["port_ids"], ["port-a"])
+
     def test_full_visual_batch_has_explicit_runtime_boundaries(self):
         inventory = self.registry.inventory()
-        self.assertEqual(len(inventory["units"]), 160)
-        self.assertEqual(len(inventory["hosts"]), 24)
+        self.assertEqual(len(inventory["units"]), 164)
+        self.assertEqual(len(inventory["hosts"]), 36)
 
 
 
@@ -54,16 +239,21 @@ class UnitRuntimeContractTests(unittest.TestCase):
         self.assertEqual(ports["port-b"]["error"]["code"], "unit_port_not_supported")
         self.assertIn("accessory", ports["port-c"]["error"]["message"])
         self.assertEqual(cores3["8servos"]["host_admission"]["port_ids"], ["port-a", "port-b"])
-        cardputer = self.registry.inventory("cardputer-adv")
-        for unit in cardputer["units"]:
-            with self.subTest(unit=unit["id"]):
-                self.assertFalse(unit["host_admission"]["admitted"])
-                self.assertEqual(unit["host_admission"]["port_ids"], [])
-                self.assertEqual(unit["host_admission"]["ports"][0]["error"]["code"], "runtime_model_gap")
+        servo_ports = {port["port_id"]: port for port in cores3["8servos"]["host_admission"]["ports"]}
+        self.assertEqual(servo_ports["port-a"]["runtime"], "esp32sim")
+        self.assertEqual(servo_ports["port-b"]["runtime"], "qemu")
+        cardputer = {unit["id"]: unit for unit in self.registry.inventory("cardputer-adv")["units"]}
+        step16 = cardputer["step16"]["host_admission"]
+        self.assertTrue(step16["admitted"])
+        self.assertEqual(step16["port_ids"], ["custom"])
+        self.assertEqual(step16["ports"][0]["runtime"], "esp32sim")
+        planned = cardputer["mini-pdm"]["host_admission"]
+        self.assertFalse(planned["admitted"])
         self.assertNotIn("host_admission", self.registry.inventory()["units"][0])
         self.assertNotIn("host_admission", self.registry.unit("env-iii"))
 
     def test_host_admission_does_not_promote_planned_runtime(self):
+        self.registry.profiles["env-iii"].pop("esp32sim_hosts", None)
         self.registry.profiles["env-iii"]["status"] = "planned"
         self.registry.profiles["env-iii"]["blocker"] = "missing controller"
         env = next(unit for unit in self.registry.inventory("cores3")["units"] if unit["id"] == "env-iii")
@@ -76,7 +266,8 @@ class UnitRuntimeContractTests(unittest.TestCase):
         inventory = self.registry.inventory("dial")
         admitted = {
             unit["id"]: unit["host_admission"]["port_ids"]
-            for unit in inventory["units"] if unit["host_admission"]["admitted"]
+            for unit in inventory["units"]
+            if unit["host_admission"]["admitted"] and unit["host_admission"]["runtime"] == "qemu"
         }
         self.assertEqual(admitted, {"audioplayer": ["port-a", "port-b"]})
         attachment = self.registry.attachments("dial", "qemu", [{

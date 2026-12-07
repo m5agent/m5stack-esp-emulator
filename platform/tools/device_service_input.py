@@ -82,13 +82,17 @@ def keyboard_code(spec, controls, key, *, in_chord=False):
     if key in NAVIGATION_KEYS and spec.id in KEYBOARD_BOARDS:
         if in_chord:
             raise ServiceError("invalid_input", "chords require physical keys; use Fn with the physical key", 400)
-        return [fn, NAVIGATION_KEYS[key]]
+        nav = NAVIGATION_KEYS[key]
+        keyboard = controls.get("keyboard", ())
+        if fn not in keyboard or nav not in keyboard:
+            raise unavailable(f"keyboard navigation key {key} has no physical mapping on this board")
+        return [fn, nav]
     if key not in controls.get("keyboard", ()):
         raise unavailable(f"keyboard key {key} has no model input on this board")
     return [key]
 
 
-def normalize_semantic_input(session, payload, *, native):
+def normalize_semantic_input(session, payload, *, native, native_button_code=None):
     kind = payload["kind"]
     if not native or getattr(session, "management_binding", None):
         raise unavailable("semantic actions require an independent native QMP session")
@@ -143,6 +147,8 @@ def normalize_semantic_input(session, payload, *, native):
             qcodes.extend(keyboard_code(session.spec, controls, name, in_chord=kind == "chord"))
         else:
             qcode = controls.get("buttons", {}).get(name)
+            if qcode is None and native_button_code is not None:
+                qcode = native_button_code(name)
             if qcode is None:
                 raise unavailable(f"button {name} has no model input on this board")
             qcodes.append(qcode)

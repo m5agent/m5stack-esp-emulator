@@ -1,5 +1,39 @@
 # CoreMatrix C158 backend feasibility
 
+## esp32sim stock replay
+
+Prepare the pinned native runtime with `scripts/bootstrap-esp32sim-runtime.py
+--with-c61 --rom-dir "$ROM_DIR"`. Point `M5_ESP32SIM_RUNTIME_DIR`
+at the installation and run the stock image through the normal Device Service.
+
+```sh
+python3 tests/firmware/corematrix_backend_feasibility/run_stock_service.py \
+    --runtime esp32sim --firmware "$COREMATRIX_STOCK" --out-dir "$NATIVE_OUTPUT"
+```
+
+The native test omits the runtime in its session request to check the default.
+The [summary](native-stock-summary.json) binds the guest and frame evidence
+to the accepted image, board and runtime. The hardware I²C probe explicitly
+clears the IOE1 IO4 high-impedance bit before asserting the matrix rail.
+
+Export a local site with both browser runtimes. With `M5_PUBLIC_SITE`,
+`M5_QEMU_UPLOAD` and a fresh `M5_PUBLIC_QEMU_OUT` under the repository's
+ignored `.work` directory, run the same stock comparison in Chromium.
+
+```sh
+M5_COREMATRIX_ENGINE=esp32sim node platform/tests/test_public_qemu_corematrix_stock.mjs
+M5_COREMATRIX_ENGINE=qemu-wasm M5_COREMATRIX_FOLLOW_DEFAULT=0 \
+    node platform/tests/test_public_qemu_corematrix_stock.mjs
+```
+
+Use fresh output directories for each run. Both lanes check the same RGB565
+cross, nine interaction frames and the 38-pixel “Hi” layout from the
+[UIFlow2 quickstart](https://docs.m5stack.com/en/uiflow2/corematrix/program)
+against the live 3D device texture. The two user programs run in the same
+stock USB REPL session.
+
+## QEMU feasibility
+
 This folder records virtual-device validation against the
 [isolated C61 build](../../../patches/qemu-esp32c61-corematrix/README.md).
 The native probe and pinned stock runner use separate Device Service instances

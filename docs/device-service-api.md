@@ -1,8 +1,8 @@
 # Device Service API v1
 
-Last reviewed: `2026-11-27`.
+Last reviewed: `2026-12-01`.
 
-Status: local MVP with unified-device runtime contract `1.102.0` and bounded
+Status: local MVP with unified-device runtime contract `1.103.0` and bounded
 storage retention implemented on `2026-10-24`.
 
 The service creates an on-demand virtual M5Stack device, initializes its isolated
@@ -13,8 +13,8 @@ firmware initialization.
 
 UIFlow2 live programming can use `program_mode="uiflow-live"` at session
 creation on admitted reference devices, including AtomS3 and StickC Plus2 on
-both QEMU and esp32sim. It initializes the guest UART REPL
-route once, then `POST /sessions/{id}/program` interrupts and executes each new complete
+both QEMU and esp32sim. Native UIFlow2 profiles use the board’s emulated UART0
+or USB Serial/JTAG controller. The service initializes the guest REPL route once, then `POST /sessions/{id}/program` interrupts and executes each new complete
 Python source checkpoint or complete file package inside that same guest, without reflashing
 or resetting the VM. `GET /sessions/{id}/program` returns execution and immutable
 source revision identities. Source is limited to 64 KiB UTF-8; submissions require
@@ -40,16 +40,17 @@ Matrix, Atom Matrix v1.1, AtomU, Atom Echo, AtomS3, AtomS3R, NanoC6, Nesso N1,
 PaperDIY, PaperMono, PaperS3, StamPLC, StickC, StickC Plus and StickC Plus2 default to `runtime="esp32sim"`.
 Choose `runtime="qemu"` to run the corresponding native QEMU path.
 When the request omits both `runtime` and `runtime_variant`, a QEMU-backed
-device uses QEMU for legacy `runtime_env`, persistent `device_identity`, Unit,
+device uses QEMU for legacy `runtime_env`, persistent `device_identity`,
 NVS or filesystem fixtures. An explicit esp32sim filesystem request requires
 a runtime advertising `flash-snapshot` and uses the session-local image and
 stopped Flash readback.
-Tab5 accepts `runtime="esp32sim"` for GT911/ILI9881C and ST7123.
-Its qualified firmware and panel pairs default to esp32sim when pinned assets
-are ready and the request uses the basic app session path. Other Tab5 sessions
-use the legacy path. Explicit `"esp-emu"` aliases `"qemu"` on Tab5. Read
-`runtimes.esp32sim.default_firmware_sha256s` on the Tab5 device row for
-the operator's eligible normalized Flash digests.
+Tab5 native sessions default to the `auto` board variant. The first supported
+touch address the guest probes selects GT911/ILI9881C (0x14) or ST7123 (0x55)
+for the session. A generic address scan can select either controller according
+to probe order. Use `runtime_variant="gt911-ili9881c"` or
+`runtime_variant="st7123"` with `runtime="esp32sim"` to model a known board
+revision. ST7121 is outside this automatic selection. Special request features
+can still select the legacy path. Explicit `"esp-emu"` aliases `"qemu"` on Tab5.
 The device list reports `runtime`, `backend_ready`, `creatable` and
 per-runtime readiness. The other ESP32 catalog models accept explicit
 `runtime="esp32sim"` where the runtime is provisioned. The esp32sim entry
@@ -100,7 +101,19 @@ guest frame or controller to verify delivery.
 With `dial-encoder-state`, Dial exposes queued detents, delivered detents and
 GPIO edges in `GET /device-state`. Encoder inputs return the queued-controller
 receipt and keep the dispatched command in the `command` field.
-QEMU Unit attachments and QEMU runtime-environment overrides use QEMU.
+With `i2c-unit`, `runtime: esp32sim` accepts distinct-address I2C Units
+on the board's Port A GPIO route. Unit runtime profiles list native admission.
+Runtimes with only `port-a-unit` accept a single fixture on Core2 or CoreS3.
+With `i2c-pahub`, attach PaHub to `port-a` and set each child's `parent_id`
+to the hub instance and `port_id` to `channel-0` through `channel-5`.
+The same downstream address may appear on separate channels. An address
+collision on one bus returns HTTP 409. Supply
+fixture inputs in `initial` at creation. This lane exposes register readback
+to the guest. Unsupported Unit kinds, Dual Kmeter variant attachments, and live fixture
+input return HTTP 409. With Units attached, omission of `runtime` selects
+esp32sim only for a native default with supported attachments. Otherwise
+pass `runtime` explicitly.
+QEMU runtime-environment overrides use QEMU.
 
 With `sd-media`, set the boolean `sd-card-present` property at
 `/machine/board/sd` to eject or reinsert prepared session media. Read the
@@ -118,7 +131,7 @@ accepted. Timed releases happen in guest time. The input kinds are:
 | Board | Inputs |
 | --- | --- |
 | CoreS3 | `touch` with panel coordinates and `tap`, `hold`, `down`, or `up`; `button` with `control="power"`; `battery` with integer `mv`, integer `percent`, boolean `charging` and optional boolean `vbus`; `als` with integer `ch0`, `ch1`, `proximity` |
-| Cardputer and Cardputer-ADV | `button` with `control="boot"` or `"g0"`; `keyboard` with a physical key name including `fn`, `del`, `enter`, `space` |
+| Cardputer and Cardputer-ADV | `button` with `control="boot"` or `"g0"`; `keyboard` with a physical key name including `fn`, `del`, `enter`, `space`; `chord` with two to four physical key names |
 | Nesso N1 | `button` with `control="a"` or `"b"`; actions include `tap`, `click`, `hold`, `down`, and `up` |
 | Tab5 | `touch` in raw 720 × 1280 panel space, `touch-contact` down/up with `contact_id` 0–4, `usb-hid` attach/report/detach, and `battery` with integer `mv`, signed integer `ma` and boolean `charging` |
 | Modeled IMU | `imu` with three-axis `accel` in g and `gyro` in degrees/s; optional `mag` in µT on CoreS3 and StackChan |
@@ -150,6 +163,12 @@ same pinned runtimes. The emulator station joins the guest's access point.
 The guest provides its own DHCP service and the Device Service retains the
 virtual station's Ethernet PCAP.
 
+On TimerCamera, `esp32sim-softap` in restricted mode starts a virtual station
+that joins the guest AP and requests one JPEG from `/capture`. Supply the
+guest AP SSID and PSK in `network`, and optionally provide a JPEG through
+`camera_image_artifact_id`. The network evidence includes DHCP, ARP, HTTP,
+and the returned JPEG SHA-256 when capture succeeds.
+
 CoreS3 `program_mode="uiflow-live"` uses the existing UART0 bootstrap and
 same-guest source/package routes. The runtime sends and receives bytes through
 the guest UART model. Cloud startup and managed Preview continue to select
@@ -176,10 +195,16 @@ The Cardputer-ADV GPIO44 readback is available on supporting runtimes at
 normalized duty. Up to four completed single-block RMT transmissions include
 the virtual timestamps, symbol data and controller settings.
 
-Tab5 live programming selects esp32sim and uses the guest's existing USB
-Serial/JTAG REPL. The API still accepts `program_transport="uart-repl"`.
+Tab5 live programming selects esp32sim. The service uses the existing USB
+Serial/JTAG REPL on ESP32-C6, ESP32-C61, and ESP32-P4 profiles. ESP32-S3 profiles
+can configure a UART0 REPL with MicroPython’s `os.dupterm` at bootstrap.
+The API uses `program_transport="uart-repl"` for both console types.
+CoreMatrix verifies live source execution at bootstrap and exposes `main.py`.
 Use `base_firmware_id` and `expected_base_sha256` to pin an uploaded UIFlow2
 base. The one-time filesystem bootstrap preserves the application partition.
+`POST /firmware/{firmware_id}/pin` holds a cache entry for a bounded sweep
+across stop/create gaps; `DELETE /firmware/{firmware_id}/pin` releases it. A
+pin suppresses cache eviction only and never executes firmware.
 
 Fetch the evidence ZIP before stopping with `purge=0`. It records serial,
 fresh framebuffer, the input timeline and `runtime/identity.json`, including
@@ -192,6 +217,50 @@ to an esp32sim process.
 When the board model reports a guest power-off, the lease ends in `stopped`
 with `stop_reason="guest_poweroff"`. The evidence keeps the terminal panel
 frame and serial output.
+
+#### Guest CPU progress
+
+`GET /api/v1/sessions/{id}` returns a fresh `guest_progress` object for
+running esp32sim sessions with the `guest-progress` runtime feature and
+`serial.read` permission. A live `GET /api/v1/sessions/{id}/device-state`
+response can also include it on boards with device-state support. The
+runtime ACL groups guest progress with serial diagnostics under `serial.read`.
+
+```json
+{
+  "guest_progress": {
+    "schema_version": 1,
+    "source": "runtime",
+    "kind": "retired_instructions",
+    "value": 123000,
+    "cores": [{"id": 0, "retired": 100000}, {"id": 1, "retired": 23000}],
+    "virtual_time_ns": 8000000,
+    "reset_count": 0,
+    "last_reset_reason": null
+  },
+  "reset_count": 0,
+  "reset_reason": null
+}
+```
+
+`value` sums cumulative per-core instruction retirement since runtime
+launch. A held core or a core waiting for an interrupt can stay flat.
+Idle skipping, trap entry, trapping instructions, synthetic function hooks
+and peripheral work contribute zero. A wait instruction itself retires once. ROM and idle-task instructions
+count when they retire, so compare successive samples from the same
+running session to establish CPU execution. Application readiness and
+forward progress in any particular task require additional evidence.
+
+`virtual_time_ns` is the scheduler clock and can advance while the cores
+sleep. `reset_count` counts completed whole-chip reboots after initial
+launch. `last_reset_reason` is the chip-specific numeric cause from the SoC
+reset model, or null until the first reboot. The top-level reset fields
+mirror those in the authoritative `guest_progress` sample. Retired counts continue across guest resets.
+
+The fields are optional and omitted for stopped or persisted state,
+restricted observations, older runtimes, and failed runtime samples.
+QEMU and other backends currently omit them. See the
+[QEMU fallback boundary](qemu-backend-freeze.md#guest-cpu-progress).
 
 #### Board device state
 
@@ -416,6 +485,15 @@ manifest, actual-byte, partition, security/capability and PSRAM checks; the SHA
 pins normalized stored Flash bytes. Ordinary sessions still omit firmware_id
 and uiflow_source_sha256 in this mode. Default creation uses the cached reference.
 
+An uploaded explicit base is still a bounded cache object. When no live session
+references it, storage-pressure eviction may remove it after the cache use
+grace. A successful UIFlow composition with the pair refreshes the base's
+cache-use time, so a normal close/open reuses it; after a longer gap or an
+eviction a client must re-import the same bytes and retry. A missing base is a
+404 `unknown_firmware`; a base that exists but fails its manifest or content
+check is a 409 naming that error. Cache pins are exempt from the
+`max_cache_bytes` eviction cap, so pin only the bases an operator needs.
+
 After the service's inert UART bootstrap, while the Session is still booting,
 a fixed official-compiler bytecode canary executes through the actual importer.
 It proves if-main, real file, main/__main__/import module identity and restoration
@@ -502,6 +580,17 @@ Clients editing `main.py` must preserve the remaining files and submit a complet
 new snapshot; a missing file means deletion. The response remains bounded by the
 decoded package limits and the 2 MiB JSON envelope.
 Old `uiflow2-python` store IDs are not accepted as complete package references.
+
+`POST /program-revisions/gc` releases immutable source revisions created by
+`/sessions/{id}/program` source submissions. A revision named by any retained
+program record is kept, including stopped history retained up to the history
+TTL, so evidence export remains complete. Live session states are
+`provisioning`, `flashing`, `booting`, `running` and `stopping`; those states do
+not add ownership beyond the retained record rule. Revisions newer than 60
+seconds are also kept to avoid racing an in-flight create. Complete package
+checkpoints use the independent package store and are not removed. A non-empty
+request body returns 400 `invalid_program_revision_gc`. The sweep calls this
+endpoint when the source store reports `program_revision_quota_exceeded`.
 
 A third `/sessions/{id}/program` request form accepts only `revision_id`,
 `expected_execution_id` and optional `timeout_seconds` (1–120, default 120).
@@ -734,14 +823,15 @@ served at `/api/v1/openapi.yaml`.
 `GET /units?device_id=cores3` returns the fixed Unit protocol inventory, runtime
 implementation status and confirmed host wiring. `implemented` means the C
 controller model is available for validation; it does not imply a guest or Web
-functional PASS. `runtime.hosts` is explicit admission; a host does not inherit
+functional PASS. `runtime.hosts` lists QEMU admission and `runtime.esp32sim_hosts` lists native admission; a host does not inherit
 another host's validation. `runtime.guest_validation` binds a recorded device,
 firmware, runtime and Web report; additional hosts have separate
 `runtime.host_validation` records. Unsupported combinations fail with
 `409 runtime_model_gap`.
 
 When `device_id` is supplied, each Unit also returns `host_admission` for
-standalone/default-initial `runtime=qemu` placement: `admitted`, admitted
+standalone placement with default inputs. The `runtime` field is `esp32sim` for
+a native-supported combination and `qemu` for other combinations. It reports `admitted`, admitted
 `port_ids`, and each port's structured rejection reason. This avoids treating
 an inventory entry as an attachable Unit. Requested initial values and HUB
 topologies still undergo full validation at session creation. Cardputer-ADV
@@ -2913,6 +3003,12 @@ not guarantee that the application reached its first frame or a serial marker.
 For application-level readiness, provide `ready_marker` in the create request
 or call `/wait`, then inspect serial and/or `/frame.png`.
 
+`M5EMU_UART_REPL_READY` belongs only to the service-composed `uiflow-live`
+bootstrap (`program_mode="uiflow-live"`). Stock/community BINs do not print it,
+so a marker wait on an unmodified image can only time out. Use frame readiness
+(`ready.frame_nonblank`), an application-specific serial marker, or a
+`uiflow-live` session for those images.
+
 Plain `runtime=qemu` on CoreS3, Cardputer, Cardputer ADV, StopWatch, StickS3 and Core2
 enables the emulated I2S DMA completion path and session-owned speaker PCM
 capture by default. A generated one-second 440 Hz microphone fixture uses
@@ -2989,6 +3085,11 @@ required. `M5SW_ESPNOW_PEER_FABRIC=1` enables the three-guest fabric;
 `M5SW_ESPNOW_PEER_PUBLIC_MAC` supplies a 12-hex-digit synthetic identity and
 is likewise redacted. `M5SW_ESPNOW_PEER_TX_PN_START` is a decimal 48-bit
 test seed used to validate fail-closed PN exhaustion and rekey behavior.
+
+A session that omits `storage` gets a fresh writable copy of an empty 64 MiB
+FAT32 card when its selected runtime supports the board's SD slot. Send
+`"storage": null` to start without a card. An explicit image or filesystem
+fixture takes precedence.
 
 Devices whose `features.storage` is true accept a content-addressed raw SD
 image through `storage.sd_image_artifact_id` in the session request:
@@ -3984,6 +4085,17 @@ own field. `no_evidence` means the available console window contains no
 recognized evidence. `observation_unavailable` means the console had no
 captured bytes and stderr supplied no recognized event.
 
+The primary console and every separately retained stream (for example
+`usb-serial-jtag.log` or the UART0 capture of a USB Serial/JTAG board) are
+analysed on their own, and `boot` combines them without adding mirrored copies:
+banner, reboot and reset counts use the largest per-stream count, and a reset
+that appears on only one stream still counts. `boot_by_source` reports each
+stream's counts and `sources` carries its byte range and SHA-256. `serial0`
+remains the merged console stream for existing consumers, while the per-source
+logs preserve each console separately. A ROM banner printed on two consoles
+during one boot is therefore one boot, while a real second reset on either
+console remains visible.
+
 `panic` preserves the most recent guest panic line, reported core and reason.
 `cpus` records the core-tagged registers and backtraces the guest printed.
 An abort call-site address belongs to `panic.abort_call_site_pc`. On Core2
@@ -4417,7 +4529,9 @@ retained log; it never concatenates UART and USB output. `serial_channels` in
 the session/observation metadata lists readable channels, their `transport`
 and separate `bytes`. The USB option appears only when its capture exists.
 A default console already carried by USB is labeled accordingly and has no
-duplicate USB option.
+duplicate USB option. USB Serial/JTAG esp32sim boards additionally retain UART0
+as `uart0.log` in the serial evidence selection; it is archived and analysed by
+`/crash` but is not another selectable console.
 
 Every chunk echoes `channel` and `session_id`. Maintain offsets separately
 for each channel. Unknown channel names return `400 invalid_serial_channel`;
@@ -4517,9 +4631,9 @@ last-known frame.
 For independent native sessions, send a physical board control or a keyboard
 key by name. A board without the requested control returns HTTP 409
 `unsupported_input`. Cardputer and Cardputer-ADV expose Fn as `fn` and use
-their respective GPIO matrix and TCA8418 controller. The native ADV runtime
-must expose `/machine` property `keyboard-full-map`. The ADV's boot button
-still has no native input mapping.
+their respective GPIO matrix and TCA8418 controller. The QEMU ADV runtime
+must expose the `/machine` property `keyboard-full-map`. The ADV's boot button
+has no QEMU input mapping.
 
 On native AtomS3 (C123), both the default ST7735S and legacy GC9107 variants
 use `kind:"button"` with `control:"a"` (alias `"button"`) for a screen press.
@@ -4551,17 +4665,28 @@ and returns `timing.completion:"queued"`.
   a B click restored a lit frame on both wakes. Each later black frame
   coincided with a new guest suspension while the session still held its
   lease. Touch and the NanoC6 GPIO button also use synchronous host timing.
-- A chord presses two to four distinct model controls in one QMP input
+- A QEMU chord presses two to four distinct model controls in one QMP input
   batch, holds them for 0.45 host seconds by default, and releases them in
   reverse order in one batch. `target` defaults to `keyboard` on either
   Cardputer and to `button` elsewhere. Chords use physical key names. Core2
   touch buttons share a single contact and cannot form a simultaneous
   chord. These host-timed controls are separate from the legacy virtual
-  key queue. Avoid overlapping queued and direct input on the same key. StopWatch
-  on esp32sim dispatches physical A/B chords and double clicks through its
-  existing GPIO mappings using host-timed edges. The chord presses both
-  controls before waiting and releases them in reverse order. The timing
+  key queue. Avoid overlapping queued and direct input on the same key.
+- esp32sim uses the board's press and release mappings for button chords and
+  double clicks. The chord presses all controls before waiting and releases
+  them in reverse order. A board with missing or shared button edges returns
+  HTTP 409 `unsupported_input` before any edges are sent. The host timing
   receipt describes dispatch. Check guest evidence for the application action.
+- Cardputer and Cardputer-ADV on esp32sim accept the same keyboard chord
+  payload. A key without an esp32sim mapping, such as `alt_r` on the original
+  Cardputer, returns HTTP 409 `unsupported_input`.
+  Keys go down in list order and up in reverse order through the
+  board's keyboard controller, followed by `settle_seconds`. For Fn+Left,
+  send `["fn", "comma"]`. Use `dot`, `slash` and `semicolon` for
+  Fn+Down, Fn+Right and Fn+Up. Direct `kind:"key"` or `kind:"keyboard"`
+  inputs for `esc`, the arrow keys and `delete` use the mapped Fn chord.
+  Use `tap`, `click` or `hold` for these actions. Raw physical edges
+  continue to use their physical key names, such as `grave_accent` or `del`.
 - Dial `encoder` accepts a signed nonzero integer between -128 and 128 and
   changes the native quadrature controller's detent target. A second
   request while movement is pending returns HTTP 409 `input_busy`. A
@@ -4682,6 +4807,13 @@ curl -sS -H 'Content-Type: application/json' \
 This accepts a merged image or segmented image. It does not prove that a vendor
 artifact is complete; if the source provides only an app image, the caller must
 upload the bootloader, partition table and filesystem segments as well.
+
+When esp32sim expands the board Flash capacity beyond the firmware record's
+capacity, the session and evidence manifest retain the normalized firmware
+record digest in `firmware_sha256`. `artifact_sha256` identifies the first
+source artifact, and `source_artifacts` lists all source artifacts.
+`flash.firmware_sha256` identifies the prepared Flash image at the runtime
+capacity before guest writes.
 
 ### Renew or delete
 

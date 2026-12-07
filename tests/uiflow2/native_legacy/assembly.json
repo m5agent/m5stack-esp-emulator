@@ -1,0 +1,7 @@
+[
+  {"id":"hub","unit_id":"pahub-v20","port_id":"port-a"},
+  {"id":"joystick","unit_id":"joystick","port_id":"channel-0","parent_id":"hub","initial":{"x-raw":35,"y-raw":207,"button-raw":1}},
+  {"id":"joystick-v11","unit_id":"joystick-v11","port_id":"channel-1","parent_id":"hub","initial":{"x-raw":201,"y-raw":49,"button-raw":0}},
+  {"id":"ncir","unit_id":"ncir","port_id":"port-a","initial":{"ambient-c":23.25,"object-c":37.65}},
+  {"id":"id","unit_id":"unit-id","port_id":"port-a"}
+]

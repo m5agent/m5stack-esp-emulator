@@ -4,6 +4,7 @@
   "sku": "K150",
   "group": "esp32-s3",
   "category": "stick",
+  "series": "stick",
   "hardware": {
     "soc": "ESP32-S3-PICO-1-N8R8",
     "architecture": "xtensa-lx7",
@@ -80,16 +81,17 @@
       "frame_size": [
         135,
         240
-      ]
+      ],
+      "default": true
     }
   },
   "uiflow2": {
     "supported": true,
     "m5ui": false,
     "firmware": {
-      "version": "v2.5.3",
+      "version": "v2.5.5",
       "firmware_id": "1897200000000001693",
-      "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000001693/2098280886097367041/bin/2098280886097367042.bin"
+      "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000001693/2122962646011428866/bin/2122962646011428867.bin"
     }
   },
   "group_label": "ESP32-S3",

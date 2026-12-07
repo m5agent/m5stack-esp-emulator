@@ -132,8 +132,14 @@ await new Promise(resolve=>parent.listen(0,'127.0.0.1',resolve));
         if (example === 'uiflow') await frame.locator('#browserAudioOptIn').check();
         // Start stays disabled until the model has loaded on a cold HTTPS visit.
         await frame.locator('#startBtn').click({timeout:90000});
-        await frame.waitForFunction(serialOnly => (serialOnly ? probe.frames > 0 : probe.nonblack > 0) &&
-          document.querySelector('#runtimeStatus').dataset.status==='running', example==='button',{timeout:90000});
+        // The serial-only ADV sketch can produce an empty frame before its
+        // initialization reaches the button loop. Wait for idle GPIO0 after
+        // the measured guest boot interval before sending the same short press.
+        await frame.waitForFunction(serialOnly => {
+          if (document.querySelector('#runtimeStatus').dataset.status!=='running') return false;
+          return serialOnly ? probe.frames > 0 && probe.gpio0?.level === 1 && probe.gpio0.guestTime >= 1.25
+            : probe.nonblack > 0;
+        }, example==='button',{timeout:90000});
         row.firstFrame = await frame.evaluate(()=>probe.last);
         const dimensions = {cores3:[320,240],'cardputer-adv':[240,135],cardputer:[240,135],papers3:[540,960],stopwatch:[468,466]};
         if (example!=='button') assert.deepEqual([row.firstFrame.width,row.firstFrame.height],dimensions[device]);
@@ -200,6 +206,7 @@ await new Promise(resolve=>parent.listen(0,'127.0.0.1',resolve));
         }
         if (example === 'button') {
           await frame.locator('#deviceMount canvas').first().focus();
+          row.buttonStart = await frame.evaluate(() => probe.gpio0);
           await page.keyboard.press('F12',{delay:650});
           await frame.waitForFunction(() => {
             const serial=document.querySelector('#serialOutput').textContent;
@@ -293,6 +300,10 @@ await new Promise(resolve=>parent.listen(0,'127.0.0.1',resolve));
         for(let i=0;i<100&&(await workers()).length;i++)await page.waitForTimeout(50);
         row.workersAfter = (await workers()).length;
         assert.equal(row.workersAfter,0);
+        if (label === 'cores3-touch') {
+          row.iframesAfter = await frame.locator('iframe').count();
+          assert.equal(row.iframesAfter,0);
+        }
         row.result = 'PASS';
       } catch (error) {
         row.result = 'FAIL'; row.failure = error.stack;

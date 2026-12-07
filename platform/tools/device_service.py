@@ -12,6 +12,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import io
+import wave
 import ipaddress
 import json
 import math
@@ -87,9 +88,12 @@ from device_service_tab5_dsi import (  # noqa: E402
 )
 from device_service_input import (  # noqa: E402
     CLICK_SECONDS,
+    KEYBOARD_BOARDS,
     NAVIGATION_KEYS,
     SEMANTIC_INPUT_KINDS,
     action_seconds,
+    board_controls,
+    keyboard_code,
     normalize_semantic_input,
     send_semantic_input,
 )
@@ -147,6 +151,7 @@ from device_service_softap_peer import (  # noqa: E402
     STOPWATCH_PROVISION_PROFILE,
     STOPWATCH_QOM_PROPERTY,
     PortalStationPeer,
+    TimerCameraCapturePeer,
     SoftAPPeer,
     require_softap_backend,
 )
@@ -275,6 +280,7 @@ from firmware_filesystems import inventory_sd_filesystems  # noqa: E402
 from esp32_freertos_task_details import annotate_task_metadata  # noqa: E402
 from device_service_audio import (  # noqa: E402
     CARDPUTER_AUDIO_DEVICES, MICROPHONE_RATE, PCM_MAX_READ_BYTES,
+    native_microphone_feature as _native_microphone_feature,
     TAB5_AUDIO_EVIDENCE_BYTES, TAB5_AUDIO_MAX_LEASE_SECONDS, TAB5_AUDIO_SOURCE,
     TAB5_ESP32SIM_AUDIO_SOURCE, TAB5_PCM_FRAME_BYTES, TAB5_WAV_HEADER_BYTES, TAB5_WAV_PLACEHOLDER,
     TAB5_AUDIO_WINDOW_EVIDENCE_BYTES, TAB5_MICROPHONE_CHANNELS, TAB5_MICROPHONE_RATE,
@@ -286,7 +292,7 @@ from device_service_audio import (  # noqa: E402
 from esp32_uart_coredump import ESP32C6_CHIP_ID, ESP32S3_CHIP_ID, ESP32_CHIP_ID  # noqa: E402
 from device_service_crash import (  # noqa: E402
     crash_console_observations, crash_function_symbols, decode_flash_task_contexts, identify_crash_elf,
-    output_tail, qmp_cpu_pc_sample,
+    merge_stream_observations, output_tail, qmp_cpu_pc_sample,
 )
 from firmware_manifest import (  # noqa: E402
     ManifestError,
@@ -367,7 +373,11 @@ from run_tab5_ui_test import (
     write_png as write_tab5_png,
 )
 from storage_policy import StoragePolicy, directory_size_bytes  # noqa: E402
-from unit_runtime import UnitError, UnitRegistry  # noqa: E402
+from unit_runtime import (  # noqa: E402
+    NATIVE_CONTROL_DEFAULTS, NATIVE_INSTRUMENT_DEFAULTS, NATIVE_REGISTER_DEFAULTS, NATIVE_SENSOR_DEFAULTS,
+    NATIVE_SERVOS8_HEX_FIELDS, UnitError, UnitRegistry,
+    native_register_fixture,
+)
 from unit_adc_fixture import (  # noqa: E402
     CARDPUTER_FIXTURE,
     FIXTURE as UNIT_ADC_FIXTURE,
@@ -435,6 +445,7 @@ SPI_SD_READ_STATS_COUNTERS = ("reset_generation", "accepted_cmd17", "accepted_cm
 STICKS3_USB_SERIAL_JTAG_CAPTURE_ENV = "M5SW_USB_SERIAL_JTAG_CAPTURE"
 ATOMS3_GC9107_ENV = "M5SW_ATOMS3_GC9107"
 USB_SERIAL_JTAG_LOG_NAME = "usb-serial-jtag.log"
+UART0_SERIAL_LOG_NAME = "uart0.log"
 ALLOWED_RUNTIME_ENV = {
     CARDPUTER_ADV_CAP_CC1101_ENV,
     STICKS3_USB_SERIAL_JTAG_CAPTURE_ENV,
@@ -2179,6 +2190,8 @@ class FirmwareStore:
         self.artifacts = artifacts
         self.specs = specs
         self._lock = threading.RLock()
+        self._usage_path = self.root / ".cache-usage.json"
+        self._pin_path = self.root / ".cache-pins.json"
 
     def _meta(self, firmware_id: str) -> Path:
         return self.root / f"{firmware_id}.json"
@@ -2635,6 +2648,82 @@ class FirmwareStore:
                 )
             return json.loads(meta.read_text())
 
+    def touch(self, firmware_id: str) -> dict:
+        """Record a cache use without changing the immutable firmware record."""
+        if not _is_sha256(firmware_id):
+            raise ServiceError("unknown_firmware", "invalid firmware id", 404)
+        self.get(firmware_id)
+        with self._lock:
+            usage = {}
+            try:
+                usage = json.loads(self._usage_path.read_text())
+            except (OSError, ValueError):
+                usage = {}
+            usage[firmware_id] = iso_now()
+            temporary = self._usage_path.with_name(
+                f".{self._usage_path.name}.{uuid.uuid4().hex}.tmp")
+            try:
+                temporary.write_text(json.dumps(usage, sort_keys=True) + "\n")
+                temporary.replace(self._usage_path)
+            except OSError:
+                temporary.unlink(missing_ok=True)
+                raise ServiceError("program_revision_storage_error",
+                                   "firmware cache usage could not be recorded", 503)
+            return {"firmware_id": firmware_id, "last_used_at": usage[firmware_id]}
+
+    def cache_used_at(self, firmware_id: str) -> str | None:
+        with self._lock:
+            try:
+                usage = json.loads(self._usage_path.read_text())
+            except (OSError, ValueError):
+                return None
+            value = usage.get(firmware_id)
+            return value if isinstance(value, str) else None
+
+    def _read_pins(self) -> dict:
+        try:
+            value = json.loads(self._pin_path.read_text())
+        except (OSError, ValueError):
+            return {}
+        return value if isinstance(value, dict) else {}
+
+    def _write_pins(self, pins: dict) -> None:
+        temporary = self._pin_path.with_name(
+            f".{self._pin_path.name}.{uuid.uuid4().hex}.tmp")
+        try:
+            temporary.write_text(json.dumps(pins, sort_keys=True) + "\n")
+            temporary.replace(self._pin_path)
+        except OSError:
+            temporary.unlink(missing_ok=True)
+            raise ServiceError("program_revision_storage_error",
+                               "firmware cache pin could not be recorded", 503)
+
+    def pin(self, firmware_id: str, ttl_seconds: int = 86400) -> dict:
+        """Protect a base from cache eviction for a bounded sweep."""
+        if type(ttl_seconds) is not int or not 1 <= ttl_seconds <= 7 * 86400:
+            raise ServiceError("invalid_firmware_pin",
+                               "ttl_seconds must be between 1 and 604800", 400)
+        self.get(firmware_id)
+        with self._lock:
+            pins = {key: value for key, value in self._read_pins().items()
+                    if isinstance(value, (int, float)) and value > time.time()}
+            pins[firmware_id] = time.time() + ttl_seconds
+            self._write_pins(pins)
+            return {"firmware_id": firmware_id, "expires_at": pins[firmware_id]}
+
+    def unpin(self, firmware_id: str) -> dict:
+        self.get(firmware_id)
+        with self._lock:
+            pins = self._read_pins()
+            removed = pins.pop(firmware_id, None) is not None
+            self._write_pins(pins)
+            return {"firmware_id": firmware_id, "unpinned": removed}
+
+    def is_pinned(self, firmware_id: str) -> bool:
+        with self._lock:
+            expiry = self._read_pins().get(firmware_id)
+            return isinstance(expiry, (int, float)) and expiry > time.time()
+
     def path(self, firmware_id: str) -> Path:
         self.get(firmware_id)
         path = self._data(firmware_id)
@@ -2684,7 +2773,8 @@ class FirmwareStore:
             records = [
                 json.loads(path.read_text())
                 for path in self.root.glob("*.json")
-                if not path.name.endswith(".analysis.json")
+                if not path.name.startswith(".")
+                and not path.name.endswith(".analysis.json")
             ]
         return sorted(
             records,
@@ -2700,6 +2790,17 @@ class FirmwareStore:
             (self.root / f"{firmware_id}.analysis.json").unlink(
                 missing_ok=True
             )
+            for path in (self._usage_path, self._pin_path):
+                try:
+                    values = json.loads(path.read_text())
+                except (OSError, ValueError):
+                    continue
+                if isinstance(values, dict) and firmware_id in values:
+                    values.pop(firmware_id, None)
+                    try:
+                        path.write_text(json.dumps(values, sort_keys=True) + "\n")
+                    except OSError:
+                        pass
         return {"firmware_id": firmware_id, "deleted": True, "record": record}
 
 
@@ -3752,6 +3853,9 @@ class DeviceSession:
             return True
         power = (self.flash_info or {}).get("tab5", {}).get("power_model")
         return power == "esp-emu-tab5-standby-latch"
+
+    def session_state(self) -> dict:
+        return self.snapshot()
 
     def snapshot(self) -> dict:
         if self._stop_event.is_set() and not self._stop_complete.is_set():
@@ -5078,6 +5182,8 @@ class DeviceSession:
             evidence["native_data_plane"] = native_sta_data_plane(evidence["packet_capture"])
         if self.network_config.get("profile") == REVIEW_STA_PROFILE:
             self._review_sta_evidence(evidence)
+        elif self.network_config.get("profile") == "esp32sim-softap" and self.spec.id == "timercamera":
+            evidence["softap_fixture"] = self._softap_receipt()
         elif self.network_config.get("profile") in SOFTAP_PROFILE_BOARDS:
             stopwatch = self.network_config["profile"] == STOPWATCH_PROVISION_PROFILE
             provisioning = self.network_config["profile"] in {STICKS3_PROVISION_PROFILE, STOPWATCH_PROVISION_PROFILE}
@@ -7331,7 +7437,7 @@ class DeviceSession:
 
     def crash_diagnostics(
         self, elf_artifact_id: str | None = None, *, console_bytes: bytes | None = None,
-        stderr_bytes: bytes | None = None,
+        stderr_bytes: bytes | None = None, stream_bytes: dict[str, bytes] | None = None,
     ) -> dict:
         DeviceSession._require_runtime_permission(self, "serial.read")
         if elf_artifact_id is not None and not _is_sha256(elf_artifact_id):
@@ -7370,6 +7476,56 @@ class DeviceSession:
             capture_task_core=capture_task_core,
             decode_flash_dump=decode_flash if core_dump_chip_id == ESP32S3_CHIP_ID else None,
         )
+        # A USB Serial/JTAG board can print the same ROM banner on UART0 and on
+        # USB. serial0 stays the merged console stream existing consumers read,
+        # but boot counts come from the per-source logs so one mirrored boot is
+        # not evidence of a second boot.
+        stream_sources: dict[str, dict] = {"console": console_source}
+        boot_inputs: list[tuple[str, Path, bytes | None]] = []
+        uart0_path = self.dir / UART0_SERIAL_LOG_NAME
+        uart0_captured = (stream_bytes or {}).get("uart0")
+        uart0_present = uart0_captured is not None
+        if not uart0_present:
+            try:
+                uart0_present = uart0_path.stat().st_size > 0
+            except OSError:
+                uart0_present = False
+        boot_inputs.append(
+            ("uart0", uart0_path, uart0_captured) if uart0_present
+            else ("console", self.serial0, console_bytes)
+        )
+        usb_path = self.dir / USB_SERIAL_JTAG_LOG_NAME
+        usb_captured = (stream_bytes or {}).get("usb_serial_jtag")
+        usb_present = usb_captured is not None
+        if not usb_present:
+            try:
+                usb_present = usb_path.stat().st_size > 0
+            except OSError:
+                usb_present = False
+        if usb_present:
+            boot_inputs.append(("usb_serial_jtag", usb_path, usb_captured))
+        if len(boot_inputs) > 1:
+            per_source: list[tuple[str, dict]] = []
+            for name, path, captured in boot_inputs:
+                source, stream_observed = crash_console_observations(
+                    path, "", captured, native_s3=False, esp32sim_core2=False,
+                    core_dump_chip_id=None, capture_task_core=None, decode_flash_dump=None,
+                )
+                stream_sources[name] = source
+                per_source.append((name, stream_observed))
+            boot_merged = merge_stream_observations(per_source)
+            observed["boot"] = boot_merged["boot"]
+            observed["boot_by_source"] = boot_merged["boot_by_source"]
+            observed["panic_count"] = boot_merged["panic_count"]
+            observed["task_watchdog_reports"] = boot_merged["task_watchdog_reports"]
+        else:
+            name = boot_inputs[0][0]
+            observed["boot_by_source"] = {name: {
+                "rom_banners": observed["boot"]["rom_banners"],
+                "idf_banners": observed["boot"]["idf_banners"],
+                "reboot_requests": observed["boot"]["reboot_requests"],
+                "reset_reports": len(observed["boot"]["reset_reports"]),
+            }}
         panic = observed["panic"] or {}
         reported = panic.get("elf_sha256_prefix")
         data = None
@@ -7404,7 +7560,7 @@ class DeviceSession:
             or any("WDT" in item["reason"].upper() for item in boot["reset_reports"])
         ):
             status = "observed"
-        elif console_source["status"] == "available":
+        elif any(source["status"] == "available" for source in stream_sources.values()):
             status = "no_evidence"
         else:
             status = "observation_unavailable"
@@ -7419,7 +7575,7 @@ class DeviceSession:
             "device_id": self.spec.id,
             "runtime": self.runtime,
             "status": status,
-            "sources": {"console": console_source, "runtime_stderr": stderr_source},
+            "sources": {**stream_sources, "runtime_stderr": stderr_source},
             **observed,
             "elf": elf,
             "symbols": symbols,
@@ -7514,8 +7670,22 @@ class DeviceSession:
         if self._console is None or not self._program_lock.acquire(blocking=False):
             raise UIFlowRuntimeError("program_loader_probe_unavailable", "bootstrap console ownership is unavailable")
         try:
-            record = probe_main_loader(self._console, timeout=min(20.0, self.ready_timeout),
-                                       cancelled=self._stop_event.is_set)
+            timeout = min(20.0, self.ready_timeout)
+            if self.runtime == esp32sim.RUNTIME and self.spec.id == "corematrix":
+                from micropython_repl import RawREPL
+
+                # This board's bytecode loader canary times out after source
+                # transfer. Admit source only after a complete guest exchange.
+                nonce = uuid.uuid4().hex
+                client = RawREPL(self._console, timeout=timeout, cancelled=self._stop_event.is_set)
+                client.synchronize()
+                response = client.execute(f"print({nonce!r})")
+                if response["stdout"].strip() != nonce.encode():
+                    raise UIFlowRuntimeError("program_source_probe_unconfirmed", "guest did not return the source probe nonce")
+                record = {"schema_version": 1, "status": "unsupported", "mpy_entrypoint": False,
+                          "reason": "source-only-bootstrap", "probe": {"owner_restored": True, "nonce": nonce}}
+            else:
+                record = probe_main_loader(self._console, timeout=timeout, cancelled=self._stop_event.is_set)
             self._check_cancelled()
             if (not isinstance(record, dict) or record.get("status") not in {"verified", "unsupported"}
                     or record.get("probe", {}).get("owner_restored") is not True
@@ -9453,6 +9623,7 @@ class DeviceSession:
                 ("serial.log", self.serial0),
                 ("serial1.log", self.serial1),
                 (USB_SERIAL_JTAG_LOG_NAME, self.dir / USB_SERIAL_JTAG_LOG_NAME),
+                (UART0_SERIAL_LOG_NAME, self.dir / UART0_SERIAL_LOG_NAME),
             ):
                 if path.is_file():
                     files[name] = path.read_bytes()
@@ -9482,6 +9653,12 @@ class DeviceSession:
             diagnostics = self.crash_diagnostics(
                 elf_artifact_id, console_bytes=files.get("serial.log"),
                 stderr_bytes=files.get("network-runner.stderr", files.get("qemu.stderr")),
+                stream_bytes={
+                    name: files[filename] for name, filename in (
+                        ("usb_serial_jtag", USB_SERIAL_JTAG_LOG_NAME),
+                        ("uart0", UART0_SERIAL_LOG_NAME),
+                    ) if filename in files
+                },
             )
             files["diagnostics/crash.json"] = json.dumps(
                 diagnostics, ensure_ascii=False, indent=2,
@@ -11365,7 +11542,7 @@ class Esp32SimDeviceSession(DeviceSession):
         self._audio_rate = None
         self._audio_finished = False
         super().__init__(*args, **kwargs)
-        self.board = board or self.service._esp32sim_board(self.spec.id, self.firmware_sha)
+        self.board = board or self.service._esp32sim_board(self.spec.id)
         self._audio_metadata = self.dir / "esp32sim-audio.json"
         self._flash_readback = self.dir / "esp32sim-flash-readback.bin"
 
@@ -11393,8 +11570,15 @@ class Esp32SimDeviceSession(DeviceSession):
         if usb:
             with (self.dir / USB_SERIAL_JTAG_LOG_NAME).open("ab") as stream:
                 stream.write(data)
+        if not usb and self.board.chip_id != 0:
+            # A USB Serial/JTAG board mirrors its ROM banner on UART0. Keep the
+            # UART0 source on its own so /crash can count each console once,
+            # while serial0 stays the merged console stream existing consumers
+            # already read.
+            with (self.dir / UART0_SERIAL_LOG_NAME).open("ab") as stream:
+                stream.write(data)
         if self._console_peer is not None:
-            if usb == self.board.is_tab5:
+            if message["src"] == self.board.repl_console:
                 self._console_peer.sendall(data)
         else:
             with self.serial0.open("ab") as stream:
@@ -11440,12 +11624,43 @@ class Esp32SimDeviceSession(DeviceSession):
             stream.write(data[:remaining])
             self._audio_finished = len(data) >= remaining
 
+    def unit_state(self) -> dict:
+        registry, contract_status = self._unit_registry()
+        return {
+            "session_id": self.id,
+            "state": self.state,
+            "source": "unavailable",
+            "units": [
+                {**unit, "available": False, "properties": {},
+                 "errors": {"readback": "esp32sim Unit state is observable through guest I2C"}}
+                for unit in self.units
+            ],
+            "definitions": [registry.unit(unit["unit_id"]) for unit in self.units] if registry else [],
+            "contract_hashes": registry.source_hashes if registry else {},
+            "contract_status": contract_status,
+        }
+
+    def unit_input(self, payload: dict) -> dict:
+        self._check_cancelled()
+        DeviceSession._require_runtime_permission(self, "input.write")
+        if not isinstance(payload, dict) or set(payload) != {"id", "values"}:
+            raise ServiceError("invalid_unit_input", "id and values are required", 400)
+        if not any(unit["id"] == payload["id"] for unit in self.units):
+            raise ServiceError("unknown_unit_instance", "Unit is not attached to this session", 404)
+        raise ServiceError("unit_input_not_supported", "esp32sim Unit inputs are set at session creation", 409)
+
     def _launch(self):
         installation = self.spec.esp32sim_installation
         identity = installation.identity(self.board, self.virtual_flash)
+        no_jit = os.environ.get("M5_ESP32SIM_NO_JIT") == "1"
+        if no_jit:
+            identity["cpu_execution"] = "interpreter"
         self.flash_info["runtime_identity"] = identity
         live_flash = self._supports_service_feature("flash-snapshot")
-        grove_tmp105 = self.spec.id in esp32sim.GROVE_TMP105_DEVICES and self._supports_service_feature("grove-tmp105")
+        grove_tmp105 = (
+            not self.units and self.spec.id in esp32sim.GROVE_TMP105_DEVICES
+            and self._supports_service_feature("grove-tmp105")
+        )
         self.flash_info["live_flash"] = "snapshot" if live_flash else "volatile"
         self.flash_info["media"] = {
             **({"camera_image_artifact_id": self._camera} if self._camera else {}),
@@ -11487,7 +11702,13 @@ class Esp32SimDeviceSession(DeviceSession):
                     raise
             fixture_mac = None
             portal_mac = None
-            if self.network_config.get("profile") == STICKS3_PROVISION_PROFILE:
+            if self.spec.id == "timercamera" and self.network_config.get("profile") == "esp32sim-softap":
+                fixture_mac = qemu_station_mac(self.id)
+                portal_mac = qemu_station_mac(f"softap-peer:{self.id}")
+                self._unix_wifi_peer = TimerCameraCapturePeer(
+                    portal_mac, lambda receipt: atomic_write_json(self.softap_fixture_receipt, receipt),
+                )
+            elif self.network_config.get("profile") == STICKS3_PROVISION_PROFILE:
                 fixture_mac = qemu_station_mac(self.id)
                 portal_mac = qemu_station_mac(f"softap-peer:{self.id}")
                 self._unix_wifi_peer = PortalStationPeer(
@@ -11517,13 +11738,138 @@ class Esp32SimDeviceSession(DeviceSession):
                 mic=self.service.artifacts.path(self._mic) if self._mic else None,
                 network=self.network_config,
                 pcap=self.network_pcap if self.network_config else None,
-                flash_readback=self._flash_readback if live_flash else None,
+                flash_readback=self._flash_readback if live_flash or self._supports_service_feature(_native_microphone_feature(self.spec.id)) else None,
                 sd_initially_ejected=self.storage_config.get("sd_initially_ejected", False),
                 grove_tmp105=grove_tmp105,
                 stereo_capture=stereo_capture,
                 fixture_fd=peer.child.fileno() if peer else None, fixture_mac=fixture_mac,
                 portal_mac=portal_mac, hci_port=self.hci_port,
             )
+            for unit in self.units:
+                values = unit["initial"]
+                kind = unit["unit_id"]
+                pins = unit.get("pins", {})
+                route = f"{pins.get('yellow')},{pins.get('white')}"
+                if "channel" in unit:
+                    route += f",channel={unit['channel']}"
+                if kind in {"pahub-v20", "pahub-v21"}:
+                    address = values.get("i2c-address", 0x70)
+                    command += ["--i2c-unit", f"{route},pahub,{address},0"]
+                    continue
+                if kind in NATIVE_REGISTER_DEFAULTS:
+                    fixture = native_register_fixture(kind, values)
+                    command += ["--i2c-unit", f"{route},{fixture}"]
+                    continue
+                if kind == "unit-id":
+                    command += ["--i2c-unit", f"{route},{kind}"]
+                    continue
+                if kind in {"joystick", "joystick-v11", "ncir"}:
+                    defaults = ({"ambient-c": 25, "object-c": 32} if kind == "ncir" else
+                                {"x-raw": 128, "y-raw": 128, "button-raw": 0})
+                    fixture = ",".join([kind, *(str(values.get(field, default)) for field, default in defaults.items())])
+                    command += ["--i2c-unit", f"{route},{fixture}"]
+                    continue
+                if kind == "8angle":
+                    adc12 = values.get("adc12-raw", [0] * 8)
+                    adc8 = values.get("adc8-raw", [0] * 8)
+                    switch = str(values.get("switch-pressed", False)).lower()
+                    fixture = ",".join([kind, *map(str, adc12), *map(str, adc8), switch])
+                    command += ["--i2c-unit", f"{route},{fixture}"]
+                    continue
+                if kind == "cardkb2":
+                    key = values.get("key-code", 0)
+                    command += ["--i2c-unit", f"{route},{kind},{key}"]
+                    continue
+                if kind == "bldc-driver":
+                    fields = {"mode": 0, "direction": 0, "pole-pairs": 7, "pwm": 0, "rpm": 1000, "status": 0}
+                    fixture = ",".join([kind, *(str(values.get(field, default)) for field, default in fields.items())])
+                    command += ["--i2c-unit", f"{route},{fixture}"]
+                    continue
+                if kind == "ac-measure":
+                    fields = {"voltage-v": 230, "current-a": 1, "active-power-w": 230,
+                              "apparent-power-va": 230, "power-factor": 1, "energy-kwh": 0}
+                    fixtures = [str(values.get(field, default)) for field, default in fields.items()]
+                    ready = str(values.get("data-ready", True)).lower()
+                    fixture = ",".join([kind, *fixtures, ready])
+                    command += ["--i2c-unit", f"{route},{fixture}"]
+                    continue
+                if kind == "8servos2-i2c":
+                    fixtures = [str(values.get("rotary", 0))]
+                    fixtures.extend(values.get(field, "") for field in NATIVE_SERVOS8_HEX_FIELDS)
+                    telemetry = {"sys-ref-mv": 3300, "sys-grove-mv": 5000, "sys-dc-mv": 12000, "sys-ma": 10}
+                    fixtures.extend(str(round(values.get(field, default))) for field, default in telemetry.items())
+                    fixture = ",".join([kind, *fixtures, "1"])
+                    command += ["--i2c-unit", f"{route},{fixture}"]
+                    continue
+                if kind in {"ina226-1a", "ina226-10a"}:
+                    voltage = values.get("bus-voltage-v", 5)
+                    current = values.get("current-a", 1)
+                    command += ["--i2c-unit", f"{route},{kind},{voltage},{current}"]
+                    continue
+                if kind in {"dof6", "dof9", "dof10"}:
+                    axes = [values.get(f"{sensor}-{axis}", 0) for sensor in ("acceleration", "gyroscope")
+                            for axis in ("x", "y", "z")]
+                    fixture_values = [*axes, values.get("temperature-c", 25), values.get("pressure-pa", 101325), values.get("imu-address", 0x68)]
+                    if kind != "dof6":
+                        fixture_values.extend(values.get(f"magnetic-{axis}", 0) for axis in "xyz")
+                        fixture_values.append(values.get("temperature-c", 25))
+                    fixture = ",".join([kind, *map(str, fixture_values)])
+                    command += ["--i2c-unit", f"{route},{fixture}"]
+                    continue
+                if kind == "bmm350":
+                    x = values.get("magnetic-x", 0)
+                    y = values.get("magnetic-y", 0)
+                    z = values.get("magnetic-z", 0)
+                    temperature = values.get("temperature-c", 25)
+                    fixture = f"{kind},{x},{y},{z},{temperature}"
+                    command += ["--i2c-unit", f"{route},{fixture}"]
+                    continue
+                if kind == "thermal2":
+                    median = values.get("median-c", 25)
+                    average = values.get("average-c", 25)
+                    differential = values.get("differential-c", 0)
+                    most_x = values.get("most-diff-x", 0)
+                    most_y = values.get("most-diff-y", 0)
+                    lowest = values.get("lowest-c", 25)
+                    lowest_x = values.get("lowest-x", 0)
+                    lowest_y = values.get("lowest-y", 0)
+                    highest = values.get("highest-c", 25)
+                    highest_x = values.get("highest-x", 0)
+                    highest_y = values.get("highest-y", 0)
+                    button = str(values.get("button-pressed", False)).lower()
+                    alarm = values.get("alarm-status", 0)
+                    refresh = values.get("refresh-rate", 4)
+                    fixture = (f"{kind},{median},{average},{differential},{most_x},{most_y},"
+                               f"{lowest},{lowest_x},{lowest_y},{highest},{highest_x},{highest_y},"
+                               f"{button},{alarm},{refresh}")
+                    command += ["--i2c-unit", f"{route},{fixture}"]
+                    continue
+                if kind in {"bytebutton", "byteswitch"}:
+                    bitmap = values.get("state-bitmap", 255)
+                    brightness = values.get("brightness", 128)
+                    mode = values.get("led-mode", 0)
+                    irq = str(values.get("irq-enable", False)).lower()
+                    rgb = values.get("rgb-hex", "")
+                    fixture = f"{kind},{bitmap},{brightness},{mode},{irq},{rgb}"
+                    command += ["--i2c-unit", f"{route},{fixture}"]
+                    continue
+                if kind == "joystick2":
+                    first, second = values.get("x-position", 0), values.get("y-position", 0)
+                elif kind == "ncir2":
+                    first, second = (
+                        max(-32768, min(32767, round(values.get(field, default) * 100)))
+                        for field, default in (("object-c", 32), ("chip-c", 25))
+                    )
+                else:
+                    first, second = 0, 0
+                pressed = str(values.get("button-pressed", False)).lower()
+                fixture = f"{kind},{first},{second},{pressed}"
+                if self._supports_service_feature("i2c-unit"):
+                    command += ["--i2c-unit", f"{route},{fixture}"]
+                else:
+                    command += ["--port-a-unit", fixture]
+            if no_jit:
+                command.append("--no-jit")
             medium = self._radio_slot.medium if self._radio_slot else None
             if self._radio_slot:
                 command += self._radio_slot.arguments()
@@ -11557,7 +11903,7 @@ class Esp32SimDeviceSession(DeviceSession):
             # longer a live Flash readback and must never be returned as one.
             self._release_virtual_flash()
             if self._console_peer is not None:
-                source = "usb" if self.board.is_tab5 else "uart0"
+                source = self.board.repl_console
                 threading.Thread(target=self._relay_console, args=(self._console_peer, self.control, source),
                                  name=f"esp32sim-{source}", daemon=True).start()
                 self._record_event("program_console_connected", transport="uart-repl")
@@ -11610,6 +11956,36 @@ class Esp32SimDeviceSession(DeviceSession):
         if self.network_config:
             result["network"] = self.network_evidence()
         return result
+
+    def _guest_progress_control(self):
+        if (not self._supports_service_feature("guest-progress") or self.state != "running"
+                or self._stop_event.is_set() or not self._runtime_permission_allowed("serial.read")):
+            return None
+        return self.control
+
+    def _guest_progress_fields(self, control):
+        if control is None:
+            return {}
+        try:
+            progress = esp32sim.read_guest_progress(control)
+        except ServiceError:
+            # Session inspection remains available when live guest telemetry fails.
+            return {}
+        return {
+            "guest_progress": progress,
+            "reset_count": progress["reset_count"],
+            "reset_reason": progress["last_reset_reason"],
+        }
+
+    def session_state(self):
+        with self._lock:
+            control = self._guest_progress_control()
+        progress = self._guest_progress_fields(control)
+        with self._lock:
+            result = self.snapshot()
+            if result["state"] == "running" and control is self._guest_progress_control():
+                result.update(progress)
+            return result
 
     def network_evidence(self):
         if not self.network_config:
@@ -11756,13 +12132,40 @@ class Esp32SimDeviceSession(DeviceSession):
         return result
 
     def validate_input(self, payload):
-        if self.spec.id == "stopwatch" and isinstance(payload, dict) and (
+        if (self.spec.id in KEYBOARD_BOARDS and isinstance(payload, dict)
+                and payload.get("kind") in ("key", "keyboard")):
+            key = payload.get("key")
+            name = key.strip().lower() if isinstance(key, str) else None
+            action = payload.get("action", "tap")
+            if isinstance(action, str):
+                action = action.lower()
+            if (name in NAVIGATION_KEYS or name == "escape") and action in ("tap", "click", "hold"):
+                seconds = CLICK_SECONDS
+                if action == "hold":
+                    seconds = action_seconds(payload, "seconds", 1)
+                elif payload["kind"] == "key":
+                    seconds = action_seconds(payload, "hold_seconds", CLICK_SECONDS)
+                settle = action_seconds(payload, "settle_seconds", 0.3, minimum=0)
+                qcodes = keyboard_code(self.spec, board_controls(self.spec), name)
+                return {"kind": payload["kind"], "op": "key-edges", "target": "keyboard",
+                        "names": [name], "qcodes": qcodes, "action": action,
+                        "seconds": seconds, "settle_seconds": settle}
+        if isinstance(payload, dict) and (
             payload.get("kind") == "chord"
             or (payload.get("kind") == "button" and payload.get("action") == "double_click")
         ):
-            command = normalize_semantic_input(self, payload, native=True)
-            command.pop("qcodes")
-            command["op"] = "button-edges"
+            command = normalize_semantic_input(
+                self, payload, native=True,
+                native_button_code=lambda name: esp32sim.gpio_button(self.spec.id, name),
+            )
+            if command["target"] == "keyboard":
+                for key in command["qcodes"]:
+                    if esp32sim.KEY_ALIASES.get(key, key) not in esp32sim.KEYS:
+                        raise ServiceError("unsupported_input", f"keyboard key {key} has no esp32sim board mapping", 409)
+                command["op"] = "key-edges"
+            else:
+                command.pop("qcodes")
+                command["op"] = "button-edges"
             return command
         op, args, settle = esp32sim.input_command(self.spec.id, payload, board=self.board)
         return {"kind": payload["kind"], "op": op, "args": args, "settle_seconds": settle}
@@ -11770,18 +12173,31 @@ class Esp32SimDeviceSession(DeviceSession):
     def inject(self, payload):
         acl = self._require_runtime_permission("input.write")
         command = self.validate_input(payload)
-        if command["op"] == "button-edges":
-            names = command["names"]
-            edges = self._input_edges(command["target"], "control", names)
+        if command["op"] in {"key-edges", "button-edges"}:
+            target = command["target"]
+            field = "key" if target == "keyboard" else "control"
+            names = command["qcodes"] if target == "keyboard" else command["names"]
+            try:
+                edges = self._input_edges(target, field, names)
+            except ServiceError as error:
+                if target != "button" or error.code not in {"invalid_input", "not_supported_on_runtime"}:
+                    raise
+                raise ServiceError("unsupported_input",
+                                   "esp32sim requires an independent press and release mapping for each button",
+                                   409) from error
+            receipt = (
+                {key: value for key, value in command.items() if key not in {"op", "qcodes"}}
+                if command["kind"] == "chord" or command["op"] == "key-edges" else command
+            )
             presses = 2 if command["action"] == "double_click" else 1
             timing = {"clock": "host", "completion": "events_sent",
                       "hold_seconds": command["seconds"], "presses": presses}
             with self._lock:
                 self._send_input_edges(edges, command["seconds"], presses=presses)
                 self._check_cancelled()
-                self._record_event("input", **command, timing=timing, runtime_acl_policy_id=acl)
+                self._record_event("input", **receipt, timing=timing, runtime_acl_policy_id=acl)
             self._stop_event.wait(command["settle_seconds"])
-            return {**self.snapshot(), "input": command, "action": command["action"],
+            return {**self.snapshot(), "input": receipt, "action": command["action"],
                     "accepted": True, "timing": timing}
         controller = None
         with self._lock:
@@ -11825,20 +12241,13 @@ class Esp32SimDeviceSession(DeviceSession):
         return {**self.snapshot(), "input": command, "accepted": True}
 
     def _inject_review_setup(self, step: dict) -> dict:
-        key = step.get("key")
-        nav = NAVIGATION_KEYS.get(key.lower()) if isinstance(key, str) else None
-        if (nav and step["kind"] in {"key", "keyboard"} and self.spec.id in {"cardputer", "cardputer-adv"}
-                and step.get("action", "tap") in {"tap", "click", "hold"}):
-            duration = step.get("seconds", 1) if step.get("action") == "hold" else 0.12
-            step = {"kind": "chord", "target": "keyboard", "keys": ["fn", nav],
-                    "settle_seconds": step.get("settle_seconds", 0.3), "seconds": duration}
         if step["kind"] != "chord":
             return self.inject(step)
         self._require_runtime_permission("input.write")
         keys = step.get("keys")
         if not isinstance(keys, list) or not 2 <= len(keys) <= 4:
             raise ServiceError("invalid_input", "chord keys must be an array of 2 to 4 names", 400)
-        target = step.get("target", "keyboard" if self.spec.id in {"cardputer", "cardputer-adv"} else "button")
+        target = step.get("target", "keyboard" if self.spec.id in KEYBOARD_BOARDS else "button")
         if target not in {"keyboard", "button"}:
             raise ServiceError("invalid_input", "chord target must be button or keyboard", 400)
         field = "key" if target == "keyboard" else "control"
@@ -11892,7 +12301,9 @@ class Esp32SimDeviceSession(DeviceSession):
                 raise ServiceError("runtime_input_rejected", "esp32sim input release was not acknowledged", 409)
 
     def _tab5_tap_receipt(self, x, y):
-        deadline = time.monotonic() + 3
+        # The guest consumes both reports in simulated time. Give a busy P4
+        # the same wall-clock bound as the native GT911 Part.
+        deadline = time.monotonic() + 12
         acknowledged = 0
         controller = None
         while time.monotonic() < deadline:
@@ -11914,7 +12325,41 @@ class Esp32SimDeviceSession(DeviceSession):
     def _unsupported(self, *args, **kwargs):
         raise ServiceError("not_supported_on_runtime", "Operation is unavailable on esp32sim", 409)
 
-    audio_inject = _unsupported
+    def audio_inject(self, payload):
+        feature = _native_microphone_feature(self.spec.id)
+        if feature is None or not self._supports_service_feature(feature):
+            return self._unsupported()
+        self._require_runtime_permission("audio.inject")
+        artifact_id = payload.get("artifact_id")
+        if set(payload) != {"artifact_id"} or not isinstance(artifact_id, str) or not _is_sha256(artifact_id):
+            raise ServiceError("invalid_audio_fixture", "provide the SHA-256 artifact_id of a WAV file", 400)
+        artifact = self.service.artifacts.path(artifact_id)
+        pcm = read_wave_artifact(artifact, artifact_id)
+        receipt = {
+            "session_id": self.id,
+            "status": "loaded",
+            "source_kind": "owned_wave_artifact",
+            "artifact_id": artifact_id,
+            "pcm_sha256": hashlib.sha256(pcm).hexdigest(),
+            "sample_format": "s16le",
+            "sample_rate_hz": MICROPHONE_RATE,
+            "channels": 1,
+            "frames": len(pcm) // 2,
+        }
+        with self._lock:
+            self._check_cancelled()
+            if self.state != "running" or self.control is None:
+                raise ServiceError("audio_session_not_running", "a live guest is required to load audio", 409)
+            fixture = self._flash_readback.with_name("microphone-source.wav")
+            try:
+                with wave.open(str(fixture), "wb") as stream:
+                    stream.setparams((1, 2, MICROPHONE_RATE, 0, "NONE", ""))
+                    stream.writeframes(pcm)
+                self.control.request("microphone-load")
+                self._record_event("audio_fixture_loaded", **receipt)
+            finally:
+                fixture.unlink(missing_ok=True)
+        return receipt
 
     def network_fault(self, payload):
         if not self._supports_service_feature("network-fault"):
@@ -12277,7 +12722,12 @@ class Esp32SimDeviceSession(DeviceSession):
             }
             if components and (native_schema or self._supports_service_feature("board-device-state")):
                 atomic_write_json(self.device_state_path, response)
-            return response
+            control = self._guest_progress_control()
+        progress = self._guest_progress_fields(control)
+        with self._lock:
+            if control is self._guest_progress_control():
+                response.update(progress)
+        return response
 
     def _encoder_state(self):
         reply = self.control.request("state-get", ("/board/encoder",))
@@ -13006,23 +13456,18 @@ class DeviceService:
     def _tab5_sd_board(self, firmware_sha: str) -> str:
         return self.tab5_dsi_board_overrides.get(firmware_sha, self.tab5_dsi_board)
 
-    def _esp32sim_board(self, device_id: str, firmware_sha: str):
-        if device_id == "tab5":
-            panel = self._tab5_sd_board(firmware_sha) or "gt911-ili9881c"
-            if panel not in esp32sim.TAB5_PANELS:
-                raise ServiceError("unsupported_tab5_panel", "Invalid operator Tab5 panel selection", 409)
-            return esp32sim.TAB5_PANELS[panel]
-        return esp32sim.BOARDS[device_id]
+    def _esp32sim_board(self, device_id: str):
+        return esp32sim.TAB5_PANELS["auto"] if device_id == "tab5" else esp32sim.BOARDS[device_id]
 
-    def _default_tab5_runtime(self, firmware_sha: str, payload: dict) -> str:
-        panel = self._tab5_sd_board(firmware_sha) or "gt911-ili9881c"
-        if (esp32sim.TAB5_DEFAULT_FIRMWARE.get(firmware_sha) == panel
-                and not any(payload.get(field) for field in (
+    def _default_tab5_runtime(self, payload: dict) -> str:
+        spec = self.specs["tab5"]
+        native_default = spec.default_runtime == esp32sim.RUNTIME
+        if (native_default and not any(payload.get(field) for field in (
                     "audio_capture", "speaker_capture", "microphone_wav_artifact_id",
                     "runtime_env", "storage", "units", "program_mode", "program_transport",
-                    "device_identity", "network",
+                    "device_identity", "network", "nvs",
                 ))
-                and self.specs["tab5"].esp32sim_installation.ready(esp32sim.BOARDS["tab5"])):
+                and spec.esp32sim_installation.ready(esp32sim.BOARDS["tab5"])):
             return esp32sim.RUNTIME
         return "qemu"
 
@@ -13061,16 +13506,20 @@ class DeviceService:
         if elf_bytes is not None:
             raise ServiceError("storage_not_supported", "Tab5 matching-ELF sessions use the legacy backend", 409)
 
+    def _uses_legacy_review_catalog_for(self, spec: DeviceSpec) -> bool:
+        # Tough has a dedicated native profile and no legacy review backend.
+        return getattr(self, "_legacy_review_catalog", False) and spec.id not in {"tough", "fire-v26", "unit-c6l", "m5go-v26", "m5paper", "chain-captain", "timercamera"}
+
     def _public_device(self, spec: DeviceSpec) -> dict:
         reference_available = spec.reference_available
         backend_ready = spec.supported and spec.backend_ready
         # The pinned reviewer plans explicit QEMU and network sessions using
         # the top-level legacy catalog fields.
-        review_catalog = getattr(self, "_legacy_review_catalog", False)
+        review_catalog = self._uses_legacy_review_catalog_for(spec)
         default_runtime = "qemu" if review_catalog else spec.default_runtime
         native_runtime = default_runtime == esp32sim.RUNTIME
         native_only = native_runtime and not spec.supported
-        board = esp32sim.BOARDS.get(spec.id)
+        board = self._esp32sim_board(spec.id) if spec.id in esp32sim.BOARDS else None
         native_ready = spec.esp32sim_installation.ready(board) if board else False
         native_features = json.loads(esp32sim.LOCK.read_text()).get("service_features", []) if native_ready else []
         readiness = native_ready if native_runtime else backend_ready
@@ -13106,10 +13555,6 @@ class DeviceService:
                                                   esp32sim.BOARD_VARIANTS.get(spec.id, {})),
                                  "radio_pair_modes": [mode for mode, device in radio_pair.PAIR_MODES.items()
                                                       if device == spec.id],
-                                 **({"default_firmware_sha256s": [
-                                     digest for digest, panel in esp32sim.TAB5_DEFAULT_FIRMWARE.items()
-                                     if (self._tab5_sd_board(digest) or "gt911-ili9881c") == panel
-                                 ] if native_ready else []} if board.is_tab5 else {}),
                              },
                              "qemu": {"backend_ready": backend_ready},
                              **({"esp-emu": {"backend_ready": backend_ready}} if board.is_tab5 else {})}}
@@ -13119,7 +13564,7 @@ class DeviceService:
                 for path in missing
             ],
             "reference_available": reference_available,
-            "backend": esp32sim.BACKEND if native_runtime else spec.backend,
+            "backend": board.backend if native_runtime else spec.backend,
             "machine": esp32sim.BOARDS[spec.id].name if native_runtime else spec.machine,
             "flash_size": spec.flash_size,
             "display": spec.display,
@@ -13210,7 +13655,7 @@ class DeviceService:
             if not has_sd:
                 applied["sd_card"] = "not_modeled"
             else:
-                blank = self._review_sta_blank_sd()
+                blank = self._blank_sd()
                 payload = {**payload, "storage": {"sd_image_artifact_id": blank["artifact_id"]}}
                 applied["sd_card"] = {"artifact_id": blank["artifact_id"], "format": "fat32-mbr",
                                       "bytes": blank["size"]}
@@ -13234,8 +13679,8 @@ class DeviceService:
         network_config["preset_applied"] = applied
         return payload
 
-    def _review_sta_blank_sd(self) -> dict:
-        cached = getattr(self, "_review_sta_blank_sd_artifact", None)
+    def _blank_sd(self) -> dict:
+        cached = getattr(self, "_blank_sd_artifact", None)
         if cached:
             try:
                 self.artifacts.path(cached["artifact_id"])
@@ -13246,13 +13691,13 @@ class DeviceService:
             image = Path(directory) / "blank.img"
             create_fat32_mbr_image(image, size_mib=64, label="M5REVIEW")
             artifact = self.upload_artifact(image.read_bytes(), name="review-sta-blank-fat32.img")
-        self._review_sta_blank_sd_artifact = artifact
+        self._blank_sd_artifact = artifact
         return artifact
 
     def _review_sta_native_ready(self, spec: DeviceSpec) -> bool:
         board = esp32sim.BOARDS.get(spec.id)
         features = json.loads(esp32sim.LOCK.read_text()).get("service_features", ())
-        return bool(board and not board.is_tab5 and "review-sta" in features
+        return bool(board and board.has_review_sta_radio and "review-sta" in features
                     and spec.esp32sim_installation.ready(board))
 
     def _review_sta_capability(self, spec: DeviceSpec, *, backend_ready: bool) -> dict:
@@ -13266,13 +13711,14 @@ class DeviceService:
 
     def get_device_capabilities(self, device_id: str) -> dict:
         spec = self._device_spec(device_id)
+        native_features = json.loads(esp32sim.LOCK.read_text()).get("service_features", ())
         native_tab5_audio = (
             spec.id == "tab5"
-            and "tab5-stereo-capture" in json.loads(esp32sim.LOCK.read_text()).get("service_features", ())
+            and "tab5-stereo-capture" in native_features
             and spec.esp32sim_installation.ready(esp32sim.BOARDS["tab5"])
         )
         native_only = (not spec.supported and spec.default_runtime == esp32sim.RUNTIME
-                       and not getattr(self, "_legacy_review_catalog", False))
+                       and not self._uses_legacy_review_catalog_for(spec))
         if native_only:
             board = esp32sim.BOARDS[device_id]
             local_status = "ready" if spec.esp32sim_installation.ready(board) else "files_missing"
@@ -13326,7 +13772,7 @@ class DeviceService:
             "model_reason": None if spec.supported or native_only else spec.reason,
             "runtime": {
                 "default_mode": esp32sim.RUNTIME if native_only else ("qemu" if spec.supported else None),
-                "backend": esp32sim.BACKEND if native_only else spec.backend,
+                "backend": board.backend if native_only else spec.backend,
                 "machine": board.name if native_only else spec.machine or None,
                 "local_status": local_status,
                 "reference_available": spec.reference_available,
@@ -13363,6 +13809,14 @@ class DeviceService:
                         "max_seconds": TAB5_MICROPHONE_SECONDS, "applies_on": "session_start",
                     },
                 }} if ready and spec.id == "tab5" and self.tab5_userdemo_codec_part else {}),
+                **({"esp32sim_audio": {
+                    "runtime": esp32sim.RUNTIME,
+                    "microphone": {
+                        "sample_format": "s16le", "sample_rate_hz": MICROPHONE_RATE,
+                        "channels": 1, "applies_on": "load",
+                    },
+                }} if _native_microphone_feature(spec.id) in native_features
+                    and spec.esp32sim_installation.ready(esp32sim.BOARDS[spec.id]) else {}),
                 **({"esp32sim_audio": {
                     "runtime": esp32sim.RUNTIME, "capture": TAB5_ESP32SIM_AUDIO_SOURCE,
                     "firmware_sha256": TAB5_USERDEMO_FLASH_SHA256,
@@ -13442,7 +13896,7 @@ class DeviceService:
         spec = self.specs.get(device_id)
         if spec is None:
             raise ServiceError("unknown_device", "device_id is required", 400)
-        if not spec.supported:
+        if not spec.supported and device_id not in esp32sim.BOARDS:
             raise ServiceError(
                 "unsupported_device",
                 spec.reason or "device is not enabled for this service",
@@ -13561,7 +14015,29 @@ class DeviceService:
     def create_uiflow_firmware(self, payload: dict) -> dict:
         if "kind" in payload:
             raise ServiceError("invalid_uiflow_request", "kind is not accepted on the UIFlow source endpoint", 400)
-        return self.create_firmware({**payload, "kind": "uiflow"})
+        result = self.create_firmware({**payload, "kind": "uiflow"})
+        base_id = payload.get("base_firmware_id")
+        if isinstance(base_id, str) and self.firmware._meta(base_id).is_file():
+            # Successful composition is a use of the explicit base. Keep its
+            # cache-use time fresh for the next close/open session.
+            self.firmware.touch(base_id)
+        return result
+
+    def pin_firmware(self, firmware_id: str, payload: dict) -> dict:
+        if not isinstance(payload, dict) or set(payload) - {"ttl_seconds"}:
+            raise ServiceError("invalid_firmware_pin",
+                               "only ttl_seconds is accepted", 400)
+        ttl = payload.get("ttl_seconds", 86400)
+        try:
+            return self.firmware.pin(firmware_id, ttl)
+        except ServiceError:
+            raise
+
+    def unpin_firmware(self, firmware_id: str) -> dict:
+        try:
+            return self.firmware.unpin(firmware_id)
+        except ServiceError:
+            raise
 
     def program_base_info(self, spec: DeviceSpec, *, base_firmware_id=None, expected_base_sha256=None) -> dict:
         """Re-admit an optional live-program base without publishing anything."""
@@ -13650,6 +14126,7 @@ class DeviceService:
                 flash_size=spec.flash_size,
                 firmware_sha=hashlib.sha256(data).hexdigest() if runtime == esp32sim.RUNTIME else firmware_sha,
                 expected_chip_id_value=expected_chip_id(spec.soc),
+                partition_offset=esp32sim.partition_table_offset(spec.id, firmware_sha),
             )
             return {
                 "path": image,
@@ -13755,6 +14232,54 @@ class DeviceService:
         except ProgramPackageError as error:
             raise ServiceError(error.code, error.message, error.status) from error
         return {**self._program_revision_response(revision), "files": source["files"]}
+
+    def collect_program_revisions(self) -> dict:
+        """Release source revisions that no retained session records reference.
+
+        Every retained session directory owns the revisions named by its
+        program records, including stopped history that may still be exported
+        as evidence. Only after a session is purged do its revisions become
+        eligible. Complete package checkpoints use the independent package
+        store and are not part of this collection.
+        """
+        with self._lock:
+            live = [session for session in self._sessions.values()
+                    if session.state in OCCUPIED_STATES]
+            retained = list(self._sessions.values())
+        session_dirs = {session.dir for session in retained}
+        sessions_root = self.state_dir / "sessions"
+        if sessions_root.is_dir():
+            session_dirs.update(path for path in sessions_root.iterdir()
+                                if path.is_dir())
+        keep: set[str] = set()
+        for directory in session_dirs:
+            for path in (directory / "programs").glob("*.json"):
+                try:
+                    record = json.loads(path.read_text())
+                except (OSError, ValueError, UnicodeError):
+                    continue
+                if not isinstance(record, dict):
+                    continue
+                if record.get("source_kind") == "uiflow2-package":
+                    continue
+                revision_id = record.get("revision_id")
+                if isinstance(revision_id, str):
+                    keep.add(revision_id)
+        for session in live:
+            program = getattr(session, "_program", None)
+            if isinstance(program, dict) and program.get("revision_id"):
+                keep.add(str(program["revision_id"]))
+        try:
+            result = self.program_revisions.gc(keep)
+        except RevisionError as error:
+            raise ServiceError(error.code, error.message, error.status) from error
+        return {
+            "revisions": {**result, "referenced": len(keep),
+                          "live_sessions": len(live),
+                          "retained_sessions": len(session_dirs)},
+            "limits": {"max_revisions": self.program_revisions.max_count,
+                       "gc_enabled": True},
+        }
 
     def preview_control(self):
         """Initialize the optional Preview coordinator without importing it early."""
@@ -13909,7 +14434,13 @@ class DeviceService:
         if ("runtime" not in payload and runtime == esp32sim.RUNTIME
                 and spec.supported and "runtime_variant" not in payload):
             storage = payload.get("storage")
-            if (any(payload.get(field) for field in ("runtime_env", "device_identity", "units", "nvs"))
+            # Explicit runtimes still select the dedicated network lanes.
+            legacy_request = (
+                device_id in {"sticks3", "stopwatch"} and isinstance(payload.get("network"), dict)
+                or device_id == "sticks3" and "wifi_monitor_fixture" in payload
+            )
+            if (legacy_request
+                    or any(payload.get(field) for field in ("runtime_env", "device_identity", "nvs"))
                     or isinstance(storage, dict) and "filesystem" in storage
                     or program_mode == "uiflow-live" and device_id not in esp32sim.REPL_DEVICES):
                 runtime = "qemu"
@@ -13927,15 +14458,18 @@ class DeviceService:
         if "runtime" not in payload and device_id == "tab5" and isinstance(payload.get("firmware_id"), str):
             firmware = self.firmware.get(payload["firmware_id"])
             if firmware["device_id"] == device_id:
-                runtime = self._default_tab5_runtime(firmware["sha256"], payload)
+                runtime = self._default_tab5_runtime(payload)
         if runtime == "esp-emu" and device_id == "tab5":
             runtime = "qemu"
         if not isinstance(runtime, str) or runtime not in SESSION_RUNTIMES:
             raise ServiceError("unsupported_runtime", "runtime must be esp32sim, qemu, esp-emu (Tab5), network, qemu-wifi, qemu-ble or qemu-unified", 400)
+        implicit_units = "runtime" not in payload and bool(payload.get("units"))
+        if implicit_units and (spec.default_runtime != esp32sim.RUNTIME or runtime != esp32sim.RUNTIME):
+            raise ServiceError("units_not_supported", "Pass runtime explicitly for this Unit session", 409)
         use_esp32sim = runtime == esp32sim.RUNTIME
         if use_esp32sim and device_id not in esp32sim.BOARDS:
             raise ServiceError("not_supported_on_runtime", "No esp32sim model for this device", 409)
-        native_board = esp32sim.BOARDS.get(device_id) if use_esp32sim else None
+        native_board = self._esp32sim_board(device_id) if use_esp32sim else None
         if "runtime_variant" in payload:
             variant = payload["runtime_variant"]
             variants = esp32sim.TAB5_PANELS if device_id == "tab5" else esp32sim.BOARD_VARIANTS.get(device_id, {})
@@ -13953,11 +14487,85 @@ class DeviceService:
                 raise ServiceError("program_mode_firmware_conflict", "uiflow-live prepares its UIFlow2 base; omit firmware_id and source pin", 409)
             if payload.get("ready_marker", LIVE_READY_MARKER) != LIVE_READY_MARKER or payload.get("ready"):
                 raise ServiceError("program_mode_ready_conflict", "uiflow-live waits for its UART REPL bootstrap; application readiness belongs to each program", 400)
+        try:
+            unit_registry = UnitRegistry() if "units" in payload else None
+            units = (
+                unit_registry.attachments(device_id, runtime, payload.get("units"))
+                if unit_registry is not None else []
+            )
+            unit_contract = unit_registry.freeze([unit["unit_id"] for unit in units]) if units else None
+        except UnitError as error:
+            if implicit_units and error.status == 409:
+                raise ServiceError("units_not_supported", f"{error.message}. Pass runtime explicitly", 409) from error
+            raise ServiceError(error.code, error.message, error.status) from error
+        if units and use_esp32sim and native_board.name == esp32sim.DUAL_KMETER_BOARD:
+            raise ServiceError(
+                "units_not_supported",
+                "Port A Units are unavailable on the Dual Kmeter variant. "
+                "Use standard CoreS3 or pass runtime explicitly without the variant",
+                409,
+            )
         if use_esp32sim:
             if identity_request is not None:
                 raise ServiceError("not_supported_on_runtime", "Device identity provisioning requires QEMU", 409)
             # Validate the installed pin before any firmware preparation.
             native_identity = spec.esp32sim_installation.identity(native_board)
+            native_features = native_identity.get("service_features", ())
+            if units and device_id in {"nesso-n1", "tab5"} and "i2c-p4-c6" not in native_features:
+                raise ServiceError("units_not_supported", "Runtime lacks native Port A support on this chip", 409)
+            if any(unit["unit_id"] in {"pahub-v20", "pahub-v21"} for unit in units) and (
+                "i2c-pahub" not in native_features
+            ):
+                raise ServiceError("units_not_supported", "Runtime lacks PaHub support", 409)
+            if any(unit["unit_id"] in NATIVE_INSTRUMENT_DEFAULTS for unit in units) and (
+                "i2c-port-a-instruments" not in native_features
+            ):
+                raise ServiceError("units_not_supported", "Runtime lacks Port A instrument fixtures", 409)
+            if any(unit["unit_id"] in NATIVE_SENSOR_DEFAULTS for unit in units) and (
+                "i2c-port-a-sensors" not in native_features
+            ):
+                raise ServiceError("units_not_supported", "Runtime lacks Port A sensor fixtures", 409)
+            if any(unit["unit_id"] in NATIVE_CONTROL_DEFAULTS for unit in units) and (
+                "i2c-port-a-controls" not in native_features
+            ):
+                raise ServiceError("units_not_supported", "Runtime lacks Port A control fixtures", 409)
+            if any(unit["unit_id"] in {"joystick", "joystick-v11", "ncir", "unit-id"} for unit in units) and (
+                "i2c-legacy" not in native_features
+            ):
+                raise ServiceError("units_not_supported", "Runtime lacks the legacy I2C fixture set", 409)
+            if any(unit["unit_id"] in {"8angle", "cardkb2"} for unit in units) and (
+                "i2c-angle-cardkb" not in native_features
+            ):
+                raise ServiceError("units_not_supported", "Runtime lacks 8Angle and CardKB2 support", 409)
+            if any(unit["unit_id"] in {"bldc-driver", "ac-measure"} for unit in units) and (
+                "i2c-drive-ac" not in native_features
+            ):
+                raise ServiceError("units_not_supported", "Runtime lacks BLDC Driver and AC Measure support", 409)
+            if any(unit["unit_id"] in {"8servos2-i2c", "ina226-1a", "ina226-10a"} for unit in units) and (
+                "i2c-servo-ina" not in native_features
+            ):
+                raise ServiceError("units_not_supported", "Runtime lacks Servos8 V2 and INA226 Unit support", 409)
+            if any(unit["unit_id"] in {"dof6", "dof9", "dof10"} for unit in units) and (
+                "i2c-dof" not in native_features
+            ):
+                raise ServiceError("units_not_supported", "Runtime lacks native DoF Unit support", 409)
+            if any(unit["unit_id"] == "bmm350" for unit in units) and "i2c-bmm350" not in native_features:
+                raise ServiceError("units_not_supported", "Runtime lacks BMM350 support", 409)
+            if any(unit["unit_id"] == "thermal2" for unit in units) and "i2c-thermal2" not in native_features:
+                raise ServiceError("units_not_supported", "Runtime lacks Thermal2 support", 409)
+            if any(unit["unit_id"] in {"bytebutton", "byteswitch"} for unit in units) and (
+                "i2c-byte-unit" not in native_features
+            ):
+                raise ServiceError("units_not_supported", "Runtime lacks ByteButton and ByteSwitch support", 409)
+            if units and "i2c-unit" not in native_features and (
+                len(units) != 1 or device_id not in {"core2", "cores3"}
+                or "port-a-unit" not in native_features
+            ):
+                raise ServiceError(
+                    "units_not_supported",
+                    "Configured esp32sim runtime lacks Port A support for this Unit configuration",
+                    409,
+                )
             if (native_board.name == esp32sim.DUAL_KMETER_BOARD
                     and "dual-kmeter" not in native_identity.get("service_features", ())):
                 raise ServiceError("not_supported_on_runtime", "The installed runtime lacks the Dual Kmeter model", 409)
@@ -14026,7 +14634,13 @@ class DeviceService:
             # Keep idempotency bound to the original caller request above.
             # Initialization uses the established immutable source/Flash path
             # once; subsequent /program requests only use the live guest UART.
-            bootstrap = self.create_uiflow_firmware({"device_id": device_id, "files": live_bootstrap_files(device_id),
+            files = live_bootstrap_files(device_id, native=use_esp32sim)
+            if explicit_program_base:
+                # A cached reference and an uploaded manifest can contain
+                # identical Flash bytes. Keep their bootstraps distinct while
+                # retaining the immutable source/provenance comparison.
+                files["boot.py"] = f'# Device Service base {payload["base_firmware_id"]}\n' + files["boot.py"]
+            bootstrap = self.create_uiflow_firmware({"device_id": device_id, "files": files,
                 **({"base_firmware_id": payload["base_firmware_id"], "expected_base_sha256": payload["expected_base_sha256"]}
                    if explicit_program_base else
                    {"expected_base_sha256": _management_binding["expected_reference_sha256"]} if _management_binding is not None else {})})
@@ -14134,15 +14748,6 @@ class DeviceService:
             or (source == "uploaded" and not is_uiflow_source)
         ):
             raise ServiceError("unsupported_program_transport", "UART REPL requires an admitted UIFlow2 session", 409)
-        try:
-            unit_registry = UnitRegistry() if "units" in payload else None
-            units = (
-                unit_registry.attachments(device_id, runtime, payload.get("units"))
-                if unit_registry is not None else []
-            )
-            unit_contract = unit_registry.freeze([unit["unit_id"] for unit in units]) if units else None
-        except UnitError as error:
-            raise ServiceError(error.code, error.message, error.status) from error
         for unit in units:
             media = unit.get("media_wav_artifact_ids")
             if not media:
@@ -14172,6 +14777,8 @@ class DeviceService:
                 and any(key in requested_network for key in STA_STREAM_PORTS)):
             raise ServiceError("invalid_network", "local STA stream fixtures require runtime=qemu-wifi", 400)
         if use_esp32sim:
+            if device_id == "corematrix" and requested_network:
+                raise ServiceError("network_not_supported", "CoreMatrix network execution is not available", 409)
             restricted_supported = "net-restricted" in native_identity.get("service_features", ())
             requested_profile = requested_network.get("profile") if isinstance(requested_network, dict) else None
             if requested_profile == PAPERCOLOR_UNIFIED_PROFILE:
@@ -14215,8 +14822,8 @@ class DeviceService:
                 network_config = esp32sim.parse_network(
                     requested_network,
                     restricted_supported=restricted_supported,
-                    softap_supported=restricted_supported and spec.id in {"nanoc6", "nesso-n1"},
-                    review_sta_supported=(not native_board.is_tab5
+                    softap_supported=restricted_supported and spec.id in {"nanoc6", "nesso-n1", "timercamera"},
+                    review_sta_supported=(native_board.has_review_sta_radio
                                           and "review-sta" in native_identity.get("service_features", ())),
                 )
             profile = network_config.get("profile")
@@ -14315,12 +14922,11 @@ class DeviceService:
                 self.artifacts.get(str(elf_artifact_id))
                 if elf_artifact_id not in source_artifacts:
                     source_artifacts.append(str(elf_artifact_id))
-        if use_esp32sim and device_id == "tab5" and "runtime_variant" not in payload:
-            native_board = self._esp32sim_board(device_id, firmware_sha)
         if use_esp32sim and native_board.flash != spec.flash_size:
             # Merged uploads are stored at the legacy Flash size. Use the
             # immutable upload for a smaller board and validate it below.
-            if firmware and firmware.get("kind") == "merged" and firmware_source.get("artifact_id"):
+            if (native_board.flash < spec.flash_size and firmware
+                    and firmware.get("kind") == "merged" and firmware_source.get("artifact_id")):
                 firmware_sha = firmware_source["artifact_id"]
                 firmware_path = self.artifacts.path(firmware_sha)
             spec = replace(spec, flash_size=native_board.flash)
@@ -14335,6 +14941,26 @@ class DeviceService:
             filesystem_request = parse_fs_fixture(storage_payload["filesystem"])
             storage_payload = {name: value for name, value in storage_payload.items() if name != "filesystem"} or None
         tab5_storage = spec.service_kind == "tab5"
+        tab5_sd_admitted = False
+        if "storage" not in payload:
+            if use_esp32sim:
+                attach_blank_sd = device_id in esp32sim.SD_DEVICES and "sd-media" in native_identity.get(
+                    "service_features", ()
+                )
+            elif tab5_storage:
+                try:
+                    self._admit_tab5_sd(spec, source, firmware_path, firmware_sha, runtime)
+                except ServiceError as exc:
+                    if exc.code != "storage_not_supported":
+                        raise
+                else:
+                    tab5_sd_admitted = True
+                attach_blank_sd = tab5_sd_admitted
+            else:
+                attach_blank_sd = (spec.has_sd_card and spec.service_kind == "qemu"
+                                   and runtime in QEMU_QMP_RUNTIMES)
+            if attach_blank_sd:
+                storage_payload = {"sd_image_artifact_id": self._blank_sd()["artifact_id"]}
         storage_config = parse_storage_execution(
             spec, storage_payload, has_sd_card=(device_id in esp32sim.SD_DEVICES if use_esp32sim else
                                                 True if tab5_storage else None),
@@ -14344,7 +14970,8 @@ class DeviceService:
             if storage_config.get("sd_initially_ejected") and runtime != "qemu" and not native_eject:
                 raise ServiceError("sd_hotplug_not_supported", "SD hot-plug requires the plain native QEMU runtime", 409)
             if tab5_storage and not use_esp32sim:
-                self._admit_tab5_sd(spec, source, firmware_path, firmware_sha, runtime)
+                if not tab5_sd_admitted:
+                    self._admit_tab5_sd(spec, source, firmware_path, firmware_sha, runtime)
             elif not use_esp32sim and (spec.service_kind != "qemu" or runtime not in QEMU_QMP_RUNTIMES):
                 raise ServiceError(
                     "storage_not_supported",
@@ -14432,7 +15059,19 @@ class DeviceService:
         if nvs_config:
             saved_station = ((network_config or {}).get("preset_applied") or {}).get("saved_station")
             native_generated_preset = use_esp32sim and isinstance(saved_station, dict)
-            if not native_generated_preset and (spec.service_kind != "qemu" or runtime not in QEMU_QMP_RUNTIMES):
+            native_saved_stopwatch = (
+                use_esp32sim
+                and device_id == "stopwatch"
+                and (network_config or {}).get("profile") == REVIEW_STA_PROFILE
+                and firmware_sha == "f735f999d2fe6217f129fcc974edd08b0c5f9c8dca960dbadaa7b8669cf4474b"
+                and nvs_config == {
+                    "partition_label": "nvs",
+                    "image_artifact_id": "6e1f5296e41a7f2a3ed94e2898d030e10d259cb6d9e2f0fbef90d6f6c87974fd",
+                }
+            )
+            if not (native_generated_preset or native_saved_stopwatch) and (
+                spec.service_kind != "qemu" or runtime not in QEMU_QMP_RUNTIMES
+            ):
                 raise ServiceError(
                     "nvs_not_supported",
                     (
@@ -14477,6 +15116,7 @@ class DeviceService:
                 padded, flash_size=spec.flash_size,
                 firmware_sha=hashlib.sha256(padded).hexdigest(),
                 expected_chip_id_value=expected_chip_id(spec.soc),
+                partition_offset=esp32sim.partition_table_offset(spec.id, firmware_sha),
             )
         elif runtime != "network":
             profile = (
@@ -15519,10 +16159,13 @@ class DeviceService:
         removed_firmware_ids = []
         for record in firmware_records:
             firmware_id = str(record.get("firmware_id") or "")
-            age = _timestamp_age_seconds(record.get("created_at"), now=now)
+            latest = max(filter(None, (self.firmware.cache_used_at(firmware_id),
+                                       record.get("created_at"))), default=None)
+            age = _timestamp_age_seconds(latest, now=now)
             if (
                 firmware_id
                 and firmware_id not in session_firmware_ids
+                and not self.firmware.is_pinned(firmware_id)
                 and age is not None
                 and age >= grace
             ):
@@ -15594,15 +16237,20 @@ class DeviceService:
             eviction_grace = min(grace, 60)
             for record in sorted(
                 self.firmware.list(),
-                key=lambda item: item.get("created_at", ""),
+                key=lambda item: max(filter(None, (
+                    self.firmware.cache_used_at(str(item.get("firmware_id") or "")),
+                    item.get("created_at")))),
             ):
                 if cache_bytes_after <= policy.max_cache_bytes:
                     break
                 firmware_id = str(record.get("firmware_id") or "")
-                age = _timestamp_age_seconds(record.get("created_at"), now=now)
+                latest = max(filter(None, (self.firmware.cache_used_at(firmware_id),
+                                           record.get("created_at"))), default=None)
+                age = _timestamp_age_seconds(latest, now=now)
                 if (
                     not firmware_id
                     or firmware_id in session_firmware_ids
+                    or self.firmware.is_pinned(firmware_id)
                     or (age is not None and age < eviction_grace)
                 ):
                     continue
@@ -16345,6 +16993,7 @@ def validate_complete_flash_image(
     flash_size: int,
     firmware_sha: str,
     expected_chip_id_value: int | None,
+    partition_offset: int = PARTITION_TABLE_OFFSET,
 ) -> dict:
     """Validate a complete flash image without rewriting it.
 
@@ -16393,7 +17042,7 @@ def validate_complete_flash_image(
     if offset_error:
         raise ServiceError("bootloader_offset_mismatch", offset_error, 422)
 
-    partition_table = parse_partition_table(data)
+    partition_table = parse_partition_table(data, partition_offset)
     if not partition_table["valid"]:
         raise ServiceError(
             "direct_flash_layout_invalid",

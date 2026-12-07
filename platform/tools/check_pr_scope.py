@@ -18,10 +18,41 @@ MAX_BLOB_BYTES = 10 * MIB
 MAX_SUMMARY_BYTES = 64 * 1024
 MAX_EVIDENCE_BYTES = MIB
 SUMMARY_SUFFIXES = {".md", ".json", ".txt"}
+JSON_ROOTS = ("platform", "docs/evidence", "scripts", "tests")
 
 
 def git(*args: str, data: bytes | None = None) -> bytes:
     return subprocess.check_output(["git", *args], cwd=ROOT, input=data)
+
+
+def _unique_object(pairs):
+    """`object_pairs_hook` that rejects a duplicate key instead of keeping the last."""
+    seen = {}
+    for key, value in pairs:
+        if key in seen:
+            raise ValueError(f"duplicate object key {key!r}")
+        seen[key] = value
+    return seen
+
+
+def json_integrity(head: str) -> tuple[int, list[str]]:
+    """Parse every tracked JSON file under the source/evidence roots."""
+    listing = git("ls-tree", "-r", "-z", head, "--", *JSON_ROOTS)
+    objects = []
+    for row in listing.split(b"\0"):
+        if not row:
+            continue
+        meta, path = row.split(b"\t", 1)
+        if path.endswith(b".json"):
+            objects.append((path.decode(), meta.split()[2].decode()))
+    errors = []
+    for path, oid in objects:
+        try:
+            body = git("cat-file", "blob", oid)
+            json.loads(body, object_pairs_hook=_unique_object)
+        except (UnicodeError, ValueError) as error:
+            errors.append(f"JSON is not unique-key UTF-8: {path}: {error}")
+    return len(objects), errors
 
 
 def inspect(base: str, head: str) -> dict:
@@ -73,15 +104,17 @@ def inspect(base: str, head: str) -> dict:
                     if "\0" in body:
                         raise ValueError("NUL is not text")
                     if PurePosixPath(path).suffix.lower() == ".json":
-                        json.loads(body)
+                        json.loads(body, object_pairs_hook=_unique_object)
                 except (UnicodeError, ValueError):
                     errors.append(f"evidence summary must be UTF-8 text or valid JSON: {path}")
     evidence_bytes = sum(evidence.values())
     if evidence_bytes > MAX_EVIDENCE_BYTES:
         errors.append(f"new evidence summaries exceed {MAX_EVIDENCE_BYTES} bytes")
+    json_files, json_errors = json_integrity(head)
+    errors.extend(json_errors)
     return {"status": "FAIL" if errors else "PASS", "base": base, "head": head,
             "new_blobs": len(blobs), "new_blob_bytes": total,
-            "new_evidence_bytes": evidence_bytes, "errors": errors}
+            "new_evidence_bytes": evidence_bytes, "json_files": json_files, "errors": errors}
 
 
 def main() -> int:

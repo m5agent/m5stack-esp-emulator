@@ -1,7 +1,7 @@
 # ESP32-S3 cache occupy 与 LX7 索引向量访问验证
 
 日期 2026-12-07。运行期 esp32sim `d4de76199b811c45c5f222b19810d62bb7ea5ba8`，
-binary `ecbd124d251fb074930b906a94f9f5cd8121a6a30e134288b6821faf14c69bfc`，
+binary `f1676946fbce877f85baaa537b5a810fb3dc12d88de6ff1de2e6edb3ba2a2d5f`，
 ROM `c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd`。
 独立 Device Service 使用自有端口 20871、状态目录和 bearer token，
 `--max-program-revisions 4096`。精确身份、会话和帧/串口哈希见
@@ -11,12 +11,12 @@ ROM `c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd`。
 
 原版源 BIN `4a3cc46a…07d7`（3,611,440 B），补 `0xFF` 到 8 MiB 后
 `8e6317bce1c7736abf80d80cc2cd8092aaa111ef31d9a7ef936b4b0f6305bc8a`。
-会话 `ee05da8a0734494b98cce0603955d895` 观察 20 s。串口没有
+会话 `c8f202dee8484e8aaaf195a59544a24a` 观察 20 s。串口没有
 `StoreProhibited`，也没有 `Rebooting`；ROM 之后出现应用自己的启动事件：
 
 ```text
-{"millis":1695,"event":"boot","heap":282832,"max_block":200692,"min_heap":264188,"detail":"flash 缺少 Wi-Fi 配置 reset=poweron"}
-{"millis":4719,"event":"wifi_nodes","heap":183344,"max_block":104436,"min_heap":183076,"detail":"(scan failed)"}
+{"millis":357,"event":"boot","heap":260940,"max_block":172020,"min_heap":250972,"detail":"tf 缺少 Wi-Fi 配置 reset=poweron"}
+{"millis":2311,"event":"wifi_nodes","heap":151624,"max_block":76236,"min_heap":150560,"detail":"(scan failed)"}
 ```
 
 240×135 帧非黑，显示「设置 · WiFi / 首次配置」。`Cache_Occupy_Addr` 的
@@ -28,7 +28,7 @@ for the internal heap*）引入，审查时使用的 `55fb180e` 不含该提交�
 ## #426 PaperDIY / EDC Book 3.2.1
 
 原版 `4d0d1cb8be62c90576a98bedc1a48f112fe93d296ce89d570d7f08f3d5e3412d`，
-会话 `23d5cb5b51094ecfb4981be86cd26ceb` 观察 40 s，附加 64 MiB FAT32 SD
+会话 `d0e7fc7026c7430b9367d0db59eca0d7` 观察 40 s，附加 64 MiB FAT32 SD
 （`553ed21e…7414`）。修复实现 `ee.ldxq.32` / `ee.stxq.32` 后固件越过原
 0.165 s 停止点：无 `Unimplemented`、`panic_count=0`、`reboot_requests=0`，
 app 完成加载并运行。PIE 单元测试覆盖 EDC Book 的实际指令字、全部

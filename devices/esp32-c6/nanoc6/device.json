@@ -4,6 +4,7 @@
   "sku": "C125",
   "group": "esp32-c6",
   "category": "nano",
+  "series": "nano",
   "hardware": {
     "soc": "ESP32-C6FH4",
     "architecture": "riscv32",
@@ -65,9 +66,9 @@
     "supported": true,
     "m5ui": false,
     "firmware": {
-      "version": "v2.5.3",
+      "version": "v2.5.5",
       "firmware_id": "1897200000000001159",
-      "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000001159/2098280414426910722/bin/2098280414426910723.bin"
+      "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000001159/2122949615055486978/bin/2122949615055486979.bin"
     }
   },
   "group_label": "ESP32-C6",

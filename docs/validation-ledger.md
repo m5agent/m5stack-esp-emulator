@@ -17,26 +17,515 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 ## 2026-12-07：ESP32-S3 cache occupy 与 LX7 索引向量访问
 
 Virtual-device validation。esp32sim `d4de76199b811c45c5f222b19810d62bb7ea5ba8`
-（binary `ecbd124d…9bfc`，ROM `c0ce0f33…4cfd`）在独立 Device Service（端口 20871，
+（binary `f1676946…2d5f`，ROM `c0ce0f33…4cfd`）在独立 Device Service（端口 20871，
 自有状态目录与 token）运行两台设备的原版固件；物理设备 `NOT RUN`。
 
 - [#365](https://github.com/m5agent/m5stack-esp-emulator/issues/365)：Cardputer /
   FeiyuOS v0.7.7（源 BIN `4a3cc46a…07d7`，补 `0xFF` 到 8 MiB 后
   `8e6317bc…c8a`，任务 `job-1b87ad8974fb`）。会话
-  `ee05da8a0734494b98cce0603955d895`，观察 20 s：串口无
+  `c8f202dee8484e8aaaf195a59544a24a`，观察 20 s：串口无
   `StoreProhibited`、无 `Rebooting`，出现应用 `{"event":"boot","heap":282832,…}`
   与后续 Wi-Fi 扫描事件；240×135 帧为非黑 UI（设置 · WiFi / 首次配置）。
   `Cache_Occupy_Addr` 的 16 KiB SRAM 背书由 esp32sim `88d850a4` 引入，已包含在
   本次 pin 中；旧审查运行时 `55fb180e` 没有它。
 - [#426](https://github.com/m5agent/m5stack-esp-emulator/issues/426)：PaperDIY /
   EDC Book 3.2.1（`4d0d1cb8…412d`，任务 `job-53b23ff28679`）。会话
-  `23d5cb5b51094ecfb4981be86cd26ceb`，观察 40 s：越过原 0.165 s 的
+  `d0e7fc7026c7430b9367d0db59eca0d7`，观察 40 s：越过原 0.165 s 的
   `ee.ldxq.32`，串口无 `Unimplemented`、`panic_count=0`、`reboot_requests=0`，
   app 完成加载。本 pin 实现 `ee.ldxq.32` 与 `ee.stxq.32`（另见
   [运行时模型缺口](runtime-model-gap-register.md)）。首帧仍为白色：guest 以
   LCD_CAM RGB 模式输出 241×544 帧，PaperDIY/PaperS3 板级模型没有把它交给
   ET047TC1，显示为该固件的下一个模型缺口，未计入 #426 的关闭条件，另见 [#432](https://github.com/m5agent/m5stack-esp-emulator/issues/432)。
   [身份、会话与串口/帧哈希](evidence/2026-12-07-s3-cache-occupy-pie/README.md)。
+## 2026-12-06 Native Port A address reuse
+
+Virtual-device validation of stock UIFlow2 v2.5.5 on Core2, StickC Plus2 and
+AtomS3 with a DoF9 Unit at 0x68 on Port A. The Unit read its fixture values
+while `M5.Imu` read the on-board peer (MPU6886 at G21/G22 on the two classic
+boards, MPU6886 at G38/G39 on AtomS3) in the same session. The paired
+esp32sim change proves the board peers are gated by their own `pins()` net and
+the host now reserves only addresses that share the Port A GPIO pair. Session
+ids, firmware hashes, runtime identity and the per-board pin table are in the
+[summary](evidence/2026-12-06-native-port-a-address-reuse/summary.json). The
+reservation map keeps Basic v2.7, M5GO v2.6, Fire v2.6 and the NanoC6 ENV III
+variant; the AtomS3R stock image boot-looped in this lane, so AtomS3 is the
+S3 proof.
+
+## 2026-12-06 Classic ESP32 I2C peer clock
+
+Virtual-device validation on stock UIFlow2 v2.5.5 images. The atom-lite
+`unit.ThermalUnit.get_frame()` probe hung past its 30 s program budget because
+the classic ESP32 controller never gave clocked peers the emulated transfer
+time; the S3 controller already did. After passing the transfer time to
+`I2c::synchronize_peers()` (esp32sim `fd5876de`), the same probe returned in
+2.38 s and a 150-case attached-Unit sweep replay fell from 319.19 s
+(4 sessions, 14 timeouts) to 8.25 s (1 session, 0 timeouts). core2 and cores3
+were unchanged (21.49 → 21.51 s, 7.82 → 7.62 s). Firmware, Unit sets, runtime
+hashes and per-board numbers are in the [summary](evidence/2026-12-06-classic-i2c-peer-clock/summary.json).
+
+## 2026-12-05 CoreS3 final Port A I²C Units
+
+Virtual-device validation exercised the stock UIFlow2 v2.5.5 firmware through
+the native CoreS3 I2C controller. Encoder Motor Driver, Encoder4 Motor Driver,
+DigiClock and Mini BPS v1.1 passed stock driver probes. Original KMeter passed
+the raw register probe after its stock temperature method raised an
+AttributeError. The session evidence hashes, observations and cleanup are in
+the [summary](evidence/2026-12-05-native-port-a-final/summary.json). See the
+[register sources](evidence/2026-12-05-native-port-a-final/register-sources.md)
+for the Mini BPS address discrepancy and protocol limits. The [DigiClock
+glyph replay](evidence/2026-12-05-native-port-a-final/digi-clock-glyphs.json)
+binds the complete character-table probe to the follow-up runtime pin.
+
+## 2026-12-04 Port A review follow-up
+
+A focused re-run after the review fixes used the stock UIFlow2 v2.5.5 image on
+CoreS3 through eight owned Device Service sessions (`purge=0`). It covers the
+sensor, control, Roller, ENV, GPIO, air/tag and NFC tag-present paths, the
+accepted PaHub child at the hub's own 0x70 upstream address, and the ENV-I
+negative-temperature driver value.
+
+- [Follow-up summary and per-session readbacks](evidence/2026-12-04-native-port-a-followup/summary.json)
+- [NFC tag-present detect](evidence/2026-12-04-native-port-a-ranging/native-port-a-nfc-tag.json)
+
+ENV-I injected at −5.3 °C reads back as +5.3 °C through the stock driver: the
+DHT12 wire bytes are `38 08 05 83` with the sign in bit 7 of byte 3, and the
+driver inspects only the integer byte (uiflow_micropython issue #193). A PaHub
+child at the hub's own upstream address (ENV-III's QMP6988 and a 0x70 hub) is
+rejected with 409 rather than modeled: the TCA9548A connects the upstream bus
+to the selected channel, so both devices answer the same address. The error
+names the conflict and asks for a different hub DIP address.
+
+## 2026-12-04 CoreS3 native Roller and Port A controls
+
+Stock UIFlow2 v2.5.5 ran four Roller variants on separate PaHub channels and
+seven additional Unit models in a second native Device Service session.
+Both sessions stopped with `purge=0` after evidence export. The summaries
+bind each run to its base firmware, padded Flash, ROM and runtime hashes.
+
+- [BPS and ENV I through IV](evidence/2026-12-04-native-port-a-environment/native-port-a-environment.json)
+- [RFID, DAC2, TVOC, Ultrasonic-I2C, Gesture, ADC v1.1 and ADC](evidence/2026-12-04-native-port-a-environment/native-port-a-mixed.json)
+- [Glass, Glass2, LCD, Mini OLED and OLED](evidence/2026-12-04-native-port-a-displays/native-port-a-displays.json)
+- [Color, DAC, DCSSR, DLight, EXTIO, EXTIO2 and 8Servos HAT](evidence/2026-12-04-native-port-a-displays/native-port-a-gpio.json)
+- [ToF, Mini ToF 90 and ToF4M](evidence/2026-12-04-native-port-a-ranging/native-port-a-ranging.json)
+- [CO2, CO2L, TMOS PIR, RFID2 and NFC](evidence/2026-12-04-native-port-a-ranging/native-port-a-air-tags.json)
+- [Mini IMU, Mini IMU Pro, Heart, Thermal and ENV Pro](evidence/2026-12-04-native-port-a-instruments/native-port-a-motion.json)
+- [CardKB, original CardKB, Encoder, Scroll, DDS, ACSSR and KMeter ISO v1.1](evidence/2026-12-04-native-port-a-instruments/native-port-a-instruments.json)
+- [RTC, AMeter, VMeter, Accel, AIN4-20mA, MQ and QRCode](evidence/2026-12-04-native-port-a-sensors/native-port-a-sensors.json)
+- [HBridge, HBridge v1.1, Weight-I2C, Scales and Mini Scales](evidence/2026-12-04-native-port-a-sensors/native-port-a-actuators.json)
+- [Roller485, Roller485 Lite, RollerCAN and RollerCAN Lite](evidence/2026-12-04-native-port-a-controls/native-roller.json)
+- [Step16, TimerPWR, PbHub, PbHub v1.1, 8Encoder, ExtEncoder and 8Servos](evidence/2026-12-04-native-port-a-controls/native-port-a-controls.json)
+
+The first 8Servos probe expected a 1500 µs pulse from the high-level getter
+and failed. The hardware protocol defines the register in microseconds.
+The stock driver writes 1500 but divides the register value by ten on read.
+The replay checked both the raw 1500 and driver readback 150. TimerPWR idle
+buttons read high per the vendor protocol and stock driver's active-low
+test. Its separate wake and sleep registers retain independent values.
+PbHub v1 uses the resistor-selected address and PbHub v1.1 accepts a register
+address change. [8Servos protocol](https://docs.m5stack.com/en/unit/Unit_8Servos) ·
+[TimerPWR protocol](https://docs.m5stack.com/en/unit/Unit_TimerPWR) ·
+[PbHub](https://docs.m5stack.com/en/unit/pbhub) ·
+[PbHub v1.1](https://docs.m5stack.com/en/unit/pbhub_1.1)
+
+Roller CAN/RS485 transports, physical motor behavior, TimerPWR power
+switching, physical encoder motion and servo waveforms were outside these
+virtual-device checks.
+
+## 2026-12-04 Native Port A model expansion
+
+Virtual-device validation used official UIFlow2 v2.5.5 through isolated Device
+Service sessions. The bounded summaries bind each probe to its firmware hash,
+native binary hash, board GPIO route, serial readback and session stop.
+
+- [ByteButton, ByteSwitch and Basic v2.7/Dial spot checks](evidence/2026-12-04-native-byte-unit/summary.json)
+- [Thermal2](evidence/2026-12-04-native-thermal2/summary.json) and [BMM350](evidence/2026-12-04-native-bmm350/summary.json)
+- [PaHub channel isolation](evidence/2026-12-04-native-pahub/summary.json) and [Nesso N1/Tab5 spot checks](evidence/2026-12-04-native-pahub/cross-chip.json)
+- [DoF6, DoF9 and DoF10](evidence/2026-12-04-native-dof/summary.json)
+- [Servos8 V2 and INA226](evidence/2026-12-04-native-servo-ina/summary.json)
+- [BLDC Driver and AC Measure](evidence/2026-12-04-native-drive-ac/summary.json)
+- [8Angle and CardKB2](evidence/2026-12-04-native-input-unit/summary.json)
+
+The 16 MiB Basic v2.7 image was rejected against the 4 MiB board profile.
+The spot check passed with the 4 MiB image after selecting the explicit Unit
+peers for the Port A session. The initial 15-second DoF probe expired before
+the third device finished initialization. The 45-second probe passed all three.
+
+## 2026-12-04 Native Port A Units
+
+Virtual-device validation passed 6/6 cases through isolated esp32sim Device
+Service sessions. UIFlow2 v2.5.5 returned Joystick2 axes and button state,
+NCIR2 object/chip temperatures, and Relay4 mode/channel readback on both Core2
+and CoreS3. The [summary](evidence/2026-12-04-native-port-a/summary.json) records
+firmware and native runtime hashes, fixture inputs, serial readback, evidence ZIP hashes and terminal session states.
+Physical hardware and kinds outside these three Units were outside this run.
+
+## 2026-12-05 Native Port A model fixes and board admission
+
+Virtual-device validation on an agent-owned native Device Service
+(`127.0.0.1:19791`, private state/token, `--max-program-revisions 4096`) with
+esp32sim PR https://github.com/m5agent/esp32sim/pull/40 and the official
+UIFlow2 v2.5.5 images. Board admission, Core2 Roller and stimulus sessions ran
+on `44a37532fcd4d594ae7ff8bb82b66bda58f69dee` / binary
+`28db5a3aac29e6e0700d0b95beefcc0de2f19bc1c04860190a671e3624c96c33`. The first
+Unit ID/Thermal2 review pass ran on `56f0dfb9f63daacdb7432eec761c5e9e0ae2cf9d`
+/ `eaa36d8169eeb9ce5caf37d5454f1dba1763531994f637dac3e07993f5810e5d`; the
+TempKey/lowest-highest pass ran on `0ea719140b20d215781d9bdd3b6b701fcbf11393`
+/ `a8bca2bce2b8ca61635dba0408e3b8df3738bea06956ab0f02d802cf2a2e378f`. The
+[summary](evidence/2026-12-05-native-port-a-boards/summary.json) records the
+runtime and session per section; ancestor sessions are not rewritten.
+
+- **Board admission.** Atom Lite (`G26/G32`), AtomS3 (`G2/G1`) and StickC
+  (`G32/G33` custom Grove) each ran Step16, DDS and Joystick2 through the stock
+  UIFlow2 drivers. Guest readback was `7 72 800068db (1234, 2345)` on all
+  three; the guest reached the units through the emulated I2C controller.
+- **Core2 Roller.** Roller485 and RollerCAN were previously blocked because
+  their runtime profiles only listed CoreS3. After adding Core2 admission the
+  stock drivers read firmware 3, product id 1/2 and motor speed -101/-103, then
+  round-tripped mode 2, speed -146/-148 and position -111.
+- **Unit ID crypto.** CoreS3 `IDUnit` now returns the FIPS SHA-256 of `abc`,
+  64-byte GEN_KEY/SIGN vectors, VERIFY that returns 0x01 for a tampered
+  signature, 32-byte ECDH, and AES-128-ECB round-trip. SIGN/VERIFY require a
+  NONCE-loaded TempKey and clear it after use, so a fresh device cannot use the
+  zero default. AES-GFM is reported as unmodelled. Keys and AES use
+  deterministic non-secret fixture material; this is not a secure element,
+  AES-GCM or ECDSA-conformance claim.
+- **Stimulus.** CoreS3 creation inputs now reach the driver: encoder count
+  -1234, motor speed -42, input current 1.25 A, 5.0 V; Encoder4 counts
+  10/20/30/40; MQ ADC 209/3350 and 900 mV sensor; HBridge ADC 128/2048 and
+  -0.5 A; Joystick2 position (1234, 2345) and remapped 1162 after a deadzone.
+- **Thermal2.** The most-different temperature stays at 0x74; 0x76/0x77 are
+  the most-different pixel X/Y position, 0x78..0x7B the lowest temperature plus
+  X/Y and 0x7C..0x7F the highest temperature plus X/Y (positions 0..31 / 0..23),
+  all encoded like 0x74.
+
+Limits: virtual-device only. Motor/gas/mechanical physics, real RF/power,
+physical optics and electrical behavior remain NOT RUN. The UIFlow2
+`IDUnit.randint(0, 0)` / `randrange(0, 0)` divide-by-zero and
+`Joystick2Unit.get_adc_value` signed `<hh` decode remain driver issues; see the
+host PR notes rather than model changes.
+
+## 2026-12-04 UIFlow2 v2.5.5 API sweep invocation coverage
+
+Virtual-device validation on an agent-owned native Device Service (isolated
+port/state/token, `--max-program-revisions 4096`) with esp32sim commit
+`dd2ea7e1ef2f80c773fc679d3a6a94c28dd762f4`, binary SHA-256
+`0226f10c99275b72f5ce248233847c737a10c2397232e4874a6c375513dde768`, and the
+official v2.5.5 images for CoreS3 (`60441fe0…`), Core2 and Atom Lite. The
+phase-5 baseline used esp32sim `4b3dc9c5e5a5`; per-board firmware digests are
+unchanged.
+
+- The sweep probes the image surface before planning with the same resolver
+  the run uses (`lv`→`lvgl`, dotted submodule import). A name is dropped as
+  `not in this image` only when that resolver raises `ImportError` or
+  `AttributeError`; any other exception leaves the module or path unfiltered
+  and records the error. `dir()`/`_attrs` are a fast path, not proof of
+  absence. I2C/UART/Chain/pin fixtures come from
+  `platform/units/host-ports.json`; remaining blocks are classified as
+  `needs peripheral model`, `needs bus fixture` or `invalid pin fixture`.
+- CoreS3 re-run on the post-review harness: filtered plan `8,863`; `7,729`
+  measured; `5,983` invoked (`67.5%` of plan, `77.4%` of measured; the
+  executed non-chain scope is `5,980 / 8,270 = 72.3%`). `935` callables were
+  dropped as not present in that image. The `chain` module (`593` rows) and
+  the last `485` `unit` cases were NOT RUN in this pass; they are counted as
+  not invoked in the plan share.
+- Core2 and Atom Lite were measured only before the review; their earlier
+  figures (`2,343 / 5,552` and `2,493 / 4,889`) came from the pre-review probe
+  and are not carried forward as current.
+- 2,797 cases still stop on an attached peer; 37 driver groups have an
+  implemented host Unit model. This sweep does not attach `units`: the
+  esp32sim lane admits one Port A I2C Unit limited to Joystick2, NCIR2 and
+  4Relay, and the validation service used a rollout matching esp32sim
+  `dd2ea7e1`, where Unit attachments were not admitted. The other models still
+  cannot answer on this bus.
+- The run used 6 s batch deadlines. Timeouts count as invocation, not as
+  functional PASS. `hardware`/`hat` keep unfiltered after an import abort. No
+  SPI fixture is built because no board catalog in this tree declares the
+  pins. Not physical-hardware evidence.
+
+## 2026-12-04 UIFlow2 v2.5.5 Canvas.drawArc and Power timeouts
+
+Virtual-device validation on an agent-owned native Device Service with
+esp32sim commit `4b3dc9c5e5a5`, binary SHA-256
+`8dfcee61f414cfdf72caea15ebbbc4d744e662d8da9cb577bdd40665384f37ae`, and the
+official v2.5.5 images for Core2 (`262ec17a…`), StickC Plus2 (`0186e475…`),
+AtomS3R (`7f21a506…`), CoreS3 (`60441fe0…`) and StickS3 (`b6e024fe…`).
+
+- `M5.Canvas.drawArc(1, 1, 1, 1, 1, 1)` returned None in fresh sessions on
+  Core2, StickC Plus2, AtomS3R and CoreS3. The phase-4 panic came from the
+  sweep's case order: `Canvas.delete()` ran first and freed the shared sprite.
+  `gfx_delete` (`mpy_m5gfx.cpp:1388`) sets the object's LGFX pointer to null.
+  Any later Canvas method then loads through that null pointer, and the guest
+  panics with `LoadProhibited` and `EXCVADDR 0x00000004`. `drawCircle` shows
+  the same panic after `delete()`. The emulator executed the firmware
+  faithfully. The sweep now gives `delete` a disposable canvas, and all 65
+  Canvas cases pass on Core2, StickC Plus2 and AtomS3R.
+- `M5.Power.setChargeCurrent` and `setExtOutput` returned in isolated sessions
+  and in Power-only and Speaker-plus-Power batches on CoreS3, Core2 and
+  StickS3, with both the phase-4 and the current sweep revisions. No PMIC
+  transaction stalls. The phase-4 timeouts were batch-level guest loss on the
+  pre-#395 runner. The current runner re-runs a stalled case alone.
+
+Physical panel output, charge current and PMIC electrical behavior were not
+asserted.
+
+## 2026-12-03 UIFlow2 v2.5.5 StamPLC and Cardputer stimulus
+
+Virtual-device validation on native Device Service with esp32sim
+`b04c6ca82ac4c8b8c761d69673498929816cdac1`. StamPLC read back all 16
+high and low transitions across eight AW9523 channels. Cardputer and
+Cardputer ADV recorded a 1,000 Hz fixture through `M5.Mic.record` at
+16 kHz, each with a peak absolute sample of 24,200. See the
+[work record](https://github.com/m5agent/agent-work-logs/blob/7b62bda01a0662b95fa02de7d75b9d02c638cc03/records/m5stack-esp-emulator/2026-12-03-uiflow-stimulus/README.md)
+for firmware hashes and guest readbacks.
+
+## 2026-12-03 UIFlow2 v2.5.5 Atom peripheral probes
+
+Virtual-device validation on the native Device Service. The qualified runtime
+SHA-256 was `17ca41ee3181fa0a296ecb548eb0c6d7a3cf5a772fa02c94f5fb8466f04a7151`.
+The probes used the official firmware with a guest-filesystem overlay.
+
+- AtomS3's GPIO5 PWM read 1000 Hz and duty 0 immediately after the update,
+  then duty 32768 after the timer advanced. The interface probe passed when
+  it sampled after its existing dwell.
+- AtomS3R's LP5562 acknowledged at I²C address 0x30 and returned the three
+  PWM values written by the guest. The firmware returned zero from
+  `M5.Led.getCount()`, which counts registered M5Unified LED instances.
+- AtomS3R-CAM and M12 both exposed a GPIO41 press and release. Their firmware
+  reported board ID 144 and left `M5.BtnA` idle throughout both edges.
+- M12 captured a 320×240 baseline JPEG supplied via
+  `camera_image_artifact_id`. The guest returned 1,828 bytes with SHA-256
+  `287a35eff56635f6c4253a3110e06c59fc1c47df358c95b2d56d5ad7351b0db6`,
+  equal to the host fixture. CAM and StackChan use GC0308 raw-output sensors.
+- On candidate runtime SHA-256
+  `1d595bf960cbbf3f1723928023373db60c532736c23874b39347f34d13ebe729`,
+  AtomS3 decoded a guest NeoPixel write on GPIO35 into one RMT update
+  with RGB `[51, 34, 17]`. The firmware still reported zero registered
+  `M5.Led` instances.
+
+Physical hardware behavior was not run. Unmodeled camera optics and JPEG
+encoding are outside these fixture results.
+
+## 2026-12-03 UIFlow2 live program follow-up
+
+Native Device Service virtual-device validation returned a fresh serial nonce
+and rendered text on M5GO v2.6, Tab5 v2.5.4 and v2.5.5, PaperMono and PaperColor. The
+original PaperMono script completed with the longer observation window.
+PaperColor returned from `M5.begin()` and displayed text after the ED2208
+controller cleared busy. Tab5 v2.5.5 previously timed out on USB Serial/JTAG.
+Both Tab5 versions passed with the guest UART0 REPL.
+
+[Exact firmware and runtime hashes, session metadata and frames](https://github.com/m5agent/agent-work-logs/blob/44327e4832180f13ab6903e769aaeb5fae023b76/records/m5stack-esp-emulator/2026-12-03-live-uiflow2-core-paper/followups/tab5-uart0/README.md)
+
+## 2026-12-03 UIFlow2 v2.5.5 stock firmware startup
+
+Native Device Service virtual-device validation covered the 44 catalog models.
+34 reached the stock startup screen or MicroPython prompt. Five candidate
+images remain partial and five models lack an unambiguous official package
+in the reviewed sources. This establishes the stock boot gate for the catalog
+updates. Interface and physical validation remain separate.
+
+The [stock inventory and evidence summary](https://github.com/m5agent/agent-work-logs/blob/4bdc4a841e5700ff5e985413b5d292798f8fb931/records/m5stack-esp-emulator/2026-12-03-uiflow2-255-stock-inventory/followups/2026-12-03-official-release-cross-check/README.md)
+bind the tested images to the runtime, per-model outputs and cleanup.
+
+## 2026-12-02 Virtual-device validation, browser-WASM
+
+These runs used the documentation site's locally exported esp32sim workbench.
+They span the compact workbench implementation (`9574fd7c93283eed5614eb8294137fe0240af375`)
+and its viewport, network, and status-message follow-ups through `cfdb69d2`.
+Browser runtime source `d9b9e92bfc924aa2ac10ea540f516a3893fa96c8`,
+WASM SHA-256 `25f6ff561be80e494aa8c245fa38d28207708a99e75c89215577b4d3b0e7ce8e`,
+firmware archive `9803a2ebb182082470cf9bc8485822e93bfd5a8e`,
+Chrome 158.0.8127.37. These are the recorded execution identities for the local
+export. The rebased source has a newer runtime pin and uses the host contract gate.
+
+**Phase 1 PASS.** Eight original examples, with controls on their three localized
+routes. CDP observed one DedicatedWorker during execution and zero after each
+iframe closed. Reset created a new Worker and client navigation removed the
+iframe and left zero Workers.
+
+| Device / example | Firmware SHA-256 | Observation |
+| --- | --- | --- |
+| cores3 / display | `44c7912db911b32efb994e43bbb4ff7164265111e6c5efcfa8867bd86e2ff4c8` | Live LCD pixels changed. |
+| cores3 / touch | `a3b1a46231ade128d44c0f1394febcadcb236d86d68ab67008fc19ab4be48c27` | Touch changed guest pixels. Stop released the Worker with the iframe mounted. |
+| cores3 / button | `58ea9e954d59f110737b02c776bfd290fe03f0e3d6dd51fc6a07607fcc16eb98` | Guest LCD frame. |
+| cores3 / imu | `c56bf2ca6e37edfb2e1c1e02002a5a07d9ff0a301b8fbf9264f1819053bfefba` | Guest LCD frame. |
+| cores3 / quickstart-bargraph | `5812186674963e0ba558e0ee8f65941cce49a7ab1b05a23c2b12046a5c7a1e58` | Guest LCD frame. |
+| cardputer-adv / display | `67bbe34e0e965f6d0491668d45b8007f153ba80be6ab3f8ec2e31e0223ee7972` | Guest LCD frame. |
+| cardputer-adv / keyboard | `ff5b8b152ba201852ded8684ca517bdf63ea155961ff99e9ff19fad11f4fcf78` | Typing a, b and Enter changed guest pixels. |
+| cardputer-adv / button | `00bd60f455a211d68b397e7008ff3c212acb420a0869e2deea5ee6d8ee601e2e` | F12 produced guest UART press and release markers. |
+
+**Phase 2 PASS, 24/24 after the targeted retry.** One smoke example per enumerated
+device. The oracle was a nonblank guest frame, guest RGB output, or a guest UART
+button marker after browser input. The first NanoC6 LED smoke used the RGB oracle
+for a separate GPIO LED and failed. The follow-up scrolled the iframe into view
+and verified real Space press/release in guest UART. The Tab5 candidate required
+an ESP-Hosted C6 sidecar and was excluded from the final manifest.
+
+| Device / example | Firmware SHA-256 |
+| --- | --- |
+| atom-echos3r / button | `c0c666a30bf166401b149826820b590af94b44513c8dd750fa58bb2d6cf6411f` |
+| atom-lite / rgb | `002863666c861410a2ca43fec61811cee45c55b73314005734d5ee56f5edb3f6` |
+| atom-matrix / rgb | `3636b82c2a742466081ea786fb7fa192889b65e8c9e3cf8e38ae553c2e3bab96` |
+| atom-matrix-v11 / rgb | `54b86776080603d07ba2b5d948f3f20864338abc0cebe8027a289acf5924c9d7` |
+| atoms3 / display | `e1b0b1e5eedbb105088a07b46e2fadfa1a7df64d428cf7d5d3889380b306d3ee` |
+| atoms3-lite / lite_led | `74be402f6120241c5975250ca618ccb1a8678269f508c1b224a3793c104ecd69` |
+| atoms3r / display | `94973de851ba9ba1c5fe6a00fac73dd3541d9e66f6f47ee7bfad2f6ec696cc55` |
+| atoms3u / rgb_led | `4598d11854762aa2d2239fe8be84de42ce986e97c43ee257bb29af8cc8e0ec3f` |
+| basic-v27 / display | `6bd906a0804663ac96ad0d9a6afa3b60107abe4f27030c3e67c4a6ea6026a56e` |
+| cardputer / display | `bace5348fc88939903b37b2327a7b0bf539d4788e720646a000503dad910e8a5` |
+| core2 / display | `f75c7cb023042badaaeacd29c5e4a3ee725020f5c0d66ceabadce4015d98d6d4` |
+| dial / display | `23901efd1b0a5254e9caedf801249785dd5845b853b6c96eed426b699604a29c` |
+| nanoc6 / button | `ac568cc422f53259cba4d57bcd0e1633ae3e9dde3ec733c47f1ea211c0871fb9` |
+| nesso-n1 / display | `1c32bb0880f5810b2d229fbdbf31356bd45cf6de3c0fb7263be5b4a7627a47cb` |
+| papercolor / display | `e4a5b443d96bf5e347300a622c9cfc03a9610c63a4e629d31edbb83ca591650c` |
+| paperdiy / display-1 | `28d0a82f1f9cfe95141463a96342abc3f931c5cf574dfa0b33e7a9ef46bb7627` |
+| papermono / display-1 | `ae936e626d1fa6563e3a328263f300f148eba9b00a3b63634d6acd7db0f91dbf` |
+| papers3 / imu | `ad53e1fd6f86f390476e22f0803860748540d4c76bcbf761f34f5969403c7998` |
+| stackchan / display | `5e4b5ea08b398396f7d1accec14df2e4f5c711ee3f73476e247a51b870603215` |
+| stamplc / button | `c45085189c9e8e70d6cdbe1fbbad73af50b1c9ff42dd2cd10a2a31f3079e2a9a` |
+| stickc-plus-se / display | `96277973d6280e5e1fabf52badf0d4579eb1919c69e2d191270b19bcce3f888b` |
+| stickc-plus2 / display | `675c04ecc3ec3cfce6b42841506f3f08f71cdade248d34096cb2a792f015d1e7` |
+| sticks3 / display | `a01ac25a1df0cdda4f15c546e625fba53ac5f54beeefcd1738b19a0cca062c78` |
+| stopwatch / display | `9fa714f4ef1833334510f684104730ec534273f9d3d2c3ea386eb9f2b0a09fca` |
+
+**Iframe fit PASS.** At a 1440 px viewport, iframe document scroll/client
+heights in CSS px were 388/388 (CoreS3), 295/295 (Cardputer-ADV),
+and 493/493 (StickC Plus2). The initial CoreS3 viewport overflowed.
+The fitted run kept the canvas within the viewport.
+
+**Modeled Wi-Fi and SNTP PASS.** Nine firmware identities showed DHCP ACK,
+DNS reply, and SNTP request/reply in the browser packet tap, plus RTC framebuffer
+readback. Seven second-resolution readings were within 3.507 s of host time
+(3.5 s rounded). PaperColor and PaperMono displayed minute-resolution values
+and emitted serial sync markers. Their displayed offsets below reflect that
+resolution and provide no second-level accuracy measurement.
+
+| Device / example | Firmware SHA-256 | Displayed minus host time | Display resolution |
+| --- | --- | ---: | ---: |
+| cores3/rtc | `70e500981e57fef904e8c941865fffee9d2dcf0045fa4a9255acaa516f0d68c0` | -1.512 s | 1 s |
+| dial/rtc | `99c2732bcb2d109f4dece63576b4cb13c95b272c3f364ea570959cf22e58bcb3` | -0.636 s | 1 s |
+| core2/rtc | `79f24ead838b6195dee63b1acda88b8e5f56c61bd0c8af874e40818b667e81f0` | -1.715 s | 1 s |
+| papers3/rtc | `558f632ef63e60efaac440ef8ac5c7fdffc46446a68002ed19c424428bf116a9` | -3.507 s | 1 s |
+| papercolor/rtc-2 | `ac6f85e6861accd3d74936c567bcc4d215da674ed98dc13c4831fc1623b08e6c` | -39.799 s | 60 s |
+| papermono/rtc-2 | `1022cf0ded2ac16addd2d9f8bfa37264068ddd34208b3a8cc150e9f0d3e5ae99` | -50.644 s | 60 s |
+| stopwatch/rtc-2 | `ce53d33b70ae855099bb520e001515c88af651a7066dc1b2bdad55b64fd659ed` | -2.239 s | 1 s |
+| stackchan/rtc | `049c07bd57ba654ca78dccae3f3310e20ffade2240b87bcb2580a50b539a1244` | -1.768 s | 1 s |
+| stickc-plus2/rtc | `37ad3745c6437bd5426440ce1cbc0c17007f2536a186ac8b1421238828c21abc` | -1.898 s | 1 s |
+
+The early CoreS3 serial-only oracle missed a sketch-level sync marker.
+The packet and frame checks passed, including an untapped follow-up.
+Core2 first hit an OCR line-wrap error, then passed on rerun. CoreS3 RTC
+through the full-workbench link retained the fixture and verified a −1.932 s
+offset, compared with −1.798 s in that follow-up's iframe.
+An unlisted device/firmware combination and deliberately mismatched image
+both blocked guest startup. RTC iframe closure left zero Workers.
+
+**Four-minute performance.** With same-origin session replay active, CoreS3
+Touch reached 765.6 MB renderer JS heap and 9.6 rAF/s at 60 s.
+Disabling replay removed the sustained listener and heap growth. The iframe
+also deduplicates status and resize messages.
+
+| Case | rAF/s at 240 s | Renderer JS heap (MB) | Guest seconds per wall second |
+| --- | ---: | ---: | ---: |
+| CoreS3 Touch | 60.0 | 35.4 | 1.000 |
+| CoreS3 RTC | 55.5 | 36.2 | 1.000 |
+| Cardputer-ADV Keyboard | 60.0 | 37.1 | 1.000 |
+
+**NOT RUN.** Physical hardware, a separate LAN client, hosted Pages deployment
+of compact mode, and full device/example catalog coverage. No native guest
+matrix or fresh browser guest matrix ran for the rebase. The recorded guest
+results apply to the pinned local export above.
+
+## 2026-12-01 PaperS3 FastEPD refresh
+
+Virtual-device validation exercised the FastEPD panel path on fork PR #3
+head `84f3c642bb48e98cee8711a27e156ce1969622de`, with the same tree as
+the pinned merge commit `aafa4dfa7da9e36e9deacdbf2683b47d7d4588c9`. The replay executable SHA-256
+was `764d8bac547cc6ef429beabf0596cb270267cc8e97d7c94528bbbf4f2d3703ee`.
+PaperS3 passed 9/9 with 19 byte-identical baseline PNG pairs. PaperDIY
+passed 6/6 with 16 byte-identical pairs. Rust tests passed 358 esp-soc
+and 336 esp32s3, including all four independent review suites.
+
+DeskFolio 2.1.0 (composed image SHA-256
+`d9fb632c7af8dff19a5a5b52198f882a1d21b75cb91270c91b45c8750d0fac30`)
+and 2.2.0 (merged image SHA-256
+`cc626c86a537cbe7175e187d2a6f344f9b24ffbd81666c62dc70b55aadfb916b`)
+showed the language picker. A tap at (270, 465) advanced each guest to
+Wi-Fi setup. Both panel publication counters advanced from one to two.
+Both isolated sessions were stopped with `purge=0`.
+
+## 2026-12-01 esp32sim guest CPU progress
+
+Virtual-device validation used the native Device Service pin
+`30539bf1a48bb1406716517ec763de9928da6fc1` with the guest-progress overlay.
+The esp32sim binary SHA-256 was
+`e82b7546c8c030b65ae6540c29eed0557c8d63511cb573fd513857aaee6159df`.
+The ESP32-S3 ROM SHA-256 was
+`c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd`.
+
+| Device and executed display firmware SHA-256 | Retired instructions across three samples | Interval | Delta |
+| --- | ---: | ---: | ---: |
+| CoreS3 `44c7912db911b32efb994e43bbb4ff7164265111e6c5efcfa8867bd86e2ff4c8` | 98,435,131 → 146,735,585 → 195,036,091 | 2.210 s | +96,600,960 |
+| Cardputer-ADV `b7ac8a5a71938f5432c59f0baa00836f766c92b6dbf7e417fed15c0bd9e227a9` | 79,836,975 → 142,629,967 → 195,762,554 | 2.120 s | +115,925,579 |
+
+Both examples rendered changing multicolor frames. The reviewer progress
+predicate passed on both sessions. An API reset reported count 0 → 1 and
+reason null → 1 (POWERON), with per-core counts preserved. Cardputer-ADV's
+normalized image is the archived 4 MiB image followed by 4 MiB of erased
+Flash bytes. Each lease exported evidence before stop and reached stopped
+history with `purge=0`. Application-initiated reset, QEMU and physical
+hardware were outside this live check.
+
+## 2026-12-01 CoreMatrix esp32sim 候选
+
+官方 v2.5.4 的原始镜像通过 ESP32-C61 ROM 启动。隔离 Device Service 使用板型
+`m5stack-corematrix`，逐项比对 36 像素启动画面、216 字节 USB REPL 输出、
+12 像素绘制、九次 A/B/C 状态及 PM1 GPIO，并通过同一控制台复现教程的 38 像素 “Hi”。
+先导出证据 ZIP，再释放租约和 Flash。
+
+本地 Chromium 的 esp32sim 和 QEMU-WASM 回放使用同一固件、REPL 程序和输入。
+36 像素启动画面、九个交互帧和教程 “Hi” 的 RGB565 哈希逐项匹配，点阵纹理比对覆盖全部
+256 像素。Chromium 观察到 esp32sim 工作线程退出。独立探针识别 8 MiB Quad PSRAM 池，
+并对其中申请的 7 MiB 逐字写读。原版 Arduino 程序在虚拟设备中触发 PM1 定时断电、三秒
+定时重启及物理电源键对应的虚拟输入重启。原版 UIFlow2 另通过 BMI270 至 PM1 中断和唤醒。
+真机测量与正式 HTTPS 验证未运行。
+
+[Device Service 摘要](../tests/firmware/corematrix_backend_feasibility/native-stock-summary.json)
+
+## 2026-12-01 Tab5 原生播放审查
+
+原版 UserDemo `2d30fa8918bac1e8d09b59eb2fc72ea40500d097efa4812e241ac875ee86e781`
+的两次原生播放区域及两次立体声审查均为 `SIM_VERIFIED`。原触摸保持
+120 ms，分别等待 GT911 输入回执及实际刷新。两份先前的原生录音显示，
+播放发生于采集的第三秒。审查通过精确画面、同会话 PCM、既有 RMS 门限与
+停机封存共同判定。两次省略运行时的 Tab5 watcher 会话选择 esp32sim，
+验证串口、画面、QOM、Flash、证据和正常停止。
+[同固件成对验证](https://github.com/m5agent/agent-work-logs/blob/2d555d6115dc55b1172e0861b460f0a557a837d1/records/m5stack-esp-emulator/2026-12-01-native-tab5-review-playback/report.md)
+
+## 2026-12-01 PaperColor 与 StackChan 默认运行时
+
+原生 esp32sim `95b970d526e7335188c3ea237819f7c7e1bcb089` 的隔离
+Device Service 上，PaperColor 复跑组合 Wi-Fi、HTTP、BLE 和按键后的
+电子纸刷新。探针把 UART0 移到未使用的 Grove 引脚，并合并一次绘制的
+画面操作。StackChan 原 guest 读回 BMI270 AUX 的 Bosch 磁力计数据、
+AXP2101 和 INA226 并输出完整外设通过标记。两板的默认会话 watcher
+各两次通过，保存的 startup 审查在两条运行时路径上各两次
+`SIM_VERIFIED`。审查提交已禁用。验证类型为 virtual-device；
+实机未运行。
+[成对固件、串口、画面和会话清理证据](https://github.com/m5agent/agent-work-logs/blob/a3a1e192794e3e7e795a7c58c500e6cdaf01bce1/records/m5stack-esp-emulator/2026-12-01-native-papercolor-stackchan-defaults/report.md)
+
+## 2026-12-01：经典 Atom、AtomS3R、StickC Plus2 与 Cardputer K132 浏览器门禁
+
+Virtual-device validation。esp32sim fork
+`95b970d526e7335188c3ea237819f7c7e1bcb089` 的 WASM SHA-256 为
+`4334bf30887813dbfb1cdd28ac27ccba914a987f2bf54693bb39f159f73ffeff`。
+AtomU 与初代 Echo 的旧候选在首次 RGB 更新时因模型组件名称错误结束 Worker。
+修正目标后，两板在来宾侧读到 GPIO39 边沿、静音及注入 PCM，Echo 另输出
+扬声器 PCM。AtomS3R 在 ST7735S 和 GC9107 均取得按键与重绘，ST7735S
+与 QEMU-WASM 配对均得到同一红变绿标记。StickC Plus2 的原版显示、
+A/B/PWR 与 IMU、RTC 读回和 GPIO2 蜂鸣器在浏览器来宾中复验。
+Cardputer K132 在两内核分别通过 56 个键的键盘与指针按下/释放。
+运行命令与精确固件绑定见[浏览器发布门禁](pages-deployment.md)。
 
 ## 2026-12-01：esp32sim 原生默认逐板对照
 
@@ -4944,3 +5433,78 @@ P4 运行物为 `5010d7a39ba25306fbea7443ced7a0dfa73f968584bc84d93d30fadf0cfefc1
 `04a809b78b1bf8718ed68f501e6c6e5caa7a250484c102d69cf4fbb76a76068f`
 取得 1280×720、`(640,520)`→`(199,640)`、7900 个变化颜色通道和原三条串口标记。
 该旧基线的 VFS 无法由通用实时编程组合器挂载。
+
+## 2026-12-03 Tab5 原生自动面板选择
+
+隔离 Device Service 虚拟设备会话在同一 Flash 镜像上验证 Monster 和 Maker Fighter 选择 ST7123，官方 UserDemo 选择 GT911。三次均捕获非纯色帧、零重启，并在同一控制器收齐一次点按的按下与释放回执。Monster 仍输出 I²C invalid-state 诊断。固件、运行时和会话身份见[证据摘要](evidence/2026-12-03-tab5-auto-panel/summary.json)。
+
+## 2026-12-03 Fire v2.6 原生设备档案
+
+Fire Kids Clock v1.1.0 原始固件与官方 UIFlow2 Fire v2.5.5 在隔离原生 Device Service 会话出帧，零重启，均接受 A 键。外设数据面仍为 partial。见[验证摘要](evidence/2026-12-03-fire-v26/summary.json)。
+
+## 2026-12-03 PaperDIY TRMNL FastEPD 刷新
+
+同一原版 Flash 在诊断会话中访问 M5PM1 并锁存 45,814 行，旧运行时未完成扫描。启用同一 ET047TC1 面板已有的 FastEPD 行处理后，新会话完成 84 次扫描、3 次刷新并出帧，零重启。见[前后证据](evidence/2026-12-03-paperdiy-fastepd/summary.json)。
+
+- Unit C6L, MeshCore repeater v1.18.0. Native Device Service produced a nonuniform 64×48 OLED frame and reached the repeater banner with zero resets. [Evidence](evidence/2026-12-03-unit-c6l/summary.json)
+
+## 2026-12-03 M5GO 和 ESP32-S3 缓存堆区
+
+官方 M5GO v0.16 与原版 FeiyuOS v0.7.7 均在原生 Device Service 中启动出帧且零复位。每个会话先保存 ZIP 后停止。[镜像与运行时证据](evidence/2026-12-03-m5go-and-cache-heap/summary.json)
+
+## 2026-12-03 初代 M5Paper 与 Unit C6L 按键
+
+初代 M5Paper 使用与原应用匹配的 Arduino 启动基底，Slow Draw v1.0.0 输出 960×540 画面且拨杆唤醒成功。同期修复的 Unit C6L 定时按键已用原版 MeshCore 镜像经 Device Service 验证接受。两个会话先保存 ZIP 后停止。[证据](evidence/2026-12-03-original-m5paper/summary.json)
+
+## 2026-12-03 M5Tough 截图与触摸坐标
+
+使用原版 Wifi_Rig_CTRL 4.21 进行虚拟设备验证。基线菜单倒置，候选版本菜单正向显示，点击左下角 Normal（79, 214）后进入正向的 Scanning 界面。两个会话均先保存证据 ZIP，再以 `purge=0` 停止。[固件与运行时哈希、复现步骤](https://github.com/m5agent/agent-work-logs/blob/39dcc8d923d62c829455abf3a54b6dd61aa811c3/records/esp32sim/2026-12-03-tough-capture-touch/report.md)。
+
+## 2026-12-03 Chain Captain UserDemo V0.2
+
+原生 Device Service 启动官方合并镜像，输出 240×240 画面。Chain IoT 显示 5 个节点，编码器详情的 Value 经 GPIO18/17 UART 注入从 0 变为 192。同一会话保存证据 ZIP 后以 `purge=0` 停止。[镜像、运行时与前后证据](evidence/2026-12-03-chain-captain/summary.json)
+
+## 2026-12-03 TimerCamera 原厂 AP 与 OV3660
+
+虚拟设备验证使用原厂 AP 固件。基线可完成 WPA2 关联、DHCP 与 HTTP 握手，拍摄请求返回 500。修正经典 ESP32 I2S 的 HREF 路由后，原版 `/capture` 返回与输入完全一致的 320×240 JPEG，OV3660 记录 13 次取帧。RTC 唤醒与物理光学未验证。[复现与哈希](https://github.com/m5agent/agent-work-logs/blob/ec4c7350926869fa04351fc46b464f7fc6b51408/records/esp32sim/2026-12-03-timercamera-tab5-review/report.md)。
+
+## 2026-12-03 Tab5 BMI270 I2C 地址
+
+使用原版 Monster Chat 镜像做虚拟设备验证。ST7123 在两次执行中均正常初始化。修正 BMI270 地址为 0x68 后，来宾首次探测即识别 IMU，并在无错误 259 的情况下完成初始化。[复现与哈希](https://github.com/m5agent/agent-work-logs/blob/ec4c7350926869fa04351fc46b464f7fc6b51408/records/esp32sim/2026-12-03-timercamera-tab5-review/report.md)。
+
+### 2026-12-03 Chain Captain browser-WASM
+
+官方 UserDemo V0.2 在隔离导出站点通过浏览器虚拟设备验证。固件产生 240×240 画面，枚举五个 Chain 配件。网页 UART 面板注入后，Encoder 详情从 0 更新为 192。停止后 CDP 中的专用 Worker 从 1 个降为 0 个。[哈希与结果](evidence/2026-12-03-chain-captain-browser/summary.json) · [复测步骤](../tests/firmware/chain_captain/README.md)
+
+## 2026-12-04 Core P4X archive baseline
+
+The [archive baseline](evidence/2026-12-04-corep4x/backend-archive.json) binds all seven firmware images to their backend source commits, native binary hashes and ECO5 ROM hash for direct esp32sim runs. It records the factory UserDemo as PARTIAL. Device Service captures use the [archive replay runner](../tests/firmware/corep4x/run_service.py).
+
+### Device Service
+
+On the pinned native build, the six Arduino examples reported board ID 31 and produced 480 × 480 frames. The factory image booted with the expected Ethernet initialization failure and reached the Function screen after a 300-pixel drag with 64 moves scheduled 16 ms apart in guest time. The record includes the rejected initial factory layout, failed first drag, final firmware and binary hashes, per-case frame hashes and evidence ZIP hashes. Tab5 and CoreS3 native regression runs exercised boot and display. [Device Service evidence](evidence/2026-12-04-corep4x/device-service.json)
+
+### Browser WASM
+
+An isolated Pages export ran the display, touch and factory UserDemo in Chrome. The factory 300 px drag at 2× CPU throttle delivered 61 down samples over 1,031 ms of wall time and 594 ms of guest time. The median and longest guest gaps were 10.5 ms and 16.2 ms. The Function screen matched the reference pixels. The workbench fixes an overlapping placeholder so pointer events reach the live canvas. The measured gesture passed with the existing forwarding cadence. Each run stopped its Worker and ended with zero iframes. [Browser evidence](evidence/2026-12-04-corep4x/browser.json)
+
+The review follow-up uses a fresh isolated export of the same pinned WASM.
+Core P4X browser input accepts one pointer at a time. Chrome delivered three
+simultaneous contacts to the canvas, and the guest reported one active contact
+followed by zero. The RTC, fixed fuel-gauge fixture and stationary IMU each
+have their own guest assertion in the archive replay harness. The regression
+summary includes firmware, export, runtime and framebuffer hashes and cleanup
+observations. [Browser review evidence](evidence/2026-12-04-corep4x/browser-review-summary.json)
+
+## 2026-12-05 Core P4X browser multi-contact touch
+
+Virtual-device validation on the isolated static workbench used esp32sim
+`e603ab27e56cf1d073d8498ef84672d172f6eea6` and browser WASM SHA-256
+`8db166c9c3a9ac7baf7ee215c0246914bd99781e2fd5b8f7801ae513f9630644`.
+Chrome CDP supplied overlapping touches to the 480 × 480 canvas. The Arduino
+multi-touch firmware SHA-256
+`bf74435f2baed7f944d3a6f789b76526f1c9dcd01bee5f4b7a23a8c95da3ab77`
+reported `1 → 2 → 3 → 2 → 1 → 0` through CST3530. Workers and workbench
+iframes both returned to zero after Stop. The browser summary records the
+earlier CDP failures, all fixture hashes and the regression results.
+[Browser replay evidence](evidence/2026-12-05-corep4x-browser-multitouch/summary.json)

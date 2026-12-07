@@ -1,0 +1,49 @@
+{
+  "validation": "virtual-device validation",
+  "fixture": "TRMNL PaperDIY 1.8.20-1",
+  "runs": {
+    "before": {
+      "session": "34c7e65cebde43418cd06003d5632524",
+      "source_sha256": "0eb622bb48918dbec4aad05109afb2d886746378211988e3f27c2ae66de64e41",
+      "flash_sha256": "96b5c72973e889d540dd2b8fc9ab26a9ebe7738211ec6841042f411457d20942",
+      "panel": {
+        "scan-frames": 0,
+        "completed-refreshes": 0,
+        "latched-lines": 45814
+      },
+      "nonblank": false,
+      "cleanup": "stopped",
+      "runtime_commit": "3e94f85cae827fbc757901c53131fd931b98c758",
+      "binary_sha256": "0d827b8b0b18d5e8fabbf4abfae255c6c80c1aa1442ac11e944d4219d9be5aea",
+      "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+      "board": "m5stack-paperdiy",
+      "resets": 0,
+      "virtual_seconds": 35.340013362,
+      "frame_sha256": null,
+      "evidence_zip_sha256": "73f5113fbb3a3e5716340879d12a5461fded2835588772d3508199c782a82a9c"
+    },
+    "after": {
+      "session": "52588e39f16241e2b403629d80ed7c1c",
+      "source_sha256": "0eb622bb48918dbec4aad05109afb2d886746378211988e3f27c2ae66de64e41",
+      "flash_sha256": "96b5c72973e889d540dd2b8fc9ab26a9ebe7738211ec6841042f411457d20942",
+      "panel": {
+        "scan-frames": 84,
+        "completed-refreshes": 3,
+        "latched-lines": 45814
+      },
+      "nonblank": true,
+      "cleanup": "stopped",
+      "runtime_commit": "43e90b5167b4866fe8c70b643c9519f97bf8f5dd",
+      "binary_sha256": "1ec15948b20773e329a316dc13a073b8f7075fb9e6a635446d14f332e5609e36",
+      "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+      "board": "m5stack-paperdiy",
+      "resets": 0,
+      "virtual_seconds": 11.240006962,
+      "frame_sha256": "19211954905675695133fff97c8aefea87b247bd0a4278a6d4b8e92872096a85",
+      "evidence_zip_sha256": "819107e2c6ee1ed2d1982320c0667d01b4a6cd92f8c5ea2c15ba1fa0f1b81e61"
+    }
+  },
+  "limitations": [
+    "Native isolated Device Service only. No network, optical or Browser-WASM claim."
+  ]
+}

@@ -4,6 +4,7 @@
   "sku": "C152",
   "group": "esp32-s3",
   "category": "wearable",
+  "series": "wearable",
   "hardware": {
     "soc": "ESP32-S3R8",
     "architecture": "xtensa-lx7",
@@ -84,6 +85,7 @@
         466,
         466
       ],
+      "default": true,
       "touch": true
     }
   },
@@ -91,9 +93,9 @@
     "supported": true,
     "m5ui": true,
     "firmware": {
-      "version": "v2.5.3",
+      "version": "v2.5.5",
       "firmware_id": "1897200000000002172",
-      "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000002172/2098280916376047618/bin/2098280916376047619.bin"
+      "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000002172/2122962770586451969/bin/2122962770586451970.bin"
     }
   },
   "group_label": "ESP32-S3",

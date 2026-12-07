@@ -169,6 +169,7 @@ def write_device(device: dict, groups: dict[str, dict]) -> dict:
         "group": device["group"],
         "group_label": group["label"],
         "category": device["category"],
+        "series": device["series"],
         "path": f"{group['path']}/{device['id']}",
         "shell": device["shell"]["preset"],
         "display": hardware.get("display"),
@@ -213,13 +214,30 @@ def main() -> None:
     for device in source["devices"]:
         if device["group"] not in groups:
             raise SystemExit(f"unknown group: {device['group']}")
+        if device["series"] not in source["series"]:
+            raise SystemExit(f'unknown series: {device["series"]}')
         entries.append(write_device(device, groups))
 
+    series = source["series"]
+    featured = source.get("series_featured", {})
+    entries_by_id = {entry["id"]: entry for entry in entries}
+    for series_id, device_id in featured.items():
+        if series_id not in series or entries_by_id.get(device_id, {}).get("series") != series_id:
+            raise SystemExit(f"invalid featured device for {series_id}: {device_id}")
+
+    series_order = {series_id: index for index, series_id in enumerate(series)}
+    entries.sort(key=lambda entry: (
+        series_order[entry["series"]],
+        entry["id"] != featured.get(entry["series"]),
+        entry["name"].casefold(),
+        entry["id"],
+    ))
     catalog = {
         "schema_version": source["schema_version"],
         "generated_at": source["generated_at"],
         "groups": source["groups"],
-        "devices": sorted(entries, key=lambda item: (item["group"], item["name"])),
+        "series": series,
+        "devices": entries,
     }
     CATALOG.write_text(json.dumps(catalog, ensure_ascii=False, indent=2) + "\n")
     print(f"generated {len(entries)} devices -> {CATALOG.relative_to(ROOT)}")

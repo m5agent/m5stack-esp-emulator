@@ -4,6 +4,7 @@
   "sku": "K128",
   "group": "esp32-s3",
   "category": "core",
+  "series": "core",
   "hardware": {
     "soc": "ESP32-S3",
     "architecture": "xtensa-lx7",
@@ -90,9 +91,9 @@
     "supported": true,
     "m5ui": true,
     "firmware": {
-      "version": "v2.5.3",
+      "version": "v2.5.5",
       "firmware_id": "1897200000000001950",
-      "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000001950/2102696305989775362/bin/2102696305989775363.bin"
+      "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000001950/2122962394541932546/bin/2122962394541932547.bin"
     }
   },
   "group_label": "ESP32-S3",

@@ -634,6 +634,12 @@
       "timeout": 150
     },
     {
+      "id": "tough",
+      "backend": "esp32sim-esp32lx6",
+      "mode": "excluded",
+      "reason": "Native esp32sim target for merged user firmware. No UIFlow2 matrix image."
+    },
+    {
       "id": "stickt2",
       "backend": "qemu-esp32lx6",
       "network_status": "unverified",
@@ -945,6 +951,57 @@
         "PAPERDIY_KEY_A"
       ],
       "min_unique_colors": 1
+    },
+    {
+      "id": "corematrix",
+      "backend": "esp32sim-esp32c61",
+      "mode": "service-ui",
+      "machine": "m5stack-corematrix",
+      "base": "platform/.cache/firmware/corematrix/uiflow2.bin",
+      "flash_size": "0x1000000",
+      "expected_size": "16x16"
+    },
+    {
+      "id": "fire-v26",
+      "backend": "esp32sim-esp32lx6",
+      "mode": "excluded",
+      "reason": "Native merged firmware target; no qualified UIFlow2 matrix case."
+    },
+    {
+      "id": "unit-c6l",
+      "backend": "esp32sim-esp32c6",
+      "mode": "excluded",
+      "reason": "Native merged firmware target; no qualified UIFlow2 matrix case."
+    },
+    {
+      "id": "m5go-v26",
+      "backend": "esp32sim-esp32lx6",
+      "mode": "excluded",
+      "reason": "Native merged firmware target; no qualified UIFlow2 matrix case."
+    },
+    {
+      "id": "corep4x",
+      "backend": "esp32sim-esp32p4",
+      "mode": "excluded",
+      "reason": "Native merged firmware target; no qualified UIFlow2 matrix case."
+    },
+    {
+      "id": "chain-captain",
+      "backend": "esp32sim-esp32s3",
+      "mode": "excluded",
+      "reason": "Native merged firmware target; no qualified UIFlow2 matrix case."
+    },
+    {
+      "id": "m5paper",
+      "backend": "esp32sim-esp32lx6",
+      "mode": "excluded",
+      "reason": "Native merged firmware target; no qualified UIFlow2 matrix case."
+    },
+    {
+      "id": "timercamera",
+      "backend": "esp32sim-esp32lx6",
+      "mode": "excluded",
+      "reason": "Native merged firmware target; no qualified UIFlow2 matrix case."
     }
   ]
 }

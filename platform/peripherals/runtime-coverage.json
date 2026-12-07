@@ -6,6 +6,60 @@
     "m5cardputeradv": "cardputer-adv"
   },
   "external_cases": {
+    "atom-lite-native-port-a-units": {"device": "atom-lite", "test": "tests/uiflow2/native_port_a_atom_lite/main.py", "evidence": "docs/evidence/2026-12-05-native-port-a-boards/summary.json"},
+    "atoms3-native-port-a-units": {"device": "atoms3", "test": "tests/uiflow2/native_port_a_atoms3/main.py", "evidence": "docs/evidence/2026-12-05-native-port-a-boards/summary.json"},
+    "stickc-native-port-a-units": {"device": "stickc", "test": "tests/uiflow2/native_port_a_stickc/main.py", "evidence": "docs/evidence/2026-12-05-native-port-a-boards/summary.json"},
+    "core2-native-roller": {"device": "core2", "test": "tests/uiflow2/native_roller_core2/main.py", "evidence": "docs/evidence/2026-12-05-native-port-a-boards/summary.json"},
+    "core2-native-rollercan": {"device": "core2", "test": "tests/uiflow2/native_rollercan_core2/main.py", "evidence": "docs/evidence/2026-12-05-native-port-a-boards/summary.json"},
+    "cores3-native-port-a-air-tags": {"device": "cores3", "test": "tests/uiflow2/native_port_a_air_tags/main.py", "evidence": "docs/evidence/2026-12-04-native-port-a-ranging/native-port-a-air-tags.json"},
+    "cores3-native-port-a-nfc-tag": {"device": "cores3", "test": "tests/uiflow2/native_port_a_nfc_tag/main.py", "evidence": "docs/evidence/2026-12-04-native-port-a-ranging/native-port-a-nfc-tag.json"},
+    "cores3-native-port-a-ranging": {"device": "cores3", "test": "tests/uiflow2/native_port_a_ranging/main.py", "evidence": "docs/evidence/2026-12-04-native-port-a-ranging/native-port-a-ranging.json"},
+    "cores3-native-port-a-gpio": {"device": "cores3", "test": "tests/uiflow2/native_port_a_gpio/main.py", "evidence": "docs/evidence/2026-12-04-native-port-a-displays/native-port-a-gpio.json"},
+    "cores3-native-port-a-displays": {"device": "cores3", "test": "tests/uiflow2/native_port_a_displays/main.py", "evidence": "docs/evidence/2026-12-04-native-port-a-displays/native-port-a-displays.json"},
+    "cores3-native-port-a-mixed": {"device": "cores3", "test": "tests/uiflow2/native_port_a_mixed/main.py", "evidence": "docs/evidence/2026-12-04-native-port-a-environment/native-port-a-mixed.json"},
+    "cores3-native-port-a-encoder-motor-driver": {"device": "cores3", "test": "tests/uiflow2/native_port_a_final/main.py", "evidence": "docs/evidence/2026-12-05-native-port-a-final/summary.json"},
+    "cores3-native-port-a-encoder4-motor-driver": {"device": "cores3", "test": "tests/uiflow2/native_port_a_final/main.py", "evidence": "docs/evidence/2026-12-05-native-port-a-final/summary.json"},
+    "cores3-native-port-a-digi-clock": {"device": "cores3", "test": "tests/uiflow2/native_port_a_final/main.py", "evidence": "docs/evidence/2026-12-05-native-port-a-final/digi-clock-glyphs.json"},
+    "cores3-native-port-a-kmeter": {"device": "cores3", "test": "tests/uiflow2/native_port_a_final/main.py", "evidence": "docs/evidence/2026-12-05-native-port-a-final/summary.json"},
+    "cores3-native-port-a-mini-bps-v11": {"device": "cores3", "test": "tests/uiflow2/native_port_a_final/main.py", "evidence": "docs/evidence/2026-12-05-native-port-a-final/summary.json"},
+    "cores3-native-port-a-environment": {"device": "cores3", "test": "tests/uiflow2/native_port_a_environment/main.py", "evidence": "docs/evidence/2026-12-04-native-port-a-environment/native-port-a-environment.json"},
+    "cores3-native-port-a-instruments": {"device": "cores3", "test": "tests/uiflow2/native_port_a_instruments/main.py", "evidence": "docs/evidence/2026-12-04-native-port-a-instruments/native-port-a-instruments.json"},
+    "cores3-native-port-a-motion": {"device": "cores3", "test": "tests/uiflow2/native_port_a_motion/main.py", "evidence": "docs/evidence/2026-12-04-native-port-a-instruments/native-port-a-motion.json"},
+    "cores3-native-port-a-actuators": {"device": "cores3", "test": "tests/uiflow2/native_port_a_actuators/main.py", "evidence": "docs/evidence/2026-12-04-native-port-a-sensors/native-port-a-actuators.json"},
+    "cores3-native-port-a-sensors": {"device": "cores3", "test": "tests/uiflow2/native_port_a_sensors/main.py", "evidence": "docs/evidence/2026-12-04-native-port-a-sensors/native-port-a-sensors.json"},
+    "cores3-native-port-a-controls": {"device": "cores3", "test": "tests/uiflow2/native_port_a_controls/main.py", "evidence": "docs/evidence/2026-12-04-native-port-a-controls/native-port-a-controls.json"},
+    "cores3-native-roller": {"device": "cores3", "test": "tests/uiflow2/native_roller/main.py", "evidence": "docs/evidence/2026-12-04-native-port-a-controls/native-roller.json"},
+    "corep4x-display": {"device": "corep4x", "test": "tests/firmware/corep4x/run_service.py", "evidence": "docs/evidence/2026-12-04-corep4x/backend-archive.json"},
+    "corep4x-touch": {"device": "corep4x", "test": "tests/firmware/corep4x/run_service.py", "evidence": "docs/evidence/2026-12-04-corep4x/backend-archive.json"},
+    "corep4x-imu": {"device": "corep4x", "test": "tests/firmware/corep4x/run_service.py", "evidence": "docs/evidence/2026-12-04-corep4x/backend-archive.json"},
+    "corep4x-battery": {"device": "corep4x", "test": "tests/firmware/corep4x/run_service.py", "evidence": "docs/evidence/2026-12-04-corep4x/backend-archive.json"},
+    "corep4x-rtc": {"device": "corep4x", "test": "tests/firmware/corep4x/run_service.py", "evidence": "docs/evidence/2026-12-04-corep4x/backend-archive.json"},
+    "corep4x-multi-touch": {"device": "corep4x", "test": "tests/firmware/corep4x/run_service.py", "evidence": "docs/evidence/2026-12-04-corep4x/backend-archive.json"},
+    "corep4x-user-demo": {"device": "corep4x", "test": "tests/firmware/corep4x/run_service.py", "evidence": "docs/evidence/2026-12-04-corep4x/backend-archive.json"},
+    "cores3-native-legacy": {"device": "cores3", "test": "tests/uiflow2/native_legacy/main.py", "evidence": "docs/evidence/2026-12-04-native-legacy/summary.json"},
+    "stopwatch-native-port-a-units": {"device": "stopwatch", "test": "tests/uiflow2/native_byte_unit/shared_bus.py", "evidence": "docs/evidence/2026-12-04-native-port-a/board-review.json"},
+    "stamplc-native-port-a-units": {"device": "stamplc", "test": "tests/uiflow2/native_byte_unit/shared_bus.py", "evidence": "docs/evidence/2026-12-04-native-port-a/board-review.json"},
+    "stackchan-native-port-a-units": {"device": "stackchan", "test": "tests/uiflow2/native_byte_unit/shared_bus.py", "evidence": "docs/evidence/2026-12-04-native-port-a/board-review.json"},
+    "papercolor-native-port-a-units": {"device": "papercolor", "test": "tests/uiflow2/native_byte_unit/shared_bus.py", "evidence": "docs/evidence/2026-12-04-native-port-a/board-review.json"},
+    "cores3-native-input-unit": {"device": "cores3", "test": "tests/uiflow2/native_input_unit/main.py", "evidence": "docs/evidence/2026-12-04-native-input-unit/summary.json"},
+    "cores3-native-drive-ac": {"device": "cores3", "test": "tests/uiflow2/native_drive_ac/main.py", "evidence": "docs/evidence/2026-12-04-native-drive-ac/summary.json"},
+    "cores3-native-servo-ina": {"device": "cores3", "test": "tests/uiflow2/native_servo_ina/main.py", "evidence": "docs/evidence/2026-12-04-native-servo-ina/summary.json"},
+    "cores3-native-dof": {"device": "cores3", "test": "tests/uiflow2/native_dof/main.py", "evidence": "docs/evidence/2026-12-04-native-dof/summary.json"},
+    "tab5-native-port-a-units": {"device": "tab5", "test": "tests/uiflow2/native_byte_unit/shared_bus.py", "evidence": "docs/evidence/2026-12-04-native-pahub/cross-chip.json"},
+    "nesso-n1-native-port-a-units": {"device": "nesso-n1", "test": "tests/uiflow2/native_byte_unit/shared_bus.py", "evidence": "docs/evidence/2026-12-04-native-pahub/cross-chip.json"},
+    "cores3-native-pahub": {"device": "cores3", "test": "tests/uiflow2/native_pahub/main.py", "evidence": "docs/evidence/2026-12-04-native-pahub/summary.json"},
+    "cores3-native-bmm350": {"device": "cores3", "test": "tests/uiflow2/native_bmm350/main.py", "evidence": "docs/evidence/2026-12-04-native-bmm350/summary.json"},
+    "cores3-native-thermal2": {"device": "cores3", "test": "tests/uiflow2/native_thermal2/main.py", "evidence": "docs/evidence/2026-12-04-native-thermal2/summary.json"},
+    "basic-v27-native-port-a-units": {"device": "basic-v27", "test": "tests/uiflow2/native_byte_unit/shared_bus.py", "evidence": "docs/evidence/2026-12-04-native-byte-unit/summary.json"},
+    "dial-native-port-a-units": {"device": "dial", "test": "tests/uiflow2/native_byte_unit/shared_bus.py", "evidence": "docs/evidence/2026-12-04-native-byte-unit/summary.json"},
+    "cores3-native-byte-units": {"device": "cores3", "test": "tests/uiflow2/native_byte_unit/main.py", "evidence": "docs/evidence/2026-12-04-native-byte-unit/summary.json"},
+    "cores3-native-port-a-units": {"device": "cores3", "test": "tests/uiflow2/native_port_a/main.py", "evidence": "docs/evidence/2026-12-04-native-port-a/summary.json"},
+    "core2-native-port-a-units": {"device": "core2", "test": "tests/uiflow2/native_port_a/main.py", "evidence": "docs/evidence/2026-12-04-native-port-a/summary.json"},
+    "chain-captain-userdemo": {
+      "device": "chain-captain",
+      "test": "tests/firmware/chain_captain/run_userdemo.py",
+      "evidence": "docs/evidence/2026-12-03-chain-captain/summary.json"
+    },
     "cardputer-zero-full": {
       "device": "cardputer-zero",
       "test": "tests/cardputer_zero/run_full_probe.py",
@@ -185,9 +239,64 @@
       "device": "paperdiy",
       "test": "tests/firmware/spi_sd_media/run_hotplug.py",
       "evidence": "tests/firmware/spi_sd_media/paperdiy-hotplug-summary.json"
+    },
+    "corematrix-native-stock": {
+      "device": "corematrix",
+      "test": "tests/firmware/corematrix_backend_feasibility/run_stock_service.py",
+      "evidence": "tests/firmware/corematrix_backend_feasibility/native-stock-summary.json"
     }
   },
   "case_models": {
+    "atom-lite-native-port-a-units": ["unit-step16", "unit-dds", "unit-joystick2"],
+    "atoms3-native-port-a-units": ["unit-step16", "unit-dds", "unit-joystick2"],
+    "stickc-native-port-a-units": ["unit-step16", "unit-dds", "unit-joystick2"],
+    "core2-native-roller": ["unit-roller485"],
+    "core2-native-rollercan": ["unit-rollercan"],
+    "cores3-native-port-a-air-tags": ["unit-co2", "unit-co2l", "unit-tmos-pir", "unit-rfid2", "unit-nfc"],
+    "cores3-native-port-a-nfc-tag": ["unit-nfc"],
+    "cores3-native-port-a-ranging": ["unit-tof", "unit-mini-tof-90", "unit-tof4m"],
+    "cores3-native-port-a-gpio": ["unit-color", "unit-dac", "unit-dcssr", "unit-dlight", "unit-extio", "unit-extio2", "unit-servo8-hat"],
+    "cores3-native-port-a-displays": ["unit-glass", "unit-glass2", "unit-lcd", "unit-mini-oled", "unit-oled"],
+    "cores3-native-port-a-mixed": ["unit-rfid", "unit-dac2", "unit-tvoc", "unit-ultrasonic-i2c", "unit-gesture", "unit-adc-v11", "unit-adc"],
+    "cores3-native-port-a-encoder-motor-driver": ["unit-encoder-motor-driver"],
+    "cores3-native-port-a-encoder4-motor-driver": ["unit-encoder4-motor-driver"],
+    "cores3-native-port-a-digi-clock": ["unit-digi-clock"],
+    "cores3-native-port-a-kmeter": ["unit-kmeter"],
+    "cores3-native-port-a-mini-bps-v11": ["unit-mini-bps-v11"],
+    "cores3-native-port-a-environment": ["unit-bps", "unit-env", "unit-env-ii", "unit-env-iii", "unit-env-iv"],
+    "cores3-native-port-a-instruments": ["unit-cardkb", "unit-cardkb-original", "unit-encoder", "unit-scroll", "unit-dds", "unit-acssr", "unit-kmeter-iso-v11"],
+    "cores3-native-port-a-motion": ["unit-mini-imu", "unit-mini-imu-pro", "unit-heart", "unit-thermal", "unit-env-pro"],
+    "cores3-native-port-a-actuators": ["unit-hbridge", "unit-hbridge-v11", "unit-weight-i2c", "unit-scales", "unit-mini-scales"],
+    "cores3-native-port-a-sensors": ["unit-rtc", "unit-ameter", "unit-vmeter", "unit-accel", "unit-ain4-20ma", "unit-mq", "unit-qrcode"],
+    "cores3-native-port-a-controls": ["unit-step16", "unit-timerpwr", "unit-pbhub", "unit-pbhub-v11", "unit-8encoder", "unit-extencoder", "unit-8servos"],
+    "cores3-native-roller": ["unit-roller485", "unit-roller485-lite", "unit-rollercan", "unit-rollercan-lite"],
+    "corep4x-display": ["corep4x-st7102"],
+    "corep4x-touch": ["corep4x-cst3530"],
+    "corep4x-imu": ["corep4x-lsm6ds3tr-c"],
+    "corep4x-battery": ["corep4x-m5pm1-battery"],
+    "corep4x-rtc": ["rx8130"],
+    "corep4x-multi-touch": ["corep4x-cst3530"],
+    "corep4x-user-demo": ["corep4x-st7102", "corep4x-cst3530"],
+    "cores3-native-legacy": ["unit-joystick", "unit-joystick-v11", "unit-ncir", "unit-unit-id"],
+    "stopwatch-native-port-a-units": ["unit-joystick2", "unit-ncir2", "unit-4relay"],
+    "stamplc-native-port-a-units": ["unit-joystick2", "unit-ncir2", "unit-4relay"],
+    "stackchan-native-port-a-units": ["unit-joystick2", "unit-ncir2", "unit-4relay"],
+    "papercolor-native-port-a-units": ["unit-joystick2", "unit-ncir2", "unit-4relay"],
+    "cores3-native-input-unit": ["unit-8angle", "unit-cardkb2"],
+    "cores3-native-drive-ac": ["unit-bldc-driver", "unit-ac-measure"],
+    "cores3-native-servo-ina": ["unit-8servos2-i2c", "unit-ina226-1a", "unit-ina226-10a", "unit-pahub-v20"],
+    "cores3-native-dof": ["unit-dof6", "unit-dof9", "unit-dof10", "unit-pahub-v20"],
+    "tab5-native-port-a-units": ["unit-joystick2", "unit-ncir2", "unit-4relay"],
+    "nesso-n1-native-port-a-units": ["unit-joystick2", "unit-ncir2", "unit-4relay"],
+    "cores3-native-pahub": ["unit-pahub-v20", "unit-pahub-v21", "unit-joystick2"],
+    "cores3-native-bmm350": ["unit-bmm350", "unit-thermal2"],
+    "cores3-native-thermal2": ["unit-thermal2"],
+    "basic-v27-native-port-a-units": ["unit-joystick2", "unit-ncir2", "unit-4relay"],
+    "dial-native-port-a-units": ["unit-joystick2", "unit-ncir2", "unit-4relay"],
+    "cores3-native-byte-units": ["unit-bytebutton", "unit-byteswitch"],
+    "cores3-native-port-a-units": ["unit-joystick2", "unit-ncir2", "unit-4relay"],
+    "core2-native-port-a-units": ["unit-joystick2", "unit-ncir2", "unit-4relay"],
+    "chain-captain-userdemo": ["chain-uart"],
     "tab5-sdmmc-slot0": [
       "sd-card"
     ],
@@ -645,9 +754,28 @@
     ],
     "paperdiy-spi-sd-hotplug": [
       "sd-card-spi"
+    ],
+    "corematrix-native-stock": [
+      "corematrix-keys",
+      "corematrix-tm1680"
     ]
   },
   "device_case_groups": {
+    "corep4x": {"external": ["corep4x-display", "corep4x-touch", "corep4x-imu", "corep4x-battery", "corep4x-rtc", "corep4x-multi-touch", "corep4x-user-demo"], "models": ["corep4x-cst3530", "corep4x-lsm6ds3tr-c", "corep4x-m5pm1-battery", "corep4x-st7102", "rx8130"]},
+    "timercamera": {
+      "status": "candidate",
+      "blocker": "The factory AP JPEG path passes. A reusable matrix case and RTC wake qualification are pending.",
+      "models": []
+    },
+    "chain-captain": {
+      "external": ["chain-captain-userdemo"],
+      "models": ["chain-uart"]
+    },
+    "tough": {
+      "status": "candidate",
+      "blocker": "Tough needs an exact-firmware Device Service run with a nonblank frame and guest-observed touch.",
+      "models": []
+    },
     "sticks3": {
       "matrix": [
         "sticks3-peripherals",
@@ -682,9 +810,13 @@
         "stopwatch-m5pm1-full"
       ],
       "external": [
+        "stopwatch-native-port-a-units",
         "stopwatch-unified"
       ],
       "models": [
+        "unit-joystick2",
+        "unit-ncir2",
+        "unit-4relay",
         "m5pm1",
         "m5ioe1",
         "touch-cst820",
@@ -726,9 +858,132 @@
         "cores3-aw9523-full"
       ],
       "external": [
+        "cores3-native-roller",
+        "cores3-native-port-a-controls",
+        "cores3-native-port-a-sensors",
+        "cores3-native-port-a-actuators",
+        "cores3-native-port-a-motion",
+        "cores3-native-port-a-instruments",
+        "cores3-native-port-a-encoder-motor-driver",
+        "cores3-native-port-a-encoder4-motor-driver",
+        "cores3-native-port-a-digi-clock",
+        "cores3-native-port-a-kmeter",
+        "cores3-native-port-a-mini-bps-v11",
+        "cores3-native-port-a-environment",
+        "cores3-native-port-a-mixed",
+        "cores3-native-port-a-displays",
+        "cores3-native-port-a-gpio",
+        "cores3-native-port-a-ranging",
+        "cores3-native-port-a-air-tags",
+        "cores3-native-port-a-nfc-tag",
+        "cores3-native-legacy",
+        "cores3-native-input-unit",
+        "cores3-native-drive-ac",
+        "cores3-native-servo-ina",
+        "cores3-native-dof",
+        "cores3-native-pahub",
+        "cores3-native-bmm350",
+        "cores3-native-thermal2",
+        "cores3-native-byte-units",
+        "cores3-native-port-a-units",
         "cores3-unified"
       ],
       "models": [
+        "unit-roller485",
+        "unit-roller485-lite",
+        "unit-rollercan",
+        "unit-rollercan-lite",
+        "unit-step16",
+        "unit-timerpwr",
+        "unit-pbhub",
+        "unit-pbhub-v11",
+        "unit-8encoder",
+        "unit-extencoder",
+        "unit-8servos",
+        "unit-rtc",
+        "unit-ameter",
+        "unit-vmeter",
+        "unit-accel",
+        "unit-ain4-20ma",
+        "unit-mq",
+        "unit-qrcode",
+        "unit-hbridge",
+        "unit-hbridge-v11",
+        "unit-weight-i2c",
+        "unit-scales",
+        "unit-mini-scales",
+        "unit-mini-imu",
+        "unit-mini-imu-pro",
+        "unit-heart",
+        "unit-thermal",
+        "unit-env-pro",
+        "unit-cardkb",
+        "unit-cardkb-original",
+        "unit-encoder",
+        "unit-scroll",
+        "unit-dds",
+        "unit-acssr",
+        "unit-kmeter-iso-v11",
+        "unit-encoder-motor-driver",
+        "unit-encoder4-motor-driver",
+        "unit-digi-clock",
+        "unit-kmeter",
+        "unit-mini-bps-v11",
+        "unit-bps",
+        "unit-env",
+        "unit-env-ii",
+        "unit-env-iii",
+        "unit-env-iv",
+        "unit-rfid",
+        "unit-dac2",
+        "unit-tvoc",
+        "unit-ultrasonic-i2c",
+        "unit-gesture",
+        "unit-adc-v11",
+        "unit-adc",
+        "unit-glass",
+        "unit-glass2",
+        "unit-lcd",
+        "unit-mini-oled",
+        "unit-oled",
+        "unit-color",
+        "unit-dac",
+        "unit-dcssr",
+        "unit-dlight",
+        "unit-extio",
+        "unit-extio2",
+        "unit-servo8-hat",
+        "unit-tof",
+        "unit-mini-tof-90",
+        "unit-tof4m",
+        "unit-co2",
+        "unit-co2l",
+        "unit-tmos-pir",
+        "unit-rfid2",
+        "unit-nfc",
+        "unit-joystick",
+        "unit-joystick-v11",
+        "unit-ncir",
+        "unit-unit-id",
+        "unit-8angle",
+        "unit-cardkb2",
+        "unit-bldc-driver",
+        "unit-ac-measure",
+        "unit-8servos2-i2c",
+        "unit-ina226-1a",
+        "unit-ina226-10a",
+        "unit-dof6",
+        "unit-dof9",
+        "unit-dof10",
+        "unit-pahub-v20",
+        "unit-pahub-v21",
+        "unit-bmm350",
+        "unit-thermal2",
+        "unit-bytebutton",
+        "unit-byteswitch",
+        "unit-joystick2",
+        "unit-ncir2",
+        "unit-4relay",
         "axp2101",
         "aw9523",
         "touch-ft5x06",
@@ -792,9 +1047,13 @@
         "papercolor-rgb"
       ],
       "external": [
+        "papercolor-native-port-a-units",
         "papercolor-unified"
       ],
       "models": [
+        "unit-joystick2",
+        "unit-ncir2",
+        "unit-4relay",
         "m5pm1",
         "rx8130",
         "sht40",
@@ -847,9 +1106,13 @@
         "stamplc-lm75"
       ],
       "external": [
+        "stamplc-native-port-a-units",
         "stamplc-unified"
       ],
       "models": [
+        "unit-joystick2",
+        "unit-ncir2",
+        "unit-4relay",
         "pi4ioe5v6408",
         "aw9523",
         "rx8130",
@@ -873,9 +1136,13 @@
         "stackchan-servo"
       ],
       "external": [
+        "stackchan-native-port-a-units",
         "stackchan-unified"
       ],
       "models": [
+        "unit-joystick2",
+        "unit-ncir2",
+        "unit-4relay",
         "axp2101",
         "aw9523",
         "m5ioe1",
@@ -895,7 +1162,7 @@
         "servo"
       ]
     },
-    "core2": {
+    "core2":     {
       "matrix": [
         "core2-peripherals",
         "core2-audio",
@@ -906,10 +1173,16 @@
         "core2-sd"
       ],
       "external": [
+        "core2-native-port-a-units",
         "core2-unified",
-        "core2-atecc608"
+        "core2-atecc608",
+        "core2-native-roller",
+        "core2-native-rollercan"
       ],
       "models": [
+        "unit-joystick2",
+        "unit-ncir2",
+        "unit-4relay",
         "axp2101",
         "ina3221",
         "touch-ft5x06",
@@ -920,7 +1193,9 @@
         "pwr-button",
         "axp192",
         "atecc608",
-        "sd-card-spi"
+        "sd-card-spi",
+        "unit-roller485",
+        "unit-rollercan"
       ]
     },
     "nesso-n1": {
@@ -933,9 +1208,13 @@
         "nesso-gpio-irq"
       ],
       "external": [
+        "nesso-n1-native-port-a-units",
         "nesso-unified"
       ],
       "models": [
+        "unit-joystick2",
+        "unit-ncir2",
+        "unit-4relay",
         "bmi270",
         "lora-sx1262",
         "i2s-buzzer-c6",
@@ -963,6 +1242,7 @@
     },
     "tab5": {
       "external": [
+        "tab5-native-port-a-units",
         "tab5-hosted-peripherals",
         "tab5-rs485",
         "tab5-peripheral-scenarios",
@@ -971,6 +1251,9 @@
         "tab5-sdmmc-slot0"
       ],
       "models": [
+        "unit-joystick2",
+        "unit-ncir2",
+        "unit-4relay",
         "esp32c6-hosted",
         "rs485",
         "touch-st7123",
@@ -1002,12 +1285,16 @@
         "linux-bcm2837"
       ]
     },
-    "atoms3": {
-      "status": "candidate",
-      "blocker": "Selected native42 Device Service behaviors passed, recorded in docs/evidence/2026-10-29-expanded-hosts/summary.json. Full matrix/external case registration and all remaining device-local components are still open; candidate groups do not grant simulated coverage.",
+    "atoms3":     {
       "matrix": [],
-      "external": [],
-      "models": []
+      "external": [
+        "atoms3-native-port-a-units"
+      ],
+      "models": [
+        "unit-step16",
+        "unit-dds",
+        "unit-joystick2"
+      ]
     },
     "stickc-plus2": {
       "status": "candidate",
@@ -1024,18 +1311,20 @@
       "models": []
     },
     "dial": {
-      "status": "candidate",
-      "blocker": "Device-local official-firmware boot, input and peripheral data-plane validation is NOT RUN; results from another board are not inherited.",
       "matrix": [],
-      "external": [],
-      "models": []
+      "external": ["dial-native-port-a-units"],
+      "models": ["unit-joystick2", "unit-ncir2", "unit-4relay"]
     },
-    "stickc": {
-      "status": "candidate",
-      "blocker": "Selected native42 Device Service behaviors passed, recorded in docs/evidence/2026-10-29-expanded-hosts/summary.json. Full matrix/external case registration and all remaining device-local components are still open; candidate groups do not grant simulated coverage.",
+    "stickc":     {
       "matrix": [],
-      "external": [],
-      "models": []
+      "external": [
+        "stickc-native-port-a-units"
+      ],
+      "models": [
+        "unit-step16",
+        "unit-dds",
+        "unit-joystick2"
+      ]
     },
     "stickc-plus": {
       "status": "candidate",
@@ -1051,12 +1340,16 @@
       "external": [],
       "models": []
     },
-    "atom-lite": {
-      "status": "candidate",
-      "blocker": "Device-local exact official-firmware boot, input and peripheral data-plane validation is NOT RUN; results from another board are not inherited.",
+    "atom-lite":     {
       "matrix": [],
-      "external": [],
-      "models": []
+      "external": [
+        "atom-lite-native-port-a-units"
+      ],
+      "models": [
+        "unit-step16",
+        "unit-dds",
+        "unit-joystick2"
+      ]
     },
     "atom-matrix": {
       "status": "candidate",
@@ -1094,11 +1387,9 @@
       "models": []
     },
     "basic-v27": {
-      "status": "candidate",
-      "blocker": "Device-local official UIFlow2 console case passes boot, board id 1, 320x240 panel init, QMP-injected A/B/C GPIO reads, IP5306 0x75 register reads/write requests and non-silent I2S0 DAC PCM (PCM + button markers in /tmp matrix run, recorded in docs/evidence/2026-11-02-basic-v27-host/summary.json). No device-local peripheral-matrix case is registered; IP5306 cell/electrical behavior, power key, microSD and Grove Units remain open.",
       "matrix": [],
-      "external": [],
-      "models": []
+      "external": ["basic-v27-native-port-a-units"],
+      "models": ["unit-joystick2", "unit-ncir2", "unit-4relay"]
     },
     "atomu": {
       "status": "candidate",
@@ -1157,11 +1448,143 @@
         "gpio-button",
         "sd-card-spi"
       ]
+    },
+    "corematrix": {
+      "matrix": [],
+      "external": [
+        "corematrix-native-stock"
+      ],
+      "models": [
+        "corematrix-keys",
+        "corematrix-tm1680"
+      ]
+    },
+    "fire-v26": {
+      "status": "candidate",
+      "blocker": "Device-local peripheral matrix and original guest data-plane evidence pending.",
+      "models": []
+    },
+    "unit-c6l": {
+      "status": "candidate",
+      "blocker": "SX1262 packet exchange and GPIO-expander button operation lack device-local guest evidence. RGB output and buzzer are not wired in the native board.",
+      "models": []
+    },
+    "m5go-v26": {
+      "status": "candidate",
+      "blocker": "Device-local peripheral matrix and original guest data-plane evidence pending.",
+      "models": []
+    },
+    "m5paper": {
+      "status": "candidate",
+      "blocker": "Slow Draw artwork and rocker wake pass. Touch, RTC alarms, SHT30 readings and SD media still require their device-local tests. Battery ADC and FM24C02 data paths, and physical e-paper waveforms, are outside current coverage.",
+      "models": []
     }
   },
   "models": {
+    "unit-roller485": {"external": ["cores3-native-roller", "core2-native-roller"]},
+    "unit-roller485-lite": {"external": ["cores3-native-roller"]},
+    "unit-rollercan": {"external": ["cores3-native-roller", "core2-native-rollercan"]},
+    "unit-rollercan-lite": {"external": ["cores3-native-roller"]},
+    "unit-step16": {"external": ["cores3-native-port-a-controls", "atom-lite-native-port-a-units", "atoms3-native-port-a-units", "stickc-native-port-a-units"]},
+    "unit-timerpwr": {"external": ["cores3-native-port-a-controls"]},
+    "unit-pbhub": {"external": ["cores3-native-port-a-controls"]},
+    "unit-pbhub-v11": {"external": ["cores3-native-port-a-controls"]},
+    "unit-8encoder": {"external": ["cores3-native-port-a-controls"]},
+    "unit-extencoder": {"external": ["cores3-native-port-a-controls"]},
+    "unit-8servos": {"external": ["cores3-native-port-a-controls"]},
+    "unit-rtc": {"external": ["cores3-native-port-a-sensors"]},
+    "unit-ameter": {"external": ["cores3-native-port-a-sensors"]},
+    "unit-vmeter": {"external": ["cores3-native-port-a-sensors"]},
+    "unit-accel": {"external": ["cores3-native-port-a-sensors"]},
+    "unit-ain4-20ma": {"external": ["cores3-native-port-a-sensors"]},
+    "unit-mq": {"external": ["cores3-native-port-a-sensors"]},
+    "unit-qrcode": {"external": ["cores3-native-port-a-sensors"]},
+    "unit-hbridge": {"external": ["cores3-native-port-a-actuators"]},
+    "unit-hbridge-v11": {"external": ["cores3-native-port-a-actuators"]},
+    "unit-weight-i2c": {"external": ["cores3-native-port-a-actuators"]},
+    "unit-scales": {"external": ["cores3-native-port-a-actuators"]},
+    "unit-mini-scales": {"external": ["cores3-native-port-a-actuators"]},
+    "unit-mini-imu": {"external": ["cores3-native-port-a-motion"]},
+    "unit-mini-imu-pro": {"external": ["cores3-native-port-a-motion"]},
+    "unit-heart": {"external": ["cores3-native-port-a-motion"]},
+    "unit-thermal": {"external": ["cores3-native-port-a-motion"]},
+    "unit-env-pro": {"external": ["cores3-native-port-a-motion"]},
+    "unit-cardkb": {"external": ["cores3-native-port-a-instruments"]},
+    "unit-cardkb-original": {"external": ["cores3-native-port-a-instruments"]},
+    "unit-encoder": {"external": ["cores3-native-port-a-instruments"]},
+    "unit-scroll": {"external": ["cores3-native-port-a-instruments"]},
+    "unit-dds": {"external": ["cores3-native-port-a-instruments", "atom-lite-native-port-a-units", "atoms3-native-port-a-units", "stickc-native-port-a-units"]},
+    "unit-acssr": {"external": ["cores3-native-port-a-instruments"]},
+    "unit-kmeter-iso-v11": {"external": ["cores3-native-port-a-instruments"]},
+    "unit-encoder-motor-driver": {"external": ["cores3-native-port-a-encoder-motor-driver"]},
+    "unit-encoder4-motor-driver": {"external": ["cores3-native-port-a-encoder4-motor-driver"]},
+    "unit-digi-clock": {"external": ["cores3-native-port-a-digi-clock"]},
+    "unit-kmeter": {"external": ["cores3-native-port-a-kmeter"]},
+    "unit-mini-bps-v11": {"external": ["cores3-native-port-a-mini-bps-v11"]},
+    "unit-bps": {"external": ["cores3-native-port-a-environment"]},
+    "unit-env": {"external": ["cores3-native-port-a-environment"]},
+    "unit-env-ii": {"external": ["cores3-native-port-a-environment"]},
+    "unit-env-iii": {"external": ["cores3-native-port-a-environment"]},
+    "unit-env-iv": {"external": ["cores3-native-port-a-environment"]},
+    "unit-rfid": {"external": ["cores3-native-port-a-mixed"]},
+    "unit-dac2": {"external": ["cores3-native-port-a-mixed"]},
+    "unit-tvoc": {"external": ["cores3-native-port-a-mixed"]},
+    "unit-ultrasonic-i2c": {"external": ["cores3-native-port-a-mixed"]},
+    "unit-gesture": {"external": ["cores3-native-port-a-mixed"]},
+    "unit-adc-v11": {"external": ["cores3-native-port-a-mixed"]},
+    "unit-adc": {"external": ["cores3-native-port-a-mixed"]},
+    "unit-glass": {"external": ["cores3-native-port-a-displays"]},
+    "unit-glass2": {"external": ["cores3-native-port-a-displays"]},
+    "unit-lcd": {"external": ["cores3-native-port-a-displays"]},
+    "unit-mini-oled": {"external": ["cores3-native-port-a-displays"]},
+    "unit-oled": {"external": ["cores3-native-port-a-displays"]},
+    "unit-color": {"external": ["cores3-native-port-a-gpio"]},
+    "unit-dac": {"external": ["cores3-native-port-a-gpio"]},
+    "unit-dcssr": {"external": ["cores3-native-port-a-gpio"]},
+    "unit-dlight": {"external": ["cores3-native-port-a-gpio"]},
+    "unit-extio": {"external": ["cores3-native-port-a-gpio"]},
+    "unit-extio2": {"external": ["cores3-native-port-a-gpio"]},
+    "unit-servo8-hat": {"external": ["cores3-native-port-a-gpio"]},
+    "unit-tof": {"external": ["cores3-native-port-a-ranging"]},
+    "unit-mini-tof-90": {"external": ["cores3-native-port-a-ranging"]},
+    "unit-tof4m": {"external": ["cores3-native-port-a-ranging"]},
+    "unit-co2": {"external": ["cores3-native-port-a-air-tags"]},
+    "unit-co2l": {"external": ["cores3-native-port-a-air-tags"]},
+    "unit-tmos-pir": {"external": ["cores3-native-port-a-air-tags"]},
+    "unit-rfid2": {"external": ["cores3-native-port-a-air-tags"]},
+    "unit-nfc": {"external": ["cores3-native-port-a-air-tags", "cores3-native-port-a-nfc-tag"]},
+    "corep4x-st7102": {"external": ["corep4x-display", "corep4x-user-demo"]},
+    "corep4x-cst3530": {"external": ["corep4x-touch", "corep4x-multi-touch", "corep4x-user-demo"]},
+    "corep4x-lsm6ds3tr-c": {"external": ["corep4x-imu"]},
+    "corep4x-m5pm1-battery": {"external": ["corep4x-battery"]},
+    "unit-joystick": {"external": ["cores3-native-legacy"]},
+    "unit-joystick-v11": {"external": ["cores3-native-legacy"]},
+    "unit-ncir": {"external": ["cores3-native-legacy"]},
+    "unit-unit-id": {"external": ["cores3-native-legacy"]},
+    "unit-8angle": {"external": ["cores3-native-input-unit"]},
+    "unit-cardkb2": {"external": ["cores3-native-input-unit"]},
+    "unit-bldc-driver": {"external": ["cores3-native-drive-ac"]},
+    "unit-ac-measure": {"external": ["cores3-native-drive-ac"]},
+    "unit-8servos2-i2c": {"external": ["cores3-native-servo-ina"]},
+    "unit-ina226-1a": {"external": ["cores3-native-servo-ina"]},
+    "unit-ina226-10a": {"external": ["cores3-native-servo-ina"]},
+    "unit-dof6": {"external": ["cores3-native-dof"]},
+    "unit-dof9": {"external": ["cores3-native-dof"]},
+    "unit-dof10": {"external": ["cores3-native-dof"]},
+    "unit-pahub-v20": {"external": ["cores3-native-servo-ina", "cores3-native-dof", "cores3-native-pahub"]},
+    "unit-pahub-v21": {"external": ["cores3-native-pahub"]},
+    "unit-bmm350": {"external": ["cores3-native-bmm350"]},
+    "unit-thermal2": {"external": ["cores3-native-thermal2", "cores3-native-bmm350"]},
+    "unit-byteswitch": {"external": ["cores3-native-byte-units"]},
+    "unit-bytebutton": {"external": ["cores3-native-byte-units"]},
+    "unit-4relay": {"external": ["tab5-native-port-a-units", "nesso-n1-native-port-a-units", "basic-v27-native-port-a-units", "dial-native-port-a-units", "core2-native-port-a-units", "cores3-native-port-a-units", "papercolor-native-port-a-units", "stackchan-native-port-a-units", "stamplc-native-port-a-units", "stopwatch-native-port-a-units"]},
+    "unit-ncir2": {"external": ["tab5-native-port-a-units", "nesso-n1-native-port-a-units", "basic-v27-native-port-a-units", "dial-native-port-a-units", "core2-native-port-a-units", "cores3-native-port-a-units", "papercolor-native-port-a-units", "stackchan-native-port-a-units", "stamplc-native-port-a-units", "stopwatch-native-port-a-units"]},
+    "unit-joystick2": {"external": ["tab5-native-port-a-units", "nesso-n1-native-port-a-units", "cores3-native-pahub", "basic-v27-native-port-a-units", "dial-native-port-a-units", "core2-native-port-a-units", "cores3-native-port-a-units", "papercolor-native-port-a-units", "stackchan-native-port-a-units", "stamplc-native-port-a-units", "stopwatch-native-port-a-units", "atom-lite-native-port-a-units", "atoms3-native-port-a-units", "stickc-native-port-a-units"]},
+    "chain-uart": {"external": ["chain-captain-userdemo"]},
     "tab5-standby-latch": {
-      "external": ["tab5-st7123-power-latch"]
+      "external": [
+        "tab5-st7123-power-latch"
+      ]
     },
     "gpio-keyboard-matrix": {
       "external": [
@@ -1258,6 +1681,7 @@
       ]
     },
     "rx8130": {
+      "external": ["corep4x-rtc"],
       "matrix": [
         "stopwatch-peripherals"
       ]
@@ -1516,6 +1940,18 @@
     "usb-serial-jtag-c6": {
       "external": [
         "nanoc6-usb-serial-jtag"
+      ]
+    },
+    "corematrix-keys": {
+      "matrix": [],
+      "external": [
+        "corematrix-native-stock"
+      ]
+    },
+    "corematrix-tm1680": {
+      "matrix": [],
+      "external": [
+        "corematrix-native-stock"
       ]
     }
   }

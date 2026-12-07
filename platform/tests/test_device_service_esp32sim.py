@@ -10,17 +10,194 @@ import unittest
 from unittest.mock import Mock, patch
 
 import device_service_esp32sim as runtime
-from device_service import DeviceService, Esp32SimDeviceSession
+from device_service import DeviceService, DeviceSession, Esp32SimDeviceSession
 from device_service_errors import ServiceError
+from device_service_input import NAVIGATION_KEYS, board_controls
 from device_service_specs import load_device_specs
 
 
 class Esp32SimTests(unittest.TestCase):
+    def test_native_unit_admission_preflight(self):
+        service = DeviceService.__new__(DeviceService)
+        service._stop = threading.Event()
+        installation = Mock()
+        service.specs = {"cores3": SimpleNamespace(
+            default_runtime="esp32sim", supported=True, esp32sim_installation=installation,
+        )}
+        row = {"id": "stick", "unit_id": "joystick2", "port_id": "port-a"}
+        request = {"device_id": "cores3", "units": [row]}
+        for extra, message in (
+            ({"runtime_variant": "dual-kmeter"}, "Dual Kmeter"),
+            ({"units": [row | {"unit_id": "pir"}]}, "Pass runtime explicitly"),
+        ):
+            with self.subTest(extra=extra), self.assertRaisesRegex(ServiceError, message) as caught:
+                service.create_session(request | extra)
+            self.assertEqual((caught.exception.code, caught.exception.status), ("units_not_supported", 409))
+        installation.identity.assert_not_called()
+        installation.identity.return_value = {"service_features": []}
+        for options in ({}, {"runtime": "esp32sim"}):
+            with self.subTest(options=options), self.assertRaisesRegex(ServiceError, "lacks Port A") as caught:
+                service.create_session(request | options)
+            self.assertEqual((caught.exception.code, caught.exception.status), ("units_not_supported", 409))
+        self.assertEqual(installation.identity.call_count, 2)
+
+    def test_native_unit_input_preserves_permission_and_instance_errors(self):
+        session = Esp32SimDeviceSession.__new__(Esp32SimDeviceSession)
+        session._check_cancelled = Mock()
+        session.units = [{"id": "attached"}]
+        with patch.object(DeviceSession, "_require_runtime_permission") as permission:
+            for unit, code, status in (
+                ("missing", "unknown_unit_instance", 404),
+                ("attached", "unit_input_not_supported", 409),
+            ):
+                with self.assertRaises(ServiceError) as caught:
+                    session.unit_input({"id": unit, "values": {}})
+                self.assertEqual((caught.exception.code, caught.exception.status), (code, status))
+            permission.assert_called_with(session, "input.write")
+            session._check_cancelled.side_effect = ServiceError("cancelled", "Cancelled", 409)
+            permission.reset_mock()
+            with self.assertRaisesRegex(ServiceError, "Cancelled"):
+                session.unit_input({"id": "attached", "values": {}})
+            permission.assert_not_called()
+            permission.side_effect = ServiceError("forbidden", "Denied", 403)
+            session._check_cancelled.side_effect = None
+            with self.assertRaisesRegex(ServiceError, "Denied"):
+                session.unit_input({"id": "missing", "values": {}})
+
+    def test_launch_serializes_native_unit_fixtures(self):
+        cases = (
+            ("joystick2", {"x-position": 1234, "y-position": 2345, "button-pressed": True}, "joystick2,1234,2345,true"),
+            ("ncir2", {"object-c": -12.25, "chip-c": 31.5}, "ncir2,-1225,3150,false"),
+            ("ncir2", {"object-c": 380}, "ncir2,32767,2500,false"),
+            ("4relay", {}, "4relay,0,0,false"),
+        )
+        with tempfile.TemporaryDirectory() as path:
+            session = Esp32SimDeviceSession.__new__(Esp32SimDeviceSession)
+            session.board = runtime.BOARDS["core2"]
+            session.spec = SimpleNamespace(id="core2", esp32sim_installation=Mock())
+            session.spec.esp32sim_installation.identity.return_value = {}
+            session.virtual_flash = Path(path) / "flash"
+            session.stdout_path, session.stderr_path = Path(path) / "out", Path(path) / "err"
+            session.flash_info = {}
+            session.storage_config = {}
+            session.network_config = {}
+            session._camera = session._mic = session._capture_speaker = None
+            session._unix_wifi_peer = session._radio_slot = session.hci_port = session.control = None
+            session.program_transport = session.storage_info = False
+            session._persist_session = session._check_cancelled = Mock()
+            for unit, initial, argument in cases:
+                session.units = [{"unit_id": unit, "initial": initial}]
+                with (self.subTest(unit=unit, initial=initial),
+                      patch.object(runtime, "spawn_command", return_value=["esp32sim"]),
+                      patch("device_service.subprocess.Popen", side_effect=OSError("record launch")) as spawn,
+                      self.assertRaisesRegex(OSError, "record launch")):
+                    session._launch()
+                self.assertEqual(spawn.call_args.args[0][:3], ["esp32sim", "--port-a-unit", argument])
+
+    def test_session_state_samples_only_a_supported_live_runtime(self):
+        session = Esp32SimDeviceSession.__new__(Esp32SimDeviceSession)
+        session._lock = threading.RLock()
+        session._stop_event = threading.Event()
+        session.state = "running"
+        session.snapshot = Mock(return_value={"session_id": "lease", "state": "running"})
+        session.flash_info = {"runtime_identity": {"service_features": ["guest-progress"]}}
+        session.control = Mock()
+        sample = {
+            "schema_version": 1, "source": "runtime", "kind": "retired_instructions",
+            "value": 26, "cores": [{"id": 0, "retired": 17}, {"id": 1, "retired": 9}],
+            "virtual_time_ns": 93, "reset_count": 1, "last_reset_reason": 12,
+        }
+        session.control.request.return_value = {"ok": True, "value": sample}
+        self.assertEqual(session.session_state(), {
+            "session_id": "lease", "state": "running", "guest_progress": sample,
+            "reset_count": 1, "reset_reason": 12,
+        })
+        session.control.request.assert_called_once_with("guest-progress")
+
+        session.snapshot.return_value = {"session_id": "lease", "state": "running"}
+        session.control.request.return_value = {"ok": True, "value": sample | {"value": True}}
+        self.assertNotIn("guest_progress", session.session_state())
+        session.control.request.side_effect = ServiceError("runtime_control_unavailable", "timed out", 503)
+        self.assertNotIn("guest_progress", session.session_state())
+
+        session.control.request.reset_mock()
+        session._stop_event.set()
+        self.assertNotIn("guest_progress", session.session_state())
+        session._stop_event.clear()
+        session.flash_info = {"runtime_identity": {"service_features": ["state-snapshot"]}}
+        self.assertNotIn("guest_progress", session.session_state())
+        session.control.request.assert_not_called()
+
+        qemu = DeviceSession.__new__(DeviceSession)
+        qemu.runtime = "qemu"
+        qemu.snapshot = Mock(return_value={"session_id": "qemu-lease", "state": "running"})
+        self.assertNotIn("guest_progress", qemu.session_state())
+
+    def test_slow_guest_progress_allows_input_and_discards_reply_after_stop(self):
+        session = Esp32SimDeviceSession.__new__(Esp32SimDeviceSession)
+        session._lock = threading.RLock()
+        session._stop_event = threading.Event()
+        session.state = "running"
+        session.snapshot = lambda: {"state": session.state}
+        session.flash_info = {"runtime_identity": {"service_features": ["guest-progress"]}}
+        session.board = SimpleNamespace(is_tab5=False)
+        session.control = Mock()
+        session.validate_input = Mock(return_value={"op": "touch", "args": (1, 2), "settle_seconds": 0})
+        session._require_runtime_permission = Mock(return_value=None)
+        session._record_event = Mock()
+        session._stop_request_lock = threading.Lock()
+        session._lifecycle_lock = threading.Lock()
+        session._stop_complete = threading.Event()
+        session._stop_purge = False
+        session._stop_retain_flash = None
+        session._stop_intent_version = 0
+        session._purged_snapshot = None
+        session._preview_frames = Mock()
+
+        def finish_stop(**options):
+            with session._lock:
+                session.state = "stopped"
+                return session.snapshot()
+
+        session._finish_stop = finish_stop
+        started = threading.Event()
+        release = threading.Event()
+        result = []
+
+        def request(op, args=()):
+            if op == "guest-progress":
+                started.set()
+                if not release.wait(5):
+                    raise AssertionError("test did not release the guest progress request")
+                return {"ok": True, "value": {
+                    "schema_version": 1, "source": "runtime", "kind": "retired_instructions",
+                    "value": 1, "cores": [{"id": 0, "retired": 1}],
+                    "virtual_time_ns": 2, "reset_count": 0, "last_reset_reason": None,
+                }}
+
+        session.control.request.side_effect = request
+        reader = threading.Thread(target=lambda: result.append(session.session_state()))
+        reader.start()
+        try:
+            self.assertTrue(started.wait(2))
+            self.assertTrue(session._lock.acquire(timeout=1), "sampling held the session lock")
+            try:
+                session.inject({})
+                session.control.request.assert_any_call("touch", (1, 2))
+                self.assertEqual(session.stop(retain_flash=False), {"state": "stopped"})
+            finally:
+                session._lock.release()
+        finally:
+            release.set()
+            reader.join(timeout=5)
+        self.assertEqual(result, [{"state": "stopped"}])
+
     def test_tab5_advertises_programming_only_on_esp32sim(self):
         service = DeviceService.__new__(DeviceService)
         service.specs = load_device_specs()
         service.tab5_dsi_board_overrides = {}
         service.tab5_dsi_board = None
+        service.tab5_dsi_emulator = ""
         with patch.object(runtime.Installation, "ready", return_value=True):
             self.assertEqual(service.get_device("tab5")["program_features"]["runtimes"], ["esp32sim"])
             service._legacy_review_catalog = True
@@ -34,9 +211,8 @@ class Esp32SimTests(unittest.TestCase):
             "atoms3", "atoms3r", "nanoc6", "nesso-n1", "paperdiy", "papermono", "papers3", "stamplc",
             "stickc", "stickc-plus", "stickc-plus2", "stickc-plus-se",
             "atom-echos3r", "atoms3-lite", "atoms3r-cam", "atoms3r-m12", "atoms3u", "basic-v27",
+            "papercolor", "stackchan", "tab5", "corep4x", "corematrix", "sticks3", "stopwatch", "tough", "fire-v26", "unit-c6l", "m5go-v26", "m5paper", "chain-captain", "timercamera",
         })
-        self.assertEqual(selected["tab5"], "qemu")
-        self.assertEqual(selected["stopwatch"], "qemu")
         self.assertEqual(set(runtime.BOARDS), set(selected) - {"cardputer-zero"})
         self.assertEqual(runtime.BOARD_VARIANTS["basic-v27"]["flash-4mb"].flash, 4 << 20)
         self.assertEqual(runtime.BOARD_VARIANTS["core2"]["axp192"].name, "m5stack-core2-axp192")
@@ -45,7 +221,7 @@ class Esp32SimTests(unittest.TestCase):
     def test_native_only_defaults_advertise_their_session_capabilities(self):
         service = DeviceService.__new__(DeviceService)
         service.specs = load_device_specs()
-        for dev in ("m5stick", "stickt2"):
+        for dev in ("m5stick", "stickt2", "corematrix", "tough"):
             with self.subTest(device=dev), patch.object(runtime.Installation, "ready", return_value=True):
                 service._legacy_review_catalog = False
                 row = service.get_device(dev)
@@ -58,9 +234,29 @@ class Esp32SimTests(unittest.TestCase):
                 self.assertEqual(caps["runtime"]["default_mode"], "esp32sim")
                 service._legacy_review_catalog = True
                 row = service.get_device(dev)
-                self.assertFalse(row["creatable"])
-                self.assertFalse(row["features"]["flash"])
-                self.assertEqual(service.get_device_capabilities(dev)["model_status"], "unsupported")
+                self.assertEqual(row["creatable"], dev == "tough")
+                self.assertEqual(row["features"]["flash"], dev == "tough")
+                self.assertEqual(service.get_device_capabilities(dev)["model_status"],
+                                 "supported" if dev == "tough" else "unsupported")
+
+    def test_stopwatch_default_leaves_legacy_network_selection_intact(self):
+        service = DeviceService.__new__(DeviceService)
+        service._stop = threading.Event()
+        installation = Mock()
+        installation.identity.side_effect = ServiceError("native_selected", "test preflight", 409)
+        service.specs = {"stopwatch": SimpleNamespace(
+            default_runtime="esp32sim", supported=True, backend_ready=False,
+            missing_backend_files=[Path("/missing/qemu")], esp32sim_installation=installation,
+        )}
+        payload = {"device_id": "stopwatch"}
+        with self.assertRaises(ServiceError) as ordinary:
+            service.create_session(payload)
+        self.assertEqual(ordinary.exception.code, "native_selected")
+        for options in ({"network": {}}, {"runtime": "qemu-wifi"}):
+            with self.subTest(options=options), self.assertRaises(ServiceError) as legacy:
+                service.create_session(payload | options)
+            self.assertEqual(legacy.exception.code, "backend_not_ready")
+        installation.identity.assert_called_once_with(runtime.BOARDS["stopwatch"])
 
     def test_spawn_command_uses_owned_files_and_private_descriptor(self):
         installation = runtime.Installation(Path("/asset/esp32sim"), Path("/asset/rom"), Path("/asset/manifest"))
@@ -95,10 +291,46 @@ class Esp32SimTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             runtime.spawn_command(installation, board, 12, Path("/session/flash"), network=network)
 
-    def test_stopwatch_semantic_inputs_drive_the_mapped_edges(self):
+    def test_semantic_button_inputs_drive_the_mapped_edges(self):
+        cases = [
+            ({"kind": "button", "control": "a", "action": "double_click"},
+             [("a", 0), ("a", 1)] * 2, [0.12, 0.12, 0.12, 0], 2),
+            ({"kind": "button", "control": "b", "action": "double_click"},
+             [("b", 0), ("b", 1)] * 2, [0.12, 0.12, 0.12, 0], 2),
+            ({"kind": "chord", "target": "button", "keys": ["a", "b"]},
+             [("a", 0), ("b", 0), ("b", 1), ("a", 1)], [0.45, 0], 1),
+        ]
+        for device in ("stopwatch", "stickc-plus2", "basic-v27", "stackchan"):
+            for payload, edges, waits, presses in cases:
+                with self.subTest(device=device, payload=payload):
+                    session = self._input_session(device)
+                    result = session.inject({**payload, "settle_seconds": 0})
+                    self.assertTrue(result["accepted"])
+                    self.assertEqual(result["timing"]["presses"], presses)
+                    self.assertEqual([call.args for call in session.control.request.call_args_list],
+                                     [("button", (name, level, 0)) for name, level in edges])
+                    self.assertEqual([call.args[0] for call in session._stop_event.wait.call_args_list], waits)
+
+    def test_semantic_buttons_reject_unavailable_or_shared_edges_before_dispatch(self):
+        chord = {"kind": "chord", "target": "button", "keys": ["a", "b"]}
+        for device, payload in (
+            ("papers3", chord),
+            ("atoms3", chord),
+            ("core2", chord),
+            ("stopwatch", {**chord, "keys": ["a", "power"]}),
+            ("cores3", {"kind": "button", "control": "power", "action": "double_click"}),
+        ):
+            with self.subTest(device=device, payload=payload):
+                session = self._input_session(device)
+                with self.assertRaises(ServiceError) as error:
+                    session.inject(payload)
+                self.assertEqual((error.exception.code, error.exception.status), ("unsupported_input", 409))
+                session.control.request.assert_not_called()
+
+    def _input_session(self, device):
         session = Esp32SimDeviceSession.__new__(Esp32SimDeviceSession)
-        session.spec = load_device_specs()["stopwatch"]
-        session.board = runtime.BOARDS["stopwatch"]
+        session.spec = load_device_specs()[device]
+        session.board = runtime.BOARDS[device]
         session.runtime = "esp32sim"
         session.state = "running"
         session.control = Mock()
@@ -108,22 +340,141 @@ class Esp32SimTests(unittest.TestCase):
         session._require_runtime_permission = Mock()
         session._record_event = Mock()
         session.snapshot = Mock(return_value={})
-        cases = [
-            ({"kind": "button", "control": "a", "action": "double_click"},
-             [("a", 0), ("a", 1)] * 2, [0.12, 0.12, 0.12, 0], 2),
-            ({"kind": "chord", "target": "button", "keys": ["a", "b"], "seconds": 1},
-             [("a", 0), ("b", 0), ("b", 1), ("a", 1)], [1, 0], 1),
-        ]
-        for payload, edges, waits, presses in cases:
-            with self.subTest(payload=payload):
+        return session
+
+    def test_cardputer_keyboard_chords_use_physical_key_edges(self):
+        for device in ("cardputer", "cardputer-adv"):
+            with self.subTest(device=device):
+                session = self._input_session(device)
+                payload = {"kind": "chord", "keys": ["Fn", "shift", "comma"], "settle_seconds": 0.2}
+                receipt = session.inject(payload)
+                self.assertTrue(receipt["accepted"])
+                self.assertEqual(receipt["input"], {
+                    "kind": "chord", "target": "keyboard", "names": ["fn", "shift", "comma"],
+                    "action": "hold", "seconds": 0.45, "settle_seconds": 0.2,
+                })
+                for field in ("op", "qcodes"):
+                    self.assertNotIn(field, session._record_event.call_args.kwargs)
+                self.assertEqual([call.args for call in session.control.request.call_args_list], [
+                    ("key-edge", ("fn", 1)), ("key-edge", ("shift", 1)), ("key-edge", (",", 1)),
+                    ("key-edge", (",", 0)), ("key-edge", ("shift", 0)), ("key-edge", ("fn", 0)),
+                ])
+                self.assertEqual([call.args for call in session._stop_event.wait.call_args_list],
+                                 [(0.45,), (0.2,)])
                 session.control.reset_mock()
-                session._stop_event.reset_mock()
-                result = session.inject({**payload, "settle_seconds": 0})
-                self.assertTrue(result["accepted"])
-                self.assertEqual(result["timing"]["presses"], presses)
-                self.assertEqual([call.args for call in session.control.request.call_args_list],
-                                 [("button", (name, level, 0)) for name, level in edges])
-                self.assertEqual([call.args[0] for call in session._stop_event.wait.call_args_list], waits)
+                for changes, code in [
+                    ({"keys": ["fn"]}, "invalid_input"),
+                    ({"keys": ["fn", "1", "2", "3", "4"]}, "invalid_input"),
+                    ({"keys": ["fn", "compose" if device == "cardputer-adv" else "menu"]}, "invalid_input"),
+                    ({"keys": ["fn", "left"]}, "invalid_input"),
+                    ({"keys": ["fn", "unknown"]}, "unsupported_input"),
+                    ({"target": "button"}, "unsupported_input"),
+                    ({"target": []}, "invalid_input"),
+                    ({"seconds": True}, "invalid_input"),
+                    ({"action": "hold"}, "invalid_input"),
+                ]:
+                    with self.subTest(changes=changes), self.assertRaises(ServiceError) as error:
+                        session.inject({**payload, **changes})
+                    self.assertEqual((error.exception.code, error.exception.status),
+                                     (code, 400 if code == "invalid_input" else 409))
+                session.control.request.assert_not_called()
+
+    def test_cardputer_direct_navigation_uses_keyboard_matrix_edges(self):
+        punctuation = {"esc": "`", "escape": "`", "left": ",", "right": "/",
+                       "up": ";", "down": ".", "delete": "del"}
+        for device in ("cardputer", "cardputer-adv"):
+            for key, physical in punctuation.items():
+                with self.subTest(device=device, key=key):
+                    session = self._input_session(device)
+                    payload = {"kind": "key", "key": key, "action": "tap", "settle_seconds": 1.0}
+                    receipt = session.inject(payload)
+                    self.assertTrue(receipt["accepted"])
+                    self.assertEqual(receipt["action"], "tap")
+                    self.assertEqual(receipt["timing"], {
+                        "clock": "host", "completion": "events_sent", "hold_seconds": 0.12, "presses": 1,
+                    })
+                    self.assertEqual([call.args for call in session.control.request.call_args_list], [
+                        ("key-edge", ("fn", 1)), ("key-edge", (physical, 1)),
+                        ("key-edge", (physical, 0)), ("key-edge", ("fn", 0)),
+                    ])
+                    self.assertEqual([call.args for call in session._stop_event.wait.call_args_list],
+                                     [(0.12,), (1.0,)])
+                    self.assertNotIn("qcodes", receipt["input"])
+
+    def test_cardputer_review_setup_uses_direct_navigation_hold(self):
+        for device in ("cardputer", "cardputer-adv"):
+            with self.subTest(device=device):
+                session = self._input_session(device)
+                step = {"kind": "keyboard", "key": "Esc", "action": "hold",
+                        "seconds": 0.4, "settle_seconds": 0.25}
+                receipt = session._inject_review_setup(step)
+                self.assertTrue(receipt["accepted"])
+                self.assertEqual([call.args for call in session.control.request.call_args_list], [
+                    ("key-edge", ("fn", 1)), ("key-edge", ("`", 1)),
+                    ("key-edge", ("`", 0)), ("key-edge", ("fn", 0)),
+                ])
+                self.assertEqual([call.args for call in session._stop_event.wait.call_args_list],
+                                 [(0.4,), (0.25,)])
+
+    def test_cardputer_navigation_rejects_unmapped_keys_without_edges(self):
+        for device in ("cardputer", "cardputer-adv"):
+            with self.subTest(device=device):
+                session = self._input_session(device)
+                with self.assertRaises(ServiceError) as error:
+                    session.inject({"kind": "key", "key": "f24"})
+                self.assertEqual((error.exception.code, error.exception.status), ("not_supported_on_runtime", 409))
+                self.assertIn("f24", error.exception.message)
+                with patch("device_service.board_controls", return_value={"keyboard": []}):
+                    with self.assertRaises(ServiceError) as error:
+                        session.inject({"kind": "key", "key": "esc"})
+                self.assertEqual((error.exception.code, error.exception.status), ("unsupported_input", 409))
+                self.assertIn("esc", error.exception.message)
+                session.control.request.assert_not_called()
+                session.inject({"kind": "key", "key": "delete", "action": "down"})
+                session.control.request.assert_called_once_with("key-edge", ("del", 1))
+
+    def test_esp32sim_chords_check_every_qemu_profile_key(self):
+        for device in ("cardputer", "cardputer-adv"):
+            session = self._input_session(device)
+            for key in board_controls(session.spec)["keyboard"]:
+                with self.subTest(device=device, key=key):
+                    session.control.reset_mock()
+                    other = "2" if key == "1" else "1"
+                    payload = {"kind": "chord", "keys": [key, other]}
+                    if key in NAVIGATION_KEYS:
+                        with self.assertRaises(ServiceError) as error:
+                            session.inject(payload)
+                        self.assertEqual((error.exception.code, error.exception.status), ("invalid_input", 400))
+                        session.control.request.assert_not_called()
+                    elif (device, key) == ("cardputer", "alt_r"):
+                        with self.assertRaises(ServiceError) as error:
+                            session.inject(payload)
+                        self.assertEqual((error.exception.code, error.exception.status), ("unsupported_input", 409))
+                        self.assertIn(key, error.exception.message)
+                        session.control.request.assert_not_called()
+                    else:
+                        self.assertTrue(session.inject(payload)["accepted"])
+                        self.assertEqual(session.control.request.call_count, 4)
+
+    def test_keyboard_chord_releases_on_partial_press_failure(self):
+        session = self._input_session("cardputer-adv")
+        failure = ServiceError("runtime_input_rejected", "second press failed", 409)
+        session.control.request.side_effect = [None, failure, None, None]
+        with self.assertRaises(ServiceError) as error:
+            session.inject({"kind": "chord", "keys": ["fn", "1", "2"]})
+        self.assertIs(error.exception, failure)
+        self.assertEqual([call.args for call in session.control.request.call_args_list], [
+            ("key-edge", ("fn", 1)), ("key-edge", ("1", 1)),
+            ("key-edge", ("1", 0)), ("key-edge", ("fn", 0)),
+        ])
+        session._record_event.assert_not_called()
+
+    def test_chord_on_unmapped_board_returns_conflict(self):
+        session = self._input_session("cores3")
+        with self.assertRaises(ServiceError) as error:
+            session.inject({"kind": "chord", "keys": ["fn", "1"]})
+        self.assertEqual((error.exception.code, error.exception.status), ("unsupported_input", 409))
+        session.control.request.assert_not_called()
 
     def test_dual_kmeter_variant_preserves_control_board_and_bounds_fixture(self):
         board = runtime.BOARD_VARIANTS["cores3"]["dual-kmeter"]
@@ -266,6 +617,17 @@ class Esp32SimTests(unittest.TestCase):
             self.assertEqual(set(imu["properties"]), set(session.spec.state_probes["imu"]["properties"]))
             self.assertEqual(imu["properties"]["accel-x"], -0.5)
             self.assertEqual(state["errors"], {})
+            sample = {"schema_version": 1, "source": "runtime", "kind": "retired_instructions",
+                      "value": 20, "cores": [{"id": 0, "retired": 20}], "virtual_time_ns": 100,
+                      "reset_count": 0, "last_reset_reason": None}
+            session._stop_event = threading.Event()
+            session.flash_info["runtime_identity"]["service_features"].append("guest-progress")
+            session.control.request.side_effect = [session.control.request.return_value, {"value": sample}]
+            live = session.device_state()
+            self.assertEqual(live["guest_progress"], sample)
+            self.assertEqual(live["reset_count"], 0)
+            self.assertNotIn("guest_progress", json.loads(session.device_state_path.read_text()))
+            state["captured_at"] = live["captured_at"]
             session.state = "stopped"
             session.control = None
             stored = session.device_state()
@@ -402,6 +764,25 @@ class Esp32SimTests(unittest.TestCase):
                 }), self.assertRaisesRegex(ServiceError, "Flash|flash"):
             runtime.validate_memory(core, b"firmware", 0)
 
+    def test_sticks3_default_leaves_legacy_network_selection_intact(self):
+        service = DeviceService.__new__(DeviceService)
+        service._stop = threading.Event()
+        installation = Mock()
+        installation.identity.side_effect = ServiceError("native_selected", "test preflight", 409)
+        service.specs = {"sticks3": SimpleNamespace(
+            default_runtime="esp32sim", supported=True, backend_ready=False,
+            missing_backend_files=[Path("/missing/qemu")], esp32sim_installation=installation,
+        )}
+        payload = {"device_id": "sticks3"}
+        with self.assertRaises(ServiceError) as ordinary:
+            service.create_session(payload)
+        self.assertEqual(ordinary.exception.code, "native_selected")
+        for options in ({"network": {}}, {"runtime": "qemu-wifi"}, {"wifi_monitor_fixture": "beacon"}):
+            with self.subTest(options=options), self.assertRaises(ServiceError) as legacy:
+                service.create_session(payload | options)
+            self.assertEqual(legacy.exception.code, "backend_not_ready")
+        installation.identity.assert_called_once_with(runtime.BOARDS["sticks3"])
+
     def test_evidence_identity_is_bound_to_pin_and_binary_bytes(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -428,6 +809,17 @@ class Esp32SimTests(unittest.TestCase):
                 installation.rom.write_bytes(b"changed ROM")
                 self.assertFalse(installation.ready(board))
 
+    def test_corep4x_uses_only_the_p4_binary_and_eco5_rom(self):
+        board = runtime.BOARDS["corep4x"]
+        folder = Path("/runtime")
+        installation = runtime.Installation(folder / "esp32sim", folder / "roms" / runtime.ROM_NAME,
+                                            folder / "runtime.json")
+        self.assertTrue(board.is_p4)
+        self.assertFalse(board.is_tab5)
+        self.assertEqual(installation.runtime_paths(board, {}), [
+            folder / "esp32sim-p4", folder / "roms" / runtime.P4_REV3_ROM_NAME,
+        ])
+
     def test_tab5_chooses_revision_rom_from_p4_bootloader(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "flash.bin"
@@ -438,21 +830,36 @@ class Esp32SimTests(unittest.TestCase):
                 path.write_bytes(bytes(0x2000) + header)
                 self.assertEqual(runtime.p4_rom_name(path), expected)
 
-    def test_tab5_default_requires_same_firmware_panel_assets_and_request(self):
+    def test_tab5_default_uses_native_unless_legacy_features_or_assets_require_qemu(self):
         service = DeviceService.__new__(DeviceService)
         service.specs = load_device_specs()
-        service.tab5_dsi_board = "gt911-ili9881c"
-        service.tab5_dsi_board_overrides = {}
-        digest = next(sha for sha, panel in runtime.TAB5_DEFAULT_FIRMWARE.items() if panel == "st7123")
+        self.assertEqual(runtime.TAB5_PANELS["auto"].name, "m5stack-tab5-auto")
         with patch.object(runtime.Installation, "ready", return_value=True):
-            self.assertEqual(service._esp32sim_board("tab5", digest).name, "m5stack-tab5")
-            self.assertEqual(service._default_tab5_runtime(digest, {}), "qemu")
-            service.tab5_dsi_board_overrides[digest] = "st7123"
-            self.assertEqual(service._esp32sim_board("tab5", digest).name, "m5stack-tab5-st7123")
-            self.assertEqual(service._default_tab5_runtime(digest, {}), "esp32sim")
-            self.assertEqual(service._default_tab5_runtime(digest, {"speaker_capture": True}), "qemu")
+            self.assertEqual(service._default_tab5_runtime({}), "esp32sim")
+            self.assertEqual(service._default_tab5_runtime({"speaker_capture": True}), "qemu")
+            self.assertEqual(service._default_tab5_runtime({"nvs": {"partition_label": "nvs"}}), "qemu")
         with patch.object(runtime.Installation, "ready", return_value=False):
-            self.assertEqual(service._default_tab5_runtime(digest, {}), "qemu")
+            self.assertEqual(service._default_tab5_runtime({}), "qemu")
+
+    def test_tab5_receipt_waits_for_the_guest_release_after_three_seconds(self):
+        session = Esp32SimDeviceSession.__new__(Esp32SimDeviceSession)
+        guest_wall_seconds = 0.0
+
+        def wait(delay):
+            nonlocal guest_wall_seconds
+            guest_wall_seconds += delay
+
+        def read_state(*_):
+            return {"value": {"controller": "gt911", "x": 474, "y": 270,
+                              "press_seen": True, "release_seen": guest_wall_seconds >= 4}}
+
+        session.control = SimpleNamespace(request=read_state)
+        session._stop_event = SimpleNamespace(wait=wait)
+        session._check_cancelled = Mock()
+        clock = SimpleNamespace(monotonic=lambda: guest_wall_seconds)
+        with patch("device_service.time", clock):
+            receipt = session._tab5_tap_receipt(474, 270)
+        self.assertEqual(receipt["controller_reports"], {"reports": 2, "acknowledged": 2})
 
     def test_requested_frame_is_bound_to_its_reply_id(self):
         parent, peer = socket.socketpair()

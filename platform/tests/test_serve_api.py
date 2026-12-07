@@ -8,6 +8,7 @@ import threading
 import unittest
 from http.server import ThreadingHTTPServer
 from pathlib import Path
+from unittest.mock import Mock, patch
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
@@ -305,7 +306,12 @@ class ServePeripheralApiTests(unittest.TestCase):
         row = self.get_json("/api/peripherals/stackchan")
         self.assertTrue(row["complete"])
         self.assertEqual(row["peripheral_status"], "simulated")
-        self.assertEqual(len(row["components"]), 20)
+        self.assertEqual(len(row["components"]), 23)
+        self.assertTrue(
+            {"port-a-joystick2", "port-a-ncir2", "port-a-4relay"}
+            <= {component["id"] for component in row["components"]}
+        )
+        self.assertIn("stackchan-native-port-a-units", row["runtime_cases"]["external"])
         self.assertIn(
             "stackchan-peripherals",
             row["runtime_cases"]["matrix"],
@@ -325,6 +331,17 @@ class ServePeripheralApiTests(unittest.TestCase):
             urlopen(request, timeout=5)
         self.assertEqual(rejected.exception.code, 400)
         self.assertEqual(json.load(rejected.exception)["error"]["code"], "invalid_radio_pair")
+
+    def test_session_get_returns_live_session_state(self):
+        state = {"session_id": "lease", "state": "running",
+                 "guest_progress": {"kind": "retired_instructions", "value": 5}}
+        session = Mock()
+        session.session_state.return_value = state
+        with patch.object(self.service, "get_session", return_value=session) as get_session:
+            self.assertEqual(self.get_json("/api/v1/sessions/lease"), state)
+        get_session.assert_called_once_with("lease")
+        session.session_state.assert_called_once_with()
+        session.snapshot.assert_not_called()
 
     def test_filesystem_source_query_requires_one_explicit_flag(self):
         route = "/api/v1/sessions/missing/storage/filesystem"
@@ -378,7 +395,7 @@ class ServePeripheralApiTests(unittest.TestCase):
 
     def test_external_unit_inventory_is_separate_from_board_models(self):
         payload = self.get_json("/api/v1/units?device_id=cores3")
-        self.assertEqual(len(payload["units"]), 160)
+        self.assertEqual(len(payload["units"]), 164)
         self.assertEqual([host["device_id"] for host in payload["hosts"]], ["cores3"])
         port = next(port for port in payload["hosts"][0]["ports"] if port["id"] == "port-a")
         self.assertEqual(port["pins"], {"yellow": 2, "white": 1})

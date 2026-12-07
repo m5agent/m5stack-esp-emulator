@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { assetUrl, siteRoot, resolveDevice, parseLaunchConfig, buildShareUrl, normalizeServiceUrl, selectExecutionLane } from '../web/public-config.js';
+import { assetUrl, siteRoot, resolveDevice, parseLaunchConfig, buildStandaloneUrl, buildShareUrl, normalizeServiceUrl, selectExecutionLane } from '../web/public-config.js';
 import { downloadFirmware, normalizeFirmwareUrl } from '../web/public-firmware.js';
 import { sha256Bytes } from '../web/sha256.js';
 
@@ -83,3 +83,96 @@ await assert.rejects(downloadFirmware('https://example.test/a.bin', {
   signal:during.signal, onProgress:()=>during.abort(), fetchImpl:async()=>new Response(payload),
 }), {name:'AbortError'});
 console.log('public URL, credential, streaming, hash, CORS and cancellation contracts passed');
+
+const { parseEmbedCommand, normalizeEmbedOrigin, createEmbedReporter, preferredEmbedHeight, MAX_EMBED_CODE_BYTES } = await import('../web/public-embed.js');
+{
+  const parent = {};
+  const parentOrigin = 'https://docs.example.org';
+  const sha256 = 'a'.repeat(64);
+  const query = `device=cores3&embed=1&mode=browser&engine=esp32sim&sha256=${sha256}`;
+  const catalog = [{ id: 'cores3' }];
+  const launch = parseLaunchConfig(`${query}&parentOrigin=${encodeURIComponent(parentOrigin)}`, catalog);
+  const networkQuery = '&firmware=https%3A%2F%2Fexample.test%2Ffirmware.bin&network=wifi-ntp';
+  const networkLaunch = parseLaunchConfig(query + networkQuery + '&parentOrigin=' + parentOrigin, catalog);
+  assert.equal(networkLaunch.docsNetworkKind, 'wifi-ntp');
+  const standaloneUrl = new URL(buildStandaloneUrl(networkLaunch, {engine:'esp32sim', language:'zh_CN', pageUrl}));
+  assert.equal(standaloneUrl.searchParams.get('lang'), 'zh_CN');
+  assert(!standaloneUrl.searchParams.has('embed'));
+  assert(!standaloneUrl.searchParams.has('parentOrigin'));
+  const standalone = parseLaunchConfig(standaloneUrl.search, catalog);
+  assert.equal(standalone.docsNetworkKind, 'wifi-ntp');
+  assert.equal(standalone.firmware, networkLaunch.firmware);
+  assert.equal(standalone.sha256, networkLaunch.sha256);
+  for (const [key, value] of [['engine', 'qemu-wasm'], ['mode', 'service'], ['sha256', ''], ['service', '']]) {
+    const params = new URLSearchParams(standaloneUrl.search);
+    params.set(key, value);
+    assert.throws(() => parseLaunchConfig(params, catalog), {code:'invalid_embed_network'});
+  }
+  assert.throws(()=>parseLaunchConfig(query + '&network=wifi-ntp',catalog),{code:'invalid_embed_network'});
+  assert.throws(()=>parseLaunchConfig(query + networkQuery + '&network=wifi-ntp',catalog),{code:'duplicate_parameter'});
+  assert.equal(launch.embed, true);
+  assert.equal(launch.parentOrigin, parentOrigin);
+  assert.equal(launch.sha256, sha256);
+  for (const suffix of ['&parentOrigin=*', '&parentOrigin=null', '&parentOrigin=https://docs.example.org/', '&embed=1', '&service=']) {
+    assert.throws(() => parseLaunchConfig(query + suffix, catalog));
+  }
+  assert.throws(() => parseLaunchConfig(query.replace('mode=browser', 'mode=service'), catalog));
+  assert.throws(() => parseLaunchConfig(query.replace(`&sha256=${sha256}`, ''), catalog));
+  assert.equal(normalizeEmbedOrigin('http://127.0.0.1:18971'), 'http://127.0.0.1:18971');
+  assert.equal(normalizeEmbedOrigin('http://docs.example.org'), null);
+
+  const valid = { source: parent, origin: parentOrigin, data: { type: 'm5emu:stop', version: 1 } };
+  assert.deepEqual(parseEmbedCommand(valid, parent, parentOrigin), valid.data);
+  assert.equal(parseEmbedCommand({...valid, source: {}}, parent, parentOrigin), null);
+  assert.equal(parseEmbedCommand({...valid, origin: 'null'}, parent, parentOrigin), null);
+  assert.equal(parseEmbedCommand(valid, parent, null), null);
+  for (const data of [null, [], {...valid.data, version: 2}, {...valid.data, code: 'ignored'}, {type: 'm5emu:reset', version: 1}]) {
+    assert.equal(parseEmbedCommand({...valid, data}, parent, parentOrigin), null);
+  }
+  for (const code of ['', '\0', '界'.repeat(MAX_EMBED_CODE_BYTES / 2)]) {
+    assert.equal(parseEmbedCommand({...valid, data: {type: 'm5emu:run-code', version: 1, code}}, parent, parentOrigin), null);
+  }
+  const data = {type: 'm5emu:run-code', version: 1, code: 'print("你好")'};
+  assert.deepEqual(parseEmbedCommand({...valid, data}, parent, parentOrigin), data);
+}
+console.log('compact embed URL and parent message contracts passed');
+
+assert.equal(preferredEmbedHeight('cardputer-adv', 330, 40), 245);
+assert.equal(preferredEmbedHeight('cores3', 330, 40), 320);
+assert.equal(preferredEmbedHeight('stickc-plus2', 330, 40), 470);
+assert.equal(preferredEmbedHeight('cores3', 2000, 40), 470);
+assert.equal(preferredEmbedHeight('cardputer-adv', 330, 72), 277);
+
+{
+  const messages = [];
+  const reporter = createEmbedReporter((type, payload) => messages.push([type, payload]));
+  reporter.status('booting', 'Starting', false);
+  for (let i = 0; i < 500; i++) {
+    reporter.status('running', 'Running', false);
+    reporter.resize(350);
+  }
+  reporter.status('running', 'Running', true);
+  reporter.resize(380);
+  reporter.resize(350);
+  reporter.status('stopped', '', false);
+  reporter.status('stopped', '', false, {command: 'stop'});
+  reporter.status('stopped', '', false, {command: 'stop'});
+  reporter.status('stopped', '', false);
+  reporter.status('error', 'x'.repeat(600), false);
+  reporter.status('error', 'x'.repeat(512), false);
+  reporter.status('running', 'Running', false);
+  assert.deepEqual(messages, [
+    ['status', {status: 'booting', message: 'Starting', codeReady: false}],
+    ['status', {status: 'running', message: 'Running', codeReady: false}],
+    ['resize', {height: 350}],
+    ['status', {status: 'running', message: 'Running', codeReady: true}],
+    ['resize', {height: 380}],
+    ['resize', {height: 350}],
+    ['status', {status: 'stopped', message: '', codeReady: false}],
+    ['status', {status: 'stopped', message: '', codeReady: false, command: 'stop'}],
+    ['status', {status: 'stopped', message: '', codeReady: false, command: 'stop'}],
+    ['status', {status: 'error', message: 'x'.repeat(512), codeReady: false}],
+    ['status', {status: 'running', message: 'Running', codeReady: false}],
+  ]);
+}
+console.log('compact embed status and resize deduplication contracts passed');

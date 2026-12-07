@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "device_id": "corep4x",
+  "uiflow2": {
+    "supported": false,
+    "m5ui": false
+  },
+  "runtime": {
+    "backend": "esp32sim",
+    "chip": "esp32p4",
+    "status": "backend-required",
+    "peripheral_status": "partial",
+    "display_protocol": "mipi-dsi",
+    "execution": "esp32sim",
+    "blockers": [
+      "EMAC DMA and PHY link are absent",
+      "Optional C6 module and host transport are absent",
+      "I2S PCM and codec audio are absent",
+      "SDMMC media path is absent",
+      "USB host controller and endpoints are absent",
+      "CSI and JPEG paths are absent",
+      "IR board routing and waveform input are unverified",
+      "Board power-button state machine is absent",
+      "I/O expander coverage is limited to factory startup"
+    ],
+    "esp32sim": {
+      "board": "m5stack-corep4x",
+      "default": true,
+      "flash_bytes": 16777216,
+      "psram_bytes": 33554432,
+      "frame_size": [
+        480,
+        480
+      ],
+      "touch": true
+    }
+  },
+  "cache_path": "platform/.cache/firmware/corep4x/uiflow2.bin"
+}

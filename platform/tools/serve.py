@@ -742,7 +742,7 @@ class Handler(SimpleHTTPRequestHandler):
                 }
                 response = service.list_sessions(include_stopped=include_stopped)
             elif method == "GET" and len(parts) == 2 and parts[0] == "sessions":
-                response = service.get_session(parts[1]).snapshot()
+                response = service.get_session(parts[1]).session_state()
             elif (
                 method == "GET" and len(parts) == 3
                 and parts[0] == "sessions" and parts[2] == "units"
@@ -1053,6 +1053,13 @@ class Handler(SimpleHTTPRequestHandler):
                         "invalid_qom", "path and property query values are required", 400
                     )
                 response = session.qom_get(path_value, prop)
+            elif method == "POST" and parts == ["program-revisions", "gc"]:
+                payload = self._read_json(required=False, max_bytes=1024)
+                if payload not in (None, {}):
+                    raise ServiceError(
+                        "invalid_program_revision_gc",
+                        "program revision GC accepts no fields", 400)
+                response = service.collect_program_revisions()
             elif method == "POST" and parts == ["program-revisions"]:
                 response = service.create_program_revision(self._read_json(max_bytes=2 * 1024 * 1024, reject_duplicate_keys=True))
                 status = 201
@@ -1155,6 +1162,10 @@ class Handler(SimpleHTTPRequestHandler):
             elif method == "POST" and parts == ["firmware", "import"]:
                 response = service.import_firmware_package(self._read_json())
                 status = 201
+            elif (method == "POST" and len(parts) == 3
+                  and parts[0] == "firmware" and parts[2] == "pin"):
+                response = service.pin_firmware(parts[1], self._read_json())
+                status = 200
             elif method == "POST" and parts == ["firmware", "uiflow"]:
                 response = service.create_uiflow_firmware(self._read_json())
                 status = 201
@@ -1355,6 +1366,9 @@ class Handler(SimpleHTTPRequestHandler):
                 response = service.abort_artifact_upload(parts[1])
             elif method == "DELETE" and len(parts) == 2 and parts[0] == "artifacts":
                 response = service.delete_artifact(parts[1])
+            elif (method == "DELETE" and len(parts) == 3
+                  and parts[0] == "firmware" and parts[2] == "pin"):
+                response = service.unpin_firmware(parts[1])
             elif method == "DELETE" and len(parts) == 2 and parts[0] == "evidence":
                 response = service.delete_remote_evidence(parts[1])
             elif method == "DELETE" and parts == ["sessions"]:

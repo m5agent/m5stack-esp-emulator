@@ -1,0 +1,211 @@
+{
+  "lane": "browser-wasm",
+  "validation": "virtual-device validation",
+  "firmware_archive": "https://github.com/m5agent/m5stack-firmware-archive/tree/31f7d1db",
+  "runtime": {
+    "source_commit": "e603ab27e56cf1d073d8498ef84672d172f6eea6",
+    "wasm_sha256": "8db166c9c3a9ac7baf7ee215c0246914bd99781e2fd5b8f7801ae513f9630644"
+  },
+  "replay": "platform/tests/test_public_esp32sim_corep4x_guest.mjs",
+  "cases": [
+    {
+      "case": "display",
+      "result": "PASS",
+      "browser": "158.0.8127.108",
+      "firmware": "devices/corep4x/arduino-docs/display/sketch.ino.merged.bin",
+      "firmware_sha256": "37de37e35da548ad3ba05336cc9b503e42438a436f932c5c30f88feba6657ac9",
+      "export_manifest_sha256": "018ac8de7125960fa0932115e30128fb3ef8700921f1c2bc67c80e9a19912d40",
+      "frontend_sha256": {
+        "platform/web/public.js": "827e75e4fac16b1bd535b5264c58b0b3c990bd82f3c76b0deae00127228f6def",
+        "platform/web/public.css": "2709d9aace6db1bf594f7afdd1c681385644fa1ea1c03d53be809f90c44cfed7",
+        "platform/web/public-browser-runtime.js": "c07d45cc8d46adc76793b2524a06a222865dd314131e2afb496840573c541fe8",
+        "platform/web/vendor/esp32sim/worker.js": "5468c655f9a6fc8dab46719407b7c52ac143a217e449fc4d86ce55d833ae3923"
+      },
+      "frame_sha256": {
+        "before": "1ee64cbd86d6286d76d695fba10fdc46bbb587a5b35ade5ae3c471303bda7c30"
+      },
+      "workers_after_stop": 0,
+      "iframes_after_stop": 0,
+      "assertion": "Board 31 and six exact RGB swatches"
+    },
+    {
+      "case": "touch",
+      "result": "PASS",
+      "browser": "158.0.8127.108",
+      "firmware": "devices/corep4x/arduino-docs/touch/sketch.ino.merged.bin",
+      "firmware_sha256": "ed2f533f17c3e44d41d23457c1b55c8479ea77a8c4f75de3f185f21da9e26332",
+      "export_manifest_sha256": "018ac8de7125960fa0932115e30128fb3ef8700921f1c2bc67c80e9a19912d40",
+      "frontend_sha256": {
+        "platform/web/public.js": "827e75e4fac16b1bd535b5264c58b0b3c990bd82f3c76b0deae00127228f6def",
+        "platform/web/public.css": "2709d9aace6db1bf594f7afdd1c681385644fa1ea1c03d53be809f90c44cfed7",
+        "platform/web/public-browser-runtime.js": "c07d45cc8d46adc76793b2524a06a222865dd314131e2afb496840573c541fe8",
+        "platform/web/vendor/esp32sim/worker.js": "5468c655f9a6fc8dab46719407b7c52ac143a217e449fc4d86ce55d833ae3923"
+      },
+      "frame_sha256": {
+        "before": "9a98a2249ad060cc4d3b2aea3a7ad7fc5683a0ae45140ad9ab8e5da9bab1cfd6",
+        "after": "effc8cf71e605cc46d242eed36c14b4ecfb9edd6c5829dcdd24de7fe933e2ac7"
+      },
+      "workers_after_stop": 0,
+      "iframes_after_stop": 0,
+      "assertion": "Touch clicked at serial marker and different framebuffer hashes",
+      "accepted_samples": 64
+    },
+    {
+      "case": "multi-touch",
+      "result": "PASS",
+      "browser": "158.0.8127.108",
+      "firmware": "devices/corep4x/arduino-docs/multi-touch/sketch.ino.merged.bin",
+      "firmware_sha256": "bf74435f2baed7f944d3a6f789b76526f1c9dcd01bee5f4b7a23a8c95da3ab77",
+      "export_manifest_sha256": "018ac8de7125960fa0932115e30128fb3ef8700921f1c2bc67c80e9a19912d40",
+      "frontend_sha256": {
+        "platform/web/public.js": "827e75e4fac16b1bd535b5264c58b0b3c990bd82f3c76b0deae00127228f6def",
+        "platform/web/public.css": "2709d9aace6db1bf594f7afdd1c681385644fa1ea1c03d53be809f90c44cfed7",
+        "platform/web/public-browser-runtime.js": "c07d45cc8d46adc76793b2524a06a222865dd314131e2afb496840573c541fe8",
+        "platform/web/vendor/esp32sim/worker.js": "5468c655f9a6fc8dab46719407b7c52ac143a217e449fc4d86ce55d833ae3923"
+      },
+      "frame_sha256": {
+        "before": "68cc35c2b573b9b853f3677c601457bc11a865486649e0433533e216df9cb7a1",
+        "held": "61677245e3bd437f840e6b900f7ad5192f384a56e61ccd2f4d43250081f4cf56",
+        "after": "68cc35c2b573b9b853f3677c601457bc11a865486649e0433533e216df9cb7a1"
+      },
+      "workers_after_stop": 0,
+      "iframes_after_stop": 0,
+      "assertion": "Touch points: 1, 2, 3, 2, 1, 0",
+      "guest_contact_counts": [
+        1,
+        2,
+        3,
+        2,
+        1,
+        0
+      ],
+      "contact_releases": [
+        2,
+        1,
+        0
+      ],
+      "accepted_samples": 6
+    },
+    {
+      "case": "rtc",
+      "result": "PASS",
+      "browser": "158.0.8127.108",
+      "firmware": "devices/corep4x/arduino-docs/rtc/sketch.ino.merged.bin",
+      "firmware_sha256": "3315af77d6e88abb64425f5b500273454b485ede61c0a36de8c2678340883666",
+      "export_manifest_sha256": "018ac8de7125960fa0932115e30128fb3ef8700921f1c2bc67c80e9a19912d40",
+      "frontend_sha256": {
+        "platform/web/public.js": "827e75e4fac16b1bd535b5264c58b0b3c990bd82f3c76b0deae00127228f6def",
+        "platform/web/public.css": "2709d9aace6db1bf594f7afdd1c681385644fa1ea1c03d53be809f90c44cfed7",
+        "platform/web/public-browser-runtime.js": "c07d45cc8d46adc76793b2524a06a222865dd314131e2afb496840573c541fe8",
+        "platform/web/vendor/esp32sim/worker.js": "5468c655f9a6fc8dab46719407b7c52ac143a217e449fc4d86ce55d833ae3923"
+      },
+      "frame_sha256": {
+        "before": "1591eb78ec83d54730519e2766201b77327bf6b250d77176dd78a8541def2bd2"
+      },
+      "workers_after_stop": 0,
+      "iframes_after_stop": 0,
+      "assertion": "RTC time set to 2026/11/04 12:34:56"
+    },
+    {
+      "case": "battery",
+      "result": "PASS",
+      "browser": "158.0.8127.108",
+      "firmware": "devices/corep4x/arduino-docs/battery/sketch.ino.merged.bin",
+      "firmware_sha256": "c625881e476f7b6c95ab83884a954b14a050e3e5c2eb3c2d19bd87452bf00ea9",
+      "export_manifest_sha256": "018ac8de7125960fa0932115e30128fb3ef8700921f1c2bc67c80e9a19912d40",
+      "frontend_sha256": {
+        "platform/web/public.js": "827e75e4fac16b1bd535b5264c58b0b3c990bd82f3c76b0deae00127228f6def",
+        "platform/web/public.css": "2709d9aace6db1bf594f7afdd1c681385644fa1ea1c03d53be809f90c44cfed7",
+        "platform/web/public-browser-runtime.js": "c07d45cc8d46adc76793b2524a06a222865dd314131e2afb496840573c541fe8",
+        "platform/web/vendor/esp32sim/worker.js": "5468c655f9a6fc8dab46719407b7c52ac143a217e449fc4d86ce55d833ae3923"
+      },
+      "frame_sha256": {
+        "before": "ee07438502f4b20c7cc8158eaf2aaf9bd7414b0bac01574a4403fc37890754cb"
+      },
+      "workers_after_stop": 0,
+      "iframes_after_stop": 0,
+      "assertion": "Battery: 3900 mV, level: 75%, state: Not charging"
+    },
+    {
+      "case": "imu",
+      "result": "PASS",
+      "browser": "158.0.8127.108",
+      "firmware": "devices/corep4x/arduino-docs/imu/sketch.ino.merged.bin",
+      "firmware_sha256": "ef9537c479e1dbbf9ecc2a8a3f9f5558753faab54e71b12899e161bf27dda991",
+      "export_manifest_sha256": "018ac8de7125960fa0932115e30128fb3ef8700921f1c2bc67c80e9a19912d40",
+      "frontend_sha256": {
+        "platform/web/public.js": "827e75e4fac16b1bd535b5264c58b0b3c990bd82f3c76b0deae00127228f6def",
+        "platform/web/public.css": "2709d9aace6db1bf594f7afdd1c681385644fa1ea1c03d53be809f90c44cfed7",
+        "platform/web/public-browser-runtime.js": "c07d45cc8d46adc76793b2524a06a222865dd314131e2afb496840573c541fe8",
+        "platform/web/vendor/esp32sim/worker.js": "5468c655f9a6fc8dab46719407b7c52ac143a217e449fc4d86ce55d833ae3923"
+      },
+      "frame_sha256": {
+        "before": "11b20321c741e666acb3fbfe785c85081d9d6de613edd882cc36c185880c8ee5"
+      },
+      "workers_after_stop": 0,
+      "iframes_after_stop": 0,
+      "assertion": "IMU enabled: yes, stationary accelerometer and gyroscope samples"
+    },
+    {
+      "case": "user-demo",
+      "result": "PASS",
+      "browser": "158.0.8127.108",
+      "firmware": "devices/corep4x/esp-idf/user-demo/user-demo.merged.bin",
+      "firmware_sha256": "858b1c2194a9be201731c141ce87f4887149affef36b343cbc9761fddb278970",
+      "export_manifest_sha256": "018ac8de7125960fa0932115e30128fb3ef8700921f1c2bc67c80e9a19912d40",
+      "frontend_sha256": {
+        "platform/web/public.js": "827e75e4fac16b1bd535b5264c58b0b3c990bd82f3c76b0deae00127228f6def",
+        "platform/web/public.css": "2709d9aace6db1bf594f7afdd1c681385644fa1ea1c03d53be809f90c44cfed7",
+        "platform/web/public-browser-runtime.js": "c07d45cc8d46adc76793b2524a06a222865dd314131e2afb496840573c541fe8",
+        "platform/web/vendor/esp32sim/worker.js": "5468c655f9a6fc8dab46719407b7c52ac143a217e449fc4d86ce55d833ae3923"
+      },
+      "frame_sha256": {
+        "before": "484299ece68d0c774d5ffaa9ec54a3f025885e0e02e5eb0c89107e79f391824e",
+        "after": "465da31dc15e0e159941fb0b62fef8e603c1126ea9d7387e675b9344435f26de"
+      },
+      "workers_after_stop": 0,
+      "iframes_after_stop": 0,
+      "assertion": "300-pixel swipe reached Function with expected screen pixels",
+      "accepted_samples": 62
+    }
+  ],
+  "regressions": [
+    {
+      "case": "CoreS3 touch",
+      "result": "PASS",
+      "firmware_sha256": "a3b1a46231ade128d44c0f1394febcadcb236d86d68ab67008fc19ab4be48c27",
+      "assertion": "Single touch changed the guest frame",
+      "workers_after_stop": 0,
+      "export_manifest_sha256": "018ac8de7125960fa0932115e30128fb3ef8700921f1c2bc67c80e9a19912d40",
+      "iframes_after_stop": 0
+    },
+    {
+      "case": "Tab5 with C6 sidecar",
+      "result": "PASS",
+      "firmware_sha256": "787d5e3c282bc3d200be941a48d7b7ff24acdbe0d9e682a2cfc14796b392feec",
+      "sidecar_sha256": "73fba21169b8a518b7cc9f46681446f8a1e1b769a9084301d7501a2347b487c2",
+      "touch": {
+        "x": 83,
+        "y": 755,
+        "before": 74,
+        "after": 255
+      },
+      "workers_after_stop": 0,
+      "export_manifest_sha256": "018ac8de7125960fa0932115e30128fb3ef8700921f1c2bc67c80e9a19912d40",
+      "iframes_after_stop": 0,
+      "frame_sha256": "be3cb55e2fed59b41ee8959ae79667003c9ad5b91d467feb1a9680219cddedde"
+    }
+  ],
+  "earlier_attempts": [
+    {
+      "result": "FAIL",
+      "case": "multi-touch",
+      "observation": "Default CDP path reached 3 contacts and timed out on a partial release."
+    },
+    {
+      "result": "FAIL",
+      "case": "multi-touch",
+      "observation": "Synthetic pointer mode rejected a second touchStart during the active gesture."
+    }
+  ]
+}

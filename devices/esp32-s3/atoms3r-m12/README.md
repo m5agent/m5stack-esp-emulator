@@ -18,7 +18,7 @@
 | PSRAM | 8 MB |
 | 机身尺寸 | 官方未确认 |
 | 重量 | 官方未确认 |
-| 显示 | 128×128 ips，0.85"，GC9107，无触摸 |
+| 显示 | 无板载显示屏 |
 | 控制 | USER |
 | 外设 | imu:bmi270, magnetometer:bmm150, camera:ov3660, ir |
 

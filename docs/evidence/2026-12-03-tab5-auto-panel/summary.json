@@ -1,0 +1,82 @@
+{
+  "validation": "virtual-device validation",
+  "scope": "native Device Service, isolated state",
+  "runs": [
+    {
+      "fixture": "job-c08f9861f1f3",
+      "before_session": "ef4e2daf4cda4cf7ae30599ca10d9d8b",
+      "after_session": "87a5fc04eff946a3b3b321e6bb4aee6b",
+      "firmware_sha256": "5e1777e6799f85547af101884401929f5a5c2deb1883b82d1d6be5f100406397",
+      "runtime": "3e94f85cae827fbc757901c53131fd931b98c758",
+      "binary_sha256": "6afe20aedc923523a7576adb7c04dd1d51892b388966a4e14b1f14bb26727b3f",
+      "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+      "board": "m5stack-tab5-auto",
+      "controller": "st7123",
+      "frame_sha256": "3492f2d5911faa743725c11d4d931b755900ec365c6f1038a8fce62e82b8e87e",
+      "touch_coordinate": [
+        360,
+        640
+      ],
+      "touch_receipts": {
+        "reports": 2,
+        "acknowledged": 2
+      },
+      "virtual_seconds": 12.0388,
+      "reset_count": 0,
+      "cleanup": "stopped",
+      "evidence_sha256": "d0f9d32667953c9386be8757f499272accf466e1777a42a1555b3e29317991b5"
+    },
+    {
+      "fixture": "job-29fda9f4c84c",
+      "before_session": "3b14cacdbd2941fdbad1d98d8a1e600e",
+      "after_session": "cc55bf35886d4853a58aadb712012030",
+      "firmware_sha256": "4da826b590d879ccb7728b20257c1847a8093868eb2752600994f1242438bdeb",
+      "runtime": "3e94f85cae827fbc757901c53131fd931b98c758",
+      "binary_sha256": "6afe20aedc923523a7576adb7c04dd1d51892b388966a4e14b1f14bb26727b3f",
+      "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+      "board": "m5stack-tab5-auto",
+      "controller": "st7123",
+      "frame_sha256": "0d274e5fc7c1697e6544bde0083e7e8dd1890a8c5c30ad4812baf8007c0dc5e3",
+      "touch_coordinate": [
+        360,
+        640
+      ],
+      "touch_receipts": {
+        "reports": 2,
+        "acknowledged": 2
+      },
+      "virtual_seconds": 10.31309,
+      "reset_count": 0,
+      "cleanup": "stopped",
+      "evidence_sha256": "7bc2818fe85b7403f430a1dedba4f6a87f28acf07802c3837380827dcc55f104"
+    },
+    {
+      "fixture": "tab5-stock",
+      "before_session": null,
+      "after_session": "d09b4079c9ff40ed9a7ad534a12f66bb",
+      "firmware_sha256": "62a86dd0ec80b98f443e1e43aea28e3517ef6877b5c339d111f897a8cc55e9c9",
+      "runtime": "3e94f85cae827fbc757901c53131fd931b98c758",
+      "binary_sha256": "6afe20aedc923523a7576adb7c04dd1d51892b388966a4e14b1f14bb26727b3f",
+      "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+      "board": "m5stack-tab5-auto",
+      "controller": "gt911",
+      "frame_sha256": "76673c0d3eb97e0fdf8fdca7fa0b5ccb7af5ba9195c22a7399e51a97bfc41264",
+      "touch_coordinate": [
+        360,
+        640
+      ],
+      "touch_receipts": {
+        "reports": 2,
+        "acknowledged": 2
+      },
+      "virtual_seconds": 10.15227,
+      "reset_count": 0,
+      "cleanup": "stopped",
+      "evidence_sha256": "07d4d6ed6ab1d41c79771c722cfb30d95388b647a6ea50cb148659d499b00dba"
+    }
+  ],
+  "limits": [
+    "ST7121, physical hardware, browser-WASM and network were not tested.",
+    "The Monster startup I2C invalid-state diagnostic remains visible."
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "source_sha256": "35127f1699b3034fcd1730b312a91991ea637359f519f8f5797ac3ab1ab18696",
+  "flash_sha256": "3bacf1e9d54d8942e80fb5fd3ba41d655794fc6e27a656dd16c9e6995f3a34c2",
+  "progress": {
+    "schema_version": 1,
+    "source": "runtime",
+    "kind": "retired_instructions",
+    "value": 1598864766,
+    "cores": [
+      {
+        "id": 0,
+        "retired": 1598864766
+      }
+    ],
+    "virtual_time_ns": 11480004325,
+    "reset_count": 0,
+    "last_reset_reason": null
+  },
+  "nonblank": true,
+  "cleanup": "stopped",
+  "device": "unit-c6l",
+  "board": "m5stack-unit-c6l",
+  "firmware": "MeshCore repeater v1.18.0",
+  "source": "https://github.com/meshcore-dev/MeshCore/releases/tag/repeater-v1.18.0",
+  "boot_marker": "Repeater ID:",
+  "runtime_commit": "b668d08ca05d67f2874f47795753992fb048f273",
+  "frame_size": [
+    64,
+    48
+  ],
+  "binary_sha256": "ca0baae33ead83b049d2450c188049baaf7fb7f6509a4c51ad4d0a7e04502e53",
+  "qualification": "virtual-device validation"
+}

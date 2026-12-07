@@ -18,6 +18,8 @@
 - **本地 Device Service**通过 `/api/v1` 管理固件、会话、画面、控制器输入和取证。1.99.5 已验证 Tab5 UserDemo 原版双麦录放。其他板型、镜像和运行模式各有独立准入。[项目状态](docs/project-status.md) · [验证台账](docs/validation-ledger.md)
 - **固件审核**区分镜像准入、应用行为和模型缺口。保存快照可复审原版 Core2 和 Cardputer ADV，并保留来源与结果。[审核工作流](docs/firmware-review-and-simulation-workflow.md)
 
+- Core P4X 的 480 × 480 触屏板型使用 ESP32-P4 rev3 运行时。[机型说明](devices/esp32-p4/corep4x/README.md)
+
 ## 当前剩余工作
 
 - **P0**继续核对 Dial 快速输入、Core2 2048 同 BIN 真机对照、原版存储与受控联网，以及 Tab5 启动和 RTC/崩溃观测。
@@ -30,6 +32,10 @@
 在桌面 Chromium 中打开[在线工作台](https://m5agent.github.io/m5stack-esp-emulator/)，选择支持浏览器运行的设备，然后启动 UIFlow2 编程环境或固定示例。编程环境就绪后可在编辑区运行 MicroPython。用画面和串口检查结果，结束时停止会话。
 
 浏览器执行需要 HTTPS、Service Worker 和共享内存。首次启动会下载并校验 WASM、ROM 和固件。导入本地 BIN 前请核对[镜像和板型要求](docs/pages-deployment.md#访问者流程与浏览器要求)。
+
+## 嵌入文档
+
+将已适配的 esp32sim 固件固定到 `embed=1` 紧凑 iframe。静态 HTTPS 导出可独立运行。参数、消息协议和适用范围见[文档嵌入指南](docs/pages-deployment.md#跨站文档嵌入)。
 
 ## 本地运行
 

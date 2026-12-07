@@ -8,7 +8,7 @@ import {composeUIFlowWorkbenchImage, validateUIFlowWorkbenchRegistry, resolveUIF
 import {validateQemuBrowserProfiles, resolveQemuFirmwareProfile, validateQemuRuntimeRequirements, buildQemuArguments,
   clearQemuFirmwareExecutionBinding, QEMU_ONE_INSN_RUNTIME_PATCH, QEMU_ICOUNT_FAIRNESS_RUNTIME_PATCH} from '../web/public-qemu-profiles.js';
 import {planPublicQemuGate, publicQemuGateChildEnvironment, validatePublicQemuGateResult, PUBLIC_QEMU_GATE_PHASES,
-  publicQemuGateWorkers, schedulePublicQemuGate} from './test_public_qemu_admitted_boards.mjs';
+  checkEsp32simCase, publicQemuGateWorkers, schedulePublicQemuGate} from './test_public_qemu_admitted_boards.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -366,7 +366,23 @@ assert.throws(()=>planPublicQemuGate({...gateInputs,requireAll:true}),/mixed exp
 const mixed=planPublicQemuGate({...gateInputs,requireAll:true,config:{...gateInputs.config,browser_esp32sim_profiles:[
   'm5stack-cores3','m5stack-cardputer-adv','m5stack-atom-matrix','m5stack-stackchan','m5stack-stopwatch','m5stack-tab5+c6',
   'm5stack-paperdiy','m5stack-papers3','m5stack-papermono','m5stack-papercolor',
+  'm5stack-atomu','m5stack-atom-echo','m5stack-atoms3r','m5stack-stickc-plus2','m5stack-cardputer','m5stack-corematrix',
 ]}});
+for(const device of ['atomu','atom-echo']){
+  const atom=mixed.cases.filter(row=>row.device===device);
+  assert.deepEqual(atom.map(row=>[row.lane,row.example,row.fixtureId,row.diagnostic]),
+    [['esp32sim','audio-and-button',device,undefined]]);
+  assert.match(atom[0].firmwareSHA256,/^[a-f0-9]{64}$/);
+}
+for(const [device,examples] of [
+  ['atoms3r',['probe']],
+  ['stickc-plus2',['probe','stock-v2.5.3','peripherals']],
+  ['cardputer',['probe','full-keyboard']],
+]){
+  const rows=mixed.cases.filter(row=>row.device===device);
+  assert.deepEqual(rows.filter(row=>!row.diagnostic).map(row=>row.example),examples);
+  assert.ok(rows.filter(row=>row.lane!=='esp32sim').every(row=>row.diagnostic));
+}
 assert.equal(mixed.cases.filter(row=>row.lane==='esp32sim'&&row.device==='cores3').length,3);
 assert.equal(mixed.cases.find(row=>row.lane==='esp32sim'&&row.device==='cardputer-adv').keyboardCases,11);
 assert.ok(mixed.cases.filter(row=>row.device==='cores3'&&row.lane!=='esp32sim').every(row=>row.diagnostic));
@@ -377,7 +393,35 @@ assert.deepEqual(stackchan.filter(row=>!row.diagnostic).map(row=>[row.lane,row.e
 ]);
 assert.deepEqual(stackchan.filter(row=>row.diagnostic).map(row=>row.lane),
   ['uiflow-editor','uiflow-buttons','stackchan-body-touch','fixed']);
-assert.ok(!mixed.cases.find(row=>row.device==='corematrix'&&row.lane==='fixed').diagnostic);
+const corematrix=mixed.cases.filter(row=>row.device==='corematrix');
+const [corematrixStock]=corematrix.filter(row=>!row.diagnostic);
+assert.deepEqual(corematrix.filter(row=>!row.diagnostic).map(row=>[row.lane,row.example,row.script]),[
+  ['esp32sim','stock-v2.5.4','test_public_qemu_corematrix_stock.mjs'],
+]);
+assert.match(corematrixStock.firmwareSHA256,/^[a-f0-9]{64}$/);
+assert.deepEqual(corematrix.filter(row=>row.diagnostic).map(row=>row.lane),['uiflow-editor','uiflow-buttons','fixed']);
+const corematrixRuntime={source:{commit:'f'.repeat(40)},wasm:{sha256:'1'.repeat(64)},extra_roms:{esp32c61:{sha256:'2'.repeat(64)}}};
+const corematrixBinding={runtime:corematrixRuntime,manifestHash:'3'.repeat(64),scriptHash:'4'.repeat(64)};
+const corematrixEvidence={status:'PASS',device:'corematrix',engine:'esp32sim',
+  defaultSelection:{device:'corematrix',engine:'esp32sim'},
+  firmware:{sha256:corematrixStock.firmwareSHA256,flashSha256:'5'.repeat(64)},
+  runtime:{deviceId:'corematrix',profile:'m5stack-corematrix',sourceCommit:corematrixRuntime.source.commit,
+    wasmSha256:corematrixRuntime.wasm.sha256,romSha256:corematrixRuntime.extra_roms.esp32c61.sha256,
+    firmwareInputSha256:corematrixStock.firmwareSHA256,firmwareRuntimeSha256:'5'.repeat(64),stockRepl:true},
+  provenance:{site_manifest_sha256:corematrixBinding.manifestHash,
+    test_script:{path:'platform/tests/'+corematrixStock.script,sha256:corematrixBinding.scriptHash}},
+  worker_targets:{observed:1,live:0},interaction:{stock:{litPixels:36},usbTX:{payloadBytes:216},
+    frames:Array(9).fill({}),quickstart:{litPixels:38}},
+};
+checkEsp32simCase(corematrixStock,corematrixEvidence,corematrixBinding);
+for(const change of [
+  copy=>copy.defaultSelection.engine='qemu-wasm',copy=>copy.runtime.firmwareInputSha256='6'.repeat(64),
+  copy=>copy.runtime.wasmSha256='7'.repeat(64),copy=>copy.provenance.site_manifest_sha256='8'.repeat(64),
+  copy=>copy.worker_targets.live=1,copy=>copy.interaction.frames.pop(),
+]){
+  const copy=structuredClone(corematrixEvidence);change(copy);
+  assert.throws(()=>checkEsp32simCase(corematrixStock,copy,corematrixBinding));
+}
 const stopwatch=mixed.cases.filter(row=>row.device==='stopwatch');
 assert.deepEqual(stopwatch.filter(row=>!row.diagnostic).map(row=>[row.lane,row.example]),[
   ['esp32sim','probe'],['esp32sim','stock-v2.5.3'],['esp32sim','stock-v2.5.5'],['esp32sim','uiflow-editor'],

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
+import {readFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {findPublicButtonPointerTarget} from './public_qemu_button_pointer.mjs';
 import {runPublicStockGuest} from './public_qemu_stock_guest.mjs';
@@ -16,6 +17,17 @@ const bootMarkers=['V2.5.4','WiFi initialized','SSID: Not Found',
   'M5Stack CoreMatrix with ESP32-C61HR8','>>> '];
 // Recorded from the stock application's 36-pixel missing-SSID cross.
 const stockCross='af95bab4e8c242863fe41f184dfb77b4ccee4cdc1f1ebf0b2521635c72425365';
+const quickstartHi=await readFile(new URL('../../tests/firmware/corematrix_backend_feasibility/uiflow_quickstart_hi.py',import.meta.url),'utf8');
+const quickstartPixels=Buffer.alloc(16*16*2);
+for(const [y,row] of [
+  '................','................','.#.....#........','.#.....#...#....',
+  '.#.....#........','.#.....#........','.#.....#...#....','.#######...#....',
+  '.#.....#...#....','.#.....#...#....','.#.....#...#....','.#.....#...#....',
+  '.#.....#...#....','.#.....#...#....','................','................',
+].entries()) for(const [x,pixel] of [...row].entries()) {
+  if(pixel==='#') quickstartPixels.writeUInt16LE(0xffff,(y*16+x)*2);
+}
+const quickstartHash=createHash('sha256').update(quickstartPixels).digest('hex');
 const usbPayload='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ'.repeat(6);
 const edges=[
   {mask:0},
@@ -62,14 +74,23 @@ assert edge == 9
 print('CM_DONE')
 `;
 
-await runPublicStockGuest({device:'corematrix',board:'esp32c61,m5corematrix=on',followBrowserDefault:true,
+const engine=process.env.M5_COREMATRIX_ENGINE || 'esp32sim';
+assert.ok(['qemu-wasm','esp32sim'].includes(engine));
+const qemu=engine==='qemu-wasm';
+await runPublicStockGuest({device:'corematrix',board:qemu?'esp32c61,m5corematrix=on':'m5stack-corematrix',
+  engine,followBrowserDefault:process.env.M5_COREMATRIX_FOLLOW_DEFAULT!=='0',
   firmware,testScript:'platform/tests/test_public_qemu_corematrix_stock.mjs',
   async exercise({page,canvas,origin,waitFrame,report,output,timeout}) {
-    assert.equal(report.runtime.romSha256,romSha256);
-    assert.equal(report.runtime.uiflowWorkbench,null,'stock image was replaced by a composed workbench image');
-    assert.equal(report.runtime.sourceCommit,report.provenance.c61_runtime_source_commit);
-    assert.ok(Object.values(report.provenance.c61_runtime_assets)
-      .some(asset=>asset.sha256===report.runtime.wasmSha256));
+    assert.ok(!report.runtime.uiflowWorkbench,'stock image was replaced by a composed workbench image');
+    if(qemu) {
+      assert.equal(report.runtime.romSha256,romSha256);
+      assert.equal(report.runtime.sourceCommit,report.provenance.c61_runtime_source_commit);
+      assert.ok(Object.values(report.provenance.c61_runtime_assets)
+        .some(asset=>asset.sha256===report.runtime.wasmSha256));
+    } else {
+      assert.equal(report.runtime.romSha256,'c4ee94d3a8e335da4ef5f30a8a1ebb9691e639f1c773f484e9ba721aa1557c2e');
+      assert.equal(report.runtime.stockRepl,true);
+    }
     await page.waitForFunction(markers=>markers.every(marker=>stockGuestRuntime.serial.includes(marker)),
       bootMarkers,{timeout});
     const stock=await waitFrame(stockCross);
@@ -124,8 +145,15 @@ await runPublicStockGuest({device:'corematrix',board:'esp32c61,m5corematrix=on',
     await page.getByText('运行完成',{exact:true}).waitFor({timeout});
     const inputs=await page.evaluate(()=>stockGuestRuntime.inputs.map(({id,down})=>({id,down})));
     assert.deepEqual(inputs,edges.slice(1).map(({id,down})=>({id,down})));
+    await page.locator('#pythonSource').fill(quickstartHi);
+    await page.locator('#pythonRunBtn').click();
+    await expectOutput('CM_QUICKSTART_HI');
+    const hi=await waitFrame(quickstartHash);
+    assert.equal(hi.sessionId,stock.sessionId);
+    assert.ok(hi.sequence>frames.at(-1).frame.sequence);
+    await page.getByText('运行完成',{exact:true}).waitFor({timeout});
     report.interaction={bootMarkers,stock:{...stock,litPixels:36},boardMarker,
       usbTX:{payloadBytes:usbPayload.length,payloadSha256:createHash('sha256').update(usbPayload).digest('hex')},
-      pointerButton:pointer.observed_hit.component,frames,inputs};
+      pointerButton:pointer.observed_hit.component,frames,inputs,quickstart:{...hi,litPixels:38}};
   },
 });

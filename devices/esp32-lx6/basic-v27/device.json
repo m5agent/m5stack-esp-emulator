@@ -4,6 +4,7 @@
   "sku": "K001-V27",
   "group": "esp32-lx6",
   "category": "core",
+  "series": "core",
   "hardware": {
     "soc": "ESP32-D0WDQ6-V3",
     "architecture": "xtensa-lx6",
@@ -102,9 +103,9 @@
     "supported": true,
     "m5ui": false,
     "firmware": {
-      "version": "v2.5.4",
+      "version": "v2.5.5",
       "firmware_id": "1897200000000000786",
-      "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000000786/2116030764468178946/bin/2116030764468178947.bin"
+      "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000000786/2122949343558189058/bin/2122949343558189059.bin"
     }
   },
   "group_label": "ESP32 LX6",

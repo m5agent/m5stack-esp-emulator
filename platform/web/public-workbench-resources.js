@@ -84,3 +84,40 @@ os.rename(${staging}, ${target})
 print('M5_RESOURCE', actual)`);
   if (installed !== expected) throw new Error('LittleFS 素材校验未完成。');
 }
+
+
+// This CA belongs to the current restricted MQTT peer and only goes into its
+// guest's volatile LittleFS. Validate the staged bytes before replacing the file.
+export async function importWorkbenchFixtureCa(pem,runner,{signal,current}) {
+  if (typeof pem!=='string' || pem.length>2048 ||
+      !/^-----BEGIN CERTIFICATE-----\n[A-Za-z0-9+/=]+\n-----END CERTIFICATE-----\n$/.test(pem)) {
+    throw new Error('虚拟 MQTT CA 无效。');
+  }
+  signal?.throwIfAborted();
+  if (!current()) throw new DOMException('设备会话已改变。','AbortError');
+  const bytes=encoder.encode(pem);
+  const expected=sha256Bytes(bytes);
+  const encoded=btoa(String.fromCharCode(...bytes));
+  const {stdout,stderr}=await runner.run(`def _m5_install_fixture_ca():
+    import os, binascii, hashlib
+    folder = "/flash/certificate"
+    dest = folder + "/emqxsl-ca.crt"
+    staged = dest + ".fixture"
+    try: os.mkdir(folder)
+    except OSError as error:
+        if error.args[0] != 17: raise
+    with open(staged,"wb") as f:
+        f.write(binascii.a2b_base64(b'${encoded}'))
+    with open(staged,"rb") as f:
+        digest = binascii.hexlify(hashlib.sha256(f.read()).digest()).decode()
+    if digest != "${expected}": raise ValueError("fixture CA digest mismatch")
+    os.rename(staged,dest)
+    print("M5_TLS_CA",digest)
+try:
+    _m5_install_fixture_ca()
+finally:
+    del _m5_install_fixture_ca
+`,{signal});
+  if (!current()) throw new DOMException('设备会话已改变。','AbortError');
+  if (stderr || stdout.trim()!==`M5_TLS_CA ${expected}`) throw new Error('虚拟 MQTT CA 导入失败。');
+}

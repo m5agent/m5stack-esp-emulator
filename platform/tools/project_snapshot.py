@@ -606,7 +606,7 @@ def render_markdown(snapshot: dict) -> str:
         "- Device Service 可创建计数只表示源码后端登记，不查询当前主机的 `backend_ready`/`creatable`；实际可创建性以设备 API 返回为准。",
         "- 普通 Device Service 请求在源码中选择 `esp32sim` 的设备："
         + "，".join(f"`{device}`" for device in snapshot["esp32sim_defaults"])
-        + "。Tab5 根据固件与面板组合选择。",
+        + "。Tab5 原生自动档案根据触控 I²C 探测选择面板。",
         "- 设备分组："
         + "，".join(
             f"`{group}` {count}"

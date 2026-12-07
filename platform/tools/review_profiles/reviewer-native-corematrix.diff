@@ -1,0 +1,105 @@
+diff --git a/service/app.py b/service/app.py
+index f4f9333..848875f 100644
+--- a/service/app.py
++++ b/service/app.py
+@@ -211,6 +211,7 @@ DEVICE_MAP = {
+     "NESSO-N1": "nesso-n1",
+ }
+ ESP32SIM_REVIEW_DEVICE_MAP = {
++    "CORE_MATRIX": "corematrix",
+     "ATOMECHOS3R": "atom-echos3r",
+     "ATOMS3LITE": "atoms3-lite",
+     "ATOMS3U": "atoms3u",
+@@ -1936,7 +1937,7 @@ class Reviewer:
+
+     def execution_plan(self, profile: str, network_config: Optional[Dict[str, Any]],
+                        claims: Dict[str, bool], *, allow_local_streams: bool = False,
+-                       review_sta: bool = True) -> Dict[str, Any]:
++                       review_sta: bool = True, validation: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+         """Choose the canonical path from the live Device Service catalog."""
+
+         catalog = self.sim.json("/devices", timeout=30)
+@@ -1946,6 +1947,24 @@ class Reviewer:
+             raise RuntimeAdmissionError("device %s is absent from the live device catalog" % profile,
+                                         self.runtime_admission_failure(profile, device))
+         config = getattr(self, "config", {})
++        if profile == "corematrix":
++            startup = {
++                "device_id": profile, "device": device, "runtime": "qemu",
++                "claims": claims, "network": network_config,
++            }
++            if network_config or self.review_runtime(startup, validation or {}) != "esp32sim":
++                raise RuntimeAdmissionError(
++                    "CoreMatrix requires an enabled esp32sim startup route",
++                    self.runtime_admission_failure(profile, device),
++                )
++            frame_size = device["runtimes"]["esp32sim"].get("frame_size")
++            return {
++                **startup, "runtime": "esp32sim", "features": {
++                    "flash": True, "serial": True, "screenshot": bool(frame_size),
++                },
++                "network_status": device.get("network_status"), "network_profiles": [],
++                "mode": "auto", "warnings": [], "profile": None, "whole_device": True,
++            }
+         native_startup = False
+         if not device.get("creatable") and profile in ESP32SIM_REVIEW_DEVICE_MAP.values():
+             if config.get("esp32sim_review_enabled") is True:
+@@ -3782,7 +3801,9 @@ class Reviewer:
+                 or fixed_softap_requested or stopwatch_sta or unit_options or managed is not None
+             )
+             try:
+-                if sta_operation and any(key in sta_operation for key in LOCAL_STREAM_FIXTURES):
++                if profile == "corematrix":
++                    execution = self.execution_plan(profile, job_network, claims, validation=validation)
++                elif sta_operation and any(key in sta_operation for key in LOCAL_STREAM_FIXTURES):
+                     execution = self.execution_plan(profile, job_network, claims, allow_local_streams=True,
+                                                     review_sta=review_sta_eligible)
+                 else:
+diff --git a/tests/test_runtime_selection.py b/tests/test_runtime_selection.py
+index a1347d7..9ae7021 100644
+--- a/tests/test_runtime_selection.py
++++ b/tests/test_runtime_selection.py
+@@ -1,6 +1,7 @@
+ import unittest
++from unittest.mock import Mock
+
+-from service.app import Reviewer
++from service.app import Reviewer, RuntimeAdmissionError
+
+
+ class ReviewRuntimeSelectionTests(unittest.TestCase):
+@@ -27,3 +28,34 @@ class ReviewRuntimeSelectionTests(unittest.TestCase):
+         self.assertEqual(reviewer.review_runtime(execution, validation | {"audio_playback": {}}), "qemu")
+         native["backend_ready"] = False
+         self.assertEqual(reviewer.review_runtime(execution, validation), "qemu")
++
++    def test_corematrix_startup_uses_native_admission_only(self):
++        reviewer = Reviewer.__new__(Reviewer)
++        reviewer.config = {
++            "esp32sim_review_enabled": True,
++            "esp32sim_review_runtime_map": {"corematrix": {"startup": "esp32sim"}},
++        }
++        native = {"backend_ready": True, "frame_size": [16, 16],
++                  "service_features": ["expanded-board-state"]}
++        device = {"device_id": "corematrix", "creatable": False,
++                  "features": {"flash": False}, "runtimes": {"esp32sim": native}}
++        reviewer.sim = Mock()
++        reviewer.sim.json.return_value = {"devices": [device]}
++        reviewer.runtime_admission_failure = Mock(return_value={})
++        self.assertEqual(reviewer.review_device("CORE_MATRIX"), "corematrix")
++        plan = reviewer.execution_plan("corematrix", {}, {})
++        self.assertEqual(plan["runtime"], "esp32sim")
++        self.assertTrue(plan["whole_device"])
++        self.assertEqual(plan["features"], {"flash": True, "serial": True, "screenshot": True})
++
++        for network, claims, validation in (
++            ({"profile": "review-sta"}, {}, None), (None, {"network_required": True}, None),
++            (None, {}, {"input_keys": ["a"]}),
++        ):
++            with self.assertRaises(RuntimeAdmissionError):
++                reviewer.execution_plan("corematrix", network, claims, validation=validation)
++        native["backend_ready"] = False
++        with self.assertRaises(RuntimeAdmissionError):
++            reviewer.execution_plan("corematrix", None, {})
++        reviewer.config["esp32sim_review_enabled"] = False
++        self.assertIsNone(reviewer.review_device("CORE_MATRIX"))

@@ -4,6 +4,7 @@
   "sku": "K016-C",
   "group": "esp32-lx6",
   "category": "stick",
+  "series": "stick",
   "hardware": {
     "soc": "ESP32-PICO-D4",
     "architecture": "xtensa-lx6",
@@ -88,9 +89,9 @@
     "supported": true,
     "m5ui": false,
     "firmware": {
-      "version": "v2.5.3",
+      "version": "v2.5.5",
       "firmware_id": "1897200000000002182",
-      "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000002182/2098280813573656577/bin/2098280813573656578.bin"
+      "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000002182/2122950005327085569/bin/2122950005327085570.bin"
     }
   },
   "group_label": "ESP32 LX6",

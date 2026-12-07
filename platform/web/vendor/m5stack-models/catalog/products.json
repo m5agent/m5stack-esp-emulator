@@ -46567,6 +46567,546 @@
         "Own clear official rear label is redrawn as full ordinary PNG;unreadable microtext omitted,not guessed;no source photograph cropped as texture."
       ],
       "nextAction": "已完成目录接入、专项/共享检查及网页加载；继续逐面视觉验收和推导尺寸核实，保持modeled。"
+    },
+    {
+      "id": "chain-captain",
+      "category": "controller",
+      "name": "Chain Captain",
+      "sku": "C160",
+      "scope": "visual-only",
+      "nominalMm": [
+        56,
+        40,
+        17
+      ],
+      "stage": "modeled",
+      "entry": "src/devices/chain-captain/index.js",
+      "export": "Model",
+      "reference": "https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/1295/C160_Chain_Captain_main-pictures_01.jpg",
+      "officialDocs": "https://docs.m5stack.com/en/chain/Chain_Captain",
+      "research": "docs/research/chain-captain/modeling.md",
+      "verification": {
+        "geometry": null,
+        "visual": null
+      },
+      "limitations": [
+        "Concealed dimensions and physical fit remain inferred."
+      ],
+      "emulatorId": "chain-captain",
+      "display": {
+        "type": "lcd",
+        "width": 240,
+        "height": 240,
+        "shape": "rect",
+        "driver": "JD9853A",
+        "touch": false,
+        "diagonal_in": 1.54
+      },
+      "integration": {
+        "displayTarget": "lcd",
+        "controlMap": {
+          "a": "a",
+          "b": "b",
+          "c": "c",
+          "power": "power"
+        }
+      },
+      "externalLeds": [
+        "rgb",
+        "charging",
+        "status"
+      ],
+      "ports": [
+        {
+          "id": "chain",
+          "label": "Port Chain",
+          "connector": "grove",
+          "face": "back",
+          "positionMm": [
+            24.65,
+            0,
+            -6.35
+          ],
+          "outward": [
+            0,
+            0,
+            -1
+          ],
+          "pins": [
+            "GND",
+            "5V",
+            "G18",
+            "G17"
+          ]
+        },
+        {
+          "id": "grove",
+          "label": "Port A",
+          "connector": "grove",
+          "face": "back",
+          "positionMm": [
+            -24.65,
+            0,
+            -6.35
+          ],
+          "outward": [
+            0,
+            0,
+            -1
+          ],
+          "pins": [
+            "GND",
+            "5V",
+            "G6",
+            "G7"
+          ]
+        },
+        {
+          "id": "usb",
+          "label": "USB-C",
+          "connector": "usb-c",
+          "face": "left",
+          "positionMm": [
+            -27.15,
+            0,
+            0.95
+          ],
+          "outward": [
+            -1,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "ext-15p",
+          "label": "Ext.Port",
+          "connector": "ext-15p",
+          "face": "bottom",
+          "positionMm": [
+            0,
+            -19.5,
+            2.05
+          ],
+          "outward": [
+            0,
+            -1,
+            0
+          ],
+          "pins": [
+            "GND",
+            "5VOUT",
+            "G13",
+            "G12",
+            "G11",
+            "G10",
+            "G9",
+            "G8",
+            "G43",
+            "G44",
+            "G0_BOOT",
+            "CHIP_EN",
+            "3V3_L2",
+            "VBAT",
+            "5VIN"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chain-encoder",
+      "category": "unit",
+      "name": "Chain Encoder",
+      "sku": "U207",
+      "scope": "visual-only",
+      "nominalMm": [
+        23.9,
+        23.9,
+        29.8
+      ],
+      "stage": "modeled",
+      "entry": "src/units/chain-encoder/index.js",
+      "export": "Model",
+      "reference": "https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/1200/U207_Chain-Encoder-main-pictuers_01.webp",
+      "officialDocs": "https://docs.m5stack.com/en/chain/Chain_Encoder",
+      "research": "docs/research/chain-encoder/modeling.md",
+      "verification": {
+        "geometry": null,
+        "visual": null
+      },
+      "limitations": [
+        "Concealed dimensions and physical fit remain inferred."
+      ],
+      "moduleExport": "GroveModule",
+      "canonicalCableInput": "grove",
+      "integration": {
+        "moduleExport": "GroveModule"
+      },
+      "ports": [
+        {
+          "id": "grove",
+          "label": "Chain IN",
+          "connector": "grove",
+          "face": "back",
+          "positionMm": [
+            -7.6,
+            0,
+            -14.1
+          ],
+          "outward": [
+            0,
+            0,
+            -1
+          ],
+          "pins": [
+            "GND",
+            "5V",
+            "RX1",
+            "TX1"
+          ]
+        },
+        {
+          "id": "out",
+          "label": "Chain OUT",
+          "connector": "grove",
+          "face": "back",
+          "positionMm": [
+            7.6,
+            0,
+            -14.1
+          ],
+          "outward": [
+            0,
+            0,
+            -1
+          ],
+          "pins": [
+            "GND",
+            "5V",
+            "TX2",
+            "RX2"
+          ]
+        }
+      ],
+      "externalLeds": [
+        "rgb"
+      ]
+    },
+    {
+      "id": "chain-joystick",
+      "category": "unit",
+      "name": "Chain Joystick",
+      "sku": "U205",
+      "scope": "visual-only",
+      "nominalMm": [
+        23.9,
+        23.9,
+        30.4
+      ],
+      "stage": "modeled",
+      "entry": "src/units/chain-joystick/index.js",
+      "export": "Model",
+      "reference": "https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/1191/U205-Chain-joystick-main-pictures-01.webp",
+      "officialDocs": "https://docs.m5stack.com/en/chain/Chain_Joystick",
+      "research": "docs/research/chain-joystick/modeling.md",
+      "verification": {
+        "geometry": null,
+        "visual": null
+      },
+      "limitations": [
+        "Concealed dimensions and physical fit remain inferred."
+      ],
+      "moduleExport": "GroveModule",
+      "canonicalCableInput": "grove",
+      "integration": {
+        "moduleExport": "GroveModule"
+      },
+      "ports": [
+        {
+          "id": "grove",
+          "label": "Chain IN",
+          "connector": "grove",
+          "face": "back",
+          "positionMm": [
+            -7.6,
+            0,
+            -13.5
+          ],
+          "outward": [
+            0,
+            0,
+            -1
+          ],
+          "pins": [
+            "GND",
+            "5V",
+            "RX1",
+            "TX1"
+          ]
+        },
+        {
+          "id": "out",
+          "label": "Chain OUT",
+          "connector": "grove",
+          "face": "back",
+          "positionMm": [
+            7.6,
+            0,
+            -13.5
+          ],
+          "outward": [
+            0,
+            0,
+            -1
+          ],
+          "pins": [
+            "GND",
+            "5V",
+            "TX2",
+            "RX2"
+          ]
+        }
+      ],
+      "externalLeds": [
+        "rgb"
+      ]
+    },
+    {
+      "id": "chain-key",
+      "category": "unit",
+      "name": "Chain Key",
+      "sku": "U206",
+      "scope": "visual-only",
+      "nominalMm": [
+        23.9,
+        23.9,
+        34.4
+      ],
+      "stage": "modeled",
+      "entry": "src/units/chain-key/index.js",
+      "export": "Model",
+      "reference": "https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/1192/U206-Chain-key-main-pictures-01.webp",
+      "officialDocs": "https://docs.m5stack.com/en/chain/Chain_Key",
+      "research": "docs/research/chain-key/modeling.md",
+      "verification": {
+        "geometry": null,
+        "visual": null
+      },
+      "limitations": [
+        "Concealed dimensions and physical fit remain inferred."
+      ],
+      "moduleExport": "GroveModule",
+      "canonicalCableInput": "grove",
+      "integration": {
+        "moduleExport": "GroveModule"
+      },
+      "ports": [
+        {
+          "id": "grove",
+          "label": "Chain IN",
+          "connector": "grove",
+          "face": "back",
+          "positionMm": [
+            -7.6,
+            0,
+            -16.4
+          ],
+          "outward": [
+            0,
+            0,
+            -1
+          ],
+          "pins": [
+            "GND",
+            "5V",
+            "RX1",
+            "TX1"
+          ]
+        },
+        {
+          "id": "out",
+          "label": "Chain OUT",
+          "connector": "grove",
+          "face": "back",
+          "positionMm": [
+            7.6,
+            0,
+            -16.4
+          ],
+          "outward": [
+            0,
+            0,
+            -1
+          ],
+          "pins": [
+            "GND",
+            "5V",
+            "TX2",
+            "RX2"
+          ]
+        }
+      ],
+      "externalLeds": [
+        "rgb1",
+        "rgb2"
+      ]
+    },
+    {
+      "id": "chain-angle",
+      "category": "unit",
+      "name": "Chain Angle",
+      "sku": "U208",
+      "scope": "visual-only",
+      "nominalMm": [
+        23.9,
+        23.9,
+        28.2
+      ],
+      "stage": "modeled",
+      "entry": "src/units/chain-angle/index.js",
+      "export": "Model",
+      "reference": "https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/1197/U208-Chain-Angle-main-pictures_01.webp",
+      "officialDocs": "https://docs.m5stack.com/en/chain/Chain_Angle",
+      "research": "docs/research/chain-angle/modeling.md",
+      "verification": {
+        "geometry": null,
+        "visual": null
+      },
+      "limitations": [
+        "Concealed dimensions and physical fit remain inferred."
+      ],
+      "moduleExport": "GroveModule",
+      "canonicalCableInput": "grove",
+      "integration": {
+        "moduleExport": "GroveModule"
+      },
+      "ports": [
+        {
+          "id": "grove",
+          "label": "Chain IN",
+          "connector": "grove",
+          "face": "back",
+          "positionMm": [
+            -7.6,
+            0,
+            -13.3
+          ],
+          "outward": [
+            0,
+            0,
+            -1
+          ],
+          "pins": [
+            "GND",
+            "5V",
+            "RX1",
+            "TX1"
+          ]
+        },
+        {
+          "id": "out",
+          "label": "Chain OUT",
+          "connector": "grove",
+          "face": "back",
+          "positionMm": [
+            7.6,
+            0,
+            -13.3
+          ],
+          "outward": [
+            0,
+            0,
+            -1
+          ],
+          "pins": [
+            "GND",
+            "5V",
+            "TX2",
+            "RX2"
+          ]
+        }
+      ],
+      "externalLeds": [
+        "rgb"
+      ]
+    },
+    {
+      "id": "chain-tof",
+      "category": "unit",
+      "name": "Chain ToF",
+      "sku": "U209",
+      "scope": "visual-only",
+      "nominalMm": [
+        23.9,
+        23.9,
+        16
+      ],
+      "stage": "modeled",
+      "entry": "src/units/chain-tof/index.js",
+      "export": "Model",
+      "reference": "https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/1199/U209_main_pictures_01.webp",
+      "officialDocs": "https://docs.m5stack.com/en/chain/Chain_ToF",
+      "research": "docs/research/chain-tof/modeling.md",
+      "verification": {
+        "geometry": null,
+        "visual": null
+      },
+      "limitations": [
+        "Concealed dimensions and physical fit remain inferred."
+      ],
+      "moduleExport": "GroveModule",
+      "canonicalCableInput": "grove",
+      "integration": {
+        "moduleExport": "GroveModule"
+      },
+      "ports": [
+        {
+          "id": "grove",
+          "label": "Chain IN",
+          "connector": "grove",
+          "face": "back",
+          "positionMm": [
+            -7.6,
+            0,
+            -7.2
+          ],
+          "outward": [
+            0,
+            0,
+            -1
+          ],
+          "pins": [
+            "GND",
+            "5V",
+            "RX1",
+            "TX1"
+          ]
+        },
+        {
+          "id": "out",
+          "label": "Chain OUT",
+          "connector": "grove",
+          "face": "back",
+          "positionMm": [
+            7.6,
+            0,
+            -7.2
+          ],
+          "outward": [
+            0,
+            0,
+            -1
+          ],
+          "pins": [
+            "GND",
+            "5V",
+            "TX2",
+            "RX2"
+          ]
+        }
+      ],
+      "externalLeds": [
+        "rgb"
+      ]
     }
   ],
   "artworkPolicy": "Only reviewed raster stickers are distributed. CSV, private source mappings, vector originals and vector intermediates remain outside the repository. Photographic sticker crops remain disabled. Official physical adhesive films may span factory recesses; artwork must not substitute for missing assembly geometry."

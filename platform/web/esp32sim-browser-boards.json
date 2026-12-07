@@ -401,7 +401,7 @@
       }
     },
     "execution": "browser-wasm",
-    "preferQemu": true,
+    "preferQemu": false,
     "referenceVersion": "v2.5.3",
     "referenceSha256": "91c0f97c904271d4c47d240165fbf5589d44aa0d753ca17d685bfdce5bff199a",
     "probeSha256": "39c8204958c09516407ee6743d532777b7ac81f7650d2fbf7c1038587b361a80"
@@ -477,11 +477,12 @@
       "buttons": {
         "a": 37,
         "b": 39,
-        "power": 35
+        "power": 35,
+        "p": 35
       }
     },
     "execution": "browser-wasm",
-    "preferQemu": true,
+    "preferQemu": false,
     "referenceVersion": "v2.5.3",
     "referenceSha256": "712fd8ca7d232ca84b1214610b7b7933bca4f19233258736d0db33147b4342dc",
     "probeSha256": "bcdcac7a7590153c4d4db05a3ff9f3e4b84d8678740d0dc27851c2425e431f68"
@@ -748,6 +749,28 @@
     "preferQemu": false
   },
   {
+    "deviceId": "corep4x",
+    "board": "m5stack-corep4x",
+    "chip": "esp32p4",
+    "romChip": "esp32p4-rev3",
+    "flashMb": 16,
+    "psramMb": 32,
+    "jit": true,
+    "display": {
+      "width": 480,
+      "height": 480
+    },
+    "panel": "st7102",
+    "inputs": {
+      "touch": true,
+      "buttons": {}
+    },
+    "execution": "browser-wasm",
+    "preferQemu": false,
+    "referenceVersion": "Factory UserDemo",
+    "referenceSha256": "858b1c2194a9be201731c141ce87f4887149affef36b343cbc9761fddb278970"
+  },
+  {
     "deviceId": "tab5",
     "board": "m5stack-tab5+c6",
     "rev3Board": "m5stack-tab5-rev3+c6",
@@ -811,6 +834,101 @@
       },
       "encoder": true,
       "encoderButton": "press"
+    },
+    "execution": "browser-wasm",
+    "preferQemu": false
+  },
+  {
+    "deviceId": "atomu",
+    "board": "m5stack-atomu",
+    "chip": "esp32",
+    "flashMb": 4,
+    "psramMb": 0,
+    "jit": true,
+    "display": null,
+    "panel": "ws2812",
+    "inputs": {
+      "touch": false,
+      "microphone": true,
+      "buttons": {
+        "button": 39,
+        "a": 39
+      }
+    },
+    "execution": "browser-wasm",
+    "ledTargets": [
+      "led"
+    ],
+    "referenceVersion": "v0.1",
+    "referenceUrl": "https://m5burner-cdn.m5stack.com/community/1/2099000000000000001/2117190240810143746/bin/2117190240810143747.bin",
+    "referenceSha256": "59e1236f6c47140270fa485ece305a7a8c36a4fbda96d59f2359c75219ab5497",
+    "probeSha256": "655ae87de16227db771a74c33322ef823ab68e5213c2d3db5124f72a82497d8e"
+  },
+  {
+    "deviceId": "atom-echo",
+    "board": "m5stack-atom-echo",
+    "chip": "esp32",
+    "flashMb": 4,
+    "psramMb": 0,
+    "jit": true,
+    "display": null,
+    "panel": "ws2812",
+    "inputs": {
+      "touch": false,
+      "microphone": true,
+      "buttons": {
+        "button": 39,
+        "a": 39
+      }
+    },
+    "execution": "browser-wasm",
+    "ledTargets": [
+      "led"
+    ],
+    "speaker": true,
+    "probeSha256": "5117d5358c3ec74ce5fc0607dda6a1b97395f60083dbe5a4ab558278a8925e01"
+  },
+  {
+    "deviceId": "corematrix",
+    "board": "m5stack-corematrix",
+    "chip": "esp32c61",
+    "flashMb": 16,
+    "psramMb": 8,
+    "jit": false,
+    "display": {
+      "width": 16,
+      "height": 16
+    },
+    "panel": "tm1680",
+    "inputs": {
+      "touch": false,
+      "powerKey": true
+    },
+    "execution": "browser-wasm",
+    "preferQemu": false,
+    "referenceVersion": "v2.5.4",
+    "referenceSha256": "0bfbe5a4acb467d93a7ded2186a4f73adea37511869328b563c15ab73163a018",
+    "referenceUrl": "https://m5burner-cdn.m5stack.com/community/1/2104482080746106881/2116030913772818433/bin/2116030913772818434.bin"
+  },
+  {
+    "deviceId": "chain-captain",
+    "board": "m5stack-chain-captain",
+    "chip": "esp32s3",
+    "flashMb": 16,
+    "psramMb": 8,
+    "jit": true,
+    "display": {
+      "width": 240,
+      "height": 240
+    },
+    "panel": "jd9853a",
+    "inputs": {
+      "touch": false,
+      "buttons": {
+        "a": 1,
+        "b": 4,
+        "c": 5
+      }
     },
     "execution": "browser-wasm",
     "preferQemu": false

@@ -1,0 +1,74 @@
+{
+  "m5paper": {
+    "source_sha256": "238ffdd972b45663aa7a692233c336da9958d7ec73a28500f0486a920cf44a98",
+    "flash_sha256": "35cc2f99e2339e6c11cba5057931c27abf4d99d100a0d259b4052f1b0e3c2e73",
+    "progress": {
+      "schema_version": 1,
+      "source": "runtime",
+      "kind": "retired_instructions",
+      "value": 65483820,
+      "cores": [
+        {
+          "id": 0,
+          "retired": 11311080
+        },
+        {
+          "id": 1,
+          "retired": 54172740
+        }
+      ],
+      "virtual_time_ns": 10083011825,
+      "reset_count": 0,
+      "last_reset_reason": null
+    },
+    "nonblank": true,
+    "cleanup": "stopped",
+    "frame_sha256": "baa4569e516dbac6c572988a401a678b06b0d24ca6d3cbfab726eeceba95ecd0",
+    "board": "m5stack-m5paper",
+    "binary_sha256": "59f576d1dd38e0cb4de339668561a40774c74e59fb880009cbb247c293e949d6",
+    "runtime_commit": "8289350812553ec2d812a4bad0f0b9ed5f4e5a20",
+    "button_accepted": true,
+    "firmware": "Slow Draw v1.0.0",
+    "app_sha256": "804c009867a603b034cbe7a83595b0e1656f8ba849a16f90014ba1f640f13b54",
+    "boot_base_sha256": "038a89528ef889ebf16d1d96dfba31a59a38b8cac41de9d681d18ea2bc9d9dfe",
+    "boot_context": "Arduino-ESP32 2.0.17 plus PlatformIO espressif32 6.11.0 m5stack-fire partition layout, OTA 0 at 0x10000",
+    "first_candidate": {
+      "nonblank": true,
+      "reset_count": 3,
+      "last_reset_reason": 16
+    },
+    "wake_marker": "SDWAKE cause=2",
+    "pixels": [
+      960,
+      540
+    ]
+  },
+  "unit-c6l": {
+    "source_sha256": "35127f1699b3034fcd1730b312a91991ea637359f519f8f5797ac3ab1ab18696",
+    "flash_sha256": "3bacf1e9d54d8942e80fb5fd3ba41d655794fc6e27a656dd16c9e6995f3a34c2",
+    "progress": {
+      "schema_version": 1,
+      "source": "runtime",
+      "kind": "retired_instructions",
+      "value": 1381649772,
+      "cores": [
+        {
+          "id": 0,
+          "retired": 1381649772
+        }
+      ],
+      "virtual_time_ns": 10120003975,
+      "reset_count": 0,
+      "last_reset_reason": null
+    },
+    "nonblank": true,
+    "cleanup": "stopped",
+    "frame_sha256": "caf4878281b2fdf333932fc1a995707d2fff1d7062b565465a4582eaca3b0fd8",
+    "board": "m5stack-unit-c6l",
+    "binary_sha256": "59f576d1dd38e0cb4de339668561a40774c74e59fb880009cbb247c293e949d6",
+    "runtime_commit": "8289350812553ec2d812a4bad0f0b9ed5f4e5a20",
+    "button_accepted": true,
+    "firmware": "MeshCore repeater v1.18.0",
+    "input": "SYS KEY timed tap"
+  }
+}

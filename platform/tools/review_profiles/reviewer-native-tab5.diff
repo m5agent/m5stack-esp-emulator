@@ -1,0 +1,221 @@
+diff --git a/service/app.py b/service/app.py
+index a35c8ba..57a235f 100644
+--- a/service/app.py
++++ b/service/app.py
+@@ -2528,4 +2528,5 @@ class Reviewer:
+                          *, native_dsi_touch: bool = False, tab5_power_model: Optional[str] = None,
+                          tab5_touch_vertical_tolerance: int = 0,
++                         tab5_post_frame_seconds: Optional[int] = None,
+                          firmware_sha256: Optional[str] = None,
+                          expected_runtime: str = "qemu",
+@@ -2585,4 +2586,5 @@ class Reviewer:
+                 self.sim, sid, touch_plan, current, evidence, terminal_available=terminal_available,
+                 vertical_tolerance=tab5_touch_vertical_tolerance,
++                post_frame_seconds=tab5_post_frame_seconds,
+                 **({"speaker": tab5_speaker} if tab5_speaker else {}),
+             )
+@@ -4544,4 +4546,5 @@ class Reviewer:
+                         native_dsi_touch=native_dsi_touch, tab5_power_model=tab5.get("power_model"),
+                         tab5_touch_vertical_tolerance=int(esp32sim_tab5 and tab5_userdemo_review),
++                        tab5_post_frame_seconds=40 if esp32sim_tab5 and tab5_userdemo_review else None,
+                         firmware_sha256=fw["sha256"], sd_admission=sd_admission,
+                         expected_runtime=runtime,
+diff --git a/service/panel_touch_plan.py b/service/panel_touch_plan.py
+index 17c49d1..e63a694 100644
+--- a/service/panel_touch_plan.py
++++ b/service/panel_touch_plan.py
+@@ -135,5 +135,5 @@ def _verify_tab5_power_hold(api, route, session_id, spec, item, assertion, timeo
+
+ def execute_panel_touch_plan(sim, session_id, plan, frame, evidence, *, terminal_available=True,
+-                             speaker=None, vertical_tolerance=0):
++                             speaker=None, vertical_tolerance=0, post_frame_seconds=None):
+     """Deliver each touch after its observed precondition, then verify its postcondition."""
+     route = "/sessions/" + session_id
+@@ -201,4 +201,7 @@ def execute_panel_touch_plan(sim, session_id, plan, frame, evidence, *, terminal
+             item["frame_before_sha256"] = hashlib.sha256(before).hexdigest()
+             (evidence / ("interaction-" + name + "-before.png")).write_bytes(before)
++            if post_frame_seconds is not None:
++                deadline = time.monotonic() + step["timeout_seconds"]
++
+             def request_timeout():
+                 remaining = deadline - time.monotonic()
+@@ -235,5 +238,8 @@ def execute_panel_touch_plan(sim, session_id, plan, frame, evidence, *, terminal
+                     assertion["reason"] = "same-session native hold timing was not verified"
+                     continue
+-            after, observed, matched = await_frame(before, step, "after_sha256", deadline)
++            # The native panel readback can take longer than an input step.
++            # Give the pinned playback plan a separate post-input window.
++            frame_deadline = time.monotonic() + post_frame_seconds if post_frame_seconds else deadline
++            after, observed, matched = await_frame(before, step, "after_sha256", frame_deadline)
+             assertion["observed_after_region_sha256"] = observed
+             if vertical_tolerance and matched is not None:
+diff --git a/service/tab5_speaker_review.py b/service/tab5_speaker_review.py
+index 121bdc6..a62c57b 100644
+--- a/service/tab5_speaker_review.py
++++ b/service/tab5_speaker_review.py
+@@ -26,4 +26,6 @@ LAYOUT = {"source": SOURCE, "sample_format": "s16le", "sample_rate_hz": 48000, "
+ QUIET_BYTES = 4096 * 4
+ TRANSIENT_BYTES = LAYOUT["sample_rate_hz"] * 4
++# The native playback starts after two seconds of guest PCM on the pinned firmware.
++ESP32SIM_TRANSIENT_BYTES = 2 * TRANSIENT_BYTES
+ PLAYBACK_BYTES = LAYOUT["sample_rate_hz"] * 4
+ WINDOW_BYTES = QUIET_BYTES + TRANSIENT_BYTES + PLAYBACK_BYTES
+@@ -100,4 +102,6 @@ class Observation:
+         self.runtime = runtime
+         self.layout = {**LAYOUT, "source": SOURCES[runtime]}
++        self.transient_bytes = ESP32SIM_TRANSIENT_BYTES if runtime == "esp32sim" else TRANSIENT_BYTES
++        self.window_bytes = QUIET_BYTES + self.transient_bytes + PLAYBACK_BYTES
+         self.after_input = options["after_input"]
+         self.route = "/sessions/" + session_id
+@@ -152,5 +156,5 @@ class Observation:
+         try:
+             self.result["post_action_cursor"] = self._cursor(
+-                self.action_offset + TRANSIENT_BYTES + PLAYBACK_BYTES, time.monotonic() + 4.0,
++                self.action_offset + self.transient_bytes + PLAYBACK_BYTES, time.monotonic() + 4.0,
+             )
+             self.window_ready = True
+@@ -166,5 +170,5 @@ class Observation:
+         offset = self.action_offset - QUIET_BYTES
+         query = urlencode({"include": "manifest,audio", "audio_offset": offset,
+-                           "audio_limit": WINDOW_BYTES, "expected_recording_id": self.generation})
++                           "audio_limit": self.window_bytes, "expected_recording_id": self.generation})
+         try:
+             bundle = self.sim.binary(self.route + "/evidence?" + query, timeout=30)
+@@ -174,5 +178,5 @@ class Observation:
+             return self.result
+         (evidence / BUNDLE_FILE).write_bytes(bundle)
+-        measurement_start = QUIET_BYTES + TRANSIENT_BYTES
++        measurement_start = QUIET_BYTES + self.transient_bytes
+         quiet = pcm[:QUIET_BYTES]
+         transient = pcm[QUIET_BYTES:measurement_start]
+@@ -181,6 +185,6 @@ class Observation:
+         cue = _channel_rms(transient)
+         self.result.update(
+-            offset=offset, action_offset=self.action_offset, next_offset=offset + WINDOW_BYTES,
+-            measurement_offset=self.action_offset + TRANSIENT_BYTES,
++            offset=offset, action_offset=self.action_offset, next_offset=offset + self.window_bytes,
++            measurement_offset=self.action_offset + self.transient_bytes,
+             layout=self.layout, evidence_zip_sha256=sha256(bundle).hexdigest(), bundle_file=BUNDLE_FILE,
+             firmware_sha256=FIRMWARE_SHA256, recording_sha256=sha256(self.generation.encode()).hexdigest(),
+@@ -202,9 +206,9 @@ class Observation:
+
+     def _verified_pcm(self, bundle, offset):
+-        if not isinstance(bundle, bytes) or len(bundle) > WINDOW_BYTES + 128 * 1024:
++        if not isinstance(bundle, bytes) or len(bundle) > self.window_bytes + 128 * 1024:
+             raise _CursorError("tab5_audio_bundle_invalid")
+         with ZipFile(BytesIO(bundle)) as archive:
+             if (archive.getinfo("manifest.json").file_size > 128 * 1024
+-                    or archive.getinfo(_PCM_MEMBER).file_size != WINDOW_BYTES):
++                    or archive.getinfo(_PCM_MEMBER).file_size != self.window_bytes):
+                 raise _CursorError("tab5_audio_bundle_invalid")
+             manifest = json.loads(archive.read("manifest.json"))
+@@ -220,13 +224,13 @@ class Observation:
+                 raise _CursorError("tab5_audio_bundle_identity_mismatch")
+             if (any(audio.get(key) != value for key, value in self.layout.items())
+-                    or audio["offset"] != offset or audio["next_offset"] != offset + WINDOW_BYTES
+-                    or audio["bytes"] != WINDOW_BYTES or audio.get("truncated") is not False
++                    or audio["offset"] != offset or audio["next_offset"] != offset + self.window_bytes
++                    or audio["bytes"] != self.window_bytes or audio.get("truncated") is not False
+                     or type(audio.get("observed_bytes")) is not int
+-                    or audio["observed_bytes"] < offset + WINDOW_BYTES):
++                    or audio["observed_bytes"] < offset + self.window_bytes):
+                 raise _CursorError("tab5_audio_bundle_range_mismatch")
+             pcm = archive.read(_PCM_MEMBER)
+             member = manifest["files"][_PCM_MEMBER]
+             identity = sha256(pcm).hexdigest()
+-            if (len(pcm) != WINDOW_BYTES or member["size"] != WINDOW_BYTES
++            if (len(pcm) != self.window_bytes or member["size"] != self.window_bytes
+                     or identity != member["sha256"] or identity != audio["sha256"]):
+                 raise _CursorError("tab5_audio_bundle_digest_mismatch")
+diff --git a/tests/test_panel_touch_plan.py b/tests/test_panel_touch_plan.py
+index 66da25e..8b00220 100644
+--- a/tests/test_panel_touch_plan.py
++++ b/tests/test_panel_touch_plan.py
+@@ -82,4 +82,34 @@ class PanelTouchTests(unittest.TestCase):
+             self.assertEqual((Path(directory) / "interaction-touch_a.png").read_bytes(), AFTER)
+
++    def test_extended_window_keeps_exact_post_input_assertion(self):
++        from types import SimpleNamespace
++
++        seconds = 0.0
++
++        def advance(delay):
++            nonlocal seconds
++            seconds += delay
++
++        def frame(*_, **__):
++            return AFTER if seconds >= 1.5 else BEFORE
++
++        sim = Mock()
++        sim.binary.side_effect = frame
++        sim.json.return_value = {
++            "accepted": True, "raw": [2, 3], "coordinate_space": "panel-native",
++            "controller_reports": {"reports": 2, "acknowledged": 2},
++        }
++        clock = SimpleNamespace(monotonic=lambda: seconds, sleep=advance)
++
++        with tempfile.TemporaryDirectory() as directory, patch("service.panel_touch_plan.time", clock):
++            for observation_window, expected in ((None, "PARTIAL"), (2, "PASS")):
++                seconds = 0
++                rows, final = execute_panel_touch_plan(
++                    sim, "guest", tap_plan(), BEFORE, Path(directory),
++                    post_frame_seconds=observation_window,
++                )
++                self.assertEqual(rows[0]["semantic_assertion"]["status"], expected)
++                self.assertEqual(final, AFTER if expected == "PASS" else BEFORE)
++
+     def test_vertical_tolerance_requires_the_exact_shifted_crop(self):
+         shifted = picture((0, 255, 0), {(x, y + 1) for x in range(2, 6) for y in range(2, 6)})
+diff --git a/tests/test_tab5_speaker_review.py b/tests/test_tab5_speaker_review.py
+index f229853..69c300b 100644
+--- a/tests/test_tab5_speaker_review.py
++++ b/tests/test_tab5_speaker_review.py
+@@ -26,18 +26,20 @@ VISUAL = {"observed_before_region_sha256": "b" * 64, "observed_after_region_sha2
+
+
+-def cursor(size, generation=GENERATION):
++def cursor(size, generation=GENERATION, *, runtime="qemu"):
+     return {"session_id": SESSION, "firmware_sha256": review.FIRMWARE_SHA256,
+-            "source": review.SOURCE, "recording_id": generation, "available_bytes": size}
++            "source": review.SOURCES[runtime], "recording_id": generation, "available_bytes": size}
+
+
+-def bundle(*, quiet=0, transient=0, playback=1024, generation=GENERATION, declared_digest=None):
++def bundle(*, quiet=0, transient=0, playback=1024, generation=GENERATION, declared_digest=None,
++           runtime="qemu"):
+     baseline = pack("<hh", quiet, quiet) * (review.QUIET_BYTES // 4)
+-    cue = pack("<hh", transient, transient) * (review.TRANSIENT_BYTES // 4)
++    transient_bytes = review.ESP32SIM_TRANSIENT_BYTES if runtime == "esp32sim" else review.TRANSIENT_BYTES
++    cue = pack("<hh", transient, transient) * (transient_bytes // 4)
+     after = pack("<hh", playback, -playback) * (review.PLAYBACK_BYTES // 4)
+     pcm = baseline + cue + after
+     digest = sha256(pcm).hexdigest()
+     manifest = {
+-        "session": {**STOPPED, "runtime": "qemu", "device_id": "tab5", "firmware_sha256": review.FIRMWARE_SHA256},
+-        "audio": {**review.LAYOUT, "recording_id": generation,
++        "session": {**STOPPED, "runtime": runtime, "device_id": "tab5", "firmware_sha256": review.FIRMWARE_SHA256},
++        "audio": {**review.LAYOUT, "source": review.SOURCES[runtime], "recording_id": generation,
+                   "offset": OFFSET, "next_offset": OFFSET + len(pcm), "observed_bytes": OFFSET + len(pcm) + 8,
+                   "bytes": len(pcm), "sha256": declared_digest or digest, "truncated": False},
+@@ -104,4 +106,21 @@ class Tab5SpeakerEvidenceTests(unittest.TestCase):
+                                  "audio_limit":[str(review.WINDOW_BYTES)],"expected_recording_id":[GENERATION]})
+
++    def test_native_audio_observes_the_later_playback_window(self):
++        runtime = "esp32sim"
++        sim = Mock()
++        observed = review.Observation(sim, SESSION, OPTIONS, runtime)
++        sim.json.side_effect = [
++            cursor(10000, runtime=runtime), cursor(ACTION_OFFSET, runtime=runtime),
++            cursor(OFFSET + observed.window_bytes, runtime=runtime),
++        ]
++        sim.binary.return_value = bundle(runtime=runtime)
++        observed.before_touch(time.monotonic() + 2)
++        observed.after_touch(VISUAL)
++        with TemporaryDirectory() as directory:
++            result = observed.finish(STOPPED, Path(directory))
++        self.assertEqual(result["status"], "PASS")
++        self.assertEqual(result["measurement_offset"], ACTION_OFFSET + 2 * review.TRANSIENT_BYTES)
++        self.assertEqual(result["playback"]["channel_rms"], [1024.0, 1024.0])
++
+     def test_silence_wrong_generation_and_bad_digest_are_partial(self):
+         cases = [

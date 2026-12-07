@@ -4,6 +4,7 @@
   "sku": "C145 / K145",
   "group": "esp32-p4",
   "category": "tablet",
+  "series": "tab5",
   "hardware": {
     "soc": "ESP32-P4NRW32",
     "wireless_soc": "ESP32-C6-MINI-1U",
@@ -82,6 +83,7 @@
     },
     "esp32sim": {
       "board": "m5stack-tab5",
+      "default": true,
       "flash_bytes": 16777216,
       "psram_bytes": 33554432,
       "frame_size": [
@@ -100,9 +102,9 @@
     "supported": true,
     "m5ui": true,
     "firmware": {
-      "version": "v2.5.3",
+      "version": "v2.5.5",
       "firmware_id": "1897200000000002379",
-      "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000002379/2098280943676772353/bin/2098280943676772354.bin"
+      "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000002379/2122950087187316737/bin/2122950087187316738.bin"
     }
   },
   "group_label": "ESP32-P4",

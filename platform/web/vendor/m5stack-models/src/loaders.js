@@ -225,7 +225,13 @@ const bindings={
   "atom-echos3r": {load:()=>import("./devices/atom-echos3r/index.js"),exportName:"Model",moduleExport:null},
   "atoms3u": {load:()=>import("./devices/atoms3u/index.js"),exportName:"Model",moduleExport:null},
   "stickt2": {load:()=>import("./devices/stickt2/index.js"),exportName:"Model",moduleExport:null},
-  "atomu": {load:()=>import("./devices/atomu/index.js"),exportName:"Model",moduleExport:null}
+  "atomu": {load:()=>import("./devices/atomu/index.js"),exportName:"Model",moduleExport:null},
+  "chain-captain": {load:()=>import("./devices/chain-captain/index.js"),exportName:"Model",moduleExport:null},
+  "chain-encoder": {load:()=>import("./units/chain-encoder/index.js"),exportName:"Model",moduleExport:"GroveModule"},
+  "chain-joystick": {load:()=>import("./units/chain-joystick/index.js"),exportName:"Model",moduleExport:"GroveModule"},
+  "chain-key": {load:()=>import("./units/chain-key/index.js"),exportName:"Model",moduleExport:"GroveModule"},
+  "chain-angle": {load:()=>import("./units/chain-angle/index.js"),exportName:"Model",moduleExport:"GroveModule"},
+  "chain-tof": {load:()=>import("./units/chain-tof/index.js"),exportName:"Model",moduleExport:"GroveModule"}
 };
 export const implementedModelIds=Object.freeze(Object.keys(bindings));
 export async function loadModelClass(id){const b=bindings[id];if(!b)throw new Error('Visual model is not implemented: '+id);return (await b.load())[b.exportName];}

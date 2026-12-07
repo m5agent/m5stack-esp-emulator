@@ -469,6 +469,63 @@ def serial_crash_observations(console: str, stderr: str, *, native_s3: bool = Fa
     }
 
 
+def merge_stream_observations(streams: list[tuple[str, dict]]) -> dict:
+    """Combine per-console observations without counting one boot twice.
+
+    A guest that mirrors its ROM banner on UART0 and USB Serial/JTAG produces
+    the same boot on two retained streams. Per-source banner and reset counts
+    are therefore combined with ``max`` (any real extra reset still raises the
+    maximum), never by adding mirrored streams together. The panic, core-dump
+    and earlier-console evidence is taken from the first stream that carries it.
+    """
+    if not streams:
+        raise ValueError("at least one observed stream is required")
+    primary_name, primary = streams[0]
+
+    def stream_with(field: str):
+        return max(streams, key=lambda item: item[1]["boot"][field])
+
+    boot = {
+        field: stream_with(field)[1]["boot"][field]
+        for field in ("rom_banners", "idf_banners", "reboot_requests", "application_load_count")
+    }
+    reset_source = max(streams, key=lambda item: len(item[1]["boot"]["reset_reports"]))
+    boot["reset_reports"] = [dict(row) for row in reset_source[1]["boot"]["reset_reports"]]
+    loads_source = stream_with("application_load_count")
+    boot["application_loads"] = [dict(row) for row in loads_source[1]["boot"]["application_loads"]]
+    panic_stream = next(((name, observed) for name, observed in streams if observed["panic"] is not None), None)
+    dump_stream = next(
+        ((name, observed) for name, observed in streams
+         if observed["core_dump"]["status"] != "not_observed"),
+        (primary_name, primary),
+    )
+    earlier_stream = next(
+        ((name, observed) for name, observed in streams if observed.get("earlier_console") is not None),
+        None,
+    )
+    merged = {
+        "panic": panic_stream[1]["panic"] if panic_stream else None,
+        "panic_count": max(observed["panic_count"] for _, observed in streams),
+        "cpus": panic_stream[1]["cpus"] if panic_stream else [],
+        "boot": boot,
+        "task_watchdog_reports": max(observed["task_watchdog_reports"] for _, observed in streams),
+        "core_dump": dump_stream[1]["core_dump"],
+        "backend_observations": primary["backend_observations"],
+        "boot_by_source": {
+            name: {
+                "rom_banners": observed["boot"]["rom_banners"],
+                "idf_banners": observed["boot"]["idf_banners"],
+                "reboot_requests": observed["boot"]["reboot_requests"],
+                "reset_reports": len(observed["boot"]["reset_reports"]),
+            }
+            for name, observed in streams
+        },
+    }
+    if merged["panic"] is None and earlier_stream is not None:
+        merged["earlier_console"] = earlier_stream[1]["earlier_console"]
+    return merged
+
+
 def _lines_after_panic(console: str, panic: dict) -> list[str]:
     lines = [line.strip() for line in console.splitlines()]
     panic_index = len(lines) - 1 - lines[::-1].index(panic["line"])
