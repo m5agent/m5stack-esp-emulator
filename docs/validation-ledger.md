@@ -79,6 +79,25 @@ Virtual-device validation。esp32sim `d4de76199b811c45c5f222b19810d62bb7ea5ba8`
 - 模型来源为 `m5stack-models` 的
   `ecd0481f876fcb26ea8bed25ef20a3f356962614`，由 vendor manifest 记录。
 
+### 评审修订
+
+- 模型固定到 `d1abae48bf3e9507f04376b2fc4c58cdb488c9cd`。官方 STL 的
+  10,806 个装配三角面对应前边框、中框和后周框。底部开口内可见重建的
+  PCB、M5-Bus、四个安装嵌件和端口外壳。后周框到达 Z = −11.75 mm。
+- 静态工作台的照片按钮可见且禁用。3D 电源键保留固定外形，DOM 电源键禁用，
+  两处显示“电源键暂未模拟”。DOM 玻璃实测 400 × 400 CSS px、圆角 24 px，
+  有效屏幕实测 346 × 346 CSS px、圆角 2 px。
+- Virtual-device validation。Chromium 158.0.8127.108 使用本地静态导出
+  `c4517e0a718897462e04d7d3036567e56b0a960b0dbd62213920e30bc31a606b`、
+  esp32sim WASM `8db166c9c3a9ac7baf7ee215c0246914bd99781e2fd5b8f7801ae513f9630644`
+  和 Core P4X Touch 固件 `ed2f533f17c3e44d41d23457c1b55c8479ea77a8c4f75de3f185f21da9e26332`。
+  Apple M4 Metal 的 3D 屏幕和禁用 WebGL 的 DOM 屏幕向 CST3530 分别发送
+  `(238,239)` 和 `(240,240)` 的按下及释放，串口返回相同点击坐标。
+  外壳和平面屏幕显示同序号的 480 × 480 客体帧，分别为 40 和 48。
+  点击电源键没有 Worker 输入或错误提示。两次 Stop 后 Worker 和 iframe 均为 0。
+  同次导出检查 C157 六视图以及 CoreS3、Tab5、Core2、AtomS3 外观。
+  物理硬件和原生 Device Service 本轮 `NOT RUN`。
+
 ## 2026-12-06 Native Port A address reuse
 
 Virtual-device validation of stock UIFlow2 v2.5.5 on Core2, StickC Plus2 and

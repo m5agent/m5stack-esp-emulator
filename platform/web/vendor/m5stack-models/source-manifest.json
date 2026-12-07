@@ -64164,7 +64164,46 @@
         }
       ],
       "dimensionDrawing": "https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/1302/C157-CoreP4X_model_size.pdf",
-      "modeling": "src/devices/corep4x/cad-map.json"
+      "modeling": "src/devices/corep4x/cad-map.json",
+      "research": "docs/research/corep4x/modeling.md",
+      "artwork": [
+        {
+          "asset": "src/devices/corep4x/artwork/rear-board.png",
+          "kind": "reference-redraw",
+          "sourceUrl": "https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/1302/C157_CoreP4X_main_pictures_08.jpg",
+          "sha256": "a5a6e8759841f9997f174c3200e6e029d4f8adb9e4f2f8b6988abb573ae6ae99"
+        },
+        {
+          "asset": "src/devices/corep4x/artwork/rear-cpu.png",
+          "kind": "reference-redraw",
+          "sourceUrl": "https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/1302/C157_CoreP4X_main_pictures_08.jpg",
+          "sha256": "9bc3d8ce23d843a3ded5839e595e2bebd5682bae04b6cd2c880e988f287e9261"
+        },
+        {
+          "asset": "src/devices/corep4x/artwork/bottom.png",
+          "kind": "reference-redraw",
+          "sourceUrl": "https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/1302/C157_CoreP4X_main_pictures_09.jpg",
+          "sha256": "e4ddfdb4fb7b185017df3ea0e4073248e8a7c7de1c784b3c872939f9488b45ef"
+        },
+        {
+          "asset": "src/devices/corep4x/artwork/right.png",
+          "kind": "reference-redraw",
+          "sourceUrl": "https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/1302/C157_CoreP4X_main_pictures_10.jpg",
+          "sha256": "e563e367b10505cedf570c64ff4536e3a768078c1de70f603cbe8c92755a4d27"
+        },
+        {
+          "asset": "src/devices/corep4x/artwork/top.png",
+          "kind": "reference-redraw",
+          "sourceUrl": "https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/1302/C157_CoreP4X_main_pictures_11.jpg",
+          "sha256": "9f6694baccc8ecb8fa045db0cf4722c44fe1cdd03501d2cff1ee4eb12e7e82ad"
+        },
+        {
+          "asset": "src/devices/corep4x/artwork/left.png",
+          "kind": "reference-redraw",
+          "sourceUrl": "https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/1302/C157_CoreP4X_main_pictures_12.jpg",
+          "sha256": "4d755b2224b4a82553c82b842794d6c8b2b519b52edb1b7db9b1b2ddce95de66"
+        }
+      ]
     }
   ],
   "motionStructures": {

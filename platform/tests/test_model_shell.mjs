@@ -39,7 +39,7 @@ const controllerDevices = manifest.controllers.map(id => catalog.devices.find(de
 // particular, StickC Plus B/PWR and Core2's three touch areas must not silently
 // disappear while a first-button-only model smoke test remains green.
 const physicalControls = {
-  sticks3:{btnA:'a',btnB:'b',btnPWR:'p'}, cores3:{power:'p'}, corep4x:{power:'p'}, 'cardputer-adv':{boot:'boot'},
+  sticks3:{btnA:'a',btnB:'b',btnPWR:'p'}, cores3:{power:'p'}, 'cardputer-adv':{boot:'boot'},
   stopwatch:{a:'a',b:'b',power:'p'}, core2:{a:'a',b:'b',c:'c',power:'p'},
   'chain-captain':{a:'a',b:'b',c:'c'}, stackchan:{power:'p'}, papermono:{key1:'a',key2:'b',power:'p'},
   papercolor:{key1:'a',key2:'b',key3:'c',power:'p'}, nanoc6:{button:'a'},
@@ -238,6 +238,30 @@ try {
         }
         if (display.touchEnabled) { display.touch('start', 12, 34, 1); display.touch('end', 12, 34, 1); }
       }
+      let inactivePower = null;
+      if (device.id === 'corep4x') {
+        const {Box3, Vector3} = await import('three');
+        const {viewer,model} = shell;
+        const canvas = viewer.renderer.domElement;
+        viewer.setView('left', {duration:0});
+        await window.modelProbe.rendered(shell);
+        model.root.updateMatrixWorld(true);
+        const cap = model.root.getObjectByName('Left power button');
+        const point = new Box3().setFromObject(cap).getCenter(new Vector3()).project(viewer.camera);
+        const rect = canvas.getBoundingClientRect();
+        const clientX = rect.left + (point.x + 1) * rect.width / 2;
+        const clientY = rect.top + (1 - point.y) * rect.height / 2;
+        const hit = viewer.pick({clientX,clientY});
+        canvas.focus();
+        for (const type of ['keydown','keyup']) {
+          canvas.dispatchEvent(new KeyboardEvent(type,{code:'KeyP',key:'p',bubbles:true}));
+        }
+        inactivePower = {
+          cap:hit?.intersection.object.name, interactive:Boolean(hit?.component),
+          keymap:Object.values(model.keymap).includes('power'), tooltip:shell.stage.title,
+        };
+        viewer.setView('front', {duration:0});
+      }
       const button = shell.model.list('button').find(component => component.meta.electricalBehavior !== false);
       if (button) { button.press('integration-probe'); button.release('integration-probe'); }
       const allPhysicalControls=[];
@@ -343,13 +367,19 @@ try {
         id: device.id, visual_only: Boolean(device.visual_only), source: shell.root?.dataset.modelSource, ports: shell.listPorts(),
         display: display ? [display.width, display.height] : null,
         frame, controls, allPhysicalControls, bodyTouchCases, physicalAliases, pcAliases, chords, touches, resets, presentationRotation,
-        input_hint:shell.hint.textContent,
+        input_hint:shell.hint.textContent, inactivePower,
         ownership, outputs, artwork, outputEcho: raw.length - before,
       };
     }, {device, options: test.options, expectedMinimum: expectedArtwork(test),
       expectedControls:device.visual_only ? {} : physicalControls[device.id]});
     assert.equal(result.source, 'm5stack-models', `${device.id} fell back to the old renderer`);
     if (addedPanels[device.id]) assert.deepEqual(result.display, addedPanels[device.id]);
+    if (device.id === 'corep4x') {
+      assert.deepEqual(result.inactivePower, {
+        cap:'Left power button', interactive:false, keymap:false, tooltip:'电源键暂未模拟',
+      });
+      assert.deepEqual(result.controls, []);
+    }
     if (device.id === 'corematrix') assert.deepEqual(result.frame.matrix, [[0,0,0],[128,128,128],[255,255,255]]);
     if (device.visual_only) {
       assert.deepEqual(result.controls, [], `${device.id} visual-only controls must not reach a runtime`);
@@ -421,6 +451,28 @@ try {
     result.screenshots.push(await screenshot(filename + '-back'));
     result.disposal = await evaluate(() => window.modelProbe.disposeShell());
     console.log(`MODEL_CONTROLLER_PASS ${test.key} artwork=${result.artwork.layers}`);
+    if (device.id === 'corep4x') {
+      const fallback = await evaluate(async ({device}) => {
+        window.modelProbe.disposeShell();
+        const getContext = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function(type, ...args) {
+          return type.startsWith('webgl') ? null : getContext.call(this,type,...args);
+        };
+        try {
+          const {createDeviceShell} = await import('/platform/web/device-shell-factory.js');
+          const shell = await createDeviceShell(document.querySelector('#host'),device,{live:true});
+          window.testShell = shell;
+          const power = shell.controls.querySelector('[data-control-id="power"]');
+          const events = [];
+          shell.on('control', event => events.push(event));
+          for (const type of ['pointerdown','pointerup']) {
+            power.dispatchEvent(new PointerEvent(type,{bubbles:true}));
+          }
+          return {disabled:power.disabled, tooltip:power.title, events};
+        } finally { HTMLCanvasElement.prototype.getContext = getContext; }
+      }, {device});
+      assert.deepEqual(fallback, {disabled:true,tooltip:'电源键暂未模拟',events:[]});
+    }
   }
   const previewCases = selected.filter(test => test.kind === 'preview');
   for (const [index, test] of previewCases.entries()) {

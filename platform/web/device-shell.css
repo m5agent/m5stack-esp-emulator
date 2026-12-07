@@ -408,9 +408,19 @@
   box-shadow: inset 0 1px 2px #fff, 0 14px 30px #0004;
 }
 
+.device-body[data-device="corep4x"]::before {
+  content: "";
+  position: absolute;
+  width: calc(var(--screen-w) + 2 * var(--bezel));
+  height: calc(var(--screen-h) + 2 * var(--bezel));
+  border-radius: 24px;
+  background: #090b0e;
+  pointer-events: none;
+}
+
 .device-body[data-device="corep4x"] .device-screen-frame {
   border-radius: 2px;
-  box-shadow: 0 0 0 var(--bezel) #090b0e;
+  box-shadow: none;
 }
 
 .device-body[data-device="corep4x"] .device-control[data-control-id="power"] {
@@ -424,6 +434,13 @@
   border-radius: 5px;
   background: #35383c;
   font-size: 0;
+}
+
+.device-body[data-device="corep4x"] .device-control[data-control-id="power"]:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+  transform: none;
+  filter: none;
 }
 
 .device-body[data-device="corep4x"] :is(.device-label, .device-led) {

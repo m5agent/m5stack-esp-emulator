@@ -1,7 +1,7 @@
 import { M5DeviceShell } from './device-shell.js?v=20261022a';
 
-function genericShell(host, device) {
-  const shell = new M5DeviceShell(host, device);
+function genericShell(host, device, options) {
+  const shell = new M5DeviceShell(host, device, options);
   let disposed = false;
   const on = shell.on.bind(shell);
   // The legacy DOM renderer predates the common PNG/lifecycle/input contract.
@@ -44,6 +44,14 @@ function genericShell(host, device) {
 }
 
 export async function createDeviceShell(host, device, options = {}) {
+  // Neither Core P4X execution lane implements the board power key.
+  if (device.id === 'corep4x') {
+    options = {
+      ...options,
+      disabledPowerReason: '电源键暂未模拟',
+      modelOptions: { ...options.modelOptions, interactivePower: false },
+    };
+  }
   // Public visual models are loaded per device. A failed WebGL/model import
   // retains the existing renderer and ultimately the accessible generic shell.
   try {
@@ -66,8 +74,8 @@ export async function createDeviceShell(host, device, options = {}) {
       return new StickS3ThreeShell(host, renderingDevice);
     } catch (error) {
       console.warn(`${device.name} three.js renderer unavailable; using the generic shell.`, error);
-      return genericShell(host, renderingDevice);
+      return genericShell(host, renderingDevice, options);
     }
   }
-  return genericShell(host, renderingDevice);
+  return genericShell(host, renderingDevice, options);
 }

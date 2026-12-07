@@ -99,7 +99,7 @@ export class ModelDeviceShell {
     }
   }
 
-  constructor(host, device, model, { live = false } = {}) {
+  constructor(host, device, model, { live = false, disabledPowerReason } = {}) {
     this.host = host;
     this.device = device;
     this.model = model;
@@ -130,7 +130,10 @@ export class ModelDeviceShell {
     this.stage = node('div', 'three-device-stage');
     this.hint = node('div', 'three-device-hint', device.id === 'stackchan'
       ? '聚焦模型：Z 前部触摸 · X 中部触摸 · C 后部触摸 · P 电源；鼠标可触摸顶部区域'
-      : '拖拽旋转 · 滚轮缩放 · 双击复位 · 聚焦模型后使用按键');
+      : disabledPowerReason
+        ? `拖拽旋转 · 滚轮缩放 · 双击复位 · ${disabledPowerReason}`
+        : '拖拽旋转 · 滚轮缩放 · 双击复位 · 聚焦模型后使用按键');
+    if (disabledPowerReason) this.stage.title = disabledPowerReason;
     this.overlay = node('div', 'three-device-overlay');
     const card = node('div', 'three-device-overlay-card');
     this.overlayTitle = node('b');

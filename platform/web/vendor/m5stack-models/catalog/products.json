@@ -47147,7 +47147,7 @@
         "visual": null
       },
       "limitations": [
-        "Connector internals and rear electronics are simplified."
+        "The exposed rear PCB, mounting inserts, connector bodies and visible contacts are reference reconstructions. Minor PCB parts, exact traces and pin geometry, and tiny print and certification icons are omitted. Side and rear markings are partial redraws. The optional Wi-Fi module and battery are absent."
       ],
       "nextAction": "Verify fit and appearance against a production unit."
     }

@@ -342,7 +342,7 @@ class VisualSnapshotImportTests(unittest.TestCase):
 
     def test_expanded_host_models_and_runtime_inventory_are_separately_pinned(self):
         manifest = json.loads((sync.DESTINATION / "vendor-manifest.json").read_text())
-        self.assertEqual(manifest["source_commit"], "ecd0481f876fcb26ea8bed25ef20a3f356962614")
+        self.assertEqual(manifest["source_commit"], "d1abae48bf3e9507f04376b2fc4c58cdb488c9cd")
         self.assertEqual(manifest["source_commit"], sync.PINNED_COMMIT)
         self.assertEqual(manifest["documentation_source_commit"],
                          "3681a6482aff96501d44659ba5a1603246f1fe1f")

@@ -29,7 +29,7 @@ from urllib.parse import unquote, urlsplit
 ROOT = Path(__file__).resolve().parents[2]
 DESTINATION = ROOT / "platform/web/vendor/m5stack-models"
 RUNTIME_DEVICE_CATALOG = ROOT / "devices/catalog.source.json"
-PINNED_COMMIT = 'ecd0481f876fcb26ea8bed25ef20a3f356962614'
+PINNED_COMMIT = 'd1abae48bf3e9507f04376b2fc4c58cdb488c9cd'
 PUBLIC_REPOSITORY = "https://github.com/yuyun2000/m5stack-models"
 REVIEWED_LOCAL_RUNTIME_PATCHES = ({
     "id": "device-viewer-render-lifecycle-and-focus-v2",
@@ -48,7 +48,7 @@ REVIEWED_LOCAL_RUNTIME_PATCHES = ({
     "scope": "Preserve mainline boot-time pause/resume/dispose rendering and focused device input on the upstream hidden-viewport fit fix; no model, resource or firmware admission changes",
 }, {'id': 'cardputer-zero-rj45-liner-clearance',
  'adapted_from': {'issue': 'https://github.com/m5agent/m5stack-esp-emulator/issues/75', 'kind': 'local geometry correction'},
- 'source_commit': 'ecd0481f876fcb26ea8bed25ef20a3f356962614',
+ 'source_commit': 'd1abae48bf3e9507f04376b2fc4c58cdb488c9cd',
  'target': 'src/devices/cardputer-zero/ports.js',
  'upstream_sha256': 'aec19fdc527e90daf68844af0adbdfbf468edf1230f5df6d4d8e5c7b0f9cbccb',
  'effective_sha256': 'fbf7b53bbd0c878d447f8431700deede21bd8b11392eff4f9026546cf91dbbc1',
@@ -149,6 +149,12 @@ REVIEWED_RUNTIME_PNGS = {'src/devices/atom-echo/artwork/compliance.png': 'e065c8
  'src/devices/core2/artwork/reference-redraw-ext.png': '76c8cee2c43a0ec9a533a78c4d155ffd2949537d33f6b9c507deccdabc29ffea',
  'src/devices/corematrix/artwork/rear-official.png': 'c645db2ad71c3ab6235d24e1fe1283ccffa47f74ce0f19a1f5ba1a1c5db9b4b9',
  'src/devices/corematrix/artwork/side-official.png': '37c3042fc924b58b3f718d22e01d712704236c0d37b412c5ae1506769133926b',
+ 'src/devices/corep4x/artwork/bottom.png': 'e4ddfdb4fb7b185017df3ea0e4073248e8a7c7de1c784b3c872939f9488b45ef',
+ 'src/devices/corep4x/artwork/left.png': '4d755b2224b4a82553c82b842794d6c8b2b519b52edb1b7db9b1b2ddce95de66',
+ 'src/devices/corep4x/artwork/rear-board.png': 'a5a6e8759841f9997f174c3200e6e029d4f8adb9e4f2f8b6988abb573ae6ae99',
+ 'src/devices/corep4x/artwork/rear-cpu.png': '9bc3d8ce23d843a3ded5839e595e2bebd5682bae04b6cd2c880e988f287e9261',
+ 'src/devices/corep4x/artwork/right.png': 'e563e367b10505cedf570c64ff4536e3a768078c1de70f603cbe8c92755a4d27',
+ 'src/devices/corep4x/artwork/top.png': '9f6694baccc8ecb8fa045db0cf4722c44fe1cdd03501d2cff1ee4eb12e7e82ad',
  'src/devices/cores3/artwork/certification.png': '964e5b906bc2e9d91c6ece331089bee131b1c662471234fe2260d0fa83d002c7',
  'src/devices/cores3/artwork/din-dc.png': '4e91a6d58842571519bed3cafcf25cea8c449c6d8b89e8f5eb3d8b6e353ef66c',
  'src/devices/cores3/artwork/din-name.png': '9e60e39962f93773f0da8e28e907912e35dc2ecc1801f0e4df4dc5499fec7e9c',
@@ -741,6 +747,7 @@ GUIDE_ENTRY_FILES = {
 EXPLICIT_FILES = {
     "LICENSE", "THIRD_PARTY_NOTICES.md", "source-manifest.json",
     "catalog/products.json", "package.json", "package-lock.json",
+    "src/devices/corep4x/cad-map.json",
     "docs/AGENT-INTEGRATION.md", "docs/INTEGRATION.md",
     "docs/GROVE-CABLE.md", "docs/VISUAL-MOTION.md",
 }
