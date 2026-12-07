@@ -45,6 +45,20 @@ frame in a median of 3.259 s on `938b9cea` and 3.254 s on the new runtime
 retains every timing sample, the slower intermediate variant, and the original
 acceptance under `previous_runs`.
 
+### 2026-12-07 Tab5 replay after the PaperDIY merge
+
+Virtual-device validation with esp32sim `334b8fcb98963e692a5d05c775e2b76b053ed0df` on
+`m5stack-tab5-auto` repeated the original four Tab5 cold boots after merging
+the PaperDIY runtime and host updates. Errant updated its map, Jinxed drew
+its editor, and Spurious showed its StarDict setup instructions. MeshCore-P4
+passed GPS UART setup and reached the radio menu with 6 distinct nonblank
+frames and 1,517 panel scans. All four sessions had zero resets and panics.
+
+Three alternating HamRadio cold boots per runtime reached the same language
+frame in a median of 3.277 s on `6cb7d18f` and 3.253 s on the new head
+(-0.73%). The [replay summary](evidence/2026-12-07-tab5-privilege-uart/summary.json)
+retains the firmware and runtime hashes, observations and both earlier runs.
+
 ## 2026-12-07：PaperDIY / PaperS3 的 EPDiy RGB 出帧
 
 Virtual-device validation。esp32sim `03364af61329031e887eb508b89b079eae317c6b` 运行同一原版
