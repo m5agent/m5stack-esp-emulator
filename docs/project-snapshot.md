@@ -141,6 +141,7 @@
 | `RUNTIME-08` | `OPEN / under investigation` | Cardputer 工作台硬件复位后 WASM 越界 |
 | `RUNTIME-07` | `OPEN / exact execution-policy workaround validated` | StamPLC 浏览器多指令 TB 下硬件复位后 PIF 异常 |
 | `RUNTIME-10` | `OPEN / native model and fixture validation in progress` | StickS3 固件审查中的 PM1、USB、BLE HID 与 Wi-Fi monitor |
+| `RUNTIME-11` | `OPEN` | C6 BLE 基带、PHY、中断与链路层 CCM（#415） |
 | `RUNTIME-02` | `OPEN` | C6 Zigbee/802.15.4 运行时未建模 |
 | `RUNTIME-03` | `FIXED` | scheduler/DPORT、classic RMT、legacy WDT 与 stock startup 已闭环 |
 | `RUNTIME-06` | `FIXED` | ESP-NOW virtual-controller 功能边界已闭环 |
@@ -188,7 +189,7 @@
 
 - `tests/`：`187` 个可执行 Python 测试文件，分布在 `88` 个目录；`253` 个 evidence JSON。
 - `patches/`：`17` 个补丁组，`386` 个 patch 文件。
-- 文档：`788` 个 Markdown 页面；除本生成页外共 `86000` 行。
+- 文档：`788` 个 Markdown 页面；除本生成页外共 `86049` 行。
 
 ## 文档与测试
 
