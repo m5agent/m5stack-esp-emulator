@@ -29,6 +29,22 @@ binds the exact original and normalized Flash hashes to the runtime, serial
 markers, frame digests and evidence receipt. Physical hardware, dictionary
 lookup, keyboard editing, GPS fixes and RF transport were `NOT RUN`.
 
+### 2026-12-07 Merged-base Tab5 replay
+
+Virtual-device validation on `m5stack-tab5-auto` with esp32sim
+`bd653f85a273037e9a4c283a0437d8df8aefac4e` replayed the same four merged BINs.
+Errant updated its map, Jinxed drew its editor, and Spurious displayed the
+StarDict setup instructions after its first U-mode system call. MeshCore-P4
+passed GPS UART setup and reached the radio connection menu with six distinct
+nonblank frames and 1,517 panel scans. All four sessions had zero panics and
+zero resets. Evidence was collected before stopping each session.
+
+Three alternating HamRadio cold boots per revision reached the same language
+frame in a median of 3.259 s on `938b9cea` and 3.254 s on the new runtime
+(-0.15%). The [replay summary](evidence/2026-12-07-tab5-privilege-uart/summary.json)
+retains every timing sample, the slower intermediate variant, and the original
+acceptance under `previous_runs`.
+
 ## 2026-12-07 Unit C6L BLE AES 单块 DMA
 
 Virtual-device validation of issue #415 with the MeshCore v1.19.0 Unit C6L
