@@ -18,14 +18,50 @@
   "reset_count": 0,
   "panic_count": 0,
   "reboot_requests": 0,
-  "reset_reports": [{"code": "0x1", "reason": "POWERON"}],
+  "reset_reports": [
+    {
+      "code": "0x1",
+      "reason": "POWERON"
+    }
+  ],
   "serial_bytes": 918,
   "serial_sha256": "36d7078c79312ca8fdfacbc43648a3052898528644887db275c26154939fb0aa",
-  "frame_size": [64, 48],
+  "frame_size": [
+    64,
+    48
+  ],
   "frame_sha256": "97412ac673aaee185ad70d38a6475cd21f3049affc6f90951362bbb377598b49",
   "frame_observed": "blank",
   "acceptance": "no osi_assert_wrapper bt.c:451 and no software reset; the controller's AES DONE poll at 0x600A94C4 returns non-zero",
-  "next_gap": "BLE baseband (0x600A2000), PHY and the BT_MAC/BT_BB/BLE_TIMER/BLE_SEC interrupt sources remain register RAM; the controller reaches PHY setup (three pll_cal messages) and then waits without advertising",
+  "next_gap": {
+    "summary": "BLE baseband and PHY work stops after PHY calibration; the controller then waits without advertising",
+    "observed_last_registers": [
+      "0x600A1904",
+      "0x600A190C"
+    ],
+    "interrupts": {
+      "intmtx_bt_mac_source": 4,
+      "intmtx_bt_mac_cpu_line": 15,
+      "bt_mac_interrupts_observed_15s": 0,
+      "unasserted_sources": [
+        5,
+        6,
+        9,
+        10
+      ],
+      "source_names": [
+        "BT_BB",
+        "BT_BB_NMI",
+        "BLE_TIMER",
+        "BLE_SEC"
+      ]
+    },
+    "not_modelled": [
+      "BTBB 0x600A2000",
+      "BLE PHY 0x600A0800/0x600A0400",
+      "BT_MAC/BT_BB/BLE_TIMER/BLE_SEC"
+    ]
+  },
   "serial_excerpt": [
     "ESP-ROM:esp32c6-20220919",
     "rst:0x1 (POWERON),boot:0xf (SPI_FAST_FLASH_BOOT)",
