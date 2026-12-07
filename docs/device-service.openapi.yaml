@@ -6859,6 +6859,10 @@ components:
           type: string
         firmware_sha256:
           type: string
+          description: >
+            Session firmware digest. Expanding the native board Flash capacity
+            preserves the firmware record digest, including in evidence manifests.
+            The prepared Flash digest is recorded separately in flash.firmware_sha256.
         firmware_source:
           type: string
         firmware_provenance:
@@ -6918,6 +6922,7 @@ components:
           additionalProperties: true
         artifact_sha256:
           type: [string, "null"]
+          description: First source artifact digest when present. See source_artifacts for the full list.
         source_artifacts:
           type: array
           description: For uiflow, contains caller-source JSON artifact IDs, not image SHA256.

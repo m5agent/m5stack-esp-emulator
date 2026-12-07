@@ -14925,7 +14925,8 @@ class DeviceService:
         if use_esp32sim and native_board.flash != spec.flash_size:
             # Merged uploads are stored at the legacy Flash size. Use the
             # immutable upload for a smaller board and validate it below.
-            if firmware and firmware.get("kind") == "merged" and firmware_source.get("artifact_id"):
+            if (native_board.flash < spec.flash_size and firmware
+                    and firmware.get("kind") == "merged" and firmware_source.get("artifact_id")):
                 firmware_sha = firmware_source["artifact_id"]
                 firmware_path = self.artifacts.path(firmware_sha)
             spec = replace(spec, flash_size=native_board.flash)

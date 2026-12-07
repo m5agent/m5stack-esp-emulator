@@ -4808,6 +4808,13 @@ This accepts a merged image or segmented image. It does not prove that a vendor
 artifact is complete; if the source provides only an app image, the caller must
 upload the bootloader, partition table and filesystem segments as well.
 
+When esp32sim expands the board Flash capacity beyond the firmware record's
+capacity, the session and evidence manifest retain the normalized firmware
+record digest in `firmware_sha256`. `artifact_sha256` identifies the first
+source artifact, and `source_artifacts` lists all source artifacts.
+`flash.firmware_sha256` identifies the prepared Flash image at the runtime
+capacity before guest writes.
+
 ### Renew or delete
 
 ```bash
