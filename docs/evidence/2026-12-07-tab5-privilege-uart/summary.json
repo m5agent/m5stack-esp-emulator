@@ -1,0 +1,226 @@
+{
+  "validation": "virtual-device validation",
+  "date": "2026-12-07",
+  "host_source_commit": "b490175fe5eadd4811025c486206772c749e2634",
+  "device": "Tab5 (ESP32-P4)",
+  "input": "Cold boot exact merged firmware with the default blank microSD and no peripheral input",
+  "cases": [
+    {
+      "issue": "#423",
+      "app": "Errant Moving Map v0.1.1",
+      "session": "43022769de04…",
+      "firmware_sha256": "3605560af35c763f82fd4ff97e392040ef03f7446467fb66ce89f253c73e754b",
+      "flash_sha256": "b104ad8c84b767ed3f9dc6033a1041661969f156f70ff8dcccccffde8c06663b",
+      "runtime_commit": "95c8d62f933795a1c8ba2a5ebbee21b69f3c750c",
+      "runtime_binary_sha256": "d2a4e4710e43c828fefad8f39adf60619e9cd7a40e3271e983ca45bc8ae1e3d2",
+      "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+      "runtime_board": "m5stack-tab5-auto",
+      "sd_sha256": "f3771c01672902b89c1c28ef160887a2117854d1863ec8a74d1ada65bdde811e",
+      "observation": "world map and the Wi-Fi setup banner",
+      "app_frames": [
+        {
+          "path": "frame-002.png",
+          "started_s": 2.161,
+          "sampled_s": 2.384,
+          "colors": 3,
+          "nonblack": 2891,
+          "png_sha256": "7a680ef340f884d405ce00128a836d6d86599eb67372b21184dbd9e9edd22c43",
+          "pixel_sha256": "3d9cfa170b71f42f27c55ce4ea2291228748ded211704cce2610cda07db73bf0"
+        },
+        {
+          "path": "frame-003.png",
+          "started_s": 4.4,
+          "sampled_s": 4.668,
+          "colors": 48,
+          "nonblack": 784507,
+          "png_sha256": "9361c344f8829a9b9457c44ac7f87b3eea5893d5732a73dd716b78c4d45f0bd1",
+          "pixel_sha256": "c591513b124783259c432d89b18d2d0f5673f89c48367a677ba6b9450ad60889"
+        },
+        {
+          "path": "frame-007.png",
+          "started_s": 13.53,
+          "sampled_s": 13.787,
+          "colors": 51,
+          "nonblack": 878272,
+          "png_sha256": "3339a6d4bfdf542b73d568ac9d5693edfa401316f9584cd984ce86350c46a39c",
+          "pixel_sha256": "ca71fbbd8957c12051181a6ddfa799408d73dafe183dbddc33604957787c84a3"
+        }
+      ],
+      "serial_excerpt": [
+        "I (1193) feckless_umode: core 0: PMP granularity 128 bytes",
+        "I (1197) feckless_umode: app_main on core 1",
+        "W (10057) feckless_umode: 1 window of 30 ms or more without a host call; the longest 30 ms on core 1, ending at a call to gfx_h from 0x000035bc in the app",
+        "I (10304) errant: net , build none, 0 requests (0 connections, 0 failed), 0 KB, last 0 ms; tiles 0 cache, 0 card, 0 network, 0 errors"
+      ],
+      "fault_lines": [],
+      "reset_count": 0,
+      "crash_status": "no_evidence",
+      "panel_scans_final": 1228,
+      "active_state": "running",
+      "cleanup": {
+        "state": "stopped",
+        "writable_flash_retained": false
+      },
+      "serial_capture_sha256": "124710ef141057029b8273f0f4c2022fafa187465134bdd6fc8821d0b02dc41e",
+      "session_evidence_zip_sha256": "31dc36b38065a4040dceea8bffd21afb900057c12dd5a54688930b0d9466bf93",
+      "status": "PASS"
+    },
+    {
+      "issue": "#423",
+      "app": "Jinxed Writer v0.1.0",
+      "session": "65e703c8ec74…",
+      "firmware_sha256": "b3b2e572cc89546de7c87e242bd590ee89ab106c394ea41026779908a4693e2c",
+      "flash_sha256": "bdb32bedc5ae8aaf88fcccf5e5f1ce6fad738af9988c4550437a3e20343e8a63",
+      "runtime_commit": "95c8d62f933795a1c8ba2a5ebbee21b69f3c750c",
+      "runtime_binary_sha256": "d2a4e4710e43c828fefad8f39adf60619e9cd7a40e3271e983ca45bc8ae1e3d2",
+      "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+      "runtime_board": "m5stack-tab5-auto",
+      "sd_sha256": "f3771c01672902b89c1c28ef160887a2117854d1863ec8a74d1ada65bdde811e",
+      "observation": "editor cursor, dated document, and no-keyboard indicator",
+      "app_frames": [
+        {
+          "path": "frame-002.png",
+          "started_s": 2.154,
+          "sampled_s": 2.394,
+          "colors": 3,
+          "nonblack": 921600,
+          "png_sha256": "57dc8e58cb5767e07a99db61312d07e3efe34f8208249240f5b448fd3c8100fa",
+          "pixel_sha256": "5e0846db77220729b2e3c1350ffe7df09ef28ef27efe06c400034c00f8ec00e3"
+        }
+      ],
+      "serial_excerpt": [
+        "I (577) feckless_umode: core 0: PMP granularity 128 bytes",
+        "I (578) feckless_umode: app_main on core 1",
+        "W (581) jinxed: RTC time not trusted; files keep FAT's default date",
+        "I (1194) feckless_umode: thread 1: 12288 bytes of stack in the box, priority 5, core 1"
+      ],
+      "fault_lines": [],
+      "reset_count": 0,
+      "crash_status": "no_evidence",
+      "panel_scans_final": 1153,
+      "active_state": "running",
+      "cleanup": {
+        "state": "stopped",
+        "writable_flash_retained": false
+      },
+      "serial_capture_sha256": "79bcdb77763a01b1965314b6c58555556198b842a26aa00f6bd8888408d2004c",
+      "session_evidence_zip_sha256": "2e4ffab8cad935ddebddfe32285c9e232dda4d18becdfdd4e61b45c297331639",
+      "status": "PASS"
+    },
+    {
+      "issue": "#423",
+      "app": "Spurious Dictionary Reader v0.1.0",
+      "session": "361b954c2256…",
+      "firmware_sha256": "5774986f5cd107459631c87a51abd1de3702e2b79c3954cbe8b87c379deb5364",
+      "flash_sha256": "b70c3977627827d899a7b20b93fd541c61e8b3eaef4a78445294af7ac1c26f8b",
+      "runtime_commit": "95c8d62f933795a1c8ba2a5ebbee21b69f3c750c",
+      "runtime_binary_sha256": "d2a4e4710e43c828fefad8f39adf60619e9cd7a40e3271e983ca45bc8ae1e3d2",
+      "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+      "runtime_board": "m5stack-tab5-auto",
+      "sd_sha256": "f3771c01672902b89c1c28ef160887a2117854d1863ec8a74d1ada65bdde811e",
+      "observation": "Spurious No dictionary screen with StarDict instructions",
+      "app_frames": [
+        {
+          "path": "frame-002.png",
+          "started_s": 2.163,
+          "sampled_s": 2.385,
+          "colors": 4,
+          "nonblack": 921600,
+          "png_sha256": "2082b7e3125e2c4be66359b8f85fa8d56d0393a17867b569040060b24189a7e3",
+          "pixel_sha256": "51ef93fcb8a52facff546a8c0e1739498f7e7e6bc3017cbfa68b13fbba14c12e"
+        },
+        {
+          "path": "frame-003.png",
+          "started_s": 4.403,
+          "sampled_s": 4.64,
+          "colors": 4,
+          "nonblack": 921600,
+          "png_sha256": "ff2c334d1c8d9ec346e6b5090c6ff2d5d5f824534b241d9696090a05cbb5c401",
+          "pixel_sha256": "e3d8ddad5659fd594a74e69495a5516d22a94c270c24373a9b60d3c9367c2421"
+        }
+      ],
+      "serial_excerpt": [
+        "I (1342) feckless_umode: core 0: PMP granularity 128 bytes",
+        "I (1343) feckless_umode: app_main on core 1",
+        "I (1343) standalone: the reader in a box of 24576 KB"
+      ],
+      "fault_lines": [],
+      "reset_count": 0,
+      "crash_status": "no_evidence",
+      "panel_scans_final": 1147,
+      "active_state": "running",
+      "cleanup": {
+        "state": "stopped",
+        "writable_flash_retained": false
+      },
+      "serial_capture_sha256": "85133f6bddd7033e1a9319076a0ea508b44e2d2b36ae916205e7e30946547bce",
+      "session_evidence_zip_sha256": "2a56bd311f02f679db1c99827646f7959ebe42d4382e16e2055d229b265bca25",
+      "status": "PASS"
+    },
+    {
+      "issue": "#419",
+      "app": "MeshCore-P4 Tab5 v1.0.1",
+      "session": "17cce9e89792…",
+      "firmware_sha256": "f2cf86cdc1d66a4bd22e475e04fd6caf32c73eb56a7f0a0cca7c3ef3defb0837",
+      "flash_sha256": "86810613d3d791149a639174aee7b6677c26c1093cdea98afd2dc01c89731071",
+      "runtime_commit": "95c8d62f933795a1c8ba2a5ebbee21b69f3c750c",
+      "runtime_binary_sha256": "d2a4e4710e43c828fefad8f39adf60619e9cd7a40e3271e983ca45bc8ae1e3d2",
+      "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+      "runtime_board": "m5stack-tab5-auto",
+      "sd_sha256": "f3771c01672902b89c1c28ef160887a2117854d1863ec8a74d1ada65bdde811e",
+      "observation": "radio connection menu with changing framebuffer",
+      "app_frames": [
+        {
+          "path": "frame-004.png",
+          "started_s": 6.584,
+          "sampled_s": 6.837,
+          "colors": 109,
+          "nonblack": 921600,
+          "png_sha256": "63fc2eadae254076aa9ed3109be612a5e36a9a6475d719bc80e91c8ac2153e7e",
+          "pixel_sha256": "3ee435bf9744fa8c3313c42fcba57185de49e879c8529c91232b07d4bfbbf49e"
+        },
+        {
+          "path": "frame-006.png",
+          "started_s": 11.115,
+          "sampled_s": 11.374,
+          "colors": 109,
+          "nonblack": 921600,
+          "png_sha256": "18bab8cd9e0f5cdbe1c8c47a512c44b4d20bbac0ae560c99abc80972578358f1",
+          "pixel_sha256": "b13b273ff69f892f45ebb8ac863a8ad3432a577e85377f2955355d0d84936d43"
+        },
+        {
+          "path": "frame-011.png",
+          "started_s": 22.472,
+          "sampled_s": 22.771,
+          "colors": 109,
+          "nonblack": 921600,
+          "png_sha256": "6f02153efdc9f9576f0c8e37bb1289158c4011edf148dcafe6a4431d3f78074d",
+          "pixel_sha256": "7155ce2969e305a97d4ebdde4af31177423ad374e94272e36f54260d6e854baf"
+        }
+      ],
+      "serial_excerpt": [
+        "I (2639) gpio: GPIO[7]| InputEn: 0| OutputEn: 0| OpenDrain: 0| Pullup: 1| Pulldown: 0| Intr:0",
+        "I (3219) tab5-meshcore: esp_hosted_init()",
+        "I (3219) mc-native: probe no SX126x: status 0x00 mode 0, sync 0000, BUSY stuck 100ms version '' errors 0x0000",
+        "I (3239) tab5-meshcore: internal heap free 201 KB, PSRAM free 26176 KB"
+      ],
+      "fault_lines": [],
+      "reset_count": 0,
+      "crash_status": "no_evidence",
+      "panel_scans_final": 879,
+      "active_state": "running",
+      "cleanup": {
+        "state": "stopped",
+        "writable_flash_retained": false
+      },
+      "serial_capture_sha256": "1d0d3d0242d60634d5fd57ca98ec20a1e13ad05fa233a74a67528e80764439e6",
+      "session_evidence_zip_sha256": "dc4764846491e2e93ad1c35071cc128355d986e462afb257dbe20cf9ec3047c3",
+      "status": "PASS"
+    }
+  ],
+  "not_run": [
+    "Physical Tab5",
+    "Typed text or dictionary lookup",
+    "GPS fix or over-the-air MeshCore transport"
+  ]
+}

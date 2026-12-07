@@ -14,6 +14,21 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-12-07 Tab5 user-mode startup and UART2 configuration
+
+Virtual-device validation on `m5stack-tab5-auto` with esp32sim
+`95c8d62f933795a1c8ba2a5ebbee21b69f3c750c`. The three exact images in
+[#423](https://github.com/m5agent/m5stack-esp-emulator/issues/423) ran past
+their first U-mode system call. Errant Moving Map rendered the map, Jinxed
+Writer drew its editor, and Spurious Dictionary Reader showed its empty-media
+instructions. Both harts reported a 128-byte PMP granule. MeshCore-P4 1.0.1
+([#419](https://github.com/m5agent/m5stack-esp-emulator/issues/419)) logged past
+GPS UART setup, rendered the radio connection menu, and continued updating
+its framebuffer. None of the four sessions reset. The [replay summary](evidence/2026-12-07-tab5-privilege-uart/summary.json)
+binds the exact original and normalized Flash hashes to the runtime, serial
+markers, frame digests and evidence receipt. Physical hardware, dictionary
+lookup, keyboard editing, GPS fixes and RF transport were `NOT RUN`.
+
 ## 2026-12-07：ESP32-S3 cache occupy 与 LX7 索引向量访问
 
 Virtual-device validation。esp32sim `d4de76199b811c45c5f222b19810d62bb7ea5ba8`
