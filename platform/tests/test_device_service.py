@@ -982,6 +982,36 @@ class DeviceServiceUnitTests(unittest.TestCase):
             8 << 20,
         )
 
+    def test_native_flash_expansion_preserves_uploaded_firmware_identity(self):
+        device = "basic-v27"
+        image = bytearray(build_flash(chip_id=0))
+        image[0x1000:0x1040] = image[:0x40]
+        image[:0x40] = b"\xff" * 0x40
+        artifact = self.service.upload_artifact(bytes(image))["artifact_id"]
+        for kind, source in (
+            ("merged", {"artifact_id": artifact}),
+            ("segmented", {"segments": [{"offset": 0, "artifact_id": artifact}]}),
+        ):
+            with self.subTest(kind=kind):
+                firmware = self.service.create_firmware({"device_id": device, "kind": kind, **source})
+                with (mock.patch.object(device_service_module.esp32sim.Installation, "identity", return_value={}),
+                      mock.patch.object(device_service_module.Esp32SimDeviceSession, "start")):
+                    snapshot = self.service.create_session({
+                        "device_id": device, "firmware_id": firmware["firmware_id"], "runtime": "esp32sim",
+                    })
+                session = self.service.get_session(snapshot["session_id"])
+                try:
+                    self.assertEqual(snapshot["firmware_sha256"], firmware["sha256"])
+                    self.assertEqual(snapshot["artifact_sha256"], artifact)
+                    self.assertNotEqual(firmware["sha256"], artifact)
+                    prepared = self.service.prepare_flash(
+                        session.spec, session.firmware_path, session.firmware_sha, runtime="esp32sim",
+                    )
+                    padded = bytes(image).ljust(16 << 20, b"\xff")
+                    self.assertEqual(prepared["info"]["firmware_sha256"], hashlib.sha256(padded).hexdigest())
+                finally:
+                    session.stop()
+
     def test_same_merged_bytes_keep_independent_board_bindings(self):
         artifact = self.service.upload_artifact(b"\xe9" + b"X" * 1023)
         request = {"kind": "merged", "artifact_id": artifact["artifact_id"]}
