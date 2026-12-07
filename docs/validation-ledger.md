@@ -32,6 +32,37 @@ Physical Unit C6L, RF and the QEMU backend for this image are `NOT RUN`. The
 firmware, runtime, ROM, service patch, session, serial and frame hashes;
 the 64×48 frame was captured but blank.
 
+合并 PIE 基线后，`a7fa0bf7451376a6d5866e45c941409ee03a77ac`（同时包含
+`d4de7619` 与 `e400f34b`）用同一镜像重跑：session
+`2405220506ef4d8bbc680b74479d0c36`，`panic_count=0`、`reset_count=0`，
+串口与帧哈希和首次运行一致。首次 `e400f34b` 会话保留在 summary 的
+`previous_runs`，没有改写已记录的 commit。剩余基带、PHY、中断源与链路层
+CCM 缺口登记为
+[RUNTIME-11](runtime-model-gap-register.md#runtime-11c6-ble-基带phy中断与链路层-ccm415)。
+
+## 2026-12-07：ESP32-S3 cache occupy 与 LX7 索引向量访问
+
+Virtual-device validation。esp32sim `d4de76199b811c45c5f222b19810d62bb7ea5ba8`
+（binary `f1676946…2d5f`，ROM `c0ce0f33…4cfd`）在独立 Device Service（端口 20871，
+自有状态目录与 token）运行两台设备的原版固件；物理设备 `NOT RUN`。
+
+- [#365](https://github.com/m5agent/m5stack-esp-emulator/issues/365)：Cardputer /
+  FeiyuOS v0.7.7（源 BIN `4a3cc46a…07d7`，补 `0xFF` 到 8 MiB 后
+  `8e6317bc…c8a`，任务 `job-1b87ad8974fb`）。会话
+  `c8f202dee8484e8aaaf195a59544a24a`，观察 20 s：串口无
+  `StoreProhibited`、无 `Rebooting`，出现应用 `{"event":"boot","heap":282832,…}`
+  与后续 Wi-Fi 扫描事件；240×135 帧为非黑 UI（设置 · WiFi / 首次配置）。
+  `Cache_Occupy_Addr` 的 16 KiB SRAM 背书由 esp32sim `88d850a4` 引入，已包含在
+  本次 pin 中；旧审查运行时 `55fb180e` 没有它。
+- [#426](https://github.com/m5agent/m5stack-esp-emulator/issues/426)：PaperDIY /
+  EDC Book 3.2.1（`4d0d1cb8…412d`，任务 `job-53b23ff28679`）。会话
+  `d0e7fc7026c7430b9367d0db59eca0d7`，观察 40 s：越过原 0.165 s 的
+  `ee.ldxq.32`，串口无 `Unimplemented`、`panic_count=0`、`reboot_requests=0`，
+  app 完成加载。本 pin 实现 `ee.ldxq.32` 与 `ee.stxq.32`（另见
+  [运行时模型缺口](runtime-model-gap-register.md)）。首帧仍为白色：guest 以
+  LCD_CAM RGB 模式输出 241×544 帧，PaperDIY/PaperS3 板级模型没有把它交给
+  ET047TC1，显示为该固件的下一个模型缺口，未计入 #426 的关闭条件，另见 [#432](https://github.com/m5agent/m5stack-esp-emulator/issues/432)。
+  [身份、会话与串口/帧哈希](evidence/2026-12-07-s3-cache-occupy-pie/README.md)。
 ## 2026-12-06 Native Port A address reuse
 
 Virtual-device validation of stock UIFlow2 v2.5.5 on Core2, StickC Plus2 and

@@ -161,6 +161,18 @@ side-channel、电气行为和真机仍为独立 `NOT RUN`。样本自身仍因�
 2026-11-27 的[同固件对照](esp32sim-backend-benchmark-2026-11-27.md#旧问题复验)
 记录 esp32sim 的独立执行结果。旧 QEMU/esp-emu 的失败和原运行时关闭条件保留。
 
+### PaperDIY / PaperS3：EDC Book 的 LCD_CAM RGB 输出未进入 ET047TC1
+
+2026-12-07 在 esp32sim `d4de7619` 上复验 EDC Book 3.2.1（
+`4d0d1cb8…412d`，任务 `job-53b23ff28679`）。`ee.ldxq.32` 修复后固件越过
+0.165 s、无 panic、无复位循环，但首帧仍为白色：guest 在 0.088 s 把 LCD_CAM
+置为 RGB 模式（`LCD_CTRL=0xc450f806`，`LCD_RGB_MODE_EN=1`），以 241×544、
+8 bpp 通过 GDMA trigger 5 输出 70 帧；`PaperParallel` 的板级数据面只处理
+i80（`lcd_i80_data`），RGB 帧走默认空实现，ET047TC1 保持 `scans=0`，
+PaperDIY 侧 `powered=false`。这是显示数据面缺口，不是 PIE、镜像或分区问题。
+关闭条件：把该 RGB 流按驱动实际时序交给 ET047TC1 管线，并在同一原 BIN
+上观察到非空白内容帧；在此之前不把白色帧算作应用 UI 通过。跟踪
+[#432](https://github.com/m5agent/m5stack-esp-emulator/issues/432)。
 ### PaperS3：FastEPD 最后一行锁存
 
 原生 esp32sim 的 ET047TC1 模型允许符合 FastEPD 时序的最后一行 DMA 数据在下一次
@@ -364,6 +376,30 @@ StickS3 以同一固件会话的控制器与对端数据确认下列功能。矩
 原厂 PM1 MCU 指令执行、物理升级与电气、USB PHY、BLE RF 和 Wi-Fi RF
 均为 `NOT RUN`。浏览器 WASM 单独验证。剩余工作见
 [项目 Backlog](project-backlog.md)。
+
+### RUNTIME-11：C6 BLE 基带、PHY、中断与链路层 CCM（#415）
+
+| 字段 | 当前值 |
+| --- | --- |
+| 状态 | `OPEN`（`0x600A9400` 单块 AES 已修复，其余开放） |
+| 影响 | 使用真实 C6 BLE controller 的固件；没有 `--ble` + 匹配 ELF 时走原生 guest controller 的 Device Service 会话 |
+| 首次路径 | MeshCore v1.19.0 Unit C6L Companion BLE（`db509a04…`，组合 16 MiB `6570eb6f…`），BLE 初始化 |
+| 已修复 | `r_ble_hw_encrypt_block` 的 AES-128 ECB 单块 DMA：`MODE=1`、`LENGTH=16`、`DMA_ENABLE=3`、key/source/destination，成功后 `DONE`（`+0xC4`）可读。esp32sim `e400f34b` 引入，合并后 `a7fa0bf7` |
+| 当前现象 | 不再出现 `osi_assert_wrapper bt.c:451`，也不再软复位；控制台越过 SPIFFS 与 `disableCore0WDT()`，出现 PHY `pll_cal exceeds 2ms!!!`，随后空闲、没有广播 |
+| 当前阻断 | BLE 基带 `0x600A2000`、BLE PHY（`0x600A0800`/`0x600A0400` 的 PLL/PHY 校准）都只是寄存器 RAM；INTMTX 源 4/5/6/9/10（`BT_MAC`、`BT_BB`、`BT_BB_NMI`、`BLE_TIMER`、`BLE_SEC`）没有完成/事件语义——源 4 被映射到 CPU line 15，但 15 s 内 0 次中断，其余源从未断言 |
+| 链路层 CCM | `r_ble_phy_ccm_encrypt_block` 复用同一 `0x600A9400` 块（`+0x30`、`+0x38`，轮询 `+0xC0`）做链路层 CCM，当前仍落到寄存器 RAM；本轮只修复 HCI `LE Encrypt` 路径，CCM 数据面未验证 |
+| 证据 | [#415](https://github.com/m5agent/m5stack-esp-emulator/issues/415)；[同一固件证据](evidence/2026-12-07-unit-c6l-ble-aes/summary.json)；esp32sim [#43](https://github.com/m5agent/esp32sim/pull/43) |
+
+关闭条件：
+
+1. 按 guest 驱动建模 C6 BLE 基带与 PHY 的时钟、校准和握手寄存器，
+   不以 host 侧固定值代替 guest 路径；
+2. 让 INTMTX 源 4/5/6/9/10 由对应 BLE 控制器状态断言，并在同一会话中
+   观察到控制器继续初始化；
+3. 建模 `r_ble_phy_ccm_encrypt_block` 使用的 `+0x30`/`+0x38`/`+0xC0`
+   数据面，用 Core CCM 样本或真实加密链路验证密文和 MIC，而不是只置完成位；
+4. 同一固件至少到达广播或连接的可观察点；物理 RF、时序、广播内容与
+   电气行为仍单独标为 `NOT RUN`。
 
 ### RUNTIME-02：C6 Zigbee/802.15.4 运行时未建模
 
