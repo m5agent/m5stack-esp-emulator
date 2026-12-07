@@ -5578,6 +5578,32 @@ iframes both returned to zero after Stop. The browser summary records the
 earlier CDP failures, all fixture hashes and the regression results.
 [Browser replay evidence](evidence/2026-12-05-corep4x-browser-multitouch/summary.json)
 
+## 2026-12-07 Browser reference startup
+
+Virtual-device validation used the isolated Pages export and esp32sim WASM
+SHA-256 `8db166c9c3a9ac7baf7ee215c0246914bd99781e2fd5b8f7801ae513f9630644`.
+Fresh headed Chromium sessions started Core P4X, Tab5, both CoreS3 reference
+choices, Core2, Cardputer-ADV and AtomS3 without firmware uploads. Core P4X
+displayed the archived 480 × 480 touch example and reported
+`Touch clicked at 160, 230` after a browser pointer action. Tab5 displayed
+the UIFlow2 v2.5.5 launcher, and its C6 log reported ESP-Hosted RPC response
+`0x216` to request `0x116`. CoreS3's default programming environment printed
+`M5_UIFLOW_WORKBENCH_READY` with a black framebuffer, and its separate
+touch example drew a visible frame. Stop returned dedicated Workers and
+iframes to zero for each run. These results cover the browser export.
+
+## 2026-12-07 Tab5 companion archive and browser reference guard
+
+The [firmware archive PR](https://github.com/m5agent/m5stack-firmware-archive/pull/3)
+merged into `main` at `a533b674a9aa7289fd98712af829fbf8ca79c02e`. The
+existing pin `dfdbfc9979add686f0dfa316ff36e97b351c8be9` is an ancestor.
+A cross-origin GET of the pinned Tab5 companion ZIP returned HTTP 200 with
+`Access-Control-Allow-Origin: *`. Its 520,312 bytes matched SHA-256
+`73fba21169b8a518b7cc9f46681446f8a1e1b769a9084301d7501a2347b487c2`.
+The host reference contract rejected three independent changes: removing
+the CoreS3 touch download, restoring the Core P4X row without a URL, and
+restoring the old Tab5 version pin. The restored contract passed.
+
 ## 2026-12-07 Core P4X fallback and rear socket re-review
 
 - Core P4X 的银色机身、玻璃、屏幕和电源键样式以设备 ID 为作用域。

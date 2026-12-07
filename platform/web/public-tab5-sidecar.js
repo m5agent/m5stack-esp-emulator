@@ -1,8 +1,13 @@
 import { sha256Bytes } from './sha256.js';
+import { downloadFirmware } from './public-firmware.js';
 
 // ESP-Hosted 2.0.13, as pinned in scripts/esp32sim-runtime.lock.json.
 export const TAB5_SIDECAR_URL = 'https://github.com/m5agent/esp32sim/releases/download/m5-device-service-20261127/tab5-esp-hosted-2.0.13-c6.zip';
-const archiveSHA256 = '73fba21169b8a518b7cc9f46681446f8a1e1b769a9084301d7501a2347b487c2';
+export const TAB5_SIDECAR_REFERENCE = Object.freeze({
+  url: 'https://media.githubusercontent.com/media/m5agent/m5stack-firmware-archive/dfdbfc9979add686f0dfa316ff36e97b351c8be9/fixtures/tab5-esp-hosted/tab5-esp-hosted-2.0.13-c6.zip',
+  sha256: '73fba21169b8a518b7cc9f46681446f8a1e1b769a9084301d7501a2347b487c2',
+  bytes: 520312,
+});
 const files = new Map([
   ['bootloader/bootloader.bin', [0,23760,'f15f13d257f14c8c132a116bb65a52ab5c149082d0d53c92684850129008e425']],
   ['partition_table/partition-table.bin', [0x8000,3072,'0241fa0d2e573dee86756e39fb4181e61ff7218087619cab565b602df55954d6']],
@@ -11,7 +16,8 @@ const files = new Map([
 ]);
 
 export async function readTab5Sidecar(archive) {
-  if (!(archive instanceof ArrayBuffer) || archive.byteLength !== 520312
+  const {sha256:archiveSHA256, bytes} = TAB5_SIDECAR_REFERENCE;
+  if (!(archive instanceof ArrayBuffer) || archive.byteLength !== bytes
       || sha256Bytes(new Uint8Array(archive)) !== archiveSHA256)
     throw new Error('请选择已校验的 Tab5 ESP-Hosted 2.0.13 C6 ZIP 文件。');
   // Parse local headers only after verifying the entire fixed archive. No
@@ -39,4 +45,10 @@ export async function readTab5Sidecar(archive) {
   }
   if (read.size !== files.size) throw new Error('Tab5 C6 ZIP 缺少固件段。');
   return {flash:flash.buffer,archiveSHA256,flashSHA256:sha256Bytes(flash)};
+}
+
+export async function downloadTab5Sidecar(signal) {
+  const {url, sha256, bytes} = TAB5_SIDECAR_REFERENCE;
+  const result = await downloadFirmware(url, {signal, expectedSha256:sha256, maxBytes:bytes});
+  return result.bytes;
 }

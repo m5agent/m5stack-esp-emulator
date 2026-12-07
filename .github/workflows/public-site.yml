@@ -266,6 +266,8 @@ jobs:
           trap 'kill "$server"' EXIT
           export M5_BROWSER_SITE="http://127.0.0.1:4173$PUBLIC_BASE_PATH"
           curl -fsS --retry 5 --retry-connrefused "$M5_BROWSER_SITE" -o /dev/null
+          M5_PUBLIC_REFERENCE_EXPORT="$PWD/.work/public-site" M5_PUBLIC_REFERENCE_SITE="$M5_BROWSER_SITE" \
+            node platform/tests/test_public_config.mjs
           embedding_status=0
           node platform/tests/test_public_esp32sim_guest.mjs || embedding_status=$?
           boards_status=0
