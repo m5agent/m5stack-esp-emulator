@@ -55,3 +55,43 @@ and the
 [ESP-IDF v5.5.5 S3 reset reason decoder](https://github.com/espressif/esp-idf/blob/v5.5.5/components/esp_system/port/soc/esp32s3/reset_reason.c).
 The firmware probe exercises virtual-device behavior. Physical reset timing
 and PSRAM electrical retention require separate hardware measurements.
+
+## Classic MWDT1 APP-CPU reset
+
+Build the independent review probe with the same pinned SDK and the
+interrupt watchdog disabled so it does not compete for timer group 1.
+
+```sh
+tests/firmware/warm_reboot/build.sh esp32 .work/core2-mwdt1-app 16MB mwdt1-app
+python3 tests/firmware/warm_reboot/run_service.py \
+  --service "$SERVICE_URL" --token-file "$SERVICE_TOKEN_FILE" --device core2 \
+  --probe mwdt1-app --image .work/core2-mwdt1-app/core2-mwdt1-cpu-reset.bin \
+  --out .work/core2-mwdt1-app-receipt
+```
+
+After programming MWDT1 to reset a CPU at stage 0, the PRO CPU keeps running
+the original application instance. Its reset reason stays at the initial value.
+The APP CPU's reset reason changes to `0x0b`. The runner requires one PRO
+ROM and bootloader entry, the application observation, and zero Device
+Service reboots for this probe.
+
+| CPU-only reset source | Classic ESP32 | ESP32-S3 | ESP32-C6 |
+| --- | --- | --- | --- |
+| MWDT0 stage | PRO, `0x0b` | Selected PRO and/or APP, `0x0b` | HP core 0, `0x0b` |
+| MWDT1 stage | APP, `0x0b` | Selected PRO and/or APP, `0x11` | HP core 0, `0x11` |
+| RTC/LP WDT stage | Selected PRO and/or APP, `0x0d` | Selected PRO and/or APP, `0x0d` | HP core 0, `0x0d` |
+| Software CPU pulse | Addressed PRO or APP, `0x0c` | Addressed PRO or APP, `0x0c` | HP core 0, `0x0c` |
+| Classic DPORT APP reset | APP, `0x0e` | | |
+
+Classic and S3 store the reasons in the respective PRO and APP
+`RTC_CNTL_RESET_STATE` fields. The C6 stores the HP CPU reason in
+`LP_CLKRST_RESET_CAUSE`. The C6 LP core is outside the HP CPU reset target.
+The S3 `SYSTEM_CORE_1_RESETING` control holds and releases APP. The S3 IDF
+reset reason definitions have no distinct DPORT-style APP reset code.
+The C6 IDF also specifies JTAG-only HP CPU reset `0x18`. External JTAG
+reset signaling is outside the Device Service watchdog fixture.
+
+Sources [Classic TRM, reset reason table](https://documentation.espressif.com/ESP32_Technical_Reference_Manual_en.pdf#page=166),
+[S3 TRM, reset reasons](https://documentation.espressif.com/esp32-s3_technical_reference_manual_en.pdf#page=528),
+[C6 TRM, reset reasons](https://documentation.espressif.com/esp32-c6_technical_reference_manual_en.pdf#page=306),
+[ESP-IDF v5.5.5 reset definitions](https://github.com/espressif/esp-idf/tree/v5.5.5/components/soc).

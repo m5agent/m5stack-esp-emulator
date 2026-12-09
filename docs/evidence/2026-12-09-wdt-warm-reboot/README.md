@@ -39,7 +39,7 @@ WARM_BOOT count=14 raw=16 idf=7 store=00000000
 WARM_DONE
 ```
 
-The final runtime pin is `f03d840b31041f87fb6eaa0d609447ad76e1cf6c`,
+The first integrated replay used runtime `f03d840b31041f87fb6eaa0d609447ad76e1cf6c`,
 with native service executable SHA-256
 `fd8173f19a3fee024d0310ca22d2d7a105222eedeb7d5699651bfc9e57589545`.
 The four candidate boards also passed with fresh builds from the clean ESP-IDF
@@ -91,3 +91,46 @@ while True:
 ```
 
 The two panic recoveries each produced a fresh application frame under the same lease. The native 320 × 240 panel center was red before the trigger, green after the first reboot, and blue after the second. The evidence receipt records both the ROM boots and the CPU reset pulses. ESP-IDF can pulse the PRO CPU twice when the restart routine runs on the APP CPU. [ESP-IDF v5.5.5 restart routine](https://github.com/espressif/esp-idf/blob/v5.5.5/components/esp_system/port/soc/esp32s3/system_internal.c#L109-L161)
+
+## Independent review follow-up
+
+The original review observed a PRO CPU reboot and raw reason `0x11` after
+a Classic MWDT1 CPU-only stage. The same reviewed binary
+`ce20ee60d62cc876de8b390e880931e1802bf40e5829685f97c6ea1b11ce8b1c` and a fresh fixture build
+`5c61eb26085e905e4818720779d2c6bca1f9da7602d0d7c3358a3db1757f6872` both now leave PRO running and latch APP
+reason `0x0b`. Both sessions saw a single PRO ROM and bootloader entry and
+zero whole-session reboots. This is virtual-device validation. [Independent
+review and original failure](https://github.com/m5agent/agent-work-logs/blob/e87d8e555b7349b55c624b5695229f9ed51d3913/records/m5stack-esp-emulator/2026-12-09-wdt-warm-reboot-review/report.md) · [Final run and paired CPU samples](review-followup.json)
+
+```text
+MWDT1_APP_PROBE_BOOT pro=1 app=1 idf=1
+MWDT1_APP_PROBE_ARM action=cpu_reset
+MWDT1_APP_PROBE_CONFIG config=c01fc000
+MWDT1_APP_PROBE_OBS pro=1 app=11
+```
+
+The final runtime `e75673f2098d4486bbf798d907e68fed179bdb54` completed 56 warm reboots
+across CoreS3, AtomS3, Core2 and Nesso N1. Each session reached 15 ROM and
+bootloader entries, kept RTC_NOINIT across all seven triggers, returned an
+evidence ZIP while running, and stopped with its retained session record.
+The native executable, ROMs, images, STORE7 values and UART0 bytes are bound
+in the follow-up JSON. An intermediate clock refactor stopped Core2 at `rwdt-core` after ten
+resets. The final build restores Classic RWDT ticks from the RTC slow clock
+and checks that they pause during sleep. The earlier UIFlow2 program-mode
+evidence remains bound to its original runtime.
+
+Seven paired rounds compared latest fork main `ded278d7e2a1801c2f231a8798319a4672e0386f`,
+the blocked review head, and the fixed head in separate build directories.
+Every candidate workload matched the baseline's serial SHA-256 and instruction
+counts. The C6 windows use the same fixtures and options as the independent
+review. S3 Pocket Tank meets the 2% target. The S3 hello series measured
++0.95% during confirmation and +1.84% in the final paired set.
+Host user CPU medians follow.
+
+| Guest workload | Base user CPU s | Reviewed user CPU s | Fixed user CPU s | Fixed vs. base |
+| --- | ---: | ---: | ---: | ---: |
+| C6 hello, 3 s | 0.214474 | 0.256589 | 0.203905 | -4.93% |
+| C6 hello, 30 s | 2.013205 | 2.431398 | 1.925662 | -4.35% |
+| S3 hello, 3 s | 0.057401 | 0.060640 | 0.058457 | +1.84% |
+| C3 hello, 3 s | 0.347347 | 0.358032 | 0.354298 | +2.00% |
+| S3 Pocket Tank, first inference | 3.280427 | 3.371404 | 3.315029 | +1.05% |

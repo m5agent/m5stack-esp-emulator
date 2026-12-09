@@ -14,6 +14,17 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-12-09 esp32sim WDT warm reboot review follow-up
+
+Virtual-device validation. Final runtime `e75673f2098d4486bbf798d907e68fed179bdb54` replayed
+56 warm reboots through four native Device Service sessions. The independent
+Core2 MWDT1 firmware and a fresh build showed APP reset reason `0x0b` with
+the PRO application still running. Seven paired C6 hello runs measured
+-4.93% at 3 s and -4.35% at 30 s relative to current fork main, with
+identical serial and instruction counts. S3 Pocket Tank measured +1.05%
+to the first inference marker. The short S3 hello comparison measured
++1.84%. [SHA-bound serial, binaries and timing samples](evidence/2026-12-09-wdt-warm-reboot/review-followup.json)
+
 ## 2026-12-09 esp32sim WDT warm reboot
 
 Virtual-device validation through four independent Device Service sessions.

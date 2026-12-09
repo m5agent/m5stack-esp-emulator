@@ -43,7 +43,7 @@ CoreS3、AtomS3、Core2 和 Nesso N1 已通过独立 Device Service 会话的七
 各验证两次。STORE6 panic hint 由 ESP-IDF 自己读取，STORE7 与 RTC_NOINIT
 分别验证寄存器和 SRAM 的保留范围。
 CoreS3 官方 UIFlow2 v2.5.5 应用使用 Device Service 的 VFS 编程模式完成两次 TWDT 和帧更新。原厂启动菜单的 REPL 准备仍待验收。
-[同镜像前后证据](evidence/2026-12-09-wdt-warm-reboot/README.md)
+复审补齐 Classic MWDT1 的 APP-only 复位和原因码。S3 与 C6 在配置、喂狗和阶段到期时计算截止点，复验覆盖同固件串口与指令计数。[独立复审与同镜像复验](evidence/2026-12-09-wdt-warm-reboot/README.md#independent-review-follow-up)
 
 ## 社区固件同路径后续
 

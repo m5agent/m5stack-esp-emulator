@@ -7,6 +7,7 @@
   },
   "external_cases": {
     "atoms3-warm-reboot": {"device": "atoms3", "test": "tests/firmware/warm_reboot/run_service.py", "evidence": "docs/evidence/2026-12-09-wdt-warm-reboot/summary.json"},
+    "core2-mwdt1-app-reset": {"device": "core2", "test": "tests/firmware/warm_reboot/run_service.py", "evidence": "docs/evidence/2026-12-09-wdt-warm-reboot/review-followup.json"},
     "core2-warm-reboot": {"device": "core2", "test": "tests/firmware/warm_reboot/run_service.py", "evidence": "docs/evidence/2026-12-09-wdt-warm-reboot/summary.json"},
     "cores3-warm-reboot": {"device": "cores3", "test": "tests/firmware/warm_reboot/run_service.py", "evidence": "docs/evidence/2026-12-09-wdt-warm-reboot/summary.json"},
     "nesso-n1-warm-reboot": {"device": "nesso-n1", "test": "tests/firmware/warm_reboot/run_service.py", "evidence": "docs/evidence/2026-12-09-wdt-warm-reboot/summary.json"},
@@ -264,6 +265,7 @@
   "case_models": {
     "nanoc6-zigbee-lifecycle": ["ieee802154-c6", "rgb-led"],
     "atoms3-warm-reboot": [],
+    "core2-mwdt1-app-reset": [],
     "core2-warm-reboot": [],
     "cores3-warm-reboot": [],
     "nesso-n1-warm-reboot": [],
@@ -1199,6 +1201,7 @@
       ],
       "external": [
         "core2-warm-reboot",
+        "core2-mwdt1-app-reset",
         "core2-native-port-a-units",
         "core2-unified",
         "core2-atecc608",
