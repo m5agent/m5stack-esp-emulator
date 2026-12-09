@@ -14,6 +14,32 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-12-10 NanoC6 连接、GATT 读取与断开
+
+Virtual-device validation。esp32sim `6cad989255cfd1eb461eb092c54541dadb297533`
+（分支 `t3/c6-ble-connect`，base `dbd246c3`）在 NanoC6 上以 ROM 启动运行 ESP-IDF
+v5.5.5 原控制器与 NimBLE GATT 服务器（合并镜像 `ceb47b49…`，`ble controller
+commit:[4adb29e,7f63735]`）。Device Service 会话以 `{"ble":{"active_scan":true}}`
+和 `connect`/`read-uuid`/`disconnect` 输入运行：主动扫描在 37/38/39 各 2 次交换
+（T_IFS 150 µs）后，虚拟中心收到 1 个 CONNECT_IND，数据信道按 CSA #1
+（`36→4→9→…`）跳频；来宾回 `LL_FEATURE_RSP`（opcode 9）与 `LL_VERSION_IND`
+（opcode 12），并以 Find-By-Type-Value（0x07）、Read-By-Type（0x09）和 Read
+（0x0b）应答，特征值 `48656c6c6f20576f726c642073617973204e65696c`
+（"Hello World says Neil"）。`LL_TERMINATE_IND` 后来宾打印
+`server: disconnected reason=531` 并重新广播。会话 ZIP `990af3d9…`，串口
+`251012eb…`。同一交换在原生 CLI 上两次运行一致（各 70 行数据信道观测）。
+
+加密为 `FAIL`/`NOT RUN`：来宾对 `LL_ENC_REQ` 回 `LL_REJECT_EXT_IND` reason
+`0x06`（PIN or Key Missing），即使固件已预置固定 LTK 的 bond，也未出现
+`LL_START_ENC_REQ/RSP` 或加密 ATT 读取；CCM 仍只到单元级。
+
+非 BLE 对照：同一 C6 `hello_world`（IDF v5.5.5 构建）在 BLE 关闭下 7 组交替运行，
+基线 `dbd246c3` 与分支 `6cad9892` 中位 user 0.74 s / 0.73 s、均值均 0.734 s，
+指令数同为 1,600,000,000 周期、0 异常、1,010 次中断。
+
+物理 RF、WASM 和真机为 `NOT RUN`。[证据](evidence/2026-12-10-c6-ble-connection/summary.json) ·
+[设备本地复现](../tests/firmware/nanoc6_ble_link/README.md)
+
 ## 2026-12-09 NanoC6 主动扫描与虚拟中心
 
 Virtual-device validation。esp32sim `06183bc02e76a30c60ad548914f8a9e8070b7cec`（PR

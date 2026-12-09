@@ -402,19 +402,20 @@ MemTxResult、命中region、TLB、TB恢复元数据与双核IRQ/复位时序，
 
 | 字段 | 当前值 |
 | --- | --- |
-| 状态 | `OPEN`（单块 AES、NanoC6 原控制器被动广播与主动扫描通过；连接和链路层 CCM 未通过） |
+| 状态 | `OPEN`（单块 AES、NanoC6 原控制器被动广播、主动扫描、连接、GATT 读取与断开通过；加密链路未通过） |
 | 影响 | 依赖原生 C6 BLE controller 的固件。已验范围为原生 CLI 的 `--ble full`；服务与浏览器另行取证 |
 | 已修复 | `r_ble_hw_encrypt_block` 的 AES-128 ECB 单块 DMA（`0x600A9400`）。原版 MeshCore 越过原 `bt.c:451` 断言。[历史证据](evidence/2026-12-07-unit-c6l-ble-aes/summary.json) |
 | 本轮通过 | NanoC6 运行 ESP-IDF v5.5.5 原控制器，经 ROM 的 RFPLL 启停和状态轮询、1 MHz MAC 计数器、SRAM 调度与 TX 描述符，触发 BT MAC 中断源 4。被动接收端在信道 37 / 38 / 39 收到 19 / 19 / 19 个有效 PDU。原版 MeshCore Unit C6L 在同一模式通过广播复验，三个信道计数 27 / 27 / 27。 |
 | 主动扫描 | 虚拟中心按 150 µs T_IFS 应答 SCAN_REQ，来宾的 SCAN_RSP 经其自身 RX 描述符返回。CLI 4 秒内 37/38/39 各完成 38 次交换，AdvA 不变、载荷逐字节相符、无从设备断言。Device Service 会话在同一模型上取得每信道 1 次交换。 |
-| 当前阻断 | 连接：来宾接受 CONNECT_IND 后在 `r_ble_lll_conn_insert_txbuf_ahead` 触发 `Load access fault`（MEPC `0x40809f68`，MTVAL `0x4`，链路状态 `+96` 的 TX 描述符头为空），首个 LL 控制 PDU 之前即复位，数据信道无 PDU 到达对端。完整 BLE 基带与 PHY、`BT_BB` / `BT_BB_NMI` / `BLE_TIMER` / `BLE_SEC`（源 5/6/9/10）仍缺所需事件与数据面 |
-| 链路层 CCM | `0x600A9400` 的 CCM 寄存器组（`+0x28` 启动、`+0x30` 配置、`+0x38`/`+0x3C` 源与目的、`+0x40..` 会话密钥、`+0x50`/`+0x54` 计数器与 IV、`+0x60` 头、`+0xC0` 完成、`+0x34` MIC 状态）已建模为内存到内存变换；两分组解密在 MIC 不匹配时拒绝发布明文。CCM 单元向量与独立 OpenSSL 实现一致（含错密钥用例），但加密链路的端到端交换仍未验证 |
-| 证据 | [#415](https://github.com/m5agent/m5stack-esp-emulator/issues/415) · [广播证据](evidence/2026-12-09-c6-ble-advertising/summary.json) · [主动扫描与会话证据](evidence/2026-12-09-c6-ble-link-layer/summary.json) · [设备本地复现](../tests/firmware/nanoc6_ble_link/README.md) |
+| 本轮通过（连接与 ATT） | 虚拟中心在 30 ms 间隔、150 µs T_IFS 下按 CSA #1 跳频（`36→4→9→…`）与来宾交替收发。来宾应答 `LL_FEATURE_RSP`（opcode 9）与 `LL_VERSION_IND`（opcode 12），中心以 Find-By-Type-Value（ATT 0x06/0x07）、Read-By-Type（0x08/0x09）和 Read（0x0a/0x0b）取得特征值 `48656c6c6f20576f726c642073617973204e65696c`（"Hello World says Neil"）；`LL_TERMINATE_IND` 后来宾打印 `server: disconnected reason=531` 并重新广播。修复点：`0x600A1960`/`0x600A1964`/`0x600A1550[8]` 的实时信息寄存器（`r_ble_lll_sched_get_realtime_info`、`ble_hw_rst_soft_lc_wb`）；连接 RX 游标留在已交付描述符并把 `+20[27]` 解释为「无待收」的取反位；链路状态 `+0` 的 TX 游标按「已暂存缓冲」而非所有权位发送，SN/NESN 取控制器写回值 |
+| 当前阻断（加密） | 同一固件在虚拟中心发 `LL_ENC_REQ` 后回 `LL_REJECT_EXT_IND` reason `0x06`（PIN or Key Missing），甚至已预置固定 LTK 的 bond 也不匹配；`LL_START_ENC_REQ/RSP` 与加密 ATT 读取尚未出现。完整 BLE 基带与 PHY、`BT_BB` / `BT_BB_NMI` / `BLE_TIMER` / `BLE_SEC`（源 5/6/9/10）仍缺所需事件与数据面 |
+| 链路层 CCM | `0x600A9400` 的 CCM 寄存器组（`+0x28` 启动、`+0x30` 配置、`+0x38`/`+0x3C` 源与目的、`+0x40..` 会话密钥、`+0x50`/`+0x54` 计数器与 IV、`+0x60` 头、`+0xC0` 完成、`+0x34` MIC 状态）已建模为内存到内存变换；分组解密在 MIC 不匹配时拒绝发布明文。CCM 单元向量与独立 OpenSSL 实现一致（含错密钥用例），但加密链路的端到端交换仍未验证 |
+| 证据 | [#415](https://github.com/m5agent/m5stack-esp-emulator/issues/415) · [广播证据](evidence/2026-12-09-c6-ble-advertising/summary.json) · [主动扫描与会话证据](evidence/2026-12-09-c6-ble-link-layer/summary.json) · [连接与会话证据](evidence/2026-12-10-c6-ble-connection/summary.json) · [设备本地复现](../tests/firmware/nanoc6_ble_link/README.md) |
 
 关闭条件：
 
 1. 按 guest 驱动补齐基带与 PHY 的时钟、校准和握手，以及源 5 / 6 / 9 / 10 的中断事件，在同一会话验证控制器状态推进。
-2. 用同一原版固件与受控对端验证主动扫描、连接和数据交换。
+2. ~~用同一原版固件与受控对端验证主动扫描、连接和数据交换。~~（2026-12-10 完成：扫描、连接、GATT 读取、断开；加密除外）
 3. 用 Core CCM 测试向量或真实加密链路验证密文与 MIC。
 4. 物理 RF、时序和电气行为保持独立验证。
 

@@ -164,7 +164,7 @@
 | `RUNTIME-08` | 已退役（QEMU-WASM） | 2026-12-09 退役 ADV 原 WASM OOB trap 调查 |
 | `RUNTIME-09` | 已退役（QEMU-WASM） | 2026-12-09 退役 AtomS3 Lite 原启动/复位 PIF 调查 |
 | `RUNTIME-10` | 待复验（esp32sim） | 先绑定 StickS3 原版固件复验 BLE HID 或 Wi-Fi monitor 中的一条历史路径 |
-| `RUNTIME-11` | 进行中 | 修复 C6 连接阶段的 TX 描述符头为空并验证链路层 CCM |
+| `RUNTIME-11` | 进行中 | 验证 C6 链路层 CCM 与加密 ATT 读取 |
 | `SVC-01` | 阻塞（跨主机） | 补 esp32sim 跨主机接管与连续 evidence；单机接管可独立验证 |
 | `SVC-02` | 待做 | warm pool、队列/配额、对象存储、审计、多租户隔离和容量指标 |
 | `SVC-03` | 进行中 | 继续提取请求解析/运行参数，再拆 store、runtime adapter、evidence collector 与生命周期/HTTP 编排 |
@@ -191,7 +191,7 @@
 
 - `tests/`：`190` 个可执行 Python 测试文件，分布在 `90` 个目录；`253` 个 evidence JSON。
 - `patches/`：`17` 个补丁组，`386` 个 patch 文件。
-- 文档：`791` 个 Markdown 页面；除本生成页外共 `86536` 行。
+- 文档：`791` 个 Markdown 页面；除本生成页外共 `86570` 行。
 
 ## 文档与测试
 
