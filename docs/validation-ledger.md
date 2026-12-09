@@ -27,6 +27,8 @@ AdvA 与来宾一致，AD 内容逐字节相符。通过了单次启动、无校
 WASM 和 Device Service 均为 `NOT RUN`。[固件、ROM、运行时及对端摘要](evidence/2026-12-09-c6-ble-advertising/summary.json) ·
 [设备本地复现](../tests/firmware/esp32c6_ble_advertising/README.md)
 
+独立复验重新构建 esp32sim 合并提交 `ded278d7e2a1801c2f231a8798319a4672e0386f`，并以该提交作为平台 runtime pin。两份固件在相同 C6 ROM 和 CLI TX 观察模式复现三信道计数、AdvA、AD 载荷和 BT MAC 中断。第二次复验的哈希和结果见上方证据的 `independent_merge_replay`。
+
 ## 2026-12-09 NanoC6 original Zigbee light
 
 Virtual-device validation on the original M5Burner NanoC6 light v1.0. The

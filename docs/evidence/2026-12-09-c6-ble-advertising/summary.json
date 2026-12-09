@@ -358,5 +358,77 @@
     "runtime_commit": "11c9849dfa91eecec61581886bcfe7582b676d26",
     "status": "FAIL",
     "detail": "The old CLI test launched C6 full BLE without a stop budget because it expected usage rejection. The test was interrupted and now exercises the supported C6 passive mode and unsupported flags with bounded runs."
+  },
+  "independent_merge_replay": {
+    "qualification": "virtual-device validation",
+    "runtime_commit": "ded278d7e2a1801c2f231a8798319a4672e0386f",
+    "mode": "native esp32sim CLI TX observer, --ble full, ROM boot",
+    "virtual_seconds": 2,
+    "nanoc6": {
+      "qualification": "virtual-device validation",
+      "device": "nanoc6",
+      "sha256": {
+        "runtime": "e0ecf226f8a8721b1fe0a363c6c6565cce4f3b10e47ae639ecaf1d537c350887",
+        "rom": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "bootloader": "88058c01d494c872390410a47b9c50d9d63639354090f50c3b45fc75a1a8835d",
+        "ptable": "7f00b6c042a89b15b0cac534f82ed988caf29278ff5700b0c511eb1b5bb7c820",
+        "app": "9c9b79a7d85336c05c9352d6e6f041ad08d494d73bdbfa679ce5e56ca2e45e56"
+      },
+      "serial_sha256": "0f9adb09dab25d6c5471029f1c2c4fd5e19e625590a2b6526f3aa41e21987d03",
+      "serial_bytes": 3651,
+      "guest_controller_marker": "ble controller commit:[4adb29e,7f63735]",
+      "guest_advertising_marker": "advertiser: STARTED name=esp32sim service=180f interval_units=160 channels=37,38,39",
+      "exclusive_bt_mac_cpu_interrupts": 57,
+      "peer_pdus": 57,
+      "valid_pdus_by_channel": {
+        "37": 19,
+        "38": 19,
+        "39": 19
+      },
+      "peer_ad_data_hex": "02010603030f180909657370333273696d",
+      "checks": {
+        "normal_exit": true,
+        "original_controller_enabled": true,
+        "single_boot_without_pll_timeout": true,
+        "bt_mac_irq_delivered": true,
+        "valid_peer_pdus": true,
+        "repeated_all_channels": true,
+        "air_timestamps_advance": true
+      }
+    },
+    "unit_c6l": {
+      "device": "unit-c6l",
+      "configuration": "BLE full with CLI TX observation",
+      "synthetic_base_address_override": false,
+      "runtime_sha256": "e0ecf226f8a8721b1fe0a363c6c6565cce4f3b10e47ae639ecaf1d537c350887",
+      "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+      "firmware_sha256": "db509a04f30af3d5b7de30c9018f44154c3b2b3ff094e56324f8c2bf2a23e451",
+      "serial_sha256": "0f29db66a3a803f662880f03ade216418b348964c8e208c0f3d10bfafbc26cbb",
+      "diagnostics_sha256": "056f2a71b325f13359c404520e790da399f8d790b8886da35598fa69ddd7578b",
+      "serial_bytes": 366,
+      "diagnostics_bytes": 10973,
+      "valid_pdus_by_channel": {
+        "37": 27,
+        "38": 27,
+        "39": 27
+      },
+      "bt_mac_interrupts": 81,
+      "pll_timeouts": 0,
+      "spiffs_mount_errors": 1,
+      "idle_wdt_removal_errors": 1,
+      "advertising_span_us": 1181438,
+      "checks": {
+        "normal_exit": true,
+        "single_power_on": true,
+        "no_guest_assertion": true,
+        "no_pll_timeout": true,
+        "each_primary_channel_repeats": true,
+        "matches_adv_ind_header_and_length": true,
+        "ad_matches_meshcore_service_config": true,
+        "adv_a_matches_efuse_bt_address": true,
+        "timestamps_advance": true,
+        "one_bt_mac_delivery_per_pdu": true
+      }
+    }
   }
 }
