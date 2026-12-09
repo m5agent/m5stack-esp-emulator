@@ -14,6 +14,29 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-12-09 esp32sim WDT warm reboot
+
+Virtual-device validation through four independent Device Service sessions.
+CoreS3, AtomS3, Core2 and Nesso N1 each reached 15 ROM and bootloader entries
+and logged RTC_NOINIT counts 0–14. Each repeated `esp_restart()`, software
+system reset, TG0 MWDT, TWDT panic, IWDT panic, RWDT digital-core reset and
+RWDT RTC-domain reset twice. Raw ROM causes and ESP-IDF reset reasons agreed
+with the fixture. STORE7 retained its value through CPU and digital-core
+resets and cleared on the RTC-domain reset. Every session stayed `running`
+through its last application marker, supplied an evidence ZIP and stopped
+with `purge=0`. The same CoreS3 firmware failed at the first TG0 MWDT action
+on the former runtime after four software resets.
+
+The stock image booted the Develop launcher. Its direct UART0 and USB
+Serial/JTAG Raw REPL attempts timed out. The stock-only TWDT case is NOT RUN.
+A separate `uiflow-live` replay used the official UIFlow2 v2.5.5 application
+with a Device Service VFS bootstrap. Byte comparison outside that VFS
+partition confirmed identical application and bootloader bytes. It completed
+two task watchdog panics and two subsequent ROM boots in the same session.
+
+[Reproduction](../tests/firmware/warm_reboot/README.md) ·
+[SHA-bound evidence](evidence/2026-12-09-wdt-warm-reboot/summary.json)
+
 ## 2026-12-09 NanoC6 original Zigbee light
 
 Virtual-device validation on the original M5Burner NanoC6 light v1.0. The

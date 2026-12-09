@@ -39,9 +39,9 @@
 先按以下顺序交付 esp32sim 的 P0 最小项。每项绑定同一固件 SHA、板型、运行时、
 实际输入、来宾输出及清理。每个发布版本的正式托管验收仍按同一导出取证。
 
-1. **API-01 · WDT warm reboot**。先交 ESP32-S3 探针，分别触发 task/RTC/interrupt
-   WDT 和 `esp_restart`。每种方式至少连续复位两次，串口确认 ROM 回到应用、
-   reset reason 正确、RTC_NOINIT 计数延续且租约仍可用，再扩到 classic 和 C6。
+1. **API-01 · WDT warm reboot**。CoreS3、AtomS3、Core2 和 Nesso N1 的 ESP-IDF
+   探针已验证七种触发各连续复位两次。
+   CoreS3 官方 UIFlow2 v2.5.5 应用使用 Device Service 的 VFS 编程模式完成两次 TWDT 和帧更新。原厂启动菜单的 REPL 准备仍待验收。[定向证据](evidence/2026-12-09-wdt-warm-reboot/README.md)
 2. **RUNTIME-02 · C6 802.15.4 后续夹具**。原版 NanoC6 light 的身份及离网重入已验收。
    Wi-Fi/BLE 共存须使用会同时启动相应无线业务的固件。
    [原版与对端复验](evidence/2026-12-09-nanoc6-zigbee/summary.json)

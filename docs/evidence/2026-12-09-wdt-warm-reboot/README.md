@@ -1,0 +1,93 @@
+# esp32sim WDT warm reboot
+
+Virtual-device validation on the native Device Service. The ESP-IDF v5.5.5
+[fixture and build recipe](../../../tests/firmware/warm_reboot/README.md)
+run the same seven reset triggers twice in each session. The
+[machine receipt](summary.json) binds the merged firmware, normalized virtual
+Flash, runtime commit, executable, ROM, board, and single-channel serial to
+each result.
+
+| Device | Reboots / bootloader entries | Result |
+| --- | --- | --- |
+| CoreS3, former runtime `334b8fcb` | 4 / 5 | FAIL, first TIMG0 watchdog action left the guest at `WARM_TRIGGER kind=mwdt0 count=5` |
+| CoreS3, candidate | 14 / 15 | PASS |
+| AtomS3, candidate | 14 / 15 | PASS |
+| Core2, candidate | 14 / 15 | PASS |
+| Nesso N1, candidate | 14 / 15 | PASS |
+
+The former and candidate CoreS3 results use the identical merged firmware
+`d4f2f650fae693100f4436ad351a72f89dd90046f626b6276ce9dee5c2a7cff1`.
+Both retained their Device Service session through the observation and stopped
+after the evidence ZIP was collected. The candidate returned the following
+UART0 results.
+
+```text
+WARM_BOOT count=1 raw=12 idf=3 store=17a5c0de
+WARM_BOOT count=2 raw=12 idf=3 store=17a5c0df
+WARM_BOOT count=3 raw=3 idf=3 store=17a5c0dc
+WARM_BOOT count=4 raw=3 idf=3 store=17a5c0dd
+WARM_BOOT count=5 raw=7 idf=6 store=17a5c0da
+WARM_BOOT count=6 raw=7 idf=6 store=17a5c0db
+WARM_BOOT count=7 raw=12 idf=6 store=17a5c0d8
+WARM_BOOT count=8 raw=12 idf=6 store=17a5c0d9
+WARM_BOOT count=9 raw=12 idf=5 store=17a5c0d6
+WARM_BOOT count=10 raw=12 idf=5 store=17a5c0d7
+WARM_BOOT count=11 raw=9 idf=7 store=17a5c0d4
+WARM_BOOT count=12 raw=9 idf=7 store=17a5c0d5
+WARM_BOOT count=13 raw=16 idf=7 store=00000000
+WARM_BOOT count=14 raw=16 idf=7 store=00000000
+WARM_DONE
+```
+
+The final runtime pin is `f03d840b31041f87fb6eaa0d609447ad76e1cf6c`,
+with native service executable SHA-256
+`fd8173f19a3fee024d0310ca22d2d7a105222eedeb7d5699651bfc9e57589545`.
+The four candidate boards also passed with fresh builds from the clean ESP-IDF
+tag using the checked-in recipe. Independent CoreS3 build directories produced
+byte-identical merged images.
+
+| Board | Firmware SHA-256 for the pinned-runtime replay |
+| --- | --- |
+| CoreS3 | `313390c6568eeafaa70a21bf3b05eeaf5fd5a0c8b8e0c44ca98a663404c0b6e5` |
+| AtomS3 | `f89b08df849c56f47998ad8a48f03f4ed1607a07be7faefe20c907df9545053c` |
+| Core2 | `f2fb2df872a6bcd9d648d0de5975d2006f09c90efef7dd29ad68e1fbed69a752` |
+| Nesso N1 | `7a2295b3d4e23f2591bf20207860275a4269879def774a9299150b3a0d974162` |
+
+The raw software CPU reason remains `0x0c` after an ESP-IDF watchdog panic.
+ESP-IDF decodes the preserved STORE6 panic hint as TASK_WDT or INT_WDT. The
+direct TG0 MWDT stage reports `0x07`, while the RTC watchdog core and RTC
+domain resets report `0x09` and `0x10` respectively. The full RTC-domain
+reset clears STORE7 and keeps the RTC_NOINIT SRAM counter on the tested
+targets.
+
+The receipt uses UART0 as its serial source. CoreS3's combined console
+can contain duplicate UART0 and USB Serial/JTAG output. The raw ZIPs, frames
+and mutable session artifacts are kept outside source control. The
+firmware uses the ESP-IDF UART0 console and does not draw to the panel.
+Physical hardware, hosted browser execution, and P4 are NOT RUN.
+
+## UIFlow2 TWDT
+
+The official M5Burner CoreS3 v2.5.5 image has SHA-256
+`60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833`.
+
+The stock image booted the Develop launcher. Its direct UART0 and USB
+Serial/JTAG Raw REPL attempts timed out. The stock-only TWDT case is NOT RUN.
+A separate `uiflow-live` replay used the official UIFlow2 v2.5.5 application
+with a Device Service VFS bootstrap. Byte comparison outside that VFS
+partition confirmed identical application and bootloader bytes. It completed
+two task watchdog panics and two subsequent ROM boots in the same session.
+
+Submit this fixture to a running CoreS3 session with the supported UIFlow2
+UART REPL programming transport. Confirm a fresh `rst:0xc` ROM boot and
+`mpy_machine_wdt` panic for each submission before repeating it.
+
+```python
+import time
+from hardware import WDT
+wdt = WDT(timeout=2500)
+while True:
+    time.sleep_ms(20)
+```
+
+The two panic recoveries each produced a fresh application frame under the same lease. The native 320 × 240 panel center was red before the trigger, green after the first reboot, and blue after the second. The evidence receipt records both the ROM boots and the CPU reset pulses. ESP-IDF can pulse the PRO CPU twice when the restart routine runs on the APP CPU. [ESP-IDF v5.5.5 restart routine](https://github.com/espressif/esp-idf/blob/v5.5.5/components/esp_system/port/soc/esp32s3/system_internal.c#L109-L161)
