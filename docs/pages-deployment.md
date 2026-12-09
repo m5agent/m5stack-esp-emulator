@@ -1,5 +1,7 @@
 # GitHub Pages 虚拟设备部署
 
+2026-12-09 起，ESP 固件的浏览器验收以 esp32sim 为推进目标。QEMU-WASM 的 ADV IRQ 键盘、QMP 与旧复位专项已退役。本页留存现有 CI、静态发布与旧版诊断的操作说明，具体发布仍以该版本 manifest 和运行证据为准。[现行验收范围](project-backlog.md#ui-02-浏览器范围与-ui-03-正式托管)
+
 [正式站点](https://m5agent.github.io/m5stack-esp-emulator/) ·
 [当前公开资产清单](https://m5agent.github.io/m5stack-esp-emulator/public-site-manifest.json) ·
 [发布包](https://github.com/m5agent/m5stack-esp-emulator/releases)

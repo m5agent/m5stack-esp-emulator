@@ -1,6 +1,6 @@
 # 工程交接总览
 
-最近核对：`2026-11-04`
+最近核对：`2026-12-09`
 
 本页用于让新接手的人快速理解“项目现在是什么、代码在哪里、哪些已经能跑、
 接下来做什么”。它是导航摘要，不维护动态数量，也不替代以下权威入口：
@@ -13,6 +13,10 @@
 
 如果本页与上述页面冲突，以上述权威入口和当前代码/evidence 为准。
 
+ESP 固件只推进 esp32sim。QEMU 和冻结 esp-emu 的历史状态与复现记录见
+[缺口登记](runtime-model-gap-register.md)和[验证证据台账](validation-ledger.md)。
+下面保留原工程盘点以便复查，后续任务查 [P0 队列](project-backlog.md#当前执行顺序)。
+
 ## 当前盘点
 
 下表只回答“现在做到哪、下一步是什么”。精确固件 SHA、轮次、资源数值和
@@ -20,12 +24,12 @@
 
 | 工作流 | 已经形成可执行路径 | 仍在推进 | 当前判定 |
 | --- | --- | --- | --- |
-| 网络、隔离与 worker | same-guest controlled DNS/CNAME、exact/domain/CNAME answer binding、严格 Host authority、有界 IPv4/IPv6 egress、pcap、WPA2 正误密码、radio/AP 恢复、DHCP renewal、双 guest fabric、worker-local QEMU、持久队列、claim/evidence response-loss idempotency、lease-bound central evidence store、TLS/mTLS、discovery、restart/reattach 和 process/companion fence | `NET-04` 的物理跨主机 executor/reattach、queue/session/evidence 跨主机复制、无 reachable seed 的任意 NAT、QEMU guest/controller 内部状态和 worker 未拥有的外部 side effect | `PILOT`；单机、同 Docker daemon 或单个 control-plane evidence store 的结果不能写成物理多机/对象存储复制 PASS |
-| Core2 | native-HCI、WiFi/公网、外部 GATT、重连、active-BLE 长稳、active-stop、post-reset stop、QOM `8 MiB` PSRAM、upper-bank MMU、high-priority DPORT IRQ 协作、classic RMT、classic WiFi、legacy WDT level delivery、八实例容量和 contended-CAS RR 归因 | `RUNTIME-03` stock startup 已完成（virtual-device）；setup/REPL 与任意 legacy application 转入 `API-01`；`CORE2-02` 九实例因 `ble_hs_hci_process_ack` panic 被拒绝，当前宿主负载下的八实例 cold-start 重绑、物理 PSRAM/cache、bit-exact controller、持续吞吐和更复杂 teardown 仍开放 | 功能级 `PILOT`；legacy stock startup `PASS`；更广应用与物理等价仍不能继承 |
+| 网络、隔离与 worker | same-guest controlled DNS/CNAME、exact/domain/CNAME answer binding、严格 Host authority、有界 IPv4/IPv6 egress、pcap、WPA2 正误密码、radio/AP 恢复、DHCP renewal、双 guest fabric、worker-local QEMU、持久队列、claim/evidence response-loss idempotency、lease-bound central evidence store、TLS/mTLS、discovery、restart/reattach 和 process/companion fence | `NET-04` 的物理跨主机 executor/reattach、queue/session/evidence 跨主机复制、无 reachable seed 的任意 NAT、esp32sim 来宾/控制器和 worker 未拥有的外部副作用 | `PILOT`；单机、同 Docker daemon 或单个 control-plane evidence store 的结果不能写成物理多机/对象存储复制 PASS |
+| Core2 | native-HCI、WiFi/公网、外部 GATT、重连、active-BLE 长稳、active-stop、post-reset stop、QOM `8 MiB` PSRAM、upper-bank MMU、high-priority DPORT IRQ 协作、classic RMT、classic WiFi、legacy WDT level delivery、八实例容量和 contended-CAS RR 归因 | `RUNTIME-03` stock startup 已完成（virtual-device）；setup/REPL 与任意 legacy application 转入 `API-01`；`CORE2-02` 九实例因 `ble_hs_hci_process_ack` panic 被拒绝，该 QEMU lane 于 2026-12-09 退役；esp32sim 容量尚未验证 | 功能级 `PILOT`；legacy stock startup `PASS`；更广应用与物理等价仍不能继承 |
 | ESP-NOW | `0067` loopback、`0076` plaintext、`0077` CCMP、`0078/0079` replay window、native/M5ESPNow lifecycle、`0080` key-state、`0081` shared-LMK fabric、`0082` per-peer routing、`0083` PN exhaustion/new-LMK rekey 和 `0084` loss/retry/channel/rate/60 秒 soak 已通过 | bit-exact controller/baseband、RF/antenna、实测 channel/rate 和电气时序 | `FIXED`（virtual-device validation）；link metadata、loss proxy 与长稳 PASS 不能写成物理 controller/RF 结论 |
 | FirmwareManifest 与固件审查 | merged/segmented、WebBurner/M5Burner/ESP-IDF、content-stable manifest、ZIP path/casefold/symlink 与资源唯一性、显式 sdkconfig 优先级、多 build SoC 选择、unknown required capability fail closed、文件系统/NVS/SD、静态审查、Secure Boot v2 镜像数学和 security-evidence understatement fail closed；Device Service `1.51.0` 外部 runtime ACL/执行策略 | `FW-01/02/03` 的 guest filesystem ACL、完整许可与法律审批、live eFuse/trust root、生产 key、真实云端业务和更多固件族 | `PILOT`；静态镜像、service ACL 与包内自报安全证据不能写成设备文件权限或 trust root PASS |
 | Device Service 与服务池 | lease、虚拟 Flash、串口、frame/input/QOM、网络故障、pcap、evidence、历史恢复、本地/远程 worker 生命周期 | `SVC-01` 跨主机接管，`SVC-02` warm pool/配额/对象存储/审计，`SVC-03` 从 `device_service.py` 编排热区分步拆分 | `PILOT`；当前是可信主机服务，不是恶意多租户 VM 沙箱 |
-| 专项设备与表现层 | Tab5、CardputerZero 和逐设备外壳均有可用子集；StopWatch 是当前参考外壳；视觉主机接入已完成 9 host + 5 边界决策 | `TAB5-01` 后端决策、`CZ-01` 长期回归、`UI-01` 外壳保真（接入/保真分离） | 均为独立边界，不能继承 S3/C6/Core2 的功能结论；视觉模型与主机接入不授予 Unit 或物理 PASS |
+| 专项设备与表现层 | Tab5、CardputerZero 和逐设备外壳均有可用子集；StopWatch 是当前参考外壳；视觉主机接入已完成 9 host + 5 边界决策 | `TAB5-01` 的 esp32sim DSI RX FIFO、`CZ-01` 长期回归、`UI-01` 外壳保真（接入/保真分离） | 均为独立边界，不能继承 S3/C6/Core2 的功能结论；视觉模型与主机接入不授予 Unit 或物理 PASS |
 | 物理属性声明 | 默认工作流使用 validated virtual device | 只在结论明确声称 RF、功耗、声学、光学、机械或电气属性时，另行提供 hardware validation | 虚拟设备 PASS 不转授物理属性 |
 
 已完成里程碑只保留为依赖摘要，不再继续累加成“新待办”。一个工作流从
@@ -84,8 +88,8 @@ Unit 和 Device Service；原厂失败、候选修正与模型阻塞分开记录
 - 所有物理 RF、功耗、声学、光学、机械和电气结论仍是 `NOT RUN`；
 - 当前单机 namespace/container 路径不是恶意多租户固件的最终 VM 沙箱。
 - 浏览器原多指令策略的 StamPLC 复位 PIF 与 Cardputer 复位 WASM 越界
-  以及 AtomS3 Lite 首启PIF分别按 `RUNTIME-07`、`RUNTIME-08`、`RUNTIME-09` 保持开放；精确工作台策略或诊断通过不关闭原
-  C/复位事务根因，见[缺口登记](runtime-model-gap-register.md)。
+  以及 AtomS3 Lite 首启 PIF（`RUNTIME-07`、`RUNTIME-08`、`RUNTIME-09`）
+  随 QEMU-WASM 退役。历史 FAIL 和 esp32sim 复验范围见[缺口登记](runtime-model-gap-register.md)。
 
 ## 当前代码盘点
 
@@ -264,34 +268,12 @@ canonical QEMU 链 **41 层**（0120–0161，41/41 replay），PR #80–#161。
 [项目 Backlog](project-backlog.md)。虚拟设备 PASS 不转授硬件、RF、光学、电气、
 声学或机械结论。
 
-执行顺序和验收只由[项目 Backlog](project-backlog.md)维护。当前 P0 的最小
-交付可以概括为：
-
-| Task | 下一步 | 为什么还不能关闭 |
-| --- | --- | --- |
-| `RUNTIME-03` | 已完成（virtual-device stock startup）：三次 normal-WDT startup、API Key/Wi-Fi Connect UI 和 Core2 设备组均有同 artifact 证据；保持 `0095/0065/0066` 回归 | setup/REPL 与任意 application 已转入 `API-01`；startup PASS 不授予任意应用或物理边界 |
-| `NET-04` | 物理跨主机 executor/reattach、无 reachable seed 的任意 NAT traversal、queue/session/evidence 的跨主机复制、QEMU guest/controller 内部状态和 worker 未拥有的外部 side effect | claim/evidence response-loss idempotency、lease-bound central evidence、409 与 network partition 已 fence worker-owned OS/QEMU process 和 `qemu-unified` companions；同 control-plane state-dir、跨容器和同机 subnet/NAT 仍不能替代物理主机/对象存储 |
-| `CORE2-02` | 当前 main 工具 hash 的双实例回归已完成；先在非过载宿主重绑八实例 cold-start；九实例必须先修复 `ble_hs_hci_process_ack` 竞态。再补 bit-exact controller/baseband、物理 PSRAM/cache timing、持续吞吐和 active-stop/post-reset 之外 teardown | 双实例回归只证明当前工具重检策略，不能外推到八实例、更大规模或物理 controller；九实例失败轮次与符号只查验证台账 |
-| `FW-01` | Guest filesystem ACL/权限、完整源码/依赖许可和法律审批 | 镜像属性、service runtime ACL 或声明扫描都不是 guest 文件权限 PASS |
-| `FW-02` | 真机 secure boot、Flash Encryption、live eFuse、bootloader anti-rollback 和生产 key 流程 | 包内 sdkconfig/eFuse summary 只是自报证据；摘要 match 或 version satisfied 不等于运行时已执行 |
-| `FW-03` | 真实 key/cloud 业务与更多设备/固件族 | 当前样本和 network-first 覆盖不等于任意固件 |
-| `RUNTIME-02` | C6 Zigbee commissioning/join 或明确不支持 | 观察到 802.15.4 帧不等于完整生命周期 |
-| `RUNTIME-10` | StickS3 固件审查的四项运行时缺口 | 矩阵具名报告 PARTIAL，功能验收按缺口登记逐项执行 |
-| `RUNTIME-04` | 已关闭 Core2 for AWS ATECC608 初始化/identity；ECDSA、生产 slot/trust root、电气和真机独立 | 三个公开固件 session 通过非空帧，但测试 fixture 不代表生产安全元件 |
-| `RUNTIME-06` | 已关闭 virtual-controller 功能范围；保持 loss/retry/channel/rate 与既有 soak 回归 | bit-exact controller/baseband、物理 RF/antenna、实测 channel/rate 和电气时序仍独立，不从虚拟链路继承 |
-| `SVC-01` | namespace-managed/Tab5/cross-host companion、跨主机 session/evidence 存储和连续 evidence 流 | durable claim response-loss replay、trusted-host 和单机 restart PASS 不能继承为跨主机 |
-| `SVC-02` | warm pool、配额、对象存储、审计和容量观测 | 当前仍是 cold/on-demand 本地服务 |
-| `SVC-03` | 拆分 service 的存储、runtime、evidence 和 session 状态机 | 维护边界仍集中在少数大文件 |
-| `TAB5-01` | 可扩展/可重建 P4 backend | 闭源后端缺少多个必需端点和数据面 |
-| `UI-01` | 逐设备高保真外壳、hitbox 和视觉阈值 | 除 StopWatch 外仍是近似外壳 |
-| `UI-02` | 扩展已准入板型的固件/Unit、输入延迟、长期稳定性与资源回收；C6/P4/Linux 浏览器路径分别立证 | 当前工作台、C/QEMU 浏览器执行与分享入口已有固定示例结果；registry、原生设备和视觉目录不互授准入，正式站点与 fork 预览按[Pages 指南](pages-deployment.md)分别取证 |
-| `UI-03` | 逐设备启动性能、cold/warm、长期稳定性和正式HTTPS；原策略缺口独立定位 | [V6本地全19验收](evidence/2026-11-04-browser-uiflow-all19-acceptance/README.md)已完成默认UIFlow网页代码/声明输入/正常清场，虚拟设备功能不授物理行为、逐板提速或新部署；07/08/09仍OPEN |
-| `UI-04` | 复现冻结 QEMU-WASM 的托管复位、按键和 QMP 超时，再跑完整 hosted 门禁 | [托管失败记录](validation-ledger.md#2026-11-27pages-托管门禁不稳定) |
-| `CZ-01` | CardputerZero 完整系统、驱动和长期回归 | 独立 Linux 后端不能继承 ESP32 结论 |
-
-如果跨主机环境暂时不可用，先扩展 QEMU 内 guest/device-controller side-effect fencing、
-worker 未拥有外部 side effect 的 ownership 契约或跨主机
-idempotency/recovery，不应把单机 namespace/subnet 结果改写成跨主机完成。
+执行顺序、最小交付及验收条件见[项目 Backlog](project-backlog.md#当前执行顺序)。
+- esp32sim 与来宾路径见 `API-01`、`TAB5-01`、`RUNTIME-02`、`RUNTIME-10`、`RUNTIME-11`。
+- 平台与固件审查见 `NET-04`、`SVC-01`、`SVC-02`、`SVC-03`、`FW-01`、`FW-02`、`FW-03`。
+- 浏览器和专项见 `UI-01`、`UI-02`、`UI-03`、`UI-04`、`UNIT-01`、`CZ-01`。
+- 旧 `CORE2-02`、`RUNTIME-07`、`RUNTIME-08`、`RUNTIME-09`、`UI-04` 的 QEMU-WASM IRQ
+  诊断及 Tab5 冻结 esp-emu 的 CLIC/DSI PHY 条件已退役。`RUNTIME-03` 和 `RUNTIME-06` 的历史通过按原证据留存。
 
 ## 本轮收口（2026-11-03）
 

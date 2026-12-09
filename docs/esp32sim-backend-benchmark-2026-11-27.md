@@ -1,5 +1,7 @@
 # 2026-11-27 esp32sim 与封存后端对照
 
+2026-12-09 起，QEMU 与冻结 esp-emu 已退役。本文的旧闭环条件为历史记录，保留各次原始结果。当前执行顺序见[项目 Backlog](project-backlog.md#当前执行顺序)。
+
 ## 运行身份
 
 本轮在 macOS ARM64 上执行 **virtual-device validation**。原生组逐个通过

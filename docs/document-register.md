@@ -162,11 +162,11 @@
 | [文档与首页整理计划](plans/2026-10-30-docs-readme-refresh.md) | 交付计划 | `2026-10-30` | 文档范围盘点、精简中文首页、英文入口、本轮截图和分层 AGENTS 的验收 |
 | [首页插图来源](images/README.md) | 插图来源 | `2026-10-30` | 本轮浏览器运行与仅模型画廊的不同来源、范围、复现及视觉检查 |
 | [文档整理验证](evidence/2026-10-30-docs-homepage-refresh/README.md) | 文档验证证据 | `2026-10-30` | 盘点修订、双语页面、插图、指引和离线检查；不增加硬件或完整设备 PASS |
-| [工程交接总览](engineering-handoff.md) | 人读交接 | `2026-11-03` | 先按本轮 P0 区分已完成、在推进和未开始，再给出产品边界、代码盘点、成熟度、阅读顺序、工作流、下一步和文档职责；新增“本轮收口”节（158 implemented/2 DEFER/41 层/模型 bug 入口）；动态事实仍链接权威入口 |
-| [工作流总台账](workstreams.md) | 工作流导航与当前在途 | `2026-11-03` | 维护已交付代码面、当前在途、推进顺序、下一验收门禁、稳定代码入口和未完成 Task ID；`UNIT-01` 标记为已完成（virtual-device），`UI-01` 外壳保真仍开放 |
+| [工程交接总览](engineering-handoff.md) | 人读交接 | `2026-12-09` | 交接导航和历史工程背景，当前执行顺序指向 Backlog |
+| [工作流总台账](workstreams.md) | 工作流导航与当前在途 | `2026-12-09` | 工作流路由、任务状态及权威页面索引 |
 | [自动项目快照](project-snapshot.md) | 生成事实 | `2026-11-03` | 分别记录 catalog 日期、当前事实复核和最新 evidence；从 profile/evidence/Backlog 自动生成设备、样本、缺口、Task、测试规模，并盘点权威页和委派文档的新鲜度 |
-| [项目当前状态](project-status.md) | 当前结论 | `2026-12-03` | 运行时、设备和已验证范围、风险及复核后的当前版本 |
-| [项目 Backlog](project-backlog.md) | 待办 | `2026-12-03` | 开放问题、P0–P2 任务、依赖及验收条件 |
+| [项目当前状态](project-status.md) | 当前结论 | `2026-12-09` | 当前 esp32sim 验证范围与旧后端退役边界，历史运行结果依原运行时留存 |
+| [项目 Backlog](project-backlog.md) | 待办 | `2026-12-09` | 2026-12-09 起仅推进 esp32sim，记录 P0 最小交付、验收和外部阻塞，并保留旧后端退役编号 |
 | [代码与验证入口地图](code-map.md) | 实现地图 | `2026-12-03` | 当前源码、FirmwareManifest/Secure Boot、runtime priority、Core2 flash-IPC/timer/stateful-SSI/cross-core、CIDR/domain/CNAME、multicast/unicast discovery、worker-local QEMU 与 `qemu-unified` partition fencing、namespace/container-local execution、Unit、测试/evidence/文档生成入口；包含 `SVC-03` 的低风险拆分顺序 |
 | [验证证据台账](validation-ledger.md) | 证据历史 | `2026-12-03` | 按日期追加当时结论、检查项和 evidence，不反向定义当前能力 |
 | [GitHub issues #2–#10 顺序复测](evidence/2026-10-27-issues-2-10/README.md) | 历史证据 | `2026-10-27` | 固定最终 runtime、session、固件、串口/QOM/帧/evidence 哈希；#2/#3 失败保持 open，#4–#10 的限定虚拟设备结论不转授物理硬件 |
@@ -280,7 +280,7 @@
 | [统一设备运行时契约](unified-device-runtime.md) | 契约 | `2026-10-26` | 单 lease、单 guest、单固件、单 evidence bundle 的不变量和状态语义 |
 | [Core2 native HCI backend](core2-native-hci-backend.md) | 设计 / 验证专题 | `2026-10-30` | native-HCI 数据面、PSRAM/MMU、长稳、重连、active-stop、post-reset stop、八实例容量和九实例 fail-closed 边界；轮次与哈希只在该专题的日期化证据中，旧失败 control 保留为历史 |
 | [FirmwareManifest](firmware-manifest.md) | 契约 | `2026-10-26` | 导入、规范化、ZIP path/casefold/symlink 与资源唯一性、多 build SoC 选择、mandatory `capabilities.required/optional`、WebBurner 分段 size/digest 复算及来源展示、Secure Boot v2 签名/包内 eFuse 摘要与 anti-rollback version 对照、aggregate/image/eFuse understatement fail-closed、文件系统/许可策略、sdkconfig detected / image observed capability 和 evidence 分层 |
-| [运行时模型缺口登记](runtime-model-gap-register.md) | 缺口登记 | `2026-11-14` | 每个 `RUNTIME-*` 的现象、证据、修复状态和关闭条件；`0095` 已关闭 legacy Core2 normal-WDT stock startup；RUNTIME-07/08保留StamPLC原策略复位PIF和Cardputer复位WASM越界，精确策略或诊断通过不关闭根因；Zigbee、bit-exact controller、物理 RF/电气和真机边界仍独立 |
+| [运行时模型缺口登记](runtime-model-gap-register.md) | 缺口登记 | `2026-12-09` | esp32sim 缺口及关闭条件。旧 QEMU/esp-emu 退役记录保留原 FAIL/PARTIAL 与证据 |
 | [网络模拟方案](network-simulation-plan.md) | 架构 / 验收专题 | `2026-10-26` | 网络模式、有界 CIDR egress、domain/CNAME、multicast/unicast discovery、worker process/QEMU 与 `qemu-unified` companion partition fencing、namespace/container-local execution、同 guest 网络生命周期和证据要求；运行比例转交验证台账 |
 | [网络诊断 lane](network-lane.md) | 专题 | `2026-10-26` | 只描述诊断/Provisioning，不混同 unified 验收；Linux namespace IPv6 guest 生命周期已 PASS |
 | [虚拟主机矩阵](qemu-device-adaptation-matrix.md) | 当前事实 | `2026-10-26` | 当前登记设备与各 QEMU/Tab5/Linux 后端、稳定运行时映射和能力边界；设备数量与运行比例分别转交自动快照和验证台账 |
