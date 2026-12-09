@@ -7,6 +7,7 @@ import hashlib
 import json
 import math
 import os
+import re
 from pathlib import Path
 import socket
 import struct
@@ -351,10 +352,35 @@ def parse_network(value, *, restricted_supported=False, softap_supported=False, 
     return {"profile": profile, "ssid": ssid, "psk": psk, "mode": mode, "policy": policy_evidence}
 
 
+BLE_LINK_FEATURE = "c6-ble-link-layer"
+BLE_LINK_PATH = "/machine/soc/ble"
+BLE_UUID = re.compile(r"(?:[0-9a-fA-F]{32}|[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12})")
+
+
+def parse_ble_execution(value, *, board):
+    if (not isinstance(value, dict) or value.keys() - {"active_scan"}
+            or type(value.get("active_scan", False)) is not bool):
+        raise ServiceError("invalid_ble", "ble must be an object with optional boolean active_scan", 400)
+    if board is None or board.chip_id != 13:
+        raise ServiceError("not_supported_on_runtime", "ble requires a native ESP32-C6 session", 409)
+    return {"active_scan": value.get("active_scan", False)}
+
+
+def ble_input_command(payload):
+    action = payload.get("action")
+    if action in ("connect", "disconnect", "central-stop") and payload.keys() == {"kind", "action"}:
+        return [action]
+    if action == "read-uuid" and payload.keys() == {"kind", "action", "service", "characteristic"}:
+        uuids = [payload["service"], payload["characteristic"]]
+        if all(isinstance(value, str) and BLE_UUID.fullmatch(value) for value in uuids):
+            return [action, *uuids]
+    raise ServiceError("invalid_input", "Invalid virtual BLE central action or UUID arguments", 400)
+
+
 def spawn_command(installation, board, fd, flash, *, sd=None, cam=None, mic=None, network=None,
                   pcap=None, flash_readback=None, sd_initially_ejected=False, grove_tmp105=False,
                   stereo_capture=False, fixture_fd=None, fixture_mac=None, portal_mac=None,
-                  hci_port=None):
+                  hci_port=None, ble=None):
     rom = installation.rom.with_name(p4_rom_name(flash)) if board.is_tab5 else installation.board_rom(board)
     command = [
         str(installation.binary_for(board)), "--board", board.name, "--rom", str(rom),
@@ -396,6 +422,10 @@ def spawn_command(installation, board, fd, flash, *, sd=None, cam=None, mic=None
     chip = {0: "esp32", 13: "c6", 0x14: "c61"}.get(board.chip_id)
     if chip:
         command += ["--chip", chip, "--flash-mb", str(board.flash >> 20)]
+    if ble is not None:
+        command += ["--ble", "full", "--ble-observe"]
+        if ble["active_scan"]:
+            command.append("--ble-scan")
     if board.name == "m5stack-chain-captain":
         command += ["--flash-mb", str(board.flash >> 20), "--psram-mb", str(board.psram >> 20)]
     if chip == "c61":

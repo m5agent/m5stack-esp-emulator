@@ -1,0 +1,113 @@
+{
+  "qualification": "virtual-device validation",
+  "issue": "https://github.com/m5agent/m5stack-esp-emulator/issues/415",
+  "execution": {
+    "runtime_commit": "06183bc02e76a30c60ad548914f8a9e8070b7cec",
+    "runtime_pull_request": "https://github.com/m5agent/esp32sim/pull/52",
+    "mode": "native esp32sim CLI and Device Service session, --ble full --ble-observe --ble-scan, ROM boot",
+    "esp_idf": "b774170ff46c393eeb5e495ea37936038d3f4f4f",
+    "compiler": "esp-14.2.0_20260121",
+    "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+    "device": "nanoc6"
+  },
+  "sha256": {
+    "runtime_binary": "3f939eaa4a06f08b6dc3213b6b74c07332e6eda9ddf8857bbaef1994419ac00b",
+    "rom": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+    "firmware_merged": "6c2acc264c8b75e4c46d17b1a2c2d10d7de74b3ad3de7f29bc220eddbf930c1c",
+    "bootloader": "88058c01d494c872390410a47b9c50d9d63639354090f50c3b45fc75a1a8835d",
+    "ptable": "7f00b6c042a89b15b0cac534f82ed988caf29278ff5700b0c511eb1b5bb7c820",
+    "app": "fb3196d27480a931fd8060c16fbd673a87ebae5c5adbd6c1212d0a5a8de02ee1"
+  },
+  "firmware": {
+    "source": "esp32sim examples/c3-ble-server built for esp32c6",
+    "controller_marker": "ble controller commit:[4adb29e,7f63735]",
+    "guest_marker": "server: advertising",
+    "public_att_uuid": "4fafc201-1fb5-459e-8fcc-c5c9c331914b",
+    "characteristic_uuid": "beb5483e-36e1-4688-b7f5-ea07361b26a8",
+    "characteristic_value": "Hello World says Neil"
+  },
+  "cli_active_scan": {
+    "virtual_seconds": 4,
+    "serial_sha256": "34fd53ab96d0137cb42199b701e355d5b25faf3056936d05e891a0efcab94db9",
+    "serial_bytes": 3532,
+    "diagnostics_sha256": "b273c9997cafd204bc04f2c1de19ae4272b7d34eafc4d29174843b1d9c96c4fa",
+    "completed_exchanges_by_channel": {"37": 38, "38": 38, "39": 38},
+    "first_exchange": [
+      "[ble-observer] rx channel=37 us=73862 aa=8e89bed6 pdu=201bde8c6ed51edc02010611074b9131c3c9c5cc8f9e45b51f01c2af4f",
+      "[ble-central] rx channel=37 us=74308 aa=8e89bed6 pdu=030c010000000002de8c6ed51edc",
+      "[ble-observer] rx channel=37 us=74634 aa=8e89bed6 pdu=041ade8c6ed51edc1309424c4520536572766572204578616d706c65"
+    ],
+    "advertising_airtime_us": 296,
+    "scan_request_to_response_ifs_us": 150,
+    "scanner_to_advertiser_ifs_us": 150,
+    "scan_response_ad_hex": "1309424c4520536572766572204578616d706c65",
+    "scan_response_matches_firmware": true,
+    "advertiser_address_stable": true,
+    "guest_assertions": 0,
+    "guest_software_resets": 0,
+    "checks": {
+      "scan_on_every_primary_channel": true,
+      "t_ifs_150_us": true,
+      "adv_a_unchanged_across_exchange": true,
+      "scan_response_payload_exact": true,
+      "guest_no_assert_or_reboot": true,
+      "bt_mac_rx_descriptors_recycled": true
+    }
+  },
+  "device_service_session": {
+    "option": {"ble": {"active_scan": true}},
+    "scan_counts": {"37": 1, "38": 1, "39": 1},
+    "scan_ifs_us": 150,
+    "connect_ind_count": 1,
+    "connection": {
+      "status": "guest_controller_panic",
+      "gatt_value": false,
+      "panic": "Load access fault",
+      "mepc": "0x40809f68",
+      "mtval": "0x4",
+      "symbol": "r_ble_lll_conn_insert_txbuf_ahead",
+      "data_channel_pdus": 0
+    },
+    "guest_markers": ["ble controller commit:[4adb29e,7f63735]", "server: advertising"],
+    "serial_sha256": "5c17c7bc57a7d129d61409efd258650d18793a0af6c38f0d9563cd469bac773c",
+    "session_evidence_zip_sha256": "243fc7a86407fbf4e051ba0a2bc2b9b9af16b4d31d6286869453cdd16855190e",
+    "checks": {
+      "opt_in_option_accepted": true,
+      "session_record_echoes_ble": true,
+      "input_actions_accepted": true,
+      "qom_ble_events_exposed": true,
+      "scan_exchange_through_service": true
+    }
+  },
+  "connection_regression": {
+    "result": "FAIL",
+    "detail": "A stock NimBLE peripheral accepts CONNECT_IND and then the controller faults at MEPC 0x40809f68 (r_ble_lll_conn_insert_txbuf_ahead). The function dereferences the TX descriptor head at link-state +96 while its host queues the first LL control PDU; the model observed a null head. No data-channel PDU reached the virtual peer.",
+    "observed_link_state_words_hex": {
+      "offset_0_tx_cursor": "9ff1a800",
+      "offset_8_rx_cursor": "0ff1a818",
+      "offset_36_window": "80123456",
+      "offset_48_access_address": "9a328370",
+      "offset_96_tx_header": "4081a7fc",
+      "offset_104_current_txbuf": "4081a7fc"
+    },
+    "note": "The head was valid when the model first serviced the connection window; the null occurs later in the guest's own sequence and is not yet attributed."
+  },
+  "performance": {
+    "workload": "c6-hello_world, ROM boot, --max-seconds 30, BLE off",
+    "pairs": 7,
+    "base_runtime_commit": "ded278d7e2a1801c2f231a8798319a4672e0386f",
+    "base_user_seconds": [1.97, 2.02, 1.99, 2.0, 2.01, 1.99, 1.98],
+    "branch_user_seconds": [2.0, 2.0, 2.01, 2.0, 1.98, 1.96, 1.97],
+    "base_median_user_seconds": 1.99,
+    "branch_median_user_seconds": 2.0,
+    "delta_percent": 0.5,
+    "cycles_per_run": 4800000000,
+    "instruction_counts_identical": true
+  },
+  "not_run": [
+    "Link-layer connection and encryption (guest controller faults on the first LL control PDU)",
+    "Successful GATT characteristic read through the virtual central",
+    "Physical radio, RF timing and electrical behaviour",
+    "Browser WASM execution"
+  ]
+}

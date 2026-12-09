@@ -81,7 +81,7 @@ class Esp32SimTests(unittest.TestCase):
             session.flash_info = {}
             session.storage_config = {}
             session.network_config = {}
-            session._camera = session._mic = session._capture_speaker = None
+            session._camera = session._mic = session._capture_speaker = session._ble_config = None
             session._unix_wifi_peer = session._radio_slot = session.hci_port = session.control = None
             session.program_transport = session.storage_info = False
             session._persist_session = session._check_cancelled = Mock()
@@ -257,6 +257,45 @@ class Esp32SimTests(unittest.TestCase):
                 service.create_session(payload | options)
             self.assertEqual(legacy.exception.code, "backend_not_ready")
         installation.identity.assert_called_once_with(runtime.BOARDS["stopwatch"])
+
+    def test_native_c6_ble_is_opt_in_and_bound_to_the_installed_runtime(self):
+        board = runtime.BOARDS["nanoc6"]
+        installation = runtime.Installation(Path("/asset/esp32sim"), Path("/asset/rom"), Path("/asset/manifest"))
+        default = runtime.spawn_command(installation, board, 12, Path("/session/flash"))
+        self.assertNotIn("--ble", default)
+        for config, flags in [
+            ({}, ["--ble", "full", "--ble-observe"]),
+            ({"active_scan": True}, ["--ble", "full", "--ble-observe", "--ble-scan"]),
+        ]:
+            parsed = runtime.parse_ble_execution(config, board=board)
+            cmd = runtime.spawn_command(installation, board, 12, Path("/session/flash"), ble=parsed)
+            self.assertEqual(cmd, default + flags)
+        for bad in (None, [], {"active_scan": 1}, {"hci": True}):
+            with self.assertRaises(ServiceError) as invalid:
+                runtime.parse_ble_execution(bad, board=board)
+            self.assertEqual(invalid.exception.code, "invalid_ble")
+        for unsupported in (None, runtime.BOARDS["cores3"]):
+            with self.assertRaises(ServiceError) as mismatch:
+                runtime.parse_ble_execution({}, board=unsupported)
+            self.assertEqual(mismatch.exception.code, "not_supported_on_runtime")
+
+    def test_c6_ble_input_requires_opt_in_and_validates_command_before_runtime(self):
+        session = Esp32SimDeviceSession.__new__(Esp32SimDeviceSession)
+        session._ble_config = None
+        with self.assertRaises(ServiceError) as disabled:
+            session.validate_input({"kind": "ble", "action": "connect"})
+        self.assertEqual(disabled.exception.code, "unsupported_input")
+        session._ble_config = {"active_scan": True}
+        request = {"kind": "ble", "action": "connect"}
+        self.assertEqual(session.validate_input(request),
+                         {"kind": "ble", "op": "ble-command", "args": ["connect"], "settle_seconds": 0})
+        uuid = "4fafc201-1fb5-459e-8fcc-c5c9c331914b"
+        read = {"kind": "ble", "action": "read-uuid", "service": uuid, "characteristic": uuid}
+        self.assertEqual(session.validate_input(read)["args"], ["read-uuid", uuid, uuid])
+        for request in (request | {"extra": True}, read | {"service": "bad"}, {"kind": "ble", "action": []}):
+            with self.assertRaises(ServiceError) as invalid:
+                session.validate_input(request)
+            self.assertEqual(invalid.exception.code, "invalid_input")
 
     def test_spawn_command_uses_owned_files_and_private_descriptor(self):
         installation = runtime.Installation(Path("/asset/esp32sim"), Path("/asset/rom"), Path("/asset/manifest"))

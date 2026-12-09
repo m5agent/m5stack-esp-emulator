@@ -85,6 +85,22 @@ Stopping with `purge=0&retain_flash=1` requests a final export and checks it
 against the modeled Flash size before retaining it. Check `flash_retained`
 in the stop receipt. Export errors appear under `flash.retention_error`.
 
+On native ESP32-C6 sessions with the `c6-ble-link-layer` feature, include
+`"ble": {}` to enable the original guest controller and its virtual radio.
+Set `"ble": {"active_scan": true}` to make the virtual central request scan
+responses. BLE is off when the field is omitted. The isolated peer has no
+physical Bluetooth adapter or HCI bridge to the guest.
+
+Send `{"kind":"ble","action":"connect"}` to the session input endpoint.
+The optional `read-uuid` action takes `service` and `characteristic` 128-bit
+UUIDs. `disconnect` sends a Link Layer termination command. `central-stop`
+suspends peer transmission to exercise guest supervision timeout. Read the
+latest 128 air observations with
+`GET /sessions/{session_id}/qom?path=/machine/soc/ble&property=events`.
+The same node reports `dropped`, the cumulative count of older events omitted
+from the ring. Input acknowledgement confirms command submission. Check the
+air observations and the same guest's serial output for protocol completion.
+
 With `state-snapshot`, the QOM read, list, snapshot and diff endpoints expose
 the modeled state under `/machine/board` and `/machine/soc`. Each snapshot
 uses one scheduler sample. The property names and subtrees reflect the
