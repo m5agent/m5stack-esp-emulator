@@ -1,0 +1,751 @@
+{
+  "schema_version": 1,
+  "validation": "virtual-device validation",
+  "date": "2026-12-09",
+  "id": "app-reset-delivery",
+  "independent_review": "https://github.com/m5agent/agent-work-logs/blob/19c0cc8b9fbde2580035edc7ff6e2928196994d9/records/m5stack-esp-emulator/2026-12-09-wdt-warm-reboot-rereview/README.md",
+  "idf_commit": "b774170ff46c393eeb5e495ea37936038d3f4f4f",
+  "fixture_source_sha256": "d21acedee4fc6c1bed3db65ba0a1c68aed05f36556b62ed15e370aa3e9c251f4",
+  "runs": {
+    "reviewed_core2_probe": {
+      "status": "FAIL",
+      "device": "core2",
+      "profile": "m5stack-core2",
+      "runtime_commit": "e75673f2098d4486bbf798d907e68fed179bdb54",
+      "runtime_binary_sha256": "d0bded4cfa1523dfeb31df3f7f1e6e4a649d2caacdbeac0185542dff861b9b39",
+      "rom_sha256": "920b70635440517866aab2230964a570d2cf2b676658d93c52fbac108c1cca31",
+      "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+      "firmware_sha256": "58a5a80a7b3b93b5e5148c3d1c74cb037dec7b0101f4b0b747737875545cb8c5",
+      "virtual_flash_sha256": "a3b1216da49f62d7f285d91b7920e50e31c8b82e17b5e5e5fcebe7b678f13ddf",
+      "serial_member": "serial.log",
+      "serial_sha256": "2b2632d2cf9c01a908fe469924f34f8d706a0e159708ddaac78ce5eda2094d33",
+      "serial_bytes": 2986,
+      "serial_markers": [
+        "MWDT1_APP_PROBE_BOOT pro=1 app=1 idf=1",
+        "MWDT1_APP_PROBE_ARM action=cpu_reset app_boots=0",
+        "MWDT1_APP_PROBE_OBS pro=1 app=11 app_boots=0 boot_core=4294967295"
+      ],
+      "evidence_zip_sha256": "5444c78e41b43e2f8a6a650db7b27dcaedd93221e946c11eecdd4f809adfb9c9",
+      "session_before_stop": "running",
+      "stop_state": "stopped",
+      "reset_count": 0,
+      "observations": {
+        "initial_cause": [
+          [
+            "1",
+            "1"
+          ]
+        ],
+        "observed_cause": [
+          [
+            "1",
+            "11"
+          ]
+        ],
+        "armed_app_boots": [
+          0
+        ],
+        "app_restart": [
+          [
+            0,
+            4294967295
+          ]
+        ],
+        "rom_causes": [
+          1
+        ],
+        "bootloader_count": 1,
+        "pass": false
+      }
+    },
+    "fixed_core2_probe": {
+      "status": "PASS",
+      "device": "core2",
+      "profile": "m5stack-core2",
+      "runtime_commit": "8fb846c93105a47a3ab8e0ae12ec9fc96de0e40f",
+      "runtime_binary_sha256": "ded83f10259e87120db710b3639c89aa186ddb3e3248701eefbab4fc90f0a3ec",
+      "rom_sha256": "920b70635440517866aab2230964a570d2cf2b676658d93c52fbac108c1cca31",
+      "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+      "firmware_sha256": "58a5a80a7b3b93b5e5148c3d1c74cb037dec7b0101f4b0b747737875545cb8c5",
+      "virtual_flash_sha256": "a3b1216da49f62d7f285d91b7920e50e31c8b82e17b5e5e5fcebe7b678f13ddf",
+      "serial_member": "serial.log",
+      "serial_sha256": "d75ec59dea898931f3e34d1fbca07ba02f6bda81b89cde7c24c46b8f0bd5c77b",
+      "serial_bytes": 2977,
+      "serial_markers": [
+        "MWDT1_APP_PROBE_BOOT pro=1 app=1 idf=1",
+        "MWDT1_APP_PROBE_ARM action=cpu_reset app_boots=0",
+        "MWDT1_APP_PROBE_OBS pro=1 app=11 app_boots=1 boot_core=1"
+      ],
+      "evidence_zip_sha256": "5e562a0733fe0356727e7aeed3b5f28c4a1890d31a05bac5d5124a0d52bceab8",
+      "session_before_stop": "running",
+      "stop_state": "stopped",
+      "reset_count": 0,
+      "observations": {
+        "initial_cause": [
+          [
+            "1",
+            "1"
+          ]
+        ],
+        "observed_cause": [
+          [
+            "1",
+            "11"
+          ]
+        ],
+        "armed_app_boots": [
+          0
+        ],
+        "app_restart": [
+          [
+            1,
+            1
+          ]
+        ],
+        "rom_causes": [
+          1
+        ],
+        "bootloader_count": 1,
+        "pass": true
+      }
+    },
+    "cores3_matrix": {
+      "status": "PASS",
+      "device": "cores3",
+      "profile": "m5stack-cores3",
+      "runtime_commit": "8fb846c93105a47a3ab8e0ae12ec9fc96de0e40f",
+      "runtime_binary_sha256": "ded83f10259e87120db710b3639c89aa186ddb3e3248701eefbab4fc90f0a3ec",
+      "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+      "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+      "firmware_sha256": "313390c6568eeafaa70a21bf3b05eeaf5fd5a0c8b8e0c44ca98a663404c0b6e5",
+      "virtual_flash_sha256": "f87b3fabd1193176135f34f787abfefdeb795640b37ad3e2bbb6870eb825adb1",
+      "serial_member": "uart0.log",
+      "serial_sha256": "a8d1bbf1906cc6579832be8a1f33b3783ab0b565972c54e5e5ca87f9079f7296",
+      "serial_bytes": 46282,
+      "serial_markers": [
+        "WARM_BOOT count=0 raw=1 idf=1 store=00000000",
+        "WARM_TRIGGER kind=restart count=1",
+        "WARM_BOOT count=1 raw=12 idf=3 store=17a5c0de",
+        "WARM_TRIGGER kind=restart count=2",
+        "WARM_BOOT count=2 raw=12 idf=3 store=17a5c0df",
+        "WARM_TRIGGER kind=sw-system count=3",
+        "WARM_BOOT count=3 raw=3 idf=3 store=17a5c0dc",
+        "WARM_TRIGGER kind=sw-system count=4",
+        "WARM_BOOT count=4 raw=3 idf=3 store=17a5c0dd",
+        "WARM_TRIGGER kind=mwdt0 count=5",
+        "WARM_BOOT count=5 raw=7 idf=6 store=17a5c0da",
+        "WARM_TRIGGER kind=mwdt0 count=6",
+        "WARM_BOOT count=6 raw=7 idf=6 store=17a5c0db",
+        "WARM_TRIGGER kind=twdt count=7",
+        "WARM_BOOT count=7 raw=12 idf=6 store=17a5c0d8",
+        "WARM_TRIGGER kind=twdt count=8",
+        "WARM_BOOT count=8 raw=12 idf=6 store=17a5c0d9",
+        "WARM_TRIGGER kind=iwdt count=9",
+        "WARM_BOOT count=9 raw=12 idf=5 store=17a5c0d6",
+        "WARM_TRIGGER kind=iwdt count=10",
+        "WARM_BOOT count=10 raw=12 idf=5 store=17a5c0d7",
+        "WARM_TRIGGER kind=rwdt-core count=11",
+        "WARM_BOOT count=11 raw=9 idf=7 store=17a5c0d4",
+        "WARM_TRIGGER kind=rwdt-core count=12",
+        "WARM_BOOT count=12 raw=9 idf=7 store=17a5c0d5",
+        "WARM_TRIGGER kind=rwdt-system count=13",
+        "WARM_BOOT count=13 raw=16 idf=7 store=00000000",
+        "WARM_TRIGGER kind=rwdt-system count=14",
+        "WARM_BOOT count=14 raw=16 idf=7 store=00000000",
+        "WARM_DONE"
+      ],
+      "evidence_zip_sha256": "dcdecc056072e4d80545c8e379416b697be7c85228f99b36d91aa753e5d4da40",
+      "session_before_stop": "running",
+      "stop_state": "stopped",
+      "reset_count": 14,
+      "observations": {
+        "boots": [
+          [
+            0,
+            1,
+            1,
+            0
+          ],
+          [
+            1,
+            12,
+            3,
+            396738782
+          ],
+          [
+            2,
+            12,
+            3,
+            396738783
+          ],
+          [
+            3,
+            3,
+            3,
+            396738780
+          ],
+          [
+            4,
+            3,
+            3,
+            396738781
+          ],
+          [
+            5,
+            7,
+            6,
+            396738778
+          ],
+          [
+            6,
+            7,
+            6,
+            396738779
+          ],
+          [
+            7,
+            12,
+            6,
+            396738776
+          ],
+          [
+            8,
+            12,
+            6,
+            396738777
+          ],
+          [
+            9,
+            12,
+            5,
+            396738774
+          ],
+          [
+            10,
+            12,
+            5,
+            396738775
+          ],
+          [
+            11,
+            9,
+            7,
+            396738772
+          ],
+          [
+            12,
+            9,
+            7,
+            396738773
+          ],
+          [
+            13,
+            16,
+            7,
+            0
+          ],
+          [
+            14,
+            16,
+            7,
+            0
+          ]
+        ],
+        "triggers": [
+          [
+            "restart",
+            1
+          ],
+          [
+            "restart",
+            2
+          ],
+          [
+            "sw-system",
+            3
+          ],
+          [
+            "sw-system",
+            4
+          ],
+          [
+            "mwdt0",
+            5
+          ],
+          [
+            "mwdt0",
+            6
+          ],
+          [
+            "twdt",
+            7
+          ],
+          [
+            "twdt",
+            8
+          ],
+          [
+            "iwdt",
+            9
+          ],
+          [
+            "iwdt",
+            10
+          ],
+          [
+            "rwdt-core",
+            11
+          ],
+          [
+            "rwdt-core",
+            12
+          ],
+          [
+            "rwdt-system",
+            13
+          ],
+          [
+            "rwdt-system",
+            14
+          ]
+        ],
+        "rom_causes": [
+          1,
+          12,
+          12,
+          3,
+          3,
+          7,
+          7,
+          12,
+          12,
+          12,
+          12,
+          9,
+          9,
+          16,
+          16
+        ],
+        "bootloader_count": 15,
+        "pass": true
+      }
+    },
+    "core2_matrix": {
+      "status": "PASS",
+      "device": "core2",
+      "profile": "m5stack-core2",
+      "runtime_commit": "8fb846c93105a47a3ab8e0ae12ec9fc96de0e40f",
+      "runtime_binary_sha256": "ded83f10259e87120db710b3639c89aa186ddb3e3248701eefbab4fc90f0a3ec",
+      "rom_sha256": "920b70635440517866aab2230964a570d2cf2b676658d93c52fbac108c1cca31",
+      "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+      "firmware_sha256": "f2fb2df872a6bcd9d648d0de5975d2006f09c90efef7dd29ad68e1fbed69a752",
+      "virtual_flash_sha256": "0c987ed73481404498497c26e33d2815bca417127c0b71a4b12b10f1a59914d2",
+      "serial_member": "serial.log",
+      "serial_sha256": "903648d3b4aec6bfe71a050a68476cdda24c0c46081b051750eec77b44b8cf21",
+      "serial_bytes": 46091,
+      "serial_markers": [
+        "WARM_BOOT count=0 raw=1 idf=1 store=00000000",
+        "WARM_TRIGGER kind=restart count=1",
+        "WARM_BOOT count=1 raw=12 idf=3 store=17a5c0de",
+        "WARM_TRIGGER kind=restart count=2",
+        "WARM_BOOT count=2 raw=12 idf=3 store=17a5c0df",
+        "WARM_TRIGGER kind=sw-system count=3",
+        "WARM_BOOT count=3 raw=3 idf=3 store=17a5c0dc",
+        "WARM_TRIGGER kind=sw-system count=4",
+        "WARM_BOOT count=4 raw=3 idf=3 store=17a5c0dd",
+        "WARM_TRIGGER kind=mwdt0 count=5",
+        "WARM_BOOT count=5 raw=7 idf=6 store=17a5c0da",
+        "WARM_TRIGGER kind=mwdt0 count=6",
+        "WARM_BOOT count=6 raw=7 idf=6 store=17a5c0db",
+        "WARM_TRIGGER kind=twdt count=7",
+        "WARM_BOOT count=7 raw=12 idf=6 store=17a5c0d8",
+        "WARM_TRIGGER kind=twdt count=8",
+        "WARM_BOOT count=8 raw=12 idf=6 store=17a5c0d9",
+        "WARM_TRIGGER kind=iwdt count=9",
+        "WARM_BOOT count=9 raw=12 idf=5 store=17a5c0d6",
+        "WARM_TRIGGER kind=iwdt count=10",
+        "WARM_BOOT count=10 raw=12 idf=5 store=17a5c0d7",
+        "WARM_TRIGGER kind=rwdt-core count=11",
+        "WARM_BOOT count=11 raw=9 idf=7 store=17a5c0d4",
+        "WARM_TRIGGER kind=rwdt-core count=12",
+        "WARM_BOOT count=12 raw=9 idf=7 store=17a5c0d5",
+        "WARM_TRIGGER kind=rwdt-system count=13",
+        "WARM_BOOT count=13 raw=16 idf=7 store=00000000",
+        "WARM_TRIGGER kind=rwdt-system count=14",
+        "WARM_BOOT count=14 raw=16 idf=7 store=00000000",
+        "WARM_DONE"
+      ],
+      "evidence_zip_sha256": "b878e943632fc9e64cbf67469a51f6b4b38cb8335d49c3347bf9876fec901a93",
+      "session_before_stop": "running",
+      "stop_state": "stopped",
+      "reset_count": 14,
+      "observations": {
+        "boots": [
+          [
+            0,
+            1,
+            1,
+            0
+          ],
+          [
+            1,
+            12,
+            3,
+            396738782
+          ],
+          [
+            2,
+            12,
+            3,
+            396738783
+          ],
+          [
+            3,
+            3,
+            3,
+            396738780
+          ],
+          [
+            4,
+            3,
+            3,
+            396738781
+          ],
+          [
+            5,
+            7,
+            6,
+            396738778
+          ],
+          [
+            6,
+            7,
+            6,
+            396738779
+          ],
+          [
+            7,
+            12,
+            6,
+            396738776
+          ],
+          [
+            8,
+            12,
+            6,
+            396738777
+          ],
+          [
+            9,
+            12,
+            5,
+            396738774
+          ],
+          [
+            10,
+            12,
+            5,
+            396738775
+          ],
+          [
+            11,
+            9,
+            7,
+            396738772
+          ],
+          [
+            12,
+            9,
+            7,
+            396738773
+          ],
+          [
+            13,
+            16,
+            7,
+            0
+          ],
+          [
+            14,
+            16,
+            7,
+            0
+          ]
+        ],
+        "triggers": [
+          [
+            "restart",
+            1
+          ],
+          [
+            "restart",
+            2
+          ],
+          [
+            "sw-system",
+            3
+          ],
+          [
+            "sw-system",
+            4
+          ],
+          [
+            "mwdt0",
+            5
+          ],
+          [
+            "mwdt0",
+            6
+          ],
+          [
+            "twdt",
+            7
+          ],
+          [
+            "twdt",
+            8
+          ],
+          [
+            "iwdt",
+            9
+          ],
+          [
+            "iwdt",
+            10
+          ],
+          [
+            "rwdt-core",
+            11
+          ],
+          [
+            "rwdt-core",
+            12
+          ],
+          [
+            "rwdt-system",
+            13
+          ],
+          [
+            "rwdt-system",
+            14
+          ]
+        ],
+        "rom_causes": [
+          1,
+          12,
+          12,
+          3,
+          3,
+          7,
+          7,
+          12,
+          12,
+          12,
+          12,
+          9,
+          9,
+          16,
+          16
+        ],
+        "bootloader_count": 15,
+        "pass": true
+      }
+    }
+  },
+  "performance": {
+    "base_commit": "ded278d7e2a1801c2f231a8798319a4672e0386f",
+    "candidate_commit": "8fb846c93105a47a3ab8e0ae12ec9fc96de0e40f",
+    "paired_rounds": 7,
+    "cpu_measurement": "RUSAGE_CHILDREN user CPU time",
+    "workloads": {
+      "c6-3s": {
+        "repetitions_per_sample": 1,
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "firmware_sha256": {
+          "c6-hello-bootloader.bin": "88fd358b406ebc874cda1f4d14c1fd50d37cd064a1826192ee275ce67741ff75",
+          "c6-hello-ptable.bin": "7f00b6c042a89b15b0cac534f82ed988caf29278ff5700b0c511eb1b5bb7c820",
+          "c6-hello_world.bin": "e302a3769d3122759ea85ed6caff857da36f558f83f9bf0eb652276657de0131"
+        },
+        "binary_sha256": {
+          "base": "00cc26fd44ae50ed8c6b7d6fa17835e197d868fb1765dc4fe1309c9795424571",
+          "candidate": "b8bb56710bc6be09ee946745740b8fadf54c965a598537c343aceaa1f65d9ff6"
+        },
+        "user_cpu_seconds": {
+          "base": [
+            0.226163,
+            0.211712,
+            0.21343999999999996,
+            0.21321499999999993,
+            0.21430400000000005,
+            0.21610899999999988,
+            0.21333100000000016
+          ],
+          "candidate": [
+            0.223319,
+            0.213405,
+            0.2173560000000001,
+            0.21388399999999996,
+            0.21458299999999997,
+            0.21649200000000013,
+            0.21651799999999977
+          ]
+        },
+        "median_user_cpu_seconds": {
+          "base": 0.21343999999999996,
+          "candidate": 0.21649200000000013
+        },
+        "delta_percent": {
+          "candidate": 1.4299100449775892
+        },
+        "guest_observations": {
+          "base": {
+            "serial_sha256": "2d02437d91f862de756bb8c254a7f2dc6aeee6cbff5eac8cb434795f2b7a29c9",
+            "instructions": [
+              480000000
+            ]
+          },
+          "candidate": {
+            "serial_sha256": "2d02437d91f862de756bb8c254a7f2dc6aeee6cbff5eac8cb434795f2b7a29c9",
+            "instructions": [
+              480000000
+            ]
+          }
+        },
+        "equal_guest_output_to_baseline": {
+          "candidate": true
+        }
+      },
+      "s3-3s": {
+        "repetitions_per_sample": 4,
+        "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+        "firmware_sha256": {
+          "hello-bootloader.bin": "7efecb4df4463ece11ab286068a505ecd174f66fd4aacc53d887fcb9c18f0579",
+          "hello-ptable.bin": "7f00b6c042a89b15b0cac534f82ed988caf29278ff5700b0c511eb1b5bb7c820",
+          "hello_world.bin": "d9142e72453e8b71f6903f4dd869a4ee09c34d94cfafcb4f4309f8d2bf9040c9"
+        },
+        "binary_sha256": {
+          "base": "f776d6712b15d2600c03708b709ab6dd955a0db51d50c0b9816760e3221ece3d",
+          "candidate": "ea46d854c80ce5378a4eff870d987adb5108fd4cbd83ad647a808bdbe9b1f601"
+        },
+        "user_cpu_seconds": {
+          "base": [
+            0.059146750000000026,
+            0.057039249999999986,
+            0.05652524999999997,
+            0.05690974999999998,
+            0.056071749999999865,
+            0.05623149999999999,
+            0.05628575000000002
+          ],
+          "candidate": [
+            0.061887499999999984,
+            0.05899774999999996,
+            0.05983100000000019,
+            0.058723749999999963,
+            0.058812000000000086,
+            0.05982025000000002,
+            0.05816650000000001
+          ]
+        },
+        "median_user_cpu_seconds": {
+          "base": 0.05652524999999997,
+          "candidate": 0.05899774999999996
+        },
+        "delta_percent": {
+          "candidate": 4.374151374828039
+        },
+        "guest_observations": {
+          "base": {
+            "serial_sha256": "7ceb58f34295a5a79ea32580b0e69643438ae15d409af8d9c22820f572f2face",
+            "instructions": [
+              2949740,
+              1344986
+            ]
+          },
+          "candidate": {
+            "serial_sha256": "7ceb58f34295a5a79ea32580b0e69643438ae15d409af8d9c22820f572f2face",
+            "instructions": [
+              2949740,
+              1344986
+            ]
+          }
+        },
+        "equal_guest_output_to_baseline": {
+          "candidate": true
+        }
+      },
+      "s3-pocket-tank": {
+        "repetitions_per_sample": 1,
+        "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+        "firmware_sha256": {
+          "pocket-tank-bootloader.bin": "9556d59f3a10f6b04fa6d75f3142a66034339afafffbd4bbc3d9a127eaa73859",
+          "pocket-tank-ptable.bin": "7af5b28608c91167e00778b7f20622f3b47849efebeb3e64117162d73f3e0508",
+          "pocket-tank.bin": "443dd24aed14a509e6df597eb3a02635cc07e0fbee6f04db85a62f4d4dadb113",
+          "model_q4.bin": "b200bf87c78dc85c4d727f68941ac0b83cced9827037cc169cd2122d71002c2a"
+        },
+        "binary_sha256": {
+          "base": "f776d6712b15d2600c03708b709ab6dd955a0db51d50c0b9816760e3221ece3d",
+          "candidate": "ea46d854c80ce5378a4eff870d987adb5108fd4cbd83ad647a808bdbe9b1f601"
+        },
+        "user_cpu_seconds": {
+          "base": [
+            3.2416539999999996,
+            3.3096050000000012,
+            3.338436999999999,
+            3.316243,
+            3.2790260000000018,
+            3.271222999999999,
+            3.2972800000000007
+          ],
+          "candidate": [
+            3.259774,
+            3.319569999999999,
+            3.310124000000002,
+            3.312186999999998,
+            3.2751420000000024,
+            3.282281999999995,
+            3.3397679999999994
+          ]
+        },
+        "median_user_cpu_seconds": {
+          "base": 3.2972800000000007,
+          "candidate": 3.310124000000002
+        },
+        "delta_percent": {
+          "candidate": 0.3895331909938182
+        },
+        "guest_observations": {
+          "base": {
+            "serial_sha256": "5ff360555194d75598b1858c2541afd3af07284dc3ae216e017cf208cef8b6ba",
+            "instructions": [
+              300590492,
+              437014147
+            ]
+          },
+          "candidate": {
+            "serial_sha256": "5ff360555194d75598b1858c2541afd3af07284dc3ae216e017cf208cef8b6ba",
+            "instructions": [
+              300590492,
+              437014147
+            ]
+          }
+        },
+        "equal_guest_output_to_baseline": {
+          "candidate": true
+        }
+      }
+    }
+  },
+  "rust": {
+    "workspace_release": {
+      "passed": 2302,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 37
+    },
+    "native_clippy": "PASS",
+    "wasm_clippy": "PASS",
+    "rustfmt_review": "rustfmt diff hunks against current fork main 11006 \u2192 11003"
+  }
+}

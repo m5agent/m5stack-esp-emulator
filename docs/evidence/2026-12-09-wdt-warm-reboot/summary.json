@@ -1,0 +1,1729 @@
+{
+  "schema_version": 1,
+  "validation": "virtual-device validation",
+  "date": "2026-12-09",
+  "idf_commit": "b774170ff46c393eeb5e495ea37936038d3f4f4f",
+  "build_toolchain": "esp-14.2.0_20260121",
+  "source_sha256": {
+    "main.c": "f3242637409cdfc4663c0355b85202fa24f212390356cc899484727d263c2c14",
+    "sdkconfig.defaults": "11afffa2c11902ec83e8006486092ef680d6cbddf3ce967faf8cc55ebc7bf8c0"
+  },
+  "device_service_runs": [
+    {
+      "device": "cores3",
+      "profile": "m5stack-cores3",
+      "status": "FAIL",
+      "firmware_sha256": "d4f2f650fae693100f4436ad351a72f89dd90046f626b6276ce9dee5c2a7cff1",
+      "virtual_flash_sha256": "92c4dd93f690c67de6514dd0201c32eb6e27b88fc4bebe789fb0068a0fdfcd52",
+      "runtime_commit": "334b8fcb98963e692a5d05c775e2b76b053ed0df",
+      "runtime_binary_sha256": "94404320e741e3c11157a5123cd4c9cd0967370ac37d78539ba4995f948a9897",
+      "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+      "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+      "rtc_boots": [
+        [
+          0,
+          1,
+          1,
+          0
+        ],
+        [
+          1,
+          12,
+          3,
+          396738782
+        ],
+        [
+          2,
+          12,
+          3,
+          396738783
+        ],
+        [
+          3,
+          3,
+          3,
+          396738780
+        ],
+        [
+          4,
+          3,
+          3,
+          396738781
+        ]
+      ],
+      "firmware_triggers": [
+        [
+          "restart",
+          1
+        ],
+        [
+          "restart",
+          2
+        ],
+        [
+          "sw-system",
+          3
+        ],
+        [
+          "sw-system",
+          4
+        ],
+        [
+          "mwdt0",
+          5
+        ]
+      ],
+      "rom_causes": [
+        1,
+        12,
+        12,
+        3,
+        3
+      ],
+      "bootloader_count": 5,
+      "twdt_panics": 0,
+      "iwdt_panics": 0,
+      "guest_reset_count": 4,
+      "session_state_before_stop": "running",
+      "stop_state": "stopped",
+      "evidence_sha256": "0a60023897200f887a4fdd0bf1224699d26ab1bf54460f1b2f86c98f82937412",
+      "serial_member": "uart0.log",
+      "serial_sha256": "c1389e0617887f01c65b708429f2156e79e5588d85c56fb224119f4e9238b099",
+      "serial_bytes": 14192
+    },
+    {
+      "device": "cores3",
+      "profile": "m5stack-cores3",
+      "status": "PASS",
+      "firmware_sha256": "d4f2f650fae693100f4436ad351a72f89dd90046f626b6276ce9dee5c2a7cff1",
+      "virtual_flash_sha256": "92c4dd93f690c67de6514dd0201c32eb6e27b88fc4bebe789fb0068a0fdfcd52",
+      "runtime_commit": "9ed339757b6b49cff50af1b4566c23557348fb37",
+      "runtime_binary_sha256": "4da8eeeac6400d5dea075b2157a24c6f604eef6aaffe2d6358b2f9f645f97224",
+      "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+      "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+      "rtc_boots": [
+        [
+          0,
+          1,
+          1,
+          0
+        ],
+        [
+          1,
+          12,
+          3,
+          396738782
+        ],
+        [
+          2,
+          12,
+          3,
+          396738783
+        ],
+        [
+          3,
+          3,
+          3,
+          396738780
+        ],
+        [
+          4,
+          3,
+          3,
+          396738781
+        ],
+        [
+          5,
+          7,
+          6,
+          396738778
+        ],
+        [
+          6,
+          7,
+          6,
+          396738779
+        ],
+        [
+          7,
+          12,
+          6,
+          396738776
+        ],
+        [
+          8,
+          12,
+          6,
+          396738777
+        ],
+        [
+          9,
+          12,
+          5,
+          396738774
+        ],
+        [
+          10,
+          12,
+          5,
+          396738775
+        ],
+        [
+          11,
+          9,
+          7,
+          396738772
+        ],
+        [
+          12,
+          9,
+          7,
+          396738773
+        ],
+        [
+          13,
+          16,
+          7,
+          0
+        ],
+        [
+          14,
+          16,
+          7,
+          0
+        ]
+      ],
+      "firmware_triggers": [
+        [
+          "restart",
+          1
+        ],
+        [
+          "restart",
+          2
+        ],
+        [
+          "sw-system",
+          3
+        ],
+        [
+          "sw-system",
+          4
+        ],
+        [
+          "mwdt0",
+          5
+        ],
+        [
+          "mwdt0",
+          6
+        ],
+        [
+          "twdt",
+          7
+        ],
+        [
+          "twdt",
+          8
+        ],
+        [
+          "iwdt",
+          9
+        ],
+        [
+          "iwdt",
+          10
+        ],
+        [
+          "rwdt-core",
+          11
+        ],
+        [
+          "rwdt-core",
+          12
+        ],
+        [
+          "rwdt-system",
+          13
+        ],
+        [
+          "rwdt-system",
+          14
+        ]
+      ],
+      "rom_causes": [
+        1,
+        12,
+        12,
+        3,
+        3,
+        7,
+        7,
+        12,
+        12,
+        12,
+        12,
+        9,
+        9,
+        16,
+        16
+      ],
+      "bootloader_count": 15,
+      "twdt_panics": 2,
+      "iwdt_panics": 2,
+      "guest_reset_count": 14,
+      "session_state_before_stop": "running",
+      "stop_state": "stopped",
+      "evidence_sha256": "31f030478a48bf6ed27682ffafb4f1cacc2d88778b19e31f6f8499ef20ff36be",
+      "serial_member": "uart0.log",
+      "serial_sha256": "0b75d08f41813b14480fcee92819c0cafb228e7bcf0f196a7a43bf78ef15524a",
+      "serial_bytes": 46912
+    }
+  ],
+  "qualified_before_upstream_integration": [
+    {
+      "device": "atoms3",
+      "profile": "m5stack-atoms3",
+      "status": "PASS",
+      "firmware_sha256": "f89b08df849c56f47998ad8a48f03f4ed1607a07be7faefe20c907df9545053c",
+      "runtime_commit": "21b27e5488a9859e6f400dab2453cac1a649033f",
+      "runtime_binary_sha256": "91c8e05ede4f981e7fca05670273c7950b4a2acc5c53d262d49236656343ec92",
+      "guest_reset_count": 14,
+      "bootloader_count": 15,
+      "evidence_sha256": "baaecbf4e7f80f5ea1088c1d2b67a7a3c65266a604d81fec8d1f8526d4cca1f6"
+    },
+    {
+      "device": "core2",
+      "profile": "m5stack-core2",
+      "status": "PASS",
+      "firmware_sha256": "f2fb2df872a6bcd9d648d0de5975d2006f09c90efef7dd29ad68e1fbed69a752",
+      "runtime_commit": "21b27e5488a9859e6f400dab2453cac1a649033f",
+      "runtime_binary_sha256": "91c8e05ede4f981e7fca05670273c7950b4a2acc5c53d262d49236656343ec92",
+      "guest_reset_count": 14,
+      "bootloader_count": 15,
+      "evidence_sha256": "831383eeaadfe404be03fa7865af482dfffb3c4404faf6924d039f6734c79625"
+    },
+    {
+      "device": "cores3",
+      "profile": "m5stack-cores3",
+      "status": "PASS",
+      "firmware_sha256": "313390c6568eeafaa70a21bf3b05eeaf5fd5a0c8b8e0c44ca98a663404c0b6e5",
+      "runtime_commit": "21b27e5488a9859e6f400dab2453cac1a649033f",
+      "runtime_binary_sha256": "91c8e05ede4f981e7fca05670273c7950b4a2acc5c53d262d49236656343ec92",
+      "guest_reset_count": 14,
+      "bootloader_count": 15,
+      "evidence_sha256": "7d5679083e8ee0462672ad3b0824883b7f2956e1975191850134efac6874c879"
+    },
+    {
+      "device": "nesso-n1",
+      "profile": "arduino-nesso-n1",
+      "status": "PASS",
+      "firmware_sha256": "7a2295b3d4e23f2591bf20207860275a4269879def774a9299150b3a0d974162",
+      "runtime_commit": "21b27e5488a9859e6f400dab2453cac1a649033f",
+      "runtime_binary_sha256": "91c8e05ede4f981e7fca05670273c7950b4a2acc5c53d262d49236656343ec92",
+      "guest_reset_count": 14,
+      "bootloader_count": 15,
+      "evidence_sha256": "587fd6791ea2b6723eceda754bdaed45c4853acb4e475251bd3426f27db5dd6b"
+    }
+  ],
+  "reproducible_build_runs": [
+    {
+      "device": "atoms3",
+      "profile": "m5stack-atoms3",
+      "status": "PASS",
+      "firmware_sha256": "f89b08df849c56f47998ad8a48f03f4ed1607a07be7faefe20c907df9545053c",
+      "virtual_flash_sha256": "a188cf57dedd431d0f1a11d425ce4c364816ef7ee87815206f46809f873daf80",
+      "runtime_commit": "f03d840b31041f87fb6eaa0d609447ad76e1cf6c",
+      "runtime_binary_sha256": "fd8173f19a3fee024d0310ca22d2d7a105222eedeb7d5699651bfc9e57589545",
+      "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+      "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+      "rtc_boots": [
+        [
+          0,
+          1,
+          1,
+          0
+        ],
+        [
+          1,
+          12,
+          3,
+          396738782
+        ],
+        [
+          2,
+          12,
+          3,
+          396738783
+        ],
+        [
+          3,
+          3,
+          3,
+          396738780
+        ],
+        [
+          4,
+          3,
+          3,
+          396738781
+        ],
+        [
+          5,
+          7,
+          6,
+          396738778
+        ],
+        [
+          6,
+          7,
+          6,
+          396738779
+        ],
+        [
+          7,
+          12,
+          6,
+          396738776
+        ],
+        [
+          8,
+          12,
+          6,
+          396738777
+        ],
+        [
+          9,
+          12,
+          5,
+          396738774
+        ],
+        [
+          10,
+          12,
+          5,
+          396738775
+        ],
+        [
+          11,
+          9,
+          7,
+          396738772
+        ],
+        [
+          12,
+          9,
+          7,
+          396738773
+        ],
+        [
+          13,
+          16,
+          7,
+          0
+        ],
+        [
+          14,
+          16,
+          7,
+          0
+        ]
+      ],
+      "firmware_triggers": [
+        [
+          "restart",
+          1
+        ],
+        [
+          "restart",
+          2
+        ],
+        [
+          "sw-system",
+          3
+        ],
+        [
+          "sw-system",
+          4
+        ],
+        [
+          "mwdt0",
+          5
+        ],
+        [
+          "mwdt0",
+          6
+        ],
+        [
+          "twdt",
+          7
+        ],
+        [
+          "twdt",
+          8
+        ],
+        [
+          "iwdt",
+          9
+        ],
+        [
+          "iwdt",
+          10
+        ],
+        [
+          "rwdt-core",
+          11
+        ],
+        [
+          "rwdt-core",
+          12
+        ],
+        [
+          "rwdt-system",
+          13
+        ],
+        [
+          "rwdt-system",
+          14
+        ]
+      ],
+      "rom_causes": [
+        1,
+        12,
+        12,
+        3,
+        3,
+        7,
+        7,
+        12,
+        12,
+        12,
+        12,
+        9,
+        9,
+        16,
+        16
+      ],
+      "bootloader_count": 15,
+      "twdt_panics": 2,
+      "iwdt_panics": 2,
+      "guest_reset_count": 14,
+      "session_state_before_stop": "running",
+      "stop_state": "stopped",
+      "evidence_sha256": "f149b983f4b600cfd6addc09989a44288af95b21bdc0383b54287b147d100c59",
+      "serial_member": "uart0.log",
+      "serial_sha256": "33fee5f4a0e62513f4c516124983a5a56447b020daa72031408bfd25ae171758",
+      "serial_bytes": 46267
+    },
+    {
+      "device": "core2",
+      "profile": "m5stack-core2",
+      "status": "PASS",
+      "firmware_sha256": "f2fb2df872a6bcd9d648d0de5975d2006f09c90efef7dd29ad68e1fbed69a752",
+      "virtual_flash_sha256": "0c987ed73481404498497c26e33d2815bca417127c0b71a4b12b10f1a59914d2",
+      "runtime_commit": "f03d840b31041f87fb6eaa0d609447ad76e1cf6c",
+      "runtime_binary_sha256": "fd8173f19a3fee024d0310ca22d2d7a105222eedeb7d5699651bfc9e57589545",
+      "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+      "rom_sha256": "920b70635440517866aab2230964a570d2cf2b676658d93c52fbac108c1cca31",
+      "rtc_boots": [
+        [
+          0,
+          1,
+          1,
+          0
+        ],
+        [
+          1,
+          12,
+          3,
+          396738782
+        ],
+        [
+          2,
+          12,
+          3,
+          396738783
+        ],
+        [
+          3,
+          3,
+          3,
+          396738780
+        ],
+        [
+          4,
+          3,
+          3,
+          396738781
+        ],
+        [
+          5,
+          7,
+          6,
+          396738778
+        ],
+        [
+          6,
+          7,
+          6,
+          396738779
+        ],
+        [
+          7,
+          12,
+          6,
+          396738776
+        ],
+        [
+          8,
+          12,
+          6,
+          396738777
+        ],
+        [
+          9,
+          12,
+          5,
+          396738774
+        ],
+        [
+          10,
+          12,
+          5,
+          396738775
+        ],
+        [
+          11,
+          9,
+          7,
+          396738772
+        ],
+        [
+          12,
+          9,
+          7,
+          396738773
+        ],
+        [
+          13,
+          16,
+          7,
+          0
+        ],
+        [
+          14,
+          16,
+          7,
+          0
+        ]
+      ],
+      "firmware_triggers": [
+        [
+          "restart",
+          1
+        ],
+        [
+          "restart",
+          2
+        ],
+        [
+          "sw-system",
+          3
+        ],
+        [
+          "sw-system",
+          4
+        ],
+        [
+          "mwdt0",
+          5
+        ],
+        [
+          "mwdt0",
+          6
+        ],
+        [
+          "twdt",
+          7
+        ],
+        [
+          "twdt",
+          8
+        ],
+        [
+          "iwdt",
+          9
+        ],
+        [
+          "iwdt",
+          10
+        ],
+        [
+          "rwdt-core",
+          11
+        ],
+        [
+          "rwdt-core",
+          12
+        ],
+        [
+          "rwdt-system",
+          13
+        ],
+        [
+          "rwdt-system",
+          14
+        ]
+      ],
+      "rom_causes": [
+        1,
+        12,
+        12,
+        3,
+        3,
+        7,
+        7,
+        12,
+        12,
+        12,
+        12,
+        9,
+        9,
+        16,
+        16
+      ],
+      "bootloader_count": 15,
+      "twdt_panics": 2,
+      "iwdt_panics": 2,
+      "guest_reset_count": 14,
+      "session_state_before_stop": "running",
+      "stop_state": "stopped",
+      "evidence_sha256": "b5a0ed7cb2ca577344c796623b6198cd01c27d276487fa0858125524943d386e",
+      "serial_member": "serial.log",
+      "serial_sha256": "903648d3b4aec6bfe71a050a68476cdda24c0c46081b051750eec77b44b8cf21",
+      "serial_bytes": 46091
+    },
+    {
+      "device": "cores3",
+      "profile": "m5stack-cores3",
+      "status": "PASS",
+      "firmware_sha256": "313390c6568eeafaa70a21bf3b05eeaf5fd5a0c8b8e0c44ca98a663404c0b6e5",
+      "virtual_flash_sha256": "f87b3fabd1193176135f34f787abfefdeb795640b37ad3e2bbb6870eb825adb1",
+      "runtime_commit": "f03d840b31041f87fb6eaa0d609447ad76e1cf6c",
+      "runtime_binary_sha256": "fd8173f19a3fee024d0310ca22d2d7a105222eedeb7d5699651bfc9e57589545",
+      "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+      "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+      "rtc_boots": [
+        [
+          0,
+          1,
+          1,
+          0
+        ],
+        [
+          1,
+          12,
+          3,
+          396738782
+        ],
+        [
+          2,
+          12,
+          3,
+          396738783
+        ],
+        [
+          3,
+          3,
+          3,
+          396738780
+        ],
+        [
+          4,
+          3,
+          3,
+          396738781
+        ],
+        [
+          5,
+          7,
+          6,
+          396738778
+        ],
+        [
+          6,
+          7,
+          6,
+          396738779
+        ],
+        [
+          7,
+          12,
+          6,
+          396738776
+        ],
+        [
+          8,
+          12,
+          6,
+          396738777
+        ],
+        [
+          9,
+          12,
+          5,
+          396738774
+        ],
+        [
+          10,
+          12,
+          5,
+          396738775
+        ],
+        [
+          11,
+          9,
+          7,
+          396738772
+        ],
+        [
+          12,
+          9,
+          7,
+          396738773
+        ],
+        [
+          13,
+          16,
+          7,
+          0
+        ],
+        [
+          14,
+          16,
+          7,
+          0
+        ]
+      ],
+      "firmware_triggers": [
+        [
+          "restart",
+          1
+        ],
+        [
+          "restart",
+          2
+        ],
+        [
+          "sw-system",
+          3
+        ],
+        [
+          "sw-system",
+          4
+        ],
+        [
+          "mwdt0",
+          5
+        ],
+        [
+          "mwdt0",
+          6
+        ],
+        [
+          "twdt",
+          7
+        ],
+        [
+          "twdt",
+          8
+        ],
+        [
+          "iwdt",
+          9
+        ],
+        [
+          "iwdt",
+          10
+        ],
+        [
+          "rwdt-core",
+          11
+        ],
+        [
+          "rwdt-core",
+          12
+        ],
+        [
+          "rwdt-system",
+          13
+        ],
+        [
+          "rwdt-system",
+          14
+        ]
+      ],
+      "rom_causes": [
+        1,
+        12,
+        12,
+        3,
+        3,
+        7,
+        7,
+        12,
+        12,
+        12,
+        12,
+        9,
+        9,
+        16,
+        16
+      ],
+      "bootloader_count": 15,
+      "twdt_panics": 2,
+      "iwdt_panics": 2,
+      "guest_reset_count": 14,
+      "session_state_before_stop": "running",
+      "stop_state": "stopped",
+      "evidence_sha256": "e971f05b57c5d8599f8d9793afbf59bdf3eedeb873f9e340ffa0f44b4f01d3ac",
+      "serial_member": "uart0.log",
+      "serial_sha256": "a8d1bbf1906cc6579832be8a1f33b3783ab0b565972c54e5e5ca87f9079f7296",
+      "serial_bytes": 46282
+    },
+    {
+      "device": "nesso-n1",
+      "profile": "arduino-nesso-n1",
+      "status": "PASS",
+      "firmware_sha256": "7a2295b3d4e23f2591bf20207860275a4269879def774a9299150b3a0d974162",
+      "virtual_flash_sha256": "46ae18c320270b4d293d8049e36d1f786b9d50e147718631c56d134a87f2ff78",
+      "runtime_commit": "f03d840b31041f87fb6eaa0d609447ad76e1cf6c",
+      "runtime_binary_sha256": "fd8173f19a3fee024d0310ca22d2d7a105222eedeb7d5699651bfc9e57589545",
+      "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+      "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+      "rtc_boots": [
+        [
+          0,
+          1,
+          1,
+          0
+        ],
+        [
+          1,
+          12,
+          3,
+          396738782
+        ],
+        [
+          2,
+          12,
+          3,
+          396738783
+        ],
+        [
+          3,
+          3,
+          3,
+          396738780
+        ],
+        [
+          4,
+          3,
+          3,
+          396738781
+        ],
+        [
+          5,
+          7,
+          6,
+          396738778
+        ],
+        [
+          6,
+          7,
+          6,
+          396738779
+        ],
+        [
+          7,
+          12,
+          6,
+          396738776
+        ],
+        [
+          8,
+          12,
+          6,
+          396738777
+        ],
+        [
+          9,
+          12,
+          5,
+          396738774
+        ],
+        [
+          10,
+          12,
+          5,
+          396738775
+        ],
+        [
+          11,
+          9,
+          7,
+          396738772
+        ],
+        [
+          12,
+          9,
+          7,
+          396738773
+        ],
+        [
+          13,
+          16,
+          7,
+          0
+        ],
+        [
+          14,
+          16,
+          7,
+          0
+        ]
+      ],
+      "firmware_triggers": [
+        [
+          "restart",
+          1
+        ],
+        [
+          "restart",
+          2
+        ],
+        [
+          "sw-system",
+          3
+        ],
+        [
+          "sw-system",
+          4
+        ],
+        [
+          "mwdt0",
+          5
+        ],
+        [
+          "mwdt0",
+          6
+        ],
+        [
+          "twdt",
+          7
+        ],
+        [
+          "twdt",
+          8
+        ],
+        [
+          "iwdt",
+          9
+        ],
+        [
+          "iwdt",
+          10
+        ],
+        [
+          "rwdt-core",
+          11
+        ],
+        [
+          "rwdt-core",
+          12
+        ],
+        [
+          "rwdt-system",
+          13
+        ],
+        [
+          "rwdt-system",
+          14
+        ]
+      ],
+      "rom_causes": [
+        1,
+        12,
+        12,
+        3,
+        3,
+        7,
+        7,
+        12,
+        12,
+        12,
+        12,
+        9,
+        9,
+        16,
+        16
+      ],
+      "bootloader_count": 15,
+      "twdt_panics": 2,
+      "iwdt_panics": 2,
+      "guest_reset_count": 14,
+      "session_state_before_stop": "running",
+      "stop_state": "stopped",
+      "evidence_sha256": "3cf7d2f5fb211fdab28559f3711f29d297b48074a86b498a8ef0cc9c15b70e92",
+      "serial_member": "uart0.log",
+      "serial_sha256": "c37511ddac20c6839374d56f23dd29dbb0ebdde7cd33ac60c1318e58e02f8f79",
+      "serial_bytes": 57937
+    }
+  ],
+  "uiflow2": {
+    "device": "cores3",
+    "release": "UIFlow2 v2.5.5",
+    "stock_image_sha256": "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833",
+    "watchdog_source": "import time\nfrom hardware import WDT\nwdt = WDT(timeout=2500)\nwhile True:\n    time.sleep_ms(20)\n",
+    "published_image_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000001950/2122962394541932546/bin/2122962394541932547.bin",
+    "stock_uart0_before_launcher_input": {
+      "status": "PARTIAL",
+      "initial_firmware_sha256": "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833",
+      "runtime_commit": "9ed339757b6b49cff50af1b4566c23557348fb37",
+      "runtime_binary_sha256": "4da8eeeac6400d5dea075b2157a24c6f604eef6aaffe2d6358b2f9f645f97224",
+      "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+      "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+      "profile": "m5stack-cores3",
+      "frame_samples": [],
+      "guest_reset_count": 0,
+      "warm_rom_boots": 0,
+      "reset_samples": [],
+      "twdt_panics": 0,
+      "mpy_wdt_user_markers": 0,
+      "serial_sha256": "6b1d7c5ce4c52cafada5164277fb5745ebeb06e636566b2c410ba43d6bd24201",
+      "serial_bytes": 337,
+      "evidence_sha256": "a8a8f3928e0e1bb332a64fa933c76268c9f8b222cf28a410bb1f4246a0403a3d",
+      "evidence_bytes": 27935,
+      "session_state_before_stop": "running",
+      "stop_state": "stopped",
+      "evidence_manifest_verified": true,
+      "final_archive_frame": {
+        "sha256": "2a7a94303dbc731b69c884242a6b81b8e452d608135cd93674ed5de50f463abf",
+        "dimensions": [
+          320,
+          240
+        ]
+      }
+    },
+    "stock_usb_before_launcher_input": {
+      "status": "PARTIAL",
+      "initial_firmware_sha256": "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833",
+      "runtime_commit": "9ed339757b6b49cff50af1b4566c23557348fb37",
+      "runtime_binary_sha256": "4da8eeeac6400d5dea075b2157a24c6f604eef6aaffe2d6358b2f9f645f97224",
+      "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+      "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+      "profile": "m5stack-cores3",
+      "frame_samples": [],
+      "guest_reset_count": 0,
+      "warm_rom_boots": 0,
+      "reset_samples": [],
+      "twdt_panics": 0,
+      "mpy_wdt_user_markers": 0,
+      "serial_sha256": "6b1d7c5ce4c52cafada5164277fb5745ebeb06e636566b2c410ba43d6bd24201",
+      "serial_bytes": 337,
+      "evidence_sha256": "cbe2a52d015622c0a8e6c80527ea5ff1586c229f912a5f196fccc7fc8c624341",
+      "evidence_bytes": 27910,
+      "session_state_before_stop": "running",
+      "stop_state": "stopped",
+      "evidence_manifest_verified": true,
+      "final_archive_frame": {
+        "sha256": "2a7a94303dbc731b69c884242a6b81b8e452d608135cd93674ed5de50f463abf",
+        "dimensions": [
+          320,
+          240
+        ]
+      }
+    },
+    "stock_run_always_first": {
+      "status": "PARTIAL",
+      "initial_firmware_sha256": "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833",
+      "runtime_commit": "21b27e5488a9859e6f400dab2453cac1a649033f",
+      "runtime_binary_sha256": "91c8e05ede4f981e7fca05670273c7950b4a2acc5c53d262d49236656343ec92",
+      "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+      "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+      "profile": "m5stack-cores3",
+      "frame_samples": [],
+      "guest_reset_count": 0,
+      "warm_rom_boots": 0,
+      "reset_samples": [],
+      "twdt_panics": 0,
+      "mpy_wdt_user_markers": 0,
+      "serial_sha256": "962ff1317da24947ce4ed20d59c4eeac022237f45dca224ff611cb0f22c1c998",
+      "serial_bytes": 422,
+      "evidence_sha256": "58189674536d7a59dbc8d4cad36363f403ea5c8c5f7bb4387c0eadd03588f3bf",
+      "evidence_bytes": 22765,
+      "session_state_before_stop": "running",
+      "stop_state": "stopped",
+      "evidence_manifest_verified": true,
+      "final_archive_frame": {
+        "sha256": "965b9084c41bc8165825587498e42df18375d4c6fff301aa8c3448842e0dd96f",
+        "dimensions": [
+          320,
+          240
+        ]
+      }
+    },
+    "stock_run_always": {
+      "status": "PARTIAL",
+      "initial_firmware_sha256": "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833",
+      "runtime_commit": "21b27e5488a9859e6f400dab2453cac1a649033f",
+      "runtime_binary_sha256": "91c8e05ede4f981e7fca05670273c7950b4a2acc5c53d262d49236656343ec92",
+      "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+      "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+      "profile": "m5stack-cores3",
+      "frame_samples": [],
+      "guest_reset_count": 2,
+      "warm_rom_boots": 1,
+      "reset_samples": [
+        {
+          "launcher": "Run Always",
+          "touch": [
+            [
+              157,
+              53
+            ],
+            [
+              266,
+              201
+            ]
+          ],
+          "reset_count": 2,
+          "raw_reason": 12,
+          "run_menu_sha256": "965b9084c41bc8165825587498e42df18375d4c6fff301aa8c3448842e0dd96f"
+        }
+      ],
+      "twdt_panics": 0,
+      "mpy_wdt_user_markers": 0,
+      "serial_sha256": "549183d6e0d4c25ca0045198e4e3fed79a7868bb994302a4aae00f6d697de9bd",
+      "serial_bytes": 766,
+      "evidence_sha256": "4a3e0853182d664a301af8d9ec2fdcbc509bd9d1e0ce5e86753c92345413dab9",
+      "evidence_bytes": 12063,
+      "session_state_before_stop": "running",
+      "stop_state": "stopped",
+      "evidence_manifest_verified": true,
+      "final_archive_frame": {
+        "sha256": "57580743a08a3f4ebdf57240cbcc997002ef63b7234531f946127f1495973f43",
+        "dimensions": [
+          320,
+          240
+        ]
+      }
+    },
+    "stock_run_once": {
+      "status": "PARTIAL",
+      "initial_firmware_sha256": "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833",
+      "runtime_commit": "21b27e5488a9859e6f400dab2453cac1a649033f",
+      "runtime_binary_sha256": "91c8e05ede4f981e7fca05670273c7950b4a2acc5c53d262d49236656343ec92",
+      "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+      "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+      "profile": "m5stack-cores3",
+      "frame_samples": [],
+      "guest_reset_count": 0,
+      "warm_rom_boots": 0,
+      "reset_samples": [],
+      "twdt_panics": 0,
+      "mpy_wdt_user_markers": 0,
+      "serial_sha256": "962ff1317da24947ce4ed20d59c4eeac022237f45dca224ff611cb0f22c1c998",
+      "serial_bytes": 422,
+      "evidence_sha256": "d5bfd28b268cfa15b0aa027cbf63d590937c08218514e37c35c62a1c336fea81",
+      "evidence_bytes": 22808,
+      "session_state_before_stop": "running",
+      "stop_state": "stopped",
+      "evidence_manifest_verified": true,
+      "final_archive_frame": {
+        "sha256": "965b9084c41bc8165825587498e42df18375d4c6fff301aa8c3448842e0dd96f",
+        "dimensions": [
+          320,
+          240
+        ]
+      }
+    },
+    "stock_run_always_usb": {
+      "status": "PARTIAL",
+      "initial_firmware_sha256": "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833",
+      "runtime_commit": "21b27e5488a9859e6f400dab2453cac1a649033f",
+      "runtime_binary_sha256": "91c8e05ede4f981e7fca05670273c7950b4a2acc5c53d262d49236656343ec92",
+      "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+      "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+      "profile": "m5stack-cores3",
+      "frame_samples": [],
+      "guest_reset_count": 0,
+      "warm_rom_boots": 0,
+      "reset_samples": [],
+      "twdt_panics": 0,
+      "mpy_wdt_user_markers": 0,
+      "serial_sha256": "6b1d7c5ce4c52cafada5164277fb5745ebeb06e636566b2c410ba43d6bd24201",
+      "serial_bytes": 337,
+      "evidence_sha256": "070db514da235a44ea9109a311ecea8293db7e50f1d6147acecf24a569a6e812",
+      "evidence_bytes": 26071,
+      "session_state_before_stop": "running",
+      "stop_state": "stopped",
+      "evidence_manifest_verified": true,
+      "final_archive_frame": {
+        "sha256": "2a7a94303dbc731b69c884242a6b81b8e452d608135cd93674ed5de50f463abf",
+        "dimensions": [
+          320,
+          240
+        ]
+      }
+    },
+    "uiflow_live_vfs_first": {
+      "status": "PARTIAL",
+      "initial_firmware_sha256": "c985f73bc51301c9b608694c04937651b321dd0d44bcc27d4febfba418cbdfc0",
+      "runtime_commit": "21b27e5488a9859e6f400dab2453cac1a649033f",
+      "runtime_binary_sha256": "91c8e05ede4f981e7fca05670273c7950b4a2acc5c53d262d49236656343ec92",
+      "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+      "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+      "profile": "m5stack-cores3",
+      "frame_samples": [
+        {
+          "frame": "BEFORE",
+          "sha256": "e2e7475ca7604826ce461e26f6c36dde6066aac093a9296e3dece5423c1febd3",
+          "center_rgb": [
+            255,
+            0,
+            0
+          ],
+          "dimensions": [
+            320,
+            240
+          ]
+        }
+      ],
+      "guest_reset_count": 2,
+      "warm_rom_boots": 1,
+      "reset_samples": [],
+      "twdt_panics": 1,
+      "mpy_wdt_user_markers": 1,
+      "serial_sha256": "add368d3c779c8b366c4e9dd7908627767311801bc3fb582f0eab00a82a90c89",
+      "serial_bytes": 3099,
+      "evidence_sha256": "5a3bdd6b76b88dbe3fde220adfe88c77f0e3a634f9970612680135e72319b485",
+      "evidence_bytes": 20048,
+      "session_state_before_stop": "running",
+      "stop_state": "stopped",
+      "evidence_manifest_verified": true,
+      "final_archive_frame": {
+        "sha256": "57580743a08a3f4ebdf57240cbcc997002ef63b7234531f946127f1495973f43",
+        "dimensions": [
+          320,
+          240
+        ]
+      },
+      "vfs_only_change": {
+        "offset": 11141120,
+        "bytes": 4980736,
+        "outside_vfs_sha256": "2cae0ed6645f82b4a80bea5bbf9b9956cd5fc6642bdbe94c902f621a1edbe38f",
+        "files": [
+          "boot.py",
+          "main.py"
+        ]
+      }
+    },
+    "uiflow_live_vfs_before_integration": {
+      "status": "PASS",
+      "initial_firmware_sha256": "c985f73bc51301c9b608694c04937651b321dd0d44bcc27d4febfba418cbdfc0",
+      "runtime_commit": "21b27e5488a9859e6f400dab2453cac1a649033f",
+      "runtime_binary_sha256": "91c8e05ede4f981e7fca05670273c7950b4a2acc5c53d262d49236656343ec92",
+      "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+      "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+      "profile": "m5stack-cores3",
+      "frame_samples": [
+        {
+          "frame": "BEFORE",
+          "sha256": "e2e7475ca7604826ce461e26f6c36dde6066aac093a9296e3dece5423c1febd3",
+          "center_rgb": [
+            255,
+            0,
+            0
+          ],
+          "dimensions": [
+            320,
+            240
+          ]
+        },
+        {
+          "frame": "AFTER_ONE",
+          "sha256": "7f8f4d8af5c2ab0d5fd15740fd426ddf4f5333070e4ac58c8b64830b90b5fb30",
+          "center_rgb": [
+            0,
+            255,
+            0
+          ],
+          "dimensions": [
+            320,
+            240
+          ]
+        },
+        {
+          "frame": "AFTER_TWO",
+          "sha256": "89815fcf914f0949cc75a994a4ce09fdf7fe68673590b17e08ae50207b827ef0",
+          "center_rgb": [
+            0,
+            0,
+            255
+          ],
+          "dimensions": [
+            320,
+            240
+          ]
+        }
+      ],
+      "guest_reset_count": 4,
+      "warm_rom_boots": 2,
+      "reset_samples": [
+        {
+          "count": 2,
+          "raw_reason": 12,
+          "reset_pulses": 2,
+          "rom_boot": 1
+        },
+        {
+          "count": 4,
+          "raw_reason": 12,
+          "reset_pulses": 2,
+          "rom_boot": 2
+        }
+      ],
+      "twdt_panics": 2,
+      "mpy_wdt_user_markers": 2,
+      "serial_sha256": "d51d59c9b988dd69daab071f8ab455a8f8b7999edb5b154a6a3e022ba749406f",
+      "serial_bytes": 5246,
+      "evidence_sha256": "4f280232b010e778615619a76ad9fe9b4af68993deaef2002e43768d01ea543a",
+      "evidence_bytes": 24894,
+      "session_state_before_stop": "running",
+      "stop_state": "stopped",
+      "evidence_manifest_verified": true,
+      "final_archive_frame": {
+        "sha256": "89815fcf914f0949cc75a994a4ce09fdf7fe68673590b17e08ae50207b827ef0",
+        "dimensions": [
+          320,
+          240
+        ]
+      },
+      "vfs_only_change": {
+        "offset": 11141120,
+        "bytes": 4980736,
+        "outside_vfs_sha256": "2cae0ed6645f82b4a80bea5bbf9b9956cd5fc6642bdbe94c902f621a1edbe38f",
+        "files": [
+          "boot.py",
+          "main.py"
+        ]
+      }
+    },
+    "uiflow_live_vfs": {
+      "status": "PASS",
+      "initial_firmware_sha256": "c985f73bc51301c9b608694c04937651b321dd0d44bcc27d4febfba418cbdfc0",
+      "runtime_commit": "f03d840b31041f87fb6eaa0d609447ad76e1cf6c",
+      "runtime_binary_sha256": "fd8173f19a3fee024d0310ca22d2d7a105222eedeb7d5699651bfc9e57589545",
+      "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+      "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+      "profile": "m5stack-cores3",
+      "frame_samples": [
+        {
+          "frame": "BEFORE",
+          "sha256": "e2e7475ca7604826ce461e26f6c36dde6066aac093a9296e3dece5423c1febd3",
+          "center_rgb": [
+            255,
+            0,
+            0
+          ],
+          "dimensions": [
+            320,
+            240
+          ]
+        },
+        {
+          "frame": "AFTER_ONE",
+          "sha256": "7f8f4d8af5c2ab0d5fd15740fd426ddf4f5333070e4ac58c8b64830b90b5fb30",
+          "center_rgb": [
+            0,
+            255,
+            0
+          ],
+          "dimensions": [
+            320,
+            240
+          ]
+        },
+        {
+          "frame": "AFTER_TWO",
+          "sha256": "89815fcf914f0949cc75a994a4ce09fdf7fe68673590b17e08ae50207b827ef0",
+          "center_rgb": [
+            0,
+            0,
+            255
+          ],
+          "dimensions": [
+            320,
+            240
+          ]
+        }
+      ],
+      "guest_reset_count": 4,
+      "warm_rom_boots": 2,
+      "reset_samples": [
+        {
+          "count": 2,
+          "raw_reason": 12,
+          "reset_pulses": 2,
+          "rom_boot": 1
+        },
+        {
+          "count": 4,
+          "raw_reason": 12,
+          "reset_pulses": 2,
+          "rom_boot": 2
+        }
+      ],
+      "twdt_panics": 2,
+      "mpy_wdt_user_markers": 2,
+      "serial_sha256": "914f50cec057f669bba5b8f76d6df96014f2a86a5be1990e25f65cbd1dc3af08",
+      "serial_bytes": 5246,
+      "evidence_sha256": "1d7c65654e5cc1a5a33e0b4522d595efc7fefd01f492b12d9c88cd991e8b38e9",
+      "evidence_bytes": 24860,
+      "session_state_before_stop": "running",
+      "stop_state": "stopped",
+      "evidence_manifest_verified": true,
+      "final_archive_frame": {
+        "sha256": "89815fcf914f0949cc75a994a4ce09fdf7fe68673590b17e08ae50207b827ef0",
+        "dimensions": [
+          320,
+          240
+        ]
+      },
+      "vfs_only_change": {
+        "offset": 11141120,
+        "bytes": 4980736,
+        "outside_vfs_sha256": "2cae0ed6645f82b4a80bea5bbf9b9956cd5fc6642bdbe94c902f621a1edbe38f",
+        "files": [
+          "boot.py",
+          "main.py"
+        ]
+      }
+    }
+  },
+  "reproducible_build": {
+    "app_version": "1",
+    "source_date_epoch": 1760000000,
+    "independent_cores3_build_byte_match": true
+  },
+  "checks": [
+    {
+      "name": "ESP32-S3 hello reboot golden",
+      "condition": "S3 reboot console differs only in ESP-IDF log timestamps.",
+      "status": "PASS",
+      "command": "cargo test --locked --release -p esp32sim --test goldens hello_world_s3_reboot -- --exact --include-ignored"
+    },
+    {
+      "name": "platform unittest",
+      "status": "PASS",
+      "command": "PYTHONPATH=platform/tools python3 -m unittest discover -s platform/tests -p 'test_*.py'",
+      "count": 2659,
+      "skipped": 11,
+      "node": "22.23.5"
+    },
+    {
+      "name": "Rust workspace release",
+      "status": "PASS",
+      "command": "cargo test --locked --release --workspace --no-fail-fast -- --include-ignored --skip external_",
+      "passed": 2285,
+      "failed": 0,
+      "ignored": 0,
+      "filtered": 37
+    },
+    {
+      "name": "native and WASM Clippy",
+      "status": "PASS",
+      "commands": [
+        "cargo clippy --locked --workspace --all-targets -- -D warnings",
+        "cargo clippy --locked --release --target wasm32-unknown-unknown -p esp32sim-wasm --features jit-tests -- -D warnings"
+      ]
+    }
+  ],
+  "paired_cli_timing": {
+    "baseline_commit": "6ff904cdb51f5f3efc6420944af3e03d10480fd9",
+    "candidate_commit": "21b27e5488a9859e6f400dab2453cac1a649033f",
+    "hello_guest_seconds": 3,
+    "pocket_tank_guest_seconds": 30,
+    "workloads": {
+      "hello": {
+        "base": {
+          "samples": [
+            {
+              "cpu_seconds": 0.05,
+              "instructions": 4294726,
+              "serial_sha256": "3bd9ab2baac74071059c9276c01b2688999ae280aa356ed706105ad4acb0c4c4"
+            },
+            {
+              "cpu_seconds": 0.05,
+              "instructions": 4294726,
+              "serial_sha256": "3bd9ab2baac74071059c9276c01b2688999ae280aa356ed706105ad4acb0c4c4"
+            },
+            {
+              "cpu_seconds": 0.05,
+              "instructions": 4294726,
+              "serial_sha256": "3bd9ab2baac74071059c9276c01b2688999ae280aa356ed706105ad4acb0c4c4"
+            }
+          ],
+          "median_user_seconds": 0.05
+        },
+        "candidate": {
+          "samples": [
+            {
+              "cpu_seconds": 0.06,
+              "instructions": 4294726,
+              "serial_sha256": "3bd9ab2baac74071059c9276c01b2688999ae280aa356ed706105ad4acb0c4c4"
+            },
+            {
+              "cpu_seconds": 0.05,
+              "instructions": 4294726,
+              "serial_sha256": "3bd9ab2baac74071059c9276c01b2688999ae280aa356ed706105ad4acb0c4c4"
+            },
+            {
+              "cpu_seconds": 0.06,
+              "instructions": 4294726,
+              "serial_sha256": "3bd9ab2baac74071059c9276c01b2688999ae280aa356ed706105ad4acb0c4c4"
+            }
+          ],
+          "median_user_seconds": 0.06
+        }
+      },
+      "c3-hello": {
+        "base": {
+          "samples": [
+            {
+              "cpu_seconds": 0.34,
+              "instructions": 480000000,
+              "serial_sha256": "84b4657b179f90c89567746c4fb970b9eba4f2a4758c8e3d498d49952c00ca10"
+            },
+            {
+              "cpu_seconds": 0.35,
+              "instructions": 480000000,
+              "serial_sha256": "84b4657b179f90c89567746c4fb970b9eba4f2a4758c8e3d498d49952c00ca10"
+            },
+            {
+              "cpu_seconds": 0.34,
+              "instructions": 480000000,
+              "serial_sha256": "84b4657b179f90c89567746c4fb970b9eba4f2a4758c8e3d498d49952c00ca10"
+            }
+          ],
+          "median_user_seconds": 0.34
+        },
+        "candidate": {
+          "samples": [
+            {
+              "cpu_seconds": 0.35,
+              "instructions": 480000000,
+              "serial_sha256": "84b4657b179f90c89567746c4fb970b9eba4f2a4758c8e3d498d49952c00ca10"
+            },
+            {
+              "cpu_seconds": 0.36,
+              "instructions": 480000000,
+              "serial_sha256": "84b4657b179f90c89567746c4fb970b9eba4f2a4758c8e3d498d49952c00ca10"
+            },
+            {
+              "cpu_seconds": 0.36,
+              "instructions": 480000000,
+              "serial_sha256": "84b4657b179f90c89567746c4fb970b9eba4f2a4758c8e3d498d49952c00ca10"
+            }
+          ],
+          "median_user_seconds": 0.36
+        }
+      },
+      "c6-hello": {
+        "base": {
+          "samples": [
+            {
+              "cpu_seconds": 0.2,
+              "instructions": 480000000,
+              "serial_sha256": "2d02437d91f862de756bb8c254a7f2dc6aeee6cbff5eac8cb434795f2b7a29c9"
+            },
+            {
+              "cpu_seconds": 0.2,
+              "instructions": 480000000,
+              "serial_sha256": "2d02437d91f862de756bb8c254a7f2dc6aeee6cbff5eac8cb434795f2b7a29c9"
+            },
+            {
+              "cpu_seconds": 0.2,
+              "instructions": 480000000,
+              "serial_sha256": "2d02437d91f862de756bb8c254a7f2dc6aeee6cbff5eac8cb434795f2b7a29c9"
+            }
+          ],
+          "median_user_seconds": 0.2
+        },
+        "candidate": {
+          "samples": [
+            {
+              "cpu_seconds": 0.25,
+              "instructions": 480000000,
+              "serial_sha256": "2d02437d91f862de756bb8c254a7f2dc6aeee6cbff5eac8cb434795f2b7a29c9"
+            },
+            {
+              "cpu_seconds": 0.25,
+              "instructions": 480000000,
+              "serial_sha256": "2d02437d91f862de756bb8c254a7f2dc6aeee6cbff5eac8cb434795f2b7a29c9"
+            },
+            {
+              "cpu_seconds": 0.25,
+              "instructions": 480000000,
+              "serial_sha256": "2d02437d91f862de756bb8c254a7f2dc6aeee6cbff5eac8cb434795f2b7a29c9"
+            }
+          ],
+          "median_user_seconds": 0.25
+        }
+      },
+      "pocket-tank": {
+        "base": {
+          "samples": [
+            {
+              "cpu_seconds": 46.0,
+              "instructions": 10767295219,
+              "serial_sha256": "dc0b80c430acc8bf6c968954f6f78858a19bf7a07ca539832a7025c833bb96e2"
+            },
+            {
+              "cpu_seconds": 46.28,
+              "instructions": 10767295219,
+              "serial_sha256": "dc0b80c430acc8bf6c968954f6f78858a19bf7a07ca539832a7025c833bb96e2"
+            },
+            {
+              "cpu_seconds": 45.79,
+              "instructions": 10767295219,
+              "serial_sha256": "dc0b80c430acc8bf6c968954f6f78858a19bf7a07ca539832a7025c833bb96e2"
+            }
+          ],
+          "median_user_seconds": 46.0
+        },
+        "candidate": {
+          "samples": [
+            {
+              "cpu_seconds": 47.43,
+              "instructions": 10767295219,
+              "serial_sha256": "dc0b80c430acc8bf6c968954f6f78858a19bf7a07ca539832a7025c833bb96e2"
+            },
+            {
+              "cpu_seconds": 47.06,
+              "instructions": 10767295219,
+              "serial_sha256": "dc0b80c430acc8bf6c968954f6f78858a19bf7a07ca539832a7025c833bb96e2"
+            },
+            {
+              "cpu_seconds": 47.32,
+              "instructions": 10767295219,
+              "serial_sha256": "dc0b80c430acc8bf6c968954f6f78858a19bf7a07ca539832a7025c833bb96e2"
+            }
+          ],
+          "median_user_seconds": 47.32
+        }
+      }
+    }
+  }
+}

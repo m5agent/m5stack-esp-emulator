@@ -14,6 +14,55 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-12-09 esp32sim MWDT APP reset delivery
+
+Virtual-device validation. Runtime `8fb846c93105a47a3ab8e0ae12ec9fc96de0e40f` replayed 14 warm reboots
+each on CoreS3 and Core2. With identical Core2 MWDT1 probe firmware the old
+runtime latched APP cause `0x0b` with zero APP boot entries. The fixed runtime
+executed the APP ROM boot address once on core 1 while PRO kept running.
+Seven paired runs against fork main measured C6 hello +1.43%, S3
+hello +4.37% and S3 Pocket Tank +0.39%, with serial
+and instruction counts unchanged. The independent third review replayed the
+probe and the CoreS3 matrix on its own service, then measured against fork main
+`dbd246c3`: C6 hello 3 s `-3.18%`, C6 hello 30 s `-1.97%`, S3 hello 3 s
+`+3.30%` (start-up; the 30 s figure includes two warm reboots) and S3 Pocket
+Tank `+0.82%`. `esp32sim` merged as
+`0e7f9e09789a585ebabf776c5a7d7d5dfc4b67e2`, the pin in this branch.
+[Executable identities and receipts](evidence/2026-12-09-wdt-warm-reboot/delivery-followup.json)
+
+## 2026-12-09 esp32sim WDT warm reboot review follow-up
+
+Virtual-device validation. Final runtime `e75673f2098d4486bbf798d907e68fed179bdb54` replayed
+56 warm reboots through four native Device Service sessions. The independent
+Core2 MWDT1 firmware and a fresh build showed APP reset reason `0x0b` with
+the PRO application still running. Seven paired C6 hello runs measured
+-4.93% at 3 s and -4.35% at 30 s relative to current fork main, with
+identical serial and instruction counts. S3 Pocket Tank measured +1.05%
+to the first inference marker. The short S3 hello comparison measured
++1.84%. [SHA-bound serial, binaries and timing samples](evidence/2026-12-09-wdt-warm-reboot/review-followup.json)
+
+## 2026-12-09 esp32sim WDT warm reboot
+
+Virtual-device validation through four independent Device Service sessions.
+CoreS3, AtomS3, Core2 and Nesso N1 each reached 15 ROM and bootloader entries
+and logged RTC_NOINIT counts 0–14. Each repeated `esp_restart()`, software
+system reset, TG0 MWDT, TWDT panic, IWDT panic, RWDT digital-core reset and
+RWDT RTC-domain reset twice. Raw ROM causes and ESP-IDF reset reasons agreed
+with the fixture. STORE7 retained its value through CPU and digital-core
+resets and cleared on the RTC-domain reset. Every session stayed `running`
+through its last application marker, supplied an evidence ZIP and stopped
+with `purge=0`. The same CoreS3 firmware failed at the first TG0 MWDT action
+on the former runtime after four software resets.
+
+The stock image booted the Develop launcher. Its direct UART0 and USB
+Serial/JTAG Raw REPL attempts timed out. The stock-only TWDT case is NOT RUN.
+A separate `uiflow-live` replay used the official UIFlow2 v2.5.5 application
+with a Device Service VFS bootstrap. Byte comparison outside that VFS
+partition confirmed identical application and bootloader bytes. It completed
+two task watchdog panics and two subsequent ROM boots in the same session.
+
+[Reproduction](../tests/firmware/warm_reboot/README.md) ·
+[SHA-bound evidence](evidence/2026-12-09-wdt-warm-reboot/summary.json)
 ## 2026-12-09 NanoC6 主动扫描与虚拟中心
 
 Virtual-device validation。esp32sim `06183bc02e76a30c60ad548914f8a9e8070b7cec`（PR

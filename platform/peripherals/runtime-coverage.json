@@ -6,6 +6,11 @@
     "m5cardputeradv": "cardputer-adv"
   },
   "external_cases": {
+    "atoms3-warm-reboot": {"device": "atoms3", "test": "tests/firmware/warm_reboot/run_service.py", "evidence": "docs/evidence/2026-12-09-wdt-warm-reboot/summary.json"},
+    "core2-mwdt1-app-reset": {"device": "core2", "test": "tests/firmware/warm_reboot/run_service.py", "evidence": "docs/evidence/2026-12-09-wdt-warm-reboot/delivery-followup.json"},
+    "core2-warm-reboot": {"device": "core2", "test": "tests/firmware/warm_reboot/run_service.py", "evidence": "docs/evidence/2026-12-09-wdt-warm-reboot/delivery-followup.json"},
+    "cores3-warm-reboot": {"device": "cores3", "test": "tests/firmware/warm_reboot/run_service.py", "evidence": "docs/evidence/2026-12-09-wdt-warm-reboot/delivery-followup.json"},
+    "nesso-n1-warm-reboot": {"device": "nesso-n1", "test": "tests/firmware/warm_reboot/run_service.py", "evidence": "docs/evidence/2026-12-09-wdt-warm-reboot/summary.json"},
     "atom-lite-native-port-a-units": {"device": "atom-lite", "test": "tests/uiflow2/native_port_a_atom_lite/main.py", "evidence": "docs/evidence/2026-12-05-native-port-a-boards/summary.json"},
     "atoms3-native-port-a-units": {"device": "atoms3", "test": "tests/uiflow2/native_port_a_atoms3/main.py", "evidence": "docs/evidence/2026-12-05-native-port-a-boards/summary.json"},
     "stickc-native-port-a-units": {"device": "stickc", "test": "tests/uiflow2/native_port_a_stickc/main.py", "evidence": "docs/evidence/2026-12-05-native-port-a-boards/summary.json"},
@@ -259,6 +264,11 @@
   },
   "case_models": {
     "nanoc6-zigbee-lifecycle": ["ieee802154-c6", "rgb-led"],
+    "atoms3-warm-reboot": [],
+    "core2-mwdt1-app-reset": [],
+    "core2-warm-reboot": [],
+    "cores3-warm-reboot": [],
+    "nesso-n1-warm-reboot": [],
     "atom-lite-native-port-a-units": ["unit-step16", "unit-dds", "unit-joystick2"],
     "atoms3-native-port-a-units": ["unit-step16", "unit-dds", "unit-joystick2"],
     "stickc-native-port-a-units": ["unit-step16", "unit-dds", "unit-joystick2"],
@@ -874,6 +884,7 @@
         "cores3-aw9523-full"
       ],
       "external": [
+        "cores3-warm-reboot",
         "cores3-native-roller",
         "cores3-native-port-a-controls",
         "cores3-native-port-a-sensors",
@@ -1189,6 +1200,8 @@
         "core2-sd"
       ],
       "external": [
+        "core2-warm-reboot",
+        "core2-mwdt1-app-reset",
         "core2-native-port-a-units",
         "core2-unified",
         "core2-atecc608",
@@ -1224,6 +1237,7 @@
         "nesso-gpio-irq"
       ],
       "external": [
+        "nesso-n1-warm-reboot",
         "nesso-n1-native-port-a-units",
         "nesso-unified"
       ],
@@ -1308,6 +1322,7 @@
     "atoms3":     {
       "matrix": [],
       "external": [
+        "atoms3-warm-reboot",
         "atoms3-native-port-a-units"
       ],
       "models": [

@@ -34,6 +34,12 @@ without a `runtime_model_gap`. The C6 Zigbee gap remains open:
 frames from source-built switch/light examples, but commissioning/join did not
 complete.
 
+## esp32sim warm reboot
+
+The [ESP-IDF warm reboot fixture](warm_reboot/README.md) runs the ROM and
+bootloader for repeated software and watchdog resets on the native Device
+Service. It checks reset reasons and RTC SRAM/register retention per device.
+
 ## Arduino documentation runtime comparison
 
 The [paired Device Service runner](arduino_docs/README.md) replays identical
