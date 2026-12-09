@@ -12,13 +12,8 @@
       "method": "GET",
       "path": "/observatory/snapshot",
       "phase": "observatory-lifecycle",
-      "required_fixtures": [
-        "owned-device-service",
-        "externally-created-session"
-      ],
-      "case_ids": [
-        "GET /observatory/snapshot"
-      ],
+      "required_fixtures": ["owned-device-service", "externally-created-session"],
+      "case_ids": ["GET /observatory/snapshot"],
       "positive_status": "NOT RUN"
     },
     {
@@ -26,14 +21,8 @@
       "method": "GET",
       "path": "/observatory/events",
       "phase": "observatory-lifecycle",
-      "required_fixtures": [
-        "owned-device-service",
-        "snapshot-cursor",
-        "short-session-purge"
-      ],
-      "case_ids": [
-        "GET /observatory/events resync"
-      ],
+      "required_fixtures": ["owned-device-service", "snapshot-cursor", "short-session-purge"],
+      "case_ids": ["GET /observatory/events resync"],
       "positive_status": "NOT RUN"
     },
     {
@@ -204,12 +193,8 @@
       "method": "POST",
       "path": "/program-revisions/gc",
       "phase": "checkpoint-store",
-      "required_fixtures": [
-        "source-revision-store"
-      ],
-      "case_ids": [
-        "POST /program-revisions/gc invalid-admission"
-      ],
+      "required_fixtures": ["source-revision-store"],
+      "case_ids": ["POST /program-revisions/gc invalid-admission"],
       "positive_status": "NOT RUN"
     },
     {
@@ -880,12 +865,8 @@
       "method": "POST",
       "path": "/firmware/{firmware_id}/pin",
       "phase": "firmware-intake",
-      "required_fixtures": [
-        "stored-firmware"
-      ],
-      "case_ids": [
-        "POST /firmware/{firmware_id}/pin missing-resource"
-      ],
+      "required_fixtures": ["stored-firmware"],
+      "case_ids": ["POST /firmware/{firmware_id}/pin missing-resource"],
       "positive_status": "NOT RUN"
     },
     {
@@ -893,12 +874,8 @@
       "method": "DELETE",
       "path": "/firmware/{firmware_id}/pin",
       "phase": "firmware-intake",
-      "required_fixtures": [
-        "stored-firmware"
-      ],
-      "case_ids": [
-        "DELETE /firmware/{firmware_id}/pin missing-resource"
-      ],
+      "required_fixtures": ["stored-firmware"],
+      "case_ids": ["DELETE /firmware/{firmware_id}/pin missing-resource"],
       "positive_status": "NOT RUN"
     },
     {
@@ -931,10 +908,7 @@
       "method": "POST",
       "path": "/sessions/reconcile-create",
       "phase": "isolated-control-plane",
-      "required_fixtures": [
-        "disposable-service-state",
-        "authenticated-review-create-intent"
-      ],
+      "required_fixtures": ["disposable-service-state", "authenticated-review-create-intent"],
       "case_ids": [],
       "positive_status": "NOT RUN"
     },
@@ -1337,39 +1311,39 @@
       ],
       "positive_status": "NOT RUN"
     },
-    {
-      "operation_id": "GET /sessions/{session_id}/storage/filesystem",
-      "method": "GET",
-      "path": "/sessions/{session_id}/storage/filesystem",
-      "phase": "visible-session",
-      "required_fixtures": [
-        "owned-visible-test-session",
-        "retained-internal-filesystem-fixture",
-        "storage-read-permission",
-        "flash-read-permission"
-      ],
-      "case_ids": [
-        "GET /sessions/{session_id}/storage/filesystem missing-resource",
-        "GET /sessions/{session_id}/storage/filesystem invalid-source-flag"
-      ],
-      "positive_status": "NOT RUN"
-    },
-    {
-      "operation_id": "POST /sessions/{session_id}/storage/filesystem/export",
-      "method": "POST",
-      "path": "/sessions/{session_id}/storage/filesystem/export",
-      "phase": "visible-session",
-      "required_fixtures": [
-        "owned-visible-test-session",
-        "retained-internal-filesystem-fixture",
-        "storage-read-permission",
-        "flash-read-permission"
-      ],
-      "case_ids": [
-        "POST /sessions/{session_id}/storage/filesystem/export missing-resource"
-      ],
-      "positive_status": "NOT RUN"
-    },
+      {
+        "operation_id": "GET /sessions/{session_id}/storage/filesystem",
+        "method": "GET",
+        "path": "/sessions/{session_id}/storage/filesystem",
+        "phase": "visible-session",
+        "required_fixtures": [
+          "owned-visible-test-session",
+          "retained-internal-filesystem-fixture",
+          "storage-read-permission",
+          "flash-read-permission"
+        ],
+        "case_ids": [
+          "GET /sessions/{session_id}/storage/filesystem missing-resource",
+          "GET /sessions/{session_id}/storage/filesystem invalid-source-flag"
+        ],
+        "positive_status": "NOT RUN"
+      },
+      {
+        "operation_id": "POST /sessions/{session_id}/storage/filesystem/export",
+        "method": "POST",
+        "path": "/sessions/{session_id}/storage/filesystem/export",
+        "phase": "visible-session",
+        "required_fixtures": [
+          "owned-visible-test-session",
+          "retained-internal-filesystem-fixture",
+          "storage-read-permission",
+          "flash-read-permission"
+        ],
+        "case_ids": [
+          "POST /sessions/{session_id}/storage/filesystem/export missing-resource"
+        ],
+        "positive_status": "NOT RUN"
+      },
     {
       "operation_id": "GET /sessions/{session_id}/audio.pcm",
       "method": "GET",
@@ -1463,9 +1437,7 @@
       "method": "GET",
       "path": "/observatory/snapshot",
       "coverage": "positive-read",
-      "expected_status": [
-        200
-      ]
+      "expected_status": [200]
     },
     {
       "case_id": "GET /observatory/events resync",
@@ -1473,9 +1445,7 @@
       "method": "GET",
       "path": "/observatory/events?after=0&journal_id=api-sweep-absent",
       "coverage": "positive-read",
-      "expected_status": [
-        200
-      ]
+      "expected_status": [200]
     },
     {
       "case_id": "POST /previews invalid-admission",
@@ -1753,9 +1723,7 @@
       "method": "GET",
       "path": "/devices/cardputer-adv/capabilities",
       "coverage": "positive-read",
-      "expected_status": [
-        200
-      ]
+      "expected_status": [200]
     },
     {
       "case_id": "GET /devices/{device_id}/capabilities missing-resource",
@@ -1763,9 +1731,7 @@
       "method": "GET",
       "path": "/devices/api-sweep-absent/capabilities",
       "coverage": "rejection-only",
-      "expected_status": [
-        404
-      ]
+      "expected_status": [404]
     },
     {
       "case_id": "GET /devices/{device_id}/capabilities missing-auth",
@@ -1773,13 +1739,9 @@
       "method": "GET",
       "path": "/devices/cardputer-adv/capabilities",
       "coverage": "rejection-only",
-      "expected_status": [
-        401
-      ],
+      "expected_status": [401],
       "authenticated": false,
-      "error_codes": [
-        "unauthorized"
-      ]
+      "error_codes": ["unauthorized"]
     },
     {
       "case_id": "GET /devices/{device_id}/network-capabilities cardputer-adv",
@@ -1787,9 +1749,7 @@
       "method": "GET",
       "path": "/devices/cardputer-adv/network-capabilities",
       "coverage": "positive-read",
-      "expected_status": [
-        200
-      ]
+      "expected_status": [200]
     },
     {
       "case_id": "GET /devices/{device_id}/network-capabilities missing-resource",
@@ -1797,9 +1757,7 @@
       "method": "GET",
       "path": "/devices/api-sweep-absent/network-capabilities",
       "coverage": "rejection-only",
-      "expected_status": [
-        404
-      ]
+      "expected_status": [404]
     },
     {
       "case_id": "GET /devices/{device_id}/network-capabilities missing-auth",
@@ -1807,13 +1765,9 @@
       "method": "GET",
       "path": "/devices/cardputer-adv/network-capabilities",
       "coverage": "rejection-only",
-      "expected_status": [
-        401
-      ],
+      "expected_status": [401],
       "authenticated": false,
-      "error_codes": [
-        "unauthorized"
-      ]
+      "error_codes": ["unauthorized"]
     },
     {
       "case_id": "GET /capacity",
@@ -2200,12 +2154,8 @@
       "method": "POST",
       "path": "/firmware/ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff/pin",
       "coverage": "rejection-only",
-      "expected_status": [
-        404
-      ],
-      "payload": {
-        "ttl_seconds": 60
-      }
+      "expected_status": [404],
+      "payload": {"ttl_seconds": 60}
     },
     {
       "case_id": "DELETE /firmware/{firmware_id}/pin missing-resource",
@@ -2213,9 +2163,7 @@
       "method": "DELETE",
       "path": "/firmware/ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff/pin",
       "coverage": "rejection-only",
-      "expected_status": [
-        404
-      ]
+      "expected_status": [404]
     },
     {
       "case_id": "GET /sessions",
@@ -2758,36 +2706,34 @@
         404
       ]
     },
-    {
-      "case_id": "GET /sessions/{session_id}/storage/filesystem missing-resource",
-      "operation_id": "GET /sessions/{session_id}/storage/filesystem",
-      "method": "GET",
-      "path": "/sessions/ffffffffffffffffffffffffffffffff/storage/filesystem",
-      "coverage": "rejection-only",
-      "expected_status": [
-        404
-      ]
-    },
-    {
-      "case_id": "GET /sessions/{session_id}/storage/filesystem invalid-source-flag",
-      "operation_id": "GET /sessions/{session_id}/storage/filesystem",
-      "method": "GET",
-      "path": "/sessions/ffffffffffffffffffffffffffffffff/storage/filesystem?include_source=",
-      "coverage": "rejection-only",
-      "expected_status": [
-        400
-      ]
-    },
-    {
-      "case_id": "POST /sessions/{session_id}/storage/filesystem/export missing-resource",
-      "operation_id": "POST /sessions/{session_id}/storage/filesystem/export",
-      "method": "POST",
-      "path": "/sessions/ffffffffffffffffffffffffffffffff/storage/filesystem/export",
-      "coverage": "rejection-only",
-      "expected_status": [
-        404
-      ]
-    },
+      {
+        "case_id": "GET /sessions/{session_id}/storage/filesystem missing-resource",
+        "operation_id": "GET /sessions/{session_id}/storage/filesystem",
+        "method": "GET",
+        "path": "/sessions/ffffffffffffffffffffffffffffffff/storage/filesystem",
+        "coverage": "rejection-only",
+        "expected_status": [
+          404
+        ]
+      },
+      {
+        "case_id": "GET /sessions/{session_id}/storage/filesystem invalid-source-flag",
+        "operation_id": "GET /sessions/{session_id}/storage/filesystem",
+        "method": "GET",
+        "path": "/sessions/ffffffffffffffffffffffffffffffff/storage/filesystem?include_source=",
+        "coverage": "rejection-only",
+        "expected_status": [400]
+      },
+      {
+        "case_id": "POST /sessions/{session_id}/storage/filesystem/export missing-resource",
+        "operation_id": "POST /sessions/{session_id}/storage/filesystem/export",
+        "method": "POST",
+        "path": "/sessions/ffffffffffffffffffffffffffffffff/storage/filesystem/export",
+        "coverage": "rejection-only",
+        "expected_status": [
+          404
+        ]
+      },
     {
       "case_id": "GET /sessions/{session_id}/audio.pcm missing-resource",
       "operation_id": "GET /sessions/{session_id}/audio.pcm",
