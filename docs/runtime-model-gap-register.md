@@ -376,7 +376,7 @@ MemTxResult、命中region、TLB、TB恢复元数据与双核IRQ/复位时序，
 
 | 字段 | 当前值 |
 | --- | --- |
-| 状态 | `NOT RUN`（esp32sim 对应 BLE HID/monitor 路径待复验） |
+| 状态 | `NOT RUN`（esp32sim 对应 PM1 IAP、USB CDC、BLE HID 和 Wi-Fi monitor 路径待复验） |
 
 下表保存 StickS3 的旧后端证据。2026-12-09 退役 QEMU 专属 TCG、VHCI hook 和 monitor 夹具条件。未验证的同固件对端功能先在 esp32sim 复验。矩阵对尚缺专用
 验收的样本返回 `PARTIAL/runtime_model_gap`，保留启动、帧和输入证据。

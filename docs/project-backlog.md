@@ -268,6 +268,7 @@ MeshCore v1.19.0 Unit C6L Companion BLE 的单块 AES DMA 已验证，
 ### RUNTIME-10 StickS3 剩余路径
 
 旧 QEMU 的专属诊断于 2026-12-09 退役。内置 BLE HID、IMU 报告和 Wi-Fi monitor 的对应来宾场景先在 esp32sim 复验。
+PM1 IAP、USB CDC、受保护的 802.11 RX 和高吞吐捕获仍需各自的 esp32sim 证据。
 详见[运行时缺口](runtime-model-gap-register.md#runtime-10sticks3-固件审查中的-pm1usbble-hid-与-wi-fi-monitor)。
 
 ### RUNTIME-06 ESP-NOW 加密与 peer 生命周期
@@ -298,7 +299,8 @@ API、错误码、运行参数、历史和 evidence 不回归，按受影响工�
 esp32sim 已通过原版 v2.5.4 GT911/ILI9881C 离线主页和 ADC 触摸，以及原版
 Maker Fighter HID 枚举、报告与菜单。继续同原版验收 DSI RX FIFO 回读、
 动态 I2C/RTC/IMU/INA226/PI4IOE/IP2326、I2S/PCM、CSI、USB MSC、
-SDIO 与 P4↔C6 ESP-Hosted 网络。冻结 esp-emu 的 CLIC/DSI PHY、Part 回填和 DWC 子路径于 2026-12-09 退役。
+SDIO 与 P4↔C6 ESP-Hosted 网络。98TAB5 的原版普通冷启和 M5TabOS 的对应板型路径在 esp32sim 待复验。
+冻结 esp-emu 的 CLIC/DSI PHY、Part 回填和 DWC 子路径于 2026-12-09 退役。
 [同固件复验](esp32sim-backend-benchmark-2026-11-27.md#旧问题复验)
 
 ## P1：其它专项
@@ -322,7 +324,7 @@ AtomS3R-Ext、StickV 为 boundary-only；AtomS3R-AI Chatbot、AtomS3R-CAM AI Cha
 - **UI-02**：补更多固定固件和长期稳定性，在 esp32sim 验收应用启动、触摸延迟与 Flash 持久化。旧 QEMU 的 StackChan Core1 ROM、Factory WDT 与 C Timer 专项于 2026-12-09 退役；对应原固件现象在 esp32sim 未验证。
 - 分别验 C6 RISC-V、P4 controller 数据面和 Linux ARM64 浏览器执行；PaperMono 和 StopWatch 原触摸偏差、Cardputer CFG1 时序及 Plus2 USB sleep/EXT0/RTC CRC 的旧路径已退役，对应场景在 esp32sim 未验证。StackChan 运动模式按实际 UART/PWM 数据面验证。
 - **UI-03**：完成 esp32sim 正式托管同版本完整串行门禁及独立 HTTPS 编辑器/真实输入。
-  初代 Cardputer 原 QEMU 冷启 PIF 随旧路径退役，对应场景在 esp32sim 未验证。
+  逐板验收冷启、热启动性能与长稳。初代 Cardputer 原 QEMU 冷启 PIF 随旧路径退役，对应场景在 esp32sim 未验证。
 - **UI-04**：在同一托管 esp32sim 导出验证 ADV 的 11 键，记录来宾按下、释放、帧和 Worker 退出。
   2026-12-09 退役 QEMU-WASM 的 ADV IRQ/QMP、PaperDIY reset 和 Atom Matrix QMP/短按诊断。
   旧按键残留、复位异常和超时保留原判定；这些具体失败在 esp32sim 未验证。
