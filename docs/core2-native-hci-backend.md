@@ -1,5 +1,7 @@
 # Core2 native HCI backend design
 
+2026-12-09 起，QEMU native-HCI 容量专项已退役。本文保留对应的历史运行与失败，esp32sim 容量未验证。当前队列见[项目 Backlog](project-backlog.md#当前执行顺序)。
+
 日期：`2026-10-30`
 
 本文保留历史设计标识 `CORE2-01`，定义目标结构、GDB 诊断桥的失效边界和

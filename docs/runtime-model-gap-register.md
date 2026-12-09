@@ -1,6 +1,6 @@
 # 运行时模型缺口登记
 
-日期：`2026-11-14`
+日期：`2026-12-09`
 
 本文是“固件行为与模拟器模型不一致”时的统一登记页。它记录已经复现的
 运行时能力缺口、关闭证据、责任边界和剩余验收条件；当前总体能力见
@@ -12,6 +12,10 @@
 `PARTIAL`，不是固件 `PASS`，也不是固件 `FAIL`。只有排除模型缺口后，
 同一串口异常才允许进入固件缺陷结论。
 
+2026-12-09 起，ESP 固件的活动模型缺口只跟踪 esp32sim。QEMU、QEMU-WASM 与
+冻结 esp-emu 的后端专属条件标为 `RETIRED`，其原 FAIL/PARTIAL 与证据继续可查。
+历史关闭结论绑定原运行时。跨后端的用户现象须有 esp32sim 同场景证据后再登记。
+
 ## 分类规则
 
 | 观测 | 结论 | 是否说明固件有缺陷 |
@@ -19,7 +23,7 @@
 | 镜像、芯片、板型、分区或 eFuse 声明不兼容 | `REJECTED` / `unsupported_capability` | 仅说明不匹配，不评价固件 |
 | 兼容镜像在目标设备上稳定触发已知固件异常 | `FAIL` | 是，仍需保留错误日志和复现条件 |
 | 固件依赖尚未建模的控制器、复位域、无线协议或板级器件 | `PARTIAL` / `runtime_model_gap` | 否，先修模型或明确不支持 |
-| Device Service、QEMU 启动参数、磁盘或网络夹具失败 | `INFRA_ERROR` | 否 |
+| Device Service、运行时启动参数、磁盘或网络夹具失败 | `INFRA_ERROR` | 否 |
 | 目标设备、runtime 或所需输入没有运行 | `NOT RUN` | 否 |
 
 同芯片、同设备名或同固件家族不能自动继承另一块板或另一个固件 SHA 的
@@ -33,7 +37,7 @@
 [2026-11-13 的后续证据](evidence/2026-11-13-native-compatibility-followup/README.md)
 把模型故障与固件故障分开：Classic SPI 片选/FIFO/DMA、Matrix RX 游标和
 RMT 时钟、C6 QIO/射频控制器存在性属于已验证的模型修复子路径；最终组合
-运行时已完成[高负载回归](evidence/2026-11-13-native-final-regression/README.md)和[常驻交付](evidence/2026-11-13-native-resident-delivery/README.md)。Tab5 最新固件仍依赖闭源 P4 CSR/DSI 修复。
+运行时已完成[高负载回归](evidence/2026-11-13-native-final-regression/README.md)和[常驻交付](evidence/2026-11-13-native-resident-delivery/README.md)。当时的 Tab5 样本依赖旧后端 P4 CSR/DSI 修复。
 StackChan 两款原版 BIN 的 I2C ISR 在 RX 拷贝前通知另一个 CPU，UserDemo 的
 公开源码负控重现崩溃，GPT 没有独立未修源码重建负控。仅加入官方 SDK 修复的两款重建版通过连续动画/触摸对照；这不
 证明原版 BIN 已修复，也不允许用模拟器时序规避来关闭固件缺陷。
@@ -159,7 +163,7 @@ side-channel、电气行为和真机仍为独立 `NOT RUN`。样本自身仍因�
 ## 当前缺口
 
 2026-11-27 的[同固件对照](esp32sim-backend-benchmark-2026-11-27.md#旧问题复验)
-记录 esp32sim 的独立执行结果。旧 QEMU/esp-emu 的失败和原运行时关闭条件保留。
+记录 esp32sim 的独立执行结果。旧执行记录的运用范围见下方退役注记。
 
 ### PaperS3：FastEPD 最后一行锁存
 
@@ -180,7 +184,8 @@ QMP 图标区域一致。后续同一镜像的 300 ms 接触有实际虚拟时�
 来宾仍完成 RTC 和 BMI270 读取。原生诊断已用原 BIN 指令确认一次
 迟采样在松手前才发生。原生模型已校正配置扫描周期，未读报告保留至来宾清除。
 原版同条件对照仍有漏报，候选 7/12、冻结版 9/12 图标正确切换。
-继续定位造成服务延迟的应用工作或运行时调度，并核对同板 INT 波形及连续点按。
+冻结 QEMU 的诊断于 2026-12-09 退役。esp32sim 同版首轮没有达到图标判定，等待实际图标后坐标点按使图标区域变化。后续在 esp32sim 按相同刷新阶段区分输入与取帧时序，同板 INT 波形待真机。
+[esp32sim 复验](esp32sim-backend-benchmark-2026-11-27.md#旧问题复验)
 [原生扫描周期与原版读回](../tests/firmware/paper_runtime/gt911_scan/summary.json)
 [冻结固件、总线记录与同帧对照](evidence/2026-11-18-papers3-browser-gt911/README.md)
 
@@ -188,7 +193,12 @@ QMP 图标区域一致。后续同一镜像的 300 ms 接触有实际虚拟时�
 
 [11 月 16 日同原版复验](evidence/2026-11-16-tab5-original-startup/README.md)在 0.50.0 确认 CarPlay 板型探测和 M5TabOS USB DWC 断言。两份原版在 1.0.0 的同 CSR 单步进入异常向量。新版 I2C part 可扩展板级器件，闭环仍需兼容旧 P4 CSR 的后端。USB device 模型及独立的触摸读取错误修复均未提供本路径所需的 guest USB host 或 BSP 探测数据面。
 
-[#188](https://github.com/m5agent/m5stack-esp-emulator/issues/188) 保持 OPEN。
+2026-12-09，冻结 esp-emu 的 CLIC、DSI PHY、Part 同步回填与旧 GDB mailbox
+条件随该后端退役。下文保留历史 FAIL/PARTIAL 和原诊断。独立 esp32sim 回读
+验收由 [TAB5-01](project-backlog.md#p0tab5-01) 跟踪，对应问题为
+[#188](https://github.com/m5agent/m5stack-esp-emulator/issues/188)。
+
+冻结后端历史：
 同一未改应用字节的 v2.5.4 在 esp-emu 0.51.0 中等待 DSI PHY PLL lock，
 1.0.0-rc2 和[正式 v1.0.0 原版复测](evidence/2026-11-14-tab5-stable-originals/README.md)均在旧 P4 `mintstatus` CSR `0x346` 读取处触发非法指令；后者的 Maker Fighter 也未到 USB 初始化，不能据缺少 DWC 断言关闭 USB 缺口。已使用
 rev0 ROM 和匹配 revision eFuse。闭源核心未提供可修改实现，需上游补齐
@@ -205,7 +215,7 @@ rev0 ROM 和匹配 revision eFuse。闭源核心未提供可修改实现，需�
 `00 00 00`，首字节需为 `0x98`，其后才比较第二字节 `0x81`。
 同一原版的 ST7123 离线主页和 I²C Scan 点击通过。关闭条件是实现板型专用
 同步读响应及 DSI RX FIFO 回包，在相同原版普通冷启动核对有效帧和 GT911
-触摸回执。联网和配对仍需独立验收。[同原版板型对照及回执](https://github.com/m5agent/agent-work-logs/blob/6a4fd8c724d6f9b215e900e21fd9787aeaf15900/records/esp-emulator/2026-11-14-p4-v1-originals/followups/2026-11-18-tab5-uiflow254-196-board-compare/README.md)。
+触摸回执。这是冻结后端当时的验收条件。[同原版板型对照及回执](https://github.com/m5agent/agent-work-logs/blob/6a4fd8c724d6f9b215e900e21fd9787aeaf15900/records/esp-emulator/2026-11-14-p4-v1-originals/followups/2026-11-18-tab5-uiflow254-196-board-compare/README.md)。
 [四个原版对照](evidence/2026-11-18-tab5-stock-frame-comparison/uiflow254-native-bmi270-qualification.json)
 [配置拒绝及原版接收对照](evidence/2026-11-18-tab5-stock-frame-comparison/uiflow254-bmi270-diagnostic-summary.json)
 
@@ -218,7 +228,8 @@ Device Service 1.99 的原版只读追踪确认 DCS `0x00` 请求到达 DSI 发�
 
 2026-11-27 在 esp32sim 的 GT911/ILI9881C 上，同原版普通冷启动到离线主页，
 触摸 `(83,755)` 展示 ADC 管脚。独立同固件 CLI 记录 513 次 DSI scanout
-和 0 次 DSI read。原版显示/触摸通过，RX FIFO 读回条件继续开放。
+和 0 次 DSI read。原版显示/触摸通过，原端到端读取未验证。esp32sim 的 generic
+read 与 RX FIFO 按同一路径探针及原版应用分别验收。
 [测试身份与冻结后端对照](esp32sim-backend-benchmark-2026-11-27.md#旧问题复验)
 
 服务已独立修复完整 Flash/cache 检验、匹配 ELF 与 eFuse 的会话副本以及旧参考
@@ -226,6 +237,11 @@ Device Service 1.99 的原版只读追踪确认 DCS `0x00` 请求到达 DSI 发�
 触摸缺口。两种原版失败及旧参考正控见[有界证据](evidence/2026-11-13-tab5-service-boundaries/README.md)。
 
 ### Tab5：原版 Flash 可见性、跨核暂停与等待
+
+2026-12-09 退役冻结 esp-emu 的 CPU1 交接、缓存窗口、指令批量及 Part 专属诊断。
+下列诊断属旧后端。98TAB5 普通冷启及 M5TabOS 的对应板型路径在 esp32sim
+尚未验证。UserDemo 已有[esp32sim 自动面板与触摸证据](validation-ledger.md#2026-12-03-tab5-原生自动面板选择)
+和[成对播放审查](validation-ledger.md#2026-12-01-tab5-原生播放审查)，各自按原会话及运行时判定。
 
 - **98TAB5** 在 CPU0 应用入口和 CPU1 ROM 交接可读到正确的 DROM/IROM。
   故障样本到 CPU1 启动函数加载前，三个有效 Flash 地址均变为零。
@@ -235,7 +251,7 @@ Device Service 1.99 的原版只读追踪确认 DCS `0x00` 请求到达 DSI 发�
   [无调试指令批量对照](validation-ledger.md#2026-11-19-tab5-98tab5-原版指令批量对照)
   在三次原版无卡冷启均复现同一串口复位序列和零完整帧。降低 P4 批量只增加
   观察窗口内的复位次数，不能据此确定缓存根因。
-  闭环须在正常冷启动证明缓存映射可见性，并复验同一原版两条路径。
+  历史验收条件是用正常冷启动验证缓存映射可见性，复验同一原版两条路径。
   [同原版 Flash 可见性](evidence/2026-11-18-tab5-stock-frame-comparison/98tab5-cache-window-summary.json)
 - **M5TabOS** 在 1.1.0 可执行原先失败的 `0x346` CSR 读取。原版只读采样
   [核对了 IDLE0/1、两核 ISR 和调度 tick](evidence/2026-11-18-tab5-stock-frame-comparison/m5tabos-idle-systimer-summary.json)。
@@ -265,11 +281,15 @@ esp32sim 候选通过同一原版固件的 Device Service 和浏览器验收。
 原生来宾已验证 PM1 定时断电及重启、BMI270 唤醒、microSD 文件读写和数字蜂鸣器输出。
 剩余验收覆盖 Wi-Fi 实际收发和浏览器硬复位、存储、音频与断电重启。正式发布依赖完整回归。
 
+## 已退役专项
+
 ### RUNTIME-09：AtomS3 Lite 工作台首次启动及硬复位后的 SYSTIMER PIF
 
 | 字段 | 当前值 |
 | --- | --- |
-| 状态 | `OPEN / under investigation`，根因未确定 |
+| 状态 | `RETIRED`（2026-12-09，QEMU 退役） |
+| 退役前判定 | `OPEN / under investigation`，根因未确定 |
+| esp32sim | 同 Flash 在 esp32sim 冷启和重建 Worker 后执行代码通过。原硬复位场景未验证。 |
 | 影响 | browser runtime75、AtomS3 Lite精确工作台Flash、div1/无icount：原多指令首次启动，以及精确oneInsn硬reset新启动 |
 | 首次异常 | 工作台ready前Core1 PC `0x403864c3` 触发PIF，EXCVADDR `0x6002306c`，随后guest复位 |
 | 后续复现 | MAIN23d/prod-prefix新导出中，精确oneInsn先执行代码并完成48项检查，硬reset新boot再次在同PC/地址触发Core1 PIF |
@@ -278,7 +298,7 @@ esp32sim 候选通过同一原版固件的 Device Service 和浏览器验收。
 | 清理 | 原首启失败与后续oneInsn reset失败各有normal QMP0、零fallback、五pthread归零、六CDP-before-context关闭；held-iframe独立围栏均未捕获 |
 | 证据 | [原执行策略调查](evidence/2026-11-04-s3-workbench-execution-policy/README.md)、[发布资格与复位复现](evidence/2026-11-04-pages-rollout-qualification/README.md) |
 
-关闭条件：在同精确固件的首次启动及硬reset路径中定位MMIO transaction、
+原关闭条件（历史）：在同精确固件的首次启动及硬reset路径中定位MMIO transaction、
 MemTxResult、命中region、TLB、TB恢复元数据与双核IRQ/复位时序，证明修复
 作用于已失败路径；补原多指令/精确oneInsn受影响回归，再恢复同候选导出的完整发布门禁。
 既有独立通过不覆盖原FAIL，其它型号的PIF/OOB不自动归为同一根因。
@@ -288,14 +308,16 @@ MemTxResult、命中region、TLB、TB恢复元数据与双核IRQ/复位时序，
 
 | 字段 | 当前值 |
 | --- | --- |
-| 状态 | `OPEN / under investigation`，根因未确定 |
+| 状态 | `RETIRED`（2026-12-09，QEMU 退役） |
+| 退役前判定 | `OPEN / under investigation`，根因未确定 |
+| esp32sim | 同 Flash 在 esp32sim 重建 Worker 后运行及清理通过。原硬复位场景未验证。 |
 | 影响 | browser runtime75、精确 Cardputer-ADV 工作台镜像、原 div1 多指令 TB 的复位路径 |
 | 首次异常 | 完成44项编辑器检查、真实红帧和旧执行取消后，第二次 ROM/application 启动触发 pthread `memory access out of bounds` |
 | 清理 | normal QMP exit 未完成，engine fallback 为1；实际六个 CDP Worker 消失只证明失败后清场，不是正常退出 |
 | 证据边界 | 原始报告未捕获 WASM function/offset 栈；不能套用 StamPLC 的 guest PIF 或直接归因为并发负载 |
 | 证据 | [复位调查](evidence/2026-11-04-cardputer-workbench-reset/README.md) |
 
-关闭条件：在原精确固件/策略上捕获实际 WASM trap 栈、对应二进制符号与复位
+原关闭条件（历史）：在原精确固件/策略上捕获实际 WASM trap 栈、对应二进制符号与复位
 状态，再给出同一路径的受控失败/修复和受影响回归。独立诊断暂未复现、
 连续复位通过或另一执行策略通过均不关闭原内存安全缺口；不以普通重试覆盖
 首次 FAIL，不把失败后 Worker 消失写成正常 QMP 退出。
@@ -304,7 +326,9 @@ MemTxResult、命中region、TLB、TB恢复元数据与双核IRQ/复位时序，
 
 | 字段 | 当前值 |
 | --- | --- |
-| 状态 | `OPEN / exact execution-policy workaround validated`，根因未确定 |
+| 状态 | `RETIRED`（2026-12-09，QEMU 退役） |
+| 退役前判定 | `OPEN / exact execution-policy workaround validated`，根因未确定 |
+| esp32sim | esp32sim 同固件工作台硬复位未验证。 |
 | 影响 | browser QEMU runtime75下精确StamPLC UIFlow工作台镜像的原多指令TB复位路径；不泛化其它固件 |
 | 固件 / runtime | Flash `0b2b9b4f69dba03a7f764499555bdbf5d2e608c9c1c6496369e8d520186fcb5d`；WASM `96ea9f91956aa80926182ed174ea426f3f4c84e96ca58754fa249063fdda5ca1` |
 | 首次异常 | 首启/九段程序/红帧及44项已完成检查通过后，QMP hardware reset第二boot在Core1 PC `0x4038a83a`触发`LoadStorePIFAddrError`，EXCVADDR `0x60023008` |
@@ -313,7 +337,7 @@ MemTxResult、命中region、TLB、TB恢复元数据与双核IRQ/复位时序，
 | 当前边界 | 原多指令TB失败保留；精确策略PASS不证明C/controller/TCI根因修复，不授未知Flash/源/profile或全矩阵/线上 |
 | 证据 | [工作台复位策略与未关闭缺口](evidence/2026-11-04-stamplc-workbench-reset/README.md)、[有界summary](evidence/2026-11-04-stamplc-workbench-reset/summary.json) |
 
-关闭条件：
+原关闭条件（历史）：
 
 1. 保留精确旧profile的首次失败，完成同Flash/runtime下reset-before-program与
    reset-after-program等有界对照，不能跳过硬件reset或降低原检查；
@@ -328,14 +352,16 @@ MemTxResult、命中region、TLB、TB恢复元数据与双核IRQ/复位时序，
 
 | 字段 | 当前值 |
 | --- | --- |
-| 状态 | `OPEN / capacity rejected` |
+| 状态 | `RETIRED`（2026-12-09，QEMU 退役） |
+| 退役前判定 | `OPEN / capacity rejected` |
+| esp32sim | esp32sim 同类并发、吞吐与 teardown 尚未验证。 |
 | 影响 | Core2 `qemu-unified/core2-native-hci` 的零错峰九实例准入 |
 | QEMU 现象 | 两次独立 `9x120s` 均为 `9/9 PASS`，第三次独立批次为 `8/9`；attempt 8 在 `ble_hs_hci_process_ack` PC `0x402630cc` 触发 `LoadProhibited`，随后复位中的 I2S/memset panic 是次生故障 |
-| 当前策略 | 默认 `max-per-device=8` 保持不变；runner 对 concurrency 9 fail closed。当前 tool hash 下两批 `2x60s` 为 `4/4 PASS`，网络重检支持最多三次有限重试，PSRAM 与 network error 分字段记录 |
-| 当前阻断 | 需要在真实 HLI delivery/order 或 guest preallocation 路径修复 ACK 竞态；不得用更长 GATT timeout、降低 PSRAM sweep 数或忽略一次 guest panic 把九实例写成 PASS |
+| 退役前策略 | 默认 `max-per-device=8` 保持不变；runner 对 concurrency 9 fail closed。当前 tool hash 下两批 `2x60s` 为 `4/4 PASS`，网络重检支持最多三次有限重试，PSRAM 与 network error 分字段记录 |
+| 退役前阻断 | 需要在真实 HLI delivery/order 或 guest preallocation 路径修复 ACK 竞态；不得用更长 GATT timeout、降低 PSRAM sweep 数或忽略一次 guest panic 把九实例写成 PASS |
 | 证据 | [容量边界](evidence/2026-10-30-core2-concurrent-capacity-boundary/README.md)、[当前工具 hash 双实例重绑](evidence/2026-10-30-core2-toolhash-rebind/README.md)；旧批次与新 service/tool hash 分开记录 |
 
-关闭条件：
+原关闭条件（历史）：
 
 1. 至少两批独立零错峰九实例运行均 `9/9 PASS`，无 panic、GATT timeout 和
    HLI error；
@@ -344,13 +370,15 @@ MemTxResult、命中region、TLB、TB恢复元数据与双核IRQ/复位时序，
    WiFi、公网、GATT、frame/QOM、pcap 和 cleanup；
 4. 虚拟容量结论不外推为物理 controller、RF、cache/PSRAM 或真机。
 
+## esp32sim 模型与夹具后续
+
 ### RUNTIME-10：StickS3 固件审查中的 PM1、USB、BLE HID 与 Wi-Fi monitor
 
 | 字段 | 当前值 |
 | --- | --- |
-| 状态 | `OPEN / native model and fixture validation in progress` |
+| 状态 | `NOT RUN`（esp32sim 对应 BLE HID/monitor 路径待复验） |
 
-StickS3 以同一固件会话的控制器与对端数据确认下列功能。矩阵对尚缺专用
+下表保存 StickS3 的旧后端证据。2026-12-09 退役 QEMU 专属 TCG、VHCI hook 和 monitor 夹具条件。未验证的同固件对端功能先在 esp32sim 复验。矩阵对尚缺专用
 验收的样本返回 `PARTIAL/runtime_model_gap`，保留启动、帧和输入证据。
 固件身份以实际上传的 SHA-256 为准。
 
@@ -395,9 +423,9 @@ StickS3 以同一固件会话的控制器与对端数据确认下列功能。矩
 | --- | --- |
 | 状态 | `OPEN` |
 | 影响 | NanoC6 及后续依赖 ESP32-C6 IEEE 802.15.4/Zigbee 控制器的固件 |
-| QEMU 现象 | `Zigbee_main` 阻塞并触发 task watchdog；当前 QEMU C6 profile 没有对应 radio/controller 数据面 |
-| esp-emu 可行性 | 0.50.0 的 `--thread-sim` 能转发双向 802.15.4 帧；源码构建的 C6 switch/light 对已完成组网与 steering 启动，但未完成 commissioning/join 或 On/Off 命令 |
-| 当前阻断 | 缺少可验证的 MAC ACK/commissioning 语义；公开 M5Burner Zigbee bin 的 ELF SHA 没有匹配文件，因此不能用 `--thread-sim` 直接验证该公开样本 |
+| 冻结 QEMU 历史 | `Zigbee_main` 阻塞并触发 task watchdog；当前 QEMU C6 profile 没有对应 radio/controller 数据面 |
+| 冻结 esp-emu 历史 | 0.50.0 的 `--thread-sim` 能转发双向 802.15.4 帧；源码构建的 C6 switch/light 对已完成组网与 steering 启动，但未完成 commissioning/join 或 On/Off 命令 |
+| 冻结后端退役条件（2026-12-09） | 缺少可验证的 MAC ACK/commissioning 语义；公开 M5Burner Zigbee bin 的 ELF SHA 没有匹配文件，因此不能用 `--thread-sim` 直接验证该公开样本 |
 | esp32sim 复验 | 公开 M5Burner 原版经 Cooja 对端在 6.145 guest s 加入，收 5 次 On/Off，LED 蓝/灭交替。离网、共存及同原版服务 API 保持开放。[2026-11-27 同固件证据](esp32sim-backend-benchmark-2026-11-27.md#旧问题复验) |
 | 证据 | [`cross-vendor-runtime-model-gaps.json`](../tests/firmware/evidence-2026-10-24-cross-vendor-runtime-model-gaps.json)、[`c6-zigbee-thread-sim-feasibility.json`](../tests/firmware/evidence-2026-10-24-c6-zigbee-thread-sim-feasibility.json) |
 
@@ -410,10 +438,11 @@ StickS3 以同一固件会话的控制器与对端数据确认下列功能。矩
    `runtime_model_gap`；
 4. 与 WiFi/BLE 共存的结论单独记录，不能由单次 Zigbee 启动推断。
 
-下一项最小交付是取得可重建的 802.15.4 MAC ACK/commissioning 路径，或提供与
-公开固件匹配的 ELF 并让 `run_feasibility.py` 从 `PARTIAL` 进入 join +
-On/Off PASS。若两者都无法取得，该项目保持显式不支持，而不是承诺“所有 C6
-固件均可运行”。
+下一项最小交付是在 esp32sim 补 extended-address 寄存器的数据面。验收同一原版
+的 join、On/Off、离网和重入网，对照实际帧地址、来宾事件和 LED。旧
+`run_feasibility.py` commissioning 及匹配 ELF 条件随 QEMU/esp-emu 退役。
+
+## 历史已关闭缺口补充
 
 ### RUNTIME-03：scheduler/DPORT、classic RMT、legacy WDT 与 stock startup 已闭环
 
@@ -567,7 +596,7 @@ SHA；公开 CDN 的当前 BIN 会变化，刷新后必须重新执行，不能�
 
 ## 浏览器固定示例的输入边界（2026-10-29）
 
-这些限制由 `UI-02` 继续跟踪，不属于原生设备或物理硬件 PASS：
+这些是 QEMU-WASM 固定示例的历史限制。旧路径于 2026-12-09 退役，以下特定校准/IRQ 条件在 esp32sim 未验证。ADV 的 esp32sim 托管输入门禁由 `UI-04` 跟踪。
 
 - PaperMono 的固定 UIFlow2 v2.5.3 基底在 portrait 原始点 `(240,650)` 上，
   stock `M5.Touch.getX/getY` 实际返回 `(90,400)`。浏览器示例经官方

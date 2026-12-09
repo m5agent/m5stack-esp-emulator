@@ -254,6 +254,15 @@ class DocsCurrentStateContractTests(DocsContractBase):
             self.assertIn(task_id, workstreams)
             self.assertIn(task_id, status)
 
+        runtime_gaps = {
+            gap["id"]: gap["status"] for gap in project_snapshot.parse_runtime_gaps()
+        }
+        for task_id in ("RUNTIME-07", "RUNTIME-08", "RUNTIME-09"):
+            self.assertEqual(runtime_gaps[task_id], "RETIRED")
+            self.assertEqual(current_tasks[task_id]["status"], "已退役（QEMU-WASM）")
+        self.assertEqual(current_tasks["CORE2-02"]["status"], "已退役（QEMU）")
+        self.assertEqual(current_tasks["UI-04"]["status"], "进行中（esp32sim）")
+
         for path in (
             DOCS / "project-status.md",
             DOCS / "project-backlog.md",
@@ -376,7 +385,7 @@ class DocsCurrentStateContractTests(DocsContractBase):
                 f"{task['id']} task board must keep evidence history out of Backlog",
             )
         self.assertIn(
-            "日期：`2026-11-14`",
+            f"日期：`{project_snapshot.document_date(DOCS / 'project-backlog.md')}`",
             (DOCS / "runtime-model-gap-register.md").read_text(),
         )
         self.assertIsNone(

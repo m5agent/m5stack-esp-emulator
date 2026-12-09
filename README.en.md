@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/m5agent/m5stack-esp-emulator/actions/workflows/ci.yml/badge.svg)](https://github.com/m5agent/m5stack-esp-emulator/actions/workflows/ci.yml)
 
-Run M5Stack firmware in a browser or a local service. Inspect the display and serial output, operate buttons and touch, and exercise modeled peripherals. The platform uses C/QEMU and independent device backends. UIFlow2 has the broadest validated coverage. Compatible Arduino, ESP-IDF, and MicroPython images can also run.
+Run M5Stack firmware in a browser or a local service. Inspect the display and serial output, operate buttons and touch, and exercise modeled peripherals. esp32sim is the sole backend under active development for ESP firmware. C/QEMU and the frozen esp-emu backend were retired on 2026-12-09. Prior releases and validation records remain available by version. UIFlow2 has the broadest validated coverage. Compatible Arduino, ESP-IDF, and MicroPython images can also run.
 
 **[Try online](https://m5agent.github.io/m5stack-esp-emulator/)** · [Documentation](docs/README.md) · [Device Service API](docs/device-service-api.md) · [Backend migration](docs/esp32sim-migration.md) · [Report an issue](https://github.com/m5agent/m5stack-esp-emulator/issues)
 
@@ -22,7 +22,7 @@ Run M5Stack firmware in a browser or a local service. Inspect the display and se
 
 ## Remaining work
 
-- **P0.** Continue fast Dial input, same-BIN Core2 2048 hardware comparison, stock firmware storage and controlled networking, and Tab5 startup, RTC, and crash observations.
+- **P0.** Advance esp32sim warm reset, Tab5 DSI readback, C6 802.15.4 and native BLE.
 - **P1 / P2.** Extend Unit, PCM, sensor, and USB data paths and refine board- and runtime-specific review outcomes.
 
 See the [project backlog](docs/project-backlog.md) for open issues, priorities, and acceptance criteria. Model limitations are in the [runtime gap register](docs/runtime-model-gap-register.md).

@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/m5agent/m5stack-esp-emulator/actions/workflows/ci.yml/badge.svg)](https://github.com/m5agent/m5stack-esp-emulator/actions/workflows/ci.yml)
 
-在浏览器或本地服务中运行 M5Stack 固件，查看屏幕和串口，操作按键、触摸与已建模外设。平台使用 C/QEMU 和独立设备后端。UIFlow2 验证覆盖最完整，兼容的 Arduino、ESP-IDF 和 MicroPython 镜像也可运行。
+在浏览器或本地服务中运行 M5Stack 固件，查看屏幕和串口，操作按键、触摸与已建模外设。ESP 固件开发只推进 esp32sim。旧 C/QEMU 和冻结 esp-emu 自 2026-12-09 起退役，既有发布和取证仍可按版本查阅。UIFlow2 验证覆盖最完整，兼容的 Arduino、ESP-IDF 和 MicroPython 镜像也可运行。
 
 **[在线体验](https://m5agent.github.io/m5stack-esp-emulator/)** · [文档](docs/README.md) · [Device Service API](docs/device-service-api.md) · [后端迁移](docs/esp32sim-migration.md) · [反馈问题](https://github.com/m5agent/m5stack-esp-emulator/issues)
 
@@ -22,7 +22,7 @@
 
 ## 当前剩余工作
 
-- **P0**继续核对 Dial 快速输入、Core2 2048 同 BIN 真机对照、原版存储与受控联网，以及 Tab5 启动和 RTC/崩溃观测。
+- **P0**推进 esp32sim 的热复位、Tab5 DSI 回读、C6 802.15.4 和原生 BLE。
 - **P1 / P2**扩充 Unit、PCM、传感器和 USB 数据面，并细化板型、运行模式与审核归因。
 
 具体优先级、开放问题与验收条件以[项目待办](docs/project-backlog.md)为准。模型限制见[运行时缺口](docs/runtime-model-gap-register.md)。
