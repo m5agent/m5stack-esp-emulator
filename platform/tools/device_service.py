@@ -11531,7 +11531,8 @@ class Esp32SimDeviceSession(DeviceSession):
 
     def __init__(self, *args, board=None, speaker_capture=False, speaker_recording_generation=None,
                  microphone_wav_artifact_id=None,
-                 camera_image_artifact_id=None, radio_slot=None, **kwargs):
+                 camera_image_artifact_id=None, radio_slot=None, ble_config=None, **kwargs):
+        self._ble_config = ble_config
         self.control = None
         self._radio_slot = radio_slot
         self._console_peer = None
@@ -11548,6 +11549,8 @@ class Esp32SimDeviceSession(DeviceSession):
 
     def _session_record(self):
         record = super()._session_record()
+        if self._ble_config is not None:
+            record["ble"] = self._ble_config
         if self._speaker_recording_generation:
             record["speaker_recording_generation"] = self._speaker_recording_generation
         return record
@@ -11743,7 +11746,7 @@ class Esp32SimDeviceSession(DeviceSession):
                 grove_tmp105=grove_tmp105,
                 stereo_capture=stereo_capture,
                 fixture_fd=peer.child.fileno() if peer else None, fixture_mac=fixture_mac,
-                portal_mac=portal_mac, hci_port=self.hci_port,
+                portal_mac=portal_mac, hci_port=self.hci_port, ble=self._ble_config,
             )
             for unit in self.units:
                 values = unit["initial"]
@@ -11945,6 +11948,8 @@ class Esp32SimDeviceSession(DeviceSession):
 
     def snapshot(self):
         result = super().snapshot()
+        if self._ble_config is not None:
+            result["ble"] = self._ble_config
         result["display_available"] = self.board.size is not None
         result["runtime_memory"] = {
             "effective_psram_mib": self.board.psram >> 20,
@@ -12132,6 +12137,11 @@ class Esp32SimDeviceSession(DeviceSession):
         return result
 
     def validate_input(self, payload):
+        if isinstance(payload, dict) and payload.get("kind") == "ble":
+            if self._ble_config is None:
+                raise ServiceError("unsupported_input", "This session has no virtual BLE radio", 409)
+            return {"kind": "ble", "op": "ble-command", "args": esp32sim.ble_input_command(payload),
+                    "settle_seconds": 0}
         if (self.spec.id in KEYBOARD_BOARDS and isinstance(payload, dict)
                 and payload.get("kind") in ("key", "keyboard")):
             key = payload.get("key")
@@ -12392,6 +12402,8 @@ class Esp32SimDeviceSession(DeviceSession):
         if self.state != "running" or self.control is None:
             raise ServiceError("session_not_running", "esp32sim is not running", 409)
         state = esp32sim.read_state(self.control)
+        if esp32sim.BLE_LINK_PATH in state and not self._runtime_permission_allowed("serial.read"):
+            del state[esp32sim.BLE_LINK_PATH]
         if self.spec.id in esp32sim.ATOM_IO_DEVICES:
             onboard = esp32sim.atom_io_state(state)
         elif self.spec.id in esp32sim.S3_ATOM_IO_PINS:
@@ -13392,6 +13404,7 @@ class DeviceService:
                     else None
                 ),
                 persist=False,
+                **({"ble_config": record.get("ble")} if session_class is Esp32SimDeviceSession else {}),
                 **({"speaker_recording_generation": record.get("speaker_recording_generation")}
                    if session_class in {Tab5DeviceSession, Esp32SimDeviceSession} else {}),
             )
@@ -14476,6 +14489,7 @@ class DeviceService:
             if not use_esp32sim or not isinstance(variant, str) or variant not in variants:
                 raise ServiceError("invalid_runtime_variant", "Select a listed esp32sim board variant", 400)
             native_board = variants[variant]
+        ble_config = esp32sim.parse_ble_execution(payload["ble"], board=native_board) if "ble" in payload else None
         identity_request = parse_device_identity(payload, device_id=device_id, cloud=bool(uiflow_startup))
         monitor_config = parse_sticks3_wifi_monitor(payload)
         repl_runtime = (runtime == "qemu" and device_id in QEMU_LIVE_PROGRAM_DEVICES
@@ -14511,6 +14525,8 @@ class DeviceService:
             # Validate the installed pin before any firmware preparation.
             native_identity = spec.esp32sim_installation.identity(native_board)
             native_features = native_identity.get("service_features", ())
+            if ble_config is not None and esp32sim.BLE_LINK_FEATURE not in native_features:
+                raise ServiceError("not_supported_on_runtime", "The pinned runtime lacks C6 BLE link-layer support", 409)
             if units and device_id in {"corep4x", "nesso-n1", "tab5"} and "i2c-p4-c6" not in native_features:
                 raise ServiceError("units_not_supported", "Runtime lacks native Port A support on this chip", 409)
             if any(unit["unit_id"] in {"pahub-v20", "pahub-v21"} for unit in units) and (
@@ -15577,7 +15593,7 @@ class DeviceService:
                         "microphone_wav_artifact_id": microphone_artifact_id,
                     } if session_class in {Tab5DeviceSession, Esp32SimDeviceSession} else {}),
                     **({"camera_image_artifact_id": camera_artifact_id, "board": native_board,
-                        "radio_slot": _radio_slot} if use_esp32sim else {}),
+                        "radio_slot": _radio_slot, "ble_config": ble_config} if use_esp32sim else {}),
                 )
             except Exception:
                 self.worker.release_lease(

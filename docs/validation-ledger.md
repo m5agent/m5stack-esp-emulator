@@ -14,6 +14,34 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-12-09 NanoC6 主动扫描与虚拟中心
+
+Virtual-device validation。esp32sim `06183bc02e76a30c60ad548914f8a9e8070b7cec`（PR
+[esp32sim#52](https://github.com/m5agent/esp32sim/pull/52)）在 NanoC6 上以 ROM 启动运行
+ESP-IDF v5.5.5 原控制器与 NimBLE GATT 服务器（合并镜像
+`6c2acc26…`，`ble controller commit:[4adb29e,7f63735]`）。`--ble full --ble-observe
+--ble-scan` 下，虚拟中心在 4 秒内于信道 37 / 38 / 39 各完成 38 次
+ADV_SCAN_IND → SCAN_REQ → SCAN_RSP 交换；SCAN_REQ 在广播起点后 446 µs（296 µs
+空口时长 + 150 µs T_IFS），SCAN_RSP 在请求结束后 150 µs，AdvA 跨交换不变，
+SCAN_RSP 载荷 `1309424c4520536572766572204578616d706c65` 与固件逐字节相符。
+来宾无断言、无软件复位。
+
+Device Service 以 `{"ble":{"active_scan":true}}` 选项接入同一运行时（二进制
+`3f939eaa…`），会话回显该选项，`/input` 接受 `connect` 与 `read-uuid`，
+`qom` 的 `/machine/soc/ble` 返回空口观测环。主动扫描经服务同样通过。
+
+连接为 `FAIL`：来宾接受 CONNECT_IND 后立即在 `r_ble_lll_conn_insert_txbuf_ahead`
+触发 `Load access fault`（MEPC `0x40809f68`，MTVAL `0x4`，链路状态 `+96` 的 TX
+描述符头为空），首个 LL 控制 PDU 未发出，数据信道 0 个 PDU，GATT 读取未完成。
+链路层 CCM 仅单元级：两分组加解密与独立 OpenSSL AES-CCM 向量一致，错密钥时
+MIC 校验失败且不发布明文；加密链路端到端为 `NOT RUN`。
+
+作为对照，同一 C6 `hello_world` 在 BLE 关闭下 7 组交替运行：基线 `ded278d7`
+中位 user 1.99 s，本分支 2.00 s（+0.5%，噪声内），每次 4,800,000,000 周期一致。
+
+物理 RF、WASM 和真机为 `NOT RUN`。[证据](evidence/2026-12-09-c6-ble-link-layer/summary.json) ·
+[设备本地复现](../tests/firmware/nanoc6_ble_link/README.md)
+
 ## 2026-12-09 NanoC6 原控制器 BLE 广播
 
 Virtual-device validation。esp32sim `3809a2ab396f490802ec4d58b4bb7ba3ea4cb265` 以无应用 ELF 的 ROM 启动方式运行

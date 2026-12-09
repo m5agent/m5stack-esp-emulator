@@ -3234,7 +3234,7 @@ paths:
           $ref: "#/components/responses/Error"
   /sessions/{session_id}/input:
     post:
-      summary: Inject native buttons, keyboard, chords, encoder or touch
+      summary: Inject native controls or send a virtual BLE central command
       description: >-
         Native AtomS3 (C123) ST7735S and GC9107 use kind=button with control=a
         (alias button) for the GPIO41 screen press. Semantic touch returns
@@ -3252,6 +3252,10 @@ paths:
         endpoints and reports guest duration after one contact, five moves,
         and release are consumed by the guest. The same timeout code covers
         missing drag readback.
+        C6 esp32sim sessions created with ble accept kind=ble. Read-uuid takes
+        service and characteristic 128-bit UUID strings. An accepted input is
+        queued for the virtual central. Read the observed exchange with GET
+        qom, path=/machine/soc/ble and property=events.
         esp32sim uses the framebuffer's panel coordinates and acknowledges
         controller submission. Tab5 adds touch-contact and virtual USB HID.
         Nesso N1 supports tap, click, hold, down, and up for buttons a and b.
@@ -5970,6 +5974,8 @@ components:
             Explicit esp32sim board or Flash variant from the device's
             runtimes.esp32sim.variants. CoreS3 dual-kmeter attaches the
             modeled MBUS Dual Kmeter at I²C address 0x11.
+        ble:
+          $ref: "#/components/schemas/C6BleExecution"
         wifi_monitor_fixture:
           type: string
           enum: [beacon, no-beacon, raw]
@@ -5995,6 +6001,19 @@ components:
             - type: "null"
         nvs:
           $ref: "#/components/schemas/NvsExecution"
+    C6BleExecution:
+      type: object
+      additionalProperties: false
+      description: >-
+        Enable the ESP32-C6 original controller with an isolated virtual LE 1M
+        radio on runtime esp32sim. Omit ble to disable it. Bad fields return
+        400 invalid_ble. Other chips, backends and runtime builds without the
+        feature return 409 not_supported_on_runtime.
+      properties:
+        active_scan:
+          type: boolean
+          default: false
+          description: Send SCAN_REQ in response to legacy scannable advertising.
     StorageExecution:
       type: object
       additionalProperties: false
@@ -6827,6 +6846,11 @@ components:
           items:
             type: object
             additionalProperties: true
+        ble:
+          $ref: "#/components/schemas/C6BleExecution"
+          description: >-
+            Echo of the opt-in C6 BLE link-layer configuration for esp32sim
+            C6 sessions; absent when BLE is off.
         session_id:
           type: string
         device_id:
@@ -7494,6 +7518,23 @@ components:
           type: integer
     InputRequest:
       oneOf:
+        - type: object
+          additionalProperties: false
+          required: [kind, action]
+          properties:
+            kind: {const: ble}
+            action: {enum: [connect, disconnect, central-stop, read-uuid]}
+            service: {type: string, pattern: '^(?:[0-9A-Fa-f]{32}|[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12})$'}
+            characteristic: {type: string, pattern: '^(?:[0-9A-Fa-f]{32}|[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12})$'}
+          if:
+            properties:
+              action: {const: read-uuid}
+          then:
+            required: [service, characteristic]
+          else:
+            properties:
+              service: false
+              characteristic: false
         - type: object
           required: [kind, accel, gyro]
           properties:

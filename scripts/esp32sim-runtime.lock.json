@@ -1,7 +1,7 @@
 {
   "repository": "https://github.com/m5agent/esp32sim.git",
-  "ref": "ded278d7e2a1801c2f231a8798319a4672e0386f",
-  "commit": "ded278d7e2a1801c2f231a8798319a4672e0386f",
+  "ref": "06183bc02e76a30c60ad548914f8a9e8070b7cec",
+  "commit": "06183bc02e76a30c60ad548914f8a9e8070b7cec",
   "roms": {
     "esp32s3_rev0_rom.elf": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
     "esp32p4_rev0_rom.elf": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
@@ -79,6 +79,7 @@
     "i2c-legacy",
     "i2c-port-a-controls",
     "i2c-port-a-sensors",
-    "i2c-port-a-instruments"
+    "i2c-port-a-instruments",
+    "c6-ble-link-layer"
   ]
 }
