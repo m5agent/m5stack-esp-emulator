@@ -169,3 +169,21 @@ the 2% target. The short S3 hello comparison is included as a separate result.
 | C6 hello, 3 s | 0.213440 s | 0.216492 s | +1.43% |
 | S3 hello, 3 s | 0.056525 s | 0.058998 s | +4.37% |
 | S3 Pocket Tank, first inference | 3.297280 s | 3.310124 s | +0.39% |
+
+## Third review and merge
+
+The third review replayed the fixture on its own Device Service. The Core2
+MWDT1 probe reached `app_boots=1 boot_core=1` with one ROM and bootloader entry
+and zero whole-session reboots; CoreS3 completed the 14-reboot matrix.
+`esp32sim` merged as `0e7f9e09789a585ebabf776c5a7d7d5dfc4b67e2`, whose tree is
+identical to the reviewed `5f7bdb62d45c28dcefd85dbfa5b064f2cbf6175e`; the lock
+pins that merge commit.
+
+Paired seven-round runs against the current fork main `dbd246c3` measured C6
+hello 3 s `-3.18%`, C6 hello 30 s `-1.97%`, S3 hello 3 s `+3.30%`, S3 Pocket
+Tank `+0.82%` and S3 hello 30 s `+12.25%`. The short S3 result is start-up
+work: five-, eight- and eleven-second runs keep identical guest instructions
+and serial output with a delta that saturates near 5 ms. The 30 s run contains
+two `esp_restart` warm reboots, each about 12.7 ms of extra host CPU because
+the APP core now runs its ROM wait after the CPU-only reset; serial output
+differs only in log timestamps.
