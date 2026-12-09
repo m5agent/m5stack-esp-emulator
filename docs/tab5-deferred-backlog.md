@@ -1,5 +1,7 @@
 # Tab5 deferred backlog
 
+The frozen esp-emu backend was retired on 2026-12-09. This page records the old probes and acceptance criteria. Current Tab5 work on esp32sim is tracked in [TAB5-01](project-backlog.md#p0tab5-01).
+
 Date: `2026-10-22`
 
 Last reviewed: `2026-11-02`. The evidence baseline remains the focused

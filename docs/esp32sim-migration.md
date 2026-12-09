@@ -1,5 +1,7 @@
 # Migrating Device Service sessions to esp32sim
 
+Since 2026-12-09, esp32sim is the sole ESP firmware backend under active development. The QEMU and esp-emu routes documented here describe compatibility behavior in the current source and earlier deployments. For current priorities and retirement details, see the [project backlog](project-backlog.md#当前执行顺序).
+
 Core2, CoreS3, Cardputer, Cardputer-ADV, Dial, StickC Plus SE, Atom Lite, Atom
 Matrix, Atom Matrix v1.1, AtomU, Atom Echo, AtomS3, AtomS3R, Atom EchoS3R,
 AtomS3U, AtomS3 Lite, AtomS3R-CAM, AtomS3R-M12, Basic v2.7, NanoC6, Nesso N1,
