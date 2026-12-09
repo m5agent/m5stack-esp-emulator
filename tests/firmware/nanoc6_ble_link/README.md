@@ -52,6 +52,6 @@ guest, the ATT discovery/read exchange, the value `Hello World says Neil`,
 CSA #1 hop sequence.
 
 Link-layer encryption is **not** covered: the guest host answers `LL_ENC_REQ`
-with `LL_REJECT_EXT_IND` reason `0x06` (PIN or Key Missing), so no
+with `LL_REJECT_IND` reason `0x06` (PIN or Key Missing), so no
 `LL_START_ENC` exchange or encrypted read is observed. Physical radio, browser
 WASM and other firmware builds need their own evidence.

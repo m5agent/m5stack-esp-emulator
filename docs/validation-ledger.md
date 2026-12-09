@@ -29,7 +29,7 @@ commit:[4adb29e,7f63735]`）。Device Service 会话以 `{"ble":{"active_scan":t
 `server: disconnected reason=531` 并重新广播。会话 ZIP `990af3d9…`，串口
 `251012eb…`。同一交换在原生 CLI 上两次运行一致（各 70 行数据信道观测）。
 
-加密为 `FAIL`/`NOT RUN`：来宾对 `LL_ENC_REQ` 回 `LL_REJECT_EXT_IND` reason
+加密为 `FAIL`/`NOT RUN`：来宾对 `LL_ENC_REQ` 回 `LL_REJECT_IND` reason
 `0x06`（PIN or Key Missing），即使固件已预置固定 LTK 的 bond，也未出现
 `LL_START_ENC_REQ/RSP` 或加密 ATT 读取；CCM 仍只到单元级。
 

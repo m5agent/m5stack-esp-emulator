@@ -86,7 +86,7 @@
     "determinism": "two runs, 70 data-channel observation lines each"
   },
   "not_run": {
-    "encryption": "the guest host answers LL_ENC_REQ with LL_REJECT_EXT_IND 0x06 (PIN or Key Missing); no LL_START_ENC or encrypted ATT read",
+    "encryption": "the guest host answers LL_ENC_REQ with LL_REJECT_IND 0x06 (PIN or Key Missing); no LL_START_ENC or encrypted ATT read",
     "physical_rf": "physical hardware and RF are out of scope of virtual-device validation",
     "browser_wasm": "browser BLE is a separate lane"
   }
