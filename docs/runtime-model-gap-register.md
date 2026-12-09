@@ -417,30 +417,21 @@ MemTxResult、命中region、TLB、TB恢复元数据与双核IRQ/复位时序，
 4. 同一固件至少到达广播或连接的可观察点；物理 RF、时序、广播内容与
    电气行为仍单独标为 `NOT RUN`。
 
-### RUNTIME-02：C6 Zigbee/802.15.4 运行时未建模
+### RUNTIME-02：C6 Zigbee/802.15.4 身份与生命周期
 
 | 字段 | 当前值 |
 | --- | --- |
 | 状态 | `OPEN` |
+| 原版 NanoC6 light | `PASS`（virtual-device validation） |
 | 影响 | NanoC6 及后续依赖 ESP32-C6 IEEE 802.15.4/Zigbee 控制器的固件 |
 | 冻结 QEMU 历史 | `Zigbee_main` 阻塞并触发 task watchdog；当前 QEMU C6 profile 没有对应 radio/controller 数据面 |
 | 冻结 esp-emu 历史 | 0.50.0 的 `--thread-sim` 能转发双向 802.15.4 帧；源码构建的 C6 switch/light 对已完成组网与 steering 启动，但未完成 commissioning/join 或 On/Off 命令 |
 | 冻结后端退役条件（2026-12-09） | 缺少可验证的 MAC ACK/commissioning 语义；公开 M5Burner Zigbee bin 的 ELF SHA 没有匹配文件，因此不能用 `--thread-sim` 直接验证该公开样本 |
-| esp32sim 复验 | 公开 M5Burner 原版经 Cooja 对端在 6.145 guest s 加入，收 5 次 On/Off，LED 蓝/灭交替。离网、共存及同原版服务 API 保持开放。[2026-11-27 同固件证据](esp32sim-backend-benchmark-2026-11-27.md#旧问题复验) |
+| esp32sim 复验 | C6 MAC 四组 multipan bank 提供两个 extended-address 字的 MMIO 回读、写入与 RX 过滤。原版关联源地址、MAC 字及 ZDO IEEE 响应一致。双租约通过加入、On/Off、ZDO Mgmt_Leave、重入及 GPIO20 WS2812 蓝灯验证。[同固件证据](evidence/2026-12-09-nanoc6-zigbee/summary.json) |
+| 共存 | 原版打印共存库与 PHY 初始化版本，并执行 Zigbee 业务。Wi-Fi/BLE 并发业务需要独立固件夹具。 |
 | 证据 | [`cross-vendor-runtime-model-gaps.json`](../tests/firmware/evidence-2026-10-24-cross-vendor-runtime-model-gaps.json)、[`c6-zigbee-thread-sim-feasibility.json`](../tests/firmware/evidence-2026-10-24-c6-zigbee-thread-sim-feasibility.json) |
 
-关闭条件：
-
-1. 明确 Espressif C6 802.15.4 MAC/基带、DMA、中断和固件驱动路径；
-2. 通过真实 guest 驱动和控制器接口建模，不在应用或 Python 层伪造
-   `Zigbee_main` 状态；
-3. 至少覆盖一个加入/收发/离网生命周期，或明确把不支持路径继续返回为
-   `runtime_model_gap`；
-4. 与 WiFi/BLE 共存的结论单独记录，不能由单次 Zigbee 启动推断。
-
-下一项最小交付是在 esp32sim 补 extended-address 寄存器的数据面。验收同一原版
-的 join、On/Off、离网和重入网，对照实际帧地址、来宾事件和 LED。旧
-`run_feasibility.py` commissioning 及匹配 ELF 条件随 QEMU/esp-emu 退役。
+断开对端转发的负控启动扫描。早期冻结后端的 watchdog 与 commissioning 结果保留在历史证据。原 `run_feasibility.py` 对端实验随旧后端退役。
 
 ## 历史已关闭缺口补充
 

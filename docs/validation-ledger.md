@@ -1,6 +1,6 @@
 # 验证证据台账
 
-日期：`2026-11-30`
+日期：`2026-12-09`
 
 Unit 历史原始归档未迁入精简源码分支。下方外部链接固定到旧提交，记录中的
 PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证据说明](evidence-retention.md)。
@@ -13,6 +13,19 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 所有未明确标为 hardware validation 的结果都是 virtual-device validation。
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
+
+## 2026-12-09 NanoC6 original Zigbee light
+
+Virtual-device validation on the original M5Burner NanoC6 light v1.0. The
+Cooja coordinator completed ZDO IEEE address reads before and after
+management leave. The light's guest-programmed MAC extended-address words and
+association source matched the IEEE response. The same image joined, handled
+On/Off/On, left with rejoin enabled, rejoined and handled Off with GPIO20
+WS2812 output. The Device Service `nanoc6-zigbee` pair captured both leases before
+stopping and released mutable Flash. The disconnected direct control scanned
+without joining. Wi-Fi/BLE coexistence, browser-WASM and physical RF are
+`NOT RUN`. [Reproduction](../tests/firmware/nanoc6_zigbee/README.md)
+· [SHA-bound evidence](evidence/2026-12-09-nanoc6-zigbee/summary.json)
 
 ## 2026-12-07 Core P4X native Port A
 

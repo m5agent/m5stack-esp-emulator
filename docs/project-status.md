@@ -363,7 +363,7 @@ CoreS3 无 DinBase、单层直连 HUB 的紧凑附件布局已加入全尺寸展
 | `NET-04` 网络与 worker | namespace/container worker、discovery、TLS/mTLS、durable claim response-loss idempotency、lease-bound central evidence store、fencing、local QEMU | esp32sim 跨主机恢复与证据连续性，阻塞于第二台物理执行主机 | 单机 namespace/container 不等于物理多机；单 control-plane evidence store 不等于对象存储复制；PID 回收不等于 guest 内部 quiesce |
 | `CORE2-02` Core2 QEMU native-HCI | 历史验证含重连、active-stop、post-reset stop 和容量边界。九实例确认批为 8/9，含 NimBLE ACK panic | 2026-12-09 随 QEMU 退役 | esp32sim 对应容量和 teardown 未验证。[九实例证据](evidence/2026-10-30-core2-concurrent-capacity-boundary/README.md) |
 | `FW-01`、`FW-02`、`FW-03` 固件审查 | Manifest/WebBurner、capability、文件系统、SD/NVS、SBOM/许可声明、Secure Boot v2 镜像分析；Device Service API `1.51.0` 的外部 runtime ACL/执行策略 | Guest filesystem 自身 ACL、完整许可/法律审批、Live eFuse/生产 key、真实云端业务、更多固件族 | 静态扫描、service runtime ACL、签名数学和包内摘要自洽分别成立，均不等于 guest 文件权限、设备 trust root 或生产沙箱 |
-| `RUNTIME-02` 模型缺口 | esp32sim 的原 NanoC6 light 已完成 Zigbee join、On/Off 及灯色回读。旧后端的 `RUNTIME-01` Flash/PMP、`RUNTIME-04` ATECC608 初始化和 `RUNTIME-05` WPA2 已关闭 | 同原版离网、共存与双租约复验 | 冻结 QEMU/esp-emu 的 Zigbee 条件已退役。esp32sim 的完整生命周期仍开放 |
+| `RUNTIME-02` C6 Zigbee | 原版 NanoC6 light 通过 IEEE 地址一致性、加入、On/Off、ZDO 离网、重入及蓝灯验证。旧后端的 `RUNTIME-01` Flash/PMP、`RUNTIME-04` ATECC608 初始化和 `RUNTIME-05` WPA2 已关闭。[证据](evidence/2026-12-09-nanoc6-zigbee/summary.json) | 其他 C6 固件和 Wi-Fi/BLE 共存各需独立夹具 | 冻结后端的历史结果保留 |
 | `SVC-01`、`SVC-02`、`SVC-03` | durable queue、HMAC、TLS/mTLS、rotation、trusted-host restart/reattach、companion recovery；`SVC-03` 已拆出 `ServiceError`、首批 parser、QEMU/runtime 内存策略、私有 env 脱敏、network policy/CNAME parsing、设备规格/profile 加载、storage/NVS、esp-emu network execution 和 QEMU WiFi security/env 语义，并保持 re-export | namespace-managed/Tab5/cross-host companion、warm pool、其余请求解析/runtime/evidence/session 拆分 | 单机恢复不能继承为跨主机迁移或生产调度 |
 | `TAB5-01` / `UI-01` / `CZ-01` | Tab5 esp32sim 有原版显示、触摸和 HID 子集，Linux ARM64 有独立子集，StopWatch 为参考外壳 | 同原版 DSI 回读、逐设备视觉回归、CardputerZero 收尾 | 按固件、板型和控制器验收 |
 
@@ -400,7 +400,7 @@ CoreS3 无 DinBase、单层直连 HUB 的紧凑附件布局已加入全尺寸展
 | PaperMono | ESP32-S3 / QEMU | 灰度屏、触摸、电源、IMU、RTC、音频、NFC、LoRa、RGB | 刷新手感和显示真机表现 |
 | StackChan | ESP32-S3 / QEMU | 显示、触摸、摄像头、环境/运动传感器、音频、NFC、IR、舵机 | 机械运动、声学和光学 |
 | StamPLC | ESP32-S3 / QEMU | 显示、按键、继电器/输入、CAN、RS-485、温度、蜂鸣器 | 工业电气特性和真机 |
-| NanoC6 | ESP32-C6 / QEMU | 无屏控制台、GPIO、RGB、按键、IR、WiFi、BLE | Zigbee/802.15.4 由 `RUNTIME-02` 跟踪 |
+| NanoC6 | ESP32-C6 / esp32sim | 无屏控制台、GPIO、RGB、按键、IR。原版 Zigbee light 在双租约通过离网重入和 GPIO20 WS2812 色彩控制。[用例](../tests/firmware/nanoc6_zigbee/README.md) | 共存和物理 RF 尚未验证 |
 | Nesso N1 | ESP32-C6 / QEMU | 显示、触摸、扩展 IO、电源、IMU、LoRa、IR、蜂鸣器、WiFi/BLE | RGB 未验；Meshtastic 独立应用异常待归因 |
 | Core2 | ESP32 LX6 / QEMU | 显示、触摸、PMIC、IMU、RTC、音频、WiFi、公网、HCI/native-HCI、PSRAM/MMU、timer/WDT-mask/stateful SSI、pending SPI/INTMATRIX remap fixes | legacy normal-WDT stock startup 已在 virtual-device scope 关闭；setup/REPL、任意 factory application、其它应用路径的 display completion、物理 PSRAM/cache、bit-exact controller 和真机仍独立 |
 | Tab5 | ESP32-P4 / esp-emu | 烧录、启动、1280×720、触摸、RS-485、ESP-Hosted、静态 I2C、[合格原生后端的会话 SDMMC 槽位 0](../tests/firmware/tab5_sdmmc/README.md)及[复审输入窗口的写入证据](../tests/firmware/tab5_sdmmc_action/README.md) | P4 其他外设和 P4↔C6 unified network 仍 `partial` |

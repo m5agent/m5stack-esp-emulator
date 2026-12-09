@@ -23,7 +23,8 @@
       "rgb-led",
       "led-output:blue",
       "ir",
-      "usb-serial-jtag"
+      "usb-serial-jtag",
+      "ieee802154"
     ],
     "dimensions_mm": [
       23.5,

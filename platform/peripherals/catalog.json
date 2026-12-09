@@ -1342,6 +1342,15 @@
         "nanoc6"
       ]
     },
+    "ieee802154-c6": {
+      "kind": "radio",
+      "interface": "ieee802154",
+      "capabilities": ["ieee802154"],
+      "status": "simulated",
+      "data_plane": "esp32sim C6 MAC multipan address registers, RX filtering, DMA, IRQ and channel-timed Cooja medium. Proven on NanoC6 by Zigbee addressing, join, On/Off, management leave and rejoin.",
+      "injection": ["Device Service nanoc6-zigbee radio pair"],
+      "tested_devices": ["nanoc6"]
+    },
     "vibration": {
       "kind": "actuator",
       "interface": "gpio-expander",
@@ -3080,6 +3089,10 @@
           "id": "blue-led",
           "model": "gpio-led",
           "pin": "gpio7"
+        },
+        {
+          "id": "ieee802154",
+          "model": "ieee802154-c6"
         },
         {
           "id": "rgb-led",

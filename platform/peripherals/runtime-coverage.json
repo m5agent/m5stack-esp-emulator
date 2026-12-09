@@ -81,6 +81,11 @@
       "test": "tests/uiflow2/run_nanoc6_peripherals.py",
       "evidence": "tests/uiflow2/nanoc6_peripherals/evidence-2026-10-22.json"
     },
+    "nanoc6-zigbee-lifecycle": {
+      "device": "nanoc6",
+      "test": "tests/firmware/nanoc6_zigbee/run.py",
+      "evidence": "docs/evidence/2026-12-09-nanoc6-zigbee/summary.json"
+    },
     "nanoc6-hci-ble": {
       "device": "nanoc6",
       "test": "tests/uiflow2/nanoc6_hci_ble/run_test.py",
@@ -248,6 +253,7 @@
     }
   },
   "case_models": {
+    "nanoc6-zigbee-lifecycle": ["ieee802154-c6", "rgb-led"],
     "atom-lite-native-port-a-units": ["unit-step16", "unit-dds", "unit-joystick2"],
     "atoms3-native-port-a-units": ["unit-step16", "unit-dds", "unit-joystick2"],
     "stickc-native-port-a-units": ["unit-step16", "unit-dds", "unit-joystick2"],
@@ -1232,14 +1238,16 @@
       "external": [
         "nanoc6-peripherals",
         "nanoc6-hci-ble",
-        "nanoc6-usb-serial-jtag"
+        "nanoc6-usb-serial-jtag",
+        "nanoc6-zigbee-lifecycle"
       ],
       "models": [
         "gpio-button",
         "gpio-led",
         "rgb-led",
         "ir-tx-c6",
-        "usb-serial-jtag-c6"
+        "usb-serial-jtag-c6",
+        "ieee802154-c6"
       ]
     },
     "tab5": {
@@ -1821,12 +1829,18 @@
     "rgb-led": {
       "matrix": [
         "papercolor-rgb"
+      ],
+      "external": [
+        "nanoc6-zigbee-lifecycle"
       ]
     },
     "gpio-led": {
       "external": [
         "nanoc6-peripherals"
       ]
+    },
+    "ieee802154-c6": {
+      "external": ["nanoc6-zigbee-lifecycle"]
     },
     "vibration": {
       "matrix": [

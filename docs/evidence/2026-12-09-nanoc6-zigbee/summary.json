@@ -1,0 +1,330 @@
+{
+  "date": "2026-12-09",
+  "validation": "virtual-device validation",
+  "device": "nanoc6",
+  "original_source": {
+    "name": "Zigbee HA On/Off light For NanoC6",
+    "m5burner_firmware_id": "1897200000000000271",
+    "version": "v1.0",
+    "idf": "v5.5-dev-3372-g38628f98b9-dirty",
+    "bytes": 568528,
+    "sha256": "a736daf26ca51983bf6a9bd30dd79c3148631291edf50acea1b8f29600183504"
+  },
+  "coordinator": {
+    "build": "M5Stack Arduino-ESP32 3.3.10-a, arduino-cli 1.6.0",
+    "fqbn": "m5stack:esp32:m5stack_nano_c6:PartitionScheme=zigbee_zczr,ZigbeeMode=zczr,DebugLevel=info",
+    "sha256": "a8b8b98041b640d9ffe2947c350cedc442b4ccb463db12dfa7e67accdbca70d7"
+  },
+  "radio_frames": {
+    "redaction": "IEEE/PAN/short addresses and frame payloads omitted. The checker compares the raw guest output and capture before producing the summary.",
+    "node0": "coordinator",
+    "node1": "original light",
+    "fcs": "Cooja exposes the MAC PSDU without FCS",
+    "correlation": "Management leave and rejoin were identified from the coordinator and light guest logs plus timed and acknowledged frames. Secured Zigbee payloads are not decoded."
+  },
+  "light_output": "GPIO19 gates power. RMT sends WS2812 symbols on GPIO20.",
+  "serial_summary": [
+    "COORD_IEEE_MATCH=1",
+    "Joined network successfully (network identifiers redacted)",
+    "IEEE_RESPONSE stage=before status=0",
+    "LIGHT_IEEE=[redacted]",
+    "Light sets to On",
+    "Light sets to Off",
+    "Light sets to On",
+    "LEAVE_REQUEST rejoin=1",
+    "LEAVE_RESPONSE status=0",
+    "ZDO signal: ZDO Leave (0x3), status: ESP_OK",
+    "Device rebooted",
+    "New device commissioned or rejoined (network address redacted)",
+    "IEEE_RESPONSE stage=after status=0",
+    "LIGHT_IEEE=[same redacted value]",
+    "Light sets to Off"
+  ],
+  "direct_cooja": {
+    "commit": "42923f13f4611baeee24f9780faa6a25233f536e",
+    "binary_sha256": "8570c0c2f27389d0e353014e4f2e1dd201f6be9687a4a8b2569f93c944e336d8",
+    "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+    "firmware_sha256": [
+      "a8b8b98041b640d9ffe2947c350cedc442b4ccb463db12dfa7e67accdbca70d7",
+      "a736daf26ca51983bf6a9bd30dd79c3148631291edf50acea1b8f29600183504"
+    ],
+    "seconds": 27.0,
+    "isolated": false,
+    "board": "m5stack-nanoc6",
+    "debug": "ieee802154,wifi_mac",
+    "resets": [],
+    "observe_leds": true,
+    "traces": [],
+    "scripts": {},
+    "status": "PASS",
+    "guest_seconds": {
+      "join": 2.897686,
+      "on": 4.398864,
+      "off": 5.298846,
+      "on_again": 6.203866,
+      "leave_request": 7.100301,
+      "leave_response": 7.111204,
+      "leave": 7.114485,
+      "stack_reboot": 9.475292,
+      "device_announcement": 9.475696,
+      "ieee_before": 2.904726,
+      "ieee_after": 17.137593,
+      "off_after": 18.634864
+    },
+    "coordinator_efuse_stack_and_mac_readback_match": true,
+    "light_ieee_before_and_after_match": true,
+    "light_led_rgb": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        100
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        100
+      ],
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    "tx_counts": {
+      "node0-ch15": 68,
+      "node1-ch11": 2,
+      "node1-ch12": 2,
+      "node1-ch13": 2,
+      "node1-ch14": 2,
+      "node1-ch15": 61,
+      "node1-ch16": 2,
+      "node1-ch17": 2,
+      "node1-ch18": 2,
+      "node1-ch19": 2,
+      "node1-ch20": 2,
+      "node1-ch21": 2,
+      "node1-ch22": 2,
+      "node1-ch23": 2,
+      "node1-ch24": 2,
+      "node1-ch25": 2,
+      "node1-ch26": 2
+    },
+    "light_ieee_matches_efuse_association_and_registers": true,
+    "light_eui64_register_write_pairs": 3,
+    "association_request": {
+      "node": 1,
+      "guest_seconds": 2.322396,
+      "channel": 15,
+      "mac_fcf": "0xc823",
+      "sequence": 228,
+      "bytes_without_fcs": 19
+    },
+    "association_response": {
+      "node": 0,
+      "guest_seconds": 2.82343,
+      "channel": 15,
+      "mac_fcf": "0xcc63",
+      "sequence": 63,
+      "bytes_without_fcs": 25
+    },
+    "leave_request_and_mac_ack": [
+      {
+        "node": 0,
+        "guest_seconds": 7.100081,
+        "channel": 15,
+        "mac_fcf": "0x8861",
+        "sequence": 82,
+        "bytes_without_fcs": 69
+      },
+      {
+        "node": 1,
+        "guest_seconds": 7.102737,
+        "channel": 15,
+        "mac_fcf": "0x0002",
+        "sequence": 82,
+        "bytes_without_fcs": 3
+      }
+    ],
+    "post_leave_secured_nwk_commands": [
+      {
+        "node": 1,
+        "guest_seconds": 9.462813,
+        "channel": 15,
+        "mac_fcf": "0x8861",
+        "sequence": 109,
+        "bytes_without_fcs": 53
+      },
+      {
+        "node": 0,
+        "guest_seconds": 9.466595,
+        "channel": 15,
+        "mac_fcf": "0x8861",
+        "sequence": 83,
+        "bytes_without_fcs": 55
+      }
+    ],
+    "post_leave_mac_acks": [
+      {
+        "node": 0,
+        "guest_seconds": 9.464957,
+        "channel": 15,
+        "mac_fcf": "0x0012",
+        "sequence": 109,
+        "bytes_without_fcs": 3
+      },
+      {
+        "node": 1,
+        "guest_seconds": 9.468803,
+        "channel": 15,
+        "mac_fcf": "0x0002",
+        "sequence": 83,
+        "bytes_without_fcs": 3
+      }
+    ],
+    "rom_boots": 1,
+    "wifi_mac_accesses": [
+      "[wifi] rd +0x400",
+      "[wifi] wr +0x400",
+      "[wifi] rd +0xc24",
+      "[wifi] wr +0xc24"
+    ],
+    "raw_radio_sha256": "87f604a729298414b6c9805232143da2336a69b551344a02cbe241f57f8c07b4"
+  },
+  "isolated_cooja": {
+    "commit": "42923f13f4611baeee24f9780faa6a25233f536e",
+    "binary_sha256": "8570c0c2f27389d0e353014e4f2e1dd201f6be9687a4a8b2569f93c944e336d8",
+    "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+    "firmware_sha256": [
+      "a8b8b98041b640d9ffe2947c350cedc442b4ccb463db12dfa7e67accdbca70d7",
+      "a736daf26ca51983bf6a9bd30dd79c3148631291edf50acea1b8f29600183504"
+    ],
+    "seconds": 12.0,
+    "isolated": true,
+    "board": "m5stack-nanoc6",
+    "debug": null,
+    "resets": [],
+    "observe_leds": true,
+    "traces": [],
+    "scripts": {},
+    "status": "PASS",
+    "control": "scan without joining, On/Off or leave"
+  },
+  "device_service_pair": {
+    "status": "PASS",
+    "board": "m5stack-nanoc6",
+    "firmware_sha256": [
+      "a8b8b98041b640d9ffe2947c350cedc442b4ccb463db12dfa7e67accdbca70d7",
+      "a736daf26ca51983bf6a9bd30dd79c3148631291edf50acea1b8f29600183504"
+    ],
+    "commit": "42923f13f4611baeee24f9780faa6a25233f536e",
+    "binary_sha256": "34d133ee42e1f1bae90ccb99485aee64b27aaccb45cccdb8ce2f7c9a91c5e7d3",
+    "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+    "pair_zip_sha256": "e7cc4377d5194bc986a82ebfafa4712cffcdbab470a7f43d07f686b322fc45aa",
+    "evidence_before_stop": true,
+    "leases_stopped_flash_released": true,
+    "guest_seconds": {
+      "join": 2.897666,
+      "on": 4.398824,
+      "off": 5.298806,
+      "on_again": 6.203826,
+      "leave_request": 7.100301,
+      "leave_response": 7.111204,
+      "leave": 7.114445,
+      "stack_reboot": 9.475272,
+      "device_announcement": 9.475696,
+      "ieee_before": 2.904726,
+      "ieee_after": 17.137593,
+      "off_after": 18.634824
+    },
+    "coordinator_efuse_stack_and_mac_readback_match": true,
+    "light_ieee_before_and_after_match": true,
+    "light_led_rgb": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        100
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        100
+      ],
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    "tx_counts": {
+      "node0-ch15": 66,
+      "node1-ch11": 2,
+      "node1-ch12": 2,
+      "node1-ch13": 2,
+      "node1-ch14": 2,
+      "node1-ch15": 59,
+      "node1-ch16": 2,
+      "node1-ch17": 2,
+      "node1-ch18": 2,
+      "node1-ch19": 2,
+      "node1-ch20": 2,
+      "node1-ch21": 2,
+      "node1-ch22": 2,
+      "node1-ch23": 2,
+      "node1-ch24": 2,
+      "node1-ch25": 2,
+      "node1-ch26": 2
+    },
+    "owned_guest_processes_exited": true,
+    "platform_execution_base": "c97c5f945aa59754ac70ae7306dec18e05dbce49"
+  },
+  "earlier_observations": [
+    {
+      "status": "PASS",
+      "scope": "Pre-change lifecycle replay with the original coordinator probe",
+      "commit": "6ff904cdb51f5f3efc6420944af3e03d10480fd9",
+      "binary_sha256": "b73e846c48b40c9c18f3850f9bd9b27b621f3c4e8d4f3592cc48ddea35cc9088",
+      "coordinator_sha256": "309148fa86f67faed6d5cfd29f68fb99eec971d83c3ab827d187a7ea577814c5",
+      "observed": "On, management leave response status 0, stock light ZDO leave, stack reboot, and Off. IEEE readback was not checked in this replay."
+    },
+    {
+      "status": "FAIL",
+      "scope": "First direct checker invocation",
+      "reason": "The checker initially read the EUI-64 two bytes early in a noncompressed MAC association header. Corrected the offset to account for the source PAN and verified the same capture.",
+      "raw_radio_sha256": "87f604a729298414b6c9805232143da2336a69b551344a02cbe241f57f8c07b4"
+    },
+    {
+      "status": "FAIL",
+      "scope": "First service checker invocation",
+      "reason": "The poller counted USB and UART duplicates as the second Off and captured the ZIP before post-rejoin Off. The cleanup checker also misread historical process IDs as live. Both leases stopped. The next invocation used timestamps and terminal state/Flash readback.",
+      "commit": "74f0165e2ce264bad861a22cdb3821e3e40e3482",
+      "binary_sha256": "359236d237f709aea17a5e1e72831c90db97760a79aa3cdeae0d2593de499789",
+      "pair_zip_sha256": "e21113696b8417f2fa39113db5d9c3700bcf8f827a4b390cfc9723ac4b1a707c"
+    }
+  ],
+  "limits": {
+    "wifi_ble_coexistence": "NOT RUN. The stock image logged coexistence/PHY setup. The Wi-Fi MAC trace only reported read/zero-write setup accesses, and the original run exercised no Wi-Fi or BLE link alongside Zigbee.",
+    "physical_hardware_and_rf": "NOT RUN. The case uses a virtual radio medium.",
+    "browser_wasm": "NOT RUN. These receipts are for native Cooja and Device Service.",
+    "other_firmware_and_boards": "NOT RUN for this case."
+  }
+}
