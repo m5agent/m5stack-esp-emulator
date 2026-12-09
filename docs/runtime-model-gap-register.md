@@ -218,7 +218,13 @@ Device Service 1.99 的原版只读追踪确认 DCS `0x00` 请求到达 DSI 发�
 
 2026-11-27 在 esp32sim 的 GT911/ILI9881C 上，同原版普通冷启动到离线主页，
 触摸 `(83,755)` 展示 ADC 管脚。独立同固件 CLI 记录 513 次 DSI scanout
-和 0 次 DSI read。原版显示/触摸通过，RX FIFO 读回条件继续开放。
+和 0 次 DSI read。当时只验证了原版显示和触摸。
+
+2026-12-09 在 esp32sim，用断开触摸的 ILI9881C 夹具让原版 v2.5.4/v2.5.5
+执行面板探测。来宾从 `GEN_PLD_DATA` 分别弹出 `98 81 0c`。
+触摸连接的 GT911/ILI9881C 和 ST7123 档案各自选择正确的初始化序列。
+超时与清除行为由 P4 MMIO 回归覆盖。
+[原版验证台账](validation-ledger.md#2026-12-09-tab5-原版-dsi-rx-fifo) · [证据](evidence/2026-12-09-tab5-dsi-rx/summary.json)。
 [测试身份与冻结后端对照](esp32sim-backend-benchmark-2026-11-27.md#旧问题复验)
 
 服务已独立修复完整 Flash/cache 检验、匹配 ELF 与 eFuse 的会话副本以及旧参考

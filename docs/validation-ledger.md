@@ -5681,3 +5681,23 @@ restoring the old Tab5 version pin. The restored contract passed.
   两次运行的触摸后帧序号分别为 6 和 5。点击电源键未发送客体命令，
   两次 Stop 后 Worker 和 iframe 均为 0。真机及原生 Device Service
   本轮 `NOT RUN`。
+
+## 2026-12-09 Tab5 原版 DSI RX FIFO
+
+Virtual-device validation，原生 Device Service 使用 esp32sim
+`9be2851c700679105026f2bae35e87ce482ed449` 和仓库固定的服务补丁。Tab5
+原版 UIFlow2 v2.5.4 / v2.5.5 在 GT911/ILI9881C、ST7123、自动选择和
+断触摸的 ILI9881C 诊断档案启动，取得带对应版本号的 720 × 1280 离线主页。
+
+- 两个断触摸的冷启动都经 `GEN_HDR` 发出 VC0 的 DCS 读请求，BTA 置位。
+  `CMD_PKT_STATUS` 报告读忙和 RX 空，回包后 RX 可读。来宾从
+  `GEN_PLD_DATA` 各弹出三个字 `0x98`、`0x81`、`0x0c`。
+- 触摸接通时，原版经 I²C 选择板型。GT911 路径发出 ILI9881C 的
+  `ff 98 81` 分页命令，固定 ST7123 和两次 auto 启动均发出 ST7123 的
+  `60 71 23 a2` 初始化命令。这些冷启动的 DSI 读计数为 0。
+- v2.5.4 在 GT911 档案点按 `(83,755)`，来宾确认按下和释放，画面切换至 ADC。
+  ST7123 `0xf4` 和 DCS `0x0a` 回包、BTA 禁用、错误和接收超时由 fork
+  的 P4 MMIO 回归断言。
+
+[固件、ROM 和运行时哈希及同会话证据](evidence/2026-12-09-tab5-dsi-rx/summary.json)。
+浏览器原版 Tab5、真机、电气 PHY 以及云端连接和配对为 `NOT RUN`。

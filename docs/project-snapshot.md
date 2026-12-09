@@ -167,7 +167,7 @@
 | `SVC-01` | 进行中 | namespace-managed/Tab5/cross-host companion 与跨主机 session/evidence 连续性 |
 | `SVC-02` | 待做 | warm pool、队列/配额、对象存储、审计、多租户隔离和容量指标 |
 | `SVC-03` | 进行中 | 继续提取请求解析/运行参数，再拆 store、runtime adapter、evidence collector 与生命周期/HTTP 编排 |
-| `TAB5-01` | 进行中 | 复验 DSI RX FIFO、USB MSC 和其它原版控制器 |
+| `TAB5-01` | 进行中 | 复验 USB MSC 和其它原版控制器 |
 | `UI-01` | 待做 | 逐设备结构、材质、hitbox 和截图阈值；host 接入战役不重开 |
 | `UI-02` | 进行中 | 更多固定固件、浏览器性能/长期稳定性及逐固件 CPU、输入、存储与复位缺口 |
 | `UI-03` | 进行中 | 正式托管同版本完整串行门禁、独立 HTTPS 编辑器/输入与偶发启动/复位故障 |
@@ -190,7 +190,7 @@
 
 - `tests/`：`188` 个可执行 Python 测试文件，分布在 `88` 个目录；`253` 个 evidence JSON。
 - `patches/`：`17` 个补丁组，`386` 个 patch 文件。
-- 文档：`788` 个 Markdown 页面；除本生成页外共 `86236` 行。
+- 文档：`788` 个 Markdown 页面；除本生成页外共 `86261` 行。
 
 ## 文档与测试
 
