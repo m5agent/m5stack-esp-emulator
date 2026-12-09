@@ -1,0 +1,362 @@
+{
+  "qualification": "virtual-device validation",
+  "issue": "https://github.com/m5agent/m5stack-esp-emulator/issues/415",
+  "execution": {
+    "runtime_commit": "3809a2ab396f490802ec4d58b4bb7ba3ea4cb265",
+    "mode": "native esp32sim CLI, --ble full, ROM boot",
+    "stop_after_virtual_seconds": 2,
+    "esp_idf": "b774170ff46c393eeb5e495ea37936038d3f4f4f",
+    "compiler": "esp-14.2.0_20260121",
+    "independent_matching_firmware_builds": 2,
+    "guest_elf_sha256": "51e4ad4cc8d8680b9b38adfedfd6f84449968e64dc86e2ce6281db136835ca69",
+    "production_code_replay_commit": "11c9849dfa91eecec61581886bcfe7582b676d26"
+  },
+  "nanoc6": {
+    "qualification": "virtual-device validation",
+    "device": "nanoc6",
+    "sha256": {
+      "runtime": "86fac09fbd124a90b35ca308b1206bab34242d79c17ef48b370d99372346ff78",
+      "rom": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+      "bootloader": "88058c01d494c872390410a47b9c50d9d63639354090f50c3b45fc75a1a8835d",
+      "ptable": "7f00b6c042a89b15b0cac534f82ed988caf29278ff5700b0c511eb1b5bb7c820",
+      "app": "9c9b79a7d85336c05c9352d6e6f041ad08d494d73bdbfa679ce5e56ca2e45e56"
+    },
+    "serial_sha256": "0f9adb09dab25d6c5471029f1c2c4fd5e19e625590a2b6526f3aa41e21987d03",
+    "serial_bytes": 3651,
+    "guest_controller_marker": "ble controller commit:[4adb29e,7f63735]",
+    "guest_advertising_marker": "advertiser: STARTED name=esp32sim service=180f interval_units=160 channels=37,38,39",
+    "exclusive_bt_mac_cpu_interrupts": 57,
+    "peer_pdus": 57,
+    "valid_pdus_by_channel": {
+      "37": 19,
+      "38": 19,
+      "39": 19
+    },
+    "peer_ad_data_hex": "02010603030f180909657370333273696d",
+    "checks": {
+      "normal_exit": true,
+      "original_controller_enabled": true,
+      "single_boot_without_pll_timeout": true,
+      "bt_mac_irq_delivered": true,
+      "valid_peer_pdus": true,
+      "repeated_all_channels": true,
+      "air_timestamps_advance": true
+    }
+  },
+  "unit_c6l": {
+    "firmware": "MeshCore v1.19.0 Unit C6L Companion BLE",
+    "source_release": "https://github.com/cassiofiorin/C6L-Meshcore/releases/tag/c6l-v1.19.0",
+    "source_sha256": "db509a04f30af3d5b7de30c9018f44154c3b2b3ff094e56324f8c2bf2a23e451",
+    "flash_sha256": "6570eb6f3953d96b6510e531a219fd610aebe655e360c888a139bf56343585a2",
+    "result": "PASS",
+    "serial_sha256": "0f29db66a3a803f662880f03ade216418b348964c8e208c0f3d10bfafbc26cbb",
+    "serial_bytes": 366,
+    "virtual_seconds_completed": 2,
+    "rom_boots": 1,
+    "pll_timeouts": 0,
+    "software_resets": 0,
+    "assertions": 0,
+    "spiffs_mount_errors": 1,
+    "idle_task_wdt_removal_errors": 1,
+    "source_4_deliveries": 81,
+    "pdus_by_channel": {
+      "37": 27,
+      "38": 27,
+      "39": 27
+    },
+    "pdu_types": [
+      0
+    ],
+    "nonzero_advertiser_address": true,
+    "all_pdu_lengths_valid": true,
+    "advertising_data_hex": [
+      "02010611079ecadc240ee5a9e093f3a3b50100406e051220004000"
+    ],
+    "times_strictly_advance": true
+  },
+  "baseline": {
+    "runtime_commit": "334b8fcb98963e692a5d05c775e2b76b053ed0df",
+    "runtime_sha256": "94404320e741e3c11157a5123cd4c9cd0967370ac37d78539ba4995f948a9897",
+    "controller_path": "native guest controller with the base runtime's default peripheral model",
+    "nanoc6": {
+      "serial_sha256": "bf60fb44aa5aebb2a4ef639666702564435bd10b7723f0c6a3d04c8ef21dbf63",
+      "serial_bytes": 3753,
+      "virtual_seconds_completed": 2,
+      "rom_boots": 1,
+      "pll_timeouts": 3,
+      "software_resets": 0,
+      "assertions": 0,
+      "spiffs_mount_errors": 0,
+      "idle_task_wdt_removal_errors": 0,
+      "source_4_deliveries": 0,
+      "pdus_by_channel": {},
+      "pdu_types": [],
+      "nonzero_advertiser_address": false,
+      "all_pdu_lengths_valid": false,
+      "advertising_data_hex": [],
+      "times_strictly_advance": false
+    },
+    "unit_c6l": {
+      "serial_sha256": "9394d0704eb5702c1420f968f79d26280c29696e4aced2887009872d6a2c8efe",
+      "serial_bytes": 459,
+      "virtual_seconds_completed": 2,
+      "rom_boots": 1,
+      "pll_timeouts": 3,
+      "software_resets": 0,
+      "assertions": 0,
+      "spiffs_mount_errors": 1,
+      "idle_task_wdt_removal_errors": 1,
+      "source_4_deliveries": 0,
+      "pdus_by_channel": {},
+      "pdu_types": [],
+      "nonzero_advertiser_address": false,
+      "all_pdu_lengths_valid": false,
+      "advertising_data_hex": [],
+      "times_strictly_advance": false
+    }
+  },
+  "previous_pass_before_zigbee_merge": {
+    "runtime_commit": "ef22115d42763fa0d34bf63d5f16af462fe962fb",
+    "nanoc6": {
+      "qualification": "virtual-device validation",
+      "device": "nanoc6",
+      "sha256": {
+        "runtime": "5a51312e4d963356f7dbc84661d5217371fbe09f6afe9383f817934c929ed12c",
+        "rom": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "bootloader": "88058c01d494c872390410a47b9c50d9d63639354090f50c3b45fc75a1a8835d",
+        "ptable": "7f00b6c042a89b15b0cac534f82ed988caf29278ff5700b0c511eb1b5bb7c820",
+        "app": "9c9b79a7d85336c05c9352d6e6f041ad08d494d73bdbfa679ce5e56ca2e45e56"
+      },
+      "serial_sha256": "0f9adb09dab25d6c5471029f1c2c4fd5e19e625590a2b6526f3aa41e21987d03",
+      "serial_bytes": 3651,
+      "guest_controller_marker": "ble controller commit:[4adb29e,7f63735]",
+      "guest_advertising_marker": "advertiser: STARTED name=esp32sim service=180f interval_units=160 channels=37,38,39",
+      "exclusive_bt_mac_cpu_interrupts": 57,
+      "peer_pdus": 57,
+      "valid_pdus_by_channel": {
+        "37": 19,
+        "38": 19,
+        "39": 19
+      },
+      "peer_ad_data_hex": "02010603030f180909657370333273696d",
+      "checks": {
+        "normal_exit": true,
+        "original_controller_enabled": true,
+        "single_boot_without_pll_timeout": true,
+        "bt_mac_irq_delivered": true,
+        "valid_peer_pdus": true,
+        "repeated_all_channels": true,
+        "air_timestamps_advance": true
+      }
+    },
+    "unit_c6l": {
+      "serial_sha256": "0f29db66a3a803f662880f03ade216418b348964c8e208c0f3d10bfafbc26cbb",
+      "serial_bytes": 366,
+      "virtual_seconds_completed": 2,
+      "rom_boots": 1,
+      "pll_timeouts": 0,
+      "software_resets": 0,
+      "assertions": 0,
+      "spiffs_mount_errors": 1,
+      "idle_task_wdt_removal_errors": 1,
+      "source_4_deliveries": 81,
+      "pdus_by_channel": {
+        "37": 27,
+        "38": 27,
+        "39": 27
+      },
+      "pdu_types": [
+        0
+      ],
+      "nonzero_advertiser_address": true,
+      "all_pdu_lengths_valid": true,
+      "advertising_data_hex": [
+        "02010611079ecadc240ee5a9e093f3a3b50100406e051220004000"
+      ],
+      "times_strictly_advance": true
+    }
+  },
+  "earlier_attempts": [
+    {
+      "result": "FAIL",
+      "runtime_sha256": "c9f4f42ff4c515073892e1803a4d1d69a82f9d05a8f5a350ed9d278afb210ec5",
+      "detail": "PHY warning disappeared, but AdvA was cleared by the model and descriptor recycling caused reboot",
+      "nanoc6": {
+        "serial_sha256": "8af59393d7e333b9a621dce95cd93d56853222e74947490e5f31095da60baa88",
+        "serial_bytes": 209688,
+        "virtual_seconds_completed": 2,
+        "rom_boots": 28,
+        "pll_timeouts": 0,
+        "software_resets": 27,
+        "assertions": 27,
+        "spiffs_mount_errors": 0,
+        "idle_task_wdt_removal_errors": 0,
+        "source_4_deliveries": 0,
+        "pdus_by_channel": {
+          "37": 27,
+          "38": 27,
+          "39": 27
+        },
+        "pdu_types": [
+          6
+        ],
+        "nonzero_advertiser_address": false,
+        "all_pdu_lengths_valid": true,
+        "advertising_data_hex": [
+          "02010603030f180909657370333273696d"
+        ],
+        "times_strictly_advance": false
+      },
+      "unit_c6l": {
+        "serial_sha256": "a9b63c1d4684432652964b23288a4afeae83bee1c2141a98dfe476641beed601",
+        "serial_bytes": 13794,
+        "virtual_seconds_completed": 2,
+        "rom_boots": 4,
+        "pll_timeouts": 0,
+        "software_resets": 3,
+        "assertions": 3,
+        "spiffs_mount_errors": 1,
+        "idle_task_wdt_removal_errors": 1,
+        "source_4_deliveries": 0,
+        "pdus_by_channel": {
+          "37": 3,
+          "38": 3,
+          "39": 3
+        },
+        "pdu_types": [
+          0
+        ],
+        "nonzero_advertiser_address": false,
+        "all_pdu_lengths_valid": true,
+        "advertising_data_hex": [
+          "02010611079ecadc240ee5a9e093f3a3b50100406e051220004000"
+        ],
+        "times_strictly_advance": false
+      }
+    },
+    {
+      "result": "FAIL",
+      "runtime_sha256": "62fcc511d063d576c7b1b323ebe76e45d92c3afcfb9970ce9fc16cc8edef6643",
+      "detail": "AdvA matched the guest and the PDU data was valid; descriptor recycling still caused reboot",
+      "nanoc6": {
+        "serial_sha256": "db6265ba0b82288a42af33832f9475be14d15615c36e2588cfb66dc76c68d5d1",
+        "serial_bytes": 204116,
+        "virtual_seconds_completed": 2,
+        "rom_boots": 27,
+        "pll_timeouts": 0,
+        "software_resets": 26,
+        "assertions": 26,
+        "spiffs_mount_errors": 0,
+        "idle_task_wdt_removal_errors": 0,
+        "source_4_deliveries": 0,
+        "pdus_by_channel": {
+          "37": 26,
+          "38": 26,
+          "39": 26
+        },
+        "pdu_types": [
+          6
+        ],
+        "nonzero_advertiser_address": true,
+        "all_pdu_lengths_valid": true,
+        "advertising_data_hex": [
+          "02010603030f180909657370333273696d"
+        ],
+        "times_strictly_advance": false
+      },
+      "unit_c6l": {
+        "serial_sha256": "36336b93ee8fa92ef0e1b9c1e7a60eeb873811b611fef1d6c3e0b5407fcafdea",
+        "serial_bytes": 13794,
+        "virtual_seconds_completed": 2,
+        "rom_boots": 4,
+        "pll_timeouts": 0,
+        "software_resets": 3,
+        "assertions": 3,
+        "spiffs_mount_errors": 1,
+        "idle_task_wdt_removal_errors": 1,
+        "source_4_deliveries": 0,
+        "pdus_by_channel": {
+          "37": 3,
+          "38": 3,
+          "39": 3
+        },
+        "pdu_types": [
+          0
+        ],
+        "nonzero_advertiser_address": true,
+        "all_pdu_lengths_valid": true,
+        "advertising_data_hex": [
+          "02010611079ecadc240ee5a9e093f3a3b50100406e051220004000"
+        ],
+        "times_strictly_advance": false
+      }
+    },
+    {
+      "result": "FAIL",
+      "runtime_sha256": "fb426b7a2d23a048a3235bd8108fbf79a09c167ad61c9068e0ef6ccee3022f3e",
+      "detail": "Reporting the active descriptor as valid did not prevent a reboot after the first advertising event",
+      "nanoc6": {
+        "serial_sha256": "903f30e348a105d1351ae2c0960f87ab773a176aa6ef84fe44ed00f3cd12e56f",
+        "serial_bytes": 204116,
+        "virtual_seconds_completed": 2,
+        "rom_boots": 27,
+        "pll_timeouts": 0,
+        "software_resets": 26,
+        "assertions": 26,
+        "spiffs_mount_errors": 0,
+        "idle_task_wdt_removal_errors": 0,
+        "source_4_deliveries": 0,
+        "pdus_by_channel": {
+          "37": 26,
+          "38": 26,
+          "39": 26
+        },
+        "pdu_types": [
+          6
+        ],
+        "nonzero_advertiser_address": true,
+        "all_pdu_lengths_valid": true,
+        "advertising_data_hex": [
+          "02010603030f180909657370333273696d"
+        ],
+        "times_strictly_advance": false
+      },
+      "unit_c6l": {
+        "serial_sha256": "0e81b453186d37f84d474b56f90ffda94fa962a486de6d1ac90592eb1ce597d9",
+        "serial_bytes": 13794,
+        "virtual_seconds_completed": 2,
+        "rom_boots": 4,
+        "pll_timeouts": 0,
+        "software_resets": 3,
+        "assertions": 3,
+        "spiffs_mount_errors": 1,
+        "idle_task_wdt_removal_errors": 1,
+        "source_4_deliveries": 0,
+        "pdus_by_channel": {
+          "37": 3,
+          "38": 3,
+          "39": 3
+        },
+        "pdu_types": [
+          0
+        ],
+        "nonzero_advertiser_address": true,
+        "all_pdu_lengths_valid": true,
+        "advertising_data_hex": [
+          "02010611079ecadc240ee5a9e093f3a3b50100406e051220004000"
+        ],
+        "times_strictly_advance": false
+      }
+    }
+  ],
+  "not_run": [
+    "Active scan responses, connections and CCM",
+    "Hardware and physical RF",
+    "WASM and Device Service execution"
+  ],
+  "cli_contract_before_test_update": {
+    "runtime_commit": "11c9849dfa91eecec61581886bcfe7582b676d26",
+    "status": "FAIL",
+    "detail": "The old CLI test launched C6 full BLE without a stop budget because it expected usage rejection. The test was interrupted and now exercises the supported C6 passive mode and unsupported flags with bounded runs."
+  }
+}

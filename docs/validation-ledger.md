@@ -14,6 +14,19 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-12-09 NanoC6 原控制器 BLE 广播
+
+Virtual-device validation。esp32sim `3809a2ab396f490802ec4d58b4bb7ba3ea4cb265` 以无应用 ELF 的 ROM 启动方式运行
+NanoC6 设备本地 ESP-IDF v5.5.5 夹具。串口报告 `ble controller commit:[4adb29e,7f63735]`
+和 `advertiser: STARTED`。2 秒来宾时间内，CPU 收到 57 次单源 BT MAC
+中断。被动接收端在信道 37 / 38 / 39 收到 19 / 19 / 19 个有效 ADV_SCAN_IND，
+AdvA 与来宾一致，AD 内容逐字节相符。通过了单次启动、无校准超时及时间戳递增检查。
+原版 MeshCore Unit C6L 在同一模式通过广播复验，三个信道计数 27 / 27 / 27。广播验收仅覆盖 BLE，串口仍有旧版 SPIFFS 挂载和 IDLE task WDT 移除报错。
+
+旧运行时 2 秒内未产生广播 PDU；此前试跑的重启留在证据中。主动扫描、连接、CCM、物理硬件、
+WASM 和 Device Service 均为 `NOT RUN`。[固件、ROM、运行时及对端摘要](evidence/2026-12-09-c6-ble-advertising/summary.json) ·
+[设备本地复现](../tests/firmware/esp32c6_ble_advertising/README.md)
+
 ## 2026-12-09 NanoC6 original Zigbee light
 
 Virtual-device validation on the original M5Burner NanoC6 light v1.0. The

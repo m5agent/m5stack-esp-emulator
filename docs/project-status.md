@@ -400,7 +400,7 @@ CoreS3 无 DinBase、单层直连 HUB 的紧凑附件布局已加入全尺寸展
 | PaperMono | ESP32-S3 / QEMU | 灰度屏、触摸、电源、IMU、RTC、音频、NFC、LoRa、RGB | 刷新手感和显示真机表现 |
 | StackChan | ESP32-S3 / QEMU | 显示、触摸、摄像头、环境/运动传感器、音频、NFC、IR、舵机 | 机械运动、声学和光学 |
 | StamPLC | ESP32-S3 / QEMU | 显示、按键、继电器/输入、CAN、RS-485、温度、蜂鸣器 | 工业电气特性和真机 |
-| NanoC6 | ESP32-C6 / esp32sim | 无屏控制台、GPIO、RGB、按键、IR。原版 Zigbee light 在双租约通过离网重入和 GPIO20 WS2812 色彩控制。[用例](../tests/firmware/nanoc6_zigbee/README.md) | 共存和物理 RF 尚未验证 |
+| NanoC6 | ESP32-C6 / esp32sim | 无屏控制台、GPIO、RGB、按键、IR。原版 Zigbee light 在双租约通过离网重入和 GPIO20 WS2812 色彩控制。原生 CLI `--ble full` 已验证原控制器初始化、BT MAC 中断和三主信道广播。[Zigbee 用例](../tests/firmware/nanoc6_zigbee/README.md) · [BLE 证据](evidence/2026-12-09-c6-ble-advertising/summary.json) | BLE 主动扫描、连接、CCM、服务和浏览器，以及无线共存和物理 RF 尚未验证 |
 | Nesso N1 | ESP32-C6 / QEMU | 显示、触摸、扩展 IO、电源、IMU、LoRa、IR、蜂鸣器、WiFi/BLE | RGB 未验；Meshtastic 独立应用异常待归因 |
 | Core2 | ESP32 LX6 / QEMU | 显示、触摸、PMIC、IMU、RTC、音频、WiFi、公网、HCI/native-HCI、PSRAM/MMU、timer/WDT-mask/stateful SSI、pending SPI/INTMATRIX remap fixes | legacy normal-WDT stock startup 已在 virtual-device scope 关闭；setup/REPL、任意 factory application、其它应用路径的 display completion、物理 PSRAM/cache、bit-exact controller 和真机仍独立 |
 | Tab5 | ESP32-P4 / esp-emu | 烧录、启动、1280×720、触摸、RS-485、ESP-Hosted、静态 I2C、[合格原生后端的会话 SDMMC 槽位 0](../tests/firmware/tab5_sdmmc/README.md)及[复审输入窗口的写入证据](../tests/firmware/tab5_sdmmc_action/README.md) | P4 其他外设和 P4↔C6 unified network 仍 `partial` |

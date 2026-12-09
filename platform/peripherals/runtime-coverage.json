@@ -91,6 +91,11 @@
       "test": "tests/uiflow2/nanoc6_hci_ble/run_test.py",
       "evidence": "tests/uiflow2/nanoc6_hci_ble/evidence-2026-10-23.json"
     },
+    "nanoc6-native-ble-advertising": {
+      "device": "nanoc6",
+      "test": "tests/firmware/esp32c6_ble_advertising/run_probe.py",
+      "evidence": "docs/evidence/2026-12-09-c6-ble-advertising/summary.json"
+    },
     "nesso-unified": {
       "device": "nesso-n1",
       "test": "tests/uiflow2/unified_nesso/run_test.py",
@@ -711,6 +716,9 @@
       "rgb-led",
       "ir-tx-c6"
     ],
+    "nanoc6-native-ble-advertising": [
+      "ble-advertising-c6"
+    ],
     "tab5-hosted-peripherals": [
       "esp32c6-hosted"
     ],
@@ -1238,6 +1246,7 @@
       "external": [
         "nanoc6-peripherals",
         "nanoc6-hci-ble",
+        "nanoc6-native-ble-advertising",
         "nanoc6-usb-serial-jtag",
         "nanoc6-zigbee-lifecycle"
       ],
@@ -1247,7 +1256,8 @@
         "rgb-led",
         "ir-tx-c6",
         "usb-serial-jtag-c6",
-        "ieee802154-c6"
+        "ieee802154-c6",
+        "ble-advertising-c6"
       ]
     },
     "tab5": {
@@ -1491,6 +1501,7 @@
     }
   },
   "models": {
+    "ble-advertising-c6": {"external": ["nanoc6-native-ble-advertising"]},
     "unit-roller485": {"external": ["cores3-native-roller", "core2-native-roller"]},
     "unit-roller485-lite": {"external": ["cores3-native-roller"]},
     "unit-rollercan": {"external": ["cores3-native-roller", "core2-native-rollercan"]},
