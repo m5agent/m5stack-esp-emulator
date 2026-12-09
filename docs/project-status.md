@@ -25,7 +25,7 @@ Cardputer K132、StickS3、Core2、StamPLC 和两版 Atom Matrix 的[双内核�
 | 入口 | 当前结果 |
 | --- | --- |
 | 原生工作台和审核 Device Service | 1.99.5 提供原版 Tab5 UserDemo I²S1 双麦输入、录制和数字回放，已验证静音、错误格式和复位。 [原版与常驻读回](validation-ledger.md#2026-11-19-tab5-userdemo-原版双麦录制与回放) |
-| WDT warm reboot | 最终 runtime 上 CoreS3、AtomS3、Core2、Nesso N1 的 ESP-IDF 探针每板通过 14 次复位，Core2 定向 MWDT1 探针只复位 APP 并报告 `0x0b`。ROM 与 bootloader 返回应用，RTC_NOINIT 延续，会话持续可读。CoreS3 官方 UIFlow2 v2.5.5 应用使用 Device Service 的 VFS 编程模式完成两次 TWDT 和帧更新。原厂启动菜单的 REPL 准备仍待验收。 [板型、固件及运行时证据](evidence/2026-12-09-wdt-warm-reboot/README.md#independent-review-follow-up) |
+| WDT warm reboot | 当前 runtime 在 CoreS3 和 Core2 上各通过 14 次热复位，Core2 定向探针确认 APP 在 MWDT1 复位后执行 ROM 启动入口，原因码为 `0x0b`，PRO 应用继续运行。AtomS3 和 Nesso N1 的各 14 次复位结果绑定上一轮 runtime。ROM 与 bootloader 返回应用，RTC_NOINIT 延续，会话持续可读。CoreS3 官方 UIFlow2 v2.5.5 应用使用 Device Service 的 VFS 编程模式完成两次 TWDT 和帧更新。原厂启动菜单的 REPL 准备仍待验收。 [板型、固件及运行时证据](evidence/2026-12-09-wdt-warm-reboot/README.md#app-reset-delivery) |
 | 历史便携网络审查 | 1.102.0 的 `qemu-wifi` `review-sta`：每会话 UNIX socketpair 夹具，不需要 Linux 命名空间，返回事件、断言、稳定失败码与 pcap 隔离结论。8 款板卡控制固件 `32/32` 与预期一致；Tab5 报告 `network=unsupported`。审查服务当时已切换；2026-11-25 增加 `wifi_initialized` 判定与 `until=joined` 条件步骤。 [控制固件证据](validation-ledger.md#2026-11-24-便携-review-sta-网络审查控制固件) |
 | 审核与 Linux Worker | Reviewer 0.31.1 核对了存储不足后的同任务恢复。托管 Linux 已通过原版 Core2 独立复审与 CardputerDict ADV 的 HTTPS、SD 和 PCM。 [审核证据](validation-ledger.md#2026-11-19-reviewer-磁盘容量归因与同任务恢复) [esp32sim 审核取证对照](validation-ledger.md#2026-11-30esp32sim-审核取证对照) |
 | PaperDIY 原生 STA 板级准入 | 精确 `m5paperdiy` 模型在隔离 Linux 会话通过受控关联与 DHCP，开放最小 `generic-observe` STA 声明。未获得双向 TCP/UDP payload，原版 CrossPoint 应用尚未复测。 [限定证据](evidence/2026-11-23-paperdiy-native-sta/summary.json) |

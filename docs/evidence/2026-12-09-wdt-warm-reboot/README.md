@@ -134,3 +134,38 @@ Host user CPU medians follow.
 | S3 hello, 3 s | 0.057401 | 0.060640 | 0.058457 | +1.84% |
 | C3 hello, 3 s | 0.347347 | 0.358032 | 0.354298 | +2.00% |
 | S3 Pocket Tank, first inference | 3.280427 | 3.371404 | 3.315029 | +1.05% |
+
+## APP reset delivery
+
+The second review found that the APP reason could latch while the CPU itself
+stayed in the old application. Round completion now delivers the pending pulse
+before checking the IRQ flag. Machine tests arm one CPU reset with both Xtensa
+cores idle and check the target PC at the ROM vector and its CCOUNT at zero.
+The other core keeps its PC and CCOUNT history. A separate C6 test checks the
+single HP CPU reset path. [Independent second review](https://github.com/m5agent/agent-work-logs/blob/19c0cc8b9fbde2580035edc7ff6e2928196994d9/records/m5stack-esp-emulator/2026-12-09-wdt-warm-reboot-rereview/README.md)
+
+With the same Core2 firmware `58a5a80a7b3b93b5e5148c3d1c74cb037dec7b0101f4b0b747737875545cb8c5`,
+`e75673f2098d4486bbf798d907e68fed179bdb54` reported APP reason 11 with `app_boots=0`.
+The fixed runtime `8fb846c93105a47a3ab8e0ae12ec9fc96de0e40f` ran the ROM boot entry
+on APP and reached the following UART0 markers.
+
+```text
+MWDT1_APP_PROBE_BOOT pro=1 app=1 idf=1
+MWDT1_APP_PROBE_ARM action=cpu_reset app_boots=0
+MWDT1_APP_PROBE_OBS pro=1 app=11 app_boots=1 boot_core=1
+```
+
+PRO ran the original app throughout both probes. The fixed Core2 and CoreS3
+matrix sessions each completed 14 warm reboots and supplied evidence ZIPs
+before stopping with retained session history. All results are virtual-device
+validation. [Same-image negative control, ROM/executable hashes and serial](delivery-followup.json)
+
+Seven paired rounds in separately built release directories matched serial
+SHA-256 and instruction counts per workload. C6 hello and S3 Pocket Tank met
+the 2% target. The short S3 hello comparison is included as a separate result.
+
+| Workload | Base median user CPU | Fixed median user CPU | Change |
+| --- | ---: | ---: | ---: |
+| C6 hello, 3 s | 0.213440 s | 0.216492 s | +1.43% |
+| S3 hello, 3 s | 0.056525 s | 0.058998 s | +4.37% |
+| S3 Pocket Tank, first inference | 3.297280 s | 3.310124 s | +0.39% |

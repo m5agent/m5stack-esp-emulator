@@ -71,9 +71,13 @@ python3 tests/firmware/warm_reboot/run_service.py \
 
 After programming MWDT1 to reset a CPU at stage 0, the PRO CPU keeps running
 the original application instance. Its reset reason stays at the initial value.
-The APP CPU's reset reason changes to `0x0b`. The runner requires one PRO
-ROM and bootloader entry, the application observation, and zero Device
-Service reboots for this probe.
+The fixture parks APP, sets its ROM boot address, and arms MWDT1. While it
+waits, PRO only reads RTC memory and its own cycle counter. The restarted APP
+executes the ROM boot entry, increments an RTC counter from zero to one, and
+records core ID 1. The runner requires `pro=1 app=11 app_boots=1 boot_core=1`,
+one PRO ROM and bootloader entry, and zero whole-session reboots.
+The Xtensa machine tests check the ROM reset PC and architectural CCOUNT.
+The emulator preserves cumulative retired-instruction statistics across reset.
 
 | CPU-only reset source | Classic ESP32 | ESP32-S3 | ESP32-C6 |
 | --- | --- | --- | --- |

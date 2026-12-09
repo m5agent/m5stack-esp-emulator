@@ -14,6 +14,16 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-12-09 esp32sim MWDT APP reset delivery
+
+Virtual-device validation. Runtime `8fb846c93105a47a3ab8e0ae12ec9fc96de0e40f` replayed 14 warm reboots
+each on CoreS3 and Core2. With identical Core2 MWDT1 probe firmware the old
+runtime latched APP cause `0x0b` with zero APP boot entries. The fixed runtime
+executed the APP ROM boot address once on core 1 while PRO kept running.
+Seven paired runs against fork main measured C6 hello +1.43%, S3
+hello +4.37% and S3 Pocket Tank +0.39%, with serial
+and instruction counts unchanged. [Executable identities and receipts](evidence/2026-12-09-wdt-warm-reboot/delivery-followup.json)
+
 ## 2026-12-09 esp32sim WDT warm reboot review follow-up
 
 Virtual-device validation. Final runtime `e75673f2098d4486bbf798d907e68fed179bdb54` replayed

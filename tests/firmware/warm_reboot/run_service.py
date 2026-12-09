@@ -52,13 +52,25 @@ def oracle(serial):
 
 def mwdt1_app_oracle(serial):
     boot = re.findall(r"^MWDT1_APP_PROBE_BOOT pro=(\d+) app=(\d+) idf=\d+", serial, re.M)
-    observed = re.findall(r"^MWDT1_APP_PROBE_OBS pro=(\d+) app=(\d+)", serial, re.M)
+    armed = re.findall(r"^MWDT1_APP_PROBE_ARM action=cpu_reset app_boots=(\d+)", serial, re.M)
+    observed = re.findall(
+        r"^MWDT1_APP_PROBE_OBS pro=(\d+) app=(\d+) app_boots=(\d+) boot_core=(\d+)", serial, re.M
+    )
     rom_causes = [int(raw, 16) for raw in re.findall(r"rst:0x([0-9a-f]+)", serial, re.I)]
     bootloader_count = serial.count("2nd stage bootloader")
-    valid = (len(boot) == 1 and observed == [(boot[0][0], "11")] and rom_causes == [1]
-             and bootloader_count == 1 and "MWDT1_APP_PROBE_UNEXPECTED_PRO_REBOOT" not in serial)
-    return {"initial_cause": boot, "observed_cause": observed, "rom_causes": rom_causes,
-            "bootloader_count": bootloader_count, "pass": valid}
+    valid = (
+        len(boot) == 1 and armed == ["0"] and observed == [(boot[0][0], "11", "1", "1")]
+        and rom_causes == [1] and bootloader_count == 1
+        and "MWDT1_APP_PROBE_UNEXPECTED_PRO_REBOOT" not in serial
+        and "MWDT1_APP_PROBE_ERROR" not in serial
+    )
+    return {
+        "initial_cause": boot, "observed_cause": [row[:2] for row in observed],
+        "armed_app_boots": [int(count) for count in armed],
+        "app_restart": [[int(count), int(core)] for _, _, count, core in observed],
+        "rom_causes": rom_causes, "bootloader_count": bootloader_count, "pass": valid,
+    }
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -73,8 +85,9 @@ def main():
     app_probe = args.probe == "mwdt1-app"
     if app_probe and args.device != "core2":
         parser.error("the MWDT1 APP CPU probe targets Core2")
-    terminal = ("MWDT1_APP_PROBE_OBS", "MWDT1_APP_PROBE_UNEXPECTED_PRO_REBOOT") if app_probe else (
-        "WARM_DONE", "WARM_BAD_RTC")
+    terminal = (
+        "MWDT1_APP_PROBE_OBS", "MWDT1_APP_PROBE_UNEXPECTED_PRO_REBOOT", "MWDT1_APP_PROBE_ERROR",
+    ) if app_probe else ("WARM_DONE", "WARM_BAD_RTC")
     url = urlsplit(args.service)
     if (url.scheme != "http" or url.hostname != "127.0.0.1" or url.port not in range(19100, 19300)
             or url.username or url.password or url.path not in {"", "/"} or url.query or url.fragment):
@@ -116,7 +129,8 @@ def main():
             chunk = call(route + f"/serial?channel=console&offset={offset}&limit=65536")
             offset = chunk["next_offset"]
             serial_tail = (serial_tail + chunk["data"])[-65536:]
-            if (any(marker in serial_tail for marker in terminal)
+            complete = serial_tail[:serial_tail.rfind("\n") + 1] if app_probe else serial_tail
+            if (any(marker in complete for marker in terminal)
                     or time.monotonic() >= end or call(route)["state"] != "running"):
                 break
             time.sleep(0.3)
