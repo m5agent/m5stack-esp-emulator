@@ -4,7 +4,7 @@
 
 2026-12-09 起，esp32sim 是 ESP 固件唯一推进的后端。QEMU（含 QEMU-WASM）和冻结 esp-emu 已退役。现有 `runtime=qemu` 等入口及已发布快照仍按各自版本存在。CardputerZero 仍是独立的 Linux ARM64 系统目标。
 
-`RUNTIME-07`、`RUNTIME-08`、`RUNTIME-09`、`CORE2-02`、`UI-04` 的 QEMU-WASM IRQ 诊断和 Tab5 冻结 esp-emu 的 CLIC/DSI PHY 条件退出排期。原 FAIL 按后端保留。ADV 托管按键和 Tab5 DSI RX FIFO 继续在 esp32sim 上独立验收。[缺口登记](runtime-model-gap-register.md) · [当前执行顺序](project-backlog.md#当前执行顺序)
+`RUNTIME-07`、`RUNTIME-08`、`RUNTIME-09`、`CORE2-02`、`UI-04` 的 QEMU-WASM IRQ 诊断和 Tab5 冻结 esp-emu 的 CLIC/DSI PHY 条件退出排期。原 FAIL 按后端保留。ADV 托管按键继续在 esp32sim 上独立验收。Tab5 DSI RX FIFO 已用原版 v2.5.4/v2.5.5 验证。[验证台账](validation-ledger.md#2026-12-09-tab5-原版-dsi-rx-fifo) · [缺口登记](runtime-model-gap-register.md) · [当前执行顺序](project-backlog.md#当前执行顺序)
 
 Core2、CoreS3、Cardputer、Cardputer-ADV、Dial、StickC Plus SE、Atom Lite、Atom Matrix、Atom Matrix v1.1、AtomU、Atom Echo、M5Stick、StickT2、AtomS3、AtomS3R、Atom EchoS3R、AtomS3U、AtomS3 Lite、AtomS3R-CAM、AtomS3R-M12、Basic v2.7、NanoC6、Nesso N1、PaperColor、PaperDIY、PaperMono、PaperS3、StackChan、StamPLC、StickC、StickC Plus、StickC Plus2 与 StopWatch 的普通 Device Service 会话在源码中默认使用原生 `esp32sim`。 PaperS3 的原生 ET047TC1 模型支持 FastEPD 流水行扫描和逐像素驱动积分。静默或面板断电时提交可见帧，末行锁存仍有待真机验证。见[末行锁存缺口](runtime-model-gap-register.md#papers3fastepd-最后一行锁存)。
 PaperDIY 的原生 ET047TC1 与 PaperS3 共用 FastEPD 流水行处理。原版 TRMNL 1.8.20-1 已通过原生出帧复验。见[前后证据](evidence/2026-12-03-paperdiy-fastepd/summary.json)。ESP32-S3 已建模 ESP-IDF 占用的数据缓存堆区，FeiyuOS v0.7.7 通过原版启动出帧。[验证记录](evidence/2026-12-03-m5go-and-cache-heap/summary.json) 原生 PaperDIY 与 PaperS3 已通过 EDC Book 3.2.1 的 EPDiy LCD_CAM RGB 出帧复验。PaperS3 的 UIFlow2 2.5.5 i80 路径也通过出帧回归。[原固件与控制器证据](evidence/2026-12-07-paper-lcdcam-rgb/README.md)
@@ -365,7 +365,7 @@ CoreS3 无 DinBase、单层直连 HUB 的紧凑附件布局已加入全尺寸展
 | `FW-01`、`FW-02`、`FW-03` 固件审查 | Manifest/WebBurner、capability、文件系统、SD/NVS、SBOM/许可声明、Secure Boot v2 镜像分析；Device Service API `1.51.0` 的外部 runtime ACL/执行策略 | Guest filesystem 自身 ACL、完整许可/法律审批、Live eFuse/生产 key、真实云端业务、更多固件族 | 静态扫描、service runtime ACL、签名数学和包内摘要自洽分别成立，均不等于 guest 文件权限、设备 trust root 或生产沙箱 |
 | `RUNTIME-02` C6 Zigbee | 原版 NanoC6 light 通过 IEEE 地址一致性、加入、On/Off、ZDO 离网、重入及蓝灯验证。旧后端的 `RUNTIME-01` Flash/PMP、`RUNTIME-04` ATECC608 初始化和 `RUNTIME-05` WPA2 已关闭。[证据](evidence/2026-12-09-nanoc6-zigbee/summary.json) | 其他 C6 固件和 Wi-Fi/BLE 共存各需独立夹具 | 冻结后端的历史结果保留 |
 | `SVC-01`、`SVC-02`、`SVC-03` | durable queue、HMAC、TLS/mTLS、rotation、trusted-host restart/reattach、companion recovery；`SVC-03` 已拆出 `ServiceError`、首批 parser、QEMU/runtime 内存策略、私有 env 脱敏、network policy/CNAME parsing、设备规格/profile 加载、storage/NVS、esp-emu network execution 和 QEMU WiFi security/env 语义，并保持 re-export | namespace-managed/Tab5/cross-host companion、warm pool、其余请求解析/runtime/evidence/session 拆分 | 单机恢复不能继承为跨主机迁移或生产调度 |
-| `TAB5-01` / `UI-01` / `CZ-01` | Tab5 esp32sim 有原版显示、触摸和 HID 子集，Linux ARM64 有独立子集，StopWatch 为参考外壳 | 同原版 DSI 回读、逐设备视觉回归、CardputerZero 收尾 | 按固件、板型和控制器验收 |
+| `TAB5-01` / `UI-01` / `CZ-01` | Tab5 esp32sim 有原版显示、DSI RX FIFO 回读、触摸和 HID 子集。[原版 DSI 证据](validation-ledger.md#2026-12-09-tab5-原版-dsi-rx-fifo) Linux ARM64 有独立子集，StopWatch 为参考外壳 | 其它原版控制器、逐设备视觉回归、CardputerZero 收尾 | 按固件、板型和控制器验收 |
 
 ## 能力状态
 
