@@ -194,8 +194,8 @@ QMP 图标区域一致。后续同一镜像的 300 ms 接触有实际虚拟时�
 [11 月 16 日同原版复验](evidence/2026-11-16-tab5-original-startup/README.md)在 0.50.0 确认 CarPlay 板型探测和 M5TabOS USB DWC 断言。两份原版在 1.0.0 的同 CSR 单步进入异常向量。新版 I2C part 可扩展板级器件，闭环仍需兼容旧 P4 CSR 的后端。USB device 模型及独立的触摸读取错误修复均未提供本路径所需的 guest USB host 或 BSP 探测数据面。
 
 2026-12-09，冻结 esp-emu 的 CLIC、DSI PHY、Part 同步回填与旧 GDB mailbox
-条件随该后端退役。下文保留历史 FAIL/PARTIAL 和原诊断。独立 esp32sim 回读
-验收由 [TAB5-01](project-backlog.md#p0tab5-01) 跟踪，对应问题为
+条件随该后端退役。下文保留历史 FAIL/PARTIAL 和原诊断。esp32sim 原版回读
+见[验证台账](validation-ledger.md#2026-12-09-tab5-原版-dsi-rx-fifo)，对应问题为
 [#188](https://github.com/m5agent/m5stack-esp-emulator/issues/188)。
 
 冻结后端历史：
@@ -228,9 +228,14 @@ Device Service 1.99 的原版只读追踪确认 DCS `0x00` 请求到达 DSI 发�
 
 2026-11-27 在 esp32sim 的 GT911/ILI9881C 上，同原版普通冷启动到离线主页，
 触摸 `(83,755)` 展示 ADC 管脚。独立同固件 CLI 记录 513 次 DSI scanout
-和 0 次 DSI read。原版显示/触摸通过，原端到端读取未验证。esp32sim 的 generic
-read 与 RX FIFO 按同一路径探针及原版应用分别验收。
+和 0 次 DSI read。当时只验证了原版显示和触摸。
 [测试身份与冻结后端对照](esp32sim-backend-benchmark-2026-11-27.md#旧问题复验)
+
+2026-12-09 在 esp32sim，用断开触摸的 ILI9881C 夹具让原版 v2.5.4/v2.5.5
+执行面板探测。来宾从 `GEN_PLD_DATA` 分别弹出 `98 81 0c`。
+触摸连接的 GT911/ILI9881C 和 ST7123 档案各自选择正确的初始化序列。
+超时与清除行为由 P4 MMIO 回归覆盖。
+[原版验证台账](validation-ledger.md#2026-12-09-tab5-原版-dsi-rx-fifo) · [证据](evidence/2026-12-09-tab5-dsi-rx/summary.json)。
 
 服务已独立修复完整 Flash/cache 检验、匹配 ELF 与 eFuse 的会话副本以及旧参考
 首次触摸发布顺序；后者只是现有 GDB mailbox 诊断路径，不能关闭 controller

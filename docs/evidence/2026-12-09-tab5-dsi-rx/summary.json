@@ -1,0 +1,398 @@
+{
+  "qualification": "virtual-device validation",
+  "runtime_commit": "9be2851c700679105026f2bae35e87ce482ed449",
+  "runtime_binary_sha256": "4f0ab9ca3b31132b56e76b6646791092aa59bb37321366ce5beca197367ddd22",
+  "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+  "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+  "c6_sidecar": {
+    "esp_hosted_version": "2.0.13",
+    "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+    "images_sha256": {
+      "bootloader": "f15f13d257f14c8c132a116bb65a52ab5c149082d0d53c92684850129008e425",
+      "ptable": "0241fa0d2e573dee86756e39fb4181e61ff7218087619cab565b602df55954d6",
+      "otadata": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f",
+      "app": "33d0e47ad5b8802e4f3c0c2feed5a7445e2553b5789b3770153e55fbe2f90a8b"
+    }
+  },
+  "firmware_sources": {
+    "2.5.4": "https://m5burner-cdn.m5stack.com/community/1/1897200000000002379/2116031597838635009/bin/2116031597838635010.bin",
+    "2.5.5": "https://m5burner-cdn.m5stack.com/community/1/1897200000000002379/2122950087187316737/bin/2122950087187316738.bin"
+  },
+  "command_contract": {
+    "esp_idf": "v5.5.5",
+    "hal": "https://github.com/espressif/esp-idf/blob/v5.5.5/components/hal/mipi_dsi_hal.c",
+    "dbi": "https://github.com/espressif/esp-idf/blob/v5.5.5/components/esp_lcd/dsi/esp_lcd_panel_io_dbi.c",
+    "trm": "https://www.espressif.com/sites/default/files/documentation/esp32-p4_technical_reference_manual_en.pdf",
+    "trm_sections": [
+      "44.4.2.4",
+      "44.8.2"
+    ]
+  },
+  "earlier_observations": [
+    {
+      "runtime_commit": "6ff904cdb51f5f3efc6420944af3e03d10480fd9",
+      "firmware": "2.5.5",
+      "variant": "dsi-only",
+      "virtual_time_ns": 5000000000,
+      "status": "PARTIAL",
+      "detail": "The CLI popped the same three DSI ID bytes. The 5 s snapshot was white. The connected controls reached the Connecting screen."
+    },
+    {
+      "status": "FAIL",
+      "detail": "First candidate collection used an unsupported serial channel parameter. The guest frames and model state were captured and the guests stopped. The full API sequence was replayed using the console endpoint before stopping."
+    }
+  ],
+  "remaining_sessions": 0,
+  "runs": [
+    {
+      "firmware": "2.5.4",
+      "source_sha256": "94b6b43c02a95cfac1e7c70a6166ad669f308d0d16389c272de5ca7c2d45ef37",
+      "flash_sha256": "507f2aeeddfdd71357c019122cc76785b710ba24a4dc3adeb840d61c9ee8b1a7",
+      "variant": "dsi-only",
+      "board": "m5stack-tab5-dsi-only",
+      "panel": "ILI9881C",
+      "panel_initialized_by": "[dsi] GEN_HDR W 0x00000439 panel command [ff, 98, 81, 01]",
+      "serial_markers": [
+        "ESP-ROM:esp32p4-202308",
+        "(POWERON)"
+      ],
+      "serial_sha256": "44950dcb0d259a98efc596b50b0e507a10119406bebccbb762ee8435db9fee5f",
+      "reset_count": 0,
+      "virtual_time_ns": 10457980000,
+      "panel_scans": 564,
+      "panel_reads": 3,
+      "frame_size": [
+        720,
+        1280
+      ],
+      "frame_sha256": "6ed741c3a5006493f12cc6669c644f2ab588d5b88ce418dbc77faad24f34c4a8",
+      "frame_unique_rgb": 628,
+      "frame_text": [
+        "ADC",
+        "Offline",
+        "TOOLS",
+        "UIFLOW",
+        "UIFLOW2",
+        "V2.5.4"
+      ],
+      "evidence_zip_sha256": "c8cfbafd7d127aa53aaf385c2ec55251bc8dbb5b6ea0fffacca0213633174c93",
+      "evidence_captured_before_stop": true,
+      "cleanup": "stopped",
+      "rx_trace": [
+        "[dsi] GEN_HDR W 0x00000006 BTA=1 GEN_VCID_RX=0 max_return=1",
+        "[dsi] CMD_PKT_STATUS 0x00050055 (read pending)",
+        "[dsi] CMD_PKT_STATUS 0x00050005 (RX complete) payload=[98]",
+        "[dsi] CMD_PKT_STATUS R 0x00050005",
+        "[dsi] GEN_PLD_DATA R RX FIFO pop: bytes=1 word=0x00000098 status=0x00050015",
+        "[dsi] CMD_PKT_STATUS R 0x00050015",
+        "[dsi] GEN_HDR W 0x00000137 set maximum return size vc=0 bytes=1",
+        "[dsi] GEN_HDR W 0x00000106 BTA=1 GEN_VCID_RX=0 max_return=1",
+        "[dsi] CMD_PKT_STATUS 0x00050055 (read pending)",
+        "[dsi] CMD_PKT_STATUS R 0x00050055",
+        "[dsi] CMD_PKT_STATUS 0x00050005 (RX complete) payload=[81]",
+        "[dsi] CMD_PKT_STATUS R 0x00050005",
+        "[dsi] GEN_PLD_DATA R RX FIFO pop: bytes=1 word=0x00000081 status=0x00050015",
+        "[dsi] CMD_PKT_STATUS R 0x00050015",
+        "[dsi] GEN_HDR W 0x00000137 set maximum return size vc=0 bytes=1",
+        "[dsi] GEN_HDR W 0x00000206 BTA=1 GEN_VCID_RX=0 max_return=1",
+        "[dsi] CMD_PKT_STATUS 0x00050055 (read pending)",
+        "[dsi] CMD_PKT_STATUS R 0x00050055",
+        "[dsi] CMD_PKT_STATUS 0x00050005 (RX complete) payload=[0c]",
+        "[dsi] CMD_PKT_STATUS R 0x00050005",
+        "[dsi] GEN_PLD_DATA R RX FIFO pop: bytes=1 word=0x0000000c status=0x00050015"
+      ]
+    },
+    {
+      "firmware": "2.5.4",
+      "source_sha256": "94b6b43c02a95cfac1e7c70a6166ad669f308d0d16389c272de5ca7c2d45ef37",
+      "flash_sha256": "507f2aeeddfdd71357c019122cc76785b710ba24a4dc3adeb840d61c9ee8b1a7",
+      "variant": "gt911-ili9881c",
+      "board": "m5stack-tab5",
+      "panel": "ILI9881C",
+      "panel_initialized_by": "[dsi] GEN_HDR W 0x00000439 panel command [ff, 98, 81, 01]",
+      "serial_markers": [
+        "ESP-ROM:esp32p4-202308",
+        "(POWERON)"
+      ],
+      "serial_sha256": "438f91ab235911428eab6808a06e77b803f5be5a11d3a8e722dd8858254741c9",
+      "reset_count": 0,
+      "virtual_time_ns": 10470480000,
+      "panel_scans": 601,
+      "panel_reads": 0,
+      "frame_size": [
+        720,
+        1280
+      ],
+      "frame_sha256": "6ed741c3a5006493f12cc6669c644f2ab588d5b88ce418dbc77faad24f34c4a8",
+      "frame_unique_rgb": 628,
+      "frame_text": [
+        "ADC",
+        "Offline",
+        "TOOLS",
+        "UIFLOW",
+        "UIFLOW2",
+        "V2.5.4"
+      ],
+      "evidence_zip_sha256": "0e2ca90b0312df0fc6cef3b4ce6040aabaf33d5ba130fd19ff956424564a314b",
+      "evidence_captured_before_stop": true,
+      "cleanup": "stopped",
+      "touch": {
+        "controller": "gt911",
+        "raw": [
+          83,
+          755
+        ],
+        "controller_reports": {
+          "reports": 2,
+          "acknowledged": 2
+        },
+        "frame_sha256": "95c02dc5374b1231098b60e28ac74495ec72e0d748f2ea7e3aa4f927d75bff1d",
+        "frame_text": [
+          "ADC",
+          "PIN:",
+          "OPEN"
+        ]
+      }
+    },
+    {
+      "firmware": "2.5.4",
+      "source_sha256": "94b6b43c02a95cfac1e7c70a6166ad669f308d0d16389c272de5ca7c2d45ef37",
+      "flash_sha256": "507f2aeeddfdd71357c019122cc76785b710ba24a4dc3adeb840d61c9ee8b1a7",
+      "variant": "st7123",
+      "board": "m5stack-tab5-st7123",
+      "panel": "ST7123",
+      "panel_initialized_by": "[dsi] GEN_HDR W 0x00000439 panel command [60, 71, 23, a2]",
+      "serial_markers": [
+        "ESP-ROM:esp32p4-202308",
+        "(POWERON)"
+      ],
+      "serial_sha256": "013a81d2be119a81e6b393edca6b1284cf9b222333add2e340187d3480c9ac0f",
+      "reset_count": 0,
+      "virtual_time_ns": 10188730000,
+      "panel_scans": 585,
+      "panel_reads": 0,
+      "frame_size": [
+        720,
+        1280
+      ],
+      "frame_sha256": "6ed741c3a5006493f12cc6669c644f2ab588d5b88ce418dbc77faad24f34c4a8",
+      "frame_unique_rgb": 628,
+      "frame_text": [
+        "ADC",
+        "Offline",
+        "TOOLS",
+        "UIFLOW",
+        "UIFLOW2",
+        "V2.5.4"
+      ],
+      "evidence_zip_sha256": "d1cc748ca5ebfedfcde322606b2069ba234c52f0f4d6d62033fd962e1c2ddfce",
+      "evidence_captured_before_stop": true,
+      "cleanup": "stopped"
+    },
+    {
+      "firmware": "2.5.4",
+      "source_sha256": "94b6b43c02a95cfac1e7c70a6166ad669f308d0d16389c272de5ca7c2d45ef37",
+      "flash_sha256": "507f2aeeddfdd71357c019122cc76785b710ba24a4dc3adeb840d61c9ee8b1a7",
+      "variant": "auto",
+      "board": "m5stack-tab5-auto",
+      "panel": "ST7123",
+      "panel_initialized_by": "[dsi] GEN_HDR W 0x00000439 panel command [60, 71, 23, a2]",
+      "serial_markers": [
+        "ESP-ROM:esp32p4-202308",
+        "(POWERON)"
+      ],
+      "serial_sha256": "013a81d2be119a81e6b393edca6b1284cf9b222333add2e340187d3480c9ac0f",
+      "reset_count": 0,
+      "virtual_time_ns": 10169820000,
+      "panel_scans": 583,
+      "panel_reads": 0,
+      "frame_size": [
+        720,
+        1280
+      ],
+      "frame_sha256": "6ed741c3a5006493f12cc6669c644f2ab588d5b88ce418dbc77faad24f34c4a8",
+      "frame_unique_rgb": 628,
+      "frame_text": [
+        "ADC",
+        "Offline",
+        "TOOLS",
+        "UIFLOW",
+        "UIFLOW2",
+        "V2.5.4"
+      ],
+      "evidence_zip_sha256": "be3cd863d316f7ed09a2b5c060d8f88ae7c13f48a97c6de7cbdd3ebc6b128339",
+      "evidence_captured_before_stop": true,
+      "cleanup": "stopped"
+    },
+    {
+      "firmware": "2.5.5",
+      "source_sha256": "979fb10cf27af7f3211e416531c255ffeaaa3415f22c35f41fa06811149733a8",
+      "flash_sha256": "ac0e5824cd21c7b457faab0b70b7e0a08495ba222b4a2c39b92017f2dd99192e",
+      "variant": "dsi-only",
+      "board": "m5stack-tab5-dsi-only",
+      "panel": "ILI9881C",
+      "panel_initialized_by": "[dsi] GEN_HDR W 0x00000439 panel command [ff, 98, 81, 01]",
+      "serial_markers": [
+        "ESP-ROM:esp32p4-202308",
+        "(POWERON)"
+      ],
+      "serial_sha256": "6230776cbb1a26fd0c97d20020b1f8b8760aef2335373d82d5c9649686296d93",
+      "reset_count": 0,
+      "virtual_time_ns": 10477670000,
+      "panel_scans": 560,
+      "panel_reads": 3,
+      "frame_size": [
+        720,
+        1280
+      ],
+      "frame_sha256": "10513bfcbead74d40affa85c6f29204e963e8f958e44994caebf326d910ac36e",
+      "frame_unique_rgb": 628,
+      "frame_text": [
+        "ADC",
+        "Offline",
+        "TOOLS",
+        "UIFLOW",
+        "UIFLOW2",
+        "V2.5.5"
+      ],
+      "evidence_zip_sha256": "a29c01f1a9b33e0f0111823a5803fed103453053baa71d14be4e0bd019afee81",
+      "evidence_captured_before_stop": true,
+      "cleanup": "stopped",
+      "rx_trace": [
+        "[dsi] GEN_HDR W 0x00000006 BTA=1 GEN_VCID_RX=0 max_return=1",
+        "[dsi] CMD_PKT_STATUS 0x00050055 (read pending)",
+        "[dsi] CMD_PKT_STATUS R 0x00050055",
+        "[dsi] CMD_PKT_STATUS 0x00050005 (RX complete) payload=[98]",
+        "[dsi] CMD_PKT_STATUS R 0x00050005",
+        "[dsi] GEN_PLD_DATA R RX FIFO pop: bytes=1 word=0x00000098 status=0x00050015",
+        "[dsi] CMD_PKT_STATUS R 0x00050015",
+        "[dsi] GEN_HDR W 0x00000137 set maximum return size vc=0 bytes=1",
+        "[dsi] GEN_HDR W 0x00000106 BTA=1 GEN_VCID_RX=0 max_return=1",
+        "[dsi] CMD_PKT_STATUS 0x00050055 (read pending)",
+        "[dsi] CMD_PKT_STATUS R 0x00050055",
+        "[dsi] CMD_PKT_STATUS 0x00050005 (RX complete) payload=[81]",
+        "[dsi] CMD_PKT_STATUS R 0x00050005",
+        "[dsi] GEN_PLD_DATA R RX FIFO pop: bytes=1 word=0x00000081 status=0x00050015",
+        "[dsi] CMD_PKT_STATUS R 0x00050015",
+        "[dsi] GEN_HDR W 0x00000137 set maximum return size vc=0 bytes=1",
+        "[dsi] GEN_HDR W 0x00000206 BTA=1 GEN_VCID_RX=0 max_return=1",
+        "[dsi] CMD_PKT_STATUS 0x00050055 (read pending)",
+        "[dsi] CMD_PKT_STATUS R 0x00050055",
+        "[dsi] CMD_PKT_STATUS 0x00050005 (RX complete) payload=[0c]",
+        "[dsi] CMD_PKT_STATUS R 0x00050005",
+        "[dsi] GEN_PLD_DATA R RX FIFO pop: bytes=1 word=0x0000000c status=0x00050015"
+      ]
+    },
+    {
+      "firmware": "2.5.5",
+      "source_sha256": "979fb10cf27af7f3211e416531c255ffeaaa3415f22c35f41fa06811149733a8",
+      "flash_sha256": "ac0e5824cd21c7b457faab0b70b7e0a08495ba222b4a2c39b92017f2dd99192e",
+      "variant": "gt911-ili9881c",
+      "board": "m5stack-tab5",
+      "panel": "ILI9881C",
+      "panel_initialized_by": "[dsi] GEN_HDR W 0x00000439 panel command [ff, 98, 81, 01]",
+      "serial_markers": [
+        "ESP-ROM:esp32p4-202308",
+        "(POWERON)"
+      ],
+      "serial_sha256": "0a3bab967e67c628d62cd85affb38477bc44849f44eae90ed30151cd190d2d3e",
+      "reset_count": 0,
+      "virtual_time_ns": 10473570000,
+      "panel_scans": 601,
+      "panel_reads": 0,
+      "frame_size": [
+        720,
+        1280
+      ],
+      "frame_sha256": "10513bfcbead74d40affa85c6f29204e963e8f958e44994caebf326d910ac36e",
+      "frame_unique_rgb": 628,
+      "frame_text": [
+        "ADC",
+        "Offline",
+        "TOOLS",
+        "UIFLOW",
+        "UIFLOW2",
+        "V2.5.5"
+      ],
+      "evidence_zip_sha256": "3fc2a66cdf16d939eeb3ab6872d9cc1896e4c514f0b48137af16856e37a05d18",
+      "evidence_captured_before_stop": true,
+      "cleanup": "stopped"
+    },
+    {
+      "firmware": "2.5.5",
+      "source_sha256": "979fb10cf27af7f3211e416531c255ffeaaa3415f22c35f41fa06811149733a8",
+      "flash_sha256": "ac0e5824cd21c7b457faab0b70b7e0a08495ba222b4a2c39b92017f2dd99192e",
+      "variant": "st7123",
+      "board": "m5stack-tab5-st7123",
+      "panel": "ST7123",
+      "panel_initialized_by": "[dsi] GEN_HDR W 0x00000439 panel command [60, 71, 23, a2]",
+      "serial_markers": [
+        "ESP-ROM:esp32p4-202308",
+        "(POWERON)"
+      ],
+      "serial_sha256": "5dba2c37ecbcc134de7e8fe88e532c285a3dbcd67c45bd1e0fbe1d61517977da",
+      "reset_count": 0,
+      "virtual_time_ns": 10168210000,
+      "panel_scans": 583,
+      "panel_reads": 0,
+      "frame_size": [
+        720,
+        1280
+      ],
+      "frame_sha256": "10513bfcbead74d40affa85c6f29204e963e8f958e44994caebf326d910ac36e",
+      "frame_unique_rgb": 628,
+      "frame_text": [
+        "ADC",
+        "Offline",
+        "TOOLS",
+        "UIFLOW",
+        "UIFLOW2",
+        "V2.5.5"
+      ],
+      "evidence_zip_sha256": "de85a98495f1eeefe9d96ba652bb6251cb55a87107f00fd150af23a0f414ca9e",
+      "evidence_captured_before_stop": true,
+      "cleanup": "stopped"
+    },
+    {
+      "firmware": "2.5.5",
+      "source_sha256": "979fb10cf27af7f3211e416531c255ffeaaa3415f22c35f41fa06811149733a8",
+      "flash_sha256": "ac0e5824cd21c7b457faab0b70b7e0a08495ba222b4a2c39b92017f2dd99192e",
+      "variant": "auto",
+      "board": "m5stack-tab5-auto",
+      "panel": "ST7123",
+      "panel_initialized_by": "[dsi] GEN_HDR W 0x00000439 panel command [60, 71, 23, a2]",
+      "serial_markers": [
+        "ESP-ROM:esp32p4-202308",
+        "(POWERON)"
+      ],
+      "serial_sha256": "5dba2c37ecbcc134de7e8fe88e532c285a3dbcd67c45bd1e0fbe1d61517977da",
+      "reset_count": 0,
+      "virtual_time_ns": 10353540000,
+      "panel_scans": 594,
+      "panel_reads": 0,
+      "frame_size": [
+        720,
+        1280
+      ],
+      "frame_sha256": "10513bfcbead74d40affa85c6f29204e963e8f958e44994caebf326d910ac36e",
+      "frame_unique_rgb": 628,
+      "frame_text": [
+        "ADC",
+        "Offline",
+        "TOOLS",
+        "UIFLOW",
+        "UIFLOW2",
+        "V2.5.5"
+      ],
+      "evidence_zip_sha256": "306f72e678463a648eed8bdc6d3737975d1b402ce23066ae52c6f0abb2d0c2ef",
+      "evidence_captured_before_stop": true,
+      "cleanup": "stopped"
+    }
+  ],
+  "not_run": [
+    "physical hardware",
+    "stock Tab5 browser firmware",
+    "cloud pairing or connectivity",
+    "electrical D-PHY behavior"
+  ]
+}
