@@ -45,9 +45,8 @@
 2. **RUNTIME-02 · C6 802.15.4 后续夹具**。原版 NanoC6 light 的身份及离网重入已验收。
    Wi-Fi/BLE 共存须使用会同时启动相应无线业务的固件。
    [原版与对端复验](evidence/2026-12-09-nanoc6-zigbee/summary.json)
-3. **RUNTIME-11 · C6 原生 BLE**。先交首次校准与控制器中断的可观测进展。
-   同一原版 MeshCore 确认越过 PHY 校准、记录真实控制器中断并保持 AES 子路径，
-   再按登记验收广播/连接与 CCM。
+3. **RUNTIME-11 · C6 原生 BLE**。NanoC6 已通过原生 CLI 原控制器广播复验。
+   接下来验证主动扫描和连接，由同一链路验证 CCM 上的密文与 MIC。[本轮证据](evidence/2026-12-09-c6-ble-advertising/summary.json)
 
 以下 P0 验收等待外部前置。可独立验证的单机工作照常推进。
 
@@ -93,7 +92,7 @@ Linux/浏览器及其它安全模式仍需各自证据，不能从 HTTP PASS 外
 | `RUNTIME-08` | 已退役（QEMU-WASM） | 2026-12-09 退役 ADV 原 WASM OOB trap 调查 | 历史 FAIL 和 fallback 保留；esp32sim 仅验证重建 Worker |
 | `RUNTIME-09` | 已退役（QEMU-WASM） | 2026-12-09 退役 AtomS3 Lite 原启动/复位 PIF 调查 | 历史 FAIL 保留；esp32sim 已验证冷启和重建 Worker，原硬复位场景未验证 |
 | `RUNTIME-10` | 待复验（esp32sim） | 先绑定 StickS3 原版固件复验 BLE HID 或 Wi-Fi monitor 中的一条历史路径 | 同一来宾验证控制器和对端数据；历史 QEMU 结果保留各自范围 |
-| `RUNTIME-11` | 进行中 | 推进 C6 BLE PHY 校准与中断 | 原版 MeshCore 串口、控制器中断与 AES 回归同会话取证；广播/连接及 CCM 按缺口逐项验收 |
+| `RUNTIME-11` | 进行中 | 验证 C6 主动扫描、连接和链路层 CCM | NanoC6 已取证 PHY 握手、BT MAC 中断和被动接收广播。连接、中断源扩展及 CCM 按[缺口](runtime-model-gap-register.md#runtime-11c6-ble-基带phy中断与链路层-ccm415)逐项验收 |
 | `SVC-01` | 阻塞（跨主机） | 补 esp32sim 跨主机接管与连续 evidence；单机接管可独立验证 | ownership 完全匹配才 adopt；重启后接管或明确失败，不产生假 running |
 | `SVC-02` | 待做 | warm pool、队列/配额、对象存储、审计、多租户隔离和容量指标 | 资源及 GC 可观测；不可信固件使用 disposable VM/copy-on-write，namespace 不是恶意代码沙箱 |
 | `SVC-03` | 进行中 | 继续提取请求解析/运行参数，再拆 store、runtime adapter、evidence collector 与生命周期/HTTP 编排 | 每步只移动一个可回滚边界，保持 API、错误码、参数、历史恢复和 evidence 契约 |
@@ -257,8 +256,9 @@ esp32sim 已验证同 Flash 冷启、重建 Worker 后再执行代码与 Stop �
 
 ### RUNTIME-11 C6 原生 BLE
 
-MeshCore v1.19.0 Unit C6L Companion BLE 的单块 AES DMA 已验证，
-原版仍停在 PHY 校准后且无广播。[控制器与原版证据](runtime-model-gap-register.md#runtime-11c6-ble-基带phy中断与链路层-ccm415)
+继单块 AES DMA 后，NanoC6 的 ESP-IDF v5.5.5 应用已走原控制器和
+TX DMA，在 37、38、39 信道向被动接收端重复广播。主动扫描、连接、CCM 和
+Device Service 仍待独立验证。[控制器缺口](runtime-model-gap-register.md#runtime-11c6-ble-基带phy中断与链路层-ccm415) · [本轮证据](evidence/2026-12-09-c6-ble-advertising/summary.json)
 
 ### RUNTIME-10 StickS3 剩余路径
 

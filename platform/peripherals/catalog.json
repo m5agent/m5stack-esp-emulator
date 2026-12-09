@@ -134,6 +134,15 @@
     "not-applicable"
   ],
   "models": {
+    "ble-advertising-c6": {
+      "kind": "ble",
+      "interface": "soc-mmio",
+      "capabilities": [],
+      "status": "simulated",
+      "injection": ["ESP-IDF NimBLE advertising configuration"],
+      "data_plane": "The ESP32-C6 guest arms the BLE MAC schedule in HP SRAM. The MAC reads the programmed channel, AdvA and TX payload, emits a legacy advertising PDU, writes the descriptor result and raises BT_MAC source 4.",
+      "tested_devices": ["nanoc6"]
+    },
     "unit-roller485": {"name": "Unit Roller485", "status": "simulated", "interface": "i2c", "address": "0x64", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3", "core2"]},
     "unit-roller485-lite": {"name": "Unit Roller485-Lite", "status": "simulated", "interface": "i2c", "address": "0x64", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3"]},
     "unit-rollercan": {"name": "Unit RollerCAN", "status": "simulated", "interface": "i2c", "address": "0x64", "capabilities": [], "data_plane": "Native esp32sim I2C controller on CoreS3 Port A, with guest data and configuration registers.", "injection": ["Initial session fixtures", "Guest I2C register writes"], "tested_devices": ["cores3", "core2"]},
@@ -3106,6 +3115,11 @@
           "id": "usb-serial-jtag",
           "model": "usb-serial-jtag-c6",
           "bus": "usb-fixed-cdc"
+        },
+        {
+          "id": "ble-advertising",
+          "model": "ble-advertising-c6",
+          "compatibility": "Optional esp32sim native CLI controller mode with a passive receiver"
         }
       ]
     },
