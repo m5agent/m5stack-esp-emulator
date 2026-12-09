@@ -67,7 +67,7 @@ ESP 固件只推进 esp32sim。旧 QEMU/esp-emu 代码与运行记录用于回�
 | `FW-01` | 进行中 | Guest filesystem 权限/ACL、完整许可与审批；service runtime ACL 已完成 |
 | `FW-02` | 阻塞（真机与授权） | 真机安全需 live eFuse、权威公钥及获准的生产 key 流程 |
 | `FW-03` | 进行中 | 真实云端业务、更多设备与固件族 |
-| `RUNTIME-02` | 进行中 | 补同原版 Zigbee 离网、共存及双租约验收 |
+| `RUNTIME-02` | 进行中 | 原版 NanoC6 地址与双租约离网重入已验收。共存及其他 C6 固件各需独立夹具。[证据](evidence/2026-12-09-nanoc6-zigbee/summary.json) |
 | `RUNTIME-07` | 已退役（QEMU-WASM） | StamPLC QEMU-WASM 多指令 TB 硬复位 PIF |
 | `RUNTIME-08` | 已退役（QEMU-WASM） | Cardputer-ADV QEMU-WASM 复位 OOB |
 | `RUNTIME-09` | 已退役（QEMU-WASM） | AtomS3 Lite QEMU-WASM 启动/复位 PIF |

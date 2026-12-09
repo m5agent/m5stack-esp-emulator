@@ -1,0 +1,554 @@
+{
+  "date": "2026-12-09",
+  "validation": "virtual-device validation",
+  "original_pr_replay": {
+    "service": {
+      "status": "PASS",
+      "board": "m5stack-nanoc6",
+      "firmware_sha256": [
+        "cded4bee134d807ae2a26223d11187db83ee362b930a8068ebce746e4924719a",
+        "a736daf26ca51983bf6a9bd30dd79c3148631291edf50acea1b8f29600183504"
+      ],
+      "commit": "42923f13f4611baeee24f9780faa6a25233f536e",
+      "binary_sha256": "74cd756bd500c23c1973d7dbbe91d918e973275d9cb9fe08d84059e067fb9e00",
+      "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+      "pair_zip_sha256": "a60f89f4f7ab0b6ce7cc7f58f7faac919accdd7dbef2ee570e1c458db1f8bada",
+      "evidence_before_stop": true,
+      "leases_stopped_flash_released": true,
+      "guest_seconds": {
+        "join": 2.897666,
+        "on": 4.398824,
+        "off": 5.298806,
+        "on_again": 6.203826,
+        "leave_request": 7.100301,
+        "leave_response": 7.111204,
+        "leave": 7.114445,
+        "stack_reboot": 9.475272,
+        "device_announcement": 9.475696,
+        "ieee_before": 2.904726,
+        "ieee_after": 17.137593,
+        "off_after": 18.634824
+      },
+      "coordinator_efuse_stack_and_mac_readback_match": true,
+      "light_ieee_before_and_after_match": true,
+      "light_led_rgb": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          100
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          100
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "tx_counts": {
+        "node0-ch15": 66,
+        "node1-ch11": 2,
+        "node1-ch12": 2,
+        "node1-ch13": 2,
+        "node1-ch14": 2,
+        "node1-ch15": 59,
+        "node1-ch16": 2,
+        "node1-ch17": 2,
+        "node1-ch18": 2,
+        "node1-ch19": 2,
+        "node1-ch20": 2,
+        "node1-ch21": 2,
+        "node1-ch22": 2,
+        "node1-ch23": 2,
+        "node1-ch24": 2,
+        "node1-ch25": 2,
+        "node1-ch26": 2
+      }
+    },
+    "direct": {
+      "commit": "42923f13f4611baeee24f9780faa6a25233f536e",
+      "binary_sha256": "2988bc76ea7a5c619e5d87de0a9e7643abf67189c1f3ccf4f1f5f5c7724c9c81",
+      "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+      "firmware_sha256": [
+        "cded4bee134d807ae2a26223d11187db83ee362b930a8068ebce746e4924719a",
+        "a736daf26ca51983bf6a9bd30dd79c3148631291edf50acea1b8f29600183504"
+      ],
+      "seconds": 27.0,
+      "isolated": false,
+      "board": "m5stack-nanoc6",
+      "debug": "ieee802154,wifi_mac",
+      "resets": [],
+      "observe_leds": true,
+      "traces": [],
+      "scripts": {},
+      "status": "PASS",
+      "guest_seconds": {
+        "join": 2.897686,
+        "on": 4.398864,
+        "off": 5.298846,
+        "on_again": 6.203866,
+        "leave_request": 7.100301,
+        "leave_response": 7.111204,
+        "leave": 7.114485,
+        "stack_reboot": 9.475292,
+        "device_announcement": 9.475696,
+        "ieee_before": 2.904726,
+        "ieee_after": 17.137593,
+        "off_after": 18.634864
+      },
+      "coordinator_efuse_stack_and_mac_readback_match": true,
+      "light_ieee_before_and_after_match": true,
+      "light_led_rgb": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          100
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          100
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "tx_counts": {
+        "node0-ch15": 68,
+        "node1-ch11": 2,
+        "node1-ch12": 2,
+        "node1-ch13": 2,
+        "node1-ch14": 2,
+        "node1-ch15": 61,
+        "node1-ch16": 2,
+        "node1-ch17": 2,
+        "node1-ch18": 2,
+        "node1-ch19": 2,
+        "node1-ch20": 2,
+        "node1-ch21": 2,
+        "node1-ch22": 2,
+        "node1-ch23": 2,
+        "node1-ch24": 2,
+        "node1-ch25": 2,
+        "node1-ch26": 2
+      },
+      "light_ieee_matches_efuse_association_and_registers": true,
+      "light_eui64_register_write_pairs": 3,
+      "association_request": {
+        "node": 1,
+        "guest_seconds": 2.322396,
+        "channel": 15,
+        "mac_fcf": "0xc823",
+        "sequence": 228,
+        "bytes_without_fcs": 19
+      },
+      "association_response": {
+        "node": 0,
+        "guest_seconds": 2.82343,
+        "channel": 15,
+        "mac_fcf": "0xcc63",
+        "sequence": 63,
+        "bytes_without_fcs": 25
+      },
+      "leave_request_and_mac_ack": [
+        {
+          "node": 0,
+          "guest_seconds": 7.100081,
+          "channel": 15,
+          "mac_fcf": "0x8861",
+          "sequence": 82,
+          "bytes_without_fcs": 69
+        },
+        {
+          "node": 1,
+          "guest_seconds": 7.102737,
+          "channel": 15,
+          "mac_fcf": "0x0002",
+          "sequence": 82,
+          "bytes_without_fcs": 3
+        }
+      ],
+      "post_leave_secured_nwk_commands": [
+        {
+          "node": 1,
+          "guest_seconds": 9.462813,
+          "channel": 15,
+          "mac_fcf": "0x8861",
+          "sequence": 109,
+          "bytes_without_fcs": 53
+        },
+        {
+          "node": 0,
+          "guest_seconds": 9.466595,
+          "channel": 15,
+          "mac_fcf": "0x8861",
+          "sequence": 83,
+          "bytes_without_fcs": 55
+        }
+      ],
+      "post_leave_mac_acks": [
+        {
+          "node": 0,
+          "guest_seconds": 9.464957,
+          "channel": 15,
+          "mac_fcf": "0x0012",
+          "sequence": 109,
+          "bytes_without_fcs": 3
+        },
+        {
+          "node": 1,
+          "guest_seconds": 9.468803,
+          "channel": 15,
+          "mac_fcf": "0x0002",
+          "sequence": 83,
+          "bytes_without_fcs": 3
+        }
+      ],
+      "rom_boots": 1,
+      "wifi_mac_accesses": [
+        "[wifi] rd +0x400",
+        "[wifi] wr +0x400",
+        "[wifi] rd +0xc24",
+        "[wifi] wr +0xc24"
+      ],
+      "raw_radio_sha256": "87f604a729298414b6c9805232143da2336a69b551344a02cbe241f57f8c07b4",
+      "register_writes_before_and_after_leave_rx": true
+    },
+    "isolated": {
+      "commit": "42923f13f4611baeee24f9780faa6a25233f536e",
+      "binary_sha256": "2988bc76ea7a5c619e5d87de0a9e7643abf67189c1f3ccf4f1f5f5c7724c9c81",
+      "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+      "firmware_sha256": [
+        "cded4bee134d807ae2a26223d11187db83ee362b930a8068ebce746e4924719a",
+        "a736daf26ca51983bf6a9bd30dd79c3148631291edf50acea1b8f29600183504"
+      ],
+      "seconds": 12.0,
+      "isolated": true,
+      "board": "m5stack-nanoc6",
+      "debug": null,
+      "resets": [],
+      "observe_leds": true,
+      "traces": [],
+      "scripts": {},
+      "status": "PASS",
+      "control": "scan without joining, On/Off or leave"
+    }
+  },
+  "merged_runtime_replay": {
+    "service": {
+      "status": "PASS",
+      "board": "m5stack-nanoc6",
+      "firmware_sha256": [
+        "cded4bee134d807ae2a26223d11187db83ee362b930a8068ebce746e4924719a",
+        "a736daf26ca51983bf6a9bd30dd79c3148631291edf50acea1b8f29600183504"
+      ],
+      "commit": "99908ab011ba83f4f18d78b95440dd5b31397437",
+      "binary_sha256": "ec778444172ff92583f31318393481c1a044ef51a75e4f201aaf7e251372a922",
+      "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+      "pair_zip_sha256": "997a22ee3621ca72fdc9f80ec60aed3abbd9fc3e3ae052edfc50636484d81f35",
+      "evidence_before_stop": true,
+      "leases_stopped_flash_released": true,
+      "guest_seconds": {
+        "join": 2.897666,
+        "on": 4.398824,
+        "off": 5.298806,
+        "on_again": 6.203826,
+        "leave_request": 7.100301,
+        "leave_response": 7.111204,
+        "leave": 7.114445,
+        "stack_reboot": 9.475272,
+        "device_announcement": 9.475696,
+        "ieee_before": 2.904726,
+        "ieee_after": 17.137593,
+        "off_after": 18.634824
+      },
+      "coordinator_efuse_stack_and_mac_readback_match": true,
+      "light_ieee_before_and_after_match": true,
+      "light_led_rgb": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          100
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          100
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "tx_counts": {
+        "node0-ch15": 66,
+        "node1-ch11": 2,
+        "node1-ch12": 2,
+        "node1-ch13": 2,
+        "node1-ch14": 2,
+        "node1-ch15": 59,
+        "node1-ch16": 2,
+        "node1-ch17": 2,
+        "node1-ch18": 2,
+        "node1-ch19": 2,
+        "node1-ch20": 2,
+        "node1-ch21": 2,
+        "node1-ch22": 2,
+        "node1-ch23": 2,
+        "node1-ch24": 2,
+        "node1-ch25": 2,
+        "node1-ch26": 2
+      }
+    },
+    "direct": {
+      "commit": "99908ab011ba83f4f18d78b95440dd5b31397437",
+      "binary_sha256": "c61bd5e66754f6078be426d5ebb344d3829a90872fcc2fc1792109c417859d09",
+      "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+      "firmware_sha256": [
+        "cded4bee134d807ae2a26223d11187db83ee362b930a8068ebce746e4924719a",
+        "a736daf26ca51983bf6a9bd30dd79c3148631291edf50acea1b8f29600183504"
+      ],
+      "seconds": 27.0,
+      "isolated": false,
+      "board": "m5stack-nanoc6",
+      "debug": "ieee802154,wifi_mac",
+      "resets": [],
+      "observe_leds": true,
+      "traces": [],
+      "scripts": {},
+      "status": "PASS",
+      "guest_seconds": {
+        "join": 2.897686,
+        "on": 4.398864,
+        "off": 5.298846,
+        "on_again": 6.203866,
+        "leave_request": 7.100301,
+        "leave_response": 7.111204,
+        "leave": 7.114485,
+        "stack_reboot": 9.475292,
+        "device_announcement": 9.475696,
+        "ieee_before": 2.904726,
+        "ieee_after": 17.137593,
+        "off_after": 18.634864
+      },
+      "coordinator_efuse_stack_and_mac_readback_match": true,
+      "light_ieee_before_and_after_match": true,
+      "light_led_rgb": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          100
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          100
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "tx_counts": {
+        "node0-ch15": 68,
+        "node1-ch11": 2,
+        "node1-ch12": 2,
+        "node1-ch13": 2,
+        "node1-ch14": 2,
+        "node1-ch15": 61,
+        "node1-ch16": 2,
+        "node1-ch17": 2,
+        "node1-ch18": 2,
+        "node1-ch19": 2,
+        "node1-ch20": 2,
+        "node1-ch21": 2,
+        "node1-ch22": 2,
+        "node1-ch23": 2,
+        "node1-ch24": 2,
+        "node1-ch25": 2,
+        "node1-ch26": 2
+      },
+      "light_ieee_matches_efuse_association_and_registers": true,
+      "light_eui64_register_write_pairs": 3,
+      "association_request": {
+        "node": 1,
+        "guest_seconds": 2.322396,
+        "channel": 15,
+        "mac_fcf": "0xc823",
+        "sequence": 228,
+        "bytes_without_fcs": 19
+      },
+      "association_response": {
+        "node": 0,
+        "guest_seconds": 2.82343,
+        "channel": 15,
+        "mac_fcf": "0xcc63",
+        "sequence": 63,
+        "bytes_without_fcs": 25
+      },
+      "leave_request_and_mac_ack": [
+        {
+          "node": 0,
+          "guest_seconds": 7.100081,
+          "channel": 15,
+          "mac_fcf": "0x8861",
+          "sequence": 82,
+          "bytes_without_fcs": 69
+        },
+        {
+          "node": 1,
+          "guest_seconds": 7.102737,
+          "channel": 15,
+          "mac_fcf": "0x0002",
+          "sequence": 82,
+          "bytes_without_fcs": 3
+        }
+      ],
+      "post_leave_secured_nwk_commands": [
+        {
+          "node": 1,
+          "guest_seconds": 9.462813,
+          "channel": 15,
+          "mac_fcf": "0x8861",
+          "sequence": 109,
+          "bytes_without_fcs": 53
+        },
+        {
+          "node": 0,
+          "guest_seconds": 9.466595,
+          "channel": 15,
+          "mac_fcf": "0x8861",
+          "sequence": 83,
+          "bytes_without_fcs": 55
+        }
+      ],
+      "post_leave_mac_acks": [
+        {
+          "node": 0,
+          "guest_seconds": 9.464957,
+          "channel": 15,
+          "mac_fcf": "0x0012",
+          "sequence": 109,
+          "bytes_without_fcs": 3
+        },
+        {
+          "node": 1,
+          "guest_seconds": 9.468803,
+          "channel": 15,
+          "mac_fcf": "0x0002",
+          "sequence": 83,
+          "bytes_without_fcs": 3
+        }
+      ],
+      "rom_boots": 1,
+      "wifi_mac_accesses": [
+        "[wifi] rd +0x400",
+        "[wifi] wr +0x400",
+        "[wifi] rd +0xc24",
+        "[wifi] wr +0xc24"
+      ],
+      "raw_radio_sha256": "87f604a729298414b6c9805232143da2336a69b551344a02cbe241f57f8c07b4",
+      "register_writes_before_and_after_leave_rx": true
+    },
+    "isolated": {
+      "commit": "99908ab011ba83f4f18d78b95440dd5b31397437",
+      "binary_sha256": "c61bd5e66754f6078be426d5ebb344d3829a90872fcc2fc1792109c417859d09",
+      "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+      "firmware_sha256": [
+        "cded4bee134d807ae2a26223d11187db83ee362b930a8068ebce746e4924719a",
+        "a736daf26ca51983bf6a9bd30dd79c3148631291edf50acea1b8f29600183504"
+      ],
+      "seconds": 12.0,
+      "isolated": true,
+      "board": "m5stack-nanoc6",
+      "debug": null,
+      "resets": [],
+      "observe_leds": true,
+      "traces": [],
+      "scripts": {},
+      "status": "PASS",
+      "control": "scan without joining, On/Off or leave"
+    }
+  },
+  "fork_ci_equivalent": {
+    "original_workspace": {
+      "passed": 2282,
+      "failed": 0,
+      "ignored": 0,
+      "filtered": 37
+    },
+    "original_native_scheduler": {
+      "passed": 45,
+      "failed": 0,
+      "ignored": 0,
+      "filtered": 0
+    },
+    "integrated_workspace": {
+      "passed": 2283,
+      "failed": 0,
+      "ignored": 0,
+      "filtered": 37
+    },
+    "integrated_native_scheduler": {
+      "passed": 45,
+      "failed": 0,
+      "ignored": 0,
+      "filtered": 0
+    },
+    "native_clippy": "PASS",
+    "wasm_clippy": "PASS",
+    "rustfmt": "FAIL on the base and review heads. The fork maintains the files' existing formatting."
+  },
+  "limits": {
+    "physical_hardware_and_rf": "NOT RUN",
+    "wifi_ble_coexistence": "NOT RUN",
+    "browser_wasm_guest": "NOT RUN"
+  }
+}

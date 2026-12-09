@@ -42,9 +42,9 @@
 1. **API-01 · WDT warm reboot**。先交 ESP32-S3 探针，分别触发 task/RTC/interrupt
    WDT 和 `esp_restart`。每种方式至少连续复位两次，串口确认 ROM 回到应用、
    reset reason 正确、RTC_NOINIT 计数延续且租约仍可用，再扩到 classic 和 C6。
-2. **RUNTIME-02 · C6 802.15.4 身份与离网**。交付 extended-address 寄存器数据面，
-   用同一原版 NanoC6 light 与受控对端验证寄存器身份和帧地址一致，以及
-   join → On/Off → leave → rejoin 的事件、帧与 LED 变化。
+2. **RUNTIME-02 · C6 802.15.4 后续夹具**。原版 NanoC6 light 的身份及离网重入已验收。
+   Wi-Fi/BLE 共存须使用会同时启动相应无线业务的固件。
+   [原版与对端复验](evidence/2026-12-09-nanoc6-zigbee/summary.json)
 3. **RUNTIME-11 · C6 原生 BLE**。先交首次校准与控制器中断的可观测进展。
    同一原版 MeshCore 确认越过 PHY 校准、记录真实控制器中断并保持 AES 子路径，
    再按登记验收广播/连接与 CCM。
@@ -88,7 +88,7 @@ Linux/浏览器及其它安全模式仍需各自证据，不能从 HTTP PASS 外
 | `FW-01` | 进行中 | guest filesystem 运行态 ACL、完整源码/依赖许可和法律审批 | 镜像属性、service ACL、guest 强制执行分开；不支持配置 INVALID，unknown 不升 PASS |
 | `FW-02` | 阻塞（真机与授权） | 补权威 live eFuse、公钥和获准的生产 key 流程 | 真机 trust root 与 anti-rollback 执行有证据；敏感值不入库 |
 | `FW-03` | 进行中 | 原始私有 Core2 业务复跑、真实 key/云端/音频与更多 firmware family、SD/NVS/网络 fixture | 按实际 BIN 与 fixture 绑定；模型缺口、fixture 缺口、环境故障与固件 FAIL 分开 |
-| `RUNTIME-02` | 进行中 | 在 esp32sim 交付 802.15.4 extended-address 数据面和原版 NanoC6 离网/重入网 | 对端帧、原版事件与灯色一致；共存及原版双租约仍独立验收 |
+| `RUNTIME-02` | 进行中 | Wi-Fi/BLE 共存与其他 C6 固件需要各自夹具 | [IEEE 地址、离网与重入](evidence/2026-12-09-nanoc6-zigbee/summary.json) |
 | `RUNTIME-07` | 已退役（QEMU-WASM） | 2026-12-09 退役原多指令 TB 硬复位 PIF 调查 | 历史 FAIL 保留；esp32sim 原固件同场景未验证 |
 | `RUNTIME-08` | 已退役（QEMU-WASM） | 2026-12-09 退役 ADV 原 WASM OOB trap 调查 | 历史 FAIL 和 fallback 保留；esp32sim 仅验证重建 Worker |
 | `RUNTIME-09` | 已退役（QEMU-WASM） | 2026-12-09 退役 AtomS3 Lite 原启动/复位 PIF 调查 | 历史 FAIL 保留；esp32sim 已验证冷启和重建 Worker，原硬复位场景未验证 |
@@ -158,7 +158,6 @@ CoreS3 已通过原始 I2C 寄存器验证。后续以修正后的官方驱动�
 | [#223](https://github.com/m5agent/m5stack-esp-emulator/issues/223) StackChan UserDemo/GPT | 当前公开包仍是已失败原 BIN；发布含官方 ESP-IDF I2C 修复的新包并按新身份验收动画、触摸和 UART 舵机。重建正控不关闭原包 FAIL，不用模拟器延时或改原 BIN 隐藏 SDK 竞态 | [问题与原版证据](validation-ledger.md) |
 | [#226](https://github.com/m5agent/m5stack-esp-emulator/issues/226) Maker Fighter USB Host | esp32sim 已用原版验证 HID 枚举、报告及菜单；USB MSC 的枚举、数据和应用语义仍待验证。冻结后端的 DWC 条件已退役 | [已有能力接口对照](https://github.com/m5agent/agent-work-logs/blob/cb240b4d96bfa470ff7aa19926c8c9f74931a418/records/esp-emulator/2026-11-14-p4-v1-originals/followups/2026-11-18-maker-fighter-dwc-self-check/followups/2026-11-18-maker-fighter-host-setup/followups/2026-11-18-tab5-226-usb-host-capability/README.md) |
 | PaperColor | 定位原版 xTaskPriorityDisinherit 的完整锁操作与共享外设事务；#217 宿主竞争、#220 USB 子路径修复均不关闭 guest 断言 | [无 USB 原版对照](validation-ledger.md#2026-11-19-papercolor-原版启动互斥锁断言) |
-| C6/NanoC6 身份 | 实现 802.15.4 extended-address 寄存器数据面，再验收 Zigbee 身份和协议；不能用报告字段伪造，NanoC6 子路径不转授其它板型 | [身份分层](evidence/2026-11-14-native-identity-delivery/README.md) |
 | Nesso N1 中断 | BMI270 数据/运动事件与 IRQ 使能，FT6336 模式/脉冲/扫描时序，NMI/source 31、睡眠唤醒/滤波须各经原驱动、真实控制器输入和复位对照；普通 GPIO source 30 不关闭 | [已有 GPIO 路径](evidence/2026-11-14-c6-gpio-irq/README.md) |
 | StickC Plus2 / Honeypot | 分别验收 BLE HID 数据面，以及 AP 关联/HTTP 数据面；JIGGLER 看门狗或配置控制台通过不转授这些功能 | [原版边界](evidence/2026-11-14-native-identity-delivery/README.md) |
 | [#178](https://github.com/m5agent/m5stack-esp-emulator/issues/178) classic 上传 | 全 classic 多轮高负载冷烧录稳定性；保留 ROM stub 一次有界低速重试及 Atom Lite 已验证的恢复路径 | [历史台账](validation-ledger.md) |
@@ -230,11 +229,11 @@ PSRAM/cache timing 或真机结论需要另行实测。
 
 ### RUNTIME-02 C6 Zigbee/802.15.4
 
-原 NanoC6 light 在 esp32sim Cooja 对端完成 join、五次 On/Off 和蓝灯变化。
-先补 extended-address 及同一原版的离网与重入网，再验共存及双租约 API。
-2026-12-09 退役冻结 QEMU 的缺模型项和 esp-emu 的 commissioning/匹配 ELF 条件，保留原 PARTIAL。
+原版 NanoC6 light 的 IEEE 地址、加入、On/Off、ZDO 离网和重入已在 esp32sim
+通过虚拟设备验证。原版打印共存库版本。本用例覆盖单一 Zigbee 业务。
+Wi-Fi/BLE 共存须用会实际运行两路无线业务的独立固件。
 同原版的限定结果不承诺所有 C6 固件兼容。
-[同固件复验](esp32sim-backend-benchmark-2026-11-27.md#旧问题复验)
+[原版与对端复验](evidence/2026-12-09-nanoc6-zigbee/summary.json)
 
 ## 已退役：QEMU-WASM 专项
 
