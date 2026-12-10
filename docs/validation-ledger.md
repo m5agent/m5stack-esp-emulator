@@ -26,6 +26,12 @@ Virtual-device validation。CoreS3 和 NanoC6 的 UIFlow2 v2.5.5 实时编程会
 慢速 HTTPS 解析器的来宾 NXDOMAIN，以及 CoreS3 组装的 MQTT 回复。
 [复审修复及逐会话哈希](evidence/2026-12-10-native-uiflow-cloud/README.md#复审修复与复测)。
 
+授权绑定会话实际安装的可执行区（启动区、分区表、OTA 选择数据、全部应用槽）。
+CoreS3 与 NanoC6 向空闲应用槽写入后立即转为 `revoked`，运行时复位已放行的 TCP
+流，复位后保持 `revoked`；只写 VFS 的会话跨复位保持 `granted`。NanoC6 复位后
+来宾未能重新关联虚拟 AP，其复位后来宾探针未验证。
+[执行区写入撤权与逐会话哈希](evidence/2026-12-10-native-uiflow-cloud/README.md#执行区写入撤权与复位复测)。
+
 ## 2026-12-10 原生 Device Service 默认 Wi-Fi
 
 Virtual-device validation。固定 esp32sim `6647ee1b0f923af638447b461299b08086451a7a`，

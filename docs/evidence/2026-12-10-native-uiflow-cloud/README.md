@@ -91,3 +91,45 @@ NanoC6 v2.5.5 的实时编程会话，以及使用串口启动脚本的 CoreS3 �
 运行时源码 `d740b492428d3ed0ba857c3232864067410bb48f`。
 运行时二进制 SHA-256 为 `f167de1f8e606adc695f07ae8dbb46465149ac9366caa210e6533e94ee6c01ac`。
 [复测固件、ROM、串口与证据 ZIP 哈希](review-fix-summary.json)。
+
+## 执行区写入撤权与复位复测
+
+默认授权现在绑定会话实际安装的可执行区：启动区与分区表扇区、OTA 选择数据、
+全部应用槽（含空闲槽）。运行时在启动时测量这些区域；来宾经模拟 SPI 控制器
+编程或擦除其中任一区域，运行时立即撤权并复位已放行的 TCP 流。每次复位重新
+测量，撤权对同一租约不可恢复。
+
+本机自有端口的隔离 Device Service 上按运行时 `6938ce622dd31b3b09ad5410ed98ad5e2bf48078`
+（二进制 SHA-256 `7be39b220e1ec64ddeb5a1f591b58db0e769320f64fd4e45cd716b1ee43f3d99`）
+复测六个会话。CoreS3 和 NanoC6 的官方 UIFlow2 v2.5.5 默认会话初始
+`granted` 并收到匿名 MQTT `20020005`。来宾用 `esp32.Partition` 向空闲 OTA
+应用分区写一个 4 KiB 块后，服务立即返回 `revoked: executable_flash_modified`，
+运行时输出 `cloud egress revoked: executable_flash_modified (active TCP flows
+reset: 1)`，已打开的 MQTT 套接字收到 `ECONNRESET`，随后 DNS 只返回模拟网关
+地址、TCP 连接被拒。`machine.reset()` 后状态保持 `revoked`，CoreS3 的复位后
+探针再次被拒。只写 VFS 分区的会话撤权条件不成立，复位后仍为 `granted` 并再次
+收到 `20020005`。篡改镜像得到 `denied: unrecognized_image`；`network: null`
+会话返回 `disabled`，来宾输出 `FLASH_GATE_WIFI False`。
+
+| 会话 | 实际镜像 SHA-256 | 状态变化 | 串口要点 |
+| --- | --- | --- | --- |
+| CoreS3 写空闲应用槽 | `6a1d369a277be3e064b3b45d94922c545c25bce673e7ff188af37622313ee295` | `granted` → `revoked` → 复位后 `revoked` | `FLASH_GATE_MQTT 20020005`、`FLASH_GATE_FLOW_ERROR [Errno 104] ECONNRESET`、`FLASH_GATE_LOCAL_DNS True`、`FLASH_GATE_REBOOT_BLOCKED [Errno 104] ECONNRESET` |
+| CoreS3 只写 VFS | `e6dbb1cf5c027462c83398c3f69ceabf71c73a1708c629c1eac50e849c3b1a2c` | `granted` → 复位后 `granted` | `FLASH_GATE_VFS flash-gate-vfs`、`FLASH_GATE_VFS_REBOOT flash-gate-vfs`、`FLASH_GATE_MQTT_REBOOT 20020005` |
+| NanoC6 写空闲应用槽 | `79a55eb2fcfe8eceaf94f0c843677250bc0bbdd3411545200ff4283fe69bbfd1` | `granted` → `revoked` → 复位后 `revoked` | `FLASH_GATE_FLOW_ERROR [Errno 104] ECONNRESET`、`FLASH_GATE_LOCAL_DNS True` |
+| NanoC6 只写 VFS | `48071928567eed0d067d5d2cca3c95b652811a332f9d81fe681505099b68f43d` | `granted` → 复位后 `granted` | `FLASH_GATE_VFS flash-gate-vfs` |
+| CoreS3 篡改镜像 | `b0e842200b6a32a797b35bedc5aab2fb9859ca43f31c0d421a4a255bb9d85d95` | `denied: unrecognized_image` | `FLASH_GATE_LOCAL_DNS True`、`FLASH_GATE_BLOCKED [Errno 104] ECONNRESET` |
+| CoreS3 `network: null` | `e6dbb1cf5c027462c83398c3f69ceabf71c73a1708c629c1eac50e849c3b1a2c` | `disabled` | `FLASH_GATE_WIFI False` |
+
+两个“写空闲应用槽”会话使用测试专用镜像：保留官方启动区和 factory 应用
+字节，仅在分区表末尾追加一个空 OTA 应用槽。该镜像的摘要只登记在本次运行的
+策略副本（`M5_ESP32SIM_UIFLOW_CLOUD_POLICY`），未进入仓库内登记表。
+CoreS3 槽位于 `0xFFF000`，NanoC6 位于 `0x37C000`。
+
+NanoC6 复位后状态字段仍为 `revoked`，但来宾自己在 `machine.reset()` 后未能
+再次关联虚拟 AP，因此其复位后的来宾侧探针未验证；只写 VFS 的 NanoC6 会话
+同样在复位后失联，说明该现象与撤权路径无关，属 C6 复位后的关联模型边界。
+CoreS3 的复位前后均为同一会话，撤销条件、复位复测和复位后拒绝都已验证。
+
+首次尝试（15:54）在复位后的编程握手上超时，四个设备会话的云状态转移已经
+符合预期；本轮在等待来宾 REPL 横幅并重试粘贴后重新测量。
+[逐会话固件、运行时、串口标记、证据 ZIP 哈希与说明](flash-gate-summary.json)。
