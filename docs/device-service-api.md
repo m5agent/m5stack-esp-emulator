@@ -4508,6 +4508,17 @@ establish RF behavior, WPA3, enterprise authentication, TLS to real services or
 an untrusted-firmware sandbox. Control-firmware results are in
 [tests/network/review_sta_controls](../tests/network/review_sta_controls/README.md).
 
+### Native StickS3 monitor probe
+
+With `sticks3-monitor-probe`, start the pinned Evil-StickS3 v1.5.1-beta
+merged image using `runtime="esp32sim"` and `network: null`. In Probe
+Sniffing, set `/machine/soc/wifi` property `monitor-probe` to boolean
+`true` with `POST /sessions/{session_id}/qom`. This requires
+`input.write` and queues one channel-1 Probe Request for the fixed
+synthetic SSID `m5-fixture-07`. Query `rx_frames` on the same node for
+DMA delivery and read the guest's USB Serial/JTAG or framebuffer for
+the application result. A fresh session is required for a second sample.
+
 ### Native StickS3 provisioning and PaperColor unified profiles
 
 A pinned esp32sim runtime with `sticks3-provisioning` accepts the StickS3

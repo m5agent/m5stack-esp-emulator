@@ -141,7 +141,7 @@
 | `RUNTIME-09` | `RETIRED` | AtomS3 Lite 工作台首次启动及硬复位后的 SYSTIMER PIF |
 | `RUNTIME-08` | `RETIRED` | Cardputer 工作台硬件复位后 WASM 越界 |
 | `RUNTIME-07` | `RETIRED` | StamPLC 浏览器多指令 TB 下硬件复位后 PIF 异常 |
-| `RUNTIME-10` | `NOT RUN` | StickS3 固件审查中的 PM1、USB、BLE HID 与 Wi-Fi monitor |
+| `RUNTIME-10` | `PARTIAL` | StickS3 固件审查中的 PM1、USB、BLE HID 与 Wi-Fi monitor |
 | `RUNTIME-11` | `OPEN` | C6 BLE 基带、PHY、中断与链路层 CCM（#415） |
 | `RUNTIME-02` | `OPEN` | C6 Zigbee/802.15.4 身份与生命周期 |
 | `RUNTIME-03` | `FIXED` | scheduler/DPORT、classic RMT、legacy WDT 与 stock startup 已闭环 |
@@ -165,7 +165,7 @@
 | `RUNTIME-07` | 已退役（QEMU-WASM） | 2026-12-09 退役原多指令 TB 硬复位 PIF 调查 |
 | `RUNTIME-08` | 已退役（QEMU-WASM） | 2026-12-09 退役 ADV 原 WASM OOB trap 调查 |
 | `RUNTIME-09` | 已退役（QEMU-WASM） | 2026-12-09 退役 AtomS3 Lite 原启动/复位 PIF 调查 |
-| `RUNTIME-10` | 待复验（esp32sim） | 先绑定 StickS3 原版固件复验 BLE HID 或 Wi-Fi monitor 中的一条历史路径 |
+| `RUNTIME-10` | 首条复验完成，剩余路径开放 | 原版 AirMouseS3 BLE HID、IMU、PM1 IAP、USB CDC、受保护 Wi-Fi RX 与高吞吐捕获 |
 | `RUNTIME-13` | 部分完成（S3、C6） | 按 TRM 补齐 P4/classic 的主机 `RST_POWERON` 断电域 |
 | `RUNTIME-11` | 进行中 | 补齐 C6 基带、PHY 及源 5/6/9/10 的来宾验证 |
 | `RUNTIME-12` | 部分完成（重关联及 DHCP 已验证） | 用授权测试凭据补做 NanoC6 复位后的云端应用会话 |
@@ -182,24 +182,24 @@
 
 ## 代码与文档规模
 
-- `platform/tools`：`106` 个 Python 模块，`65133` 行；规模最大的模块如下。
+- `platform/tools`：`106` 个 Python 模块，`65145` 行；规模最大的模块如下。
 
 | 模块 | 行数 |
 | --- | ---: |
-| `device_service.py` | 17349 |
+| `device_service.py` | 17357 |
 | `firmware_manifest.py` | 3640 |
 | `user_firmware_matrix.py` | 2347 |
 | `network_sandbox.py` | 2171 |
 | `serve.py` | 2042 |
 | `firmware_filesystems.py` | 1532 |
 
-- `tests/`：`192` 个可执行 Python 测试文件，分布在 `92` 个目录；`253` 个 evidence JSON。
+- `tests/`：`193` 个可执行 Python 测试文件，分布在 `92` 个目录；`253` 个 evidence JSON。
 - `patches/`：`17` 个补丁组，`386` 个 patch 文件。
-- 文档：`799` 个 Markdown 页面；除本生成页外共 `87957` 行。
+- 文档：`799` 个 Markdown 页面；除本生成页外共 `88010` 行。
 
 ## 文档与测试
 
-- 平台测试：`2685` 项。
+- 平台测试：`2686` 项。
 - Docs 新鲜度登记：`300` 行；其中非历史页 `279` 行，历史固定页 `21` 行。
 - 文档职责分布：待办 `3`，契约 `9`，证据/差异 `143`，历史固定 `21`，实现/设计 `15`，参考 `103`，工作流/导航 `6`。
 - 全量文档盘点：`799` 个 Markdown 页面；职责分布：权威/专题页 `300`，设备档案 `50`，示例 `1`，治理/入口 `9`，文档导航 `1`，其他 `10`，补丁说明 `22`，平台说明 `26`，仓内历史记录 `5`，测试/用例说明 `267`，未登记 docs 页面 `4`，第三方来源说明 `104`。

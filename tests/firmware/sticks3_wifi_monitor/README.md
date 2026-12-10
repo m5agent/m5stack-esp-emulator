@@ -1,5 +1,35 @@
 # StickS3 Wi-Fi monitor fixture
 
+## esp32sim stock Probe Sniffing
+
+Use the 8 MiB Evil-StickS3 v1.5.1-beta BIN from M5Burner catalog ID
+`1897200000000003468`, version ID `1897300000000007519`. The
+[original merged BIN](https://m5burner-cdn.m5stack.com/firmware/4807c0b171d6cb75fb585775fc575437.bin)
+must match SHA-256
+`84582c9b4179b11a6d7fc1e918731e44b066f24ea7fbbfe6f9516a910c44b653`.
+
+Start a dedicated Device Service using the pinned esp32sim runtime provisioned
+by [the native bootstrap](../../../docs/deployment.md#部署-esp32sim-设备服务).
+Run the stock fixture with the service's private loopback URL and authorization
+file.
+
+```sh
+python3 tests/firmware/sticks3_wifi_monitor/run_esp32sim.py \
+  --service "$DEVICE_SERVICE_URL" --token-file "$DEVICE_SERVICE_TOKEN_FILE" \
+  --firmware "$STICKS3_MONITOR_BIN" --out-dir "$OUTPUT_DIR"
+```
+
+Both sessions use `network: null`. Thirteen BtnB taps select **Probe Sniffing**.
+The runner verifies the selected menu framebuffer before pressing BtnA. It then
+waits for `Probe Sniffing Started...` on USB Serial/JTAG. The positive
+session queues one fixed directed Probe Request through `/machine/soc/wifi`
+while the control session leaves the receiver idle. The oracle checks DMA
+delivery, `Found: m5-fixture-07`, the before/after framebuffer, zero worker
+leases, and pre-stop evidence ZIPs with history retained. Use an ignored
+output directory for those files.
+
+## Historical QEMU fixtures
+
 This virtual-device regression uses the normal Device Service session API and
 existing ESP32-S3 MAC. The service verifies a paused VM with one emulated Wi-Fi
 NIC and zero host network backends. The positive case enables the fixed

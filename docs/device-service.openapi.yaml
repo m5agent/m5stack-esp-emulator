@@ -3318,6 +3318,10 @@ paths:
       description: >-
         The PaperDIY boolean sd-card-present property at /machine/et047tc1
         controls the prepared session SD image and requires input.write.
+        With sticks3-monitor-probe, the StickS3 monitor-probe property at
+        /machine/soc/wifi accepts boolean true on an offline esp32sim session
+        of the pinned Evil-StickS3 v1.5.1-beta image. It requires input.write
+        and queues one fixed synthetic Probe Request for the virtual receiver.
       parameters:
         - $ref: "#/components/parameters/SessionId"
       requestBody:

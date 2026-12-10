@@ -481,11 +481,14 @@ MemTxResult、命中region、TLB、TB恢复元数据与双核IRQ/复位时序，
 
 | 字段 | 当前值 |
 | --- | --- |
-| 状态 | `NOT RUN`（esp32sim 对应 PM1 IAP、USB CDC、BLE HID 和 Wi-Fi monitor 路径待复验） |
+| 状态 | `PARTIAL`（esp32sim 已验原版 Evil-StickS3 单帧 Probe Sniffing，其他收发、PM1 IAP、USB CDC 及 BLE HID 路径开放） |
 
 下表保存 StickS3 的旧后端证据。2026-12-09 退役 QEMU 专属 TCG、VHCI hook 和 monitor 夹具条件。未验证的同固件对端功能先在 esp32sim 复验。矩阵对尚缺专用
 验收的样本返回 `PARTIAL/runtime_model_gap`，保留启动、帧和输入证据。
 固件身份以实际上传的 SHA-256 为准。
+
+2026-12-10 的 esp32sim 复验确认原版 Evil-StickS3 v1.5.1-beta 在隔离虚拟电台的单帧 Probe Request 后，用 USB Serial/JTAG 报告 `Found: m5-fixture-07` 并在画面显示同一 SSID。无注入对照保持空列表。RX DMA 已写入而应用未报告的早期失败保留在证据中。同一固件验证了 RX 头 word 0 第 31 位控制驱动的嗅探接收分支。
+AirMouseS3 v1.0 原版启动已观察到。esp32sim 的 `ble` 准入只支持 C6，StickS3 的原版 HID 配对、订阅和 BtnA 报告仍缺少执行路径。[本轮身份、对照和复现](evidence/2026-12-10-sticks3-monitor/summary.json)。
 
 | Issue | 缺口代码与观测条件 | 模型或验证路径关闭条件 |
 | --- | --- | --- |

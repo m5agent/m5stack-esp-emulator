@@ -73,7 +73,7 @@ ESP 固件只推进 esp32sim。旧 QEMU/esp-emu 代码与运行记录用于回�
 | `RUNTIME-07` | 已退役（QEMU-WASM） | StamPLC QEMU-WASM 多指令 TB 硬复位 PIF |
 | `RUNTIME-08` | 已退役（QEMU-WASM） | Cardputer-ADV QEMU-WASM 复位 OOB |
 | `RUNTIME-09` | 已退役（QEMU-WASM） | AtomS3 Lite QEMU-WASM 启动/复位 PIF |
-| `RUNTIME-10` | 待复验（esp32sim） | 原版 BLE HID 或 Wi-Fi monitor 数据面，保留旧后端证据 |
+| `RUNTIME-10` | 首条复验完成，剩余路径开放 | 原版 BLE HID、IMU、PM1 IAP、USB CDC 与其余 Wi-Fi monitor 路径 |
 | `RUNTIME-11` | 进行中 | C6 原生 BLE PHY、基带、中断及 CCM |
 | `RUNTIME-12` | 部分完成（重关联及 DHCP 已验证） | NanoC6 已通过复位后 STA 重关联与 DHCP，待带鉴权云应用会话 |
 | `RUNTIME-13` | 部分完成（S3、C6） | 主机 `RST_POWERON` 的 SRAM/RTC 断电域，P4/classic 待补 |
