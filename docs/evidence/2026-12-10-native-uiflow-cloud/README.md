@@ -133,3 +133,44 @@ CoreS3 的复位前后均为同一会话，撤销条件、复位复测和复位�
 首次尝试（15:54）在复位后的编程握手上超时，四个设备会话的云状态转移已经
 符合预期；本轮在等待来宾 REPL 横幅并重试粘贴后重新测量。
 [逐会话固件、运行时、串口标记、证据 ZIP 哈希与说明](flash-gate-summary.json)。
+
+## 第三次复核：映射加载器写入与默认板型复测
+
+复核发现经典 ESP32 与 C3 的映射加载器（`load_bytes` 经缓存 MMU 写入 Flash）
+未通知执行区监视，撤权可能漏掉这一类写入；S3 与 C6 的加载器路径已通知。
+修复提交 `d7386ba85d896c530141dc5c8c97a34bfe9ef07f` 把该写入接入同一通知，
+并为两片补回归：授权撤销、复位复测保持撤销、写回相同字节不重开租约。该提交
+经 `c0c305c5e49be0c9373cfb7cb7ca08bc4396a620` 合并进 `m5/main`，合并树与
+提交树一致，同补丁重建的二进制 SHA-256 相同。
+
+在自有端口与状态目录的隔离 Device Service 上，按运行时
+`c0c305c5e49be0c9373cfb7cb7ca08bc4396a620`（二进制 SHA-256
+`03c5752dc7a3162236b69f385e1b8873e58ee48674f80473223a8bcddb4becba`）复测
+九个会话。CoreS3、NanoC6 与 Core2 的官方 UIFlow2 v2.5.5 默认会话均为 `granted`，
+匿名 MQTT 均收到 `20020005`；CoreS3 与 NanoC6 只写 VFS 后复位仍为 `granted`
+并再次连通；CoreS3 与 NanoC6 写空闲应用槽后立即 `revoked`、已放行 TCP 流收到
+`ECONNRESET`，复位后仍为 `revoked`，CoreS3 复位后的新连接同样被拒。篡改镜像与
+Core2 Arduino 固件为 `denied: unrecognized_image`，`network: null` 为 `disabled`。
+
+| 会话 | 实际镜像 SHA-256 | 结果 | 串口要点 |
+| --- | --- | --- | --- |
+| CoreS3 VFS | `e6dbb1cf5c027462c83398c3f69ceabf71c73a1708c629c1eac50e849c3b1a2c` | 复位前后 `granted` | `R3_MQTT 20020005`、`R3_VFS_REBOOT review3-filesystem`、`R3_MQTT_REBOOT 20020005` |
+| NanoC6 VFS | `48071928567eed0d067d5d2cca3c95b652811a332f9d81fe681505099b68f43d` | 复位前后 `granted` | `R3_VFS_REBOOT review3-filesystem`、`R3_WIFI_REBOOT False` |
+| Core2 官方镜像 | `8dab59ae01c2d269dbbd3662c67382e27449b38c0caff82d28ea29553dbb1a55` | `granted` | `R3_MQTT 20020005` |
+| CoreS3 写空闲槽 | `6a1d369a277be3e064b3b45d94922c545c25bce673e7ff188af37622313ee295` | `revoked` → 复位后 `revoked` | `R3_FLOW_ERROR [Errno 104] ECONNRESET`、`R3_REVOKED_TCP [Errno 104] ECONNRESET`、`R3_REBOOT_BLOCKED [Errno 104] ECONNRESET` |
+| NanoC6 写空闲槽 | `79a55eb2fcfe8eceaf94f0c843677250bc0bbdd3411545200ff4283fe69bbfd1` | `revoked` → 复位后 `revoked` | `R3_FLOW_ERROR [Errno 104] ECONNRESET`、`R3_REVOKED_TCP [Errno 104] ECONNRESET` |
+| CoreS3 篡改镜像 | `b0e842200b6a32a797b35bedc5aab2fb9859ca43f31c0d421a4a255bb9d85d95` | `denied: unrecognized_image` | 无来宾探针 |
+| CoreS3 `network: null` | `e6dbb1cf5c027462c83398c3f69ceabf71c73a1708c629c1eac50e849c3b1a2c` | `disabled` | 无来宾探针 |
+| Core2 Arduino | 用户 demo | `denied: unrecognized_image` | 无来宾探针 |
+
+Core2 的来宾级执行区写入未验证：官方镜像在 `esp32.Partition` 与 `esp.flash_write`
+两种写法下都在写调用内 `abort()`（`reset_count` 2）。用撤权前的运行时
+`6647ee1b0f923af638447b461299b08086451a7a`（未绑定监视）在同一 Core2 镜像上
+执行同一写入，同样 `abort()`，因此属镜像/板型既有行为，不是本 PR 引入。
+Core2 的默认授权与 broker 连通仍由上表验证，撤权路径由经典 ESP32 单元回归覆盖。
+[逐会话固件、串口标记与证据 ZIP 哈希，含两项既有行为对照](final-review-summary.json)。
+
+NanoC6 在 `machine.reset()` 后不重新关联虚拟 AP 的问题，用撤权前的运行时
+`6647ee1b0f923af638447b461299b08086451a7a` 在同一镜像上复现：复位前
+`R3_WIFI True`，复位后 `R3_WIFI_REBOOT False`，与云端撤权无关，已登记为
+C6 复位后 STA 重关联的模型缺口，不作为本 PR 的阻塞项。

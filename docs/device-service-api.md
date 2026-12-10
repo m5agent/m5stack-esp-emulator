@@ -192,7 +192,10 @@ OTA slots. An overlapping Flash program or erase immediately revokes the
 lease's grant and resets its TCP flows. Future DNS and connections use the
 local-only network. On reset the runtime re-measures the bound regions.
 Revocation is final for a lease, even if the same bytes are written back.
-Writes confined to the filesystem, including saving UIFlow2 programs, leave
+Every chip that binds the watch reports each physical array write to it: the
+SPI flash controller's program and erase commands, the launcher's image and
+Flash writes, and a loader write through a mapped cache window. Writes
+confined to the filesystem, including saving UIFlow2 programs, leave
 the grant in place. Tab5 also measures the ESP-Hosted C6 executable regions
 and uses the same revocation decision for both chips. Radio calibration data
 and NVS remain writable.

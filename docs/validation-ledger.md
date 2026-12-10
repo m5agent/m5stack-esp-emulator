@@ -32,6 +32,17 @@ CoreS3 与 NanoC6 向空闲应用槽写入后立即转为 `revoked`，运行时�
 来宾未能重新关联虚拟 AP，其复位后来宾探针未验证。
 [执行区写入撤权与逐会话哈希](evidence/2026-12-10-native-uiflow-cloud/README.md#执行区写入撤权与复位复测)。
 
+第三次独立复核补齐经典 ESP32 与 C3 的映射加载器（`load_bytes` 经缓存 MMU 写
+Flash）通知，并用两片各自单元回归证明授权撤销、复位复测与写回字节后的租约
+闩锁。运行时合并提交 `c0c305c5e49be0c9373cfb7cb7ca08bc4396a620`（二进制
+SHA-256 `03c5752dc7a3162236b69f385e1b8873e58ee48674f80473223a8bcddb4becba`）
+上，CoreS3、NanoC6 与 Core2 的官方 UIFlow2 v2.5.5 默认会话均为 `granted` 并
+收到匿名 MQTT `20020005`；CoreS3/NanoC6 写空闲应用槽后 `revoked`、已放行流
+被复位、复位后仍 `revoked`，只写 VFS 的会话跨复位保持 `granted`。Core2 的
+来宾级写入在官方镜像内 `abort()`，撤权前运行时同样复现，记为既有镜像行为；
+NanoC6 复位后不重新关联虚拟 AP 也在撤权前运行时复现，登记为 C6 模型缺口。
+[逐会话哈希、对照与 NOT RUN](evidence/2026-12-10-native-uiflow-cloud/README.md#第三次复核映射加载器写入与默认板型复测)。
+
 ## 2026-12-10 原生 Device Service 默认 Wi-Fi
 
 Virtual-device validation。固定 esp32sim `6647ee1b0f923af638447b461299b08086451a7a`，

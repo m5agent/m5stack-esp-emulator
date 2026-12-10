@@ -51,9 +51,21 @@ SHA-256，并校验会话的启动区、OTA 选择数据和全部应用槽。Fla
 范围立即撤权，运行时复位重新测量，普通 VFS 写入可保留授权。官方 UIFlow2 的
 用户 Python 仍可向同一厂商主机的列明明文端口发送数据。宿主路由和 DNS 解析器
 属于信任边界。HTTPS DNS 只采纳查询名 CNAME 链终点的 A 记录，五秒期限内解析
-失败时该名称返回 NXDOMAIN。其他板卡与 Tab5 侧车的动态云撤权回归仍待验证。
+失败时该名称返回 NXDOMAIN。核心板卡（经典 ESP32、S3、C6）的 Flash 写入已覆盖
+SPI 控制器程序/擦除与映射加载器两条路径；Tab5 侧车的动态撤权回归仍待验证。
 使用 `M5_ESP32SIM_UIFLOW_CLOUD=0` 维持本地 AP，或用 `network: null` 离线。
 [Device Service API](device-service-api.md#native-default-wi-fi)。
+
+## RUNTIME-12 · C6 复位后 STA 重关联
+
+NanoC6 的官方 UIFlow2 v2.5.5 默认会话在来宾 `machine.reset()` 后不再关联
+虚拟 AP：复位前 `R3_WIFI True`，复位后 `R3_WIFI_REBOOT False`，只写 VFS 的
+会话同样如此。撤权前的运行时 `6647ee1b0f923af638447b461299b08086451a7a`
+在同一镜像上复现同一现象，说明与云端授权、执行区监视和撤权路径无关，属 C6
+复位后的 STA 重关联模型缺口。复位后状态字段与撤权结论仍按平台记录，来宾侧
+复位后探针在修复前记为未验证。验收条件：同固件复位后重新关联、取得 DHCP
+租约并能完成一次云端会话。
+[第三次复核与对照](evidence/2026-12-10-native-uiflow-cloud/README.md#第三次复核映射加载器写入与默认板型复测)。
 
 ## API-01 · WDT warm reboot
 
