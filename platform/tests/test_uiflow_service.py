@@ -166,7 +166,7 @@ class UIFlowServiceAdmissionTests(ServiceFixture, unittest.TestCase):
         cloud = runtime._cloud_egress_policy()
         allowed = dict(cloud, official_images={"cores3": {sha(official): "test-release"},
                                                "nanoc6": {sha(altered): "other-device"}})
-        identity = {"service_features": ["net-restricted", "net-allowlist"]}
+        identity = {"service_features": ["net-restricted", runtime.CLOUD_EGRESS_FEATURE]}
         with mock.patch.object(runtime, "_cloud_egress_policy", return_value=allowed), \
                 mock.patch.object(self.service, "_esp32sim_board", return_value=board), \
                 mock.patch.object(runtime.Installation, "identity", return_value=identity), \
@@ -194,6 +194,18 @@ class UIFlowServiceAdmissionTests(ServiceFixture, unittest.TestCase):
                             self.assertEqual(result["cloud_egress"], expected)
                             self.assertEqual(evidence["cloud_egress"], expected)
                             self.assertEqual(evidence["mode"], "allowlist" if recognized else "restricted")
+                            if recognized:
+                                session = self.service.get_session(session_id)
+                                session._receive_text({"t": "cloud-egress", "active": True})
+                                self.assertEqual(session.snapshot()["cloud_egress"], {"state": "granted"})
+                                session._receive_text({"t": "cloud-egress", "active": False})
+                                session._receive_text({"t": "cloud-egress", "active": True})
+                                revoked = {"state": "revoked", "reason": "executable_flash_modified"}
+                                self.assertEqual(session.snapshot()["cloud_egress"], revoked)
+                                self.assertEqual(session.network_evidence()["mode"], "restricted")
+                                with zipfile.ZipFile(io.BytesIO(session.evidence_bundle({"manifest"}))) as archive:
+                                    manifest = json.loads(archive.read("manifest.json"))
+                                self.assertEqual(manifest["session"]["cloud_egress"], revoked)
                         finally:
                             self.service.delete_session(session_id, purge=False)
 

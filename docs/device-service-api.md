@@ -178,38 +178,50 @@ same choice as **连接虚拟 Wi-Fi**. An absent capability indicates that this
 default is unavailable for the selected runtime.
 
 The AP supplies virtual DHCP, DNS and SNTP through the modeled guest controller.
-Restricted mode denies all host egress. On runtimes advertising
-`net-allowlist`, a device with `default_station.uiflow2_egress: allowlist`
-can grant cloud access when `network` is omitted and the device's whole-image
-SHA-256 matches the [official release registry](../platform/tools/uiflow-cloud-egress.json).
-The service accepts the exact release bytes and their deterministic erased
-(`0xff`) Flash padding. Service-side source composition and live programming
-use the verified base SHA-256, including for user MicroPython on an official
-base. Uploaded descriptors and transport strings grant no access.
+Restricted mode denies all host egress. A runtime advertising
+`net-allowlist-measured-flash` can grant cloud access when `network` is
+omitted and the device's whole-image SHA-256 matches the
+[official release registry](../platform/tools/uiflow-cloud-egress.json).
+The service accepts exact release bytes and deterministic erased Flash
+padding. Source composition and live programming verify the official base
+hash and compare its executable regions with the prepared image.
 
-Session snapshots and `GET /sessions/{id}/network` report the `cloud_egress`
-decision for default STA sessions. `state: pending` indicates lookup has not
-finished, and `state: granted` means at least one address/port was pinned.
-`state: denied` has a reason. `unrecognized_image` keeps the local-only
-AP in `restricted` mode even when descriptors look like UIFlow2. The
-other reasons are `runtime_unsupported`, `operator_disabled`,
-`no_cloud_endpoints`, and `dns_unavailable` (no usable address).
-`CONFIGURED` confirms AP configuration. Verify connectivity using same-guest
-DHCP, DNS and socket evidence.
+The runtime checks the session's actual bootloader and partition-table
+sectors, OTA selection data, and every application slot, including empty
+OTA slots. An overlapping Flash program or erase immediately revokes the
+lease's grant and resets its TCP flows. Future DNS and connections use the
+local-only network. On reset the runtime re-measures the bound regions.
+Revocation is final for a lease, even if the same bytes are written back.
+Writes confined to the filesystem, including saving UIFlow2 programs, leave
+the grant in place. Tab5 also measures the provisioned ESP-Hosted C6 image
+and uses the same revocation decision for both chips.
+
+Session snapshots, `GET /sessions/{id}/network` and the evidence ZIP
+manifest expose `cloud_egress`. `pending` covers launch and DNS pinning.
+`granted` requires a usable address/port and runtime confirmation.
+`revoked` reports `executable_flash_modified`. A `denied` decision
+reports `unrecognized_image`, `runtime_unsupported`,
+`no_cloud_endpoints`, or `dns_unavailable`. Explicit networking choices
+report `disabled`. The operator opt-out reports `disabled` with
+`operator_disabled`. `CONFIGURED` confirms AP configuration. Verify
+connectivity using same-guest DHCP, DNS and socket evidence.
 
 The [checked-in endpoints](../platform/tools/uiflow-cloud-egress.json) allow
 `uiflow2.m5stack.com:1883/TCP` for MQTT and `:80/TCP` for WebREPL on images
 that compile it. The trusted launcher resolves each configured name once per
 session and gives the native runtime only public routed IPv4 address, protocol
 and port tuples. One five-second deadline covers resolver hostname lookup,
-connect, TLS, and response. The runtime retains the session's DNS results,
+connect, TLS, and response. The HTTPS response supplies addresses only from
+the terminal owner of the queried name's unambiguous CNAME chain. The runtime
+retains the session's DNS results,
 including failures. A configured name with no usable answer gets NXDOMAIN and
 no socket grant. Other names still receive simulated DNS. SNTP stays local. The runtime opens no inbound listeners,
 caps active flow slots, and denies other public destinations, unlisted ports,
 guest access to external resolvers, IPv6, host loopback, LAN and metadata ranges.
 
-The firmware can exchange data with both plaintext vendor services listed for
-its image. The vendor can send data on those guest-initiated connections.
+Official UIFlow2 images can run user Python, which can exchange data with the
+single vendor host on the plaintext ports listed for the image. The vendor
+can send data on those guest-initiated connections.
 Host routing and the configured resolver are trusted, and the IP/port policy
 cannot distinguish applications sharing an allowed address and port. The mode
 uses a session MAC and suppresses automatic payload capture. Operators can set

@@ -45,7 +45,7 @@ MAX_PCM_BYTES = 16 * 1024 * 1024
 CARDPUTER_SOFTAP_DEVICE = "cardputer-adv"
 DUAL_KMETER_BOARD = "m5stack-cores3+dual-kmeter"
 DUAL_KMETER_PATH = "/board/dual-kmeter"
-CLOUD_EGRESS_FEATURE = "net-allowlist"
+CLOUD_EGRESS_FEATURE = "net-allowlist-measured-flash"
 CLOUD_EGRESS_POLICY = Path(__file__).with_name("uiflow-cloud-egress.json")
 MAX_CLOUD_GRANTS = 32
 CLOUD_DNS_DEADLINE_SECONDS = 5
@@ -338,6 +338,29 @@ def recognizes_cloud_image(device_id, *image_sha256s):
     return any(digest in allowed for digest in image_sha256s)
 
 
+def cloud_flash_measurements(image, table):
+    """Physical boot sectors, OTA selection state and all app slots, including empty slots."""
+    boot_end = table["offset"] + 4096
+    partitions = table["partitions"]
+    ranges = [(0, boot_end)]
+    ranges.extend((part["offset"], part["size"]) for part in partitions
+                  if part["type"] in {0, 2, 3} or (part["type"], part["subtype"]) == (1, 0))
+    if not table["valid"] or not any(part["type"] == 0 for part in partitions):
+        return []
+    if any(start < 0 or size <= 0 or start + size > len(image) for start, size in ranges):
+        return []
+    # Aliasing a data partition with protected sectors is not a valid cloud layout.
+    for part in partitions:
+        if part["type"] != 1 or part["subtype"] == 0:
+            continue
+        lo, hi = part["offset"], part["offset"] + part["size"]
+        if any(lo < start + size and start < hi for start, size in ranges):
+            return []
+    view = memoryview(image)
+    return [(start, size, hashlib.sha256(view[start:start + size]).hexdigest())
+            for start, size in sorted(ranges)]
+
+
 def cloud_egress_endpoints(image, partitions):
     """Apply the checked-in policy to the firmware's actual compiled transports."""
     policy = _cloud_egress_policy()
@@ -383,9 +406,47 @@ def _query_cloud_ipv4(resolver, name):
             return []
         if data.get("Status") != 0 or data.get("TC"):
             return []
-        return [row["data"] for row in data.get("Answer", ()) if row["type"] == 1]
+        return _cloud_a_answers(name, data.get("Answer", []))
     finally:
         connection.close()
+
+
+def _cloud_a_answers(name, rows):
+    """Follow one unambiguous CNAME chain, accepting only its terminal A set."""
+    def dns_name(value):
+        if not isinstance(value, str):
+            raise ValueError("invalid DNS name")
+        normalized = value.removesuffix(".").lower()
+        if not 0 < len(normalized) <= 253 or any(
+            not re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label)
+            for label in normalized.split(".")
+        ):
+            raise ValueError("invalid DNS name")
+        return normalized
+
+    if not isinstance(rows, list):
+        return []
+    aliases, addresses = {}, {}
+    for row in rows:
+        if not isinstance(row, dict) or type(row.get("type")) is not int:
+            return []
+        kind = row["type"]
+        if kind == 1:
+            addresses.setdefault(dns_name(row.get("name")), []).append(row.get("data"))
+        elif kind == 5:
+            aliases.setdefault(dns_name(row.get("name")), set()).add(dns_name(row.get("data")))
+    owner = dns_name(name)
+    visited = set()
+    while owner in aliases:
+        targets = aliases[owner]
+        if owner in visited or len(targets) != 1 or owner in addresses:
+            return []
+        visited.add(owner)
+        owner = next(iter(targets))
+    selected = addresses.get(owner, [])
+    if not all(isinstance(address, str) for address in selected):
+        return []
+    return [str(ipaddress.IPv4Address(address)) for address in selected]
 
 
 def _cloud_external_route(address):
@@ -604,7 +665,11 @@ def spawn_command(installation, board, fd, flash, *, sd=None, cam=None, mic=None
         if network.get("mode") == "allowlist":
             if station_mac is None or pcap is not None:
                 raise ValueError("UIFlow2 cloud requires a session MAC and disables payload capture")
+            if not network.get("cloud_flash_measurements"):
+                raise ValueError("UIFlow2 cloud requires measured executable Flash")
             command += ["--mac", station_mac]
+            for offset, size, digest in network["cloud_flash_measurements"]:
+                command += ["--net-flash-region", f"{offset},{size},{digest}"]
             for grant in network["policy"]["grants"]:
                 command += ["--net-allow", "{name},{address},{protocol},{port}".format(**grant)]
             for name in network["policy"].get("unresolved_names", ()):

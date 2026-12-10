@@ -49,6 +49,41 @@ class Esp32SimTests(unittest.TestCase):
         resolve.side_effect = OSError("DNS unavailable")
         self.assertEqual(runtime.pin_cloud_egress([endpoint], resolve=resolve), [])
 
+    def test_doh_only_pins_terminal_addresses_from_the_queried_chain(self):
+        name = "Cloud.Example"
+        addresses = [{"name": "outside.example.", "type": 1, "data": "1.1.1.1"},
+                     {"name": "final.example.", "type": 1, "data": "93.184.215.14"}]
+        alias = {"name": "cloud.example.", "type": 5, "data": "Next.Example."}
+        second = {"name": "next.example.", "type": 5, "data": "final.example."}
+        self.assertEqual(runtime._cloud_a_answers(name, [second, *addresses, alias]), ["93.184.215.14"])
+        self.assertEqual(runtime._cloud_a_answers(name, addresses), [])
+        self.assertEqual(runtime._cloud_a_answers(name, [
+            alias, {**second, "data": "cloud.example."}, *addresses,
+        ]), [])
+        self.assertEqual(runtime._cloud_a_answers(name, [
+            alias, {**alias, "data": "outside.example."}, second, *addresses,
+        ]), [])
+        self.assertEqual(runtime._cloud_a_answers(name, [
+            alias, second, *addresses, {**addresses[0], "name": "Cloud.Example."},
+        ]), [])
+
+    def test_executable_measurement_includes_all_app_slots_without_covering_vfs(self):
+        image = bytes(0x10000)
+        table = {"valid": True, "offset": 0x8000, "partitions": [
+            {"type": 0, "subtype": 0, "offset": 0xB000, "size": 0x1000},
+            {"type": 0, "subtype": 0x10, "offset": 0xC000, "size": 0x1000},
+            {"type": 1, "subtype": 0, "offset": 0x9000, "size": 0x2000},
+            {"type": 1, "subtype": 0x81, "offset": 0xD000, "size": 0x3000},
+        ]}
+        expected = runtime.cloud_flash_measurements(image, table)
+        self.assertEqual([row[:2] for row in expected],
+                         [(0, 0x9000), (0x9000, 0x2000), (0xB000, 0x1000), (0xC000, 0x1000)])
+        for offset in (0x1000, 0x8000, 0xAFFE, 0xB007, 0xC000, 0xD000):
+            with self.subTest(offset=offset):
+                changed = image[:offset] + b"A" + image[offset + 1:]
+                measured = runtime.cloud_flash_measurements(changed, table)
+                self.assertEqual(measured == expected, offset == 0xD000)
+
     def test_cloud_resolver_runs_once_per_name_for_multiple_ports(self):
         endpoints = [{"name": "cloud.example", "protocol": "tcp", "port": port} for port in (80, 1883)]
         lookup = Mock(return_value=["93.184.215.14"])
@@ -118,8 +153,14 @@ class Esp32SimTests(unittest.TestCase):
         board = runtime.BOARDS["cores3"]
         with self.assertRaisesRegex(ValueError, "session MAC"):
             runtime.spawn_command(installation, board, 12, Path("/session/flash"), network=network)
+        with self.assertRaisesRegex(ValueError, "measured executable Flash"):
+            runtime.spawn_command(installation, board, 12, Path("/session/flash"), network=network,
+                                  station_mac="02:00:00:00:00:01")
+        digest = "ab" * 32
+        network["cloud_flash_measurements"] = [(0, 4096, digest)]
         command = runtime.spawn_command(installation, board, 12, Path("/session/flash"), network=network,
                                         station_mac="02:00:00:00:00:01")
+        self.assertEqual(command[command.index("--net-flash-region") + 1], f"0,4096,{digest}")
         self.assertEqual(command[command.index("--net") + 1], "allowlist")
         self.assertEqual(command[command.index("--net-allow") + 1], "cloud.example,93.184.215.14,tcp,1883")
         network["policy"] = {"grants": [], "unresolved_names": ["cloud.example"]}

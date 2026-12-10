@@ -11585,6 +11585,13 @@ class Esp32SimDeviceSession(DeviceSession):
         return name in identity.get("service_features", ())
 
     def _receive_text(self, message):
+        if message.get("t") == "cloud-egress":
+            state = self.network_config.get("cloud_egress", {}).get("state")
+            if state in {"pending", "granted"} and message.get("active") is False:
+                self.network_config["cloud_egress"] = {"state": "revoked", "reason": "executable_flash_modified"}
+            elif state == "pending" and message.get("active") is True:
+                self.network_config["cloud_egress"] = {"state": "granted"}
+            return
         if message.get("t") == "stereo-reset":
             self._speaker_recording_generation = uuid.uuid4().hex
             (self.dir / "tab5-speaker.wav").unlink(missing_ok=True)
@@ -11716,15 +11723,24 @@ class Esp32SimDeviceSession(DeviceSession):
             (self.dir / "tab5-speaker.wav").unlink(missing_ok=True)
             self.flash_info.setdefault("tab5", {})["speaker_capture"] = TAB5_ESP32SIM_AUDIO_SOURCE
         cloud_egress = self.network_config.get("mode") == "allowlist"
+        if cloud_egress:
+            measured = _padded(self.virtual_flash.read_bytes(), self.spec.flash_size)
+            view = memoryview(measured)
+            if any(hashlib.sha256(view[offset:offset + size]).hexdigest() != digest
+                   for offset, size, digest in self.network_config["cloud_flash_measurements"]):
+                self.network_config.update(
+                    mode="restricted", cloud_egress={"state": "denied", "reason": "unrecognized_image"},
+                    policy={"isolation": "emulator", "egress": "deny-all", "dns": "emulated"},
+                )
+                cloud_egress = False
         if cloud_egress and self.network_config["cloud_egress"]["state"] == "pending":
             policy = self.network_config["policy"]
             grants = esp32sim.pin_cloud_egress(policy["endpoints"])
             unavailable = {endpoint["name"] for endpoint in policy["endpoints"]} - {grant["name"] for grant in grants}
             self._check_cancelled()
             policy.update(grants=grants, unresolved_names=sorted(unavailable))
-            self.network_config["cloud_egress"] = (
-                {"state": "granted"} if grants else {"state": "denied", "reason": "dns_unavailable"}
-            )
+            if not grants:
+                self.network_config["cloud_egress"] = {"state": "denied", "reason": "dns_unavailable"}
         self._persist_session()
         controller, child = socket.socketpair()
         try:
@@ -11996,6 +12012,7 @@ class Esp32SimDeviceSession(DeviceSession):
             result["runtime_identity"] = self.flash_info.get("runtime_identity")
         if self.network_config:
             result["network"] = self.network_evidence()
+        result["cloud_egress"] = (result.get("network") or {}).get("cloud_egress", {"state": "disabled"})
         return result
 
     def _guest_progress_control(self):
@@ -12040,12 +12057,15 @@ class Esp32SimDeviceSession(DeviceSession):
                         "packet_capture": self._network_capture_evidence()}
             self._review_sta_evidence(evidence)
             return evidence
+        cloud = dict(self.network_config.get("cloud_egress", {"state": "disabled"}))
+        revoked = cloud["state"] == "revoked"
         return {
             "status": "CONFIGURED", "runtime": esp32sim.RUNTIME,
-            "profile": self.network_config["profile"], "policy": self.network_config["policy"],
-            "mode": self.network_config.get("mode", "nat"),
-            **({"cloud_egress": dict(self.network_config["cloud_egress"])}
-               if "cloud_egress" in self.network_config else {}),
+            "profile": self.network_config["profile"],
+            "policy": ({"isolation": "emulator", "egress": "deny-all", "dns": "emulated"}
+                       if revoked else self.network_config["policy"]),
+            "mode": "restricted" if revoked else self.network_config.get("mode", "nat"),
+            "cloud_egress": cloud,
             "pcap_available": self.network_pcap.is_file(),
         }
 
@@ -15188,34 +15208,50 @@ class DeviceService:
                 expected_chip_id_value=expected_chip_id(spec.soc),
                 partition_offset=esp32sim.partition_table_offset(spec.id, firmware_sha),
             )
+            partition_offset = esp32sim.partition_table_offset(spec.id, firmware_sha)
+            table = parse_partition_table(padded, partition_offset)
+            if network_config:
+                network_config.setdefault("cloud_egress", {"state": "disabled"})
             if default_native_station:
-                if is_uiflow_source:
-                    # Source composition records the verified base bytes. Live bootstrap
-                    # uses the same composer. Upload manifest declarations never grant access.
-                    base_sha = firmware_source["metadata"].get("base_sha256")
-                    recognized = esp32sim.recognizes_cloud_image(device_id, base_sha)
+                executable = esp32sim.cloud_flash_measurements(padded, table)
+                recognized = bool(executable) and esp32sim.recognizes_cloud_image(device_id, firmware_sha, padded_sha)
+                if executable and is_uiflow_source:
+                    metadata = firmware_source["metadata"]
+                    base_sha = metadata["base_sha256"]
+                    # A composed image must match the same official base in every protected sector.
+                    # Bind the recorded base hash back to bytes, including for existing compositions.
+                    base_id = metadata.get("base_firmware_id")
+                    base_path = self.firmware._data(base_id) if base_id else spec.reference_path
+                    recognized = False
+                    if base_path and esp32sim.recognizes_cloud_image(device_id, base_sha):
+                        try:
+                            base = base_path.read_bytes()
+                        except OSError:
+                            base = b""
+                        if hashlib.sha256(base).hexdigest() == base_sha:
+                            base = _padded(base, spec.flash_size)
+                            base_table = parse_partition_table(base, partition_offset)
+                            recognized = executable == esp32sim.cloud_flash_measurements(base, base_table)
+                if not recognized:
+                    network_config["cloud_egress"] = {"state": "denied", "reason": "unrecognized_image"}
+                elif esp32sim.CLOUD_EGRESS_FEATURE not in network_features:
+                    network_config["cloud_egress"] = {"state": "denied", "reason": "runtime_unsupported"}
+                elif not esp32sim.cloud_egress_enabled(network_features):
+                    network_config["cloud_egress"] = {"state": "disabled", "reason": "operator_disabled"}
+                elif endpoints := esp32sim.cloud_egress_endpoints(padded, table["partitions"]):
+                    network_config.update(
+                        mode="allowlist", cloud_egress={"state": "pending"},
+                        cloud_flash_measurements=executable,
+                        policy={"isolation": "emulator", "egress": "allowlist", "dns": "pinned-ipv4",
+                                "endpoints": endpoints, "grants": [], "unresolved_names": []},
+                    )
                 else:
-                    recognized = esp32sim.recognizes_cloud_image(device_id, firmware_sha, padded_sha)
-                reason = "unrecognized_image" if not recognized else "runtime_unsupported"
-                if recognized and esp32sim.CLOUD_EGRESS_FEATURE in network_features:
-                    reason = "operator_disabled"
-                network_config["cloud_egress"] = {"state": "denied", "reason": reason}
-            if native_board.uiflow2 and network_config.get("mode") == "restricted" and (
+                    network_config["cloud_egress"] = {"state": "denied", "reason": "no_cloud_endpoints"}
+            if native_board.uiflow2 and requested_network is not None and (
                 network_config.get("profile") == "esp32sim-sta"
+                and network_config.get("mode") in {"allowlist", "restricted"}
             ):
-                table = parse_partition_table(padded, esp32sim.partition_table_offset(spec.id, firmware_sha))
                 uiflow_apps = table["valid"] and self.firmware._has_uiflow_applications(padded, table["partitions"])
-                if (default_native_station and recognized
-                        and esp32sim.cloud_egress_enabled(network_features)):
-                    endpoints = esp32sim.cloud_egress_endpoints(padded, table["partitions"])
-                    if endpoints:
-                        network_config.update(
-                            mode="allowlist", cloud_egress={"state": "pending"},
-                            policy={"isolation": "emulator", "egress": "allowlist", "dns": "pinned-ipv4",
-                                    "endpoints": endpoints, "grants": [], "unresolved_names": []},
-                        )
-                    else:
-                        network_config["cloud_egress"]["reason"] = "no_cloud_endpoints"
                 partition = next((row for row in table["partitions"]
                                   if row["type"] == 1 and row["subtype"] == 2
                                   and row["label"] == "nvs" and row["flags"] == 0), None)

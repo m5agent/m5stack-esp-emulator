@@ -202,8 +202,10 @@ stock startup 已关闭；其 WDT/shared bus、stateful SSI、dual-SPI、DPORT�
 
 使用 SHA-256 登记的官方镜像和官方启动流程验证 MQTT 认证、配对回复和云端
 运行输出。启用 WebREPL 的参考镜像另验证连接和实际输入输出。保留每个会话的
-固件及运行时身份、未登记镜像的默认拒绝和 DNS 故障的来宾响应，
-并按 [API 的隔离边界](device-service-api.md#native-default-wi-fi)保留退出负控。
+固件及运行时身份、未登记镜像的默认拒绝和 DNS 故障的来宾响应。按
+[API 的隔离边界](device-service-api.md#native-default-wi-fi)保留退出负控，
+逐板验证执行区写入使租约切回本地模式，纯 VFS 保存跨复位保持授权。
+官方 UIFlow2 的用户 Python 仍可与该镜像列明的厂商主机及端口通信。
 
 ### NET-04
 
