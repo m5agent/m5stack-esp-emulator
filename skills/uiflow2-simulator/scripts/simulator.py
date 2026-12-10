@@ -357,12 +357,18 @@ class Workflow:
     def create(self, args):
         units = read_json(args.units_json) if args.units_json else []
         require(isinstance(units, list), "invalid_units", "Units JSON must be an explicit attachment array")
-        request = {"device_id": args.device, "runtime": "qemu", "units": units, "ttl_seconds": args.ttl}
+        request = {"device_id": args.device, "runtime": "esp32sim", "units": units, "ttl_seconds": args.ttl}
         pending = self.data.get("pending")
         if self.data.get("preview_id") and not pending:
             raise SimulatorError("preview_exists", "This state already owns a Preview; use status or a new state file")
         if pending:
-            require(pending.get("kind") == "create" and pending["request"] == request,
+            # A request from before the cutover must keep its exact body and key.
+            old_request = pending.get("request", {})
+            comparable = (
+                {**old_request, "runtime": "esp32sim"}
+                if isinstance(old_request, dict) and old_request.get("runtime") == "qemu" else old_request
+            )
+            require(pending.get("kind") == "create" and comparable == request,
                     "pending_operation", "Resolve the original pending operation with the same command and inputs")
         else:
             pending = {"kind": "create", "request": request, "key": str(uuid.uuid4())}

@@ -851,44 +851,17 @@ Current scope:
   through `/units`; attachment execution is enabled per model/controller, not
   inferred from a visual model or a documented chip;
 
-- enabled: 12 QEMU-backed ESP32 devices;
-- Tab5: enabled through esp-emu, with `peripheral_status=partial` and explicit
-  warnings;
-- excluded: CardputerZero;
-- single-device runtime: `qemu-unified` is the canonical runtime for one
-  board + radio evidence bundle when the selected profile supplies the
-  requested surfaces. `qemu-wifi` is a WiFi-only variant of the same QEMU
-  guest, `qemu-ble` remains a compatibility alias, and `runtime=network` is a
-  diagnostic lane rather than a complete-device test;
-- network emulation: `runtime=network` remains available for diagnosis on
-  S3/C6; StickS3 also supports a Wi-Fi-only board lease through
-  `uiflow2-sticks3-wifi`, while StickS3, CoreS3, Cardputer ADV, StopWatch,
-  AtomS3R, PaperColor, PaperMono, StackChan and StamPLC use one combined
-  WiFi+BLE+board QEMU lease through their unified profiles; environment-gated
-  Core2 adds `core2-unified` through the classic ESP32 OpenMAC/HCI QEMU path
-  and `core2-native-hci` as the canonical no-GDB stock-firmware native-HCI
-  path. `core2-native-vhci` remains an explicit GDB diagnostic/compatibility
-  profile;
-- NanoC6 adds `nanoc6-hci-ble`: board peripherals, RMT WS2812/IR, QEMU C6
-  WiFi DHCP/HTTP and UART1 HCI BLE run in one C6 guest;
-- Nesso N1 adds `nesso-unified`: display/touch, PI4IOE, power telemetry,
-  BMI270, SX1262, IR, buzzer, QEMU C6 WiFi DHCP/HTTP and UART1 HCI BLE run in
-  one C6 guest;
+- devices: query `/devices` for pinned esp32sim support and installed
+  readiness, including the Tab5 board and its C6 companion;
+- networking: inspect the device's native Wi-Fi and BLE capabilities before
+  choosing a profile. Same-guest serial, frame and transport evidence depend
+  on the admitted firmware, board and model;
 - sessions: active leases are process-local and reserved in a persistent
-  worker registry; stopped/failed metadata, events and last-known evidence are
-  restored from each session directory after a service restart. A running
-  local QEMU can be re-attached only after PID start-time, session QMP
-  ownership and `query-status=running` checks;
-- evidence: serial/QEMU logs remain under the configured state directory.
-  A QMP `SHUTDOWN` event with `guest=true` and `reason=guest-shutdown`
-  produces `state=stopped`, `stop_reason=guest_poweroff`, including shutdown
-  during startup. QEMU is held at shutdown long enough to save the final
-  framebuffer before ordinary lease/process cleanup. This is lifecycle
-  evidence, not application readiness; blank shutdown pages remain partial
-  functional evidence. Unexpected process exits and guest panic remain failures.
-  QEMU radio sessions add pcap summaries, network policy evidence and a
-  link-fault control for reconnect tests; versioned firmware manifests add
-  capability/security preflight.
+  worker registry. Stopped and failed metadata, events and last-known
+  evidence are restored from session directories after restart;
+- evidence: serial, input, frame and data-plane observations are tied to
+  one session. Versioned firmware manifests can add capability and security
+  preflight;
 - storage: stopped/failed history is bounded by age, count and bytes; session
   Flash files are released after stop unless explicitly retained, and
   unreferenced artifact/firmware/prepared-flash caches and abandoned upload
@@ -1309,10 +1282,10 @@ curl -sS -X POST http://127.0.0.1:8787/api/v1/jobs \
     "label": "sticks3-network-review",
     "request": {
       "device_id": "sticks3",
-      "runtime": "qemu-unified",
-      "profile": "uiflow2-sticks3-unified"
+      "runtime": "esp32sim",
+      "firmware_id": "<admitted StickS3 firmware ID>",
+      "network": {"profile": "sticks3-open-softap-provisioning"}
     },
-    "required_capabilities": {"qemu": true, "pcap": true},
     "max_attempts": 3,
     "idempotency_key": "review-20261024-sticks3-a"
   }'
@@ -3759,7 +3732,9 @@ advertise a USB endpoint fixture.
 
 ## Quick examples
 
-### StickS3 stock BLE HID
+### Historical StickS3 stock BLE HID
+
+This request reproduced the retained QEMU evidence on an older service.
 
 Upload the [original AirMouseS3 v1.0 release BIN](https://github.com/Teapot174/AirMouseS3/releases/tag/v1.0)
 as a merged firmware image. Use its returned firmware ID with:
@@ -5022,9 +4997,14 @@ restart.
   establish application and visual readiness.
 - capacity errors return `429` with `Retry-After: 2`.
 
-## Current limitations
+## Retired runtime evidence and limitations
 
-- `runtime=network` sessions are diagnostic lanes; StickS3, CoreS3,
+These results apply to the archived QEMU and esp-emu runtime profiles.
+See [Native esp32sim sessions](#native-esp32sim-sessions) for current
+admission and [the runtime gap register](runtime-model-gap-register.md)
+for known model limits.
+
+- `runtime=network` sessions were diagnostic lanes; StickS3, CoreS3,
   Cardputer ADV, StopWatch, AtomS3R, PaperColor, PaperMono, StackChan,
   StamPLC, NanoC6 and Nesso N1 instead use `runtime=qemu-unified` with their
   unified profiles for one combined guest (`qemu-ble` remains a legacy alias);

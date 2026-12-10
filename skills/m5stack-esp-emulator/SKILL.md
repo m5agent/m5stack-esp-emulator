@@ -24,7 +24,7 @@ python3 <skill-dir>/scripts/emulator.py discover
 python3 <skill-dir>/scripts/emulator.py discover --device <device-id>
 ```
 
-Check `supported`, `creatable`, `backend_ready`, `missing_runtime_files`, reference availability, runtime profiles, `program_modes` and model limitations. A healthy HTTP server and a catalog row do not prove a runnable device. Missing QEMU/ROM/firmware-preparation assets are operator setup failures; report them rather than claiming firmware failure or toggling metadata to pass.
+Check `supported`, `creatable`, `backend_ready`, `missing_runtime_files`, reference availability, runtime profiles, `program_modes` and model limitations. A healthy HTTP server and a catalog row do not prove a runnable device. Missing pinned esp32sim or ROM assets are operator setup failures; report them rather than claiming firmware failure or toggling metadata to pass.
 
 For Units, query the exact host and use `host_admission.admitted`, allowed `port_ids`, documented topology and the session's frozen pins. Catalog presence, a 3D shell and protocol implementation are distinct from host admission and functional evidence. Check declared `inputs`, including `readOnly` and `creation_only`. Never guess bus addresses or copy a GPIO tuple from another board.
 
@@ -34,13 +34,16 @@ Choose the path matching the user's actual firmware and goal:
 | --- | --- |
 | Test a known reference image | Create a session only when its cached reference exists; omit uploaded firmware deliberately. |
 | ESP-IDF, Arduino, MicroPython or another full-flash image | Upload artifact(s), compose/import explicit compatible firmware metadata, then create a session with its `firmware_id`. |
-| Board plus WiFi/BLE in one guest | Use the device's admitted `qemu-unified` profile and same-session evidence. |
-| Provisioning/network diagnosis | Use `runtime=network` explicitly; its separate execution cannot supply missing board evidence for another session. |
+| Wi-Fi, BLE or provisioning | Use the advertised esp32sim network or board fixture and, for supported C6 BLE, the `ble` field. Collect same-session evidence. |
 | Continuous UIFlow2 source/resource editing | Use the documented Preview → immutable checkpoint → Run flow; it needs an admitted UIFlow reference/compatible base and actual session capabilities. |
 
 The separate `uiflow2-simulator` skill is the AIFlow-specific UIFlow2 workflow. It is optional; this skill's references explain the public API without importing AIFlow configuration or requiring that skill to be installed.
 
 ## Prepare firmware and create one owned session
+
+The session helper requires explicit `runtime: "esp32sim"` in its saved
+request. Direct HTTP can omit it. A `retired_runtime` response indicates an
+old runtime selector in the request.
 
 Inspect chip, board profile, Flash/PSRAM, merged or segmented offsets, partition layout, eFuse/security mode and required capabilities. A filename or a caller's firmware-family label is not compatibility evidence. Preserve original artifact and normalized firmware SHA identities separately. Do not lower declared capability requirements merely to get past a model gap. Prefer versioned Manifest/package import when the image's compatibility metadata is available.
 

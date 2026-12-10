@@ -1,6 +1,6 @@
 # Configuration and operational details
 
-The helper calls the configured Device Service `/api/v1` endpoints. It uses only HTTP APIs and packaged Python files, never another repository's runtime cache.
+The helper calls the configured Device Service `/api/v1` endpoints. It uses only HTTP APIs and packaged Python files, never another repository's runtime cache. New Preview requests use `esp32sim`. A journaled create from an older helper retains its original body and idempotency key on retry. On a current service, `409 retired_runtime` resolves that old attempt and allows a subsequent fresh create.
 
 | Variable | Meaning |
 | --- | --- |
