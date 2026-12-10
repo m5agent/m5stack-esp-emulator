@@ -548,7 +548,8 @@ UNIX_WIFI_PEER_OPERATIONS = {
 }
 UNIX_WIFI_PEER_PROFILES = frozenset(UNIX_WIFI_PEER_OPERATIONS)
 ESP32SIM_LEGACY_NETWORK_PROFILES = frozenset({
-    STICKS3_PROVISION_PROFILE, PAPERCOLOR_UNIFIED_PROFILE, CARDPUTER_SOFTAP_PROFILE,
+    STICKS3_PROVISION_PROFILE, STOPWATCH_PROVISION_PROFILE,
+    PAPERCOLOR_UNIFIED_PROFILE, CARDPUTER_SOFTAP_PROFILE,
 })
 ESP32SIM_CAPTURE_PROFILES = ESP32SIM_LEGACY_NETWORK_PROFILES | {REVIEW_STA_PROFILE}
 UNIFIED_HTTP_PORTS = {
@@ -5203,7 +5204,7 @@ class DeviceSession:
                                  else {"schema_version": 1, "status": "unavailable", "port": STA_STREAM_PORTS[key]})
         evidence["packet_capture"] = self._network_capture_evidence()
         if self.runtime == QEMU_WIFI_RUNTIME or self.network_config.get("profile") in {
-            STICKS3_PROVISION_PROFILE, CARDPUTER_SOFTAP_PROFILE,
+            STICKS3_PROVISION_PROFILE, STOPWATCH_PROVISION_PROFILE, CARDPUTER_SOFTAP_PROFILE,
         }:
             evidence["native_data_plane"] = native_sta_data_plane(evidence["packet_capture"])
         if self.network_config.get("profile") == REVIEW_STA_PROFILE:
@@ -5217,7 +5218,7 @@ class DeviceSession:
             evidence["softap_fixture"] = peer
             evidence["kind"] = (
                 "m5stack-esp32sim-open-softap-proof" if self.runtime == esp32sim.RUNTIME and not provisioning else
-                "m5stack-esp32sim-sticks3-provisioning" if self.runtime == esp32sim.RUNTIME else
+                f"m5stack-esp32sim-{self.spec.id}-provisioning" if self.runtime == esp32sim.RUNTIME else
                 "m5stack-qemu-stopwatch-provisioning" if stopwatch else
                 "m5stack-qemu-s3-watch-wpa2-proof" if self.network_config["profile"] == S3_WATCH_PROFILE else
                 "m5stack-qemu-sticks3-provisioning" if provisioning else "m5stack-qemu-open-softap-proof"
@@ -11763,10 +11764,12 @@ class Esp32SimDeviceSession(DeviceSession):
                 self._unix_wifi_peer = TimerCameraCapturePeer(
                     portal_mac, lambda receipt: atomic_write_json(self.softap_fixture_receipt, receipt),
                 )
-            elif self.network_config.get("profile") == STICKS3_PROVISION_PROFILE:
+            elif self.network_config.get("profile") in {STICKS3_PROVISION_PROFILE, STOPWATCH_PROVISION_PROFILE}:
                 fixture_mac = qemu_station_mac(self.id)
                 portal_mac = qemu_station_mac(f"softap-peer:{self.id}")
-                self._unix_wifi_peer = PortalStationPeer(
+                peer_type = (StopWatchProvisionPeer if self.network_config["profile"] == STOPWATCH_PROVISION_PROFILE
+                             else PortalStationPeer)
+                self._unix_wifi_peer = peer_type(
                     portal_mac, fixture_mac,
                     lambda receipt: atomic_write_json(self.softap_fixture_receipt, receipt),
                 )
@@ -12814,11 +12817,27 @@ class Esp32SimDeviceSession(DeviceSession):
         self._require_runtime_permission("guest.reset")
         if self.program_transport:
             return self._unsupported()
-        with self._lock:
+        peer = self._unix_wifi_peer if self.network_config.get("profile") == STOPWATCH_PROVISION_PROFILE else None
+        lifecycle = self._lifecycle_operation() if peer is not None else nullcontext()
+        with lifecycle, self._lock:
             self._check_cancelled()
             if self.state != "running" or self.control is None:
                 raise ServiceError("session_not_running", "esp32sim is not running", 409)
+            capture_start_offset = None
+            if peer is not None:
+                self._require_runtime_permission(PROVISION_ACL_OPERATION)
+                peer.invalidate_for_reset()
+                try:
+                    capture_size = self.network_pcap.stat().st_size
+                except FileNotFoundError:
+                    pass
+                else:
+                    if capture_size >= 24:
+                        capture_start_offset = capture_size
             self.control.request("reset")
+            if peer is not None:
+                self._check_cancelled()
+                peer.start(capture_start_offset=capture_start_offset)
             self._record_event("reset")
             return self.snapshot()
 
@@ -13609,6 +13628,10 @@ class DeviceService:
         review_network = self._review_sta_capability(spec, backend_ready=backend_ready)
         if review_network["review_sta"]:
             native_network = {**native_network, "review_sta": review_network["review_sta"]}
+        fixed_softap = {
+            esp32sim.CARDPUTER_SOFTAP_DEVICE: CARDPUTER_SOFTAP_PROFILE,
+            "stopwatch": STOPWATCH_PROVISION_PROFILE,
+        }.get(spec.id)
         program_runtimes = ["qemu"] if spec.id in QEMU_LIVE_PROGRAM_DEVICES else []
         if native_ready and not review_catalog and spec.id in esp32sim.REPL_DEVICES:
             program_runtimes.append(esp32sim.RUNTIME)
@@ -13627,9 +13650,9 @@ class DeviceService:
                                  "backend_ready": native_ready,
                                  "board": board.name,
                                  "frame_size": list(board.size) if board.size else None,
-                                 **({"fixed_softap_profile": CARDPUTER_SOFTAP_PROFILE}
-                                    if spec.id == esp32sim.CARDPUTER_SOFTAP_DEVICE
-                                    and "sticks3-provisioning" in native_features else {}),
+                                 **({"fixed_softap_profile": fixed_softap}
+                                    if fixed_softap and "sticks3-provisioning" in native_features
+                                    else {}),
                                  **({"service_features": native_features} if native_features else {}),
                                  "variants": list(esp32sim.TAB5_PANELS if board.is_tab5 else
                                                   esp32sim.BOARD_VARIANTS.get(spec.id, {})),
@@ -14901,9 +14924,10 @@ class DeviceService:
                     raise ServiceError("invalid_network", "the SoftAP fixture generates session identity", 400)
                 network_config = parse_qemu_wifi_execution(spec, requested_network)
                 network_config.update(mode="restricted", ssid="isolated-transport", psk="", nic="esp32sim-virtual-station")
-            elif requested_profile == STICKS3_PROVISION_PROFILE:
-                if spec.id != "sticks3" or "sticks3-provisioning" not in native_identity.get("service_features", ()):
-                    raise ServiceError("not_supported_on_runtime", "StickS3 provisioning requires a pinned esp32sim runtime", 409)
+            elif requested_profile in (STICKS3_PROVISION_PROFILE, STOPWATCH_PROVISION_PROFILE):
+                if (spec.id not in SOFTAP_PROFILE_BOARDS[requested_profile]
+                        or "sticks3-provisioning" not in network_features):
+                    raise ServiceError("not_supported_on_runtime", "Provisioning requires the matching board and a pinned esp32sim runtime", 409)
                 if identity_request is not None:
                     raise ServiceError("invalid_network", "the provisioning fixture uses generated device identity", 400)
                 network_config = parse_qemu_wifi_execution(spec, requested_network)

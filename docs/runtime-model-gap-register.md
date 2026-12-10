@@ -67,6 +67,44 @@ NanoC6 的官方 UIFlow2 v2.5.5 默认会话在来宾 `machine.reset()` 后不�
 租约并能完成一次云端会话。
 [第三次复核与对照](evidence/2026-12-10-native-uiflow-cloud/README.md#第三次复核映射加载器写入与默认板型复测)。
 
+### StopWatch 原版空 NVS 配网
+
+2026-12-10 复验确认现行 esp32sim 的双角色 Wi-Fi 中继支持 Demo Plus 原版门户。
+旧平台缺少 StopWatch 的 profile 准入，以及把门户客户端和实验 STA 接入同一私有
+socketpair 的服务接线。接入后，原版从空 NVS 完成 JSON 提交、退出、STA DHCP 和
+ARP，冷启动串行 10/10 PASS（virtual-device validation）。
+[初次配网证据](evidence/2026-12-10-stopwatch-provisioning/summary.json)
+
+保存重启曾在运行时 `8c0f0431…` 的独立复审中为 FAIL：第一次复位后的扫描找到 AP，
+来宾触发 `sys_evt` 栈溢出，再由 `RTC_SW_CPU_RST` 恢复；该失败样本保留在
+[重启失败证据](validation-ledger.md#2026-12-10-stopwatch-原版保存重启失败)。
+根因是 `RST_POWERON` 主机复位保留了内部 SRAM 与 RTC 域，且中继把已死 station 的
+关联和队列带进新会话；`92fc06f5…` 按 ESP32-S3 TRM §7.1 交付断电语义并丢弃该会话
+状态后，冷启动 15/15、保存重启 5/5（钉住 head `92fc06f5…` 的独立复审；
+加上实现者钉住 head 的 1 次历史失败为 18/19），
+[修复证据](evidence/2026-12-10-stopwatch-save-reset/README.md)。
+独立复审在同一平台、同一镜像和同一受控服务上串行对比冷启动：base `8c0f0431…`
+15/15（起跑 1 分钟负载 3.50–4.87），head `92fc06f5…` 15/15（3.40–4.49），
+每轮 16.6–17.7 s、只有一次 `POWERON`、无栈溢出。冷启动不执行主机
+`RST_POWERON`，本次复位域与中继修改不在该路径上，故无可测差异。剩余单次失败
+仍表现为 2816 字节 `sys_evt` 栈余量（实现者 canary：最深窗口溢出写到栈底上方
+24 字节）叠加中断落点；中继帧由主机线程按 wall clock 送达，时序并非周期精确，
+无真机数据时不能把该比例归给 silicon 或纯固件。冷启动门禁保持一次完成、不重试。
+来宾 `sys_evt` 栈在该连接路径上余量很小，其它板型/固件的同类栈余量仍按各自实测
+判定。
+
+历史 QEMU `67e78237…` 的两次 trace-off PARTIAL 发生在门户退出后。该后端已退役，
+其时序差异保留在[历史台账](validation-ledger.md#2026-11-23-原版-s3-watch-同来宾-wpa2-与只读-http)。
+
+## RUNTIME-13 · 主机断电复位域
+
+主机 `RST_POWERON` 的断电域清理本次只落在 ESP32-S3。CoreS3 复位探针在
+`WARM_DONE` 后请求主机复位，下一启为 `WARM_BOOT count=0 raw=1 store=0`，
+RTC_NOINIT 被清除；Nesso N1（C6）同一探针得到 `count=14 raw=1`，说明 C6 的
+主机复位仍保留 RTC 域与 NOINIT（其 `reboot` 未按断电处理）。这是既有的跨芯片
+保真缺口，不由本 PR 引入。关闭条件：按各芯片 TRM 补齐主机断电复位域，并用
+同一固件在复位前后读取 RTC_NOINIT 与 STORE 寄存器。
+
 ## API-01 · WDT warm reboot
 
 旧 esp32sim 的 TIMG 仅推进普通计时器。CoreS3 的同固件在两次软件 CPU 复位

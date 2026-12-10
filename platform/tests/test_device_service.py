@@ -982,6 +982,23 @@ class DeviceServiceUnitTests(unittest.TestCase):
             8 << 20,
         )
 
+    def test_esp32sim_rejects_non_string_network_profiles(self):
+        device = "cores3"
+        artifact = self.service.upload_artifact(build_flash())
+        firmware = self.service.create_firmware({
+            "device_id": device, "kind": "merged", "artifact_id": artifact["artifact_id"],
+        })
+        with mock.patch.object(device_service_module.esp32sim.Installation, "identity", return_value={}):
+            for profile in ([], {}):
+                with self.subTest(profile=profile):
+                    with self.assertRaises(ServiceError) as caught:
+                        self.service.create_session({
+                            "device_id": device, "firmware_id": firmware["firmware_id"],
+                            "runtime": "esp32sim", "network": {"profile": profile},
+                        })
+                    self.assertEqual((caught.exception.code, caught.exception.status),
+                                     ("not_supported_on_runtime", 409))
+
     def test_native_flash_expansion_preserves_uploaded_firmware_identity(self):
         device = "basic-v27"
         image = bytearray(build_flash(chip_id=0))

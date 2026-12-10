@@ -1,0 +1,688 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-10",
+  "validation": "virtual-device validation",
+  "device": "stopwatch",
+  "host": "macOS arm64",
+  "fixture": {
+    "security": "open",
+    "esp32sim_lab_ap_channel": 6,
+    "transport": "Unix socketpair"
+  },
+  "profile": "stopwatch-open-softap-provisioning",
+  "navigation": [
+    {
+      "name": "dismiss_first_run",
+      "before": {
+        "kind": "frame_region_sha256",
+        "frame_size": [
+          466,
+          466
+        ],
+        "region": [
+          109,
+          114,
+          245,
+          42
+        ],
+        "sha256": "16f9cc7de3d1c7e887ccd37590f28968416d865460200d94c5a864e9286a9fe1"
+      },
+      "input": {
+        "kind": "chord",
+        "target": "button",
+        "keys": [
+          "a",
+          "b"
+        ],
+        "seconds": 1.5,
+        "settle_seconds": 1.0
+      }
+    },
+    {
+      "name": "select_settings_card",
+      "before": {
+        "kind": "frame_region_sha256",
+        "frame_size": [
+          466,
+          466
+        ],
+        "region": [
+          170,
+          373,
+          128,
+          32
+        ],
+        "sha256": "daabdb8edc1ade998d991c37f003b9f959ae4875586360bdaaa33b079abce571"
+      },
+      "input": {
+        "kind": "touch",
+        "x": 32,
+        "y": 233,
+        "action": "click",
+        "settle_seconds": 0.6
+      }
+    },
+    {
+      "name": "open_settings",
+      "before": {
+        "kind": "frame_region_sha256",
+        "frame_size": [
+          466,
+          466
+        ],
+        "region": [
+          174,
+          373,
+          118,
+          33
+        ],
+        "sha256": "a61803519e4b75915cf89d726f9b3ac06851eb35418ccefc43e45d495518f72a"
+      },
+      "input": {
+        "kind": "touch",
+        "x": 234,
+        "y": 230,
+        "action": "click",
+        "settle_seconds": 0.6
+      }
+    },
+    {
+      "name": "scroll_to_wifi",
+      "before": {
+        "kind": "frame_region_sha256",
+        "frame_size": [
+          466,
+          466
+        ],
+        "region": [
+          182,
+          34,
+          101,
+          29
+        ],
+        "sha256": "c893a6de7b742a73fa2593c626a41e237e064130f6f874184deabdd4d68210d7"
+      },
+      "input": {
+        "kind": "drag",
+        "x1": 236,
+        "y1": 398,
+        "x2": 236,
+        "y2": 130,
+        "settle_seconds": 0.8
+      }
+    },
+    {
+      "name": "open_wifi",
+      "before": {
+        "kind": "frame_region_sha256",
+        "frame_size": [
+          466,
+          466
+        ],
+        "region": [
+          184,
+          100,
+          95,
+          36
+        ],
+        "sha256": "efeafe6489aec57d29421f777618c582a53c5900fa8243020d5248358f1cbcc0",
+        "vertical_tolerance_px": 12
+      },
+      "input": {
+        "kind": "touch",
+        "x": 234,
+        "y": 132,
+        "action": "click",
+        "settle_seconds": 0.9
+      }
+    },
+    {
+      "name": "enable_wifi",
+      "before": {
+        "kind": "frame_region_sha256",
+        "frame_size": [
+          466,
+          466
+        ],
+        "region": [
+          202,
+          245,
+          63,
+          35
+        ],
+        "sha256": "5e6adc4e1b79f78fb45e249786a2d660245a5bb311a6659428a70630a6e51843"
+      },
+      "input": {
+        "kind": "touch",
+        "x": 340,
+        "y": 160,
+        "action": "click",
+        "settle_seconds": 1.0
+      }
+    }
+  ],
+  "firmware": {
+    "source": "StopWatch Demo Plus V0.6-OPT",
+    "original_sha256": "606aac7831cb4ca2bd45fdac40f0755fc918d1c7772caeaafa7965ef72c64bac",
+    "normalized_sha256": "f735f999d2fe6217f129fcc974edd08b0c5f9c8dca960dbadaa7b8669cf4474b",
+    "factory_nvs_erased": true
+  },
+  "runtime": {
+    "commit": "6647ee1b0f923af638447b461299b08086451a7a",
+    "binary_sha256": "03f4fa6456ad922ca5ba4c391fc04504230db6965043dd13eddf566117a44c42",
+    "board": "stopwatch",
+    "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+    "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7"
+  },
+  "before": {
+    "platform_commit": "f3f88f2e907ffdaf0b03000e45dc894999fb9a53",
+    "admission_trials": 10,
+    "rejected": 10,
+    "guest_runs": 0,
+    "start_load_average": [
+      4.76,
+      7.22,
+      7.01
+    ]
+  },
+  "cold_after": {
+    "passes": 10,
+    "trials": [
+      {
+        "trial": 1,
+        "status": "PASS",
+        "start_load_average": [
+          4.61,
+          6.67,
+          6.82
+        ],
+        "seconds_until_stopped": 18.21,
+        "station_dhcp_after_exit_observed_seconds": 3.03,
+        "station_arp_after_exit_observed_seconds": 4.55,
+        "network_checks": {
+          "peer_dhcp": true,
+          "peer_arp": true,
+          "peer_http_body": true,
+          "captured_dora": true,
+          "captured_http": true,
+          "guest_station_lease": true,
+          "captured_station_dora": true,
+          "peer_save_form": true,
+          "both_dhcp_flows": true,
+          "both_portal_requests": true,
+          "portal_done": true,
+          "portal_exit": true,
+          "station_after_exit_response": true
+        },
+        "identity": {
+          "pcap_sha256": "0ccb25b79d52556b1d9f3b8bc126ea9cad82e27980fb776f636ac7583fa3c4db",
+          "pre_stop_zip_sha256": "e12fb4c751f0676b3215bcbd03e547e51f5410a355642833ad024869af922a46",
+          "serial_sha256": "9670ffac88d3cd2a547e8256ad005de6fe55613b881bbc22d4f2b30b2cf3abae",
+          "final_png_sha256": "96fc712ab124e304d554aec7ec7cfa9401eff5ecb1b2568c204528afdfa7792c"
+        },
+        "all_six_inputs_accepted": true,
+        "guest_got_ip": true,
+        "dhcp_dora_transactions": 2,
+        "bidirectional_tcp_flows": 4,
+        "fixture_released": true,
+        "stopped_history": true
+      },
+      {
+        "trial": 2,
+        "status": "PASS",
+        "start_load_average": [
+          4.12,
+          6.43,
+          6.73
+        ],
+        "seconds_until_stopped": 18.15,
+        "station_dhcp_after_exit_observed_seconds": 3.04,
+        "station_arp_after_exit_observed_seconds": 4.56,
+        "network_checks": {
+          "peer_dhcp": true,
+          "peer_arp": true,
+          "peer_http_body": true,
+          "captured_dora": true,
+          "captured_http": true,
+          "guest_station_lease": true,
+          "captured_station_dora": true,
+          "peer_save_form": true,
+          "both_dhcp_flows": true,
+          "both_portal_requests": true,
+          "portal_done": true,
+          "portal_exit": true,
+          "station_after_exit_response": true
+        },
+        "identity": {
+          "pcap_sha256": "dd982c7dfb2b16a3fec4641525fed914184dc9991cdf1ce112b92e6515c341f1",
+          "pre_stop_zip_sha256": "1749637acfd16bc9a3eee39fbef2c7aa6ddd5c4a8d63aa8a5bd455499694b23b",
+          "serial_sha256": "f2ca9f8704c3d7d068097d37df72c7ff20e17819b16ae38a53c5491387205807",
+          "final_png_sha256": "96fc712ab124e304d554aec7ec7cfa9401eff5ecb1b2568c204528afdfa7792c"
+        },
+        "all_six_inputs_accepted": true,
+        "guest_got_ip": true,
+        "dhcp_dora_transactions": 2,
+        "bidirectional_tcp_flows": 4,
+        "fixture_released": true,
+        "stopped_history": true
+      },
+      {
+        "trial": 3,
+        "status": "PASS",
+        "start_load_average": [
+          3.81,
+          6.25,
+          6.66
+        ],
+        "seconds_until_stopped": 18.27,
+        "station_dhcp_after_exit_observed_seconds": 3.04,
+        "station_arp_after_exit_observed_seconds": 4.56,
+        "network_checks": {
+          "peer_dhcp": true,
+          "peer_arp": true,
+          "peer_http_body": true,
+          "captured_dora": true,
+          "captured_http": true,
+          "guest_station_lease": true,
+          "captured_station_dora": true,
+          "peer_save_form": true,
+          "both_dhcp_flows": true,
+          "both_portal_requests": true,
+          "portal_done": true,
+          "portal_exit": true,
+          "station_after_exit_response": true
+        },
+        "identity": {
+          "pcap_sha256": "8c346e45e86e61d163e1f0fc9143ea23aaf4a97c0d6e2dde924c415ad5536e7d",
+          "pre_stop_zip_sha256": "6ca4717ca4b0b400e9eaec847e4df9f0af873341f087314ebbdce7dc87e87cf9",
+          "serial_sha256": "c88fccd7354e4fd7312fa4af8b19999eea2058cde3b3428750bb61929961b25a",
+          "final_png_sha256": "96fc712ab124e304d554aec7ec7cfa9401eff5ecb1b2568c204528afdfa7792c"
+        },
+        "all_six_inputs_accepted": true,
+        "guest_got_ip": true,
+        "dhcp_dora_transactions": 2,
+        "bidirectional_tcp_flows": 4,
+        "fixture_released": true,
+        "stopped_history": true
+      },
+      {
+        "trial": 4,
+        "status": "PASS",
+        "start_load_average": [
+          4.25,
+          6.2,
+          6.63
+        ],
+        "seconds_until_stopped": 18.28,
+        "station_dhcp_after_exit_observed_seconds": 3.05,
+        "station_arp_after_exit_observed_seconds": 4.57,
+        "network_checks": {
+          "peer_dhcp": true,
+          "peer_arp": true,
+          "peer_http_body": true,
+          "captured_dora": true,
+          "captured_http": true,
+          "guest_station_lease": true,
+          "captured_station_dora": true,
+          "peer_save_form": true,
+          "both_dhcp_flows": true,
+          "both_portal_requests": true,
+          "portal_done": true,
+          "portal_exit": true,
+          "station_after_exit_response": true
+        },
+        "identity": {
+          "pcap_sha256": "a8ccc21dcf214d610686019c4cf7564a649150c8b883fd564e3c17e8abe6514f",
+          "pre_stop_zip_sha256": "dd17eda5348b8a3007dd37e642bc161fabf3d7431cedbe069151f7a0dd919242",
+          "serial_sha256": "3b36a7acc011cadecb65969a3d7bed1a17b885c04e6d062ff6a233848a2804c5",
+          "final_png_sha256": "96fc712ab124e304d554aec7ec7cfa9401eff5ecb1b2568c204528afdfa7792c"
+        },
+        "all_six_inputs_accepted": true,
+        "guest_got_ip": true,
+        "dhcp_dora_transactions": 2,
+        "bidirectional_tcp_flows": 4,
+        "fixture_released": true,
+        "stopped_history": true
+      },
+      {
+        "trial": 5,
+        "status": "PASS",
+        "start_load_average": [
+          4.66,
+          6.19,
+          6.62
+        ],
+        "seconds_until_stopped": 18.3,
+        "station_dhcp_after_exit_observed_seconds": 3.04,
+        "station_arp_after_exit_observed_seconds": 4.55,
+        "network_checks": {
+          "peer_dhcp": true,
+          "peer_arp": true,
+          "peer_http_body": true,
+          "captured_dora": true,
+          "captured_http": true,
+          "guest_station_lease": true,
+          "captured_station_dora": true,
+          "peer_save_form": true,
+          "both_dhcp_flows": true,
+          "both_portal_requests": true,
+          "portal_done": true,
+          "portal_exit": true,
+          "station_after_exit_response": true
+        },
+        "identity": {
+          "pcap_sha256": "d7b1445d4b9c0457eea3d25e60289cd4c4ce69d5df43daa739e57583320eaf5e",
+          "pre_stop_zip_sha256": "0aaa921f6286a79ea34b44f7500abefba55d70df0e8722b940a14c1e239266a8",
+          "serial_sha256": "d2a091a4916f24e94dbc80ef02640d1c86119c014f34072374a474cd5f820293",
+          "final_png_sha256": "96fc712ab124e304d554aec7ec7cfa9401eff5ecb1b2568c204528afdfa7792c"
+        },
+        "all_six_inputs_accepted": true,
+        "guest_got_ip": true,
+        "dhcp_dora_transactions": 2,
+        "bidirectional_tcp_flows": 4,
+        "fixture_released": true,
+        "stopped_history": true
+      },
+      {
+        "trial": 6,
+        "status": "PASS",
+        "start_load_average": [
+          4.78,
+          6.12,
+          6.58
+        ],
+        "seconds_until_stopped": 18.24,
+        "station_dhcp_after_exit_observed_seconds": 3.05,
+        "station_arp_after_exit_observed_seconds": 4.58,
+        "network_checks": {
+          "peer_dhcp": true,
+          "peer_arp": true,
+          "peer_http_body": true,
+          "captured_dora": true,
+          "captured_http": true,
+          "guest_station_lease": true,
+          "captured_station_dora": true,
+          "peer_save_form": true,
+          "both_dhcp_flows": true,
+          "both_portal_requests": true,
+          "portal_done": true,
+          "portal_exit": true,
+          "station_after_exit_response": true
+        },
+        "identity": {
+          "pcap_sha256": "10d55fb410b471c7c8d7bfc4bb60f673a149a66fb45accf70d576de3488f1518",
+          "pre_stop_zip_sha256": "7018be4acce7b1bae2dabe7f3b3b6d5fb05d409e916512f4bd36f658a43548ee",
+          "serial_sha256": "b4c626192cf6f5ab46eecde6a4b75da11dd3aad8de51d73d6ae98d66c310b4f9",
+          "final_png_sha256": "96fc712ab124e304d554aec7ec7cfa9401eff5ecb1b2568c204528afdfa7792c"
+        },
+        "all_six_inputs_accepted": true,
+        "guest_got_ip": true,
+        "dhcp_dora_transactions": 2,
+        "bidirectional_tcp_flows": 4,
+        "fixture_released": true,
+        "stopped_history": true
+      },
+      {
+        "trial": 7,
+        "status": "PASS",
+        "start_load_average": [
+          4.49,
+          5.97,
+          6.52
+        ],
+        "seconds_until_stopped": 18.17,
+        "station_dhcp_after_exit_observed_seconds": 3.01,
+        "station_arp_after_exit_observed_seconds": 4.52,
+        "network_checks": {
+          "peer_dhcp": true,
+          "peer_arp": true,
+          "peer_http_body": true,
+          "captured_dora": true,
+          "captured_http": true,
+          "guest_station_lease": true,
+          "captured_station_dora": true,
+          "peer_save_form": true,
+          "both_dhcp_flows": true,
+          "both_portal_requests": true,
+          "portal_done": true,
+          "portal_exit": true,
+          "station_after_exit_response": true
+        },
+        "identity": {
+          "pcap_sha256": "a50c2f22d51a72810c7b7d9a263b691cc11861daee342a0c6c17f20eeb5841e8",
+          "pre_stop_zip_sha256": "4195031f0e440006072f99189ed7a8e4decb7f0e66e6965c2e5ef0ab6cf90992",
+          "serial_sha256": "7f0d618f63a839a69c0f380e44210ff3ddc8934976922f5557462d543d021181",
+          "final_png_sha256": "96fc712ab124e304d554aec7ec7cfa9401eff5ecb1b2568c204528afdfa7792c"
+        },
+        "all_six_inputs_accepted": true,
+        "guest_got_ip": true,
+        "dhcp_dora_transactions": 2,
+        "bidirectional_tcp_flows": 4,
+        "fixture_released": true,
+        "stopped_history": true
+      },
+      {
+        "trial": 8,
+        "status": "PASS",
+        "start_load_average": [
+          4.51,
+          5.9,
+          6.48
+        ],
+        "seconds_until_stopped": 18.25,
+        "station_dhcp_after_exit_observed_seconds": 3.02,
+        "station_arp_after_exit_observed_seconds": 4.55,
+        "network_checks": {
+          "peer_dhcp": true,
+          "peer_arp": true,
+          "peer_http_body": true,
+          "captured_dora": true,
+          "captured_http": true,
+          "guest_station_lease": true,
+          "captured_station_dora": true,
+          "peer_save_form": true,
+          "both_dhcp_flows": true,
+          "both_portal_requests": true,
+          "portal_done": true,
+          "portal_exit": true,
+          "station_after_exit_response": true
+        },
+        "identity": {
+          "pcap_sha256": "d3daaa185ad9bbe7d593b4db6271cc127ed1a3f8436831f839faf489719a1b90",
+          "pre_stop_zip_sha256": "e03189b05e4906c68a66d020cb6adc2f9b6dd943aee78f97cce066b0c35cb1cd",
+          "serial_sha256": "fd0f10b98f6fd65df2b3de1017594a58e9ae716708b354b500c8d0786b3fbb0d",
+          "final_png_sha256": "96fc712ab124e304d554aec7ec7cfa9401eff5ecb1b2568c204528afdfa7792c"
+        },
+        "all_six_inputs_accepted": true,
+        "guest_got_ip": true,
+        "dhcp_dora_transactions": 2,
+        "bidirectional_tcp_flows": 4,
+        "fixture_released": true,
+        "stopped_history": true
+      },
+      {
+        "trial": 9,
+        "status": "PASS",
+        "start_load_average": [
+          4.34,
+          5.78,
+          6.42
+        ],
+        "seconds_until_stopped": 18.26,
+        "station_dhcp_after_exit_observed_seconds": 3.04,
+        "station_arp_after_exit_observed_seconds": 4.57,
+        "network_checks": {
+          "peer_dhcp": true,
+          "peer_arp": true,
+          "peer_http_body": true,
+          "captured_dora": true,
+          "captured_http": true,
+          "guest_station_lease": true,
+          "captured_station_dora": true,
+          "peer_save_form": true,
+          "both_dhcp_flows": true,
+          "both_portal_requests": true,
+          "portal_done": true,
+          "portal_exit": true,
+          "station_after_exit_response": true
+        },
+        "identity": {
+          "pcap_sha256": "6586f337562d676af27193ec0218127d78793e0e1ec8b8eb67041d4c0b47d83a",
+          "pre_stop_zip_sha256": "cb3df22a9df3d5b995c9d3478c9f4600e9a4454134ab5e63862d223e890e6fb3",
+          "serial_sha256": "26d1648c399a0c3bb578bcbdd1e0c45e3d9d8159d39561a061ee339b76343ba1",
+          "final_png_sha256": "96fc712ab124e304d554aec7ec7cfa9401eff5ecb1b2568c204528afdfa7792c"
+        },
+        "all_six_inputs_accepted": true,
+        "guest_got_ip": true,
+        "dhcp_dora_transactions": 2,
+        "bidirectional_tcp_flows": 4,
+        "fixture_released": true,
+        "stopped_history": true
+      },
+      {
+        "trial": 10,
+        "status": "PASS",
+        "start_load_average": [
+          4.47,
+          5.71,
+          6.39
+        ],
+        "seconds_until_stopped": 17.79,
+        "station_dhcp_after_exit_observed_seconds": 2.53,
+        "station_arp_after_exit_observed_seconds": 4.05,
+        "network_checks": {
+          "peer_dhcp": true,
+          "peer_arp": true,
+          "peer_http_body": true,
+          "captured_dora": true,
+          "captured_http": true,
+          "guest_station_lease": true,
+          "captured_station_dora": true,
+          "peer_save_form": true,
+          "both_dhcp_flows": true,
+          "both_portal_requests": true,
+          "portal_done": true,
+          "portal_exit": true,
+          "station_after_exit_response": true
+        },
+        "identity": {
+          "pcap_sha256": "c0da8d4d2161530315bae9bc250c33771d8f6a260659a172c2b5d030236860dc",
+          "pre_stop_zip_sha256": "c00a2ac6a4e5dd5baa53473e83df48b5df5ef45504e9d6f22e7f770f78d37703",
+          "serial_sha256": "31ead01b9d949561b8d08ac9957db044d5aaeb15a3523bfb7793f3e310c04944",
+          "final_png_sha256": "96fc712ab124e304d554aec7ec7cfa9401eff5ecb1b2568c204528afdfa7792c"
+        },
+        "all_six_inputs_accepted": true,
+        "guest_got_ip": true,
+        "dhcp_dora_transactions": 2,
+        "bidirectional_tcp_flows": 4,
+        "fixture_released": true,
+        "stopped_history": true
+      }
+    ],
+    "station_dhcp_median_seconds_after_exit_response_observed": 3.04,
+    "station_arp_median_seconds_after_exit_response_observed": 4.555,
+    "observer_poll_seconds": 0.5,
+    "wifi_trace": false,
+    "host_ip_backends": 0
+  },
+  "historical_qemu": {
+    "candidate_sha256": "67e78237fe35a1b81b0e2e3070c72b7e415dc4bf22e3506162c78a2c51da609a",
+    "control_sha256": "5b8b3f24b9d2c757a21b1d17d635218348167d258b3e3677b69c3196cdf5d4db",
+    "candidate_results": [
+      "PARTIAL",
+      "PARTIAL"
+    ],
+    "failed_stage": "station-dhcp-arp",
+    "scope": "Untraced November 23 QEMU comparison. The historical race was not re-run or attributed to a code defect."
+  },
+  "saved_reset": {
+    "status": "PASS",
+    "start_load_average": [
+      9.67,
+      7.93,
+      7.02
+    ],
+    "cold_zip_sha256": "8ff9481933f04a04a8430bf0a8d9d5f2ed1179d1c905e82910d2679805bdd2c7",
+    "pre_reset_pcap_prefix_sha256": "61e1140200d083b61bce168ff4a307ee079c37c43a9d86851710ef342665f7f9",
+    "pre_reset_pcap_prefix_bytes": 91441,
+    "warm_zip_sha256": "ec4f99ee192126cfccf98f63b313178ef51e84269ff03f096f70f0e56e09536c",
+    "warm_pcap_sha256": "1b9c0bee617411f8573fff8b51ae8c9291f3f9ed122141f844af330e1a29ad53",
+    "warm_network_checks": {
+      "guest_station_lease": true,
+      "captured_station_dora": true
+    },
+    "new_capture_generation": 2,
+    "dhcp_dora_transactions": 3,
+    "stopped_history": true
+  },
+  "default_stock_uiflow2": {
+    "status": "PASS",
+    "start_load_average": [
+      7.72,
+      7.61,
+      6.93
+    ],
+    "original_sha256": "2d97255a3f1429234606a5e7e68cbe16f5856068c310043979e9eb6c10507513",
+    "frame_rgb_sha256": "c891e9c8f64c8b17f66b19de140c145a0c21ae77f7dc5299c2bd08461dea5046",
+    "dora_transactions": 1,
+    "pcap_sha256": "3a654e169b4c785d387d7e0e98c4b4d9ad2c7df5f7fd9ac2a36ce626e53ba162",
+    "pre_stop_zip_sha256": "83ddf444268eaf2268b9616b974973f6687a631b4f3e29eb684f0355ef69be54",
+    "stopped_history": true
+  },
+  "saved_review_sta": {
+    "status": "PASS",
+    "start_load_average": [
+      7.51,
+      7.57,
+      6.92
+    ],
+    "saved_nvs_sha256": "6e1f5296e41a7f2a3ed94e2898d030e10d259cb6d9e2f0fbef90d6f6c87974fd",
+    "pcap_sha256": "7e65a1a7bf7d1494ec78afe0480878765988b60aa6de2004623609708ea95f02",
+    "pre_stop_zip_sha256": "833a0b6f3ce0a10920b3aff5a840fc93f878d5fb8c05ec5967a04fb32eb578ba",
+    "stopped_history": true
+  },
+  "neighboring": {
+    "display": {
+      "status": "PASS",
+      "start_load_average": [
+        7.51,
+        7.57,
+        6.92
+      ],
+      "original_sha256": "9fa714f4ef1833334510f684104730ec534273f9d3d2c3ea386eb9f2b0a09fca",
+      "pre_stop_zip_sha256": "6fd62bf44d0b851889011c94b67c7eb2ad1d056a54346041330dce9d476220ff",
+      "stopped_history": true,
+      "observations": {
+        "frame_predicates_pass": true,
+        "samples": 4,
+        "changed_pixels": 217156,
+        "required_changed_pixels": 150,
+        "size": [
+          466,
+          466
+        ]
+      }
+    },
+    "quickstart-bargraph": {
+      "status": "PASS",
+      "start_load_average": [
+        7.51,
+        7.57,
+        6.92
+      ],
+      "original_sha256": "beb467f6f65749b4656fabe39a570ab5d8e208b4b2dc6a1d8439202d7a5e39f0",
+      "pre_stop_zip_sha256": "024cff7213b7519ce64f178ee60e9ea8b2be34af50e1ae3c6180263cb0e9d75d",
+      "stopped_history": true,
+      "observations": {
+        "frame_predicates_pass": true,
+        "samples": 3,
+        "changed_pixels": 57062,
+        "required_changed_pixels": 150,
+        "size": [
+          466,
+          466
+        ]
+      }
+    }
+  }
+}

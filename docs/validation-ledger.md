@@ -42,6 +42,73 @@ SHA-256 `03c5752dc7a3162236b69f385e1b8873e58ee48674f80473223a8bcddb4becba`）
 来宾级写入在官方镜像内 `abort()`，撤权前运行时同样复现，记为既有镜像行为；
 NanoC6 复位后不重新关联虚拟 AP 也在撤权前运行时复现，登记为 C6 模型缺口。
 [逐会话哈希、对照与 NOT RUN](evidence/2026-12-10-native-uiflow-cloud/README.md#第三次复核映射加载器写入与默认板型复测)。
+## 2026-12-10 StopWatch 原版冷启动配网迁移至 esp32sim
+
+同一份原版 Demo Plus V0.6-OPT、空 NVS。平台 `f3f88f2e…` 在来宾启动前
+拒绝 10/10 次 `runtime=esp32sim` 门户请求，错误为 `invalid_network`。
+平台接入已有双角色 Wi-Fi 中继后，使用同一 esp32sim 提交 `6647ee1b…`、
+二进制 `03f4fa64…`、S3 ROM `c0ce0f33…`，冷启动串行 10/10 PASS。
+启动时 1 分钟负载为 3.81–4.78。六个实际按键和触摸输入完成原应用导航，
+每轮四个 HTTP 阶段、2 次 DORA 与 4 条双向 TCP 流均可见。
+串口记录 `Config exit requested from web`、`Starting station` 和 `Got IP`，
+画面显示 Connected，来宾应答 STA ARP。每轮先导出 ZIP，再以 `purge=0`
+停机会话并确认释放 fixture。相对 `/exit` 完成的观测中位数为 DHCP 3.04 秒、
+ARP 4.56 秒，轮询精度 0.5 秒。固件、协议断言和等待上限沿用原 case。
+保存重启复验取得第三次 DORA，并以新抓包区间验证重新取址与 ARP。
+同运行时的 UIFlow2 v2.5.5 默认模式取得非空彩色帧和 DORA。StopWatch 的
+预配网 `review-sta`、Arduino Display 和 Quickstart Bargraph 三条对照均通过。
+
+历史 `67e78237…` 是退役的 QEMU 组合二进制。两次 trace-off PARTIAL 与
+trace-on 对照保留在[历史台账](#2026-11-23-原版-s3-watch-同来宾-wpa2-与只读-http)。
+本轮在现行后端复验了原应用的同一配网流程，历史 QEMU 时序差异仍未归因。
+[逐轮证据](evidence/2026-12-10-stopwatch-provisioning/summary.json)
+
+## 2026-12-10 StopWatch 原版保存重启修复
+
+Virtual-device validation。平台本分支，esp32sim `5e5eb596d1506bff3b87c4d524b8af9c0340c080`
+（[fork PR #56](https://github.com/m5agent/esp32sim/pull/56)，按服务补丁构建的二进制
+`abc718de1eeb6c4782b56e19d85687f6b9c3ba011ac7c100d37c3d96484c8177`），原版固件
+`606aac7831cb4ca2bd45fdac40f0755fc918d1c7772caeaafa7965ef72c64bac`。
+根因：请求 `RST_POWERON` 的主机复位只锁存原因码，却保留内部 SRAM 与整个 RTC 域，
+来宾 Wi-Fi 驱动因此面对与断电视图不一致的保留状态；同一次复位后，中继的接入点
+还保留上一会话的 station 关联与队列。保存重启后首启的 STA 连接走 PHY 寄存器写路径，
+寄存器窗口溢出把栈写到 `0x3fcc62a0`，距 2816 字节 `sys_evt` 栈底仅 24 字节，下一次调用
+越过 canary。修复后同一镜像冷启动 5/5、保存重启 5/5（服务 reset 1 次、
+`reset_count=1`、`reset_reason=1`、复位后首启内取址，无 panic/栈溢出/额外
+`RTC_SW_CPU_RST`）、StopWatch 与 CoreS3 默认 UIFlow2 各 1/1；起跑负载 3.49–5.71。
+钉住的 fork head `92fc06f5…` 构建 `93d24852…` 复跑：保存重启 5/5、两款默认
+UIFlow2 1/1，冷启动 4/5；一轮冷启动在门户退出后的 STA 连接仍触发同一 `sys_evt`
+栈溢出并进入 `RTC_SW_CPU_RST` 重试循环，该失败保留。完整串口与堆栈观察见
+[修复证据](evidence/2026-12-10-stopwatch-save-reset/README.md)，先前失败保留在下一节。
+
+独立复审在同一平台、同一镜像和同一受控服务上串行对比冷启动：base `8c0f0431…`
+15/15（起跑负载 3.50–4.87），head `92fc06f5…` 15/15（3.40–4.49），每轮
+16.6–17.7 s，各只有一次 `POWERON`、无栈溢出；加上实现者 4/5 中的一次失败，
+head 合计 18/19。冷启动不经过主机 `RST_POWERON`，本次复位域/中继修改不在该
+路径上。CoreS3 的 API-01 七种触发各两次全矩阵 PASS；同固件主机复位后
+`WARM_BOOT count=0 raw=1 store=0`，RTC_NOINIT 被清除。Nesso N1（C6）同一探针
+得到 `count=14 raw=1`，即主机复位仍保留 RTC 域/NOINIT，登记为 RUNTIME-13
+既有跨芯片缺口，不由本 PR 引入。
+
+合并 fork 提交 `7d29ed945cec3066def4c1d7b05c6375e34c40d4`（tag
+`m5-milestone-stopwatch-reset-20261210`，构建 `ae0f1c3d…`，平台已变基到 #449）
+后同一原版镜像冷启动 5/5、保存重启 5/5。`#449` 已把裸默认网络改为 scoped cloud
+egress；#447 的 restricted station 路径改为显式
+`network={"profile":"esp32sim-sta","mode":"restricted"}`，StopWatch 与 CoreS3
+各 1/1（1 次 DORA、非空彩色帧）。该镜像不在串口打印 IP，以 PCAP DORA 与画面为准。
+
+## 2026-12-10 StopWatch 原版保存重启失败
+
+Virtual-device validation。平台 `b5defab8855b05b85b0c121f5d4ee716e27d05ce`，
+esp32sim `8c0f0431ec81017cfc0cfaf62835856c13fbe2e9`，二进制
+`315a2ce5b25f31b577213d353c27edf6bfeb649cc8908bb3e01f6c9d7dc398ae`，
+原版固件 SHA-256 `606aac7831cb4ca2bd45fdac40f0755fc918d1c7772caeaafa7965ef72c64bac`。
+独立复审的两轮保存重启均为 FAIL。一次服务 reset 触发 `POWERON`，首轮
+扫描找到 AP 后发生 `sys_evt` 栈溢出，随后来宾以 `RTC_SW_CPU_RST` 自启并
+完成第三次 DORA 和 ARP。原验证在 `6647ee1b…` 上记录一次明确无崩溃的
+保存重启完整串口，两个结果保留各自身份。
+[独立复审](https://github.com/m5agent/agent-work-logs/blob/dc9ec9c00007e01a9737039a6980378c6db708f3/records/m5stack-esp-emulator/2026-12-10-stopwatch-provisioning/followups/2026-12-10-independent-review/report.md)
+· [复现与严格串口门禁](../tests/network/stopwatch_provisioning/README.md)
 
 ## 2026-12-10 原生 Device Service 默认 Wi-Fi
 
@@ -1568,7 +1635,7 @@ PMF、其它 cipher、通用桥接/rekey、Linux、浏览器和物理 RF/安全�
 未提交 Burner。复现入口见[同原版 runner](../tests/network/native_s3_watch_wpa2/README.md)。
 
 平台完整 2529 项通过（11 skipped），22 项文档检查与四项生成器检查通过。
-组合运行时仍禁止提升：同原版 StopWatch、同当前 Device Service/config/input 下，
+该 QEMU 组合当时禁止提升。同原版 StopWatch、同当时 Device Service/config/input 下，
 `67e78237…` 两次仅完成门户，退出后 STA 配网分别等待中/超时；
 旧 `5b8b3f24…` 对照完成四个 HTTP 阶段和后续 STA DORA/ARP。
 该差异尚未定位，不能用 S3-watch 的 PASS 覆盖旧模式回归。
