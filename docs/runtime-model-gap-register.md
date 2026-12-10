@@ -362,6 +362,35 @@ RAW8 旁路。两张图各三帧经 DW-GDMA 写入来宾 PSRAM，CRC32 与 SHA-2
 关闭条件为同一原版 BIN 启用传感器并持续完成 DMA，同时显示预览。
 [两条路径的证据](evidence/2026-12-11-tab5-csi/summary.json)
 
+阻塞点的范围可以按来宾源码收紧。M5TabOS 0.9.2 的 Camera 走 esp_video
+2.0.1 的 `/dev/video0` V4L2 路径（[公开源码](https://github.com/cparadaa/M5TabOS-sistema/tree/6863ad1a28e1abf7637194445c773fb79606e3f2)，
+`main/hal/tab5_camera.cpp` 与 `main/app_camera/app_camera.cpp`）。启流由
+`esp_video` 的 `csi_video_start` 依次执行 CSI 控制器启动、`esp_video_isp_start_by_csi`
+和传感器 `S_STREAM`（esp_video 2.0.1 `src/device/esp_video_csi_device.c`）。
+来宾串口最后一条应用日志是 `VIDIOC_S_FMT` 返回后的 `capturando:`，
+之后 SCCB 没有 `0x0100=1`，因此卡点在上述三段之内，而不是 SCCB 初始化表
+或传感器探测。运行态证据只有按应用标签过滤后的串口行，不能区分
+“返回错误并打印”与“永久等待”，需一次不过滤的串口采集。模型侧
+`esp32p4/src/isp.rs` 只建模 `CNTL`/`FRAME_CFG` 和 0x64/0x68/0x70 读值，
+`0x500a1 "ISP" (isp) => []` 没有中断源，也没有 AE/AWB 统计寄存器，
+所以 ISP 流水线的启动和统计路径无法按原版完成。下一步用 esp_video 2.0.1
+夹具（同一 `esp_video_init` + `S_FMT` + `REQBUFS` + `STREAMON` 顺序）
+定位首个失败调用，再决定是否补 ISP 中断与统计面。
+
+### ESP32-P4：SHA DMA 输入未接线
+
+首轮 Tab5 CSI 夹具（合并镜像 `8d555850409c547dbf00c0ff0e824d3407a2f58eb0bcf0bb41488316d70cce79`）
+在三次 DW-GDMA 完成后停在 `sha_hal_wait_idle`。来宾通过 mbedtls
+硬件 SHA 计算 PSRAM 缓冲区的摘要：写 `SHA_DMA_START`（0x1c）后轮询
+`SHA_BUSY`（0x18）。`esp-periph/src/sha.rs` 在 DMA_START/CONTINUE 时
+置起 `busy`/`dma_pending`，但只有 ESP32-S3、C3 与 C6 的总线调用
+`dma_step`；P4（`esp32p4/src`）没有 SHA DMA 服务，`busy` 永不回落，
+等待循环因此不返回。这不是 CSI/DW-GDMA 的缺陷：同一次会话的三帧
+DMA 完成在卡住前已成立。关闭条件为在 P4 侧按 GDMA/AXI DMA 描述符
+链实现 SHA DMA 输入并清除 `SHA_BUSY`，再用同一硬件 SHA 夹具取得与
+软件摘要一致的 32 字节结果。当前夹具因此改用软件 SHA-256
+（`# CONFIG_MBEDTLS_HARDWARE_SHA is not set`）。
+
 ### Tab5：原版 Flash 可见性、跨核暂停与等待
 
 2026-12-09 退役冻结 esp-emu 的 CPU1 交接、缓存窗口、指令批量及 Part 专属诊断。

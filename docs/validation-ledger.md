@@ -6136,7 +6136,7 @@ v5.5.5 原驱动夹具。CAM_RST 拉低时 SCCB NACK，释放后芯片 ID 为
 CRC32 分别为 `6ef5091c` 和 `7c9f530f`，SHA-256 均与独立 Bayer 图案
 预期一致。CSI 调试日志无 FIFO stall，会话均无复位并已导出证据再释放。
 首轮硬件摘要夹具完成三帧 DMA 后卡在 `sha_hal_wait_idle`，改用软件摘要
-重新取证。M5TabOS 0.9.2 Camera 到达传感器探测与 RGB565 选择，首帧 PARTIAL。
+重新取证（P4 SHA DMA 输入未接线，见[缺口登记](runtime-model-gap-register.md#esp32-p4sha-dma-输入未接线)）。M5TabOS 0.9.2 Camera 到达传感器探测与 RGB565 选择，首帧 PARTIAL。
 独立 SCCB 跟踪在点击后 26 秒内只观察到 0x0100 写入 0，CSI DMA 完成数为 0。
 [构建与复现](../tests/firmware/tab5_csi/README.md) ·
 [固件、运行时、串口和图像哈希](evidence/2026-12-11-tab5-csi/summary.json)

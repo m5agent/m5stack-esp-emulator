@@ -371,6 +371,14 @@ Tab5 CSI 数字旁路已由官方 SC202CS 驱动夹具通过；M5TabOS 0.9.2 Cam
   数据面。验收同时绑定原版 P4 与 C6 镜像，验证 98TAB5 的 BLE HID 枚举及输入、
   M5TabOS 的 BLE 扫描或连接，以及已验证 Hosted Wi-Fi 的回归。
   [当前 sidecar 边界](runtime-model-gap-register.md#tab5esp-hosted-bluetooth)
+- `TAB5-01-ISP`：M5TabOS Camera 的 esp_video 2.0.1 启流段（CSI 启动 →
+  `esp_video_isp_start_by_csi` → 传感器 `S_STREAM`）内阻塞。P4 ISP 模型
+  缺中断源与 AE/AWB 统计。验收：esp_video 2.0.1 夹具定位首个失败调用，
+  按需补 ISP 中断/统计面，同一原版 BIN 出预览。
+- `P4-SHA-DMA`：P4 SHA DMA 输入未接线，`SHA_DMA_START` 后 `SHA_BUSY`
+  不回落，原版 mbedtls 硬件摘要卡在 `sha_hal_wait_idle`。验收：按 P4
+  GDMA/AXI DMA 描述符链实现 SHA DMA 输入，硬件摘要夹具与软件摘要一致。
+
 
 ## P1：其它专项
 
