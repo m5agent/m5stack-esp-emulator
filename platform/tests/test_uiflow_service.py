@@ -209,6 +209,23 @@ class UIFlowServiceAdmissionTests(ServiceFixture, unittest.TestCase):
                         finally:
                             self.service.delete_session(session_id, purge=False)
 
+
+            self.reference.write_bytes(official)
+            base = store_explicit_base(self.service, data=official)
+            with mock.patch.dict(os.environ, {"M5_ESP32SIM_UIFLOW_CLOUD": "0"}):
+                for request, expected in (
+                    ({}, {"state": "disabled", "reason": "operator_disabled"}),
+                    ({"network": None}, {"state": "disabled"}),
+                ):
+                    result = self.service.create_session({
+                        "device_id": "cores3", "runtime": "esp32sim", "storage": None,
+                        "firmware_id": base["firmware_id"], **request,
+                    })
+                    try:
+                        self.assertEqual(result["cloud_egress"], expected)
+                    finally:
+                        self.service.delete_session(result["session_id"], purge=False)
+
     def test_alias_rejects_every_explicit_kind_before_publishing(self):
         for kind in ("uiflow", "merged", None):
             with self.subTest(kind=kind):
