@@ -1,0 +1,661 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-11",
+  "validation": "virtual-device validation",
+  "platform_source": "f8419d1c2e0ee3df6df8d4ee6d514321b43c9692",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "m5tabos_0_9_2": {
+    "baseline_result": "FAIL: PPA self-test, CPU fallback",
+    "baseline": {
+      "firmware_sha256": "f880f4cfa22242ce5e9dcce486666c4fd458b751ad94d071151dbb32c432b99b",
+      "normalized_flash_sha256": "920071099e74e90f1b0bf26c57e8c2e4d0a7a0b99a1c706447e2182f00949f76",
+      "runtime": {
+        "commit": "505246cfd0cc42090f537bedc526004b29769efb",
+        "binary_sha256": "d013a293b5b3e803dcf60bd28bb6fea7b82a92271dd87006c008a369019e8892",
+        "rom": "esp32p4_rev0_rom.elf",
+        "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+        "board": "m5stack-tab5-auto",
+        "flash_bytes": 16777216,
+        "psram_bytes": 33554432,
+        "coprocessor": {
+          "esp_hosted_version": "2.0.13",
+          "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+          "images_sha256": {
+            "bootloader": "f15f13d257f14c8c132a116bb65a52ab5c149082d0d53c92684850129008e425",
+            "ptable": "0241fa0d2e573dee86756e39fb4181e61ff7218087619cab565b602df55954d6",
+            "otadata": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f",
+            "app": "33d0e47ad5b8802e4f3c0c2feed5a7445e2553b5789b3770153e55fbe2f90a8b"
+          }
+        },
+        "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7"
+      },
+      "session_id_sha256": "08d9aff751002836ffb5c04e7cfdb92b9c9dcd2e864721c35a2c10d0d27f5850",
+      "network": null,
+      "storage": null,
+      "frames": {
+        "welcome": {
+          "width": 720,
+          "height": 1280,
+          "colors": 346,
+          "nonblack": 232553,
+          "png_sha256": "d0a7aeddfcd42a69c657ad58948be400db693aefcef2c0c720930054496110fa",
+          "rgb_sha256": "3cfddb2d61f83e6ce2135d9a0bbf41ada9a458d5e7a184f269ad17ac48788031",
+          "wall_seconds": 7.832
+        },
+        "wizard-next": {
+          "width": 720,
+          "height": 1280,
+          "colors": 410,
+          "nonblack": 183521,
+          "png_sha256": "0de537901df33ca02fdfa22ec447261ec187fb51b6c337e8ecd0d9563cc23d46",
+          "rgb_sha256": "3d06e14e1d97159c4068aa920f601aff681604bc27f80690828b17efc8b63756",
+          "wall_seconds": 9.341
+        },
+        "wizard-network": {
+          "width": 720,
+          "height": 1280,
+          "colors": 346,
+          "nonblack": 362260,
+          "png_sha256": "ccbfe13b78d60113811ebe0c851810c1aede8de2b6f1df6439c6bf7769d2bf4f",
+          "rgb_sha256": "5461e4279c26f6fee4a019054597c0fd27a48d131789dc15c4c4b51c407c4260",
+          "wall_seconds": 10.857
+        },
+        "wizard-offline": {
+          "width": 720,
+          "height": 1280,
+          "colors": 346,
+          "nonblack": 361246,
+          "png_sha256": "4533a6767895759342f9c98dac3ab6ce42c3ab8cdbb6d958b26d030a8a4e5063",
+          "rgb_sha256": "8ec3de9e422dc63eeefcf7310c80d29b69b3770ad8e355cbca6a5fded2488735",
+          "wall_seconds": 12.665
+        },
+        "home": {
+          "width": 720,
+          "height": 1280,
+          "colors": 545,
+          "nonblack": 497899,
+          "png_sha256": "642cf385bd7ecd7df1fda6edd455116bea3f95eb876b3d353dadaaeb712d7a65",
+          "rgb_sha256": "2d3c59b00d9999a093e56c59d3844a2b1c16f4e28f887862ac55a914186dfd00",
+          "wall_seconds": 15.555
+        },
+        "settings": {
+          "width": 720,
+          "height": 1280,
+          "colors": 207,
+          "nonblack": 921600,
+          "png_sha256": "cbf7604547d92baf74b97efdd396ace27b2577813d249382f8132232869a4379",
+          "rgb_sha256": "48dbc474ffb250e14363549f39a6bc5d5f9231dcc2a0e404391c77a4e6890afa",
+          "wall_seconds": 17.089
+        },
+        "home-return": {
+          "width": 720,
+          "height": 1280,
+          "colors": 545,
+          "nonblack": 497899,
+          "png_sha256": "642cf385bd7ecd7df1fda6edd455116bea3f95eb876b3d353dadaaeb712d7a65",
+          "rgb_sha256": "2d3c59b00d9999a093e56c59d3844a2b1c16f4e28f887862ac55a914186dfd00",
+          "wall_seconds": 18.725
+        }
+      },
+      "touch": [
+        {
+          "kind": "touch",
+          "action": "click",
+          "x": 530,
+          "y": 1140,
+          "accepted": true
+        },
+        {
+          "kind": "touch",
+          "action": "click",
+          "x": 530,
+          "y": 1140,
+          "accepted": true
+        },
+        {
+          "kind": "touch",
+          "action": "click",
+          "x": 360,
+          "y": 580,
+          "accepted": true
+        },
+        {
+          "kind": "touch",
+          "action": "click",
+          "x": 530,
+          "y": 1140,
+          "accepted": true
+        },
+        {
+          "kind": "touch",
+          "action": "click",
+          "x": 530,
+          "y": 1140,
+          "accepted": true
+        },
+        {
+          "kind": "touch",
+          "action": "click",
+          "x": 450,
+          "y": 313,
+          "accepted": true
+        },
+        {
+          "kind": "touch",
+          "action": "click",
+          "x": 360,
+          "y": 1245,
+          "accepted": true
+        }
+      ],
+      "console_markers": [
+        "ESP-ROM:esp32p4-20230811",
+        "rst:0x1 (POWERON),boot:0x30f (SPI_FAST_FLASH_BOOT)",
+        "I (533) boot: Loaded app from partition at offset 0x10000",
+        "I (925) M5GFX: M5Tab5 ST touch FW version 03",
+        "I (1618) main: M5tabOS 0.9.2 iniciado - boot concluido",
+        "I (3521) core: abrindo 'Boas-vindas'",
+        "I (3521) orientacao: 'Boas-vindas' abre em pe (720x1280)",
+        "E (3527) quadro: preenchimento por PPA escreveu 0c18 em vez de 0863 - desligado, limpeza pela CPU",
+        "I (9034) core: fechando 'Boas-vindas'",
+        "I (10313) core: abrindo 'Ajustes'",
+        "I (10313) orientacao: 'Ajustes' abre em pe (720x1280)",
+        "I (11556) core: fechando 'Ajustes'"
+      ],
+      "console_sha256": "71d48820d1cb335d3e83156914d2341cc6e607a1e430bb3e16fbab5eb0809c4d",
+      "boot_banners": 1,
+      "app_loads_on_sampled_channel": 1,
+      "reset_count": 0,
+      "panic_count": 0,
+      "guest_time_ns": 13103490000,
+      "panel_scans": [
+        696,
+        754
+      ],
+      "evidence": {
+        "zip_sha256": "dfdcfebe96b537f73823496be33a7e1d3093bb7f7e7602d3f2e7707f2833c116",
+        "zip_bytes": 112942,
+        "zip_entries": [
+          "serial.log",
+          "usb-serial-jtag.log",
+          "uart0.log",
+          "qemu.stdout",
+          "qemu.stderr",
+          "diagnostics/crash.json",
+          "frames/current.png",
+          "runtime/identity.json",
+          "runtime/controller-report.json",
+          "qom/snapshot.json",
+          "manifest.json"
+        ]
+      },
+      "cleanup": {
+        "state": "stopped",
+        "purge": false,
+        "retain_flash": false,
+        "active_leases_after_stop": 0
+      }
+    },
+    "candidate_result": "PASS: PPA self-test and offline home/settings round trip",
+    "candidate": {
+      "firmware_sha256": "f880f4cfa22242ce5e9dcce486666c4fd458b751ad94d071151dbb32c432b99b",
+      "normalized_flash_sha256": "920071099e74e90f1b0bf26c57e8c2e4d0a7a0b99a1c706447e2182f00949f76",
+      "runtime": {
+        "commit": "ad47a529a011cce62d1e31eb6a9394e5786db19c",
+        "binary_sha256": "2bd7b1ed22c1b7b8cb41147b10db84026717652ab0f6b91141c5b0f85c7c7425",
+        "rom": "esp32p4_rev0_rom.elf",
+        "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+        "board": "m5stack-tab5-auto",
+        "flash_bytes": 16777216,
+        "psram_bytes": 33554432,
+        "coprocessor": {
+          "esp_hosted_version": "2.0.13",
+          "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+          "images_sha256": {
+            "bootloader": "f15f13d257f14c8c132a116bb65a52ab5c149082d0d53c92684850129008e425",
+            "ptable": "0241fa0d2e573dee86756e39fb4181e61ff7218087619cab565b602df55954d6",
+            "otadata": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f",
+            "app": "33d0e47ad5b8802e4f3c0c2feed5a7445e2553b5789b3770153e55fbe2f90a8b"
+          }
+        },
+        "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7"
+      },
+      "session_id_sha256": "06e42bf1bdd9874381ca99773a5ce1cf157f46267e868e1959dc067853d93476",
+      "network": null,
+      "storage": null,
+      "frames": {
+        "welcome": {
+          "width": 720,
+          "height": 1280,
+          "colors": 190,
+          "nonblack": 921600,
+          "png_sha256": "37b66d069f51c533418162089a7cabf0216d2ec31b6ccc6084ba00517fd26e35",
+          "rgb_sha256": "1ddc29f0ceb6a965773f688bf2ba4c8d625935acf5f9cb932c8035caf3803057",
+          "wall_seconds": 8.248
+        },
+        "wizard-next": {
+          "width": 720,
+          "height": 1280,
+          "colors": 410,
+          "nonblack": 183521,
+          "png_sha256": "0de537901df33ca02fdfa22ec447261ec187fb51b6c337e8ecd0d9563cc23d46",
+          "rgb_sha256": "3d06e14e1d97159c4068aa920f601aff681604bc27f80690828b17efc8b63756",
+          "wall_seconds": 9.757
+        },
+        "wizard-network": {
+          "width": 720,
+          "height": 1280,
+          "colors": 346,
+          "nonblack": 362260,
+          "png_sha256": "ccbfe13b78d60113811ebe0c851810c1aede8de2b6f1df6439c6bf7769d2bf4f",
+          "rgb_sha256": "5461e4279c26f6fee4a019054597c0fd27a48d131789dc15c4c4b51c407c4260",
+          "wall_seconds": 11.262
+        },
+        "wizard-offline": {
+          "width": 720,
+          "height": 1280,
+          "colors": 346,
+          "nonblack": 361246,
+          "png_sha256": "4533a6767895759342f9c98dac3ab6ce42c3ab8cdbb6d958b26d030a8a4e5063",
+          "rgb_sha256": "8ec3de9e422dc63eeefcf7310c80d29b69b3770ad8e355cbca6a5fded2488735",
+          "wall_seconds": 13.069
+        },
+        "home": {
+          "width": 720,
+          "height": 1280,
+          "colors": 472,
+          "nonblack": 457162,
+          "png_sha256": "ce8ef0e22ce28c7009ac98f58d8a43bcfc41fc77f1b7760928ea7d95dff5cc29",
+          "rgb_sha256": "4ccc5e4bad41309b7046a3ae6724d1df8bba8454ac9cd45da104efdca39eff34",
+          "wall_seconds": 15.904
+        },
+        "settings": {
+          "width": 720,
+          "height": 1280,
+          "colors": 207,
+          "nonblack": 921600,
+          "png_sha256": "cbf7604547d92baf74b97efdd396ace27b2577813d249382f8132232869a4379",
+          "rgb_sha256": "48dbc474ffb250e14363549f39a6bc5d5f9231dcc2a0e404391c77a4e6890afa",
+          "wall_seconds": 17.425
+        },
+        "home-return": {
+          "width": 720,
+          "height": 1280,
+          "colors": 472,
+          "nonblack": 457162,
+          "png_sha256": "ce8ef0e22ce28c7009ac98f58d8a43bcfc41fc77f1b7760928ea7d95dff5cc29",
+          "rgb_sha256": "4ccc5e4bad41309b7046a3ae6724d1df8bba8454ac9cd45da104efdca39eff34",
+          "wall_seconds": 18.989
+        }
+      },
+      "touch": [
+        {
+          "kind": "touch",
+          "action": "click",
+          "x": 530,
+          "y": 1140,
+          "accepted": true
+        },
+        {
+          "kind": "touch",
+          "action": "click",
+          "x": 530,
+          "y": 1140,
+          "accepted": true
+        },
+        {
+          "kind": "touch",
+          "action": "click",
+          "x": 360,
+          "y": 580,
+          "accepted": true
+        },
+        {
+          "kind": "touch",
+          "action": "click",
+          "x": 530,
+          "y": 1140,
+          "accepted": true
+        },
+        {
+          "kind": "touch",
+          "action": "click",
+          "x": 530,
+          "y": 1140,
+          "accepted": true
+        },
+        {
+          "kind": "touch",
+          "action": "click",
+          "x": 450,
+          "y": 313,
+          "accepted": true
+        },
+        {
+          "kind": "touch",
+          "action": "click",
+          "x": 360,
+          "y": 1245,
+          "accepted": true
+        }
+      ],
+      "console_markers": [
+        "ESP-ROM:esp32p4-20230811",
+        "rst:0x1 (POWERON),boot:0x30f (SPI_FAST_FLASH_BOOT)",
+        "I (533) boot: Loaded app from partition at offset 0x10000",
+        "I (925) M5GFX: M5Tab5 ST touch FW version 03",
+        "I (1618) main: M5tabOS 0.9.2 iniciado - boot concluido",
+        "I (3521) core: abrindo 'Boas-vindas'",
+        "I (3521) orientacao: 'Boas-vindas' abre em pe (720x1280)",
+        "I (3527) quadro: limpeza de tela por hardware (PPA) testada e funcionando",
+        "I (9034) core: fechando 'Boas-vindas'",
+        "I (10297) core: abrindo 'Ajustes'",
+        "I (10297) orientacao: 'Ajustes' abre em pe (720x1280)",
+        "I (11585) core: fechando 'Ajustes'"
+      ],
+      "console_sha256": "811d4ac61ebcdde297b4be958273d941ba33f112979552ec50db7391cf122c5a",
+      "boot_banners": 1,
+      "app_loads_on_sampled_channel": 1,
+      "reset_count": 0,
+      "panic_count": 0,
+      "guest_time_ns": 13107220000,
+      "panel_scans": [
+        694,
+        755
+      ],
+      "evidence": {
+        "zip_sha256": "5310c5ad47496c554e444a272bf7adbb138fc2fd6cc9c2a97d9b39b1ebfbbe41",
+        "zip_bytes": 73420,
+        "zip_entries": [
+          "serial.log",
+          "usb-serial-jtag.log",
+          "uart0.log",
+          "qemu.stdout",
+          "qemu.stderr",
+          "diagnostics/crash.json",
+          "frames/current.png",
+          "runtime/identity.json",
+          "runtime/controller-report.json",
+          "qom/snapshot.json",
+          "manifest.json"
+        ]
+      },
+      "cleanup": {
+        "state": "stopped",
+        "purge": false,
+        "retain_flash": false,
+        "active_leases_after_stop": 0
+      }
+    }
+  },
+  "uiflow2_2_5_5": {
+    "result": "PASS: identical stock startup-menu pixels",
+    "baseline": {
+      "firmware_sha256": "979fb10cf27af7f3211e416531c255ffeaaa3415f22c35f41fa06811149733a8",
+      "normalized_flash_sha256": "ac0e5824cd21c7b457faab0b70b7e0a08495ba222b4a2c39b92017f2dd99192e",
+      "runtime": {
+        "commit": "505246cfd0cc42090f537bedc526004b29769efb",
+        "binary_sha256": "d013a293b5b3e803dcf60bd28bb6fea7b82a92271dd87006c008a369019e8892",
+        "rom": "esp32p4_rev0_rom.elf",
+        "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+        "board": "m5stack-tab5-auto",
+        "flash_bytes": 16777216,
+        "psram_bytes": 33554432,
+        "coprocessor": {
+          "esp_hosted_version": "2.0.13",
+          "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+          "images_sha256": {
+            "bootloader": "f15f13d257f14c8c132a116bb65a52ab5c149082d0d53c92684850129008e425",
+            "ptable": "0241fa0d2e573dee86756e39fb4181e61ff7218087619cab565b602df55954d6",
+            "otadata": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f",
+            "app": "33d0e47ad5b8802e4f3c0c2feed5a7445e2553b5789b3770153e55fbe2f90a8b"
+          }
+        },
+        "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7"
+      },
+      "session_id_sha256": "2f50019cef32bab0a7c51fff92c3f61f24c146bd7eb1b49069259def31cab63a",
+      "network": null,
+      "storage": null,
+      "frames": {
+        "boot-menu": {
+          "width": 720,
+          "height": 1280,
+          "colors": 628,
+          "nonblack": 870372,
+          "png_sha256": "10513bfcbead74d40affa85c6f29204e963e8f958e44994caebf326d910ac36e",
+          "rgb_sha256": "58ee44209c0126862b1e45fa12b0dbb09f6df8e5ce8e911ce384e21151595a29",
+          "wall_seconds": 10.847
+        },
+        "boot-menu-repeat": {
+          "width": 720,
+          "height": 1280,
+          "colors": 628,
+          "nonblack": 870372,
+          "png_sha256": "10513bfcbead74d40affa85c6f29204e963e8f958e44994caebf326d910ac36e",
+          "rgb_sha256": "58ee44209c0126862b1e45fa12b0dbb09f6df8e5ce8e911ce384e21151595a29",
+          "wall_seconds": 12.336
+        }
+      },
+      "touch": [],
+      "console_markers": [
+        "ESP-ROM:esp32p4-20230811",
+        "rst:0x1 (POWERON),boot:0x30f (SPI_FAST_FLASH_BOOT)"
+      ],
+      "console_sha256": "f277c7d8aeeb35f9cd2433427d77e36c68eac2e6162d6a65049d39e1f771327c",
+      "boot_banners": 1,
+      "app_loads_on_sampled_channel": 0,
+      "reset_count": 0,
+      "panic_count": 0,
+      "guest_time_ns": 9314590000,
+      "panel_scans": [
+        462,
+        532
+      ],
+      "evidence": {
+        "zip_sha256": "e80897f930dd9c47d9a20f4c8ed47ff92273c355c8a7561a7ae86ee89e076e58",
+        "zip_bytes": 68880,
+        "zip_entries": [
+          "serial.log",
+          "usb-serial-jtag.log",
+          "uart0.log",
+          "qemu.stdout",
+          "qemu.stderr",
+          "diagnostics/crash.json",
+          "frames/current.png",
+          "runtime/identity.json",
+          "runtime/controller-report.json",
+          "qom/snapshot.json",
+          "manifest.json"
+        ]
+      },
+      "cleanup": {
+        "state": "stopped",
+        "purge": false,
+        "retain_flash": false,
+        "active_leases_after_stop": 0
+      }
+    },
+    "candidate": {
+      "firmware_sha256": "979fb10cf27af7f3211e416531c255ffeaaa3415f22c35f41fa06811149733a8",
+      "normalized_flash_sha256": "ac0e5824cd21c7b457faab0b70b7e0a08495ba222b4a2c39b92017f2dd99192e",
+      "runtime": {
+        "commit": "ad47a529a011cce62d1e31eb6a9394e5786db19c",
+        "binary_sha256": "2bd7b1ed22c1b7b8cb41147b10db84026717652ab0f6b91141c5b0f85c7c7425",
+        "rom": "esp32p4_rev0_rom.elf",
+        "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+        "board": "m5stack-tab5-auto",
+        "flash_bytes": 16777216,
+        "psram_bytes": 33554432,
+        "coprocessor": {
+          "esp_hosted_version": "2.0.13",
+          "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+          "images_sha256": {
+            "bootloader": "f15f13d257f14c8c132a116bb65a52ab5c149082d0d53c92684850129008e425",
+            "ptable": "0241fa0d2e573dee86756e39fb4181e61ff7218087619cab565b602df55954d6",
+            "otadata": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f",
+            "app": "33d0e47ad5b8802e4f3c0c2feed5a7445e2553b5789b3770153e55fbe2f90a8b"
+          }
+        },
+        "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7"
+      },
+      "session_id_sha256": "020b64d4f2285cbf8b243c0a995fc23cef872e6c43811e4b31a0ed4fcb35dc7d",
+      "network": null,
+      "storage": null,
+      "frames": {
+        "boot-menu": {
+          "width": 720,
+          "height": 1280,
+          "colors": 628,
+          "nonblack": 870372,
+          "png_sha256": "10513bfcbead74d40affa85c6f29204e963e8f958e44994caebf326d910ac36e",
+          "rgb_sha256": "58ee44209c0126862b1e45fa12b0dbb09f6df8e5ce8e911ce384e21151595a29",
+          "wall_seconds": 10.76
+        },
+        "boot-menu-repeat": {
+          "width": 720,
+          "height": 1280,
+          "colors": 628,
+          "nonblack": 870372,
+          "png_sha256": "10513bfcbead74d40affa85c6f29204e963e8f958e44994caebf326d910ac36e",
+          "rgb_sha256": "58ee44209c0126862b1e45fa12b0dbb09f6df8e5ce8e911ce384e21151595a29",
+          "wall_seconds": 12.239
+        }
+      },
+      "touch": [],
+      "console_markers": [
+        "ESP-ROM:esp32p4-20230811",
+        "rst:0x1 (POWERON),boot:0x30f (SPI_FAST_FLASH_BOOT)"
+      ],
+      "console_sha256": "f277c7d8aeeb35f9cd2433427d77e36c68eac2e6162d6a65049d39e1f771327c",
+      "boot_banners": 1,
+      "app_loads_on_sampled_channel": 0,
+      "reset_count": 0,
+      "panic_count": 0,
+      "guest_time_ns": 9339780000,
+      "panel_scans": [
+        462,
+        533
+      ],
+      "evidence": {
+        "zip_sha256": "db33be826ec6d44573e3dec0d2f40c998cc97d61a5140b584a9331e9ebb95a5d",
+        "zip_bytes": 68880,
+        "zip_entries": [
+          "serial.log",
+          "usb-serial-jtag.log",
+          "uart0.log",
+          "qemu.stdout",
+          "qemu.stderr",
+          "diagnostics/crash.json",
+          "frames/current.png",
+          "runtime/identity.json",
+          "runtime/controller-report.json",
+          "qom/snapshot.json",
+          "manifest.json"
+        ]
+      },
+      "cleanup": {
+        "state": "stopped",
+        "purge": false,
+        "retain_flash": false,
+        "active_leases_after_stop": 0
+      }
+    }
+  },
+  "eco5_idf_5_5_5_probe": {
+    "result": "PASS: seven driver fill cases",
+    "idf_commit": "b774170ff46c393eeb5e495ea37936038d3f4f4f",
+    "firmware_sha256": "c2784aa164cd0acaa8fad9fc339ace04adb2b72fc7901c353583bf2389b9e904",
+    "normalized_flash_sha256": "26fde205b351c1f32e84ec4290a9f2f2219cdeb413c6dddd05359f92502e26c9",
+    "runtime": {
+      "commit": "ad47a529a011cce62d1e31eb6a9394e5786db19c",
+      "binary_sha256": "2bd7b1ed22c1b7b8cb41147b10db84026717652ab0f6b91141c5b0f85c7c7425",
+      "rom": "esp32p4_rev300_rom.elf",
+      "rom_sha256": "90e723f71fe4701adee7e40bfab6971d8ecf5e356f4d5a81e77743248abc3a97",
+      "board": "m5stack-tab5-auto",
+      "flash_bytes": 16777216,
+      "psram_bytes": 33554432,
+      "coprocessor": {
+        "esp_hosted_version": "2.0.13",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "images_sha256": {
+          "bootloader": "f15f13d257f14c8c132a116bb65a52ab5c149082d0d53c92684850129008e425",
+          "ptable": "0241fa0d2e573dee86756e39fb4181e61ff7218087619cab565b602df55954d6",
+          "otadata": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f",
+          "app": "33d0e47ad5b8802e4f3c0c2feed5a7445e2553b5789b3770153e55fbe2f90a8b"
+        }
+      },
+      "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7"
+    },
+    "session_id_sha256": "afe5ea99bfae1651c092b3935c4e559d4ed582301aba2cc80d38d75109488a8f",
+    "network": null,
+    "storage": null,
+    "frames": {},
+    "touch": [],
+    "console_markers": [
+      "ESP-ROM:esp32p4-eco5-20250430",
+      "rst:0x1 (POWERON),boot:0x30f (SPI_FAST_FLASH_BOOT)",
+      "I (30) boot: Loaded app from partition at offset 0x10000",
+      "PPA_PROBE_OK m5tabos-rgb565 bytes=512 pattern=6308",
+      "PPA_PROBE_OK amber-rgb565 bytes=512 pattern=80fe",
+      "PPA_PROBE_OK argb8888 bytes=1024 pattern=33221180",
+      "PPA_PROBE_OK rgb888 bytes=768 pattern=332211",
+      "PPA_PROBE_OK gray-85-86-85 bytes=256 pattern=a1",
+      "PPA_PROBE_OK gray-100-56-100 bytes=256 pattern=a1",
+      "PPA_PROBE_OK uyvy422 bytes=512 pattern=55ffaaff",
+      "PPA_PROBE_PASS"
+    ],
+    "console_sha256": "ccc62c809223461564c5bd06901010194477a954ab435ef3b5ab5950d9dafe74",
+    "boot_banners": 1,
+    "app_loads_on_sampled_channel": 1,
+    "reset_count": 0,
+    "panic_count": 0,
+    "guest_time_ns": 320400000,
+    "evidence": {
+      "zip_sha256": "5e34ca9a300f68a889ffbf9575cd8bba12f466228ff7b9db16d9ca0aac83549e",
+      "zip_bytes": 14547,
+      "zip_entries": [
+        "serial.log",
+        "usb-serial-jtag.log",
+        "uart0.log",
+        "qemu.stdout",
+        "qemu.stderr",
+        "diagnostics/crash.json",
+        "runtime/identity.json",
+        "runtime/controller-report.json",
+        "qom/snapshot.json",
+        "manifest.json"
+      ]
+    },
+    "cleanup": {
+      "state": "stopped",
+      "purge": false,
+      "retain_flash": false,
+      "active_leases_after_stop": 0
+    }
+  },
+  "initial_observer_attempts": [
+    {
+      "status": "INFRA_ERROR",
+      "name": "m5tabos",
+      "reason": "Read runtime identity before the asynchronous session had populated flash metadata",
+      "zip_sha256": "aa748739c6a199683348661602eb38c8e554f380ea246b8bce5845f12a9f3d2c"
+    },
+    {
+      "status": "INFRA_ERROR",
+      "name": "uiflow",
+      "reason": "Read runtime identity before the asynchronous session had populated flash metadata",
+      "zip_sha256": "ef649e727fc9b9a1334518cc46a27593b2bb1d5a913af168210e84673b92b411"
+    },
+    {
+      "status": "INFRA_ERROR",
+      "name": "P4 ECO5 probe",
+      "reason": "Combined console duplicated UART and USB Serial/JTAG; the separate USB stream contains one boot and seven passing fill vectors",
+      "zip_sha256": "5e34ca9a300f68a889ffbf9575cd8bba12f466228ff7b9db16d9ca0aac83549e"
+    }
+  ],
+  "not_run": [
+    "physical Tab5",
+    "stock Tab5 browser-WASM boot",
+    "full peripheral matrix"
+  ]
+}

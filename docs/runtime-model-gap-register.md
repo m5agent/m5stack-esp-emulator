@@ -167,6 +167,24 @@ Core2 AWS 原版的最终显示复验通过，但串口中的 BMI270 加速度/�
 
 ## 已关闭缺口
 
+### Tab5：PPA 填充输出格式
+
+**FIXED（virtual-device validation）。** 原版 M5TabOS 0.9.2 的 P4 PPA 自检在旧
+运行时把 `BLEND_FIX_PIXEL=0xFF080C18` 截为 `0x0c18`，随后回退到 CPU 清屏。
+候选运行时按 `BLEND_TX_CM` 打包，RGB565 写回 `0x0863`。同一原版串口记录
+`limpeza de tela por hardware (PPA) testada e funcionando`，离线主页和设置往返通过。
+同固件旧运行时的失败保留。
+
+RGB565 逐通道保留高位。官方 `ppa_transform` 的琥珀色 `0xFFFFD000` 对应
+`0xFE80`，与 golden 图的 RGB(255,211,0) 边框一致。P4 ECO5 还接受直接
+GRAY8 字节和预打包 UYVY422。ESP-IDF v5.5.5 公共头文件在系数 API 描述中列出
+`ppa_do_fill`，其填充配置单独传入灰度值，v6.1 底层说明明确将填充排除在
+RGB→GRAY 系数的适用范围之外。
+[同会话证据与复现](validation-ledger.md#2026-12-11-tab5-ppa-填充输出格式) ·
+[ESP-IDF RGB565/UYVY 实机测试](https://github.com/espressif/esp-idf/blob/b774170ff46c393eeb5e495ea37936038d3f4f4f/components/esp_driver_ppa/test_apps/main/test_ppa.c#L593) ·
+[v6.1 底层系数范围](https://github.com/espressif/esp-idf/blob/fff9895c82d744c7237be8847347bdd1b07c6643/components/esp_hal_ppa/esp32p4/include/hal/ppa_ll.h#L131) ·
+[IDF 示例 golden](https://github.com/espressif/esp-idf/blob/d59e7cf1e6aae383cfccb41a9c9994a5e9abf47c/examples/peripherals/ppa/ppa_transform/golden_result.ppm)
+
 ### RUNTIME-01：C6 软件复位后 chip-id 错误
 
 | 字段 | 当前值 |
@@ -428,22 +446,6 @@ DMA 完成在卡住前已成立。关闭条件为在 P4 侧按 GDMA/AXI DMA 描�
 关闭条件包括在有 Bluetooth 的 sidecar 上记录双向 HCI 及原版的键盘事件或
 BLE 扫描/连接结果，并复验 Hosted Wi-Fi。
 [sidecar 构建配置](https://github.com/m5agent/esp32sim/blob/7dfcf70e49b823fc0df33ba2ea5f3861b94b54bf/tools/tab5/build-c6-wlan.sh) · [原版冷启动范围](evidence/2026-12-11-tab5-stock-98tab5-m5tabos/README.md)
-
-### Tab5：PPA 填充输出格式
-
-**OPEN。** P4 PPA 的固定像素填充（`BLEND_FIX_PIXEL`）按 `BLEND_TX_CM` 输出格式
-转换并写出固定像素。esp32sim `7dfcf70e` 的模型按输出字节数从寄存器低位直接截取：
-RGB565 取低 2 字节、GRAY8 取低 1 字节，不做 ARGB8888 到输出格式的打包。ESP-IDF
-`ppa_transform` 示例以 RGB565 输出填充 ARGB8888 `0xFF,0xD0,0x00`，其硬件校验用
-`golden_result.ppm` 的边框为 RGB(255,211,0)，即实际引擎完成了转换；同一输入在模型中
-会写成 `0xD000`。M5TabOS 0.9.2 用同一路径自检（ARGB8888 `0xFF080C18` 对应
-RGB565 `0x0863`），串口记录
-`preenchimento por PPA escreveu 0c18 em vez de 0863` 后改用 CPU 清屏。
-该固件的回退路径使画面完整，因此不能据此判定硬件填充可用；物理 Tab5 未重测。
-关闭条件：设备级用例令 PPA 以 `0xFF080C18` 填充 RGB565 输出得到 `0x0863`，并覆盖
-GRAY8 的 rgb2gray 系数；重跑 M5TabOS 0.9.2 确认串口出现
-`limpeza de tela por hardware (PPA) testada e funcionando` 且无该错误。
-[IDF 示例 golden](https://github.com/espressif/esp-idf/blob/d59e7cf1e6aae383cfccb41a9c9994a5e9abf47c/examples/peripherals/ppa/ppa_transform/golden_result.ppm) · [模型](https://github.com/m5agent/esp32sim/blob/7dfcf70e49b823fc0df33ba2ea5f3861b94b54bf/esp-periph/src/ppa.rs) · [串口证据](evidence/2026-12-11-tab5-stock-98tab5-m5tabos/README.md)
 
 ### CoreMatrix C158：C61 官方固件运行边界
 

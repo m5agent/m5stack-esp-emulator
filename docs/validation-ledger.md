@@ -22,6 +22,31 @@ Virtual-device validation。隔离 Device Service 省略运行时启动 CoreS3�
 收发时完成 BLE ATT 读取。旧字段负控全部在分配租约前返回 409。
 [逐路径请求、哈希、验收与边界](evidence/2026-12-11-svc-04-routing/README.md)。
 
+## 2026-12-11 Tab5 PPA 填充输出格式
+
+Virtual-device validation。隔离 Device Service 在平台基线 `f8419d1c` 分别运行
+esp32sim `505246cf` 和 `ad47a529`，均使用 `m5stack-tab5-auto`。
+M5TabOS 0.9.2 与 UIFlow2 v2.5.5 各从新导入的原版 Flash 离线冷启。
+
+- **M5TabOS 0.9.2**，固件 `f880f4cf…`。基线串口记录
+  `preenchimento por PPA escreveu 0c18 em vez de 0863`，回退到 CPU。
+  候选同一自检位置记录 `limpeza de tela por hardware (PPA) testada e funcionando`，
+  无填充错误。15.904 秒到达离线 `Início`，`Ajustes` 触摸往返后的 720×1280
+  主页 PNG 与本会话初次主页相同（`ce8ef0e2…`）。两轮各加载一次 P4 应用。
+- **UIFlow2 v2.5.5**，固件 `979fb10c…`。基线与候选的原版启动菜单
+  均为 `10513bfc…`，RGB 像素完全一致。候选复采期间面板扫描从 462 增至 533。
+- **ESP-IDF v5.5.5 P4 ECO5 探针**，经 `ppa_do_fill` 写回并逐字节核对七组结果。
+  M5TabOS 和琥珀色的 RGB565 分别为 `0863` 和 `fe80`，ARGB8888/RGB888 分别为
+  `33 22 11 80` 和 `33 22 11`。两组 RGB→GRAY 系数下直接填充均为 `a1`，
+  UYVY422 的四字节组为 `55 ff aa ff`。同一 USB Serial/JTAG 通道记录
+  `PPA_PROBE_PASS`，并与运行时的 0 次后续复位核对。
+
+两款固件均观察到 0 次后续复位及 0 次 panic。先下载同会话串口、帧及 QOM ZIP，
+再以 `purge=0&retain_flash=0` 停机，历史可读且租约清零。物理 Tab5、原版
+Tab5 浏览器 WASM 和完整外设矩阵为 `NOT RUN`。
+[固件、运行时、串口、触摸及帧摘要](evidence/2026-12-11-tab5-ppa-fill/summary.json) ·
+[原版启动及上传复现](evidence/2026-12-11-tab5-stock-98tab5-m5tabos/README.md)
+
 ## 2026-12-11 Tab5 原版 98TAB5 与 M5TabOS 冷启动
 
 Virtual-device validation。原生 Device Service 基线 `b389de28`，Tab5 自动面板
