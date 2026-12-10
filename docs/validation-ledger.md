@@ -6035,3 +6035,23 @@ Tab5 默认会话启动全程无 `cloud egress revoked`；同一运行时直接
 完整平台测试结果见证据摘要。物理 Tab5/C6、真实云端
 配对、云端下发程序、WebREPL 和复位后 Tab5 重连为 `NOT RUN`。
 [会话镜像、运行时、串口标记与证据 ZIP 哈希](evidence/2026-12-10-tab5-cloud-grant/summary.json)。
+
+## 2026-12-11 CoreS3 云端 DoH 解析器回退
+
+**Virtual-device validation.** 两个默认网络 `uiflow-live` 会话均使用 CoreS3
+官方 UIFlow2 v2.5.5（原始 BIN `60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833`，
+运行镜像 `e6dbb1cf5c027462c83398c3f69ceabf71c73a1708c629c1eac50e849c3b1a2c`），
+esp32sim `7dfcf70e49b823fc0df33ba2ea5f3861b94b54bf`，运行时二进制 SHA-256
+`5c3d56f00fbde26c839a71464c3677d187e1b8bb610809a4085f8dac7081008e`。
+
+- 首项收到 TLS ClientHello 后静默，连接约 2.45 秒关闭。第 2 项 Cloudflare
+  提供可用 DNS 答案，会话记录 `granted` 和解析器序号 2。来宾串口输出
+  `DOH_WIFI True`、`DOH_DNS_A 1` 和匿名 MQTT 回复 `DOH_MQTT_REPLY 20020005`。
+- 两项均静默时，各连接约 2.45 秒关闭。授权列表为空，会话记录
+  `denied/dns_unavailable`，来宾串口输出 `DOH_WIFI True` 和 `DOH_DNS_ERROR -202`。
+
+两例均在同会话导出串口、帧、运行时身份及授权状态后停机并保留历史。
+正例与负例证据 ZIP SHA-256 分别为
+`56f7ca482a38f08d60ef43bb6c9cfc48421b35731755470c3813a257be1cee30` 和
+`403e79fc574af43b512adcad61ced9ef8d74700d6ef09f94a7676605af30630a`。
+MQTT 回复为匿名 CONNECT 的拒绝回包。账号配对、其他板型与物理设备为 `NOT RUN`。

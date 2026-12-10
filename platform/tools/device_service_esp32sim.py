@@ -54,6 +54,7 @@ CLOUD_DNS_DEADLINE_SECONDS = 5
 CLOUD_NONPUBLIC_RANGES = tuple(map(ipaddress.IPv4Network, (
     "168.63.129.16/32", "192.0.0.0/24", "192.88.99.0/24", "240.0.0.0/4",
 )))
+CLOUD_DNS_ERRORS = (ValueError, OSError, subprocess.SubprocessError, http.client.HTTPException, KeyError, TypeError)
 
 
 @dataclass(frozen=True)
@@ -382,15 +383,43 @@ def cloud_egress_endpoints(image, partitions):
                    for start, end in app_ranges)]
 
 
-def _resolve_cloud_ipv4(name):
-    resolver = os.environ.get("M5_ESP32SIM_UIFLOW_DNS_HTTPS", _cloud_egress_policy()["resolver_https"])
-    # A socket timeout cannot bound getaddrinfo or a slow sequence of reads.
-    # The parent kills and reaps the entire lookup when its wall-clock budget expires.
-    output = subprocess.check_output(
-        [sys.executable, str(Path(__file__).resolve()), resolver, name],
-        timeout=CLOUD_DNS_DEADLINE_SECONDS, text=True, stderr=subprocess.DEVNULL,
-    )
-    return json.loads(output)
+def _cloud_dns_resolvers():
+    configured = os.environ.get("M5_ESP32SIM_UIFLOW_DNS_HTTPS")
+    if configured is None:
+        configured = _cloud_egress_policy()["resolver_https"]
+    if isinstance(configured, str):
+        # An explicitly empty override retains the host resolver opt-in.
+        if not configured:
+            return [""]
+        configured = configured.split(",")
+    if not isinstance(configured, list) or not all(isinstance(entry, str) for entry in configured):
+        raise ValueError("invalid UIFlow2 cloud DNS resolver list")
+    return [entry.strip() for entry in configured if entry.strip()]
+
+
+def _resolve_cloud_ipv4(name, external_route):
+    resolvers = _cloud_dns_resolvers()
+    deadline = time.monotonic() + CLOUD_DNS_DEADLINE_SECONDS
+    for index, resolver in enumerate(resolvers):
+        now = time.monotonic()
+        remaining = deadline - now
+        if remaining <= 0:
+            break
+        budget = remaining / (len(resolvers) - index)
+        attempt_deadline = now + budget
+        try:
+            # A socket timeout cannot bound getaddrinfo or a slow sequence of reads.
+            # The parent kills and reaps a lookup that exhausts its share.
+            output = subprocess.check_output(
+                [sys.executable, str(Path(__file__).resolve()), resolver, name],
+                timeout=budget, text=True, stderr=subprocess.DEVNULL,
+            )
+            addresses = _validated_cloud_addresses(json.loads(output), external_route, deadline=attempt_deadline)
+        except CLOUD_DNS_ERRORS:
+            continue
+        if addresses and time.monotonic() <= attempt_deadline:
+            return addresses, index + 1 if resolver else None
+    return [], None
 
 
 def _query_cloud_ipv4(resolver, name):
@@ -400,7 +429,8 @@ def _query_cloud_ipv4(resolver, name):
     # Guest queries cannot select the certificate-verified DNS JSON resolver
     # or name, and redirects are never followed.
     url = urlsplit(resolver)
-    if url.scheme != "https" or not url.hostname or not url.path or url.query or url.fragment or url.username:
+    if (url.scheme != "https" or not url.hostname or not url.path
+            or url.query or url.fragment or url.username is not None):
         raise ValueError("UIFlow2 cloud DNS resolver must be an HTTPS URL without credentials or query")
     connection = http.client.HTTPSConnection(url.hostname, url.port or 443, timeout=4)
     try:
@@ -460,12 +490,12 @@ def _cloud_a_answers(name, rows):
     return [str(ipaddress.IPv4Address(address)) for address in selected]
 
 
-def _cloud_external_route(address):
+def _cloud_external_route(address, *, timeout):
     # An otherwise public IPv4 destination can be assigned to this host or be
     # on-link. A resolver result only grants an address reached through a gateway.
     if sys.platform == "darwin":
         output = subprocess.check_output(
-            ["/sbin/route", "-n", "get", str(address)], timeout=2, text=True, stderr=subprocess.DEVNULL,
+            ["/sbin/route", "-n", "get", str(address)], timeout=timeout, text=True, stderr=subprocess.DEVNULL,
         )
         match = re.search(r"flags: <([^>]+)>", output)
         if not match:
@@ -474,7 +504,7 @@ def _cloud_external_route(address):
         return "GATEWAY" in flags and not flags & {"LOCAL", "REJECT", "BLACKHOLE"}
     if sys.platform.startswith("linux") and (ip := shutil.which("ip")):
         output = subprocess.check_output(
-            [ip, "-j", "-4", "route", "get", str(address)], timeout=2, text=True, stderr=subprocess.DEVNULL,
+            [ip, "-j", "-4", "route", "get", str(address)], timeout=timeout, text=True, stderr=subprocess.DEVNULL,
         )
         routes = json.loads(output)
         return bool(routes) and all(
@@ -483,25 +513,43 @@ def _cloud_external_route(address):
     return False
 
 
+def _validated_cloud_addresses(resolved, external_route, *, deadline=None):
+    addresses = sorted({ipaddress.IPv4Address(address) for address in resolved})
+    if len(addresses) > MAX_CLOUD_GRANTS or not all(
+        address.is_global and not address.is_multicast
+        and not any(address in network for network in CLOUD_NONPUBLIC_RANGES)
+        for address in addresses
+    ):
+        return []
+    for address in addresses:
+        timeout = 2 if deadline is None else min(2, deadline - time.monotonic())
+        if timeout <= 0:
+            return []
+        routed = (_cloud_external_route(address, timeout=timeout)
+                  if external_route is None else external_route(address))
+        if not routed:
+            return []
+    return addresses
+
+
 def pin_cloud_egress(endpoints, *, resolve=None, external_route=None):
-    resolve = _resolve_cloud_ipv4 if resolve is None else resolve
-    external_route = _cloud_external_route if external_route is None else external_route
+    """Return the granted tuples and the answering DoH positions by hostname."""
     grants = []
+    resolver_indices = {}
     for name in sorted({endpoint["name"] for endpoint in endpoints}):
+        resolver_index = None
         try:
-            addresses = sorted({ipaddress.IPv4Address(address) for address in resolve(name)})
-            if not addresses or len(addresses) > MAX_CLOUD_GRANTS or not all(
-                address.is_global and not address.is_multicast
-                and not any(address in network for network in CLOUD_NONPUBLIC_RANGES)
-                and external_route(address)
-                for address in addresses
-            ):
-                continue
-        except (ValueError, OSError, subprocess.SubprocessError, http.client.HTTPException, KeyError, TypeError):
+            if resolve is None:
+                addresses, resolver_index = _resolve_cloud_ipv4(name, external_route)
+            else:
+                addresses = _validated_cloud_addresses(resolve(name), external_route)
+        except CLOUD_DNS_ERRORS:
             continue
+        if resolver_index is not None:
+            resolver_indices[name] = resolver_index
         grants.extend({**endpoint, "address": str(address)}
                       for endpoint in endpoints if endpoint["name"] == name for address in addresses)
-    return grants if len(grants) <= MAX_CLOUD_GRANTS else []
+    return (grants, resolver_indices) if len(grants) <= MAX_CLOUD_GRANTS else ([], {})
 
 
 def is_restricted_station_request(value):

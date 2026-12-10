@@ -11594,11 +11594,12 @@ class Esp32SimDeviceSession(DeviceSession):
 
     def _receive_text(self, message):
         if message.get("t") == "cloud-egress":
-            state = self.network_config.get("cloud_egress", {}).get("state")
+            cloud = self.network_config.get("cloud_egress", {})
+            state = cloud.get("state")
             if state in {"pending", "granted"} and message.get("active") is False:
-                self.network_config["cloud_egress"] = {"state": "revoked", "reason": "executable_flash_modified"}
+                self.network_config["cloud_egress"] = {**cloud, "state": "revoked", "reason": "executable_flash_modified"}
             elif state == "pending" and message.get("active") is True:
-                self.network_config["cloud_egress"] = {"state": "granted"}
+                self.network_config["cloud_egress"] = {**cloud, "state": "granted"}
             return
         if message.get("t") == "stereo-reset":
             self._speaker_recording_generation = uuid.uuid4().hex
@@ -11747,12 +11748,14 @@ class Esp32SimDeviceSession(DeviceSession):
                 cloud_egress = False
         if cloud_egress and self.network_config["cloud_egress"]["state"] == "pending":
             policy = self.network_config["policy"]
-            grants = esp32sim.pin_cloud_egress(policy["endpoints"])
+            grants, resolver_indices = esp32sim.pin_cloud_egress(policy["endpoints"])
             unavailable = {endpoint["name"] for endpoint in policy["endpoints"]} - {grant["name"] for grant in grants}
             self._check_cancelled()
             policy.update(grants=grants, unresolved_names=sorted(unavailable))
             if not grants:
                 self.network_config["cloud_egress"] = {"state": "denied", "reason": "dns_unavailable"}
+            elif resolver_indices:
+                self.network_config["cloud_egress"]["dns_resolver_indices"] = resolver_indices
         self._persist_session()
         controller, child = socket.socketpair()
         try:

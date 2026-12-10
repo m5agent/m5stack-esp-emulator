@@ -50,19 +50,19 @@ class Esp32SimTests(unittest.TestCase):
         endpoint = {"name": "cloud.example", "protocol": "tcp", "port": 1883}
         resolve = Mock(return_value=["93.184.215.14", "93.184.215.14"])
         self.assertEqual(runtime.pin_cloud_egress([endpoint], resolve=resolve, external_route=lambda _: True),
-                         [{**endpoint, "address": "93.184.215.14"}])
+                         ([{**endpoint, "address": "93.184.215.14"}], {}))
         resolve.assert_called_once_with("cloud.example")
         for address in ("127.0.0.1", "10.0.2.2", "192.168.1.4", "169.254.169.254",
                         "168.63.129.16", "100.100.100.200", "198.18.0.45", "::ffff:127.0.0.1"):
             with self.subTest(address=address):
                 self.assertEqual(runtime.pin_cloud_egress(
                     [endpoint], resolve=lambda _: ["93.184.215.14", address], external_route=lambda _: True,
-                ), [])
+                ), ([], {}))
         self.assertEqual(runtime.pin_cloud_egress(
             [endpoint], resolve=resolve, external_route=lambda _: False,
-        ), [])
+        ), ([], {}))
         resolve.side_effect = OSError("DNS unavailable")
-        self.assertEqual(runtime.pin_cloud_egress([endpoint], resolve=resolve), [])
+        self.assertEqual(runtime.pin_cloud_egress([endpoint], resolve=resolve), ([], {}))
 
     def test_doh_only_pins_terminal_addresses_from_the_queried_chain(self):
         name = "Cloud.Example"
@@ -105,32 +105,69 @@ class Esp32SimTests(unittest.TestCase):
     def test_cloud_resolver_runs_once_per_name_for_multiple_ports(self):
         endpoints = [{"name": "cloud.example", "protocol": "tcp", "port": port} for port in (80, 1883)]
         lookup = Mock(return_value=["93.184.215.14"])
-        grants = runtime.pin_cloud_egress(endpoints, resolve=lookup, external_route=lambda _: True)
+        grants, _ = runtime.pin_cloud_egress(endpoints, resolve=lookup, external_route=lambda _: True)
         self.assertEqual(grants, [{**endpoint, "address": "93.184.215.14"} for endpoint in endpoints])
         lookup.assert_called_once_with("cloud.example")
 
-    def test_cloud_resolver_deadline_includes_system_hostname_lookup(self):
+    def test_cloud_resolver_list_parses_defaults_override_and_legacy_policy(self):
+        default = ["https://dns.google/resolve", "https://cloudflare-dns.com/dns-query",
+                   "https://dns.alidns.com/resolve"]
+        with patch.dict(os.environ, clear=True):
+            self.assertEqual(runtime._cloud_dns_resolvers(), default)
+            with patch.object(runtime, "_cloud_egress_policy", return_value={"resolver_https": default[0]}):
+                self.assertEqual(runtime._cloud_dns_resolvers(), default[:1])
+        for value, expected in (
+            (f" {default[1]}, ,{default[0]} ", [default[1], default[0]]),
+            (default[1], default[1:2]), ("", [""]), (" , ", []),
+        ):
+            with self.subTest(value=value), patch.dict(os.environ, {"M5_ESP32SIM_UIFLOW_DNS_HTTPS": value}):
+                self.assertEqual(runtime._cloud_dns_resolvers(), expected)
+
+    def test_cloud_resolver_fallback_after_hanging_hostname_lookup_or_private_answer(self):
+        endpoint = {"name": "cloud.example", "protocol": "tcp", "port": 1883}
         with tempfile.TemporaryDirectory() as directory:
-            started = Path(directory) / "lookup-started"
+            trace = Path(directory) / "resolver-order"
             (Path(directory) / "sitecustomize.py").write_text(
-                "import socket, time\n"
+                "import http.client, json, socket, time\n"
                 "from pathlib import Path\n"
-                "original = socket.getaddrinfo\n"
-                "def lookup(host, *args, **kwargs):\n"
-                "    if host == 'resolver.example':\n"
-                f"        Path({str(started)!r}).touch()\n"
-                "        time.sleep(20)\n"
-                "    return original(host, *args, **kwargs)\n"
-                "socket.getaddrinfo = lookup\n"
+                "class Resolver:\n"
+                "    def __init__(self, host, port, timeout):\n"
+                "        self.host = host\n"
+                "    def request(self, method, target, headers):\n"
+                "        assert (method, target, headers) == (\n"
+                "            'GET', '/resolve?name=cloud.example&type=A', {'Accept': 'application/dns-json'})\n"
+                f"        with Path({str(trace)!r}).open('a') as stream:\n"
+                "            print(self.host, file=stream)\n"
+                "        if self.host == 'hang.example':\n"
+                "            socket.getaddrinfo(self.host, None)\n"
+                "    status = 200\n"
+                "    def getresponse(self):\n"
+                "        return self\n"
+                "    def read(self, limit):\n"
+                "        answers = [{'name': 'cloud.example.', 'type': 1, 'data': '93.184.215.14'}]\n"
+                "        if self.host == 'private.example':\n"
+                "            answers = [{'name': 'cloud.example.', 'type': 1, 'data': '10.0.2.2'}, *answers]\n"
+                "        return json.dumps({'Status': 0, 'Answer': answers}).encode()\n"
+                "    def close(self):\n"
+                "        pass\n"
+                "http.client.HTTPSConnection = Resolver\n"
+                "socket.getaddrinfo = lambda *args: time.sleep(20)\n"
             )
-            with patch.dict(os.environ, {"PYTHONPATH": directory,
-                                        "M5_ESP32SIM_UIFLOW_DNS_HTTPS": "https://resolver.example/resolve"}), \
-                    patch.object(runtime, "CLOUD_DNS_DEADLINE_SECONDS", 1.5):
-                start = time.monotonic()
-                with self.assertRaises(subprocess.TimeoutExpired):
-                    runtime._resolve_cloud_ipv4("cloud.example")
-                self.assertLess(time.monotonic() - start, 4)
-            self.assertTrue(started.is_file())
+            for first in ("hang.example", "private.example"):
+                resolvers = [first, "good.example", "unused.example"]
+                with self.subTest(first=first), patch.dict(os.environ, {
+                    "PYTHONPATH": directory,
+                    "M5_ESP32SIM_UIFLOW_DNS_HTTPS": ",".join(f"https://{host}/resolve" for host in resolvers),
+                }), patch.object(runtime, "CLOUD_DNS_DEADLINE_SECONDS", 2):
+                    trace.write_text("")
+                    route = Mock(return_value=True)
+                    start = time.monotonic()
+                    grants, indices = runtime.pin_cloud_egress([endpoint], external_route=route)
+                    self.assertLess(time.monotonic() - start, 2)
+                    self.assertEqual(grants, [{**endpoint, "address": "93.184.215.14"}])
+                    self.assertEqual(indices, {"cloud.example": 2})
+                    self.assertEqual(trace.read_text().splitlines(), resolvers[:2])
+                    route.assert_called_once_with(runtime.ipaddress.IPv4Address("93.184.215.14"))
 
     def test_cloud_resolver_hanging_tls_and_no_network_fail_closed(self):
         endpoint = {"name": "cloud.example", "protocol": "tcp", "port": 1883}
@@ -145,21 +182,22 @@ class Esp32SimTests(unittest.TestCase):
             else:
                 self.fail("no free resolver fixture port")
             resolver = f"https://127.0.0.1:{port}/resolve"
-            with patch.dict(os.environ, {"M5_ESP32SIM_UIFLOW_DNS_HTTPS": resolver}), \
+            with patch.dict(os.environ, {"M5_ESP32SIM_UIFLOW_DNS_HTTPS": f"{resolver},{resolver}"}), \
                     patch.object(runtime, "CLOUD_DNS_DEADLINE_SECONDS", 1.5):
                 # No listening socket: the HTTPS path has no network service.
-                self.assertEqual(runtime.pin_cloud_egress([endpoint], external_route=route), [])
+                self.assertEqual(runtime.pin_cloud_egress([endpoint], external_route=route), ([], {}))
                 stub.listen()
                 start = time.monotonic()
-                self.assertEqual(runtime.pin_cloud_egress([endpoint], external_route=route), [])
-                self.assertLess(time.monotonic() - start, 4)
+                self.assertEqual(runtime.pin_cloud_egress([endpoint], external_route=route), ([], {}))
+                self.assertLess(time.monotonic() - start, 2)
                 # The connection got as far as TLS, and the subprocess was reaped.
                 stub.settimeout(1)
-                connection, _ = stub.accept()
-                with connection:
-                    connection.settimeout(1)
-                    self.assertTrue(connection.recv(8192))
-                    self.assertEqual(connection.recv(1), b"")
+                for _ in range(2):
+                    connection, _ = stub.accept()
+                    with connection:
+                        connection.settimeout(1)
+                        self.assertTrue(connection.recv(8192))
+                        self.assertEqual(connection.recv(1), b"")
         route.assert_not_called()
 
     def test_cloud_launcher_disables_pcap_and_accepts_only_pinned_grants(self):
