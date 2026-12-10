@@ -110,6 +110,7 @@ class Esp32SimTests(unittest.TestCase):
         route.assert_not_called()
 
     def test_cloud_launcher_disables_pcap_and_accepts_only_pinned_grants(self):
+        self.assertIn(runtime.CLOUD_EGRESS_FEATURE, json.loads(runtime.LOCK.read_text())["service_features"])
         installation = runtime.Installation(Path("/asset/esp32sim"), Path("/asset/rom"), Path("/asset/manifest"))
         network = {"profile": "esp32sim-sta", "mode": "allowlist", "ssid": "fixture", "psk": "",
                    "policy": {"grants": [{"name": "cloud.example", "protocol": "tcp",

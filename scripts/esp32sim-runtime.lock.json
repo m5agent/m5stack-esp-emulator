@@ -80,6 +80,7 @@
     "i2c-port-a-controls",
     "i2c-port-a-sensors",
     "i2c-port-a-instruments",
-    "c6-ble-link-layer"
+    "c6-ble-link-layer",
+    "net-allowlist"
   ]
 }
