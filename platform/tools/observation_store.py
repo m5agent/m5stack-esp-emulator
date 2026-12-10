@@ -33,8 +33,8 @@ def display_projection(value: dict) -> dict:
             {"channel": item["channel"], "transport": item["transport"],
              "bytes": max(0, int(item.get("bytes", 0)))}
             for item in value["serial_channels"] if isinstance(item, dict)
-            and item.get("channel") in {"console", "usb-serial-jtag"}
-            and item.get("transport") in {"console", "usb-serial-jtag"}
+            and item.get("channel") in {"console", "usb-serial-jtag", "usb-cdc"}
+            and item.get("transport") in {"console", "usb-serial-jtag", "usb-cdc"}
         ]
     result["units"] = [
         {key: unit[key] for key in ("id", "unit_id", "port_id", "visual_port", "parent_id") if key in unit}

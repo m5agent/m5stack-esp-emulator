@@ -14,6 +14,15 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-12-10 CoreS3 原厂启动菜单与 USB REPL
+
+Virtual-device validation。官方 UIFlow2 v2.5.5 原 BIN `60441fe0…` 在原生
+Device Service 两次冷启动均从 `DEVELOP` 经 FT5x06 进入 `APP. RUN`，选择
+`RUN (ONCE)` 后收到 USB OTG CDC 的 `>>>`。同一会话的原固件输出
+`CORE_S3_MENU_REPL 42`，保留 320 × 240 菜单画面、QOM、CDC 串口及停机前 ZIP。
+旧 Device Service 菜单出帧但未能取得 REPL，定向 CLI 证明原运行时的 USB OTG
+端点已可工作。该验收关闭 API-01 的原厂启动菜单子项。[精确前后身份与复现](evidence/2026-12-10-cores3-stock-repl/README.md)。
+
 ## 2026-12-10 ESP32-C6 Wi-Fi 与断电复位
 
 Virtual-device validation。基线 `7d29ed94…` 上，NanoC6 官方 UIFlow2 v2.5.5

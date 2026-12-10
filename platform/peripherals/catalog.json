@@ -1801,6 +1801,21 @@
       ],
       "blocker": "The C139 GPIO3 battery-divider ADC conversion and voltage injection are not modeled."
     },
+    "usb-otg-cdc-s3": {
+      "kind": "usb-device-cdc",
+      "interface": "usb-otg",
+      "capabilities": [
+        "usb-device-cdc"
+      ],
+      "status": "simulated",
+      "injection": [
+        "service-usb-cdc"
+      ],
+      "data_plane": "ESP32-S3 USB OTG device port with virtual host enumeration, CDC-ACM EP0 line controls and bulk IN/OUT used by the original CoreS3 UIFlow2 REPL.",
+      "tested_devices": [
+        "cores3"
+      ]
+    },
     "usb-serial-jtag-c6": {
       "kind": "usb-fixed-cdc-endpoints",
       "interface": "usb-serial-jtag",
@@ -2419,6 +2434,11 @@
           "model": "ltr-553als-wa",
           "address": "0x23",
           "qom_path": "/machine/ltr553"
+        },
+        {
+          "id": "usb-device-cdc",
+          "model": "usb-otg-cdc-s3",
+          "bus": "usb-otg"
         },
         {
           "id": "usb-host",

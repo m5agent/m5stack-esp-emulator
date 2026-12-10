@@ -1,0 +1,366 @@
+{
+  "schema_version": 1,
+  "validation": "virtual-device validation",
+  "case": "cores3-stock-repl",
+  "firmware": {
+    "version": "UIFlow2 v2.5.5",
+    "stock_sha256": "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833",
+    "padded_flash_sha256": "9867ac7fc10f1a419a932c8369c80dbae2aa88faa2d53f22e66dfb2c9620f091",
+    "stock_bytes": 16121856,
+    "flash_bytes": 16777216,
+    "partition": "factory",
+    "psram_bytes": 8388608
+  },
+  "baseline": {
+    "platform_commit": "762f863c2da9ab41ba0fedeb65a7613443630d23",
+    "runtime_commit": "7d29ed945cec3066def4c1d7b05c6375e34c40d4",
+    "runtime_sha256": "5bb9be98a923494385ab6bbfb7e6ce7889df20898ed7a94482c43259a91c32ba",
+    "menu": "PASS",
+    "service_usb_repl": "FAIL",
+    "cli_usb_otg_cdc": "PASS",
+    "cli_usb_excerpt": "STOCK_MENU 42\\r\\n>>> ",
+    "zip_sha256": "e9405a7234d5a67892a666ae07536dfb7cf403ed01ad433c1c6275e35983e6ff"
+  },
+  "runtime": {
+    "commit": "056cfcfa91bae0913aae136fa75857e1d2d86751",
+    "binary_sha256": "ed3e64aaa6dc9bc6650aff3dd750a69e3c8dc1673bbe310ac3a153e7e9d9e84f",
+    "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+    "board": "m5stack-cores3",
+    "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7"
+  },
+  "network": "disabled",
+  "runs": [
+    {
+      "pass": true,
+      "qom_steps": [
+        {
+          "step": "app-run",
+          "input": {
+            "kind": "touch",
+            "op": "touch",
+            "args": [
+              161,
+              52,
+              1,
+              120
+            ],
+            "settle_seconds": 1.0
+          },
+          "report_reads_before": 1,
+          "report_reads_after": 3
+        },
+        {
+          "step": "run-once",
+          "input": {
+            "kind": "touch",
+            "op": "touch",
+            "args": [
+              95,
+              192,
+              1,
+              120
+            ],
+            "settle_seconds": 1.0
+          },
+          "report_reads_before": 3,
+          "report_reads_after": 5
+        }
+      ],
+      "frames": {
+        "launcher": {
+          "width": 320,
+          "height": 240,
+          "nonblack_pixels": 65228,
+          "unique_colors": 512,
+          "sha256": "2a7a94303dbc731b69c884242a6b81b8e452d608135cd93674ed5de50f463abf",
+          "tab_sha256": "d1efe16f1f8a20fa1e447bbf1f14cf239b1c89d79c15534ed8da87ed9956babf"
+        },
+        "app-run": {
+          "width": 320,
+          "height": 240,
+          "nonblack_pixels": 68892,
+          "unique_colors": 512,
+          "sha256": "965b9084c41bc8165825587498e42df18375d4c6fff301aa8c3448842e0dd96f",
+          "tab_sha256": "54c493890abef74ad5b22e07fecbfc0e1e6083a06167dd67f73c00c283de37dc"
+        }
+      },
+      "usb_cdc": {
+        "vid": 12346,
+        "pid": 33050,
+        "bulk_in": 130,
+        "bulk_out": 2
+      },
+      "menu_serial": "Traceback (most recent call last):rty on 2026-11-17; M5STACK CoreS3 with ESP32S3\r\nType \"help()\" for more information.\r\n>>> ",
+      "transfer": {
+        "tx_bytes": 35,
+        "rx_bytes": 62,
+        "read_ms": 500
+      },
+      "command_serial": "print(\"CORE_S3_MENU_REPL\", 21 * 2)\r\nCORE_S3_MENU_REPL 42\r\n>>> ",
+      "zip": {
+        "sha256": "104baa089d444285c55e77b82a94170251b6a50d96abfa9b0fe37d50df68ff87",
+        "members": 10
+      },
+      "cleanup": {
+        "state": "stopped",
+        "lease_active": false,
+        "flash_retained": false
+      }
+    },
+    {
+      "pass": true,
+      "qom_steps": [
+        {
+          "step": "app-run",
+          "input": {
+            "kind": "touch",
+            "op": "touch",
+            "args": [
+              161,
+              52,
+              1,
+              120
+            ],
+            "settle_seconds": 1.0
+          },
+          "report_reads_before": 1,
+          "report_reads_after": 3
+        },
+        {
+          "step": "run-once",
+          "input": {
+            "kind": "touch",
+            "op": "touch",
+            "args": [
+              95,
+              192,
+              1,
+              120
+            ],
+            "settle_seconds": 1.0
+          },
+          "report_reads_before": 3,
+          "report_reads_after": 5
+        }
+      ],
+      "frames": {
+        "launcher": {
+          "width": 320,
+          "height": 240,
+          "nonblack_pixels": 65228,
+          "unique_colors": 512,
+          "sha256": "2a7a94303dbc731b69c884242a6b81b8e452d608135cd93674ed5de50f463abf",
+          "tab_sha256": "d1efe16f1f8a20fa1e447bbf1f14cf239b1c89d79c15534ed8da87ed9956babf"
+        },
+        "app-run": {
+          "width": 320,
+          "height": 240,
+          "nonblack_pixels": 68892,
+          "unique_colors": 512,
+          "sha256": "965b9084c41bc8165825587498e42df18375d4c6fff301aa8c3448842e0dd96f",
+          "tab_sha256": "54c493890abef74ad5b22e07fecbfc0e1e6083a06167dd67f73c00c283de37dc"
+        }
+      },
+      "usb_cdc": {
+        "vid": 12346,
+        "pid": 33050,
+        "bulk_in": 130,
+        "bulk_out": 2
+      },
+      "menu_serial": "Traceback (most recent call last):rty on 2026-11-17; M5STACK CoreS3 with ESP32S3\r\nType \"help()\" for more information.\r\n>>> ",
+      "transfer": {
+        "tx_bytes": 35,
+        "rx_bytes": 62,
+        "read_ms": 500
+      },
+      "command_serial": "print(\"CORE_S3_MENU_REPL\", 21 * 2)\r\nCORE_S3_MENU_REPL 42\r\n>>> ",
+      "zip": {
+        "sha256": "f316912703b0d6e836dd721d743991a0c65719a925f5d05b358910a07a2e1943",
+        "members": 10
+      },
+      "cleanup": {
+        "state": "stopped",
+        "lease_active": false,
+        "flash_retained": false
+      }
+    }
+  ],
+  "active_leases_after": 0,
+  "not_run": [
+    "physical hardware",
+    "browser-WASM guest",
+    "complete factory application"
+  ],
+  "final_runner_replays": [
+    {
+      "pass": true,
+      "qom_steps": [
+        {
+          "step": "app-run",
+          "input": {
+            "kind": "touch",
+            "op": "touch",
+            "args": [
+              161,
+              52,
+              1,
+              120
+            ],
+            "settle_seconds": 1.0
+          },
+          "report_reads_before": 1,
+          "report_reads_after": 3
+        },
+        {
+          "step": "run-once",
+          "input": {
+            "kind": "touch",
+            "op": "touch",
+            "args": [
+              95,
+              192,
+              1,
+              120
+            ],
+            "settle_seconds": 1.0
+          },
+          "report_reads_before": 3,
+          "report_reads_after": 5
+        }
+      ],
+      "frames": {
+        "launcher": {
+          "width": 320,
+          "height": 240,
+          "nonblack_pixels": 65228,
+          "unique_colors": 512,
+          "sha256": "2a7a94303dbc731b69c884242a6b81b8e452d608135cd93674ed5de50f463abf",
+          "tab_sha256": "d1efe16f1f8a20fa1e447bbf1f14cf239b1c89d79c15534ed8da87ed9956babf"
+        },
+        "app-run": {
+          "width": 320,
+          "height": 240,
+          "nonblack_pixels": 68892,
+          "unique_colors": 512,
+          "sha256": "965b9084c41bc8165825587498e42df18375d4c6fff301aa8c3448842e0dd96f",
+          "tab_sha256": "54c493890abef74ad5b22e07fecbfc0e1e6083a06167dd67f73c00c283de37dc"
+        }
+      },
+      "usb_cdc": {
+        "vid": 12346,
+        "pid": 33050,
+        "bulk_in": 130,
+        "bulk_out": 2
+      },
+      "prompt_before_menu_action": false,
+      "menu_serial": "Traceback (most recent call last):rty on 2026-11-17; M5STACK CoreS3 with ESP32S3\r\nType \"help()\" for more information.\r\n>>> ",
+      "transfer": {
+        "tx_bytes": 35,
+        "rx_bytes": 62,
+        "read_ms": 500
+      },
+      "command_serial": "print(\"CORE_S3_MENU_REPL\", 21 * 2)\r\nCORE_S3_MENU_REPL 42\r\n>>> ",
+      "reset_count": 0,
+      "closed_transfer_status": 409,
+      "zip": {
+        "sha256": "b8c8315025f810694b0f1aaffd9e535cfdf77c7a8ea466891efe7c79a9726a89",
+        "members": 10
+      },
+      "cleanup": {
+        "state": "stopped",
+        "lease_active": false,
+        "flash_retained": false
+      }
+    },
+    {
+      "pass": true,
+      "qom_steps": [
+        {
+          "step": "app-run",
+          "input": {
+            "kind": "touch",
+            "op": "touch",
+            "args": [
+              161,
+              52,
+              1,
+              120
+            ],
+            "settle_seconds": 1.0
+          },
+          "report_reads_before": 1,
+          "report_reads_after": 3
+        },
+        {
+          "step": "run-once",
+          "input": {
+            "kind": "touch",
+            "op": "touch",
+            "args": [
+              95,
+              192,
+              1,
+              120
+            ],
+            "settle_seconds": 1.0
+          },
+          "report_reads_before": 3,
+          "report_reads_after": 5
+        }
+      ],
+      "frames": {
+        "launcher": {
+          "width": 320,
+          "height": 240,
+          "nonblack_pixels": 65228,
+          "unique_colors": 512,
+          "sha256": "2a7a94303dbc731b69c884242a6b81b8e452d608135cd93674ed5de50f463abf",
+          "tab_sha256": "d1efe16f1f8a20fa1e447bbf1f14cf239b1c89d79c15534ed8da87ed9956babf"
+        },
+        "app-run": {
+          "width": 320,
+          "height": 240,
+          "nonblack_pixels": 68892,
+          "unique_colors": 512,
+          "sha256": "965b9084c41bc8165825587498e42df18375d4c6fff301aa8c3448842e0dd96f",
+          "tab_sha256": "54c493890abef74ad5b22e07fecbfc0e1e6083a06167dd67f73c00c283de37dc"
+        }
+      },
+      "usb_cdc": {
+        "vid": 12346,
+        "pid": 33050,
+        "bulk_in": 130,
+        "bulk_out": 2
+      },
+      "prompt_before_menu_action": false,
+      "menu_serial": "Traceback (most recent call last):rty on 2026-11-17; M5STACK CoreS3 with ESP32S3\r\nType \"help()\" for more information.\r\n>>> ",
+      "transfer": {
+        "tx_bytes": 35,
+        "rx_bytes": 62,
+        "read_ms": 500
+      },
+      "command_serial": "print(\"CORE_S3_MENU_REPL\", 21 * 2)\r\nCORE_S3_MENU_REPL 42\r\n>>> ",
+      "reset_count": 0,
+      "closed_transfer_status": 409,
+      "zip": {
+        "sha256": "6157182050cd3ad56a2fcb6535356268511fd5e01505bee3fbd2a7325788bce6",
+        "members": 10
+      },
+      "cleanup": {
+        "state": "stopped",
+        "lease_active": false,
+        "flash_retained": false
+      }
+    }
+  ],
+  "archive_cli_control": {
+    "version": "UIFlow2 v2.5.3",
+    "firmware_sha256": "1324f12d3ddd5392f47a9eff537f9ce0b01a8e6e36d829b6bd22cdf82d2c1264",
+    "output": "42"
+  },
+  "platform_first_gate": {
+    "status": "FAIL",
+    "test": "test_every_published_operation_has_an_explicit_validation_plan",
+    "reason": "inventory still bound the old OpenAPI SHA-256"
+  }
+}

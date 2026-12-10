@@ -198,6 +198,7 @@
           "rtc:bm8563",
           "light-proximity:ltr553",
           "io-expander:aw9523",
+          "usb-device-cdc:esp32s3-usb-otg",
           "usb-host:max3421e",
           "storage:sd-spi",
           "microphone",

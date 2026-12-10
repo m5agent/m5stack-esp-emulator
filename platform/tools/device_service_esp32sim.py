@@ -705,6 +705,19 @@ KEY_ALIASES = {
 }
 
 
+def usb_cdc_input_command(payload):
+    action = payload.get("action")
+    if action in ("open", "close") and set(payload) == {"kind", "action"}:
+        return action, (action,), 0
+    if action == "transfer" and set(payload) <= {"kind", "action", "tx_hex", "read_ms"}:
+        read_ms = payload.get("read_ms", 150)
+        tx_hex = payload.get("tx_hex", "")
+        if (type(read_ms) is int and 1 <= read_ms <= 500 and isinstance(tx_hex, str)
+                and len(tx_hex) <= 512 and re.fullmatch(r"(?:[0-9a-fA-F]{2})*", tx_hex)):
+            return action, (action, read_ms, tx_hex or "-"), len(tx_hex) // 2
+    raise ServiceError("invalid_input", "USB CDC expects open, close or transfer with 0–256 hex bytes and 1–500 read_ms", 400)
+
+
 def input_command(device, payload, *, board=None):
     if not isinstance(payload, dict) or not isinstance(payload.get("kind"), str):
         raise ServiceError("invalid_input", "input kind is required", 400)

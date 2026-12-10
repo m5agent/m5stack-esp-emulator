@@ -57,6 +57,14 @@ class ObservationStoreTests(unittest.TestCase):
         self.assertTrue(last["recent"][0]["purged"])
         self.assertIn("observed_at", last["recent"][0])
 
+    def test_projection_retains_usb_cdc_metadata_without_guest_bytes(self):
+        self.store.record(row(state="running", serial_channels=[
+            {"channel": "usb-cdc", "transport": "usb-cdc", "bytes": 4, "data": ">>> "},
+            {"channel": "unrecognized", "transport": "usb-cdc", "bytes": 4},
+        ]))
+        session = self.store.snapshot()["active"][0]
+        self.assertEqual(session["serial_channels"], [{"channel": "usb-cdc", "transport": "usb-cdc", "bytes": 4}])
+
     def test_pagination_deduplication_and_epoch_fences(self):
         self.store.record(row())
         first = self.store.snapshot()

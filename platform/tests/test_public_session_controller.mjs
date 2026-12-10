@@ -1,4 +1,4 @@
-import {SerialChannelState} from '../web/serial-channel-state.js';
+import {SerialChannelState, serialChannelLabel} from '../web/serial-channel-state.js';
 import assert from 'node:assert/strict';
 import {PublicDeviceService, deviceIdentityCapability} from '../web/public-service.js';
 import {PublicSessionController} from '../web/public-session-controller.js';
@@ -815,6 +815,14 @@ console.log('PUBLIC_SESSION_CONTROLLER_OK: independent single-flight frame/metad
   assert.equal(state.view().text,'UART');state.select('usb-serial-jtag');assert.equal(state.view().text,'USB');
   assert.throws(()=>state.accept(state.request(),{session_id:'other',channel:'usb-serial-jtag',data:'x',next_offset:4}));
   assert.throws(()=>state.accept(state.request(),{channel:'console',data:'x',next_offset:4}));
+  const cdc = {channel:'usb-cdc',transport:'usb-cdc',bytes:4};
+  state.update({...result('own1'),serial_channels:[...channels,cdc]});
+  assert.equal(serialChannelLabel(cdc),'USB OTG CDC');
+  state.select('usb-cdc');
+  assert.equal(state.request().offset,0);
+  state.accept(state.request(),{session_id:'own1',channel:'usb-cdc',data:'>>> ',next_offset:4});
+  assert.equal(state.view().text,'>>> ');
+  state.select('usb-serial-jtag'); assert.equal(state.view().text,'USB');
   state.update({...result('own1'),serial_channels:[]});assert.equal(state.request(),null);
 }
 // The actual controller carries channel and cursor to the service, fences late

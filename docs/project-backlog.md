@@ -39,9 +39,8 @@
 先按以下顺序交付 esp32sim 的 P0 最小项。每项绑定同一固件 SHA、板型、运行时、
 实际输入、来宾输出及清理。每个发布版本的正式托管验收仍按同一导出取证。
 
-1. **API-01 · WDT warm reboot**。CoreS3、AtomS3、Core2 和 Nesso N1 的 ESP-IDF
-   探针已验证七种触发各连续复位两次。
-   CoreS3 官方 UIFlow2 v2.5.5 应用使用 Device Service 的 VFS 编程模式完成两次 TWDT 和帧更新。原厂启动菜单的 REPL 准备仍待验收。[复审修复和剩余验收](evidence/2026-12-09-wdt-warm-reboot/README.md#app-reset-delivery)
+1. **API-01 · SDK 兼容与板型扩展**。按 [五个交付项](#api-01-剩余交付)逐项验收。
+   已完成的 WDT 及 CoreS3 官方 UIFlow2 启动菜单与 USB REPL 见[验证台账](validation-ledger.md#2026-12-10-cores3-原厂启动菜单与-usb-repl)。
 2. **RUNTIME-02 · C6 802.15.4 后续夹具**。原版 NanoC6 light 的身份及离网重入已验收。
    Wi-Fi/BLE 共存须使用会同时启动相应无线业务的固件。
    [原版与对端复验](evidence/2026-12-09-nanoc6-zigbee/summary.json)
@@ -84,7 +83,7 @@ Linux/浏览器及其它安全模式仍需各自证据，不能从 HTTP PASS 外
 
 | ID | 状态 | 下一项最小交付 | 验收 |
 | --- | --- | --- | --- |
-| `API-01` | 进行中 | 补 stock SDK/绑定、WDT warm reboot、native build feature、未实现控制器和未选外设；扩展 ADV Unit 与 legacy Core2 setup/REPL、完整 factory application | stock/matching/candidate 分 lane；同固件的行为、控制器、串口、帧、ZIP 和清理可复核，局部通过不关闭完整 API |
+| `API-01` | 进行中 | [分别交付](#api-01-剩余交付)原版 SDK/绑定、控制器、ADV Unit、legacy Core2 setup/REPL 和完整 factory app | 每项绑定固件与运行时身份，留来宾行为、控制器、串口、帧、ZIP 和清理证据 |
 | `RUNTIME-03` | 已完成（virtual-device stock startup） | stock startup 已完成；setup/REPL 与任意 legacy application 由 `API-01` 跟踪 | 保持 normal-WDT startup 与 shared bus 回归，不重开已关闭的 TG0 stage-1 子问题 |
 | `RUNTIME-06` | 已完成（virtual-device） | virtual-device ESP-NOW 已完成；物理 controller/RF 边界不继承 | 原生及 wrapper 的 key、peer、replay、路由与生命周期证据保留在台账 |
 | `NET-04` | 阻塞（跨主机） | 在第二台物理执行主机就绪后验证 esp32sim executor/reattach 与 evidence 复制 | 断连和 drain 有确定终态；旧 lease 与错误 evidence binding fail closed |
@@ -174,19 +173,18 @@ CoreS3 已通过原始 I2C 寄存器验证。后续以修正后的官方驱动�
 此结果不判定原固件内容有缺陷，也不授予不兼容布局运行；新布局、板型和后端仍按下方准入归因验收。
 见[结构化 Flash 容量归因](validation-ledger.md#2026-11-19-cardputer-adv-flash-容量结构化归因)。
 
-## P0：Core2 legacy UIFlow 运行时
+## API-01 剩余交付
 
-### RUNTIME-03：已完成（virtual-device stock startup）
+| 子项 | 关闭条件 | 证据 | 当前前置或阻塞 |
+| --- | --- | --- | --- |
+| `API-01-SDK` 原版 SDK 与绑定 | 逐条在所列 stock 版本验收 HTTP/requests2、Modbus transform/async、TLS epoch、BLE UUID32/get_client、Canvas triangle、Image float scale 与 Spinbox step。补齐所需 native build feature 再验收受影响绑定 | 每个 API 的调用、可观测成功与错误输入，SDK/构建配置、上游修复版本、原版/同版本重建/候选三组证据 | 现有通过主要覆盖候选修正。需要带修复的官方镜像、版本配对和可控 TLS 时钟、证书及协议对端 |
+| `API-01-CTRL` 未实现控制器与未选外设 | 逐设备补齐排定的控制器和外设，先用原固件验收 StopWatch/StickS3 内部 BLE，再逐项确认端点收发、DMA/FIFO、IRQ 与复位 | 同一会话的原驱动调用、注入、控制器轨迹和串口/应用输出，含缺失或错误输入负控 | 内部 BLE 的原版数据路径仍待证明。其余缺口先锁定原版触发器、规范和模型边界 |
+| `API-01-ADV-UNIT` Cardputer ADV Unit | 逐个登记待选 Unit、板级端口和地址；原版 ADV 驱动完成接入、读写和可观察状态变化，拔出或地址不匹配时有预期响应 | 每种 Unit 记录镜像 SHA、接线、总线收发、设备局部用例、帧/串口与清理 | 需要选定清单、原版驱动夹具以及 ADV 端口上的可观测模型，按 Unit 确认 |
+| `API-01-CORE2-REPL` Core2 legacy setup/REPL | 原版 UIFlow_Core2 v1.15.4 搭配 matching LittleFS2，在 esp32sim 正常 WDT 下进入 setup 并用原生控制确认，再以原串口取得 prompt 和命令结果；同镜像比较 AXP2101/AXP192 | 原版 SHA、配套 ELF/MAP 和 LittleFS2 版本，触摸/I2C、UART、SPI completion/LVGL flush、首帧及复位日志，Core2 UIFlow2 对照 | 需要同版 ELF/MAP 与匹配的 LittleFS2；旧 QEMU `0x40100049` 等待保留为历史，esp32sim 同路径待验 |
+| `API-01-FACTORY` 完整 factory app | 从冷启动逐步完成选定原厂应用的功能导航、显示、输入、持久化和所用外设，至少覆盖 Core2FactoryTest 的发布版及正常 WDT 的回归 | 固定原版 BIN 和文件系统、每动作的串口/帧/控制器观察、持久化重启和清理证据 | 需要原版完整应用、资产及 AXP 板型对照；依赖实际使用的 `API-01-CTRL` 控制器与 Core2 初始化证据 |
 
-stock startup 已关闭；其 WDT/shared bus、stateful SSI、dual-SPI、DPORT、RMT 前置见[台账](validation-ledger.md)。
-`API-01` 仍需：
-
-- 取得公开 UIFlow_Core2 v1.15.4 的 matching ELF/MAP；旧 UIFlow2 ELF 不可冒作匹配符号。
-- 在 esp32sim 使用同原版和 matching LittleFS2 验证 setup/REPL 与完整 factory application。旧 qemu-wifi 的 BIN-bound 0x40100049 等待保留为历史；esp32sim 对应场景未验证。
-- 解释 display flush callback、SPI completion、lv_disp_flush_ready、tick/IRQ 与应用生命周期；保留 pending SPI remap、TRANS_DONE/TRANS_INTEN、guest callback 和真实 SSI 数据面，不走 bulk-read bypass。
-- 同 public SHA 的 AXP2101/AXP192 对照及 Core2FactoryTest、UIFlow2 设备组复验。保持正常 WDT 和 TIMG 中断回归，保留 TG0 stage-1 reset 的已验证边界。
-- 继续 stock SDK/绑定和 native build feature、WDT warm reboot、未实现控制器/未选外设；保留 stock HTTP/requests2、Modbus transform/async、TLS epoch、BLE UUID32/get_client 及 Canvas triangle/Image float scale/integer Spinbox step 的原始失败与候选修复边界。
-- StopWatch/StickS3 的 stock internal-controller BLE 仍开放；Core2 native-HCI 或 matching/candidate 通过不转授这些路径。
+`RUNTIME-03` 已关闭 stock startup。保留正常 WDT/TIMG、TG0 stage-1 reset、shared bus、
+stateful SSI 与 dual-SPI 回归。历史取证见[验证台账](validation-ledger.md)。
 
 ## P0：网络与 worker
 

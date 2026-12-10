@@ -2370,8 +2370,8 @@ paths:
             a terminal recording. The manifest audio entry binds the member
             audio/speaker.pcm to its recording_id, offset, next_offset,
             observed_bytes and SHA-256. The serial selection can include
-            usb-serial-jtag.log when a separate native USB capture is present
-            and serial.read is allowed. serial.log remains the profile-defined
+            usb-serial-jtag.log and usb-cdc.log when the respective captures are
+            present and serial.read is allowed. serial.log remains the profile-defined
             default console; C6 HCI profiles already route USB there.
             The device-state selection includes device-state.json on sessions
             with a supported state probe.
@@ -3043,11 +3043,11 @@ paths:
           in: query
           description: >
             console preserves the primary log; it is not necessarily UART0.
-            usb-serial-jtag selects a separate retained USB capture when listed
-            in serial_channels. No streams are concatenated.
+            usb-serial-jtag and usb-cdc select independent retained captures
+            when listed in serial_channels.
           schema:
             type: string
-            enum: [console, usb-serial-jtag]
+            enum: [console, usb-serial-jtag, usb-cdc]
             default: console
         - name: offset
           in: query
@@ -7137,10 +7137,10 @@ components:
       type: object
       required: [channel, transport, bytes]
       properties:
-        channel: {type: string, enum: [console, usb-serial-jtag]}
+        channel: {type: string, enum: [console, usb-serial-jtag, usb-cdc]}
         transport:
           type: string
-          enum: [console, usb-serial-jtag]
+          enum: [console, usb-serial-jtag, usb-cdc]
           description: console is an unspecified primary transport, not a UART0 assertion.
         bytes: {type: integer, minimum: 0}
     CpuPcSample:
@@ -7558,7 +7558,7 @@ components:
       properties:
         session_id:
           type: string
-        channel: {type: string, enum: [console, usb-serial-jtag]}
+        channel: {type: string, enum: [console, usb-serial-jtag, usb-cdc]}
         offset:
           type: integer
         next_offset:
@@ -7671,6 +7671,21 @@ components:
             x: {type: integer, minimum: 0, maximum: 719}
             y: {type: integer, minimum: 0, maximum: 1279}
             settle_seconds: {type: number, minimum: 0, maximum: 5}
+        - type: object
+          description: USB OTG CDC-ACM host control on standalone native CoreS3 sessions.
+          required: [kind, action]
+          additionalProperties: false
+          properties:
+            kind: {const: usb-cdc}
+            action: {enum: [open, transfer, close]}
+            tx_hex: {type: string, maxLength: 512, pattern: '^(?:[0-9a-fA-F]{2})*$'}
+            read_ms: {type: integer, minimum: 1, maximum: 500, default: 150}
+          allOf:
+            - if: {properties: {action: {enum: [open, close]}}}
+              then:
+                properties:
+                  tx_hex: false
+                  read_ms: false
         - type: object
           required: [kind, action]
           properties:
@@ -8032,6 +8047,7 @@ components:
       type: string
       enum:
         - serial.read
+        - serial.write
         - audio.read
         - audio.inject
         - input.write

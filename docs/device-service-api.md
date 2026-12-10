@@ -531,6 +531,7 @@ devices are rejected before the listener starts. Device-specific rules
 override the optional `"*"` fallback. The supported operations are:
 
 - `serial.read`
+- `serial.write`
 - `audio.read`
 - `audio.inject`
 - `input.write`
@@ -4641,8 +4642,8 @@ replacement characters; the underlying file remains the authoritative evidence.
 contract. It does **not** imply UART0: NanoC6 HCI and Nesso unified profiles
 route their USB Serial/JTAG console there. For a separately captured native
 USB stream, request `channel=usb-serial-jtag`. The service reads only that
-retained log; it never concatenates UART and USB output. `serial_channels` in
-the session/observation metadata lists readable channels, their `transport`
+retained log. Use `channel=usb-cdc` for the CoreS3 USB OTG CDC capture.
+`serial_channels` in the session/observation metadata lists readable channels, their `transport`
 and separate `bytes`. The USB option appears only when its capture exists.
 A default console already carried by USB is labeled accordingly and has no
 duplicate USB option. USB Serial/JTAG esp32sim boards additionally retain UART0
@@ -4743,6 +4744,27 @@ frame hash is unchanged. For a recently stopped session it returns the persisted
 last-known frame.
 
 ### Inject input
+
+On standalone native CoreS3 sessions, `kind:"usb-cdc"` uses the emulated
+USB OTG port and the guest's CDC-ACM interface. It is available with the
+`usb-otg-cdc` runtime feature. These requests enumerate and open the interface,
+send exact bytes and poll bulk IN, and disconnect the virtual cable:
+
+```json
+{"kind":"usb-cdc","action":"open"}
+{"kind":"usb-cdc","action":"transfer","tx_hex":"0d","read_ms":150}
+{"kind":"usb-cdc","action":"close"}
+```
+
+`open` reports VID, PID and the two bulk endpoint addresses. `transfer`
+accepts an optional `tx_hex` with at most 256 bytes, and 1–500 virtual ms
+for `read_ms` (default 150). The response reports transferred byte counts.
+Read CDC output at `/serial?channel=usb-cdc` using its own offset. Each
+transfer captures up to 4096 bytes and the evidence ZIP includes
+`usb-cdc.log`. Reopen the cable after a guest reset. This input requires
+`input.write`. Transfers also require `serial.read`, and transfers containing
+bytes require `serial.write`. This explicit permission allows arbitrary
+console input, including code at the firmware’s REPL.
 
 For independent native sessions, send a physical board control or a keyboard
 key by name. A board without the requested control returns HTTP 409
