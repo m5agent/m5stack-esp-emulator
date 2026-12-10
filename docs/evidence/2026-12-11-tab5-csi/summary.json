@@ -192,5 +192,75 @@
       "sensor_stream_register": "0x0100",
       "observation": "SCCB tracing saw only the disabled value (0x00) at SC2356 register 0x0100. The stock guest did not reach sensor stream enable within 26 seconds of the Camera tap."
     }
+  },
+  "review_replay": {
+    "date": "2026-12-11",
+    "validation": "virtual-device validation",
+    "scope": "independent replay after the esp32sim #62 rebase; firmware rebuilt from the platform fixture",
+    "runtime": {
+      "commit": "505246cfd0cc42090f537bedc526004b29769efb",
+      "binary_sha256": "9b6ad2c4ea4cc0d68f375af93ed93e6d1ccf8d718311b55a3159bfc7fa038927",
+      "p4_binary_sha256": "9b6ad2c4ea4cc0d68f375af93ed93e6d1ccf8d718311b55a3159bfc7fa038927",
+      "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+      "board": "m5stack-tab5-auto"
+    },
+    "firmware_merged_sha256": "3720fe7d864464c157787ee3f0ea37147ab9e19aa5288db872afb42d1348093d",
+    "patterns": [
+      {
+        "image_sha256": "85ec564d35212c6783465565a2360bfef8a35f7d7ce5eba7184059f6ad655570",
+        "crc32": "6ef5091c",
+        "frame_sha256": "668b0a4136236031ec958bd98f9066294fb09fb9fe0e3d2ef06a0de5f6aa7ca5",
+        "controller_lines": [
+          "[csi] frame=1 1280x720 dt=0x2a fifo_bytes=921600 dw-gdma=complete",
+          "[csi] frame=2 1280x720 dt=0x2a fifo_bytes=921600 dw-gdma=complete",
+          "[csi] frame=3 1280x720 dt=0x2a fifo_bytes=921600 dw-gdma=complete"
+        ],
+        "zip_sha256": "8d3572d1854d99f73458da1aa974373a577c31f2cdc224f7ded94e1645a1b199",
+        "reset_count": 0,
+        "cleanup": {
+          "state": "stopped",
+          "lease_active": false,
+          "flash_retained": false
+        }
+      },
+      {
+        "image_sha256": "25e372e9eae82559ab4672f513a8c337adc813a1ceaa9ac5d633cf1a8bcc3ec9",
+        "crc32": "7c9f530f",
+        "frame_sha256": "38d19b3b39c3e0885b14257b396a653e060146f340499c069499d65f4a877477",
+        "controller_lines": [
+          "[csi] frame=1 1280x720 dt=0x2a fifo_bytes=921600 dw-gdma=complete",
+          "[csi] frame=2 1280x720 dt=0x2a fifo_bytes=921600 dw-gdma=complete",
+          "[csi] frame=3 1280x720 dt=0x2a fifo_bytes=921600 dw-gdma=complete"
+        ],
+        "zip_sha256": "1103e8ebc6671c788854a306d6e63229db412112b3098bf6a785d3f7ca3397a7",
+        "reset_count": 0,
+        "cleanup": {
+          "state": "stopped",
+          "lease_active": false,
+          "flash_retained": false
+        }
+      }
+    ],
+    "tab5_uiflow2_default_session": {
+      "session_id": "89b7d40c33b74f1ab3c2224e12e28c39",
+      "firmware_input_sha256": "979fb10cf27af7f3211e416531c255ffeaaa3415f22c35f41fa06811149733a8",
+      "state": "running",
+      "reset_count": 0,
+      "cloud_egress": {
+        "state": "granted"
+      },
+      "frame_sha256": "449ef0a9f9087d2ee872176fc50cd4d97b5a9b8446d2c82e0e667b02ece59e59",
+      "cleanup": {
+        "state": "stopped",
+        "lease_active": false,
+        "flash_retained": false
+      },
+      "runtime_commit": "505246cfd0cc42090f537bedc526004b29769efb"
+    },
+    "notes": [
+      "esp32sim #62 merged as 505246cf (tag m5-milestone-tab5-csi-20261211); its tree equals the reviewed head cd7478ce.",
+      "The replay runtime is the pinned device-service build for the merged commit.",
+      "The Tab5 UIFlow2 frame shows the online home screen with the esp32sim Wi-Fi profile."
+    ]
   }
 }

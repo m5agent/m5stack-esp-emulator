@@ -6140,3 +6140,19 @@ CRC32 分别为 `6ef5091c` 和 `7c9f530f`，SHA-256 均与独立 Bayer 图案
 独立 SCCB 跟踪在点击后 26 秒内只观察到 0x0100 写入 0，CSI DMA 完成数为 0。
 [构建与复现](../tests/firmware/tab5_csi/README.md) ·
 [固件、运行时、串口和图像哈希](evidence/2026-12-11-tab5-csi/summary.json)
+
+### 2026-12-11 Tab5 CSI 复审复跑（合并运行时）
+
+**Virtual-device validation.** 独立复审在自有 Device Service 实例重跑合并后的
+运行时（esp32sim #62 合并提交 `505246cfd0cc42090f537bedc526004b29769efb`，
+标签 `m5-milestone-tab5-csi-20261211`；其树与受审的 `cd7478ce` 相同，P4 二进制
+SHA-256 `9b6ad2c4ea4cc0d68f375af93ed93e6d1ccf8d718311b55a3159bfc7fa038927`）。
+从平台夹具重建的合并镜像仍为
+`3720fe7d864464c157787ee3f0ea37147ab9e19aa5288db872afb42d1348093d`。
+两张 PPM 图各三帧 921,600 字节，CRC32 `6ef5091c` / `7c9f530f`，逐帧 SHA-256
+与独立 Bayer 预期一致，`[csi]` 每次三行 `dw-gdma=complete`、无 FIFO stall，
+两会话均无复位，导出证据 ZIP 后 `purge=0` 释放租约与虚拟 Flash。
+同一运行时上的 Tab5 默认 UIFlow2 会话（原版 `979fb10c…`）启动到在线主页，
+`reset_count=0`，云授权为 `granted`，截图 SHA-256 `449ef0a9…`，会话 `89b7d40c33b74f1ab3c2224e12e28c39`。
+会话与 ZIP 哈希见[证据摘要](evidence/2026-12-11-tab5-csi/summary.json)。
+真机 DPHY、光学、ISP 画质与 M5TabOS 首帧仍为 `NOT RUN`/`PARTIAL`。
