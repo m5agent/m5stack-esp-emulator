@@ -1,9 +1,15 @@
 # NanoC6 Wi-Fi/BLE 共存 R1
 
-**严格验收 FAIL。协议数据面通过。** ESP-IDF v5.5.5 来宾完成 WPA2
-关联和 DHCP。计划要求 `192.168.4.2`，esp32sim 的虚拟网络实际分配
-`10.0.2.15`，网关为 `10.0.2.2`。固定测试目的地址 `192.168.4.1`
-由 restricted 虚拟网络的 ICMP 路径应答。来宾和 pcap 中的地址均为合成测试网络。
+**校正后 R1 PASS（virtual-device validation）。** 校正轮及两个对照使用同一
+固件 SHA。原生虚拟 AP 在同会话 DHCP ACK 中分配 `10.0.2.15`，router
+选项为 `10.0.2.2`。串口租约与 ACK 一致，四次 ICMP 回包来自该网关，pcap
+记录两端的双向 ICMP。
+
+原判据借用了 SoftAP 的 `192.168.4.x` 假设。旧轮次保留
+`192.168.4.2` 地址判定 FAIL，错误归于夹具判据。旧镜像曾 ping
+`192.168.4.1`，该地址由 restricted 虚拟网络的 ICMP 路径应答。改用
+DHCP 宣告的原生网关后，夹具从当次 pcap 读取租约和 router。两轮地址均为
+合成测试网络。
 
 | 检查 | 来宾和对端记录 |
 | --- | --- |
@@ -21,7 +27,7 @@
 
 同固件、ROM 和运行时二进制在独立 CLI 重放，使用
 `--log-periph --debug wifi,ble,mmio`，以 app ELF 和 mask ROM ELF 的符号
-归属访问 PC。[逐访问摘要](probe-summary.json)列出共存命名函数的所有 MMIO，
+归属访问 PC。[校正轮逐访问摘要](corrected-probe-summary.json)与[原探针](probe-summary.json)列出共存命名函数的所有 MMIO，
 以及目标模块中访问过的偏移和存储兜底。存储字段也包括控制器会消费的配置值。
 
 | 地址或模块 | 实测与模型范围 |

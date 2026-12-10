@@ -3,7 +3,7 @@
 This fixture boots Espressif's unmodified
 [`bleprph_wifi_coex` example](https://github.com/espressif/esp-idf/tree/b774170ff46c393eeb5e495ea37936038d3f4f4f/examples/bluetooth/nimble/bleprph_wifi_coex)
 on the NanoC6 esp32sim board. Its Wi-Fi station joins the restricted WPA2
-virtual AP and pings the emulated target `192.168.4.1` four times. A virtual BLE
+virtual AP and pings the native AP gateway `10.0.2.2` four times. A virtual BLE
 central connects after the first ICMP reply, discovers the example's 128-bit
 service and reads the one-byte static characteristic. The coexistence lease
 keeps the link open through the ping totals. The runner checks the
@@ -28,7 +28,7 @@ cp tests/firmware/c6_coex/sdkconfig.defaults .work/c6-coex/app/sdkconfig.coex
 (
   cd .work/c6-coex/app
   python "$IDF_PATH/tools/idf.py" -DIDF_TARGET=esp32c6 \
-    -DPROJECT_VER=pages-20261207-80ddf627-101-gb389de28-dirty \
+    -DPROJECT_VER=nanoc6-coex-r1 \
     '-DSDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.coex' reconfigure
   cmake --build build --parallel 4
   python -m esptool --chip esp32c6 merge_bin --format raw --fill-flash-size 4MB \
@@ -38,13 +38,12 @@ cp tests/firmware/c6_coex/sdkconfig.defaults .work/c6-coex/app/sdkconfig.coex
 )
 ```
 
-The explicit `PROJECT_VER` preserves the application version metadata in the
-recorded image. The clean SDK itself reports `v5.5.5`.
-
 The recorded merged image SHA-256 is
-`17bc0a2ef80f6fe0c5786f3c0cf90e0fc7b8af1b0e8c563af5d6c44ceda1db74`.
+`eefdd3d44e238f3c95d776a7a4b4af94ac6cf573cc041184e0c99fc811d705ff`.
 Its ELF SHA-256 is
-`72abc516c6a6529365560bfbab301fe36152e3072d75a7675ea7da353f25a261`.
+`0ba1e0038bbd6a6618dc2df6e37a841d7b904363ed8e6fe8fe581ffb5429d344`.
+See the [corrected gate receipt](../../../docs/evidence/2026-12-11-c6-wifi-ble-coex/summary.json)
+for the runtime and session identities.
 
 ## Device Service replay
 
@@ -69,10 +68,14 @@ for mode in coex no-ble no-wifi; do
 done
 ```
 
-The recorded coex run exits nonzero at the planned DHCP lease check. The
-virtual AP assigns `10.0.2.15` while the R1 plan requires `192.168.4.2`.
-[The R1 evidence](../../../docs/evidence/2026-12-11-c6-wifi-ble-coex/README.md)
-contains both the protocol results and the address mismatch.
+The R1 plan assumed a SoftAP subnet of `192.168.4.x`. The native virtual AP
+currently leases `10.0.2.15` and announces router `10.0.2.2` in DHCP option 3.
+The fixture now pings that router. The runner matches the serial `got ip`
+to the assigned address in the same session's DHCP ACK. It requires ICMP
+replies from the ACK's router and traffic in both directions between the
+lease address and router in that capture. The earlier address-gate FAIL
+remains recorded as a fixture criterion error.
+[Historical and corrected receipts](../../../docs/evidence/2026-12-11-c6-wifi-ble-coex/README.md)
 
 Each mode starts from a new lease and the same merged image. In `no-ble`,
 the service skips enabling the BLE model. In `no-wifi`, an explicit null

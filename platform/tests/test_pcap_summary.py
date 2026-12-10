@@ -149,6 +149,7 @@ def dhcp_packet(
     assigned_address: str = "0.0.0.0",
     requested_ip: str | None = None,
     server_id: str | None = None,
+    routers: tuple[str, ...] = (),
     lease_seconds: int | None = None,
 ) -> bytes:
     packet = bytearray(244)
@@ -165,6 +166,10 @@ def dhcp_packet(
         options.extend((50, 4, *map(int, requested_ip.split("."))))
     if server_id:
         options.extend((54, 4, *map(int, server_id.split("."))))
+    if routers:
+        options.extend((3, 4 * len(routers)))
+        for router in routers:
+            options.extend(map(int, router.split(".")))
     if lease_seconds is not None:
         options.extend((51, 4))
         options.extend(struct.pack(">I", lease_seconds))
@@ -175,7 +180,7 @@ def dhcp_packet(
 
 class PcapSummaryTests(unittest.TestCase):
     @staticmethod
-    def dhcp_exchange_frame(kind, *, xid=0x11223344, renewal=False):
+    def dhcp_exchange_frame(kind, *, xid=0x11223344, renewal=False, routers=()):
         reply = kind in (2, 5, 6)
         return ethernet(ipv4_udp(
             dhcp_packet(
@@ -184,12 +189,31 @@ class PcapSummaryTests(unittest.TestCase):
                 assigned_address="10.0.2.15" if reply else "0.0.0.0",
                 requested_ip="10.0.2.15" if kind == 3 and not renewal else None,
                 server_id="10.0.2.2" if kind != 1 else None,
+                routers=routers,
                 lease_seconds=120 if reply else None,
             ),
             source="10.0.2.2" if reply else "10.0.2.15" if renewal else "0.0.0.0",
             destination="255.255.255.255",
             source_port=67 if reply else 68, destination_port=68 if reply else 67,
         ))
+
+    def test_lease_and_first_router_are_recorded_from_ack(self):
+        frames = [self.dhcp_exchange_frame(1), self.dhcp_exchange_frame(2, routers=("10.0.2.9",)),
+                  self.dhcp_exchange_frame(3)]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "lease.pcap"
+            path.write_bytes(pcap(frames))
+            transaction, = summarize_pcap(path, include_dhcp_ack=True)["dhcp"]["transactions"]
+            self.assertNotIn("ack", transaction)
+
+            frames.append(self.dhcp_exchange_frame(5, routers=("10.0.2.3", "10.0.2.4")))
+            path.write_bytes(pcap(frames))
+            transaction, = summarize_pcap(path, include_dhcp_ack=True)["dhcp"]["transactions"]
+            default_transaction, = summarize_pcap(path)["dhcp"]["transactions"]
+
+        self.assertNotIn("ack", default_transaction)
+        self.assertEqual(transaction["ack"], {"address": "10.0.2.15", "router": "10.0.2.3"})
+        self.assertEqual(transaction["server_id"], "10.0.2.2")
 
     def test_repeated_discover_does_not_hide_dora_and_transport(self):
         frames = [self.dhcp_exchange_frame(kind) for kind in [1] * 67 + [2, 3, 3, 5]]

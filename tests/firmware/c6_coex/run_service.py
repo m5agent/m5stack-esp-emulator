@@ -11,7 +11,9 @@ from urllib.parse import urlencode, urlsplit
 from zipfile import BadZipFile, ZipFile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "platform/tools"))
 from nanoc6_ble_link.run_service import ADV_ACCESS_ADDRESS, Api, digest, input, read_frames
+from pcap_summary import summarize_pcap
 
 DEVICE = "nanoc6"
 SSID = "esp32sim"
@@ -19,10 +21,9 @@ PSK = "esp32sim-pass"  # Public virtual-AP fixture value.
 SERVICE = "59462f12-9543-9999-12c8-58b459a2712d"
 CHARACTERISTIC = "5c3a659e-897e-45e1-b016-007107c96df7"
 
-PLANNED_LEASE = "192.168.4.2"
 WPA2 = "wifi:security: WPA2-PSK"
 DHCP = re.compile(r"wifi_prph_coex: got ip:([0-9.]+)")
-PING = re.compile(r"\d+ *bytes from 192\.168\.4\.1 icmp_seq=(\d+)")
+PING = re.compile(r"\d+ *bytes from ([0-9.]+) icmp_seq=(\d+)")
 PING_END = re.compile(r"(\d+) *packets transmitted, (\d+) received")
 BOOT = re.compile(r"boot: ESP-IDF .* 2nd stage bootloader")
 RESET = re.compile(r"^rst:", re.MULTILINE)
@@ -44,11 +45,33 @@ def has_advertising(frames):
                for who, _, _, access, pdu in frames)
 
 
-def inspect(serial, events, *, wifi, ble):
+def initial_lease(capture):
+    if not capture or capture["truncated_records"] or capture["malformed_records"]:
+        return None
+    dhcp = capture["dhcp"]
+    if dhcp["transactions_truncated"]:
+        return None
+    leases = [
+        {"xid": row["xid"], **row["ack"]}
+        for row in dhcp["transactions"]
+        if row["message_sequence"] == ["DISCOVER", "OFFER", "REQUEST", "ACK"]
+        and row.get("ack", {}).get("address") and row["ack"].get("router")
+    ]
+    return leases[0] if len(leases) == 1 else None
+
+
+def inspect(serial, events, *, wifi, ble, capture):
     replies = list(PING.finditer(serial))
     end = PING_END.search(serial)
     connected = serial.find(CONNECTED)
     leases = DHCP.findall(serial)
+    ack = initial_lease(capture)
+    gateway = ack["router"] if ack else None
+    sequences = {int(reply[2]) for reply in replies if reply[1] == gateway}
+    icmp_flows = [
+        flow for flow in (capture or {}).get("flows", ()) if flow["protocol"] == "ICMP"
+    ]
+    pairs = {(flow["source"], flow["destination"]): flow["packets"] for flow in icmp_flows}
     frames = read_frames(events)
     att = [
         (who, us, access, pdu[6:])
@@ -65,9 +88,14 @@ def inspect(serial, events, *, wifi, ble):
     ) and any(line.startswith("[ble-att] value=00 ") for line in events)
     checks = {
         "wpa2_association": (WPA2 in serial) == wifi,
-        "dhcp": len(leases) == 1 if wifi else not leases,
+        "dhcp": bool(ack and leases == [ack["address"]]) if wifi else not leases,
         "icmp": bool(end and int(end[1]) == 4 and int(end[2]) >= 2
-                     and len({reply[1] for reply in replies}) >= 2) if wifi else not replies,
+                     and len(sequences) >= 2 and all(reply[1] == gateway for reply in replies))
+        if wifi else not replies,
+        "icmp_pcap": bool(ack and len(sequences) >= 2
+                          and pairs.get((ack["address"], gateway), 0) >= len(sequences)
+                          and pairs.get((gateway, ack["address"]), 0) >= len(sequences))
+        if wifi else not icmp_flows,
         "advertising": has_advertising(frames) == ble,
         "connection": (connected >= 0) == ble,
         "att_read": read == ble and not errors,
@@ -76,12 +104,14 @@ def inspect(serial, events, *, wifi, ble):
                                  and not CRASH.search(serial)),
     }
     if wifi and ble:
-        checks["planned_dhcp_address"] = leases == [PLANNED_LEASE]
         checks["interleaving"] = bool(replies and replies[0].start() < connected < replies[-1].start())
     return {
         "checks": checks,
         "dhcp_leases": leases,
-        "icmp_sequences": [int(reply[1]) for reply in replies],
+        "dhcp_ack": ack,
+        "icmp_targets": sorted({reply[1] for reply in replies}),
+        "icmp_sequences": [int(reply[2]) for reply in replies],
+        "icmp_pcap_flows": icmp_flows,
         "ping_totals": [int(end[1]), int(end[2])] if end else None,
         "att_errors": sorted(errors),
         "serial_excerpt": [
@@ -113,6 +143,7 @@ def run(api, image, elf_sha, out, mode, timeout):
     serial, events, actions = "", {}, []
     status, pcap_sha, zip_sha, stopped = session, None, None, False
     failures = []
+    capture = None
 
     def send(action, **fields):
         input(api, path, {"kind": "ble", "action": action, **fields})
@@ -163,7 +194,12 @@ def run(api, image, elf_sha, out, mode, timeout):
                 serial = bundle.read("uart0.log").decode(errors="replace")
                 (out / "serial.log").write_text(serial, encoding="utf-8")
                 if "network/capture.pcap" in bundle.namelist():
-                    pcap_sha = digest(bundle.read("network/capture.pcap"))
+                    pcap = bundle.read("network/capture.pcap")
+                    (out / "capture.pcap").write_bytes(pcap)
+                    pcap_sha = digest(pcap)
+                    capture = summarize_pcap(
+                        out / "capture.pcap", include_dns_names=False, include_dhcp_ack=True,
+                    )
         except (BadZipFile, KeyError, OSError, RuntimeError, ValueError) as error:
             failures.append(f"evidence: {error}")
         finally:
@@ -174,7 +210,7 @@ def run(api, image, elf_sha, out, mode, timeout):
             except (OSError, RuntimeError, ValueError) as error:
                 failures.append(f"stop: {error}")
 
-    result = inspect(serial, list(events), wifi=wifi, ble=ble)
+    result = inspect(serial, list(events), wifi=wifi, ble=ble, capture=capture)
     identity = status.get("runtime_identity") or {}
     result["checks"].update(
         firmware_binding=status.get("firmware_sha256") == sha and status.get("device_id") == DEVICE,

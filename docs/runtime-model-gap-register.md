@@ -570,7 +570,7 @@ AirMouseS3 v1.0 原版启动已观察到。esp32sim 的 `ble` 准入只支持 C6
 | 冻结 esp-emu 历史 | 0.50.0 的 `--thread-sim` 能转发双向 802.15.4 帧；源码构建的 C6 switch/light 对已完成组网与 steering 启动，但未完成 commissioning/join 或 On/Off 命令 |
 | 冻结后端退役条件（2026-12-09） | 缺少可验证的 MAC ACK/commissioning 语义；公开 M5Burner Zigbee bin 的 ELF SHA 没有匹配文件，因此不能用 `--thread-sim` 直接验证该公开样本 |
 | esp32sim 复验 | C6 MAC 四组 multipan bank 提供两个 extended-address 字的 MMIO 回读、写入与 RX 过滤。原版关联源地址、MAC 字及 ZDO IEEE 响应一致。双租约通过加入、On/Off、ZDO Mgmt_Leave、重入及 GPIO20 WS2812 蓝灯验证。[同固件证据](evidence/2026-12-09-nanoc6-zigbee/summary.json) |
-| 共存 R1 | ESP-IDF v5.5.5 在同一 NanoC6 会话取得 DHCP、四个 ICMP 回包、BLE 连接和零 ATT 错误的读取。计划的 `192.168.4.2` 租约判据 FAIL，原生 AP 分配 `10.0.2.15`。[夹具和探针](evidence/2026-12-11-c6-wifi-ble-coex/README.md) |
+| 共存 R1 | ESP-IDF v5.5.5 在同一 NanoC6 会话取得 DHCP、四个 ICMP 回包、BLE 连接和零 ATT 错误的读取。校正轮以 pcap 的 DHCP ACK 校验串口租约和 ping 网关，主试验及两路负控 PASS。原 `192.168.4.2` 判据 FAIL 保留为夹具判据错误。[夹具和探针](evidence/2026-12-11-c6-wifi-ble-coex/README.md) |
 | 待验证的共存控制器路径 | `0x600AF008` 和 `0x600AF018` 经寄存器 RAM 写入及回读，`0x600AF024` 无访问。来宾写入 `0x600AF400–0x600AF4D8` COEX 区间并对四组定时器字段执行读改写。Wi-Fi 时片和优先级访问落在 `0x600A4CA8`、`0x600A4DD8` 和 `0x600AD000`。本夹具的协议收发无需新增模型，定时器到期和共享时隙的语义仍待验证。 |
 | 共存中断 | 已观察 Wi-Fi MAC 和 BT MAC 的收发及中断。源 5/6/8/9/10 的矩阵写入只见启动时清零，相应中断投递未观察到。 |
 | 证据 | [`cross-vendor-runtime-model-gaps.json`](../tests/firmware/evidence-2026-10-24-cross-vendor-runtime-model-gaps.json)、[`c6-zigbee-thread-sim-feasibility.json`](../tests/firmware/evidence-2026-10-24-c6-zigbee-thread-sim-feasibility.json) |
