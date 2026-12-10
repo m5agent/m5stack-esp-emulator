@@ -42,7 +42,8 @@
 1. **API-01 · SDK 兼容与板型扩展**。按 [五个交付项](#api-01-剩余交付)逐项验收。
    已完成的 WDT 及 CoreS3 官方 UIFlow2 启动菜单与 USB REPL 见[验证台账](validation-ledger.md#2026-12-10-cores3-原厂启动菜单与-usb-repl)。
 2. **RUNTIME-02 · C6 802.15.4 后续夹具**。原版 NanoC6 light 的身份及离网重入已验收。
-   Wi-Fi/BLE 共存须使用会同时启动相应无线业务的固件。
+   NanoC6 的 Wi-Fi/BLE 夹具已验证两路业务交错，计划的 DHCP 地址与原生虚拟 AP 不一致。
+   [共存探针与 R2 范围](#runtime-02-c6-zigbee802154)
    [原版与对端复验](evidence/2026-12-09-nanoc6-zigbee/summary.json)
 3. **RUNTIME-11 · C6 原生 BLE**。NanoC6 已在 Device Service 完成扫描、连接、
    加密启动和同链路 ATT 读取。双向 CCM 密文与 MIC 已验证，错 LTK 以 `0x3D`
@@ -93,7 +94,7 @@ Linux/浏览器及其它安全模式仍需各自证据，不能从 HTTP PASS 外
 | `FW-01` | 进行中 | guest filesystem 运行态 ACL、完整源码/依赖许可和法律审批 | 镜像属性、service ACL、guest 强制执行分开；不支持配置 INVALID，unknown 不升 PASS |
 | `FW-02` | 阻塞（真机与授权） | 补权威 live eFuse、公钥和获准的生产 key 流程 | 真机 trust root 与 anti-rollback 执行有证据；敏感值不入库 |
 | `FW-03` | 进行中 | 原始私有 Core2 业务复跑、真实 key/云端/音频与更多 firmware family、SD/NVS/网络 fixture | 按实际 BIN 与 fixture 绑定；模型缺口、fixture 缺口、环境故障与固件 FAIL 分开 |
-| `RUNTIME-02` | 进行中 | Wi-Fi/BLE 共存与其他 C6 固件需要各自夹具 | [IEEE 地址、离网与重入](evidence/2026-12-09-nanoc6-zigbee/summary.json) |
+| `RUNTIME-02` | 进行中 | 核对共存夹具的 DHCP 地址门槛，验证 COEX 定时器和共享时隙 | [R1 探针](evidence/2026-12-11-c6-wifi-ble-coex/README.md) · [Zigbee 离网与重入](evidence/2026-12-09-nanoc6-zigbee/summary.json) |
 | `RUNTIME-07` | 已退役（QEMU-WASM） | 2026-12-09 退役原多指令 TB 硬复位 PIF 调查 | 历史 FAIL 保留；esp32sim 原固件同场景未验证 |
 | `RUNTIME-08` | 已退役（QEMU-WASM） | 2026-12-09 退役 ADV 原 WASM OOB trap 调查 | 历史 FAIL 和 fallback 保留；esp32sim 仅验证重建 Worker |
 | `RUNTIME-09` | 已退役（QEMU-WASM） | 2026-12-09 退役 AtomS3 Lite 原启动/复位 PIF 调查 | 历史 FAIL 保留；esp32sim 已验证冷启和重建 Worker，原硬复位场景未验证 |
@@ -260,9 +261,21 @@ PSRAM/cache timing 或真机结论需要另行实测。
 
 原版 NanoC6 light 的 IEEE 地址、加入、On/Off、ZDO 离网和重入已在 esp32sim
 通过虚拟设备验证。原版打印共存库版本。本用例覆盖单一 Zigbee 业务。
-Wi-Fi/BLE 共存须用会实际运行两路无线业务的独立固件。
-同原版的限定结果不承诺所有 C6 固件兼容。
 [原版与对端复验](evidence/2026-12-09-nanoc6-zigbee/summary.json)
+
+ESP-IDF v5.5.5 共存夹具 R1 已观察到 WPA2 DHCP、四个 ICMP 回包、BLE 连接
+及 ATT 读取交错。这些结果不承诺所有 C6 固件兼容。其他 C6 固件仍需各自夹具。
+精确 DHCP 判据仍待收口，计划值为 `192.168.4.2`，
+原生虚拟 AP 实际分配 `10.0.2.15`。[R1 证据](evidence/2026-12-11-c6-wifi-ble-coex/README.md)
+
+R2 剩余验证：
+
+1. 明确共存夹具应使用的原生虚拟 AP 子网，再复跑精确租约判据与两路负控。
+2. 若验收要求共享时隙，先验证 `0x600AF400` COEX 定时器组的装载、使能和
+   到期语义，以及 `0x600A4CA8`、`0x600A4DD8` 与 `0x600AD000` 的
+   时片和优先级作用。加入能观察两路窗口冲突和推迟的来宾场景后再决定模型变更。
+3. 仅在来宾实际配置并依赖相关中断时，验证对应事件和中断。
+   R1 未观察到 COEX 源 8 或 RUNTIME-11 的源 5/6/9/10 投递。
 
 ## 已退役：QEMU-WASM 专项
 

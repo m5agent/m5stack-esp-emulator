@@ -1,0 +1,904 @@
+{
+  "date": "2026-12-11",
+  "device": "nanoc6",
+  "validation": "virtual-device validation",
+  "strict_acceptance": "FAIL",
+  "strict_failure": "R1 planned lease 192.168.4.2, pinned esp32sim VirtualNet provided 10.0.2.15",
+  "sdk_commit": "b774170ff46c393eeb5e495ea37936038d3f4f4f",
+  "toolchain": "esp-14.2.0_20260121",
+  "esptool": "4.14.0",
+  "sdkconfig_sha256": "7af9dd040936e01099585183c3a411e1782b9443d7aadb8d403c64f0c079358f",
+  "physical_rf": "NOT RUN",
+  "shared_airtime": "NOT RUN",
+  "browser_wasm": "NOT RUN",
+  "first_run": {
+    "limits": "The SDK copy reported v5.5.5-dirty because of deleted files in the unused C3/S3 BT submodule. The original runner counted startup on the merged UART/USB stream twice. The UART0 readback confirms a single boot per lease. The DHCP address mismatch remained.",
+    "sessions": [
+      {
+        "checks": {
+          "dhcp": false,
+          "icmp": true,
+          "advertising": true,
+          "connection": true,
+          "att_read": true,
+          "disconnect": true,
+          "single_boot_no_crash": false,
+          "interleaving": true,
+          "runtime_identity": true,
+          "pcap_available": true,
+          "zip_before_stop": true,
+          "stopped_with_history": true
+        },
+        "icmp_sequences": [
+          1,
+          1,
+          2,
+          2,
+          3,
+          3,
+          4,
+          4
+        ],
+        "ping_totals": [
+          4,
+          4
+        ],
+        "att_errors": [],
+        "serial_excerpt": [
+          "I (5) boot: ESP-IDF v5.5.5-dirty 2nd stage bootloader",
+          "I (5) boot: ESP-IDF v5.5.5-dirty 2nd stage bootloader",
+          "64bytes from 192.168.4.1 icmp_seq=1 ttl=64 time=0ms",
+          "64bytes from 192.168.4.1 icmp_seq=1 ttl=64 time=0ms",
+          "I (2072) wifi_prph_coex: coI (2072) wifi_prph_coex: connection established; status=0 ",
+          "I (2552) wifi_prph_coex: disconnect; reason=531 ",
+          "I (2552) wifi_prph_coex: disconnect; reason=531 ",
+          "64bytes from 192.168.4.1 icmp_seq=2 ttl=64 time=0ms",
+          "64bytes from 192.168.4.1 icmp_seq=2 ttl=64 time=0ms",
+          "64bytes from 192.168.4.1 icmp_seq=3 ttl=64 time=0ms",
+          "64bytes from 192.168.4.1 icmp_seq=3 ttl=64 time=0ms",
+          "64bytes from 192.168.4.1 icmp_seq=4 ttl=64 time=0ms",
+          "64bytes from 192.168.4.1 icmp_seq=4 ttl=64 time=0ms",
+          "4packets transmitted, 4 received, 0% packet loss, time 0ms",
+          "4packets transmitted, 4 received, 0% packet loss, time 0ms"
+        ],
+        "att_excerpt": [
+          "[ble-att] value=00 text=\"\\0\""
+        ],
+        "validation": "virtual-device validation",
+        "physical_rf": "NOT RUN",
+        "device": "nanoc6",
+        "mode": "coex",
+        "session_id": "8285fd3eb8cc4275b2e6c4201b3bb5fb",
+        "firmware_sha256": "f9e04288b38feeedddb16b85c09d2849e69c13d54fd6304f87ad9544a81963b4",
+        "elf_sha256": "8fd66601f85d9756cd16aab8db2afe4322ddefaa9370e2f3c0023e34f4696db5",
+        "runtime_identity": {
+          "commit": "7dfcf70e49b823fc0df33ba2ea5f3861b94b54bf",
+          "binary_sha256": "5c3d56f00fbde26c839a71464c3677d187e1b8bb610809a4085f8dac7081008e",
+          "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+          "board": "m5stack-nanoc6"
+        },
+        "virtual_ap": true,
+        "virtual_ble": true,
+        "inputs": [
+          "connect",
+          "read-uuid",
+          "disconnect"
+        ],
+        "pcap_sha256": "c7e8b45300b23c064da64603a588d272716ebae38ee62fa3ce75b8628e31e4cc",
+        "zip_sha256": "d70bc03b92b866e6d75e0269b53b280763c59e0854a08108cdf99b804bdaef7c",
+        "failures": [],
+        "passed": false,
+        "zip_bytes": 18416,
+        "observed_advertising_channels": [
+          37,
+          38,
+          39
+        ],
+        "att_wire_excerpt": [
+          {
+            "direction": "central",
+            "time_us": 2192773,
+            "payload": "060100ffff00282d71a259b458c81299994395122f4659"
+          },
+          {
+            "direction": "observer",
+            "time_us": 2223003,
+            "payload": "071b001f00"
+          },
+          {
+            "direction": "central",
+            "time_us": 2252773,
+            "payload": "081b001f000328"
+          },
+          {
+            "direction": "observer",
+            "time_us": 2283003,
+            "payload": "09151c00021d00f66dc907710016b0e1457e899e653a5c"
+          },
+          {
+            "direction": "central",
+            "time_us": 2312773,
+            "payload": "081d001f000328"
+          },
+          {
+            "direction": "observer",
+            "time_us": 2343003,
+            "payload": "09151e000a1f00f76dc907710016b0e1457e899e653a5c"
+          },
+          {
+            "direction": "central",
+            "time_us": 2372773,
+            "payload": "0a1f00"
+          },
+          {
+            "direction": "observer",
+            "time_us": 2403003,
+            "payload": "0b00"
+          }
+        ],
+        "uart0_sha256": "6b862db384f0b24ba8c3983b4930a50713bf21ee43b75dbc51c63a103bdca0c6",
+        "uart0_bytes": 7896,
+        "pcap": {
+          "bytes": 2970,
+          "sha256": "c7e8b45300b23c064da64603a588d272716ebae38ee62fa3ce75b8628e31e4cc",
+          "dhcp_messages": [
+            "Discover",
+            "Offer",
+            "Request",
+            "ACK"
+          ],
+          "offer_ack_yiaddr": [
+            "10.0.2.15",
+            "10.0.2.15"
+          ],
+          "icmp_requests": 4,
+          "icmp_replies": 4,
+          "icmp_paired_wire_sequences": [
+            256,
+            512,
+            768,
+            1024
+          ]
+        },
+        "uart0_reinspection": {
+          "checks": {
+            "wpa2_association": true,
+            "dhcp": true,
+            "icmp": true,
+            "advertising": true,
+            "connection": true,
+            "att_read": true,
+            "disconnect": true,
+            "single_boot_no_crash": true,
+            "planned_dhcp_address": false,
+            "interleaving": true
+          },
+          "dhcp_leases": [
+            "10.0.2.15"
+          ],
+          "icmp_sequences": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "ping_totals": [
+            4,
+            4
+          ],
+          "att_errors": [],
+          "serial_excerpt": [
+            "rst:0x1 (POWERON),boot:0xf (SPI_FAST_FLASH_BOOT)",
+            "I (5) boot: ESP-IDF v5.5.5-dirty 2nd stage bootloader",
+            "I (852) wifi:security: WPA2-PSK, phy: bg, rssi: -40, cipher(pairwise:0x3, group:0x3), pmf:0",
+            "I (1862) wifi_prph_coex: got ip:10.0.2.15",
+            "64bytes from 192.168.4.1 icmp_seq=1 ttl=64 time=0ms",
+            "I (2072) wifi_prph_coex: connection established; status=0 ",
+            "I (2552) wifi_prph_coex: disconnect; reason=531 ",
+            "64bytes from 192.168.4.1 icmp_seq=2 ttl=64 time=0ms",
+            "64bytes from 192.168.4.1 icmp_seq=3 ttl=64 time=0ms",
+            "64bytes from 192.168.4.1 icmp_seq=4 ttl=64 time=0ms",
+            "4packets transmitted, 4 received, 0% packet loss, time 0ms"
+          ],
+          "att_excerpt": [
+            "[ble-att] value=00 text=\"\\0\""
+          ]
+        },
+        "guest_checkpoint": {
+          "cycle": 940801856,
+          "clock_hz": 160000000,
+          "instructions": 940801856,
+          "interrupts": 1547,
+          "exceptions": 0
+        },
+        "stop_state": "stopped",
+        "guest_state_before_zip": "running",
+        "active_cloud_egress": "disabled",
+        "result": "FAIL"
+      },
+      {
+        "checks": {
+          "dhcp": false,
+          "icmp": true,
+          "advertising": true,
+          "connection": true,
+          "att_read": true,
+          "disconnect": true,
+          "single_boot_no_crash": false,
+          "runtime_identity": true,
+          "pcap_available": true,
+          "zip_before_stop": true,
+          "stopped_with_history": true
+        },
+        "icmp_sequences": [
+          1,
+          1,
+          2,
+          2,
+          3,
+          3,
+          4,
+          4
+        ],
+        "ping_totals": [
+          4,
+          4
+        ],
+        "att_errors": [],
+        "serial_excerpt": [
+          "I (5) boot: ESP-IDF v5.5.5-dirty 2nd stage bootloader",
+          "I (5) boot: ESP-IDF v5.5.5-dirty 2nd stage bootloader",
+          "64bytes from 192.168.4.1 icmp_seq=1 ttl=64 time=0ms",
+          "64bytes from 192.168.4.1 icmp_seq=1 ttl=64 time=0ms",
+          "64bytes from 192.168.4.1 icmp_seq=2 ttl=64 time=0ms",
+          "64bytes from 192.168.4.1 icmp_seq=2 ttl=64 time=0ms",
+          "64bytes from 192.168.4.1 icmp_seq=3 ttl=64 time=0ms",
+          "64bytes from 192.168.4.1 icmp_seq=3 ttl=64 time=0ms",
+          "64bytes from 192.168.4.1 icmp_seq=4 ttl=64 time=0ms",
+          "64bytes from 192.168.4.1 icmp_seq=4 ttl=64 time=0ms",
+          "4packets transmitted, 4 received, 0% packet loss, time 0ms",
+          "4packets transmitted, 4 received, 0% packet loss, time 0ms"
+        ],
+        "att_excerpt": [],
+        "validation": "virtual-device validation",
+        "physical_rf": "NOT RUN",
+        "device": "nanoc6",
+        "mode": "no-ble",
+        "session_id": "e1e704524bbf4847a1588fa7e32f6ac9",
+        "firmware_sha256": "f9e04288b38feeedddb16b85c09d2849e69c13d54fd6304f87ad9544a81963b4",
+        "elf_sha256": "8fd66601f85d9756cd16aab8db2afe4322ddefaa9370e2f3c0023e34f4696db5",
+        "runtime_identity": {
+          "commit": "7dfcf70e49b823fc0df33ba2ea5f3861b94b54bf",
+          "binary_sha256": "5c3d56f00fbde26c839a71464c3677d187e1b8bb610809a4085f8dac7081008e",
+          "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+          "board": "m5stack-nanoc6"
+        },
+        "virtual_ap": true,
+        "virtual_ble": false,
+        "inputs": [],
+        "pcap_sha256": "278595a21059a36635516a398421944fd0d3d1c5d1cac93eab077967a3f522db",
+        "zip_sha256": "264db99ac64273cea392451e42ce5c2b9e7189a29cb105b388d5f077a1d05305",
+        "failures": [],
+        "passed": false,
+        "zip_bytes": 16553,
+        "observed_advertising_channels": [],
+        "att_wire_excerpt": [],
+        "uart0_sha256": "9f53588a761e5da78d80c745e251381e141bf996cf648fc7372545296a4140b5",
+        "uart0_bytes": 6806,
+        "pcap": {
+          "bytes": 2970,
+          "sha256": "278595a21059a36635516a398421944fd0d3d1c5d1cac93eab077967a3f522db",
+          "dhcp_messages": [
+            "Discover",
+            "Offer",
+            "Request",
+            "ACK"
+          ],
+          "offer_ack_yiaddr": [
+            "10.0.2.15",
+            "10.0.2.15"
+          ],
+          "icmp_requests": 4,
+          "icmp_replies": 4,
+          "icmp_paired_wire_sequences": [
+            256,
+            512,
+            768,
+            1024
+          ]
+        },
+        "uart0_reinspection": {
+          "checks": {
+            "wpa2_association": true,
+            "dhcp": true,
+            "icmp": true,
+            "advertising": true,
+            "connection": true,
+            "att_read": true,
+            "disconnect": true,
+            "single_boot_no_crash": true
+          },
+          "dhcp_leases": [
+            "10.0.2.15"
+          ],
+          "icmp_sequences": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "ping_totals": [
+            4,
+            4
+          ],
+          "att_errors": [],
+          "serial_excerpt": [
+            "rst:0x1 (POWERON),boot:0xf (SPI_FAST_FLASH_BOOT)",
+            "I (5) boot: ESP-IDF v5.5.5-dirty 2nd stage bootloader",
+            "I (862) wifi:security: WPA2-PSK, phy: bg, rssi: -40, cipher(pairwise:0x3, group:0x3), pmf:0",
+            "I (1872) wifi_prph_coex: got ip:10.0.2.15",
+            "64bytes from 192.168.4.1 icmp_seq=1 ttl=64 time=0ms",
+            "64bytes from 192.168.4.1 icmp_seq=2 ttl=64 time=0ms",
+            "64bytes from 192.168.4.1 icmp_seq=3 ttl=64 time=0ms",
+            "64bytes from 192.168.4.1 icmp_seq=4 ttl=64 time=0ms",
+            "4packets transmitted, 4 received, 0% packet loss, time 0ms"
+          ],
+          "att_excerpt": []
+        },
+        "guest_checkpoint": {
+          "cycle": 947200192,
+          "clock_hz": 160000000,
+          "instructions": 947200192,
+          "interrupts": 1145,
+          "exceptions": 0
+        },
+        "stop_state": "stopped",
+        "guest_state_before_zip": "running",
+        "active_cloud_egress": "disabled",
+        "result": "FAIL"
+      },
+      {
+        "checks": {
+          "dhcp": true,
+          "icmp": true,
+          "advertising": true,
+          "connection": true,
+          "att_read": true,
+          "disconnect": true,
+          "single_boot_no_crash": false,
+          "firmware_binding": true,
+          "peer_configuration": true,
+          "runtime_identity": true,
+          "pcap_available": true,
+          "zip_before_stop": true,
+          "stopped_with_history": true
+        },
+        "icmp_sequences": [],
+        "ping_totals": [
+          0,
+          0
+        ],
+        "att_errors": [],
+        "serial_excerpt": [
+          "I (5) boot: ESP-IDF v5.5.5-dirty 2nd stage bootloader",
+          "I (5) boot: ESP-IDF v5.5.5-dirty 2nd stage bootloader",
+          "I (14762) wifi_prph_coex: connection established; status=0 ",
+          "I (14762) wifi_prph_coex: connection established; status=0 ",
+          "I (15242) wifi_prph_coex: disconnect; reason=531 ",
+          "I (15242) wifi_prph_coex: disconnect; reason=531 ",
+          "0packets transmitted, 0 received, 4294967295% packet loss, time 4000ms",
+          "0packets transmitted, 0 received, 4294967295% packet loss, time 4000ms"
+        ],
+        "att_excerpt": [
+          "[ble-att] value=00 text=\"\\0\""
+        ],
+        "validation": "virtual-device validation",
+        "physical_rf": "NOT RUN",
+        "device": "nanoc6",
+        "mode": "no-wifi",
+        "session_id": "514d8a3bd860467b961def0db2fdd3a1",
+        "firmware_sha256": "f9e04288b38feeedddb16b85c09d2849e69c13d54fd6304f87ad9544a81963b4",
+        "elf_sha256": "8fd66601f85d9756cd16aab8db2afe4322ddefaa9370e2f3c0023e34f4696db5",
+        "runtime_identity": {
+          "commit": "7dfcf70e49b823fc0df33ba2ea5f3861b94b54bf",
+          "binary_sha256": "5c3d56f00fbde26c839a71464c3677d187e1b8bb610809a4085f8dac7081008e",
+          "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+          "board": "m5stack-nanoc6"
+        },
+        "virtual_ap": false,
+        "virtual_ble": true,
+        "inputs": [
+          "connect",
+          "read-uuid",
+          "disconnect"
+        ],
+        "pcap_sha256": null,
+        "zip_sha256": "682483a49112552e140d3941bd1b4495a24812b4dfd1128f2e5db3eed2e82ae6",
+        "failures": [],
+        "passed": false,
+        "zip_bytes": 15940,
+        "observed_advertising_channels": [
+          37,
+          38,
+          39
+        ],
+        "att_wire_excerpt": [
+          {
+            "direction": "central",
+            "time_us": 14920549,
+            "payload": "060100ffff00282d71a259b458c81299994395122f4659"
+          },
+          {
+            "direction": "observer",
+            "time_us": 14950779,
+            "payload": "071b001f00"
+          },
+          {
+            "direction": "central",
+            "time_us": 14980549,
+            "payload": "081b001f000328"
+          },
+          {
+            "direction": "observer",
+            "time_us": 15010779,
+            "payload": "09151c00021d00f66dc907710016b0e1457e899e653a5c"
+          },
+          {
+            "direction": "central",
+            "time_us": 15040549,
+            "payload": "081d001f000328"
+          },
+          {
+            "direction": "observer",
+            "time_us": 15070779,
+            "payload": "09151e000a1f00f76dc907710016b0e1457e899e653a5c"
+          },
+          {
+            "direction": "central",
+            "time_us": 15100549,
+            "payload": "0a1f00"
+          },
+          {
+            "direction": "observer",
+            "time_us": 15130779,
+            "payload": "0b00"
+          }
+        ],
+        "uart0_sha256": "05c4ab4212b80490b537b3549b2f2c04cee59ab6245d98028375d5237c35d077",
+        "uart0_bytes": 7378,
+        "uart0_reinspection": {
+          "checks": {
+            "wpa2_association": true,
+            "dhcp": true,
+            "icmp": true,
+            "advertising": true,
+            "connection": true,
+            "att_read": true,
+            "disconnect": true,
+            "single_boot_no_crash": true
+          },
+          "dhcp_leases": [],
+          "icmp_sequences": [],
+          "ping_totals": [
+            0,
+            0
+          ],
+          "att_errors": [],
+          "serial_excerpt": [
+            "rst:0x1 (POWERON),boot:0xf (SPI_FAST_FLASH_BOOT)",
+            "I (5) boot: ESP-IDF v5.5.5-dirty 2nd stage bootloader",
+            "I (14762) wifi_prph_coex: connection established; status=0 ",
+            "I (15242) wifi_prph_coex: disconnect; reason=531 ",
+            "0packets transmitted, 0 received, 4294967295% packet loss, time 4000ms"
+          ],
+          "att_excerpt": [
+            "[ble-att] value=00 text=\"\\0\""
+          ]
+        },
+        "guest_checkpoint": {
+          "cycle": 2982402304,
+          "clock_hz": 160000000,
+          "instructions": 2982402304,
+          "interrupts": 3146,
+          "exceptions": 0
+        },
+        "stop_state": "stopped",
+        "guest_state_before_zip": "running",
+        "active_cloud_egress": "disabled",
+        "result": "FAIL"
+      }
+    ],
+    "probe_trace_sha256": "07c82d91d17ec5a16ad20de93e771a2fd8ba19c11ec5baab6bfaa8ba87ad0373"
+  },
+  "probe": "probe-summary.json",
+  "clean_source_sessions": [
+    {
+      "checks": {
+        "wpa2_association": true,
+        "dhcp": true,
+        "icmp": true,
+        "advertising": true,
+        "connection": true,
+        "att_read": true,
+        "disconnect": true,
+        "single_boot_no_crash": true,
+        "planned_dhcp_address": false,
+        "interleaving": true,
+        "firmware_binding": true,
+        "peer_configuration": true,
+        "runtime_identity": true,
+        "pcap_available": true,
+        "zip_before_stop": true,
+        "stopped_with_history": true
+      },
+      "dhcp_leases": [
+        "10.0.2.15"
+      ],
+      "icmp_sequences": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "ping_totals": [
+        4,
+        4
+      ],
+      "att_errors": [],
+      "serial_excerpt": [
+        "rst:0x1 (POWERON),boot:0xf (SPI_FAST_FLASH_BOOT)",
+        "I (5) boot: ESP-IDF v5.5.5 2nd stage bootloader",
+        "I (852) wifi:security: WPA2-PSK, phy: bg, rssi: -40, cipher(pairwise:0x3, group:0x3), pmf:0",
+        "I (1862) wifi_prph_coex: got ip:10.0.2.15",
+        "64bytes from 192.168.4.1 icmp_seq=1 ttl=64 time=0ms",
+        "I (2082) wifi_prph_coex: connection established; status=0 ",
+        "64bytes from 192.168.4.1 icmp_seq=2 ttl=64 time=0ms",
+        "64bytes from 192.168.4.1 icmp_seq=3 ttl=64 time=0ms",
+        "64bytes from 192.168.4.1 icmp_seq=4 ttl=64 time=0ms",
+        "4packets transmitted, 4 received, 0% packet loss, time 0ms",
+        "I (5952) wifi_prph_coex: disconnect; reason=531 "
+      ],
+      "att_excerpt": [
+        "[ble-att] value=00 text=\"\\0\""
+      ],
+      "validation": "virtual-device validation",
+      "physical_rf": "NOT RUN",
+      "device": "nanoc6",
+      "mode": "coex",
+      "session_id": "aafcc0f14a6e4e6bbe9e1aa0f3add729",
+      "firmware_sha256": "17bc0a2ef80f6fe0c5786f3c0cf90e0fc7b8af1b0e8c563af5d6c44ceda1db74",
+      "elf_sha256": "72abc516c6a6529365560bfbab301fe36152e3072d75a7675ea7da353f25a261",
+      "runtime_identity": {
+        "commit": "7dfcf70e49b823fc0df33ba2ea5f3861b94b54bf",
+        "binary_sha256": "5c3d56f00fbde26c839a71464c3677d187e1b8bb610809a4085f8dac7081008e",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "board": "m5stack-nanoc6"
+      },
+      "virtual_ap": true,
+      "virtual_ble": true,
+      "inputs": [
+        "connect",
+        "read-uuid",
+        "disconnect"
+      ],
+      "pcap_sha256": "cf460bbc810e078b0958f35d80867cdd623ed719a5cd990b1fc803260e5ec189",
+      "zip_sha256": "50dd0a2467d158b3bea42adc682111f253d85fd219a2c54cfcee7eb3855ba9a3",
+      "failures": [],
+      "passed": false,
+      "zip_bytes": 18192,
+      "observed_advertising_channels": [
+        37,
+        38,
+        39
+      ],
+      "att_wire_excerpt": [
+        {
+          "direction": "central",
+          "time_us": 2172022,
+          "payload": "060100ffff00282d71a259b458c81299994395122f4659"
+        },
+        {
+          "direction": "observer",
+          "time_us": 2202252,
+          "payload": "071b001f00"
+        },
+        {
+          "direction": "central",
+          "time_us": 2232022,
+          "payload": "081b001f000328"
+        },
+        {
+          "direction": "observer",
+          "time_us": 2262252,
+          "payload": "09151c00021d00f66dc907710016b0e1457e899e653a5c"
+        },
+        {
+          "direction": "central",
+          "time_us": 2292022,
+          "payload": "081d001f000328"
+        },
+        {
+          "direction": "observer",
+          "time_us": 2322252,
+          "payload": "09151e000a1f00f76dc907710016b0e1457e899e653a5c"
+        },
+        {
+          "direction": "central",
+          "time_us": 2352022,
+          "payload": "0a1f00"
+        },
+        {
+          "direction": "observer",
+          "time_us": 2382252,
+          "payload": "0b00"
+        }
+      ],
+      "uart0_sha256": "e8e2761fced2e2f828446475220ddd91f2b27db841a27103ae31d868cc763f8c",
+      "uart0_bytes": 7884,
+      "pcap": {
+        "bytes": 2970,
+        "sha256": "cf460bbc810e078b0958f35d80867cdd623ed719a5cd990b1fc803260e5ec189",
+        "dhcp_messages": [
+          "Discover",
+          "Offer",
+          "Request",
+          "ACK"
+        ],
+        "offer_ack_yiaddr": [
+          "10.0.2.15",
+          "10.0.2.15"
+        ],
+        "icmp_requests": 4,
+        "icmp_replies": 4,
+        "icmp_paired_wire_sequences": [
+          256,
+          512,
+          768,
+          1024
+        ]
+      },
+      "guest_checkpoint": {
+        "cycle": 956800448,
+        "clock_hz": 160000000,
+        "instructions": 956800448,
+        "interrupts": 1481,
+        "exceptions": 0
+      },
+      "stop_state": "stopped",
+      "guest_state_before_zip": "running",
+      "active_cloud_egress": "disabled",
+      "result": "FAIL"
+    },
+    {
+      "checks": {
+        "wpa2_association": true,
+        "dhcp": true,
+        "icmp": true,
+        "advertising": true,
+        "connection": true,
+        "att_read": true,
+        "disconnect": true,
+        "single_boot_no_crash": true,
+        "firmware_binding": true,
+        "peer_configuration": true,
+        "runtime_identity": true,
+        "pcap_available": true,
+        "zip_before_stop": true,
+        "stopped_with_history": true
+      },
+      "dhcp_leases": [
+        "10.0.2.15"
+      ],
+      "icmp_sequences": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "ping_totals": [
+        4,
+        4
+      ],
+      "att_errors": [],
+      "serial_excerpt": [
+        "rst:0x1 (POWERON),boot:0xf (SPI_FAST_FLASH_BOOT)",
+        "I (5) boot: ESP-IDF v5.5.5 2nd stage bootloader",
+        "I (862) wifi:security: WPA2-PSK, phy: bg, rssi: -40, cipher(pairwise:0x3, group:0x3), pmf:0",
+        "I (1872) wifi_prph_coex: got ip:10.0.2.15",
+        "64bytes from 192.168.4.1 icmp_seq=1 ttl=64 time=0ms",
+        "64bytes from 192.168.4.1 icmp_seq=2 ttl=64 time=0ms",
+        "64bytes from 192.168.4.1 icmp_seq=3 ttl=64 time=0ms",
+        "64bytes from 192.168.4.1 icmp_seq=4 ttl=64 time=0ms",
+        "4packets transmitted, 4 received, 0% packet loss, time 0ms"
+      ],
+      "att_excerpt": [],
+      "validation": "virtual-device validation",
+      "physical_rf": "NOT RUN",
+      "device": "nanoc6",
+      "mode": "no-ble",
+      "session_id": "aad04c6b3be241bfac18ff6091ded73d",
+      "firmware_sha256": "17bc0a2ef80f6fe0c5786f3c0cf90e0fc7b8af1b0e8c563af5d6c44ceda1db74",
+      "elf_sha256": "72abc516c6a6529365560bfbab301fe36152e3072d75a7675ea7da353f25a261",
+      "runtime_identity": {
+        "commit": "7dfcf70e49b823fc0df33ba2ea5f3861b94b54bf",
+        "binary_sha256": "5c3d56f00fbde26c839a71464c3677d187e1b8bb610809a4085f8dac7081008e",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "board": "m5stack-nanoc6"
+      },
+      "virtual_ap": true,
+      "virtual_ble": false,
+      "inputs": [],
+      "pcap_sha256": "637d030d24dd4bf2a2af933a53e9f5631856a4353d2a353014f329c2298749f0",
+      "zip_sha256": "92fe22f528571f401a91927cb415d521528a36726e5f4072494706ded17ad715",
+      "failures": [],
+      "passed": true,
+      "zip_bytes": 16557,
+      "observed_advertising_channels": [],
+      "att_wire_excerpt": [],
+      "uart0_sha256": "2e9ac6d5384b3e864bcf3302694eb124dbb89e3aff5e745f858ec489dfa64834",
+      "uart0_bytes": 6794,
+      "pcap": {
+        "bytes": 2970,
+        "sha256": "637d030d24dd4bf2a2af933a53e9f5631856a4353d2a353014f329c2298749f0",
+        "dhcp_messages": [
+          "Discover",
+          "Offer",
+          "Request",
+          "ACK"
+        ],
+        "offer_ack_yiaddr": [
+          "10.0.2.15",
+          "10.0.2.15"
+        ],
+        "icmp_requests": 4,
+        "icmp_replies": 4,
+        "icmp_paired_wire_sequences": [
+          256,
+          512,
+          768,
+          1024
+        ]
+      },
+      "guest_checkpoint": {
+        "cycle": 944000192,
+        "clock_hz": 160000000,
+        "instructions": 944000192,
+        "interrupts": 1144,
+        "exceptions": 0
+      },
+      "stop_state": "stopped",
+      "guest_state_before_zip": "running",
+      "active_cloud_egress": "disabled",
+      "result": "PASS"
+    },
+    {
+      "checks": {
+        "wpa2_association": true,
+        "dhcp": true,
+        "icmp": true,
+        "advertising": true,
+        "connection": true,
+        "att_read": true,
+        "disconnect": true,
+        "single_boot_no_crash": true,
+        "firmware_binding": true,
+        "peer_configuration": true,
+        "runtime_identity": true,
+        "pcap_available": true,
+        "zip_before_stop": true,
+        "stopped_with_history": true
+      },
+      "dhcp_leases": [],
+      "icmp_sequences": [],
+      "ping_totals": [
+        0,
+        0
+      ],
+      "att_errors": [],
+      "serial_excerpt": [
+        "rst:0x1 (POWERON),boot:0xf (SPI_FAST_FLASH_BOOT)",
+        "I (5) boot: ESP-IDF v5.5.5 2nd stage bootloader",
+        "I (14762) wifi_prph_coex: connection established; status=0 ",
+        "I (15242) wifi_prph_coex: disconnect; reason=531 ",
+        "0packets transmitted, 0 received, 4294967295% packet loss, time 4000ms"
+      ],
+      "att_excerpt": [
+        "[ble-att] value=00 text=\"\\0\""
+      ],
+      "validation": "virtual-device validation",
+      "physical_rf": "NOT RUN",
+      "device": "nanoc6",
+      "mode": "no-wifi",
+      "session_id": "7fc27bbcfe3d4e48af154e7c48234658",
+      "firmware_sha256": "17bc0a2ef80f6fe0c5786f3c0cf90e0fc7b8af1b0e8c563af5d6c44ceda1db74",
+      "elf_sha256": "72abc516c6a6529365560bfbab301fe36152e3072d75a7675ea7da353f25a261",
+      "runtime_identity": {
+        "commit": "7dfcf70e49b823fc0df33ba2ea5f3861b94b54bf",
+        "binary_sha256": "5c3d56f00fbde26c839a71464c3677d187e1b8bb610809a4085f8dac7081008e",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "board": "m5stack-nanoc6"
+      },
+      "virtual_ap": false,
+      "virtual_ble": true,
+      "inputs": [
+        "connect",
+        "read-uuid",
+        "disconnect"
+      ],
+      "pcap_sha256": null,
+      "zip_sha256": "010aadbb36b9dbbf15e3237e47735bee9e32638ea016f0a0019e3058cf20b7d3",
+      "failures": [],
+      "passed": true,
+      "zip_bytes": 15926,
+      "observed_advertising_channels": [
+        37,
+        38,
+        39
+      ],
+      "att_wire_excerpt": [
+        {
+          "direction": "central",
+          "time_us": 14890254,
+          "payload": "060100ffff00282d71a259b458c81299994395122f4659"
+        },
+        {
+          "direction": "observer",
+          "time_us": 14920484,
+          "payload": "071b001f00"
+        },
+        {
+          "direction": "central",
+          "time_us": 14950254,
+          "payload": "081b001f000328"
+        },
+        {
+          "direction": "observer",
+          "time_us": 14980484,
+          "payload": "09151c00021d00f66dc907710016b0e1457e899e653a5c"
+        },
+        {
+          "direction": "central",
+          "time_us": 15010254,
+          "payload": "081d001f000328"
+        },
+        {
+          "direction": "observer",
+          "time_us": 15040484,
+          "payload": "09151e000a1f00f76dc907710016b0e1457e899e653a5c"
+        },
+        {
+          "direction": "central",
+          "time_us": 15070254,
+          "payload": "0a1f00"
+        },
+        {
+          "direction": "observer",
+          "time_us": 15100484,
+          "payload": "0b00"
+        }
+      ],
+      "uart0_sha256": "13e8007d734af0b6ef4c447fb54d177791ae293e49f8d01df9db3356b3295b26",
+      "uart0_bytes": 7366,
+      "guest_checkpoint": {
+        "cycle": 2979202240,
+        "clock_hz": 160000000,
+        "instructions": 2979202240,
+        "interrupts": 3143,
+        "exceptions": 0
+      },
+      "stop_state": "stopped",
+      "guest_state_before_zip": "running",
+      "active_cloud_egress": "disabled",
+      "result": "PASS"
+    }
+  ],
+  "protocol_data_plane": "PASS",
+  "app_project_version": "pages-20261207-80ddf627-101-gb389de28-dirty",
+  "image_artifacts": {
+    "bootloader/bootloader.bin": "ca6fd72e50873c0daf13e58473f3a9ddf4657356ed7591570abfd5069a7b9278",
+    "partition_table/partition-table.bin": "5295e8c42d6fb5f95e4e8a185932c6191d27cfc5078322475347e40e71af815a",
+    "bleprph_wifi_coex.bin": "0a5f4341257c23b9b09709972a660cffd48d2443ed178c2e0baaf3d267d7ee1b"
+  },
+  "firmware_sha256": "17bc0a2ef80f6fe0c5786f3c0cf90e0fc7b8af1b0e8c563af5d6c44ceda1db74",
+  "elf_sha256": "72abc516c6a6529365560bfbab301fe36152e3072d75a7675ea7da353f25a261"
+}

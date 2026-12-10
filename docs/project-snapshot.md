@@ -161,7 +161,7 @@
 | `FW-01` | 进行中 | guest filesystem 运行态 ACL、完整源码/依赖许可和法律审批 |
 | `FW-02` | 阻塞（真机与授权） | 补权威 live eFuse、公钥和获准的生产 key 流程 |
 | `FW-03` | 进行中 | 原始私有 Core2 业务复跑、真实 key/云端/音频与更多 firmware family、SD/NVS/网络 fixture |
-| `RUNTIME-02` | 进行中 | Wi-Fi/BLE 共存与其他 C6 固件需要各自夹具 |
+| `RUNTIME-02` | 进行中 | 核对共存夹具的 DHCP 地址门槛，验证 COEX 定时器和共享时隙 |
 | `RUNTIME-07` | 已退役（QEMU-WASM） | 2026-12-09 退役原多指令 TB 硬复位 PIF 调查 |
 | `RUNTIME-08` | 已退役（QEMU-WASM） | 2026-12-09 退役 ADV 原 WASM OOB trap 调查 |
 | `RUNTIME-09` | 已退役（QEMU-WASM） | 2026-12-09 退役 AtomS3 Lite 原启动/复位 PIF 调查 |
@@ -172,7 +172,7 @@
 | `SVC-01` | 阻塞（跨主机） | 补 esp32sim 跨主机接管与连续 evidence；单机接管可独立验证 |
 | `SVC-02` | 待做 | warm pool、队列/配额、对象存储、审计、多租户隔离和容量指标 |
 | `SVC-03` | 进行中 | 继续提取请求解析/运行参数，再拆 store、runtime adapter、evidence collector 与生命周期/HTTP 编排 |
-| `TAB5-01` | 进行中 | 验证原版应用的 USB MSC 和其它控制器 |
+| `TAB5-01` | 进行中 | 验证 USB MSC 和其它原版控制器 |
 | `UI-01` | 待做 | 逐设备结构、材质、hitbox 和截图阈值；host 接入战役不重开 |
 | `UI-02` | 进行中 | 更多固定固件、浏览器性能/长期稳定性及逐固件 CPU、输入、存储与复位缺口 |
 | `UI-03` | 进行中 | 正式托管同版本完整串行门禁、独立 HTTPS 编辑器/输入与偶发启动/复位故障 |
@@ -182,24 +182,24 @@
 
 ## 代码与文档规模
 
-- `platform/tools`：`106` 个 Python 模块，`65247` 行；规模最大的模块如下。
+- `platform/tools`：`106` 个 Python 模块，`65151` 行；规模最大的模块如下。
 
 | 模块 | 行数 |
 | --- | ---: |
-| `device_service.py` | 17390 |
+| `device_service.py` | 17357 |
 | `firmware_manifest.py` | 3640 |
-| `user_firmware_matrix.py` | 2349 |
+| `user_firmware_matrix.py` | 2347 |
 | `network_sandbox.py` | 2171 |
 | `serve.py` | 2042 |
 | `firmware_filesystems.py` | 1532 |
 
 - `tests/`：`194` 个可执行 Python 测试文件，分布在 `93` 个目录；`253` 个 evidence JSON。
 - `patches/`：`17` 个补丁组，`386` 个 patch 文件。
-- 文档：`802` 个 Markdown 页面；除本生成页外共 `88491` 行。
+- 文档：`802` 个 Markdown 页面；除本生成页外共 `88348` 行。
 
 ## 文档与测试
 
-- 平台测试：`2689` 项。
+- 平台测试：`2686` 项。
 - Docs 新鲜度登记：`302` 行；其中非历史页 `281` 行，历史固定页 `21` 行。
 - 文档职责分布：待办 `3`，契约 `9`，证据/差异 `145`，历史固定 `21`，实现/设计 `15`，参考 `103`，工作流/导航 `6`。
 - 全量文档盘点：`802` 个 Markdown 页面；职责分布：权威/专题页 `302`，设备档案 `50`，示例 `1`，治理/入口 `9`，文档导航 `1`，其他 `10`，补丁说明 `22`，平台说明 `26`，仓内历史记录 `5`，测试/用例说明 `268`，未登记 docs 页面 `4`，第三方来源说明 `104`。
@@ -246,6 +246,7 @@
   - [tests/uiflow2/README.md](../tests/uiflow2/README.md) `2026-11-05`
   - [patches/qemu-esp32c6-uiflow2-adapters/README.md](../patches/qemu-esp32c6-uiflow2-adapters/README.md) `2026-11-13`
   - [tests/firmware/README.md](../tests/firmware/README.md) `2026-11-13`
+  - [docs/README.md](README.md) `2026-12-10`
 - 代码边界和大型模块的维护建议由[代码与验证入口地图](code-map.md)维护。
 
 ## 维护入口

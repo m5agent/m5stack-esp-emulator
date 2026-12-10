@@ -42,6 +42,14 @@ Tab5 本轮为 `NOT RUN`。
 16.0 秒进入主页，`Ajustes` 帧与上表同为 `cbf7604547d9…`，返回主页帧与进入前一致。
 主页的 mesh 连线逐会话随机，像素哈希跨会话不固定；两轮均只加载一次 P4 应用、
 无后续复位。
+## 2026-12-11 NanoC6 Wi-Fi/BLE 共存 R1
+
+Virtual-device validation。ESP-IDF v5.5.5 的 WPA2 STA 在同一 NanoC6
+Device Service 会话收到 ICMP seq 1，随后 BLE 连接并读到 ATT 值 `00`，
+来宾在 BLE 链路保持时继续收到 ICMP seq 2、3、4，再由中心断开。原生虚拟 AP 租约为 `10.0.2.15`，计划要求的
+`192.168.4.2` 判据 FAIL。独立 CLI 同夹具复现双路业务并记录共存定时器、
+优先级及中断访问。共享时隙、物理 RF 和浏览器 WASM 为 NOT RUN。
+[镜像、ELF、会话、负控和寄存器证据](evidence/2026-12-11-c6-wifi-ble-coex/README.md)。
 
 ## 2026-12-11 Tab5 USB Host MSC 会话拔插
 
