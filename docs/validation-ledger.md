@@ -43,6 +43,21 @@ Tab5 本轮为 `NOT RUN`。
 主页的 mesh 连线逐会话随机，像素哈希跨会话不固定；两轮均只加载一次 P4 应用、
 无后续复位。
 
+## 2026-12-11 Tab5 USB Host MSC 会话拔插
+
+**Virtual-device validation.** 隔离 Device Service 通过
+`usb_msc_image_artifact_id` 为 Tab5 绑定只读镜像。来宾记录
+`MSC_ENUMERATED` 和 `MSC_READ_SECTOR_4_OK`。DWC2 记录
+`ep=2 out 31/31` 和 `ep=1 in 512/512`。来宾读回的 512 字节与镜像第 4
+扇区逐字节相等。发送 `usb-msc detach` 后来宾记录 `MSC_REMOVED`。
+停机前取证，`purge=0` 后会话结束且已释放租约和 Flash。
+[固件、镜像、运行时及证据 ZIP 的 SHA-256](evidence/2026-12-11-tab5-usb-msc/summary.json)。
+独立评审在合并提交 `a9ba0e38` 的原生运行时上重跑同一探针与原版 Maker Fighter，
+复现上述标记；另测只读镜像上的 `WRITE(10)` 只被 USB STALL 拒绝，未返回 SCSI
+写保护 sense（`review_rerun.write_attempt`）。实体 USB、浏览器来宾与 USB device
+模式为 `NOT RUN`。
+
+
 ## 2026-12-10 CoreS3 原厂启动菜单与 USB REPL
 
 Virtual-device validation。官方 UIFlow2 v2.5.5 原 BIN `60441fe0…` 在原生

@@ -3261,7 +3261,9 @@ paths:
         queued for the virtual central. Read the observed exchange with GET
         qom, path=/machine/soc/ble and property=events.
         esp32sim uses the framebuffer's panel coordinates and acknowledges
-        controller submission. Tab5 adds touch-contact and virtual USB HID.
+        controller submission. Tab5 adds touch-contact, virtual USB HID and
+        usb-msc attach/detach for a session-bound read-only image. MSC input
+        requires input.write and a native Tab5 session with this image.
         Nesso N1 supports tap, click, hold, down, and up for buttons a and b.
         Dial accepts guest-time encoder deltas. StickT2 accepts I2C encoder
         deltas. Legacy drag and unsupported controls return
@@ -5878,6 +5880,16 @@ components:
             a supplied pin on a non-uiflow firmware returns 409
             uiflow_source_binding_mismatch before launch. This binds caller
             source when identical image bytes have different source declarations.
+        usb_msc_image_artifact_id:
+          type: string
+          pattern: '^[0-9a-f]{64}$'
+          description: >-
+            Read-only raw USB disk image for native Tab5 with tab5-usb-msc.
+            Upload 1 or more whole 512-byte sectors up to 64 MiB as an artifact.
+            Bound at creation and initially unplugged; use kind=usb-msc on input
+            to attach or detach. Invalid ID or size returns 400 invalid_usb_msc_image.
+            Unknown artifact returns 404 unknown_artifact. Other runtimes or boards
+            return 409 not_supported_on_runtime.
         camera_image_artifact_id:
           type: string
           pattern: "^[0-9a-f]{64}$"
@@ -6887,6 +6899,10 @@ components:
           type: [integer, "null"]
           minimum: 0
           description: Mirrors guest_progress.last_reset_reason when available.
+        usb_msc_image_artifact_id:
+          type: string
+          pattern: '^[0-9a-f]{64}$'
+          description: Session-bound USB disk image ID retained in history, independent of attachment state.
         device_identity:
           $ref: "#/components/schemas/ResolvedDeviceIdentity"
           description: Frozen at admission and retained in history; absent for legacy session-scoped identity.
@@ -7696,6 +7712,14 @@ components:
                 properties:
                   tx_hex: false
                   read_ms: false
+        - type: object
+          description: Plug in or unplug the read-only full-speed USB disk on native Tab5.
+          required: [kind, action]
+          additionalProperties: false
+          properties:
+            kind: {const: usb-msc}
+            action: {enum: [attach, detach]}
+            settle_seconds: {type: number, minimum: 0, maximum: 5, default: 0.3}
         - type: object
           required: [kind, action]
           properties:

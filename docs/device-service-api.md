@@ -153,7 +153,7 @@ accepted. Timed releases happen in guest time. The input kinds are:
 | CoreS3 | `touch` with panel coordinates and `tap`, `hold`, `down`, or `up`; `button` with `control="power"`; `battery` with integer `mv`, integer `percent`, boolean `charging` and optional boolean `vbus`; `als` with integer `ch0`, `ch1`, `proximity` |
 | Cardputer and Cardputer-ADV | `button` with `control="boot"` or `"g0"`; `keyboard` with a physical key name including `fn`, `del`, `enter`, `space`; `chord` with two to four physical key names |
 | Nesso N1 | `button` with `control="a"` or `"b"`; actions include `tap`, `click`, `hold`, `down`, and `up` |
-| Tab5 | `touch` in raw 720 × 1280 panel space, `touch-contact` down/up with `contact_id` 0–4, `usb-hid` attach/report/detach, and `battery` with integer `mv`, signed integer `ma` and boolean `charging` |
+| Tab5 | `touch` in raw 720 × 1280 panel space, `touch-contact` down/up with `contact_id` 0–4, `usb-hid` attach/report/detach, `usb-msc` attach/detach, and `battery` with integer `mv`, signed integer `ma` and boolean `charging` |
 | Modeled IMU | `imu` with three-axis `accel` in g and `gyro` in degrees/s; optional `mag` in µT on CoreS3 and StackChan |
 | Dial / StickT2 | `encoder` with signed `delta`; Dial optionally accepts `edge_period_ms` |
 | Other board fixtures | See the [typed input table](esp32sim-migration.md) for tags, IR, sensors, power and PLC. |
@@ -4770,6 +4770,31 @@ frame hash is unchanged. For a recently stopped session it returns the persisted
 last-known frame.
 
 ### Inject input
+
+For a Tab5 USB stick, upload a raw disk image to `POST /api/v1/artifacts`.
+Use 1 or more complete 512-byte sectors and at most 64 MiB. Create a Tab5
+session with `runtime:"esp32sim"` and set `usb_msc_image_artifact_id` to that
+artifact's SHA-256 ID. The pinned runtime must advertise `tab5-usb-msc`.
+The session loads this image read-only at startup and starts with the stick
+unplugged. To use a different image, create a new session. The session
+response and history retain the image artifact ID.
+
+To plug in or unplug the full-speed USB stick, send one of these bodies to
+`POST /api/v1/sessions/{session_id}/input` with `input.write` permission:
+
+```json
+{"kind":"usb-msc","action":"attach"}
+{"kind":"usb-msc","action":"detach"}
+```
+
+An optional `settle_seconds` (0–5, default 0.3) delays the receipt after
+controller submission. Use guest serial or application output to verify
+USB enumeration, reads and removal. The Tab5 root port holds one virtual
+USB device. Detach the current device before switching between MSC and HID.
+An invalid image ID or size returns `400 invalid_usb_msc_image`. An unknown
+artifact returns `404 unknown_artifact`. Unsupported boards or runtimes
+return `409 not_supported_on_runtime` at session creation. MSC input without
+a bound image on native Tab5 returns `409 unsupported_input`.
 
 On standalone native CoreS3 sessions, `kind:"usb-cdc"` uses the emulated
 USB OTG port and the guest's CDC-ACM interface. It is available with the

@@ -763,7 +763,7 @@ class UserFirmwareMatrixTests(unittest.TestCase):
             runtime_model_gaps=gaps,
         )
         self.assertEqual((status, reason), ("PARTIAL", "runtime_model_gap"))
-        for device, runtime in (("cores3", "qemu"), ("tab5", "tab5"), ("tab5", None)):
+        for device, runtime in (("cores3", "qemu"), ("tab5", "esp32sim"), ("tab5", "tab5"), ("tab5", None)):
             with self.subTest(device=device, runtime=runtime):
                 self.assertEqual(detect_runtime_model_gaps(serial, device_id=device, runtime=runtime), [])
         for unrelated in (

@@ -187,6 +187,11 @@
       "test": "tests/firmware/core2_atecc608/run_service.py",
       "evidence": "docs/evidence/2026-10-29-core2-atecc608/summary.json"
     },
+    "tab5-usb-msc-device-service": {
+      "device": "tab5",
+      "test": "tests/firmware/tab5_usb_msc/run_service.py",
+      "evidence": "docs/evidence/2026-12-11-tab5-usb-msc/summary.json"
+    },
     "tab5-sdmmc-slot0": {
       "device": "tab5",
       "test": "tests/firmware/tab5_sdmmc/verify_evidence.py",
@@ -327,6 +332,7 @@
     "cores3-native-port-a-units": ["unit-joystick2", "unit-ncir2", "unit-4relay"],
     "core2-native-port-a-units": ["unit-joystick2", "unit-ncir2", "unit-4relay"],
     "chain-captain-userdemo": ["chain-uart"],
+    "tab5-usb-msc-device-service": ["usb-host-p4-dwc"],
     "tab5-sdmmc-slot0": [
       "sd-card"
     ],
@@ -1295,7 +1301,8 @@
         "tab5-peripheral-scenarios",
         "tab5-st7123",
         "tab5-st7123-power-latch",
-        "tab5-sdmmc-slot0"
+        "tab5-sdmmc-slot0",
+        "tab5-usb-msc-device-service"
       ],
       "models": [
         "unit-joystick2",
@@ -1305,7 +1312,8 @@
         "rs485",
         "touch-st7123",
         "tab5-standby-latch",
-        "sd-card"
+        "sd-card",
+        "usb-host-p4-dwc"
       ]
     },
     "cardputer-zero": {
@@ -1630,6 +1638,7 @@
     "unit-ncir2": {"external": ["tab5-native-port-a-units", "nesso-n1-native-port-a-units", "basic-v27-native-port-a-units", "dial-native-port-a-units", "core2-native-port-a-units", "cores3-native-port-a-units", "papercolor-native-port-a-units", "stackchan-native-port-a-units", "stamplc-native-port-a-units", "stopwatch-native-port-a-units"]},
     "unit-joystick2": {"external": ["corep4x-port-a-joystick2", "tab5-native-port-a-units", "nesso-n1-native-port-a-units", "cores3-native-pahub", "basic-v27-native-port-a-units", "dial-native-port-a-units", "core2-native-port-a-units", "cores3-native-port-a-units", "papercolor-native-port-a-units", "stackchan-native-port-a-units", "stamplc-native-port-a-units", "stopwatch-native-port-a-units", "atom-lite-native-port-a-units", "atoms3-native-port-a-units", "stickc-native-port-a-units"]},
     "chain-uart": {"external": ["chain-captain-userdemo"]},
+    "usb-host-p4-dwc": {"external": ["tab5-usb-msc-device-service"]},
     "tab5-standby-latch": {
       "external": [
         "tab5-st7123-power-latch"
