@@ -48,6 +48,7 @@ DUAL_KMETER_PATH = "/board/dual-kmeter"
 CLOUD_EGRESS_FEATURE = "net-allowlist"
 CLOUD_EGRESS_POLICY = Path(__file__).with_name("uiflow-cloud-egress.json")
 MAX_CLOUD_GRANTS = 32
+CLOUD_DNS_DEADLINE_SECONDS = 5
 CLOUD_NONPUBLIC_RANGES = tuple(map(ipaddress.IPv4Network, (
     "168.63.129.16/32", "192.0.0.0/24", "192.88.99.0/24", "240.0.0.0/4",
 )))
@@ -332,6 +333,11 @@ def _cloud_egress_policy():
     return policy
 
 
+def recognizes_cloud_image(device_id, *image_sha256s):
+    allowed = _cloud_egress_policy()["official_images"].get(device_id, {})
+    return any(digest in allowed for digest in image_sha256s)
+
+
 def cloud_egress_endpoints(image, partitions):
     """Apply the checked-in policy to the firmware's actual compiled transports."""
     policy = _cloud_egress_policy()
@@ -344,13 +350,18 @@ def cloud_egress_endpoints(image, partitions):
 
 def _resolve_cloud_ipv4(name):
     resolver = os.environ.get("M5_ESP32SIM_UIFLOW_DNS_HTTPS", _cloud_egress_policy()["resolver_https"])
+    # A socket timeout cannot bound getaddrinfo or a slow sequence of reads.
+    # The parent kills and reaps the entire lookup when its wall-clock budget expires.
+    output = subprocess.check_output(
+        [sys.executable, str(Path(__file__).resolve()), resolver, name],
+        timeout=CLOUD_DNS_DEADLINE_SECONDS, text=True, stderr=subprocess.DEVNULL,
+    )
+    return json.loads(output)
+
+
+def _query_cloud_ipv4(resolver, name):
     if not resolver:
-        # Bound the OS resolver independently of the lifetime of the HTTP handler/guest.
-        code = ("import socket,sys; print(*sorted({info[4][0] for info in "
-                "socket.getaddrinfo(sys.argv[1], None, socket.AF_INET, socket.SOCK_STREAM)}))")
-        return subprocess.check_output(
-            [sys.executable, "-c", code, name], timeout=5, text=True, stderr=subprocess.DEVNULL,
-        ).split()
+        return sorted({info[4][0] for info in socket.getaddrinfo(name, None, socket.AF_INET, socket.SOCK_STREAM)})
 
     # Guest queries cannot select the certificate-verified DNS JSON resolver
     # or name, and redirects are never followed.
@@ -596,6 +607,8 @@ def spawn_command(installation, board, fd, flash, *, sd=None, cam=None, mic=None
             command += ["--mac", station_mac]
             for grant in network["policy"]["grants"]:
                 command += ["--net-allow", "{name},{address},{protocol},{port}".format(**grant)]
+            for name in network["policy"].get("unresolved_names", ()):
+                command += ["--net-allow", name]
         if pcap is not None:
             command += ["--pcap", str(pcap)]
     return command
@@ -1126,3 +1139,7 @@ class Control:
         self._shutdown()
         self.reader.join(timeout=6)
         self.socket.close()
+
+
+if __name__ == "__main__":
+    print(json.dumps(_query_cloud_ipv4(*sys.argv[1:])))

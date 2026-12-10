@@ -180,17 +180,31 @@ default is unavailable for the selected runtime.
 The AP supplies virtual DHCP, DNS and SNTP through the modeled guest controller.
 Restricted mode denies all host egress. On runtimes advertising
 `net-allowlist`, a device with `default_station.uiflow2_egress: allowlist`
-can give recognized UIFlow2 application images a narrow exception when
-`network` is omitted. The session network endpoint reports `mode: allowlist`
-and the pinned IPv4 grants. `CONFIGURED` confirms AP configuration. Use
-same-guest DHCP, DNS and socket evidence to verify connectivity.
+can grant cloud access when `network` is omitted and the device's whole-image
+SHA-256 matches the [official release registry](../platform/tools/uiflow-cloud-egress.json).
+The service accepts the exact release bytes and their deterministic erased
+(`0xff`) Flash padding. Service-side source composition and live programming
+use the verified base SHA-256, including for user MicroPython on an official
+base. Uploaded descriptors and transport strings grant no access.
+
+Session snapshots and `GET /sessions/{id}/network` report the `cloud_egress`
+decision for default STA sessions. `state: pending` indicates lookup has not
+finished, and `state: granted` means at least one address/port was pinned.
+`state: denied` has a reason. `unrecognized_image` keeps the local-only
+AP in `restricted` mode even when descriptors look like UIFlow2. The
+other reasons are `runtime_unsupported`, `operator_disabled`,
+`no_cloud_endpoints`, and `dns_unavailable` (no usable address).
+`CONFIGURED` confirms AP configuration. Verify connectivity using same-guest
+DHCP, DNS and socket evidence.
 
 The [checked-in endpoints](../platform/tools/uiflow-cloud-egress.json) allow
 `uiflow2.m5stack.com:1883/TCP` for MQTT and `:80/TCP` for WebREPL on images
 that compile it. The trusted launcher resolves each configured name once per
 session and gives the native runtime only public routed IPv4 address, protocol
-and port tuples. A name with no usable answer gets no grant. Other names still
-receive simulated DNS. SNTP stays local. The runtime opens no inbound listeners,
+and port tuples. One five-second deadline covers resolver hostname lookup,
+connect, TLS, and response. The runtime retains the session's DNS results,
+including failures. A configured name with no usable answer gets NXDOMAIN and
+no socket grant. Other names still receive simulated DNS. SNTP stays local. The runtime opens no inbound listeners,
 caps active flow slots, and denies other public destinations, unlisted ports,
 guest access to external resolvers, IPv6, host loopback, LAN and metadata ranges.
 
@@ -205,6 +219,16 @@ the policy file. Operators can override it with `M5_ESP32SIM_UIFLOW_DNS_HTTPS`
 or set that variable to an empty value to use the host resolver. An unavailable gateway route check, unavailable
 resolver or special-use answer grants no public address. Linux uses `ip` from
 iproute2 for the route check.
+
+To extend `official_images`, start from the board's official M5Burner
+release, the pinned [firmware archive metadata](https://github.com/m5agent/m5stack-firmware-archive/tree/9803a2ebb182082470cf9bc8485822e93bfd5a8e/devices),
+or an existing service pin in `CLOUD_REFERENCE_SHA256`. Verify the original
+binary SHA-256 against its recorded identity where available. Add the original
+digest and the deterministic stored Flash digest under the exact Device Service
+device ID, with the source metadata path. Obtain the latter by appending
+`0xff` through the declared Flash size. Include both service intake and native
+Flash sizes when they differ and can hold the image. Verify the device's stock
+and composed paths before enabling a release. Keep firmware bytes outside Git.
 
 For recognized UIFlow2 application bytes with a recognized blank factory
 NVS layout, the service adds the virtual SSID and password only to the

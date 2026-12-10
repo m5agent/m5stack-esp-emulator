@@ -13,5 +13,221 @@
       "port": 80,
       "firmware_marker": "ws://uiflow2.m5stack.com/ws/realtime"
     }
-  ]
+  ],
+  "official_images": {
+    "atom-echo": {
+      "4aa50359d6ca414ffb9414016fbb3ee262f44c1c8c4f1e648f6cce353d07a634": "archive:devices/atom-echo/uiflow2/v2.5.4/firmware.json",
+      "56923c50a25e7298cd33231afec41fd42965afbd4084584422006f03a2e441c7": "platform:devices/esp32-lx6/atom-echo/firmware.json",
+      "8bae873945e85eff496670b9fbddcf7b5fecf31c99eba786fc15cce8c8e89472": "archive:devices/atom-echo/uiflow2/v2.5.4/firmware.json",
+      "974ceda3d692f6c88bf8417ba6dc6c4692e5218b9d9f98952a44cf605498b7cd": "platform:devices/esp32-lx6/atom-echo/firmware.json"
+    },
+    "atom-echos3r": {
+      "03a68c4d186f7eed6b6bbd39c67a71b026d9e08ed2a8f9ad156101d72b3061c4": "archive:devices/atom-echos3r/uiflow2/v2.5.4/firmware.json",
+      "34c2a06723e693c9ff0c32ca462e9b8bf10928cca9d0cd7a37942411c9e05229": "platform:devices/esp32-s3/atom-echos3r/firmware.json",
+      "9348083af8a30e23bd832822eb81c8af86de8ef0e3f683fbc6c801d78bd6cd7b": "archive:devices/atom-echos3r/uiflow2/v2.5.4/firmware.json",
+      "fb861824be8d4da5de92ae6b8917037ae38e2df84cda8282573f69eaf9029b6b": "platform:devices/esp32-s3/atom-echos3r/firmware.json"
+    },
+    "atom-lite": {
+      "7a82045ed6b1fe634114af3bd09546ec174c072845bf1008f86d86a74bc0163e": "platform:devices/esp32-lx6/atom-lite/firmware.json",
+      "8d13d287e18c56a8a27e5bf1617dca81a1c6d847dc302f034f09854753c184d0": "archive:devices/atom-lite/uiflow2/v2.5.3/firmware.json",
+      "c4cdbe1a40494e1898626b8b69fe471b8898231604b5d4fa6853e7ae06ad30a7": "archive:devices/atom-lite/uiflow2/v2.5.3/firmware.json",
+      "e212a8f9ee1370682b1c30afd18ca2c5e4121f60440ad2f86252fccd67250549": "platform:devices/esp32-lx6/atom-lite/firmware.json"
+    },
+    "atom-matrix": {
+      "1591382c9b46f10549faa0053b4036aa55f5c8131867b2f039d2650982e7886d": "archive:devices/atom-matrix/uiflow2/v2.5.3/firmware.json",
+      "61c00bd40246efc8ea0ed2d61864d7d10b66f68399835bdb9891902f994db042": "archive:devices/atom-matrix/uiflow2/v2.5.3/firmware.json",
+      "a7b16a23992faf184cb282c4c6135f65d0409396908bdb2b56a7c5bde59eacc7": "platform:devices/esp32-lx6/atom-matrix/firmware.json",
+      "ae615f520f368507bc8c982fe26d5932e8329abd46ce2345a7e1e7656ad2632a": "platform:devices/esp32-lx6/atom-matrix/firmware.json"
+    },
+    "atom-matrix-v11": {
+      "1591382c9b46f10549faa0053b4036aa55f5c8131867b2f039d2650982e7886d": "archive:devices/atom-matrix-v11/uiflow2/v2.5.3/firmware.json",
+      "61c00bd40246efc8ea0ed2d61864d7d10b66f68399835bdb9891902f994db042": "archive:devices/atom-matrix-v11/uiflow2/v2.5.3/firmware.json",
+      "a7b16a23992faf184cb282c4c6135f65d0409396908bdb2b56a7c5bde59eacc7": "platform:devices/esp32-lx6/atom-matrix-v11/firmware.json",
+      "ae615f520f368507bc8c982fe26d5932e8329abd46ce2345a7e1e7656ad2632a": "platform:devices/esp32-lx6/atom-matrix-v11/firmware.json"
+    },
+    "atoms3": {
+      "3fd3319ec8690344f0e5cb9cc5ccb0f2190fd7ea3bdf61f977fe2da12ee572ec": "archive:devices/atoms3/uiflow2/v2.5.3/firmware.json",
+      "ad176cde55bf1c25740a30385529ff6ffd1af608c0f985a77579f5db0e8b0550": "platform:devices/esp32-s3/atoms3/firmware.json",
+      "eb1f4b7dbfabc0c82e3f56d8848d4cffcf49cc98b9156bbd4ed24a79ab233942": "platform:devices/esp32-s3/atoms3/firmware.json",
+      "fb294c9780cfc3766fd489e164a1a04dddf54cb989adb113d098fe10cbc52075": "archive:devices/atoms3/uiflow2/v2.5.3/firmware.json"
+    },
+    "atoms3-lite": {
+      "3277991ef8a39e72fe4637d8598e636383a2943d31c87e239fd4149654241532": "archive:devices/atoms3-lite/uiflow2/v2.5.3/firmware.json",
+      "338baf7f16703b26fff78619d32e593d8ca4f1934bdad63e3c95eef862f3133c": "archive:devices/atoms3-lite/uiflow2/v2.5.3/firmware.json"
+    },
+    "atoms3r": {
+      "4e5a7e541420f3c4a693d1947df10db8bb585b8546ed78f8c2b5e2a93cac5609": "platform:devices/esp32-s3/atoms3r/firmware.json",
+      "7f21a506a5bc37989d2e2d74b9f6e64947bc229e9271aac714307dfde0fb6aa7": "platform:devices/esp32-s3/atoms3r/firmware.json",
+      "91c0f97c904271d4c47d240165fbf5589d44aa0d753ca17d685bfdce5bff199a": "archive:devices/atoms3r/uiflow2/v2.5.3/firmware.json",
+      "c289f7df74919b0b544e524d0117661e81429e0c3a4bb42623ccdf42200b952e": "service:uiflow_cloud_startup.CLOUD_REFERENCE_SHA256",
+      "e868424d4faa259afcb08e56168b9393e4944eb702fdfa5b435fb19d379a899b": "archive:devices/atoms3r/uiflow2/v2.5.3/firmware.json"
+    },
+    "atoms3r-cam": {
+      "1b29cc3d838834b3a4713130010815f952cff58619001c76183dd0b0a588f2c1": "archive:devices/atoms3r-cam/uiflow2/v2.5.4/firmware.json",
+      "fabbfbe502df29a5fef451a4772f78f921d8eeabbd7f18ed7647c6d048c5a730": "archive:devices/atoms3r-cam/uiflow2/v2.5.4/firmware.json"
+    },
+    "atoms3r-m12": {
+      "1b29cc3d838834b3a4713130010815f952cff58619001c76183dd0b0a588f2c1": "archive:devices/atoms3r-m12/uiflow2/v2.5.4/firmware.json",
+      "fabbfbe502df29a5fef451a4772f78f921d8eeabbd7f18ed7647c6d048c5a730": "archive:devices/atoms3r-m12/uiflow2/v2.5.4/firmware.json"
+    },
+    "atoms3u": {
+      "7b8742931a2f88015a3419ba7aee22dfa56abd2c17c742426289a890f715ce1a": "archive:devices/atoms3u/uiflow2/v2.5.4/firmware.json",
+      "e96488644a88350a113c397448f1adaf590fae707ec600bd4ef58dfecba9f1cf": "archive:devices/atoms3u/uiflow2/v2.5.4/firmware.json"
+    },
+    "atomu": {
+      "300e47d2afd672d3ed9212c2f0fe5d16667fb1b85b175ebb736c80b5fbf5e8a4": "platform:devices/esp32-lx6/atomu/firmware.json",
+      "c4497020ccd26cd51471a4f7725d72c060971013fa3feb45fcfcd91bb745d6fc": "platform:devices/esp32-lx6/atomu/firmware.json"
+    },
+    "basic-v27": {
+      "25690fd9a807d27e1a90db895583176cb05cda8bf9d08bfabec404ddb9e1837b": "archive:devices/basic-v27/uiflow2/v2.5.4/firmware.json",
+      "613a802da0f496d339a4120c0322c0c7ec1db3d81474b4329077f8b233d4dccb": "archive:devices/basic-v27/uiflow2/v2.5.4/firmware.json",
+      "720056945e4dbed76fb2c5c844f88ea6576233e3daedf19d0cb102460b0ee38d": "platform:devices/esp32-lx6/basic-v27/firmware.json",
+      "8a956b796c02c79d8be0918cfd546b1ffa5d5a404bb39d867668d4ffaad3dee9": "platform:devices/esp32-lx6/basic-v27/firmware.json",
+      "8e8c94e47ff34e596bba3fc6bbcaa71dbc20df4ce1762a612985490374e847d7": "archive:devices/basic-v27/uiflow2/v2.5.4/firmware.json",
+      "fb89f5f4c890c8807e699d896dc8dc7a568f4a7b5083c6585f3671278d86b656": "platform:devices/esp32-lx6/basic-v27/firmware.json"
+    },
+    "cardputer": {
+      "a35c937a2e5c8893192667e116ac1953d6624c5ded5ce788589ff402416159c8": "platform:devices/esp32-s3/cardputer/firmware.json",
+      "a5e119e5d864159b046daf717b2b9f9c7b6672b8b8ee28f9323c50f47b5cc74a": "platform:devices/esp32-s3/cardputer/firmware.json",
+      "d06401203f048d7ac150ab90e2256c12934b2b87c330fc9a6c0e91979ac0e9ae": "archive:devices/cardputer/uiflow2/v2.5.4/firmware.json",
+      "d9e1287eccb641863e7b1cc7cf057733592403d65aeec2d4b1fa4cb3e8b1b309": "archive:devices/cardputer/uiflow2/v2.5.4/firmware.json"
+    },
+    "cardputer-adv": {
+      "38b308769e35fe3393bde711e67d27403c32166cf62c10951c19d684fdb38631": "archive:devices/cardputer-adv/uiflow2/v2.5.3/firmware.json",
+      "4aec480e7253d11447dec99df56e60e1d79133cf7fc5ca3424357a67e738a0e7": "archive:devices/cardputer-adv/uiflow2/v2.5.5/firmware.json",
+      "c3802c073f0549606bf7f4610cbfbb0c86d0effa4311477923d9ccf2d7baa81c": "archive:devices/cardputer-adv/uiflow2/v2.5.5/firmware.json",
+      "d3ae4a36289dd52c4180f1079fb6caa2667d0182fb22343e9a8acfc90e82a128": "archive:devices/cardputer-adv/uiflow2/v2.5.3/firmware.json",
+      "fe39163d55d4c9b00eb9ff6d5ccce5fcaa4922819bcea8a75d83e3bd09a2af62": "service:uiflow_cloud_startup.CLOUD_REFERENCE_SHA256"
+    },
+    "chain-captain": {
+      "8b8555186cd4051eefb87859c5f6ab97813a3ef114295911e62af5bac723c4cb": "platform:devices/esp32-s3/chain-captain/firmware.json",
+      "d2e554a207dc8cac003af65d1084151760d3a84eedbd47febba3c7ef029f41c6": "platform:devices/esp32-s3/chain-captain/firmware.json"
+    },
+    "core2": {
+      "07991f09f64739b030aa66af95b4c1c37c49229f8924d2ad2da84c40099127e6": "platform:devices/esp32-lx6/core2/firmware.json",
+      "262ec17a3eb843b543a6763941d8945584763390b12cb7075ebfa28f88ab4105": "platform:devices/esp32-lx6/core2/firmware.json",
+      "2a91964f4ef1b4823adc4b7b13fa08ddb2166ead3b96c74fe2088a71c4e3ea2a": "archive:devices/core2/uiflow2/v2.5.3/firmware.json",
+      "57868df3d1bb0cbd03fdca3eac0db8a9c6578a70195e4479822147b29ef691ae": "service:uiflow_cloud_startup.CLOUD_REFERENCE_SHA256",
+      "b228c0e2d877e77a8a352e917ed84f4da8ea92d15b25e28f431a2999620fe3c4": "archive:devices/core2/uiflow2/v2.5.3/firmware.json"
+    },
+    "corematrix": {
+      "525d92bc52ff986fe109aa3e837cd51f48235f4a1cb260a3835e46ab8dc47cb3": "platform:devices/esp32-c61/corematrix/firmware.json",
+      "5771534cb16108d9333f62c2e249830f9b6e13811ece472a9f639e9371e3cf38": "platform:devices/esp32-c61/corematrix/firmware.json"
+    },
+    "cores3": {
+      "1324f12d3ddd5392f47a9eff537f9ce0b01a8e6e36d829b6bd22cdf82d2c1264": "archive:devices/cores3/uiflow2/v2.5.3/firmware.json",
+      "5847a2bcae33d6bb8942de1c3ae92295a8441b6a3424c78e444fc748c9508ded": "service:uiflow_cloud_startup.CLOUD_REFERENCE_SHA256",
+      "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833": "platform:devices/esp32-s3/cores3/firmware.json",
+      "9867ac7fc10f1a419a932c8369c80dbae2aa88faa2d53f22e66dfb2c9620f091": "platform:devices/esp32-s3/cores3/firmware.json",
+      "ddad233fb05925421de7a2aad1b0c18ce0e947d5820b318eaca2b1e82464ac73": "archive:devices/cores3/uiflow2/v2.5.3/firmware.json"
+    },
+    "dial": {
+      "6860c57639b4021deea480b913dfad75fe528ee53bb3263e32ab9d550d53be5e": "platform:devices/esp32-s3/dial/firmware.json",
+      "6a0187dad13c491129e9228ca36b9e04adb46ebf9d8d51fca8eca5f9b7332a53": "archive:devices/dial/uiflow2/v2.5.3/firmware.json"
+    },
+    "fire-v26": {
+      "cd452688fd0dbffccf6c469704c29f33066e3c54f2ca7f40ea2197c0408b9855": "platform:devices/esp32-lx6/fire-v26/firmware.json",
+      "d2485142c5cb3bf717ffeeda903ae222e6e37d7ee7bd0a90cc54add9ee6f7435": "platform:devices/esp32-lx6/fire-v26/firmware.json"
+    },
+    "m5paper": {
+      "bc2285c5141ae06a4497fcfd2573c526b0d6b3723160f52df6831da7dbba61bc": "platform:devices/esp32-lx6/m5paper/firmware.json",
+      "f22a580da564cfbb7c9cc19d909351b545ae73ca055a574d6ef9f67d1784a9c8": "platform:devices/esp32-lx6/m5paper/firmware.json"
+    },
+    "nanoc6": {
+      "7f7026279984787095c5a9d5a0d8dc77bcc8fa18f2c3919ef173ca7e825219b9": "platform:devices/esp32-c6/nanoc6/firmware.json",
+      "ada8734d28a3ba8d7950e9c44a682bc26d903af57bf3c1fe0ff56033b5f6ca9e": "platform:devices/esp32-c6/nanoc6/firmware.json",
+      "d065bba7a683ffdbe8c073bf6ac0806075276e2ee17628e8f107af5e871e06bb": "archive:devices/nanoc6/uiflow2/v2.5.3/firmware.json",
+      "f6efc24d96f7b9a97684e63f764ef44b4357556d9b07dec4c1c67eb3d9153ecf": "archive:devices/nanoc6/uiflow2/v2.5.3/firmware.json"
+    },
+    "nesso-n1": {
+      "2c97d2af05e487f2c2840edee27d08f779103b5edfbece0ef48b86ddebe58336": "platform:devices/esp32-c6/nesso-n1/firmware.json",
+      "49c4a9a669a2bde5b95416fa19ab8e01fc6bdec6a81bb80f2a0fc07480e1444b": "archive:devices/nesso-n1/uiflow2/v2.5.3/firmware.json",
+      "c040e8f0ab40a6b3882daf3314e838a065649c1b5eef35b714fbfbc80dcbbc31": "platform:devices/esp32-c6/nesso-n1/firmware.json",
+      "f9bc4d9542af8a1cc907c56bf90aefe650530ee37326e3a66e2aacf6e5847158": "archive:devices/nesso-n1/uiflow2/v2.5.3/firmware.json"
+    },
+    "papercolor": {
+      "166dbd7cfccda4ade1b2284774176955776d24a6fb08434b7ef1d8fca5897816": "archive:devices/papercolor/uiflow2/v2.5.3/firmware.json",
+      "44ecc300d3bc27e353a94d0616a0fb9d7c4ca65dbb45e465ac5c547aa7cc1ae0": "platform:devices/esp32-s3/papercolor/firmware.json",
+      "52be606a63dcf34dd9f366368873507d18434d5bba1c189a3ee673075b517a73": "archive:devices/papercolor/uiflow2/v2.5.3/firmware.json",
+      "af9115c3e945b7b4d554d7f99ddbb3c5142221d00e33fd78817a429500eaa071": "platform:devices/esp32-s3/papercolor/firmware.json"
+    },
+    "paperdiy": {
+      "205789c84c053da40fea863d22d359b0dcc133ebb2ae88a52d5dd069cc091289": "platform:devices/esp32-s3/paperdiy/firmware.json",
+      "35a4f99833d334c93986806b9403f81172e9068e3b63ef5a8ef2d20cf281eb18": "archive:devices/paperdiy/uiflow2/v2.5.4/firmware.json",
+      "521d0b5ca21eb4aff1888ed2bffa6828ac3b4f537e1eda4507a1c67437d7356e": "platform:devices/esp32-s3/paperdiy/firmware.json",
+      "fcd1ab55e300fea1c4a03b3e14c7c1a091e78baac3b9df6bfda6b08a576fb1f7": "archive:devices/paperdiy/uiflow2/v2.5.4/firmware.json"
+    },
+    "papermono": {
+      "1c665b6b5d506f5bd8b5d78ed0a15facc8c72d0ee7b64908305b04e5a9b50ef3": "platform:devices/esp32-s3/papermono/firmware.json",
+      "aa16444e51576b878855547301720d3700088b6e90c1d449391108464a07061d": "archive:devices/papermono/uiflow2/v2.5.3/firmware.json",
+      "d43e515193c936b6696b0938df13de53e696f196172064fe9a44e766e00724fd": "platform:devices/esp32-s3/papermono/firmware.json",
+      "f3da049b65b5a3899d3484594e3bede92a0928e5217fa260925951a777447b05": "archive:devices/papermono/uiflow2/v2.5.3/firmware.json"
+    },
+    "papers3": {
+      "03cd121c388387cd2894c99831831c3079a453bc53c271a6397db4deb3191b77": "platform:devices/esp32-s3/papers3/firmware.json",
+      "4ef076a5a2f002b27d3b6e67ad4ca758e4fefdb4d4849ea8cc1cb7a392203e50": "platform:devices/esp32-s3/papers3/firmware.json",
+      "87567896973fa61c281fdf3f0e2031f280de1df8d59ac0942302de288096a1fb": "archive:devices/papers3/uiflow2/v2.5.4/firmware.json",
+      "9151a5260a8e1a6f0e55cd0d3314bfb971b8243a294499f531e30edfa2055886": "archive:devices/papers3/uiflow2/v2.5.4/firmware.json"
+    },
+    "stackchan": {
+      "2f5d4c43c6a5193a2a5f7625cc56280f18ee0ff0fdaf7352a453be1915cfc1b1": "archive:devices/stackchan/uiflow2/v2.5.3/firmware.json",
+      "9e6e8066ee317691556c4758911a0345ed4e62398f461b364bb90a147c6db5f9": "archive:devices/stackchan/uiflow2/v2.5.3/firmware.json"
+    },
+    "stamplc": {
+      "4480db5bbac06acbac6736705097524fb0578804b3b376f80b17067fd701270e": "platform:devices/esp32-s3/stamplc/firmware.json",
+      "58718f8731a9e90532d83985112e35cddbcf33f789cf5e175539346c4392a797": "platform:devices/esp32-s3/stamplc/firmware.json",
+      "ab684b9d79d5fc5527be9450c18bee46171ae1b93716492be8aeeede50511470": "archive:devices/stamplc/uiflow2/v2.5.3/firmware.json",
+      "b960de34e1633d5544e51a9bd519cd2e72a34aac24a62c18e9afde0357ebab06": "archive:devices/stamplc/uiflow2/v2.5.3/firmware.json"
+    },
+    "stickc": {
+      "1a293306adbf00e1eded0b9240dfd8ba9c7289ba1e9159ebe3efbf768df25a60": "archive:devices/stickc/uiflow2/v2.5.3/firmware.json",
+      "1b28d3c45f8a68428d2d68d4863991571c05d8c268c855c332d74064dc11d4f9": "platform:devices/esp32-lx6/stickc/firmware.json",
+      "2463fc362f6acfacccb678a2c40aeb733e470ca793ec4a100d2e077baa641f03": "archive:devices/stickc/uiflow2/v2.5.3/firmware.json",
+      "8ab3e213ca2bc6751f99cb5e8a7ad19b5f926f79581626fb1b3cf04660e9c864": "platform:devices/esp32-lx6/stickc/firmware.json"
+    },
+    "stickc-plus": {
+      "6b4f0d8d6743d07bd5b9895d51da39c8d5593d2356e54b9e9a391d218e250e74": "platform:devices/esp32-lx6/stickc-plus/firmware.json",
+      "6e82447cc87695703dc973a3d2bac00e34619bd5d011970df19f548923241cb2": "archive:devices/stickc-plus/uiflow2/v2.5.2/firmware.json",
+      "6ff7e4d858a84fc324ce988be02337dfec2027d938e2614220a2ee9f45520475": "archive:devices/stickc-plus/uiflow2/v2.5.2/firmware.json",
+      "eb82e49794adb31b773e61074bd86a568df73814caf073d9da988e5f2fce9848": "platform:devices/esp32-lx6/stickc-plus/firmware.json"
+    },
+    "stickc-plus-se": {
+      "0c7055bb8e64afe1d8fa4fd4bdc0961ca0d6366351aca5d6c83eaaf72155ee88": "archive:devices/stickc-plus-se/uiflow2/v2.5.3/firmware.json",
+      "1c4fd2bcd027ab2e5048a94103df3b499608e21c82b0275c2fe152efe1f1ddf8": "archive:devices/stickc-plus-se/uiflow2/v2.5.3/firmware.json",
+      "6b4f0d8d6743d07bd5b9895d51da39c8d5593d2356e54b9e9a391d218e250e74": "platform:devices/esp32-lx6/stickc-plus-se/firmware.json",
+      "eb82e49794adb31b773e61074bd86a568df73814caf073d9da988e5f2fce9848": "platform:devices/esp32-lx6/stickc-plus-se/firmware.json"
+    },
+    "stickc-plus2": {
+      "0186e475227f5ce27bbe560d451c0fd4c0e552633f28d67bd41ad918bd8de02f": "platform:devices/esp32-lx6/stickc-plus2/firmware.json",
+      "051a342aaab70ee2d8870cef3566427cd600679775c141c86484fa78dc3219f8": "platform:devices/esp32-lx6/stickc-plus2/firmware.json",
+      "6c785ba315d9e139ddc22acb7ed2a6fab4a74f17140fd4fc42c427665fbe32c3": "archive:devices/stickc-plus2/uiflow2/v2.5.3/firmware.json",
+      "712fd8ca7d232ca84b1214610b7b7933bca4f19233258736d0db33147b4342dc": "archive:devices/stickc-plus2/uiflow2/v2.5.3/firmware.json"
+    },
+    "sticks3": {
+      "4ad41d8e2f45a3285d5a7d51549c9475fe0041301f8472946ebb32aa67561b3c": "archive:devices/sticks3/uiflow2/v2.5.5/firmware.json",
+      "b6e024fe156b7d4d418b2d3674b94687d7d66fb88dcd7e4b2c8c3672b8b162eb": "archive:devices/sticks3/uiflow2/v2.5.5/firmware.json",
+      "fd85648dfa1fd9656448aa45e86ee63be537a4534e959e422c0be4d45b3466c7": "service:uiflow_cloud_startup.CLOUD_REFERENCE_SHA256"
+    },
+    "stopwatch": {
+      "0bcb9269f42186ec0a66b503a4d97bb005fec72848c4374475a53009e1d3b24b": "service:uiflow_cloud_startup.CLOUD_REFERENCE_SHA256",
+      "2d97255a3f1429234606a5e7e68cbe16f5856068c310043979e9eb6c10507513": "archive:devices/stopwatch/uiflow2/v2.5.5/firmware.json",
+      "f268c9b118ee2476a0d2e760febbef07d780086a0fac20497ce8382797ea6675": "archive:devices/stopwatch/uiflow2/v2.5.5/firmware.json"
+    },
+    "tab5": {
+      "507f2aeeddfdd71357c019122cc76785b710ba24a4dc3adeb840d61c9ee8b1a7": "archive:devices/tab5/uiflow2/v2.5.4/firmware.json",
+      "787d5e3c282bc3d200be941a48d7b7ff24acdbe0d9e682a2cfc14796b392feec": "archive:devices/tab5/uiflow2/v2.5.3/firmware.json",
+      "94b6b43c02a95cfac1e7c70a6166ad669f308d0d16389c272de5ca7c2d45ef37": "archive:devices/tab5/uiflow2/v2.5.4/firmware.json",
+      "979fb10cf27af7f3211e416531c255ffeaaa3415f22c35f41fa06811149733a8": "platform:devices/esp32-p4/tab5/firmware.json",
+      "ac0e5824cd21c7b457faab0b70b7e0a08495ba222b4a2c39b92017f2dd99192e": "platform:devices/esp32-p4/tab5/firmware.json",
+      "fb9df59f0f1a343c0200178d199e11de5627e076367ccca2a6d10754f0d3cff2": "archive:devices/tab5/uiflow2/v2.5.3/firmware.json"
+    },
+    "tough": {
+      "a2259d52fdb8eae97be56a2b0d72c321153aa426d8c518d70c5836b7015d9381": "platform:devices/esp32-lx6/tough/firmware.json",
+      "e67315fa8c2ba15f013482020719bdd2db8c4c194a27397c924cc5651b69348f": "platform:devices/esp32-lx6/tough/firmware.json"
+    },
+    "unit-c6l": {
+      "3d85b7a56137ce953176ab12f789244ac22ff2c6c4c7e16afafd171ce3f36022": "platform:devices/esp32-c6/unit-c6l/firmware.json",
+      "4fec10db0a86ce5b3ace2978814a83745b5d122a88cfeab5b22625cc3e99a382": "platform:devices/esp32-c6/unit-c6l/firmware.json"
+    }
+  }
 }

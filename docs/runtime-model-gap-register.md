@@ -46,9 +46,10 @@ Tab5 的原生默认 STA 使用板载 C6 的 ESP-Hosted SDIO。该结果只覆�
 ## NET-09 · 原生 UIFlow2 云端
 
 传输层验收绑定 CoreS3 和 NanoC6 的参考镜像。完整配对、云端运行用户程序和
-WebREPL 交互仍需逐设备验证。当前策略只按会话固定 IPv4 地址、协议和端口判断，
-不检查允许地址上的应用消息。已编入 WebREPL 的镜像可以在出站连接上接收云端
-数据。宿主路由和受信任的 DNS 解析器仍属于执行环境。退出和受限 AP 配置见
+WebREPL 交互仍需逐设备验证。默认授权只接受对应设备登记的官方镜像或其
+组装基底 SHA-256。授权之后以会话固定的 IPv4 地址、协议和端口为边界。来宾
+程序可以与允许的明文端点双向传输应用数据。宿主路由和 DNS 解析器属于信任边界。
+解析受五秒期限约束，失败时该名称返回 NXDOMAIN。退出和受限 AP 配置见
 [Device Service API](device-service-api.md#native-default-wi-fi)。
 
 ## API-01 · WDT warm reboot

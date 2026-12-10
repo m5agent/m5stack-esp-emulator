@@ -1,10 +1,13 @@
 import hashlib
 import json
+import os
 from pathlib import Path
 import socket
 import struct
+import subprocess
 import tempfile
 import threading
+import time
 from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
@@ -46,6 +49,66 @@ class Esp32SimTests(unittest.TestCase):
         resolve.side_effect = OSError("DNS unavailable")
         self.assertEqual(runtime.pin_cloud_egress([endpoint], resolve=resolve), [])
 
+    def test_cloud_resolver_runs_once_per_name_for_multiple_ports(self):
+        endpoints = [{"name": "cloud.example", "protocol": "tcp", "port": port} for port in (80, 1883)]
+        lookup = Mock(return_value=["93.184.215.14"])
+        grants = runtime.pin_cloud_egress(endpoints, resolve=lookup, external_route=lambda _: True)
+        self.assertEqual(grants, [{**endpoint, "address": "93.184.215.14"} for endpoint in endpoints])
+        lookup.assert_called_once_with("cloud.example")
+
+    def test_cloud_resolver_deadline_includes_system_hostname_lookup(self):
+        with tempfile.TemporaryDirectory() as directory:
+            started = Path(directory) / "lookup-started"
+            (Path(directory) / "sitecustomize.py").write_text(
+                "import socket, time\n"
+                "from pathlib import Path\n"
+                "original = socket.getaddrinfo\n"
+                "def lookup(host, *args, **kwargs):\n"
+                "    if host == 'resolver.example':\n"
+                f"        Path({str(started)!r}).touch()\n"
+                "        time.sleep(20)\n"
+                "    return original(host, *args, **kwargs)\n"
+                "socket.getaddrinfo = lookup\n"
+            )
+            with patch.dict(os.environ, {"PYTHONPATH": directory,
+                                        "M5_ESP32SIM_UIFLOW_DNS_HTTPS": "https://resolver.example/resolve"}), \
+                    patch.object(runtime, "CLOUD_DNS_DEADLINE_SECONDS", 1.5):
+                start = time.monotonic()
+                with self.assertRaises(subprocess.TimeoutExpired):
+                    runtime._resolve_cloud_ipv4("cloud.example")
+                self.assertLess(time.monotonic() - start, 4)
+            self.assertTrue(started.is_file())
+
+    def test_cloud_resolver_hanging_tls_and_no_network_fail_closed(self):
+        endpoint = {"name": "cloud.example", "protocol": "tcp", "port": 1883}
+        route = Mock()
+        with socket.socket() as stub:
+            for port in range(19100, 19300):
+                try:
+                    stub.bind(("127.0.0.1", port))
+                    break
+                except OSError:
+                    continue
+            else:
+                self.fail("no free resolver fixture port")
+            resolver = f"https://127.0.0.1:{port}/resolve"
+            with patch.dict(os.environ, {"M5_ESP32SIM_UIFLOW_DNS_HTTPS": resolver}), \
+                    patch.object(runtime, "CLOUD_DNS_DEADLINE_SECONDS", 1.5):
+                # No listening socket: the HTTPS path has no network service.
+                self.assertEqual(runtime.pin_cloud_egress([endpoint], external_route=route), [])
+                stub.listen()
+                start = time.monotonic()
+                self.assertEqual(runtime.pin_cloud_egress([endpoint], external_route=route), [])
+                self.assertLess(time.monotonic() - start, 4)
+                # The connection got as far as TLS, and the subprocess was reaped.
+                stub.settimeout(1)
+                connection, _ = stub.accept()
+                with connection:
+                    connection.settimeout(1)
+                    self.assertTrue(connection.recv(8192))
+                    self.assertEqual(connection.recv(1), b"")
+        route.assert_not_called()
+
     def test_cloud_launcher_disables_pcap_and_accepts_only_pinned_grants(self):
         installation = runtime.Installation(Path("/asset/esp32sim"), Path("/asset/rom"), Path("/asset/manifest"))
         network = {"profile": "esp32sim-sta", "mode": "allowlist", "ssid": "fixture", "psk": "",
@@ -58,6 +121,10 @@ class Esp32SimTests(unittest.TestCase):
                                         station_mac="02:00:00:00:00:01")
         self.assertEqual(command[command.index("--net") + 1], "allowlist")
         self.assertEqual(command[command.index("--net-allow") + 1], "cloud.example,93.184.215.14,tcp,1883")
+        network["policy"] = {"grants": [], "unresolved_names": ["cloud.example"]}
+        fallback = runtime.spawn_command(installation, board, 12, Path("/session/flash"), network=network,
+                                         station_mac="02:00:00:00:00:01")
+        self.assertEqual(fallback[fallback.index("--net-allow") + 1], "cloud.example")
         self.assertNotIn("--hostfwd", command)
         self.assertNotIn("--pcap", command)
         with self.assertRaises(ServiceError):
