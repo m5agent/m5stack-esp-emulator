@@ -1,5 +1,6 @@
-const IDS = new Set(['console', 'usb-serial-jtag']);
+const IDS = new Set(['console', 'usb-serial-jtag', 'usb-cdc']);
 export function serialChannelLabel(item) {
+  if (item.channel === 'usb-cdc') return 'USB OTG CDC';
   return item.channel === 'usb-serial-jtag' ? 'USB Serial/JTAG'
     : item.transport === 'usb-serial-jtag' ? '默认控制台 · USB Serial/JTAG' : '默认控制台';
 }

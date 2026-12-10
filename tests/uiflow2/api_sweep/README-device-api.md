@@ -47,6 +47,11 @@ and stores in a newly owned, ephemeral-port service. It exercises actual artifac
 package, firmware, worker HMAC, job-lease and retention operations without a guest
 or mocked store. It does not mutate the shared service's worker or history.
 
+The [CoreS3 stock REPL case](../../firmware/cores3_stock_repl/README.md) exercises
+`POST /sessions/{id}/input` with `kind=usb-cdc` and reads the same guest using
+`GET /sessions/{id}/serial?channel=usb-cdc`. It binds the prompt and command output
+to the original launcher, USB endpoints, QOM touch reports, and evidence ZIP.
+
 For the [device-capabilities receipt](device-capabilities-summary.json), use a
 fresh owned authenticated service for each backend configuration. Query the
 device detail and capabilities endpoints with a valid Xtensa backend, a missing

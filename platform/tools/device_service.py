@@ -453,6 +453,7 @@ SPI_SD_READ_STATS_COUNTERS = ("reset_generation", "accepted_cmd17", "accepted_cm
 STICKS3_USB_SERIAL_JTAG_CAPTURE_ENV = "M5SW_USB_SERIAL_JTAG_CAPTURE"
 ATOMS3_GC9107_ENV = "M5SW_ATOMS3_GC9107"
 USB_SERIAL_JTAG_LOG_NAME = "usb-serial-jtag.log"
+USB_CDC_LOG_NAME = "usb-cdc.log"
 UART0_SERIAL_LOG_NAME = "uart0.log"
 ALLOWED_RUNTIME_ENV = {
     CARDPUTER_ADV_CAP_CC1101_ENV,
@@ -7418,6 +7419,9 @@ class DeviceSession:
         # its file. HCI profiles already use USB as their default console.
         if console_transport != "usb-serial-jtag" and usb.is_file():
             streams.append(("usb-serial-jtag", "usb-serial-jtag", usb))
+        cdc = self.dir / USB_CDC_LOG_NAME
+        if cdc.is_file():
+            streams.append(("usb-cdc", "usb-cdc", cdc))
         result = []
         for channel, transport, path in streams:
             try:
@@ -7429,13 +7433,14 @@ class DeviceSession:
 
     def serial_read(self, offset: int = 0, limit: int = 65536, *, channel: str = "console") -> dict:
         DeviceSession._require_runtime_permission(self, "serial.read")
-        if channel not in {"console", "usb-serial-jtag"}:
+        paths = {"console": self.serial0, "usb-serial-jtag": self.dir / USB_SERIAL_JTAG_LOG_NAME,
+                 "usb-cdc": self.dir / USB_CDC_LOG_NAME}
+        if channel not in paths:
             raise ServiceError("invalid_serial_channel", "unknown serial channel", 400)
-        if channel == "usb-serial-jtag" and not any(
-            item["channel"] == channel for item in self.serial_channels()
-        ):
-            raise ServiceError("serial_channel_unavailable", "separate USB Serial/JTAG capture is unavailable", 409)
-        path = self.serial0 if channel == "console" else self.dir / USB_SERIAL_JTAG_LOG_NAME
+        if channel != "console" and not any(item["channel"] == channel for item in self.serial_channels()):
+            name = "USB Serial/JTAG" if channel == "usb-serial-jtag" else "USB OTG CDC"
+            raise ServiceError("serial_channel_unavailable", f"separate {name} capture is unavailable", 409)
+        path = paths[channel]
         limit = min(max(int(limit), 1), MAX_SERIAL_READ)
         with self._lock:
             try:
@@ -9650,6 +9655,7 @@ class DeviceSession:
                 ("serial.log", self.serial0),
                 ("serial1.log", self.serial1),
                 (USB_SERIAL_JTAG_LOG_NAME, self.dir / USB_SERIAL_JTAG_LOG_NAME),
+                (USB_CDC_LOG_NAME, self.dir / USB_CDC_LOG_NAME),
                 (UART0_SERIAL_LOG_NAME, self.dir / UART0_SERIAL_LOG_NAME),
             ):
                 if path.is_file():
@@ -11686,6 +11692,10 @@ class Esp32SimDeviceSession(DeviceSession):
             raise ServiceError("unknown_unit_instance", "Unit is not attached to this session", 404)
         raise ServiceError("unit_input_not_supported", "esp32sim Unit inputs are set at session creation", 409)
 
+    def _supports_usb_cdc(self):
+        return (self.spec.id == "cores3" and not self.program_transport
+                and self._supports_service_feature("usb-otg-cdc"))
+
     def _launch(self):
         installation = self.spec.esp32sim_installation
         identity = installation.identity(self.board, self.virtual_flash)
@@ -11927,6 +11937,8 @@ class Esp32SimDeviceSession(DeviceSession):
                     command += ["--i2c-unit", f"{route},{fixture}"]
                 else:
                     command += ["--port-a-unit", fixture]
+            if self._supports_usb_cdc():
+                command.append("--service-usb-cdc")
             if no_jit:
                 command.append("--no-jit")
             medium = self._radio_slot.medium if self._radio_slot else None
@@ -12242,8 +12254,48 @@ class Esp32SimDeviceSession(DeviceSession):
         op, args, settle = esp32sim.input_command(self.spec.id, payload, board=self.board)
         return {"kind": payload["kind"], "op": op, "args": args, "settle_seconds": settle}
 
+    def _inject_usb_cdc(self, payload, acl):
+        if not self._supports_usb_cdc():
+            raise ServiceError("unsupported_input", "USB OTG CDC requires a standalone native CoreS3 session", 409)
+        action, args, tx_bytes = esp32sim.usb_cdc_input_command(payload)
+        if action == "transfer":
+            self._require_runtime_permission("serial.read")
+        if tx_bytes:
+            self._require_runtime_permission("serial.write")
+        with self._lock:
+            self._check_cancelled()
+            if self.state != "running" or self.control is None:
+                raise ServiceError("session_not_running", "esp32sim is not running", 409)
+            reply = self.control.request("usb-cdc", args).get("value")
+            serial = self.dir / USB_CDC_LOG_NAME
+            if action == "open":
+                fields = {"vid", "pid", "bulk_in", "bulk_out"}
+                if not isinstance(reply, dict) or set(reply) != fields or any(
+                        type(reply[key]) is not int or not 0 <= reply[key] <= 65535 for key in fields):
+                    raise ServiceError("invalid_runtime_state", "USB CDC descriptor receipt is invalid", 502)
+                serial.touch(exist_ok=True)
+                controller = reply
+            elif action == "transfer":
+                try:
+                    if reply["tx_bytes"] != tx_bytes or len(reply["rx_hex"]) > 8192:
+                        raise ValueError("invalid USB CDC transfer length")
+                    data = bytes.fromhex(reply["rx_hex"])
+                except (KeyError, TypeError, ValueError) as error:
+                    raise ServiceError("invalid_runtime_state", "USB CDC transfer receipt is invalid", 502) from error
+                if data:
+                    with serial.open("ab") as stream:
+                        stream.write(data)
+                controller = {"tx_bytes": tx_bytes, "rx_bytes": len(data), "read_ms": args[1]}
+            else:
+                controller = {}
+            receipt = {"kind": "usb-cdc", "action": action}
+            self._record_event("input", **receipt, controller=controller, runtime_acl_policy_id=acl)
+        return {**self.snapshot(), "input": receipt, "accepted": True, "controller": controller}
+
     def inject(self, payload):
         acl = self._require_runtime_permission("input.write")
+        if isinstance(payload, dict) and payload.get("kind") == "usb-cdc":
+            return self._inject_usb_cdc(payload, acl)
         command = self.validate_input(payload)
         if command["op"] in {"key-edges", "button-edges"}:
             target = command["target"]

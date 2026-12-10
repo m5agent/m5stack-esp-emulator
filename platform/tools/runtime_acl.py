@@ -22,6 +22,7 @@ MAX_POLICY_BYTES = 64 * 1024
 OPERATIONS = frozenset(
     {
         "serial.read",
+        "serial.write",
         "audio.read",
         "audio.inject",
         "input.write",

@@ -483,6 +483,31 @@ class Esp32SimTests(unittest.TestCase):
                 session.validate_input(request)
             self.assertEqual(invalid.exception.code, "invalid_input")
 
+    def test_usb_cdc_requires_serial_write_before_sending_bytes(self):
+        session = Esp32SimDeviceSession.__new__(Esp32SimDeviceSession)
+        session.spec = SimpleNamespace(id="cores3")
+        session.program_transport = None
+        session._supports_service_feature = Mock(return_value=True)
+        session.control = Mock()
+        session._require_runtime_permission = Mock(side_effect=[None, None,
+            ServiceError("runtime_acl_denied", "serial write denied", 403)])
+        with self.assertRaisesRegex(ServiceError, "serial write denied"):
+            session.inject({"kind": "usb-cdc", "action": "transfer", "tx_hex": "03"})
+        session.control.request.assert_not_called()
+        self.assertEqual([call.args[0] for call in session._require_runtime_permission.call_args_list],
+                         ["input.write", "serial.read", "serial.write"])
+
+    def test_usb_cdc_payload_bounds_and_transport(self):
+        request = {"kind": "usb-cdc", "action": "transfer"}
+        self.assertEqual(runtime.usb_cdc_input_command(request), ("transfer", ("transfer", 150, "-"), 0))
+        self.assertEqual(runtime.usb_cdc_input_command(request | {"tx_hex": "000dFF", "read_ms": 500}),
+                         ("transfer", ("transfer", 500, "000dFF"), 3))
+        for changes in ({"action": "open", "tx_hex": "00"}, {"tx_hex": "ab c"}, {"tx_hex": "0"},
+                        {"tx_hex": "ab" * 257}, {"read_ms": True}, {"read_ms": 0}, {"read_ms": 501}):
+            with self.subTest(changes=changes), self.assertRaises(ServiceError) as invalid:
+                runtime.usb_cdc_input_command(request | changes)
+            self.assertEqual(invalid.exception.code, "invalid_input")
+
     def test_spawn_command_uses_owned_files_and_private_descriptor(self):
         installation = runtime.Installation(Path("/asset/esp32sim"), Path("/asset/rom"), Path("/asset/manifest"))
         board = runtime.BOARDS["cores3"]

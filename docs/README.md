@@ -21,6 +21,7 @@
 | 本地服务安装 | [部署与运行时资产](deployment.md) · [macOS 托管 Linux 审核 Worker](macos-linux-review-worker.md) |
 | 创建会话、输入、取帧和取证 | [Device Service API](device-service-api.md) · [OpenAPI](device-service.openapi.yaml) · [后端迁移](esp32sim-migration.md) · [Arduino 文档和库缺陷](arduino-docs-defects-2026-11-27.md) · [虚拟设备功能测试](device-functional-test-workflow.md) |
 | 默认虚拟 Wi-Fi | [设备审计与验证](evidence/2026-12-10-default-wifi/README.md) · [UIFlow2 云端出站](evidence/2026-12-10-native-uiflow-cloud/README.md) |
+| 复验 CoreS3 原厂启动菜单与 USB REPL | [同会话输入、帧和串口](evidence/2026-12-10-cores3-stock-repl/README.md) |
 | 复验 NanoC6 原版 Zigbee | [IEEE 地址、离网与重入用例](../tests/firmware/nanoc6_zigbee/README.md) |
 | 审核原版或应用分段 BIN | [固件审查工作流](firmware-review-and-simulation-workflow.md) · [FirmwareManifest](firmware-manifest.md) |
 | 确认模型、内存和控制器能力 | [设备适配矩阵](qemu-device-adaptation-matrix.md) · [运行时模型缺口](runtime-model-gap-register.md) · [统一设备运行时](unified-device-runtime.md) |
