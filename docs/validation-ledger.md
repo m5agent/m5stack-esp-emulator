@@ -42,6 +42,7 @@ Tab5 本轮为 `NOT RUN`。
 16.0 秒进入主页，`Ajustes` 帧与上表同为 `cbf7604547d9…`，返回主页帧与进入前一致。
 主页的 mesh 连线逐会话随机，像素哈希跨会话不固定；两轮均只加载一次 P4 应用、
 无后续复位。
+
 ## 2026-12-11 NanoC6 Wi-Fi/BLE 共存 R1
 
 Virtual-device validation。原轮按 SoftAP 子网假设要求 `192.168.4.2`，

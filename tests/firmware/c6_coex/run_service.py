@@ -31,6 +31,7 @@ CRASH = re.compile(r"assert(?:ion)? failed|abort\(\)|guru meditation|BLE assert|
                    re.IGNORECASE)
 CONNECTED = "wifi_prph_coex: connection established; status=0"
 DISCONNECTED = "wifi_prph_coex: disconnect; reason=531"
+PING_COUNT = 4  # CONFIG_EXAMPLE_ESP_PING_COUNT in sdkconfig.defaults.
 APP_DESC = 0x10000 + 0x20  # Factory app offset plus image and segment headers.
 APP_DESC_ELF_SHA = 0x90
 BLE_QUERY = urlencode({"path": "/machine/soc/ble", "property": "events"})
@@ -89,8 +90,9 @@ def inspect(serial, events, *, wifi, ble, capture):
     checks = {
         "wpa2_association": (WPA2 in serial) == wifi,
         "dhcp": bool(ack and leases == [ack["address"]]) if wifi else not leases,
-        "icmp": bool(end and int(end[1]) == 4 and int(end[2]) >= 2
-                     and len(sequences) >= 2 and all(reply[1] == gateway for reply in replies))
+        "icmp": bool(end and int(end[1]) == PING_COUNT and int(end[2]) == PING_COUNT
+                     and len(sequences) == PING_COUNT
+                     and all(reply[1] == gateway for reply in replies))
         if wifi else not replies,
         "icmp_pcap": bool(ack and len(sequences) >= 2
                           and pairs.get((ack["address"], gateway), 0) >= len(sequences)
@@ -104,7 +106,11 @@ def inspect(serial, events, *, wifi, ble, capture):
                                  and not CRASH.search(serial)),
     }
     if wifi and ble:
-        checks["interleaving"] = bool(replies and replies[0].start() < connected < replies[-1].start())
+        # The link must be established after the first reply and released only after
+        # the last one, so the guest's two radio stacks overlap on one UART0 stream.
+        checks["interleaving"] = bool(replies
+                                      and replies[0].start() < connected < replies[-1].start()
+                                      < serial.find(DISCONNECTED))
     return {
         "checks": checks,
         "dhcp_leases": leases,
