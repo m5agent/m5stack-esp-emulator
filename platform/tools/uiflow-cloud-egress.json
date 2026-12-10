@@ -1,0 +1,17 @@
+{
+  "resolver_https": "https://dns.google/resolve",
+  "endpoints": [
+    {
+      "name": "uiflow2.m5stack.com",
+      "protocol": "tcp",
+      "port": 1883,
+      "firmware_marker": "mqtt://uiflow2.m5stack.com:1883"
+    },
+    {
+      "name": "uiflow2.m5stack.com",
+      "protocol": "tcp",
+      "port": 80,
+      "firmware_marker": "ws://uiflow2.m5stack.com/ws/realtime"
+    }
+  ]
+}

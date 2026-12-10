@@ -4,9 +4,15 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from functools import lru_cache
 import hashlib
+import http.client
+import ipaddress
 import json
 import math
 import os
+import shutil
+import subprocess
+import sys
+from urllib.parse import urlencode, urlsplit
 import re
 from pathlib import Path
 import socket
@@ -39,6 +45,12 @@ MAX_PCM_BYTES = 16 * 1024 * 1024
 CARDPUTER_SOFTAP_DEVICE = "cardputer-adv"
 DUAL_KMETER_BOARD = "m5stack-cores3+dual-kmeter"
 DUAL_KMETER_PATH = "/board/dual-kmeter"
+CLOUD_EGRESS_FEATURE = "net-allowlist"
+CLOUD_EGRESS_POLICY = Path(__file__).with_name("uiflow-cloud-egress.json")
+MAX_CLOUD_GRANTS = 32
+CLOUD_NONPUBLIC_RANGES = tuple(map(ipaddress.IPv4Network, (
+    "168.63.129.16/32", "192.0.0.0/24", "192.88.99.0/24", "240.0.0.0/4",
+)))
 
 
 @dataclass(frozen=True)
@@ -309,6 +321,106 @@ def validate_memory(board, data, psram):
         raise ServiceError("firmware_flash_mismatch", "Firmware flash layout exceeds the esp32sim board capacity", 422)
 
 
+def cloud_egress_enabled(features):
+    return CLOUD_EGRESS_FEATURE in features and os.environ.get("M5_ESP32SIM_UIFLOW_CLOUD", "1") == "1"
+
+
+def _cloud_egress_policy():
+    policy = json.loads(CLOUD_EGRESS_POLICY.read_text())
+    if not isinstance(policy["endpoints"], list) or len(policy["endpoints"]) > MAX_CLOUD_GRANTS:
+        raise ValueError("invalid UIFlow2 cloud egress policy")
+    return policy
+
+
+def cloud_egress_endpoints(image, partitions):
+    """Apply the checked-in policy to the firmware's actual compiled transports."""
+    policy = _cloud_egress_policy()
+    app_ranges = [(part["offset"], part["offset"] + part["size"]) for part in partitions if part["type"] == 0]
+    return [{field: row[field] for field in ("name", "protocol", "port")}
+            for row in policy["endpoints"]
+            if any(image.find(row["firmware_marker"].encode("ascii"), start, end) >= 0
+                   for start, end in app_ranges)]
+
+
+def _resolve_cloud_ipv4(name):
+    resolver = os.environ.get("M5_ESP32SIM_UIFLOW_DNS_HTTPS", _cloud_egress_policy()["resolver_https"])
+    if not resolver:
+        # Bound the OS resolver independently of the lifetime of the HTTP handler/guest.
+        code = ("import socket,sys; print(*sorted({info[4][0] for info in "
+                "socket.getaddrinfo(sys.argv[1], None, socket.AF_INET, socket.SOCK_STREAM)}))")
+        return subprocess.check_output(
+            [sys.executable, "-c", code, name], timeout=5, text=True, stderr=subprocess.DEVNULL,
+        ).split()
+
+    # Guest queries cannot select the certificate-verified DNS JSON resolver
+    # or name, and redirects are never followed.
+    url = urlsplit(resolver)
+    if url.scheme != "https" or not url.hostname or not url.path or url.query or url.fragment or url.username:
+        raise ValueError("UIFlow2 cloud DNS resolver must be an HTTPS URL without credentials or query")
+    connection = http.client.HTTPSConnection(url.hostname, url.port or 443, timeout=4)
+    try:
+        query = urlencode({"name": name, "type": "A"})
+        connection.request("GET", f"{url.path}?{query}", headers={"Accept": "application/dns-json"})
+        response = connection.getresponse()
+        if response.status != 200:
+            return []
+        body = response.read(16385)
+        if len(body) > 16384:
+            return []
+        data = json.loads(body)
+        if not isinstance(data, dict):
+            return []
+        if data.get("Status") != 0 or data.get("TC"):
+            return []
+        return [row["data"] for row in data.get("Answer", ()) if row["type"] == 1]
+    finally:
+        connection.close()
+
+
+def _cloud_external_route(address):
+    # An otherwise public IPv4 destination can be assigned to this host or be
+    # on-link. A resolver result only grants an address reached through a gateway.
+    if sys.platform == "darwin":
+        output = subprocess.check_output(
+            ["/sbin/route", "-n", "get", str(address)], timeout=2, text=True, stderr=subprocess.DEVNULL,
+        )
+        match = re.search(r"flags: <([^>]+)>", output)
+        if not match:
+            return False
+        flags = set(match[1].split(","))
+        return "GATEWAY" in flags and not flags & {"LOCAL", "REJECT", "BLACKHOLE"}
+    if sys.platform.startswith("linux") and (ip := shutil.which("ip")):
+        output = subprocess.check_output(
+            [ip, "-j", "-4", "route", "get", str(address)], timeout=2, text=True, stderr=subprocess.DEVNULL,
+        )
+        routes = json.loads(output)
+        return bool(routes) and all(
+            row.get("gateway") and row.get("type", "unicast") == "unicast" for row in routes
+        )
+    return False
+
+
+def pin_cloud_egress(endpoints, *, resolve=None, external_route=None):
+    resolve = _resolve_cloud_ipv4 if resolve is None else resolve
+    external_route = _cloud_external_route if external_route is None else external_route
+    grants = []
+    for name in sorted({endpoint["name"] for endpoint in endpoints}):
+        try:
+            addresses = sorted({ipaddress.IPv4Address(address) for address in resolve(name)})
+            if not addresses or len(addresses) > MAX_CLOUD_GRANTS or not all(
+                address.is_global and not address.is_multicast
+                and not any(address in network for network in CLOUD_NONPUBLIC_RANGES)
+                and external_route(address)
+                for address in addresses
+            ):
+                continue
+        except (ValueError, OSError, subprocess.SubprocessError, http.client.HTTPException, KeyError, TypeError):
+            continue
+        grants.extend({**endpoint, "address": str(address)}
+                      for endpoint in endpoints if endpoint["name"] == name for address in addresses)
+    return grants if len(grants) <= MAX_CLOUD_GRANTS else []
+
+
 def is_restricted_station_request(value):
     return (
         isinstance(value, dict)
@@ -395,7 +507,7 @@ def ble_input_command(payload):
 def spawn_command(installation, board, fd, flash, *, sd=None, cam=None, mic=None, network=None,
                   pcap=None, flash_readback=None, sd_initially_ejected=False, grove_tmp105=False,
                   stereo_capture=False, fixture_fd=None, fixture_mac=None, portal_mac=None,
-                  hci_port=None, ble=None):
+                  hci_port=None, ble=None, station_mac=None):
     rom = installation.rom.with_name(p4_rom_name(flash)) if board.is_tab5 else installation.board_rom(board)
     command = [
         str(installation.binary_for(board)), "--board", board.name, "--rom", str(rom),
@@ -478,6 +590,12 @@ def spawn_command(installation, board, fd, flash, *, sd=None, cam=None, mic=None
             command += ["--wifi-sta", settings]
         else:
             command += ["--wifi", settings, "--net", network.get("mode", "nat")]
+        if network.get("mode") == "allowlist":
+            if station_mac is None or pcap is not None:
+                raise ValueError("UIFlow2 cloud requires a session MAC and disables payload capture")
+            command += ["--mac", station_mac]
+            for grant in network["policy"]["grants"]:
+                command += ["--net-allow", "{name},{address},{protocol},{port}".format(**grant)]
         if pcap is not None:
             command += ["--pcap", str(pcap)]
     return command

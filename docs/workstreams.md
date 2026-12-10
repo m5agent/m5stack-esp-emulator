@@ -63,6 +63,7 @@ ESP 固件只推进 esp32sim。旧 QEMU/esp-emu 代码与运行记录用于回�
 | --- | --- | --- |
 | `API-01` | 进行中 | CoreS3/Cardputer-ADV 双主机接口审计与运行时/SDK修正已交付；stock失败、模型/配置/可选外设缺口继续按审计证据推进 |
 | `NET-08` | 进行中 | 原生默认 Wi-Fi 的 C61、选配 C6 和固件覆盖余量 |
+| `NET-09` | 待验收 | 原生 UIFlow2 官方配对与云端运行 |
 | `NET-04` | 阻塞（跨主机） | esp32sim 跨主机租约恢复与证据连续性 |
 | `CORE2-02` | 已退役（QEMU） | QEMU native-HCI 九实例 ACK 与容量诊断，保留历史 FAIL |
 | `FW-01` | 进行中 | Guest filesystem 权限/ACL、完整许可与审批；service runtime ACL 已完成 |

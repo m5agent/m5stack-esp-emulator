@@ -17,6 +17,52 @@ from device_service_specs import load_device_specs
 
 
 class Esp32SimTests(unittest.TestCase):
+    def test_cloud_endpoints_follow_compiled_uiflow_transports(self):
+        mqtt = b"mqtt://uiflow2.m5stack.com:1883"
+        webrepl = b"ws://uiflow2.m5stack.com/ws/realtime"
+        image = mqtt + webrepl
+        self.assertEqual(runtime.cloud_egress_endpoints(image, [
+            {"type": 0, "offset": 0, "size": len(mqtt)},
+            {"type": 1, "offset": len(mqtt), "size": len(webrepl)},
+        ]), [{"name": "uiflow2.m5stack.com", "protocol": "tcp", "port": 1883}])
+        endpoints = runtime.cloud_egress_endpoints(image, [{"type": 0, "offset": 0, "size": len(image)}])
+        self.assertEqual({endpoint["port"] for endpoint in endpoints}, {80, 1883})
+
+    def test_cloud_resolver_pins_only_complete_public_gateway_answers(self):
+        endpoint = {"name": "cloud.example", "protocol": "tcp", "port": 1883}
+        resolve = Mock(return_value=["93.184.215.14", "93.184.215.14"])
+        self.assertEqual(runtime.pin_cloud_egress([endpoint], resolve=resolve, external_route=lambda _: True),
+                         [{**endpoint, "address": "93.184.215.14"}])
+        resolve.assert_called_once_with("cloud.example")
+        for address in ("127.0.0.1", "10.0.2.2", "192.168.1.4", "169.254.169.254",
+                        "168.63.129.16", "100.100.100.200", "198.18.0.45", "::ffff:127.0.0.1"):
+            with self.subTest(address=address):
+                self.assertEqual(runtime.pin_cloud_egress(
+                    [endpoint], resolve=lambda _: ["93.184.215.14", address], external_route=lambda _: True,
+                ), [])
+        self.assertEqual(runtime.pin_cloud_egress(
+            [endpoint], resolve=resolve, external_route=lambda _: False,
+        ), [])
+        resolve.side_effect = OSError("DNS unavailable")
+        self.assertEqual(runtime.pin_cloud_egress([endpoint], resolve=resolve), [])
+
+    def test_cloud_launcher_disables_pcap_and_accepts_only_pinned_grants(self):
+        installation = runtime.Installation(Path("/asset/esp32sim"), Path("/asset/rom"), Path("/asset/manifest"))
+        network = {"profile": "esp32sim-sta", "mode": "allowlist", "ssid": "fixture", "psk": "",
+                   "policy": {"grants": [{"name": "cloud.example", "protocol": "tcp",
+                                           "port": 1883, "address": "93.184.215.14"}]}}
+        board = runtime.BOARDS["cores3"]
+        with self.assertRaisesRegex(ValueError, "session MAC"):
+            runtime.spawn_command(installation, board, 12, Path("/session/flash"), network=network)
+        command = runtime.spawn_command(installation, board, 12, Path("/session/flash"), network=network,
+                                        station_mac="02:00:00:00:00:01")
+        self.assertEqual(command[command.index("--net") + 1], "allowlist")
+        self.assertEqual(command[command.index("--net-allow") + 1], "cloud.example,93.184.215.14,tcp,1883")
+        self.assertNotIn("--hostfwd", command)
+        self.assertNotIn("--pcap", command)
+        with self.assertRaises(ServiceError):
+            runtime.parse_network({"mode": "allowlist", "policy": network["policy"]})
+
     def test_default_station_requires_a_modeled_radio_and_pinned_restricted_transport(self):
         for device, enabled in (("cores3", True), ("core2", True), ("nanoc6", True),
                                 ("tab5", True), ("corep4x", False), ("corematrix", False)):

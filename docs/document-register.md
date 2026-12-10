@@ -6,6 +6,7 @@
 
 | 文档 | 职责 | 最近核对 | 范围 |
 | --- | --- | --- | --- |
+| [原生 UIFlow2 云端出站](evidence/2026-12-10-native-uiflow-cloud/README.md) | 设备端点与验证 | `2026-12-10` | 原版镜像、默认允许与出站负控 |
 | [原生默认 Wi-Fi](evidence/2026-12-10-default-wifi/README.md) | 设备审计与证据摘要 | `2026-12-10` | 主服务只读盘点、官方 UIFlow2、同会话 DHCP/DNS 及关闭负控 |
 | [esp32sim WDT warm reboot](evidence/2026-12-09-wdt-warm-reboot/README.md) | 证据摘要 | `2026-12-09` | 四板的 ROM、reset reason、RTC_NOINIT、STORE 与同会话证据 |
 | [经典 ESP32 I2C 对端时钟证据](evidence/2026-12-06-classic-i2c-peer-clock/README.md) | 证据摘要 | `2026-12-06` | atom-lite 时钟型 Unit 就绪位与扫描吞吐、core2/cores3 对照；不含物理转换与电气结论 |

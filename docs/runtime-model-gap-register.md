@@ -43,6 +43,14 @@
 Tab5 的原生默认 STA 使用板载 C6 的 ESP-Hosted SDIO。该结果只覆盖本次
 基本联网，其他 P4 外设及 Tab5 整机覆盖仍见 TAB5-01。[样本与边界](evidence/2026-12-10-default-wifi/README.md)。
 
+## NET-09 · 原生 UIFlow2 云端
+
+传输层验收绑定 CoreS3 和 NanoC6 的参考镜像。完整配对、云端运行用户程序和
+WebREPL 交互仍需逐设备验证。当前策略只按会话固定 IPv4 地址、协议和端口判断，
+不检查允许地址上的应用消息。已编入 WebREPL 的镜像可以在出站连接上接收云端
+数据。宿主路由和受信任的 DNS 解析器仍属于执行环境。退出和受限 AP 配置见
+[Device Service API](device-service-api.md#native-default-wi-fi)。
+
 ## API-01 · WDT warm reboot
 
 旧 esp32sim 的 TIMG 仅推进普通计时器。CoreS3 的同固件在两次软件 CPU 复位

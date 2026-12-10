@@ -2,7 +2,7 @@
 
 Last reviewed: `2026-12-01`.
 
-Status: local MVP with unified-device runtime contract `1.103.0` and bounded
+Status: local MVP with unified-device runtime contract `1.104.0` and bounded
 storage retention implemented on `2026-10-24`.
 
 The service creates an on-demand virtual M5Stack device, initializes its isolated
@@ -177,13 +177,34 @@ Set `network: null` to start offline. The Device Service workbench exposes the
 same choice as **连接虚拟 Wi-Fi**. An absent capability indicates that this
 default is unavailable for the selected runtime.
 
-The AP supplies virtual DHCP, DNS and SNTP through the modeled guest
-controller. Restricted mode denies all host egress, including host LAN and
-internet access, and does not open listeners. Default activation lets firmware
-see and use this local network. Cloud registration and internet requests
-require their existing explicit network paths. The session network endpoint's
-`CONFIGURED` status means the AP is configured. Use the same guest's
-`WLAN.isconnected()`, IP readback or Ethernet PCAP to confirm a connection.
+The AP supplies virtual DHCP, DNS and SNTP through the modeled guest controller.
+Restricted mode denies all host egress. On runtimes advertising
+`net-allowlist`, a device with `default_station.uiflow2_egress: allowlist`
+can give recognized UIFlow2 application images a narrow exception when
+`network` is omitted. The session network endpoint reports `mode: allowlist`
+and the pinned IPv4 grants. `CONFIGURED` confirms AP configuration. Use
+same-guest DHCP, DNS and socket evidence to verify connectivity.
+
+The [checked-in endpoints](../platform/tools/uiflow-cloud-egress.json) allow
+`uiflow2.m5stack.com:1883/TCP` for MQTT and `:80/TCP` for WebREPL on images
+that compile it. The trusted launcher resolves each configured name once per
+session and gives the native runtime only public routed IPv4 address, protocol
+and port tuples. A name with no usable answer gets no grant. Other names still
+receive simulated DNS. SNTP stays local. The runtime opens no inbound listeners,
+caps active flow slots, and denies other public destinations, unlisted ports,
+guest access to external resolvers, IPv6, host loopback, LAN and metadata ranges.
+
+The firmware can exchange data with both plaintext vendor services listed for
+its image. The vendor can send data on those guest-initiated connections.
+Host routing and the configured resolver are trusted, and the IP/port policy
+cannot distinguish applications sharing an allowed address and port. The mode
+uses a session MAC and suppresses automatic payload capture. Operators can set
+`M5_ESP32SIM_UIFLOW_CLOUD=0` to keep the default AP restricted. By default, the
+launcher sends only configured vendor names to the HTTPS DNS JSON resolver in
+the policy file. Operators can override it with `M5_ESP32SIM_UIFLOW_DNS_HTTPS`
+or set that variable to an empty value to use the host resolver. An unavailable gateway route check, unavailable
+resolver or special-use answer grants no public address. Linux uses `ip` from
+iproute2 for the route check.
 
 For recognized UIFlow2 application bytes with a recognized blank factory
 NVS layout, the service adds the virtual SSID and password only to the

@@ -11713,6 +11713,11 @@ class Esp32SimDeviceSession(DeviceSession):
             self._speaker_recording_generation = uuid.uuid4().hex
             (self.dir / "tab5-speaker.wav").unlink(missing_ok=True)
             self.flash_info.setdefault("tab5", {})["speaker_capture"] = TAB5_ESP32SIM_AUDIO_SOURCE
+        cloud_egress = self.network_config.get("mode") == "allowlist"
+        if cloud_egress:
+            policy = self.network_config["policy"]
+            policy["grants"] = esp32sim.pin_cloud_egress(policy["endpoints"])
+            self._check_cancelled()
         self._persist_session()
         controller, child = socket.socketpair()
         try:
@@ -11763,7 +11768,8 @@ class Esp32SimDeviceSession(DeviceSession):
                 cam=self.service.artifacts.path(self._camera) if self._camera else None,
                 mic=self.service.artifacts.path(self._mic) if self._mic else None,
                 network=self.network_config,
-                pcap=self.network_pcap if self.network_config else None,
+                pcap=self.network_pcap if self.network_config and not cloud_egress else None,
+                station_mac=qemu_station_mac(self.id) if cloud_egress else None,
                 flash_readback=self._flash_readback if live_flash or self._supports_service_feature(_native_microphone_feature(self.spec.id)) else None,
                 sd_initially_ejected=self.storage_config.get("sd_initially_ejected", False),
                 grove_tmp105=grove_tmp105,
@@ -13567,6 +13573,8 @@ class DeviceService:
         if native_runtime and board and board.supports_default_station(native_features):
             native_network = {**native_network, "default_station": {
                 "profile": "esp32sim-sta", "mode": "restricted", "host_egress": "deny",
+                **({"uiflow2_egress": "allowlist"}
+                   if board.uiflow2 and esp32sim.cloud_egress_enabled(native_features) else {}),
             }}
         review_network = self._review_sta_capability(spec, backend_ready=backend_ready)
         if review_network["review_sta"]:
@@ -14805,6 +14813,7 @@ class DeviceService:
                 if artifact_id not in source_artifacts:
                     source_artifacts.append(artifact_id)
         network_config = monitor_config
+        default_native_station = False
         requested_network = payload.get("network")
         if (
             runtime != QEMU_WIFI_RUNTIME and isinstance(requested_network, dict)
@@ -14830,6 +14839,7 @@ class DeviceService:
             if ("network" not in payload and not monitor_config
                     and native_board.supports_default_station(network_features)):
                 requested_network = {"mode": "restricted"}
+                default_native_station = True
             requested_profile = requested_network.get("profile") if isinstance(requested_network, dict) else None
             if requested_profile == PAPERCOLOR_UNIFIED_PROFILE:
                 if spec.id != "papercolor" or "papercolor-unified" not in native_identity.get("service_features", ()):
@@ -15169,20 +15179,28 @@ class DeviceService:
                 expected_chip_id_value=expected_chip_id(spec.soc),
                 partition_offset=esp32sim.partition_table_offset(spec.id, firmware_sha),
             )
-            if (native_board.uiflow2 and not nvs_config
-                    and network_config.get("profile") == "esp32sim-sta"
-                    and network_config.get("mode") == "restricted"):
+            if native_board.uiflow2 and network_config.get("mode") == "restricted" and (
+                network_config.get("profile") == "esp32sim-sta"
+            ):
                 table = parse_partition_table(padded, esp32sim.partition_table_offset(spec.id, firmware_sha))
+                uiflow_apps = table["valid"] and self.firmware._has_uiflow_applications(padded, table["partitions"])
+                if default_native_station and uiflow_apps and esp32sim.cloud_egress_enabled(network_features):
+                    endpoints = esp32sim.cloud_egress_endpoints(padded, table["partitions"])
+                    if endpoints:
+                        network_config.update(mode="allowlist", policy={
+                            "isolation": "emulator", "egress": "allowlist", "dns": "pinned-ipv4",
+                            "endpoints": endpoints, "grants": [],
+                        })
                 partition = next((row for row in table["partitions"]
                                   if row["type"] == 1 and row["subtype"] == 2
                                   and row["label"] == "nvs" and row["flags"] == 0), None)
-                if partition and table["valid"]:
+                if partition and uiflow_apps and not nvs_config:
                     offset, size = partition["offset"], partition["size"]
                     station = provision_uiflow_factory_station(
                         padded[offset:offset + size], network_config["ssid"], network_config["psk"],
                         network_only_boot=(_UIFLOW_NETWORK_ONLY_STOCK.get(device_id) == padded_sha),
                     )
-                    if station is not None and self.firmware._has_uiflow_applications(padded, table["partitions"]):
+                    if station is not None:
                         artifact = self.upload_artifact(station, name="uiflow-factory-station.nvs.bin")
                         nvs_config = {"partition_label": "nvs", "offset": offset, "size": size,
                                       "image_artifact_id": artifact["artifact_id"]}
