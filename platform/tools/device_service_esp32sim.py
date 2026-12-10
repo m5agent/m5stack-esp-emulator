@@ -143,7 +143,7 @@ SD_DEVICES = frozenset({
     "cores3", "stackchan", "cardputer", "cardputer-adv", "tab5", "basic-v27", "fire-v26", "m5go-v26", "m5paper",
     "core2", "paperdiy", "papermono", "papers3", "papercolor", "stamplc",
 })
-CAMERA_DEVICES = frozenset({"timercamera", "cores3", "stackchan", "atoms3r-cam", "atoms3r-m12"})
+CAMERA_DEVICES = frozenset({"timercamera", "cores3", "stackchan", "atoms3r-cam", "atoms3r-m12", "tab5"})
 CAMERA_SEQUENCE_DEVICES = frozenset({"atoms3r-cam", "atoms3r-m12"})
 GROVE_TMP105_DEVICES = frozenset({"atom-echo", "basic-v27"})
 ATOM_IO_DEVICES = frozenset({"atom-echo", "atomu", "atom-lite", "atom-matrix", "atom-matrix-v11"})

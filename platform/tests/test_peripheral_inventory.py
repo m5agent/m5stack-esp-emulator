@@ -46,7 +46,7 @@ class PeripheralInventoryTests(unittest.TestCase):
                 "basic-v27", "atomu", "atom-echo", "cardputer", "paperdiy", "papers3",
             },
         )
-        self.assertIn("sc2356", devices["tab5"]["blocked_models"])
+        self.assertNotIn("sc2356", devices["tab5"]["blocked_models"])
         self.assertIn("es8388", devices["tab5"]["blocked_models"])
         self.assertNotIn("rs485", devices["tab5"]["blocked_models"])
 

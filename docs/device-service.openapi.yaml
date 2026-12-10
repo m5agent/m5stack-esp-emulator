@@ -5892,7 +5892,7 @@ components:
         camera_image_artifact_id:
           type: string
           pattern: "^[0-9a-f]{64}$"
-          description: esp32sim camera fixture for CoreS3, StackChan, AtomS3R-CAM or AtomS3R-M12.
+          description: esp32sim camera fixture for CoreS3, StackChan, AtomS3R-CAM, AtomS3R-M12 or Tab5 (P6 PPM or BMP on Tab5).
         speaker_capture:
           type: boolean
           default: false

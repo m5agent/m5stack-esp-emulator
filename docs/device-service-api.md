@@ -163,8 +163,11 @@ accepted. Timed releases happen in guest time. The input kinds are:
 | Dial / StickT2 | `encoder` with signed `delta`; Dial optionally accepts `edge_period_ms` |
 | Other board fixtures | See the [typed input table](esp32sim-migration.md) for tags, IR, sensors, power and PLC. |
 
-Use `action="hold"` and `seconds` for timed button or keyboard holds. CoreS3
-accepts a P6 PPM or BMP camera fixture through `camera_image_artifact_id`.
+Use `action="hold"` and `seconds` for timed button or keyboard holds. CoreS3 and Tab5
+accept a P6 PPM or BMP camera fixture through `camera_image_artifact_id`.
+On Tab5, the model uses the picture as the SC2356 sensor input. Guest firmware
+releases CAM_RST over the internal I²C expander, starts the sensor through SCCB,
+and arms the P4 CSI and DW-GDMA to capture Bayer frames in ISP bypass.
 Each board accepts a 16 kHz mono signed 16-bit
 `microphone_wav_artifact_id` at creation. When the pinned runtime advertises
 `tab5-tdm-microphone`, Tab5 also accepts a 48 kHz, four-channel signed 16-bit

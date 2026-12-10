@@ -413,6 +413,16 @@ class Esp32SimTests(unittest.TestCase):
             reader.join(timeout=5)
         self.assertEqual(result, [{"state": "stopped"}])
 
+    def test_tab5_camera_fixture_reaches_p4_runtime(self):
+        self.assertIn("tab5", runtime.CAMERA_DEVICES)
+        installation = runtime.Installation(Path("/asset/esp32sim"), Path("/asset/rom"), Path("/asset/manifest"))
+        image = Path("/session/scene.ppm")
+        board = runtime.TAB5_PANELS["auto"]
+        with patch.object(runtime, "p4_rom_name", return_value=runtime.P4_ROM_NAME):
+            command = runtime.spawn_command(installation, board, 12, Path("/session/flash"), cam=image)
+        self.assertEqual(command[command.index("--board") + 1], "m5stack-tab5-auto")
+        self.assertEqual(command[command.index("--cam-image") + 1], str(image))
+
     def test_tab5_advertises_programming_only_on_esp32sim(self):
         service = DeviceService.__new__(DeviceService)
         service.specs = load_device_specs()

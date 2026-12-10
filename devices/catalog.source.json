@@ -1577,7 +1577,6 @@
         "display_protocol": "m5gfx-psram-framebuffer",
         "execution": "esp-emu-native",
         "blockers": [
-          "SC2356 MIPI CSI-2 controller/frame path is absent from esp-emu 0.50.0",
           "ES8388/ES7210 I2S register and PCM endpoints are absent from esp-emu 0.50.0",
           "ESP32-P4 USB Host controller and endpoint attachment are absent",
           "ST7123 touch is currently a firmware GDB mailbox, not an I2C chip model",
