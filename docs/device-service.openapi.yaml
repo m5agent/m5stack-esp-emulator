@@ -4706,6 +4706,12 @@ components:
           type: string
           description: Present for a denial, a revocation, or the operator opt-out.
           enum: [unrecognized_image, runtime_unsupported, operator_disabled, no_cloud_endpoints, dns_unavailable, executable_flash_modified]
+        dns_resolver_indices:
+          type: object
+          description: Pinned hostname to the 1-based position of the answering HTTPS resolver in the effective list.
+          additionalProperties:
+            type: integer
+            minimum: 1
     Esp32SimStationEvidence:
       type: object
       required: [runtime, status]

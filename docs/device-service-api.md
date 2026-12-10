@@ -205,8 +205,12 @@ and uses the same revocation decision for both chips. Radio calibration data
 and NVS remain writable.
 
 Session snapshots, `GET /sessions/{id}/network` and the evidence ZIP
-manifest expose `cloud_egress`. `pending` covers launch and DNS pinning.
+manifest's `session` object expose `cloud_egress`. `pending` covers launch
+and DNS pinning.
 `granted` requires a usable address/port and runtime confirmation.
+`dns_resolver_indices` records the successful HTTPS resolver's 1-based position
+for each pinned hostname. It appears only for successful HTTPS lookups and
+contains no resolver URLs.
 `revoked` reports `executable_flash_modified`. A `denied` decision
 reports `unrecognized_image`, `runtime_unsupported`,
 `no_cloud_endpoints`, or `dns_unavailable`. Explicit networking choices
@@ -218,10 +222,13 @@ The [checked-in endpoints](../platform/tools/uiflow-cloud-egress.json) allow
 `uiflow2.m5stack.com:1883/TCP` for MQTT and `:80/TCP` for WebREPL on images
 that compile it. The trusted launcher resolves each configured name once per
 session and gives the native runtime only public routed IPv4 address, protocol
-and port tuples. One five-second deadline covers resolver hostname lookup,
-connect, TLS, and response. The HTTPS response supplies addresses only from
-the terminal owner of the queried name's unambiguous CNAME chain. The runtime
-retains the session's DNS results,
+and port tuples. For each name, the launcher tries resolvers in order and divides
+the remaining five-second budget among the remaining resolvers. The budget
+covers resolver hostname lookup, connect, TLS, response, and address checks.
+The first complete, usable answer wins. An unreachable resolver or an unusable
+answer moves the lookup to the next resolver. An HTTPS response supplies
+addresses only from the terminal owner of the queried name's unambiguous CNAME
+chain. The runtime retains the session's DNS results,
 including failures. A configured name with no usable answer gets NXDOMAIN and
 no socket grant. Other names still receive simulated DNS. SNTP stays local. The runtime opens no inbound listeners,
 caps active flow slots, and denies other public destinations, unlisted ports,
@@ -230,18 +237,22 @@ guest access to external resolvers, IPv6, host loopback, LAN and metadata ranges
 Official UIFlow2 images can run user Python, which can exchange data with the
 single vendor host on the plaintext ports listed for the image. The vendor
 can send data on those guest-initiated connections.
-Host routing and the configured resolver are trusted, and the IP/port policy
+Host routing and the configured resolvers are trusted, and the IP/port policy
 cannot distinguish applications sharing an allowed address and port. The mode
 uses a session MAC and suppresses automatic payload capture. Operators can set
 `M5_ESP32SIM_UIFLOW_CLOUD=0` to keep the default AP restricted. By default, the
-launcher sends only configured vendor names to the HTTPS DNS JSON resolver in
-the policy file. Operators can override it with `M5_ESP32SIM_UIFLOW_DNS_HTTPS`
-or set that variable to an empty value to use the host resolver. Operators can
+launcher sends only configured vendor names to the HTTPS JSON resolvers. In the
+checked-in policy the order is `https://dns.google/resolve`,
+`https://cloudflare-dns.com/dns-query`, then `https://dns.alidns.com/resolve`.
+Requests use `Accept: application/dns-json`. Operators can set
+`M5_ESP32SIM_UIFLOW_DNS_HTTPS` to a comma-separated list of HTTPS URLs or to
+a single URL. Surrounding whitespace and empty entries in the list are ignored.
+Set the variable to an empty string to use the host resolver. Operators can
 also point `M5_ESP32SIM_UIFLOW_CLOUD_POLICY` at another copy of the registry:
 that file alone decides which images are official, so a deployment that
-overrides it must carry the release digests it trusts. An unavailable gateway route check, unavailable
-resolver or special-use answer grants no public address. Linux uses `ip` from
-iproute2 for the route check.
+overrides it must carry the release digests it trusts. That registry accepts
+an ordered `resolver_https` array or a legacy single URL. Linux uses `ip` from
+iproute2 to check that resolved addresses are reachable through a gateway.
 
 To extend `official_images`, start from the board's official M5Burner
 release, the pinned [firmware archive metadata](https://github.com/m5agent/m5stack-firmware-archive/tree/9803a2ebb182082470cf9bc8485822e93bfd5a8e/devices),

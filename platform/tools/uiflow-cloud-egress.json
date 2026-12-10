@@ -1,5 +1,9 @@
 {
-  "resolver_https": "https://dns.google/resolve",
+  "resolver_https": [
+    "https://dns.google/resolve",
+    "https://cloudflare-dns.com/dns-query",
+    "https://dns.alidns.com/resolve"
+  ],
   "endpoints": [
     {
       "name": "uiflow2.m5stack.com",
