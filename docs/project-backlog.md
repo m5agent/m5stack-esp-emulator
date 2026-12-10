@@ -337,6 +337,18 @@ ownership 全匹配才 adopt，服务重启后接管或明确失败，不产生�
 evidence collector、lifecycle/history → HTTP/orchestration。保持原模块 re-export；每步独立可回滚，
 API、错误码、运行参数、历史和 evidence 不回归，按受影响工具身份重绑已有容量/lease 证据。
 
+### SVC-04 非 Tab5 普通请求的 QEMU 回退
+
+QEMU 于 2026-12-09 退役，但 `create_session` 在省略 `runtime` 时仍为下列请求
+自动选择 QEMU，随后只能因后端资产缺失返回 `503 backend_not_ready`：所有设备的
+`uiflow_startup`（`qemu-wifi`）；StickS3/StopWatch 的非 restricted `network`
+与 StickS3 `wifi_monitor_fixture`；任一已支持设备的
+`runtime_env`/`device_identity`/`nvs`/`storage.filesystem`；NanoC6 的
+`nanoc6-hci-ble` 与 Nesso N1 的 unified profile；以及显式 Tab5
+`runtime=esp-emu` 的 `qemu` 别名。应逐个改为在分配租约前返回带字段名的 409，
+或在 esp32sim 上补齐对应夹具，并用普通请求回归确认不再静默切换后端。
+Tab5 的默认路由和选项拒绝已于 2026-12-11 完成。
+
 ## P0：TAB5-01
 
 esp32sim 已通过原版 v2.5.4 GT911/ILI9881C 离线主页和 ADC 触摸，以及原版
