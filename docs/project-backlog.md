@@ -1,6 +1,6 @@
 # 项目 Backlog
 
-日期：`2026-12-10`
+日期：`2026-12-11`
 
 本文是未完成工作、依赖和验收条件的唯一队列。当前能力见
 [项目当前状态](project-status.md)，运行历史和精确身份见
@@ -143,8 +143,8 @@ CoreS3 已通过原始 I2C 寄存器验证。后续以修正后的官方驱动�
 
 ### Tab5 启动、输入与控制器
 
-- **98TAB5**：冻结后端的缓存/指令批量诊断于 2026-12-09 退役。esp32sim 上原版有盘/无盘冷启动未验证。[原版对照](evidence/2026-11-18-tab5-stock-frame-comparison/README.md)
-- **ST7123/GT911 与 M5TabOS**：补原版拖动语义、多点、其他板型电源路径；继续更短输入间隔、联网设置、其他板型和非正常关机恢复。欢迎页/时区/离线向导与正常保存通过不关闭这些范围。[既有连续触摸](validation-ledger.md#2026-11-19-tab5-m5tabos-原版连续触摸复验)
+- **98TAB5**：继续原版读卡器 USB device MSC 与其它板型复验。无卡、有卡冷启及菜单见 [esp32sim 同原版证据](evidence/2026-12-11-tab5-stock-98tab5-m5tabos/README.md)。
+- **ST7123/GT911 与 M5TabOS**：补原版拖动语义、多点、其他板型电源路径；继续更短输入间隔、联网设置及非正常关机恢复。[0.9.2 自动面板冷启及设置往返](evidence/2026-12-11-tab5-stock-98tab5-m5tabos/README.md)。[既有连续触摸](validation-ledger.md#2026-11-19-tab5-m5tabos-原版连续触摸复验)
 - **显示链路**：验收高压下连接保持时的静默丢帧与稀疏差分；断线重连通过不替代长期稳定性。[既有 DSI 重连](validation-ledger.md#2026-11-19-tab5-原版-dsi-重连)
 - **音频与启动盘**：补其他固件、格式和多动作审核，以及原版启动盘、C6/SDIO、USB Host、CSI 和其它控制器数据面。UserDemo 专用 Part 的音乐、双麦及回放不转授全部 P4 应用。
 - **#227 历史边界**：CarPlay 原版普通启动、匹配板型取帧和实际触摸已有证据；USB/iPhone 数据面仍须独立验收，不回退为未验证 UI，也不扩大为完整 CarPlay。[原版板型与触摸](validation-ledger.md#2026-11-19-tab5-原版-carplay-板型探测复验)
@@ -331,9 +331,14 @@ esp32sim 已通过原版 v2.5.4 GT911/ILI9881C 离线主页和 ADC 触摸，以�
 Maker Fighter HID 枚举、报告与菜单。原版 v2.5.4/v2.5.5 的 DSI RX FIFO
 复验见[验证台账](validation-ledger.md#2026-12-09-tab5-原版-dsi-rx-fifo)。继续同原版验收
 动态 I2C/RTC/IMU/INA226/PI4IOE/IP2326、I2S/PCM、CSI、USB MSC、SDIO 与
-P4↔C6 ESP-Hosted 网络。98TAB5 的原版普通冷启和 M5TabOS 的对应板型路径在 esp32sim 待复验。
+P4↔C6 ESP-Hosted 网络。继续原版 Camera、ESP-NOW 和其他 Tab5 板型路径。
 冻结 esp-emu 的 CLIC/DSI PHY、Part 回填和 DWC 子路径于 2026-12-09 退役。
 [同固件复验](esp32sim-backend-benchmark-2026-11-27.md#旧问题复验)
+
+- **ESP-Hosted Bluetooth**：为 Tab5 C6 sidecar 启用 Bluetooth 并接通 P4↔C6 HCI
+  数据面。验收同时绑定原版 P4 与 C6 镜像，验证 98TAB5 的 BLE HID 枚举及输入、
+  M5TabOS 的 BLE 扫描或连接，以及已验证 Hosted Wi-Fi 的回归。
+  [当前 sidecar 边界](runtime-model-gap-register.md#tab5esp-hosted-bluetooth)
 
 ## P1：其它专项
 

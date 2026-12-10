@@ -1,6 +1,6 @@
 # 文档导航与新鲜度规则
 
-日期：`2026-12-10`
+日期：`2026-12-11`
 
 从[项目首页](../README.md)开始。这里按任务列出常用入口。
 每份文档的职责、适用范围和复核日期见[完整登记](document-register.md)。
@@ -21,6 +21,7 @@
 | 本地服务安装 | [部署与运行时资产](deployment.md) · [macOS 托管 Linux 审核 Worker](macos-linux-review-worker.md) |
 | 创建会话、输入、取帧和取证 | [Device Service API](device-service-api.md) · [OpenAPI](device-service.openapi.yaml) · [后端迁移](esp32sim-migration.md) · [Arduino 文档和库缺陷](arduino-docs-defects-2026-11-27.md) · [虚拟设备功能测试](device-functional-test-workflow.md) |
 | 默认虚拟 Wi-Fi | [设备审计与验证](evidence/2026-12-10-default-wifi/README.md) · [UIFlow2 云端出站](evidence/2026-12-10-native-uiflow-cloud/README.md) |
+| 复验 Tab5 原版 98TAB5 与 M5TabOS | [冷启动、DSI、触摸和 FAT16 证据](evidence/2026-12-11-tab5-stock-98tab5-m5tabos/README.md) |
 | 复验 CoreS3 原厂启动菜单与 USB REPL | [同会话输入、帧和串口](evidence/2026-12-10-cores3-stock-repl/README.md) |
 | 复验 NanoC6 原版 Zigbee | [IEEE 地址、离网与重入用例](../tests/firmware/nanoc6_zigbee/README.md) |
 | 审核原版或应用分段 BIN | [固件审查工作流](firmware-review-and-simulation-workflow.md) · [FirmwareManifest](firmware-manifest.md) |
