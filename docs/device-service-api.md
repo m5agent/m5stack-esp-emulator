@@ -4760,8 +4760,10 @@ send exact bytes and poll bulk IN, and disconnect the virtual cable:
 accepts an optional `tx_hex` with at most 256 bytes, and 1–500 virtual ms
 for `read_ms` (default 150). The response reports transferred byte counts.
 Read CDC output at `/serial?channel=usb-cdc` using its own offset. Each
-transfer captures up to 4096 bytes and the evidence ZIP includes
-`usb-cdc.log`. Reopen the cable after a guest reset. This input requires
+transfer captures up to 4096 bytes at USB packet boundaries. Issue read-only
+transfers while waiting for output, including after a reply reaches the capture
+limit. The evidence ZIP includes captured bytes in `usb-cdc.log`. Reopen the
+cable after a guest reset. This input requires
 `input.write`. Transfers also require `serial.read`, and transfers containing
 bytes require `serial.write`. This explicit permission allows arbitrary
 console input, including code at the firmware’s REPL.

@@ -25,6 +25,8 @@ panel taps and observes the native FT5x06 I2C report counter after each tap:
 `APP. RUN` at `(161,52)` and `RUN (ONCE)` at `(95,192)`. The second tap invokes
 the stock menu action. The runner requires `>>> ` before sending any command,
 then requires a standalone `CORE_S3_MENU_REPL 42` output line and another prompt.
+It also verifies a byte-exact 4 KiB response across serial polls and a multi-line
+REPL paste that prints `CDC_PASTE 42`.
 Closing the cable must reject a subsequent transfer. The runner exports the
 same-session ZIP before stopping with `purge=0` and verifies retained serial
 and release of the Flash and worker lease.

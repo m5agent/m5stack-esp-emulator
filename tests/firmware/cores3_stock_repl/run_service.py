@@ -20,6 +20,9 @@ FIRMWARE_SHA = "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833
 TOUCH_PATH = "/machine/board/touch"
 QOM_STEPS = [("app-run", 161, 52), ("run-once", 95, 192)]
 COMMAND = b'print("CORE_S3_MENU_REPL", 21 * 2)\r'
+BURST_COMMAND = b'print("REVIEW_BEGIN"); print("0123456789abcdef"*256); print("REVIEW_END")\r'
+BURST_PAYLOAD = "0123456789abcdef" * 256
+PASTE_COMMAND = b"\x05a = 20\r\nb = 22\r\nprint('CDC_PASTE', a + b)\r\n\x04"
 # RGB rows of the original menu tabs, below the status/RTC and above the content.
 MENU_TAB_SHA = {
     "launcher": "d1efe16f1f8a20fa1e447bbf1f14cf239b1c89d79c15534ed8da87ed9956babf",
@@ -96,6 +99,20 @@ def main():
         require(result["session_id"] == lease["session_id"] and result["accepted"], "wrong or unaccepted CDC receipt")
         return result["controller"]
 
+    def exchange(source, offset):
+        transcript = ""
+        for data in (source, b"", b"", b""):
+            transfer = cdc("transfer", tx_hex=data.hex(), read_ms=500)
+            require(transfer["tx_bytes"] == len(data), "USB bulk OUT transfer count differs")
+            received = call(route + f"/serial?channel=usb-cdc&offset={offset}")
+            require(received["offset"] == offset and received["bytes"] == transfer["rx_bytes"],
+                    "CDC transfer receipt and retained serial cursor differ")
+            offset = received["next_offset"]
+            transcript += received["data"]
+            if transcript.endswith(PROMPT):
+                return transcript, offset
+        raise RuntimeError("CDC exchange did not return to the prompt")
+
     def capture(name, frame):
         metrics = png_metrics(frame)
         require((metrics["width"], metrics["height"]) == (320, 240), "unexpected CoreS3 panel geometry")
@@ -151,6 +168,13 @@ def main():
         lines = response["data"].splitlines()
         require(RESULT in lines and lines[-1] == PROMPT, "USB CDC command did not execute and return to the prompt")
         require(report["transfer"]["tx_bytes"] == len(COMMAND), "USB bulk OUT transfer count differs")
+        burst, offset = exchange(BURST_COMMAND, response["next_offset"])
+        require(burst.splitlines()[-4:] == ["REVIEW_BEGIN", BURST_PAYLOAD, "REVIEW_END", PROMPT],
+                "USB CDC lost or changed bytes in the 4 KiB REPL response")
+        report["burst"] = {"bytes": len(BURST_PAYLOAD), "sha256": sha256(BURST_PAYLOAD.encode()).hexdigest()}
+        paste, _ = exchange(PASTE_COMMAND, offset)
+        require("CDC_PASTE 42" in paste.splitlines(), "USB CDC multi-line paste did not execute")
+        report["paste"] = "CDC_PASTE 42"
         report["reset_count"] = call(route)["reset_count"]
         require(report["reset_count"] == running["reset_count"], "guest reset while entering REPL")
         cdc("close")
@@ -176,7 +200,9 @@ def main():
                     require(len(data) == metadata["size"] and sha256(data).hexdigest() == metadata["sha256"],
                             f"ZIP member differs from manifest: {name}")
                 if menu_repl:
-                    require(RESULT in archive.read("usb-cdc.log").decode().splitlines(), "CDC transcript missing from evidence ZIP")
+                    lines = archive.read("usb-cdc.log").decode().splitlines()
+                    require(all(line in lines for line in (RESULT, BURST_PAYLOAD, report["paste"])),
+                            "CDC transcript missing from evidence ZIP")
                     require({"frames/current.png", "qom/snapshot.json"} <= files.keys(), "frame or QOM missing from ZIP")
                 zip_verified = True
         finally:
