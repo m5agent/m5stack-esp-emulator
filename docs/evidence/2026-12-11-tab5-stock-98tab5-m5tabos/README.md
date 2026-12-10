@@ -14,11 +14,12 @@
 输出到 UART0 和 USB Serial/JTAG，启动计数按通道去重，并与运行时复位计数核对。
 98TAB5 的 USB Serial/JTAG 记录 `pc98tab5`、`1.3.0` 和 `Calling app_main()`。
 M5TabOS 同通道记录 `M5Tab5 ST touch FW version 03`、`M5tabOS 0.9.2 iniciado - boot concluido`、
-`abrindo 'Ajustes'` 和 `fechando 'Ajustes'`。应用报告 PPA 填充不符后切换到 CPU 清屏，
+`abrindo 'Ajustes'` 和 `fechando 'Ajustes'`。应用报告
+[PPA 填充不符](../../runtime-model-gap-register.md#tab5ppa-填充输出格式)后切换到 CPU 清屏，
 本轮画面仍完整。首次手动会话在 74.422 秒进入主页，复跑使用同一原版和新的 Flash
 会话完成 60 秒门槛。
 
-IDE 探针会话的控制器遥测记录 82 条 SDMMC 命令、3,896 字节读回、SPI SD 0 条命令和 7 次 USB Host SETUP。SDMMC 汇总含 C6 的 SDIO 流量。
+IDE 探针会话的控制器遥测记录 82 条 SDMMC 命令（4 条未应答）、3,896 字节读回、SPI SD 0 条命令和 7 次 USB Host SETUP。SDMMC 汇总含 C6 的 SDIO 流量。
 
 设备侧面板 scans、完整帧及像素 SHA-256、触摸/键盘收据、各会话同源 ZIP 哈希、
 启动序列和停机回读见 [summary.json](summary.json)。以下缩图供文档阅读，98TAB5

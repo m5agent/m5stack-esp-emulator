@@ -146,6 +146,7 @@ CoreS3 已通过原始 I2C 寄存器验证。后续以修正后的官方驱动�
 - **98TAB5**：继续原版读卡器 USB device MSC 与其它板型复验。无卡、有卡冷启及菜单见 [esp32sim 同原版证据](evidence/2026-12-11-tab5-stock-98tab5-m5tabos/README.md)。
 - **ST7123/GT911 与 M5TabOS**：补原版拖动语义、多点、其他板型电源路径；继续更短输入间隔、联网设置及非正常关机恢复。[0.9.2 自动面板冷启及设置往返](evidence/2026-12-11-tab5-stock-98tab5-m5tabos/README.md)。[既有连续触摸](validation-ledger.md#2026-11-19-tab5-m5tabos-原版连续触摸复验)
 - **显示链路**：验收高压下连接保持时的静默丢帧与稀疏差分；断线重连通过不替代长期稳定性。[既有 DSI 重连](validation-ledger.md#2026-11-19-tab5-原版-dsi-重连)
+- **PPA 填充**：修正 RGB565/GRAY8 输出时固定像素未按输出格式打包的模型缺口；验收填充设备用例（ARGB8888 `0xFF080C18` → RGB565 `0x0863`）与 M5TabOS 0.9.2 启用硬件填充后的画面和串口。[缺口登记](runtime-model-gap-register.md#tab5ppa-填充输出格式)
 - **音频与启动盘**：补其他固件、格式和多动作审核，以及原版启动盘、C6/SDIO、USB Host、CSI 和其它控制器数据面。UserDemo 专用 Part 的音乐、双麦及回放不转授全部 P4 应用。
 - **#227 历史边界**：CarPlay 原版普通启动、匹配板型取帧和实际触摸已有证据；USB/iPhone 数据面仍须独立验收，不回退为未验证 UI，也不扩大为完整 CarPlay。[原版板型与触摸](validation-ledger.md#2026-11-19-tab5-原版-carplay-板型探测复验)
 - 取帧未就绪、后端需匹配 ELF、固件 watchdog/reset 和静态受理分别归因，保留 #188、#226 的独立关闭条件。
