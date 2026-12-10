@@ -3255,7 +3255,9 @@ paths:
         and release are consumed by the guest. The same timeout code covers
         missing drag readback.
         C6 esp32sim sessions created with ble accept kind=ble. Read-uuid takes
-        service and characteristic 128-bit UUID strings. An accepted input is
+        service and characteristic 128-bit UUID strings. Encrypt-test-bond
+        starts Link Layer encryption with the public NanoC6 test bond.
+        Optional mismatch=true selects the wrong-key fixture. An accepted input is
         queued for the virtual central. Read the observed exchange with GET
         qom, path=/machine/soc/ble and property=events.
         esp32sim uses the framebuffer's panel coordinates and acknowledges
@@ -7551,18 +7553,26 @@ components:
           required: [kind, action]
           properties:
             kind: {const: ble}
-            action: {enum: [connect, disconnect, central-stop, read-uuid]}
+            action: {enum: [connect, disconnect, central-stop, read-uuid, encrypt-test-bond]}
+            mismatch: {type: boolean, default: false}
             service: {type: string, pattern: '^(?:[0-9A-Fa-f]{32}|[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12})$'}
             characteristic: {type: string, pattern: '^(?:[0-9A-Fa-f]{32}|[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12})$'}
-          if:
-            properties:
-              action: {const: read-uuid}
-          then:
-            required: [service, characteristic]
-          else:
-            properties:
-              service: false
-              characteristic: false
+          allOf:
+            - if:
+                properties:
+                  action: {const: read-uuid}
+              then:
+                required: [service, characteristic]
+              else:
+                properties:
+                  service: false
+                  characteristic: false
+            - if:
+                properties:
+                  action: {not: {const: encrypt-test-bond}}
+              then:
+                properties:
+                  mismatch: false
         - type: object
           required: [kind, accel, gyro]
           properties:

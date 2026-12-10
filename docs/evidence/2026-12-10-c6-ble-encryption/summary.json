@@ -1,0 +1,216 @@
+{
+  "qualification": "virtual-device validation",
+  "date": "2026-12-10",
+  "issue": "https://github.com/m5agent/m5stack-esp-emulator/issues/415",
+  "baseline_replay": {
+    "firmware_sha256": "ceb47b492864c00398ef77d7d45e717a5a1870ea84af12cad4c62528c3b31d8f",
+    "runtime_commit": "6647ee1b0f923af638447b461299b08086451a7a",
+    "runtime_binary_sha256": "672b7b22da97ed9af8c80104f1b577695fdebfc7fdc34d6a1d0760ed9a76b16d",
+    "status": "FAIL",
+    "air": [
+      "LL_ENC_REQ",
+      "LL_ENC_RSP",
+      "LL_REJECT_IND 0x06"
+    ]
+  },
+  "firmware": {
+    "sha256": "f862f4a370b9a71d9e329ca64efc568aef9ea075908a0e9137cae44d259cdeb5",
+    "source": "esp32sim examples/c3-ble-server built for esp32c6",
+    "esp_idf_commit": "b774170ff46c393eeb5e495ea37936038d3f4f4f",
+    "compiler": "esp-14.2.0_20260121",
+    "controller_marker": "ble controller commit:[4adb29e,7f63735]"
+  },
+  "execution": {
+    "device": "nanoc6",
+    "mode": "native Device Service, ROM boot, C6 full BLE with observations and active scan",
+    "platform_base": "f3f88f2e907ffdaf0b03000e45dc894999fb9a53",
+    "board": "m5stack-nanoc6",
+    "commit": "922b50e0df2d149fd010e7c66aa5c53f8a50d205",
+    "binary_sha256": "39ea1000bb6ca620445b52ed94303a7fdb9e8958b73b55d6407563a6b5ce19a3",
+    "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+    "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+    "reproduction": "../../../tests/firmware/nanoc6_ble_link/README.md"
+  },
+  "sessions": {
+    "test-bond": {
+      "scan_counts": {
+        "37": 2,
+        "38": 1,
+        "39": 1
+      },
+      "scan_ifs_us": 150,
+      "connect_ind_count": 1,
+      "connection": {
+        "status": "encrypted_gatt_read",
+        "gatt_value": true,
+        "reply": "[ble-att] value=48656c6c6f20576f726c642073617973204e65696c text=\"Hello World says Neil\" MIC verified counter=3",
+        "guest_markers": [
+          "server: connect status=0",
+          "server: test bond matched",
+          "server: encryption status=0",
+          "server: characteristic read"
+        ],
+        "link_markers": [
+          "[ble-ccm] controller DMA MIC verified counter=0",
+          "[ble-encryption] started peer START_ENC_RSP MIC verified counter=0",
+          "[ble-ccm] controller MIC verified counter=3 llid=2 opcode=0a",
+          "[ble-att] value=48656c6c6f20576f726c642073617973204e65696c text=\"Hello World says Neil\" MIC verified counter=3"
+        ],
+        "start_pdus": [
+          {
+            "direction": "central",
+            "channel": 25,
+            "time_us": 411971,
+            "pdu": "0f1703000000000000000000001011121314151617a0a1a2a3"
+          },
+          {
+            "direction": "observer",
+            "channel": 30,
+            "time_us": 442201,
+            "pdu": "070d04edc046ec9b408b27f6fddd4f"
+          },
+          {
+            "direction": "observer",
+            "channel": 35,
+            "time_us": 472201,
+            "pdu": "0b0105"
+          },
+          {
+            "direction": "central",
+            "channel": 3,
+            "time_us": 501971,
+            "pdu": "0305ba75988628"
+          },
+          {
+            "direction": "observer",
+            "channel": 8,
+            "time_us": 532201,
+            "pdu": "0b05a72c811b30"
+          }
+        ],
+        "encrypted_att_pdus": [
+          {
+            "direction": "central",
+            "channel": 26,
+            "time_us": 861971,
+            "pdu": "0e0b976abd9a8e25996d981644"
+          },
+          {
+            "direction": "observer",
+            "channel": 31,
+            "time_us": 892201,
+            "pdu": "061e2a78b3d65e847727b6a8c5be1531ced7455e3aeb7b46af21af8b7e75de02"
+          }
+        ]
+      },
+      "serial_sha256": "ce19c87b6efda6cd369c471e4ab6eb6d8504dcce72e53789e0033bbc2ecc3481",
+      "evidence_zip_sha256": "089adb611e1be4239b0669d97ac63cec3275827d8bd3fad7bcd6e0d1bf89cec1",
+      "stop": {
+        "state": "stopped",
+        "flash_retained": false,
+        "purge": false
+      }
+    },
+    "mismatch": {
+      "scan_counts": {
+        "37": 2,
+        "38": 2,
+        "39": 2
+      },
+      "scan_ifs_us": 150,
+      "connect_ind_count": 1,
+      "connection": {
+        "status": "mismatched_key_rejected",
+        "gatt_value": false,
+        "reply": null,
+        "guest_markers": [
+          "server: connect status=0",
+          "server: test bond matched",
+          "server: disconnected reason=573"
+        ],
+        "link_markers": [
+          "[ble-ccm] controller DMA MIC failure counter=0"
+        ],
+        "start_pdus": [
+          {
+            "direction": "central",
+            "channel": 25,
+            "time_us": 411971,
+            "pdu": "0f1703000000000000000000001011121314151617a0a1a2a3"
+          },
+          {
+            "direction": "observer",
+            "channel": 30,
+            "time_us": 442201,
+            "pdu": "070d04edc046ec9b408b27f6fddd4f"
+          },
+          {
+            "direction": "observer",
+            "channel": 35,
+            "time_us": 472201,
+            "pdu": "0b0105"
+          },
+          {
+            "direction": "central",
+            "channel": 3,
+            "time_us": 501971,
+            "pdu": "0305aa4d013127"
+          }
+        ],
+        "encrypted_att_pdus": []
+      },
+      "serial_sha256": "3e4a7c9bf4b71f5a1d2525c123c4da80049df39986d780ab971ef3a7b10078ea",
+      "evidence_zip_sha256": "86601b5c090ae8ec015fb12d19dca63d684bd149562ee81ef3ec1d6cf0066357",
+      "stop": {
+        "state": "stopped",
+        "flash_retained": false,
+        "purge": false
+      }
+    },
+    "plain": {
+      "scan_counts": {
+        "37": 2,
+        "38": 1,
+        "39": 1
+      },
+      "scan_ifs_us": 150,
+      "connect_ind_count": 1,
+      "connection": {
+        "status": "gatt_read",
+        "gatt_value": true,
+        "reply": "[ble-att] value=48656c6c6f20576f726c642073617973204e65696c text=\"Hello World says Neil\"",
+        "disconnect_reason": 531,
+        "advertising_resumed": true
+      },
+      "serial_sha256": "3516af8d486c0b4500da4ea6e299b6157e9b56d069844df00f4d647354fa7e78",
+      "evidence_zip_sha256": "93ad2db3ef168ea85f1c40fba2497d1f2b91baad0da8bb44e40c6c9b94b965ba",
+      "stop": {
+        "state": "stopped",
+        "flash_retained": false,
+        "purge": false
+      }
+    }
+  },
+  "independent_ccm_oracle": {
+    "implementation": "OpenSSL AES-128-CCM via Python cryptography",
+    "start_responses_counter_0_plain_opcodes": [
+      6,
+      6
+    ],
+    "att_counter_3_request": "030004000a1000",
+    "att_counter_3_response": "160004000b48656c6c6f20576f726c642073617973204e65696c",
+    "mismatched_start_response_under_fixture_ltk": "InvalidTag"
+  },
+  "not_run": {
+    "baseband_phy_interrupts": "Separate coverage for BT_BB, BT_BB_NMI, BLE_TIMER and BLE_SEC sources 5, 6, 9 and 10 remains open.",
+    "hardware_rf_timing_electrical": "Native virtual-device validation only.",
+    "browser_wasm_ble": "Separate runtime lane with no corresponding case.",
+    "concurrent_wifi_ble": "Requires a separate shared-radio fixture.",
+    "smp_pairing_encryption_pause": "This regression uses a pre-provisioned bond and verifies initial encryption on one LE 1M connection."
+  },
+  "bond_lookup_diagnosis": {
+    "instrumented_firmware_sha256": "29f02c93daef377ac8ed2334adb2d37a132388b275f3417e8adac4f9cdfbf93d",
+    "observation": "The peer identity matched. Guest instruction tracing observed the LTK event reach ble_sm_ltk_req_rx and ble_store_read_our_sec. IDF v5.5.5 installs the default store inside ble_hs_pvcy_ensure_started, replacing the application's earlier read callback.",
+    "confirmation": "The callback installed at NimBLE sync returned the same fixed LTK on the final firmware. The complete exchange is recorded under sessions."
+  }
+}

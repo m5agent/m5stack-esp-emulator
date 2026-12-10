@@ -45,15 +45,10 @@
 2. **RUNTIME-02 · C6 802.15.4 后续夹具**。原版 NanoC6 light 的身份及离网重入已验收。
    Wi-Fi/BLE 共存须使用会同时启动相应无线业务的固件。
    [原版与对端复验](evidence/2026-12-09-nanoc6-zigbee/summary.json)
-3. **RUNTIME-11 · C6 原生 BLE**。NanoC6 已通过原生 CLI 与控制器的
-   广播、主动扫描、连接、GATT 读取和断开复验，并经 Device Service 的 opt-in
-   `ble` 选项完成同一扫描、连接与 ATT 交换。来宾在虚拟中心的 `LL_ENC_REQ`
-   后回 `LL_REJECT_IND 0x06`，加密 ATT 读取仍失败。虚拟中心的 `Security`
-   状态机仍按外设侧等待收到的 `LL_START_ENC_REQ`，下一步让它作为中心在收到
-   `LL_ENC_RSP` 后发出 `LL_START_ENC_REQ`，并补齐固定 LTK 的 bond，再用同一链路
-   验证 CCM 密文与 MIC。
-   [扫描与会话证据](evidence/2026-12-09-c6-ble-link-layer/summary.json) ·
-   [连接会话证据](evidence/2026-12-10-c6-ble-connection/summary.json)
+3. **RUNTIME-11 · C6 原生 BLE**。NanoC6 已在 Device Service 完成扫描、连接、
+   加密启动和同链路 ATT 读取。双向 CCM 密文与 MIC 已验证，错 LTK 以 `0x3D`
+   断开。继续补齐基带与 PHY 事件及 `BT_BB`、`BT_BB_NMI`、`BLE_TIMER`、
+   `BLE_SEC`（源 5/6/9/10）的来宾证据。[加密会话证据](evidence/2026-12-10-c6-ble-encryption/summary.json)
 
 以下 P0 验收等待外部前置。可独立验证的单机工作照常推进。
 
@@ -100,7 +95,7 @@ Linux/浏览器及其它安全模式仍需各自证据，不能从 HTTP PASS 外
 | `RUNTIME-08` | 已退役（QEMU-WASM） | 2026-12-09 退役 ADV 原 WASM OOB trap 调查 | 历史 FAIL 和 fallback 保留；esp32sim 仅验证重建 Worker |
 | `RUNTIME-09` | 已退役（QEMU-WASM） | 2026-12-09 退役 AtomS3 Lite 原启动/复位 PIF 调查 | 历史 FAIL 保留；esp32sim 已验证冷启和重建 Worker，原硬复位场景未验证 |
 | `RUNTIME-10` | 待复验（esp32sim） | 先绑定 StickS3 原版固件复验 BLE HID 或 Wi-Fi monitor 中的一条历史路径 | 同一来宾验证控制器和对端数据；历史 QEMU 结果保留各自范围 |
-| `RUNTIME-11` | 进行中 | 验证 C6 链路层 CCM 与加密 ATT 读取 | NanoC6 已取证 PHY 握手、BT MAC 中断、广播、主动扫描、连接、GATT 读取与断开（含 [Device Service 会话](evidence/2026-12-10-c6-ble-connection/summary.json)）。来宾以 `LL_REJECT_IND 0x06` 拒绝 `LL_ENC_REQ`，加密链路未验证，按[缺口](runtime-model-gap-register.md#runtime-11c6-ble-基带phy中断与链路层-ccm415)继续 |
+| `RUNTIME-11` | 进行中 | 补齐 C6 基带、PHY 及源 5/6/9/10 的来宾验证 | NanoC6 原控制器通过主动扫描、连接、明文与加密 ATT、断开和错 LTK 负控。[加密会话证据](evidence/2026-12-10-c6-ble-encryption/summary.json) · [剩余缺口](runtime-model-gap-register.md#runtime-11c6-ble-基带phy中断与链路层-ccm415) |
 | `SVC-01` | 阻塞（跨主机） | 补 esp32sim 跨主机接管与连续 evidence；单机接管可独立验证 | ownership 完全匹配才 adopt；重启后接管或明确失败，不产生假 running |
 | `SVC-02` | 待做 | warm pool、队列/配额、对象存储、审计、多租户隔离和容量指标 | 资源及 GC 可观测；不可信固件使用 disposable VM/copy-on-write，namespace 不是恶意代码沙箱 |
 | `SVC-03` | 进行中 | 继续提取请求解析/运行参数，再拆 store、runtime adapter、evidence collector 与生命周期/HTTP 编排 | 每步只移动一个可回滚边界，保持 API、错误码、参数、历史恢复和 evidence 契约 |
@@ -277,11 +272,15 @@ esp32sim 已验证同 Flash 冷启、重建 Worker 后再执行代码与 Stop �
 
 ### RUNTIME-11 C6 原生 BLE
 
-继单块 AES DMA 后，NanoC6 的 ESP-IDF v5.5.5 应用已走原控制器和 TX DMA，
-在 37、38、39 信道向被动接收端重复广播，并完成虚拟中心的主动扫描交换。
-连接目前在首个 LL 控制 PDU 前失败，CCM 仍只有单元级证据。
-[控制器缺口](runtime-model-gap-register.md#runtime-11c6-ble-基带phy中断与链路层-ccm415) ·
-[扫描与会话证据](evidence/2026-12-09-c6-ble-link-layer/summary.json)
+2026-12-10 的 NanoC6 复验完成连接、明文 GATT 读取、断开和重新广播，原生 CLI
+和 Device Service 均已取证。该轮加密在 `LL_ENC_RSP` 后收到 `LL_REJECT_IND 0x06`。
+[连接会话证据](evidence/2026-12-10-c6-ble-connection/summary.json)
+
+同日的加密复验使用原 ESP-IDF v5.5.5 控制器和固定测试 bond。外设发明文
+`LL_START_ENC_REQ`，双方分别回加密的 `LL_START_ENC_RSP`。同一连接完成 ATT
+读取 `Hello World says Neil`，请求和响应的 MIC 均通过。错 LTK 因首个加密
+响应的 MIC 不匹配以 `0x3D` 断开，来宾恢复广播。继续验证基带、PHY 与四个独立
+中断源。[加密会话证据](evidence/2026-12-10-c6-ble-encryption/summary.json) · [控制器缺口](runtime-model-gap-register.md#runtime-11c6-ble-基带phy中断与链路层-ccm415)
 
 ### RUNTIME-10 StickS3 剩余路径
 

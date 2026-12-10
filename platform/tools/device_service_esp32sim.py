@@ -381,11 +381,15 @@ def ble_input_command(payload):
     action = payload.get("action")
     if action in ("connect", "disconnect", "central-stop") and payload.keys() == {"kind", "action"}:
         return [action]
+    if action == "encrypt-test-bond" and payload.keys() <= {"kind", "action", "mismatch"}:
+        mismatch = payload.get("mismatch", False)
+        if type(mismatch) is bool:
+            return [action, "mismatch"] if mismatch else [action]
     if action == "read-uuid" and payload.keys() == {"kind", "action", "service", "characteristic"}:
         uuids = [payload["service"], payload["characteristic"]]
         if all(isinstance(value, str) and BLE_UUID.fullmatch(value) for value in uuids):
             return [action, *uuids]
-    raise ServiceError("invalid_input", "Invalid virtual BLE central action or UUID arguments", 400)
+    raise ServiceError("invalid_input", "Invalid virtual BLE central action or arguments", 400)
 
 
 def spawn_command(installation, board, fd, flash, *, sd=None, cam=None, mic=None, network=None,

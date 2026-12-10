@@ -51,7 +51,20 @@ guest, the ATT discovery/read exchange, the value `Hello World says Neil`,
 `server: advertising` afterwards. The observed data channels must include the
 CSA #1 hop sequence.
 
-Link-layer encryption is **not** covered: the guest host answers `LL_ENC_REQ`
-with `LL_REJECT_IND` reason `0x06` (PIN or Key Missing), so no
-`LL_START_ENC` exchange or encrypted read is observed. Physical radio, browser
-WASM and other firmware builds need their own evidence.
+The encryption regression runs the same image in two separate sessions. Use
+`--encryption test-bond` for the matching LTK, or `--encryption mismatch` to alter
+the central's copy. Use a separate output directory for each session.
+
+The positive case requires the guest to restore the fixture bond, send the
+clear `LL_START_ENC_REQ`, and complete both encrypted `LL_START_ENC_RSP` packets
+with verified MICs. It then requires an authenticated ATT Read Request, the
+guest's read callback, and the encrypted Read Response carrying the expected
+value. The negative case requires failed CCM DMA authentication at counter
+zero, guest disconnect reason 573 (`0x3D`), and fresh advertising. It checks
+for the absence of a successful encryption event or ATT output. The runner
+captures the session ZIP before stopping each lease.
+
+For the firmware build the C6 sync callback activates the fixture's fixed LTK
+for the virtual central identity, using zero Rand and EDIV. Physical radio,
+browser WASM, encryption pause, SMP pairing and other firmware builds need
+separate evidence.
