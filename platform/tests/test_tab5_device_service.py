@@ -402,10 +402,12 @@ class Tab5ServiceTests(unittest.TestCase):
         self.assertEqual((metrics["sample_rate_hz"], metrics["channels"], metrics["frames"]), (48000, 2, 512))
         self.assertEqual([channel["peak"] for channel in metrics["channel_metrics"]], [16, 0])
         self.assertEqual(metrics["layout_source"], "esp_emu_wav")
-        session.flash_info["tab5"]["speaker_capture"] = "esp32sim_i2s1_tx"
-        _, metrics = session.audio_capture("metrics", 0, len(payload), None)
-        self.assertEqual(metrics["layout_source"], "esp32sim_i2s1_tx")
-        self.assertEqual(metrics["source"], "esp32sim_i2s1_tx")
+        for source in ("esp32sim_i2s0_tx", "esp32sim_i2s1_tx"):
+            with self.subTest(source=source):
+                session.flash_info["tab5"]["speaker_capture"] = source
+                _, metrics = session.audio_capture("metrics", 0, len(payload), None)
+                self.assertEqual(metrics["layout_source"], source)
+                self.assertEqual(metrics["source"], source)
         for offset, limit, error in ((2, 4, "invalid_audio_layout"), (4096, 4, "audio_range_unavailable")):
             with self.subTest(offset=offset), self.assertRaises(service_module.ServiceError) as raised:
                 session.audio_capture("pcm", offset, limit, None)
@@ -707,7 +709,7 @@ class Tab5ServiceTests(unittest.TestCase):
         supported_media = self.service.upload_artifact(b"F" * (512 * 1024))["artifact_id"]
         misaligned_media = self.service.upload_artifact(b"G" * (512 * 1024 + 512))["artifact_id"]
         firmware = {"device_id": "tab5", "sha256": self.image_sha, "source": {}}
-        request = {"device_id": "tab5", "firmware_id": self.image_sha}
+        request = {"device_id": "tab5", "firmware_id": self.image_sha, "runtime": "qemu"}
         with (
             mock.patch.object(type(self.spec), "backend_ready", new_callable=mock.PropertyMock, return_value=True),
             mock.patch.object(self.service.firmware, "get", return_value=firmware),
@@ -749,10 +751,11 @@ class Tab5ServiceTests(unittest.TestCase):
             mock.patch.object(type(self.spec), "backend_ready", new_callable=mock.PropertyMock, return_value=True),
         ):
             self.provision(session)
-            self.assertEqual(
-                self.service.get_device_capabilities("tab5")["fixtures"]["sd"],
-                {"admission": "eligible", "interface": "sdmmc", "write_stamp": True},
-            )
+            with mock.patch.object(self.service, "_legacy_review_catalog", True):
+                self.assertEqual(
+                    self.service.get_device_capabilities("tab5")["fixtures"]["sd"],
+                    {"admission": "eligible", "interface": "sdmmc", "write_stamp": True},
+                )
             with self.assertRaises(service_module.ServiceError) as missing_process:
                 session.sd_write_stamp()
             self.assertEqual(missing_process.exception.code, "sd_session_not_running")

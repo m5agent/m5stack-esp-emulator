@@ -8,6 +8,7 @@
 | --- | --- | --- | --- |
 | [Tab5 原版 98TAB5 与 M5TabOS 冷启动](evidence/2026-12-11-tab5-stock-98tab5-m5tabos/README.md) | 证据摘要 | `2026-12-11` | 原版身份、60 秒冷启动、DSI、触摸和 FAT16 证据及边界 |
 | [NanoC6 Wi-Fi/BLE 共存 R1](evidence/2026-12-11-c6-wifi-ble-coex/README.md) | 证据摘要 | `2026-12-11` | 同会话 DHCP ACK、网关 ICMP 与 ATT、旧判据错误、控制器探针和两路负控 |
+| [Tab5 原生音频、SDMMC 与默认路由](evidence/2026-12-11-tab5-audio-sd/README.md) | 证据摘要 | `2026-12-11` | I2S 播放、麦克风回放与同卡 SPI→SDMMC 数据面 |
 | [Tab5 云端授权启动撤权修复](evidence/2026-12-10-tab5-cloud-grant/README.md) | 证据摘要 | `2026-12-10` | C6 bootloader 写入 OTA 选择区导致共享授权撤销的根因、A/B、修复后五会话与 Tab5/CoreS3 写空闲槽撤权；不含物理与真实云端 |
 | [CoreS3 原厂启动菜单与 USB REPL](evidence/2026-12-10-cores3-stock-repl/README.md) | 证据摘要 | `2026-12-10` | v2.5.5 原版菜单、FT5x06、USB OTG CDC 和同会话串口、帧、清理 |
 | [StopWatch 保存重启修复](evidence/2026-12-10-stopwatch-save-reset/README.md) | 证据摘要 | `2026-12-10` | 断电复位域与中继会话状态、`sys_evt` 栈余量、修复后冷启动/保存重启 5/5；不含物理与 RF |

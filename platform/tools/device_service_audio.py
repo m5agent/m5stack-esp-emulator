@@ -35,6 +35,7 @@ UNIT_AUDIO_MAX_CAPTURE_BYTES = 16 * 1024 * 1024
 UNIT_AUDIO_SOURCE = "native_n9301_unit"
 TAB5_AUDIO_SOURCE = "esp_emu_i2s1_tx"
 TAB5_ESP32SIM_AUDIO_SOURCE = "esp32sim_i2s1_tx"
+TAB5_ESP32SIM_I2S0_AUDIO_SOURCE = "esp32sim_i2s0_tx"
 TAB5_MICROPHONE_SOURCE = "esp_emu_i2s1_rx"
 TAB5_MICROPHONE_RATE = 48_000
 TAB5_MICROPHONE_CHANNELS = 4
@@ -166,12 +167,12 @@ def read_tab5_speaker_cursor(path: Path, recording_seed: str) -> dict:
             header = stream.read(TAB5_WAV_HEADER_BYTES)
             info = os.fstat(stream.fileno())
     except OSError as error:
-        raise ServiceError("audio_capture_unavailable", "Tab5 I2S1 recording has not started", 409) from error
+        raise ServiceError("audio_capture_unavailable", "Tab5 I2S recording has not started", 409) from error
     # The admitted runtime reserves the header as zeros until finalization.
     native_header = header[:4] == b"RIFF" and header[8:16] == b"WAVEfmt " and header[36:40] == b"data"
     if (len(header) != TAB5_WAV_HEADER_BYTES or info.st_size < TAB5_WAV_HEADER_BYTES
             or (header != TAB5_WAV_PLACEHOLDER and not native_header)):
-        raise ServiceError("audio_capture_unavailable", "Tab5 I2S1 recording has not started", 409)
+        raise ServiceError("audio_capture_unavailable", "Tab5 I2S recording has not started", 409)
     return {
         "recording_id": _tab5_recording_id(recording_seed, info),
         "available_bytes": (info.st_size - TAB5_WAV_HEADER_BYTES) & ~(TAB5_PCM_FRAME_BYTES - 1),
@@ -182,7 +183,7 @@ def read_tab5_speaker_pcm(
     path: Path, offset: int, limit: int, *, recording_seed: str | None = None,
     expected_recording_id: str | None = None, source: str = TAB5_AUDIO_SOURCE,
 ) -> tuple[bytes, dict]:
-    """Read interleaved frames from the finalized native esp-emu recording."""
+    """Read interleaved frames from the finalized Tab5 stereo recording."""
     try:
         with path.open("rb") as stream:
             info = os.fstat(stream.fileno())
@@ -194,7 +195,7 @@ def read_tab5_speaker_pcm(
                     wav, info.st_size, offset, limit, exact=expected_recording_id is not None,
                 )
     except (OSError, wave.Error, EOFError) as error:
-        raise ServiceError("audio_capture_unavailable", "no finalized Tab5 I2S1 recording", 409) from error
+        raise ServiceError("audio_capture_unavailable", "no finalized Tab5 I2S recording", 409) from error
     if sys.byteorder != "little":
         samples = array("h", data)
         samples.byteswap()

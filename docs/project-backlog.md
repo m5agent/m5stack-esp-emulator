@@ -337,15 +337,30 @@ ownership 全匹配才 adopt，服务重启后接管或明确失败，不产生�
 evidence collector、lifecycle/history → HTTP/orchestration。保持原模块 re-export；每步独立可回滚，
 API、错误码、运行参数、历史和 evidence 不回归，按受影响工具身份重绑已有容量/lease 证据。
 
+### SVC-04 非 Tab5 普通请求的 QEMU 回退
+
+QEMU 于 2026-12-09 退役，但 `create_session` 在省略 `runtime` 时仍为下列请求
+自动选择 QEMU，随后只能因后端资产缺失返回 `503 backend_not_ready`：所有设备的
+`uiflow_startup`（`qemu-wifi`）；StickS3/StopWatch 的非 restricted `network`
+与 StickS3 `wifi_monitor_fixture`；任一已支持设备的
+`runtime_env`/`device_identity`/`nvs`/`storage.filesystem`；NanoC6 的
+`nanoc6-hci-ble` 与 Nesso N1 的 unified profile；以及显式 Tab5
+`runtime=esp-emu` 的 `qemu` 别名。应逐个改为在分配租约前返回带字段名的 409，
+或在 esp32sim 上补齐对应夹具，并用普通请求回归确认不再静默切换后端。
+Tab5 的默认路由和选项拒绝已于 2026-12-11 完成。
+
 ## P0：TAB5-01
 
 esp32sim 已通过原版 v2.5.4 GT911/ILI9881C 离线主页和 ADC 触摸，以及原版
 Maker Fighter HID 枚举、报告与菜单。原版 v2.5.4/v2.5.5 的 DSI RX FIFO
 复验见[验证台账](validation-ledger.md#2026-12-09-tab5-原版-dsi-rx-fifo)。
 Device Service 的 [USB MSC 探针](evidence/2026-12-11-tab5-usb-msc/summary.json)
-通过只读镜像挂载、扇区回读与拔盘。继续同原版验收
-动态 I2C/RTC/IMU/INA226/PI4IOE/IP2326、I2S/PCM、CSI、USB MSC、SDIO 与
-P4↔C6 ESP-Hosted 网络。继续原版 Camera、ESP-NOW 和其他 Tab5 板型路径。
+通过只读镜像挂载、扇区回读与拔盘。普通会话统一使用 esp32sim。两份 Arduino 音频
+夹具、UserDemo 录音和槽位 0 同卡读写已完成[定向虚拟设备验证](evidence/2026-12-11-tab5-audio-sd/README.md)。
+98TAB5 与 M5TabOS 的普通冷启见[本轮证据](evidence/2026-12-11-tab5-stock-98tab5-m5tabos/README.md)。
+继续同原版验收动态 I2C/RTC/IMU/INA226/PI4IOE/IP2326、其它原版 I2S/PCM 和 SD
+应用、CSI、USB MSC、SDIO 与 P4↔C6 ESP-Hosted 网络，继续原版 Camera、ESP-NOW
+和其他 Tab5 板型路径。
 冻结 esp-emu 的 CLIC/DSI PHY、Part 回填和 DWC 子路径于 2026-12-09 退役。
 [同固件复验](esp32sim-backend-benchmark-2026-11-27.md#旧问题复验)
 

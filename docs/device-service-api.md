@@ -44,7 +44,12 @@ device uses QEMU for legacy `runtime_env`, persistent `device_identity`,
 NVS or filesystem fixtures. An explicit esp32sim filesystem request requires
 a runtime advertising `flash-snapshot` and uses the session-local image and
 stopped Flash readback.
-Tab5 native sessions default to the `auto` board variant. The first supported
+Tab5 sessions with omitted `runtime` select esp32sim with the `auto` board
+variant, including requests with SD media, audio, admitted Units or live
+programming. Missing pinned assets return `503 backend_not_ready`.
+Unsupported options return a 4xx response identifying the option, including
+`runtime_env`, `audio_capture`, `device_identity`, `nvs`, `storage.filesystem`
+and `uiflow_startup`. The first supported
 touch address the guest probes selects GT911/ILI9881C (0x14) or ST7123 (0x55)
 for the session. A generic address scan can select either controller according
 to probe order. Use `runtime_variant="gt911-ili9881c"` or
@@ -165,8 +170,9 @@ Each board accepts a 16 kHz mono signed 16-bit
 `tab5-tdm-microphone`, Tab5 also accepts a 48 kHz, four-channel signed 16-bit
 PCM WAV of up to 10 seconds. The channels follow the ES7210 TDM wire-slot order
 and reach the guest through I2S RX DMA. `speaker_capture=true` retains
-bounded mono s16le output through `GET /sessions/{id}/audio.pcm`; use
-`format=metrics` to read the captured sample rate and signal metrics.
+bounded s16le output through `GET /sessions/{id}/audio.pcm`. Admitted Tab5
+firmware records stereo output from its configured I2S controller. Use `format=metrics` to read the captured
+sample rate and signal metrics.
 
 #### Native default Wi-Fi
 
@@ -322,9 +328,10 @@ The Cardputer-ADV GPIO44 readback is available on supporting runtimes at
 normalized duty. Up to four completed single-block RMT transmissions include
 the virtual timestamps, symbol data and controller settings.
 
-Tab5 live programming selects esp32sim. The service uses the existing USB
-Serial/JTAG REPL on ESP32-C6, ESP32-C61, and ESP32-P4 profiles. ESP32-S3 profiles
-can configure a UART0 REPL with MicroPython’s `os.dupterm` at bootstrap.
+Tab5 live programming selects esp32sim and bootstraps the UART0 REPL with
+MicroPython’s `os.dupterm`. The service uses the existing USB Serial/JTAG
+REPL on ESP32-C6 and ESP32-C61. ESP32-S3 profiles can also configure UART0
+with `os.dupterm`.
 The API uses `program_transport="uart-repl"` for both console types.
 CoreMatrix verifies live source execution at bootstrap and exposes `main.py`.
 Use `base_firmware_id` and `expected_base_sha256` to pin an uploaded UIFlow2
@@ -3244,24 +3251,20 @@ reports `interface: spi` when its native QEMU exposes the read-only
 `sd-card-detect-model` machine property. At startup its GPIO48 reads low
 with attached media and high with an empty slot. Older binaries advertise
 `features.storage: false` for PaperDIY and return `409 storage_not_supported`
-on SD attachment requests. Attach the image at session creation. SDMMC profiles
-report `interface: sdmmc` and attach the block backend with
-`-drive if=sd,format=raw`. QEMU SDMMC requires a power-of-two image size.
+on SD attachment requests. Attach the image at session creation. Legacy QEMU
+SDMMC profiles report `interface: sdmmc` and attach the block backend with
+`-drive if=sd,format=raw` using a power-of-two image size.
 SPI profiles attach the image only to the native SPI endpoint.
 The separate `runtime=network` diagnostic lane rejects SD fixtures with
 `409 storage_not_supported`. The source artifact stays immutable.
 
-Tab5 uses the native esp-emu 1.1.0 SDMMC controller through its public
-`runtime: qemu` session route. The worker must have a verified native DSI
-backend, an explicit allowlist and a supported GT911 or ST7123 board profile.
-The uploaded firmware's normalized SHA must be admitted. Tab5 sessions using the
-legacy matching-ELF path return `409 storage_not_supported` for SD requests.
-Valid Tab5 raw images have a nonzero size in exact 512 KiB units. The worker
-attaches the writable session copy at slot 0 and uses the same copy after
-session reset. The C6 ESP-Hosted companion uses slot 1. Tab5 supports the
-same stopped inventory and export endpoints after a retained stop.
-Device capability `fixtures.sd.admission=eligible` is worker readiness.
-Firmware admission is checked on session creation.
+Tab5 attaches raw media to the esp32sim SDMMC slot 0 and shares the card
+with the board's SPI socket wiring. Supply `storage.sd_image_artifact_id` to
+a normal Tab5 session. The card size must be a nonzero multiple of 512 KiB.
+The service attaches a writable session copy and reuses it on guest reset.
+The C6 ESP-Hosted companion uses slot 1. After a retained stop, use the
+same inventory and export endpoints to inspect or reuse the modified image.
+`fixtures.sd.admission=eligible` reports readiness for this attachment.
 [Tab5 SDMMC fixture](../tests/firmware/tab5_sdmmc/README.md)
 Session snapshots, persisted records and evidence bundles
 expose the artifact SHA, size, interface and session-isolated copy boundary.
@@ -3289,8 +3292,9 @@ The session cannot swap to a different image at runtime.
 
 `GET /sessions/{id}/storage/sd/write-stamp` samples the metadata of an attached
 writable native SD image when the device reports `fixtures.sd.write_stamp: true`.
-This covers SPI on Cardputer, Cardputer ADV and PaperDIY with the native
-hot-plug model, and SDMMC on admitted Tab5 esp-emu sessions. It requires
+The esp32sim Tab5 preflight advertises write stamps for eligible SDMMC fixtures.
+Existing coverage also includes SPI on Cardputer, Cardputer ADV and PaperDIY
+with the native hot-plug model, plus SDMMC on legacy Tab5 esp-emu sessions. It requires
 `storage.read` under a runtime ACL. The response binds a decimal nanosecond
 modification stamp to the session, composed firmware, source SD artifact and
 opaque media identity. A regular file, the expected size and a running guest
@@ -3702,8 +3706,8 @@ An unknown identifier returns `404 unknown_device`. The response uses
 `Cache-Control: no-store` because local files and machine support may change.
 
 The runtime field identifies the default session request mode, its backend and
-its machine where applicable. Tab5 uses the `qemu` request mode for its native
-ESP32-P4 backend. `fixtures.sd` checks that this backend route can accept a raw
+its machine where applicable. Tab5 reports `esp32sim` for ordinary
+sessions. `fixtures.sd` checks that this backend route can accept a raw
 SD image and identifies the board's SPI or SDMMC wiring when eligible. A
 qualified PaperDIY reports `fixtures.sd.hotplug: true`. The optional
 `fixtures.sd.write_stamp: true` identifies support for a live SD write stamp. The
@@ -3852,10 +3856,10 @@ curl -sS -H 'Content-Type: application/json' \
   http://127.0.0.1:8787/api/v1/sessions
 ```
 
-Tab5 uses the public `runtime=qemu` session selector. Its actual display and
-CPU backend is selected by the Tab5 profile.
+An ordinary Tab5 session uses esp32sim. The explicit Tab5 `runtime=qemu`
+or `runtime=esp-emu` selectors refer to the legacy profile described below.
 
-The first run prepares and verifies a virtual flash through the backend's
+The first legacy run prepares and verifies a virtual flash through the backend's
 flashing path. Core2 and Tab5 use an exact host-image copy: Core2 avoids the
 intermittent LX6 ROM download handshake, while the esp-emu 0.50.0 Tab5 esptool
 path does not support upper flash regions. Later sessions with the same device
@@ -4103,9 +4107,18 @@ microphone source digest. Stopped sessions can still read retained output.
 If an operator configures a runtime ACL, use `audio.inject` for WAV staging
 and `audio.read` for reading the capture or ZIP audio.
 
-### Tab5 UserDemo I2S1 audio
+### Tab5 I2S1 audio
 
-Set `M5_TAB5_USERDEMO_CODEC_PART` to the qualified GT911 module built with
+On esp32sim, set `speaker_capture: true` with the UserDemo V0.4,
+`speaker-1-corrected` or `mic-1` image on a pinned runtime advertising
+`tab5-stereo-capture`. Admission uses the exact firmware SHA-256. UserDemo
+reports `flash.tab5.speaker_capture=esp32sim_i2s1_tx`. The two Arduino
+fixtures also require `tab5-stereo-i2s0` and report `esp32sim_i2s0_tx`.
+The capture uses a fixed lease of at most 180 seconds. The pin's `tab5-tdm-microphone` feature
+accepts four-channel 48 kHz WAV input for Tab5 independently of speaker
+capture admission. A virtual recording proves digital PCM behavior.
+
+For the explicit legacy UserDemo route, set `M5_TAB5_USERDEMO_CODEC_PART` to the qualified GT911 module built with
 `--codec-control`. Add the exact UserDemo V0.4 normalized Flash SHA-256
 `62a86dd0ec80b98f443e1e43aea28e3517ef6877b5c339d111f897a8cc55e9c9`
 to the native DSI allowlist and select `gt911-ili9881c` for that hash.
@@ -4131,11 +4144,9 @@ then reports `flash.tab5.speaker_capture=esp_emu_i2s1_tx`. A recording lease
 has a maximum TTL of 180 seconds and cannot renew. An ordinary session can
 use the codec Part without creating a recording.
 
-An explicit `runtime: esp32sim` lease of the same UserDemo also supports
-stereo recording when the pinned runtime advertises `tab5-stereo-capture`.
-The service advertises the native route under `fixtures.esp32sim_audio` and
-reports `flash.tab5.speaker_capture=esp32sim_i2s1_tx`. Both runtimes use
-the same cursor, stereo alignment, exact retained range and reset contract.
+The service advertises the esp32sim route under `fixtures.esp32sim_audio`.
+Both routes expose the cursor, stereo alignment, exact retained range and
+reset contract.
 
 Collect the live input, serial and frame evidence first. Stop with `purge=0`
 to finalize the session-owned WAV. Then request `audio.pcm`
@@ -4145,7 +4156,7 @@ to four-byte frames. Tab5 metrics derive the sample rate from the WAV and
 report left and right channel measurements. The ZIP retains the first 8 MiB
 of complete PCM and reports the observed length and truncation. The API
 serves additional retained ranges through the same endpoint. This verifies
-digital I²S1 output.
+digital output from the recording's I²S controller.
 
 The configured Tab5 capability reports `fixtures.audio.cursor` and
 `fixtures.audio.scoped_evidence`. Both are tied to its normalized

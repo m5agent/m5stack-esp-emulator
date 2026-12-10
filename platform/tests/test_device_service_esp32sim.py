@@ -561,6 +561,15 @@ class Esp32SimTests(unittest.TestCase):
              "--sd-rw", "/session/sd", "--cam-image", "/asset/cam", "--mic-wav", "/asset/mic"],
         )
 
+    def test_tab5_stereo_command_uses_the_selected_controller(self):
+        installation = runtime.Installation(Path("/asset/esp32sim"), Path("/asset/rom"), Path("/asset/manifest"))
+        board = runtime.TAB5_PANELS["auto"]
+        for i2s0, flag in ((False, "--service-stereo"), (True, "--service-stereo-i2s0")):
+            with self.subTest(i2s0=i2s0), patch.object(runtime, "p4_rom_name", return_value=runtime.P4_ROM_NAME):
+                command = runtime.spawn_command(installation, board, 12, Path("/session/flash"),
+                                                stereo_capture=True, stereo_capture_i2s0=i2s0)
+                self.assertEqual([arg for arg in command if arg.startswith("--service-stereo")], [flag])
+
     def test_cardputer_adv_fixed_softap_uses_only_the_private_fixture_socket(self):
         service = DeviceService.__new__(DeviceService)
         service.specs = load_device_specs()
@@ -1236,18 +1245,71 @@ class Esp32SimTests(unittest.TestCase):
                 path.write_bytes(bytes(0x2000) + header)
                 self.assertEqual(runtime.p4_rom_name(path), expected)
 
-    def test_tab5_default_uses_native_unless_legacy_features_or_assets_require_qemu(self):
+    def test_tab5_default_options_reach_native_installation_check(self):
+        service = DeviceService.__new__(DeviceService)
+        service._stop = threading.Event()
+        service.specs = load_device_specs()
+        service.firmware = Mock()
+        service.firmware.get.return_value = {"device_id": "tab5"}
+        unavailable = ServiceError("backend_not_ready", "missing esp32sim assets", 503)
+        cases = (
+            {},
+            {"firmware_id": "11" * 32},
+            {"network": None},
+            {"network": {"mode": "restricted"}},
+            {"speaker_capture": True},
+            {"microphone_wav_artifact_id": "22" * 32},
+            {"storage": {"sd_image_artifact_id": "33" * 32}},
+            {"units": [{"id": "joy", "unit_id": "joystick2", "port_id": "port-a"}]},
+            {"program_mode": "uiflow-live"},
+            {"program_transport": "uart-repl"},
+        )
+        with patch.object(runtime.Installation, "identity", side_effect=unavailable) as identity:
+            for options in cases:
+                with self.subTest(options=options):
+                    identity.reset_mock()
+                    with self.assertRaises(ServiceError) as raised:
+                        service.create_session({"device_id": "tab5", **options})
+                    self.assertIs(raised.exception, unavailable)
+                    identity.assert_called_once_with(runtime.TAB5_PANELS["auto"])
+
+    def test_tab5_default_capabilities_report_native_sd_readiness(self):
         service = DeviceService.__new__(DeviceService)
         service.specs = load_device_specs()
-        self.assertEqual(runtime.TAB5_PANELS["auto"].name, "m5stack-tab5-auto")
-        with patch.object(runtime.Installation, "ready", return_value=True):
-            self.assertEqual(service._default_tab5_runtime({}), "esp32sim")
-            self.assertEqual(service._default_tab5_runtime({"network": None}), "esp32sim")
-            self.assertEqual(service._default_tab5_runtime({"network": {"mode": "restricted"}}), "esp32sim")
-            self.assertEqual(service._default_tab5_runtime({"speaker_capture": True}), "qemu")
-            self.assertEqual(service._default_tab5_runtime({"nvs": {"partition_label": "nvs"}}), "qemu")
-        with patch.object(runtime.Installation, "ready", return_value=False):
-            self.assertEqual(service._default_tab5_runtime({}), "qemu")
+        service.tab5_userdemo_codec_part = ""
+        for ready in (True, False):
+            with self.subTest(ready=ready), patch.object(runtime.Installation, "ready", return_value=ready):
+                caps = service.get_device_capabilities("tab5")
+                self.assertEqual(caps["runtime"]["default_mode"], "esp32sim")
+                self.assertEqual(caps["runtime"]["machine"], "m5stack-tab5-auto")
+                self.assertEqual(caps["runtime"]["backend"], "esp32sim-esp32p4")
+                self.assertEqual(caps["runtime"]["local_status"], "ready" if ready else "files_missing")
+                if ready:
+                    self.assertEqual(caps["fixtures"]["sd"], {
+                        "admission": "eligible", "interface": "sdmmc", "write_stamp": True,
+                    })
+                else:
+                    self.assertEqual(caps["fixtures"]["sd"], {"admission": "backend_unavailable"})
+
+    def test_tab5_default_rejects_unsupported_fields_before_firmware_lookup(self):
+        service = DeviceService.__new__(DeviceService)
+        service._stop = threading.Event()
+        service.specs = load_device_specs()
+        service.firmware = Mock()
+        cases = {
+            "audio_capture": {"audio_capture": True},
+            "device_identity": {"device_identity": {"key": "bench"}},
+            "runtime_env": {"runtime_env": {"M5SW_CAMERA_TRACE": "1"}},
+            "nvs": {"nvs": {"partition_label": "nvs", "image_artifact_id": "11" * 32}},
+            "storage.filesystem": {"storage": {"filesystem": {}}},
+            "uiflow_startup": {"uiflow_startup": {"mode": "cloud", "reference_sha256": "11" * 32}},
+        }
+        for field, options in cases.items():
+            with self.subTest(field=field), self.assertRaises(ServiceError) as raised:
+                service.create_session({"device_id": "tab5", **options})
+            self.assertEqual(raised.exception.status, 409)
+            self.assertIn(field, raised.exception.message)
+        service.firmware.get.assert_not_called()
 
     def test_tab5_receipt_waits_for_the_guest_release_after_three_seconds(self):
         session = Esp32SimDeviceSession.__new__(Esp32SimDeviceSession)
