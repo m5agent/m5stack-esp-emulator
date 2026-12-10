@@ -1,0 +1,118 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-10",
+  "validation": "virtual-device validation",
+  "device": "stopwatch",
+  "host": "macOS arm64",
+  "profile": "stopwatch-open-softap-provisioning",
+  "firmware_source_sha256": "606aac7831cb4ca2bd45fdac40f0755fc918d1c7772caeaafa7965ef72c64bac",
+  "before": {
+    "runtime_commit": "8c0f0431ec81017cfc0cfaf62835856c13fbe2e9",
+    "binary_sha256": "315a2ce5b25f31b577213d353c27edf6bfeb649cc8908bb3e01f6c9d7dc398ae",
+    "independent_review": {
+      "passes": 0,
+      "trials": 2
+    },
+    "save_reset": {
+      "passes": 1,
+      "trials": 5,
+      "fault": "sys_evt stack overflow after Found AP, then RTC_SW_CPU_RST"
+    }
+  },
+  "diagnosis": {
+    "task": "sys_evt",
+    "stack_bytes": 2816,
+    "stack_bottom": "0x3fcc6288",
+    "deepest_window_spill": {
+      "store": "0x80376c14",
+      "at": "0x3fcc62a0",
+      "margin_bytes": 24
+    },
+    "deepest_chain": "esp_wifi_set_config/esp_wifi_connect -> PHY register write (rom_i2c_writeReg + ets_delay_us)",
+    "surviving_reset_domains": [
+      "internal SRAM",
+      "RTC domain"
+    ],
+    "relay_state": "access point kept the previous station association and its queue"
+  },
+  "after": {
+    "fork_pull_request": "https://github.com/m5agent/esp32sim/pull/56",
+    "runtime_commit": "5e5eb596d1506bff3b87c4d524b8af9c0340c080",
+    "binary_sha256": "abc718de1eeb6c4782b56e19d85687f6b9c3ba011ac7c100d37c3d96484c8177",
+    "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+    "cold_setup": {
+      "passes": 5,
+      "trials": 5,
+      "dora_each": 2,
+      "tcp_flows_each": 4
+    },
+    "save_reset": {
+      "passes": 5,
+      "trials": 5,
+      "reset_count": 1,
+      "reset_reason": 1,
+      "post_reset_ip_in_first_boot": true,
+      "guest_faults": 0,
+      "dora_each": 3,
+      "tcp_flows_each": 4
+    },
+    "defaults": {
+      "stopwatch_uiflow2": "PASS",
+      "cores3_uiflow2": "PASS"
+    },
+    "start_load_average": [
+      3.49,
+      4.95,
+      5.71
+    ],
+    "pinned_head": "92fc06f59b9110187acfffe1721ced11a21520c9",
+    "pinned_binary_sha256": "93d248528eb6905827e29e1af6787f72c31e282e252424e1f97230e49619bcf4"
+  },
+  "exploratory": {
+    "power_on_domains_only": {
+      "warm_clean": 4,
+      "warm_trials_with_reset": 4,
+      "cold_overflow": 1
+    },
+    "power_on_domains_and_relay": {
+      "warm_clean": 9,
+      "warm_trials_with_reset": 10,
+      "cold_overflow": 1,
+      "load": [
+        3.7,
+        9.4
+      ]
+    }
+  },
+  "commands": [
+    "CARGO_BUILD_JOBS=4 python3 scripts/bootstrap-esp32sim-runtime.py --rom-dir $ROM_DIR --output-dir .work/esp32sim-runtime",
+    "python3 tests/network/stopwatch_provisioning/verify_reconnect.py cold-evidence.zip evidence.zip"
+  ],
+  "not_run": [
+    "physical StopWatch and RF",
+    "WPA2 or internet egress",
+    "browser WASM",
+    "retired QEMU lanes",
+    "managed reviewer replay"
+  ],
+  "pinned_run": {
+    "runtime_commit": "92fc06f59b9110187acfffe1721ced11a21520c9",
+    "binary_sha256": "93d248528eb6905827e29e1af6787f72c31e282e252424e1f97230e49619bcf4",
+    "save_reset": {
+      "passes": 5,
+      "trials": 5,
+      "reset_count": 1,
+      "reset_reason": 1,
+      "guest_faults": 0
+    },
+    "defaults": {
+      "stopwatch_uiflow2": "PASS",
+      "cores3_uiflow2": "PASS"
+    },
+    "cold_setup": {
+      "passes": 4,
+      "trials": 5,
+      "fault": "one cold-boot sys_evt stack overflow at 15917 ms after Found AP, then RTC_SW_CPU_RST retry loop"
+    }
+  }
+}

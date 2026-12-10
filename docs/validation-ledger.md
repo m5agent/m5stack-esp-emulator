@@ -63,6 +63,37 @@ trace-on 对照保留在[历史台账](#2026-11-23-原版-s3-watch-同来宾-wpa
 本轮在现行后端复验了原应用的同一配网流程，历史 QEMU 时序差异仍未归因。
 [逐轮证据](evidence/2026-12-10-stopwatch-provisioning/summary.json)
 
+## 2026-12-10 StopWatch 原版保存重启修复
+
+Virtual-device validation。平台本分支，esp32sim `5e5eb596d1506bff3b87c4d524b8af9c0340c080`
+（[fork PR #56](https://github.com/m5agent/esp32sim/pull/56)，按服务补丁构建的二进制
+`abc718de1eeb6c4782b56e19d85687f6b9c3ba011ac7c100d37c3d96484c8177`），原版固件
+`606aac7831cb4ca2bd45fdac40f0755fc918d1c7772caeaafa7965ef72c64bac`。
+根因：请求 `RST_POWERON` 的主机复位只锁存原因码，却保留内部 SRAM 与整个 RTC 域，
+来宾 Wi-Fi 驱动因此面对与断电视图不一致的保留状态；同一次复位后，中继的接入点
+还保留上一会话的 station 关联与队列。保存重启后首启的 STA 连接走 PHY 寄存器写路径，
+寄存器窗口溢出把栈写到 `0x3fcc62a0`，距 2816 字节 `sys_evt` 栈底仅 24 字节，下一次调用
+越过 canary。修复后同一镜像冷启动 5/5、保存重启 5/5（服务 reset 1 次、
+`reset_count=1`、`reset_reason=1`、复位后首启内取址，无 panic/栈溢出/额外
+`RTC_SW_CPU_RST`）、StopWatch 与 CoreS3 默认 UIFlow2 各 1/1；起跑负载 3.49–5.71。
+钉住的 fork head `92fc06f5…` 构建 `93d24852…` 复跑：保存重启 5/5、两款默认
+UIFlow2 1/1，冷启动 4/5；一轮冷启动在门户退出后的 STA 连接仍触发同一 `sys_evt`
+栈溢出并进入 `RTC_SW_CPU_RST` 重试循环，该失败保留。完整串口与堆栈观察见
+[修复证据](evidence/2026-12-10-stopwatch-save-reset/README.md)，先前失败保留在下一节。
+
+## 2026-12-10 StopWatch 原版保存重启失败
+
+Virtual-device validation。平台 `b5defab8855b05b85b0c121f5d4ee716e27d05ce`，
+esp32sim `8c0f0431ec81017cfc0cfaf62835856c13fbe2e9`，二进制
+`315a2ce5b25f31b577213d353c27edf6bfeb649cc8908bb3e01f6c9d7dc398ae`，
+原版固件 SHA-256 `606aac7831cb4ca2bd45fdac40f0755fc918d1c7772caeaafa7965ef72c64bac`。
+独立复审的两轮保存重启均为 FAIL。一次服务 reset 触发 `POWERON`，首轮
+扫描找到 AP 后发生 `sys_evt` 栈溢出，随后来宾以 `RTC_SW_CPU_RST` 自启并
+完成第三次 DORA 和 ARP。原验证在 `6647ee1b…` 上记录一次明确无崩溃的
+保存重启完整串口，两个结果保留各自身份。
+[独立复审](https://github.com/m5agent/agent-work-logs/blob/dc9ec9c00007e01a9737039a6980378c6db708f3/records/m5stack-esp-emulator/2026-12-10-stopwatch-provisioning/followups/2026-12-10-independent-review/report.md)
+· [复现与严格串口门禁](../tests/network/stopwatch_provisioning/README.md)
+
 ## 2026-12-10 原生 Device Service 默认 Wi-Fi
 
 Virtual-device validation。固定 esp32sim `6647ee1b0f923af638447b461299b08086451a7a`，

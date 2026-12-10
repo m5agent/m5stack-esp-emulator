@@ -71,8 +71,18 @@ NanoC6 的官方 UIFlow2 v2.5.5 默认会话在来宾 `machine.reset()` 后不�
 2026-12-10 复验确认现行 esp32sim 的双角色 Wi-Fi 中继支持 Demo Plus 原版门户。
 旧平台缺少 StopWatch 的 profile 准入，以及把门户客户端和实验 STA 接入同一私有
 socketpair 的服务接线。接入后，原版从空 NVS 完成 JSON 提交、退出、STA DHCP 和
-ARP，冷启动串行 10/10 PASS，保存重启重新完成 STA DHCP/ARP
-（virtual-device validation）。[逐轮证据](evidence/2026-12-10-stopwatch-provisioning/summary.json)
+ARP，冷启动串行 10/10 PASS（virtual-device validation）。
+[初次配网证据](evidence/2026-12-10-stopwatch-provisioning/summary.json)
+
+保存重启曾在运行时 `8c0f0431…` 的独立复审中为 FAIL：第一次复位后的扫描找到 AP，
+来宾触发 `sys_evt` 栈溢出，再由 `RTC_SW_CPU_RST` 恢复；该失败样本保留在
+[重启失败证据](validation-ledger.md#2026-12-10-stopwatch-原版保存重启失败)。
+根因是 `RST_POWERON` 主机复位保留了内部 SRAM 与 RTC 域，且中继把已死 station 的
+关联和队列带进新会话；`92fc06f5…` 按 ESP32-S3 TRM §7.1 交付断电语义并丢弃该会话
+状态后，同运行时冷启动 5/5、保存重启 5/5，
+[修复证据](evidence/2026-12-10-stopwatch-save-reset/README.md)。
+来宾 `sys_evt` 栈（2816 字节）在该连接路径上余量很小，其它板型/固件的同类栈余量
+仍按各自实测判定。
 
 历史 QEMU `67e78237…` 的两次 trace-off PARTIAL 发生在门户退出后。该后端已退役，
 其时序差异保留在[历史台账](validation-ledger.md#2026-11-23-原版-s3-watch-同来宾-wpa2-与只读-http)。

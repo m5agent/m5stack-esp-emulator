@@ -62,9 +62,13 @@
 PaperDIY 的原版 CrossPoint 仍需按原 BIN、实际配置输入和同会话应用输出验证网络。
 已具备的原生 STA 板级准入仅关闭关联/DHCP 资格前置，不能替代其 TCP/UDP、
 HTTP 或其它应用语义；[精确前置证据](evidence/2026-11-23-paperdiy-native-sta/summary.json)保留范围。
-StopWatch Demo Plus 原始空 NVS 的 AP 门户提交、退出、STA DHCP 与保存重启回连
-已在现行 esp32sim 上验收。[冷启动证据](validation-ledger.md#2026-12-10-stopwatch-原版冷启动配网迁移至-esp32sim)
-覆盖这份原版与固定开放实验网络。WPA2、浏览器及外网语义需独立验收。先前
+StopWatch Demo Plus 原始空 NVS 的门户提交、退出及 STA DHCP/ARP 已验收。
+保存重启随 esp32sim `92fc06f5…`（fork PR #56）解除阻断：断电复位按断电清除
+SRAM/RTC 域，中继不把已死 station 的关联带进新会话。门禁要求同一会话的一次显式
+复位后直接取得 STA 地址，串口只有一次 `POWERON`，无 panic、任务栈溢出或额外复位；
+同运行时冷启动 5/5、保存重启 5/5。
+[重启复验](validation-ledger.md#2026-12-10-stopwatch-原版保存重启修复)
+覆盖固定开放实验网络。WPA2、浏览器及外网语义需独立验收。先前
 已配网前置、ROI 漂移和空 NVS AP 观察仍保留在[原版对照](evidence/2026-11-23-stopwatch-native-sta/summary.json)。
 
 S3-watch 0.1 (worked) 原版在 native macOS arm64 已完成成熟初态→B 关闭→B
