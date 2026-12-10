@@ -52,7 +52,10 @@ Tab5 本轮为 `NOT RUN`。
 扇区逐字节相等。发送 `usb-msc detach` 后来宾记录 `MSC_REMOVED`。
 停机前取证，`purge=0` 后会话结束且已释放租约和 Flash。
 [固件、镜像、运行时及证据 ZIP 的 SHA-256](evidence/2026-12-11-tab5-usb-msc/summary.json)。
-实体 USB、浏览器来宾与 USB device 模式为 `NOT RUN`。
+独立评审在合并提交 `a9ba0e38` 的原生运行时上重跑同一探针与原版 Maker Fighter，
+复现上述标记；另测只读镜像上的 `WRITE(10)` 只被 USB STALL 拒绝，未返回 SCSI
+写保护 sense（`review_rerun.write_attempt`）。实体 USB、浏览器来宾与 USB device
+模式为 `NOT RUN`。
 
 
 ## 2026-12-10 CoreS3 原厂启动菜单与 USB REPL

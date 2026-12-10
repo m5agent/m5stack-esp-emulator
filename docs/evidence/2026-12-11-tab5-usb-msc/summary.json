@@ -57,7 +57,8 @@
     "physical_usb": "NOT RUN",
     "browser_wasm_guest": "NOT RUN",
     "guest_msc_file_system": "NOT RUN",
-    "usb_device_mode": "NOT RUN"
+    "usb_device_mode": "NOT RUN",
+    "guest_write_attempt": "USB STALL, no SCSI sense: review_rerun.write_attempt records WRITE(10) on the read-only image; MODE SENSE(6) still advertises write protection"
   },
   "hid_control": {
     "status": "PASS",
@@ -97,5 +98,44 @@
     "http_status": 400,
     "code": "invalid_runtime_variant",
     "guest": "NOT RUN"
+  },
+  "review_rerun": {
+    "validation": "virtual-device validation",
+    "by": "independent review, own isolated Device Service instances (127.0.0.1:19110/19112)",
+    "runtime_commit": "a9ba0e3853473b993b9fbd51b62b4ebb0cef24d3",
+    "runtime_note": "Merged fork commit; tree identical to ac8566ec. Rebuilt locally from the runtime lock and service patch, so the binary hash differs from the implementer build by embedded debug paths.",
+    "runtime_binary_sha256": "51356fed0e247082ca09b83d0a62159a5ac78aff105ca9a100966019ed8e82fb",
+    "runtime_rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+    "board": "m5stack-tab5-auto",
+    "firmware_sha256": "1dfbcdafeae2d6419b3dadb40923064ca325d3c9e90850e899cbce30daf2a463",
+    "image_sha256": "5bd764d0b98ca3dc138871bcb2c6b55833eaed74515b636a2c578cc1e9c401c3",
+    "sector_4_sha256": "44e995c3d190d2333a86c96d9c089050039119d1a941caf3d33237eb0da7506b",
+    "serial_markers": [
+      "MSC_PROBE_READY",
+      "MSC_ENUMERATED",
+      "MSC_READ_SECTOR_4_OK",
+      "MSC_REMOVED"
+    ],
+    "controller_transfers": [
+      "[usb-hcd] addr=1 ep=2 out 31/31 bytes",
+      "[usb-hcd] addr=1 ep=1 in 512/512 bytes",
+      "[usb-hcd] addr=1 ep=1 in 13/512 bytes"
+    ],
+    "evidence_zip_sha256": "61fd3a3f1775308348dece09a2d1d8fedfa3fb68b28d1912c65fec8c040193b6",
+    "write_attempt": {
+      "command": "SCSI WRITE(10) LBA 4, one block",
+      "result": "USB STALL (transfer status 4), no CSW and no REQUEST SENSE DATA PROTECT",
+      "session_after": "detach accepted, guest reported MSC_REMOVED, attach and detach remain accepted",
+      "probe_firmware_sha256": "66ee8cdfea4e363db8591959844b137deff50d8ee59c45ba81698c14a2fd736e"
+    },
+    "hid_control": {
+      "firmware_artifact_sha256": "d96962362b262bcc4e5abcf6a720a2de1a53f0869c87916fd3f798eb845e08b6",
+      "firmware_sha256": "4da826b590d879ccb7728b20257c1847a8093868eb2752600994f1242438bdeb",
+      "serial_marker": "usb: joystick connected: (no name) (1209:0001, HID, 8 buttons)",
+      "hid_interrupt_in_count": 6,
+      "evidence_zip_sha256": "d35bfcdbad0fc8f68d375d6a93d29803b91aea4340b56984eb2dac818cfa58e1"
+    },
+    "earlier_candidate_run_zip_sha256": "89f7785cd420fe0ef1da8a122d75008d700a67f77a5e5eb6e9f8cd3e0828f8d1",
+    "hid_note": "The Maker Fighter re-run used the candidate tree ac8566ec, which is identical to the merged commit."
   }
 }
