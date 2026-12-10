@@ -1,6 +1,6 @@
 # 运行时模型缺口登记
 
-日期：`2026-12-10`
+日期：`2026-12-11`
 
 本文是“固件行为与模拟器模型不一致”时的统一登记页。它记录已经复现的
 运行时能力缺口、关闭证据、责任边界和剩余验收条件；当前总体能力见
@@ -349,8 +349,9 @@ Device Service 1.99 的原版只读追踪确认 DCS `0x00` 请求到达 DSI 发�
 ### Tab5：原版 Flash 可见性、跨核暂停与等待
 
 2026-12-09 退役冻结 esp-emu 的 CPU1 交接、缓存窗口、指令批量及 Part 专属诊断。
-下列诊断属旧后端。98TAB5 普通冷启及 M5TabOS 的对应板型路径在 esp32sim
-尚未验证。UserDemo 已有[esp32sim 自动面板与触摸证据](validation-ledger.md#2026-12-03-tab5-原生自动面板选择)
+下列诊断属旧后端。[esp32sim 原版冷启](evidence/2026-12-11-tab5-stock-98tab5-m5tabos/README.md)已覆盖
+98TAB5 1.3.0 和 M5TabOS 0.9.2 的自动面板档案。GT911 等其他档案的结果
+按原版版本和会话单独验收。UserDemo 已有[esp32sim 自动面板与触摸证据](validation-ledger.md#2026-12-03-tab5-原生自动面板选择)
 和[成对播放审查](validation-ledger.md#2026-12-01-tab5-原生播放审查)，各自按原会话及运行时判定。
 
 - **98TAB5** 在 CPU0 应用入口和 CPU1 ROM 交接可读到正确的 DROM/IROM。
@@ -374,6 +375,30 @@ Device Service 1.99 的原版只读追踪确认 DCS `0x00` 请求到达 DSI 发�
   的 codec 路由，通过仅匹配原版哈希的控制模型恢复启动与数字音频。
   [原版与静音对照](evidence/2026-11-18-tab5-stock-frame-comparison/userdemo-native-speaker-summary.json)已确认出帧和 I²S1 扬声器。[原版双麦录制与回放](validation-ledger.md#2026-11-19-tab5-userdemo-原版双麦录制与回放)覆盖同固件的数字麦克风输入，其他固件及物理接口继续验证。
   [两份原版现场](evidence/2026-11-18-tab5-stock-frame-comparison/tab5-startup-paths-summary.json)
+
+### Tab5：ESP-Hosted Bluetooth
+
+**OPEN。** 当前 ESP-Hosted 2.0.13 C6 sidecar 构建显式关闭 `CONFIG_BT_ENABLED`。
+98TAB5 BLE HID 与 M5TabOS BLE 应用需要经 P4↔C6 Hosted 传输访问 C6 控制器。
+关闭条件包括在有 Bluetooth 的 sidecar 上记录双向 HCI 及原版的键盘事件或
+BLE 扫描/连接结果，并复验 Hosted Wi-Fi。
+[sidecar 构建配置](https://github.com/m5agent/esp32sim/blob/7dfcf70e49b823fc0df33ba2ea5f3861b94b54bf/tools/tab5/build-c6-wlan.sh) · [原版冷启动范围](evidence/2026-12-11-tab5-stock-98tab5-m5tabos/README.md)
+
+### Tab5：PPA 填充输出格式
+
+**OPEN。** P4 PPA 的固定像素填充（`BLEND_FIX_PIXEL`）按 `BLEND_TX_CM` 输出格式
+转换并写出固定像素。esp32sim `7dfcf70e` 的模型按输出字节数从寄存器低位直接截取：
+RGB565 取低 2 字节、GRAY8 取低 1 字节，不做 ARGB8888 到输出格式的打包。ESP-IDF
+`ppa_transform` 示例以 RGB565 输出填充 ARGB8888 `0xFF,0xD0,0x00`，其硬件校验用
+`golden_result.ppm` 的边框为 RGB(255,211,0)，即实际引擎完成了转换；同一输入在模型中
+会写成 `0xD000`。M5TabOS 0.9.2 用同一路径自检（ARGB8888 `0xFF080C18` 对应
+RGB565 `0x0863`），串口记录
+`preenchimento por PPA escreveu 0c18 em vez de 0863` 后改用 CPU 清屏。
+该固件的回退路径使画面完整，因此不能据此判定硬件填充可用；物理 Tab5 未重测。
+关闭条件：设备级用例令 PPA 以 `0xFF080C18` 填充 RGB565 输出得到 `0x0863`，并覆盖
+GRAY8 的 rgb2gray 系数；重跑 M5TabOS 0.9.2 确认串口出现
+`limpeza de tela por hardware (PPA) testada e funcionando` 且无该错误。
+[IDF 示例 golden](https://github.com/espressif/esp-idf/blob/d59e7cf1e6aae383cfccb41a9c9994a5e9abf47c/examples/peripherals/ppa/ppa_transform/golden_result.ppm) · [模型](https://github.com/m5agent/esp32sim/blob/7dfcf70e49b823fc0df33ba2ea5f3861b94b54bf/esp-periph/src/ppa.rs) · [串口证据](evidence/2026-12-11-tab5-stock-98tab5-m5tabos/README.md)
 
 ### CoreMatrix C158：C61 官方固件运行边界
 

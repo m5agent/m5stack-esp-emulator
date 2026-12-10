@@ -1,6 +1,6 @@
 # 验证证据台账
 
-日期：`2026-12-10`
+日期：`2026-12-11`
 
 Unit 历史原始归档未迁入精简源码分支。下方外部链接固定到旧提交，记录中的
 PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证据说明](evidence-retention.md)。
@@ -13,6 +13,35 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 所有未明确标为 hardware validation 的结果都是 virtual-device validation。
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
+
+## 2026-12-11 Tab5 原版 98TAB5 与 M5TabOS 冷启动
+
+Virtual-device validation。原生 Device Service 基线 `b389de28`，Tab5 自动面板
+`m5stack-tab5-auto`、esp32sim `7dfcf70e`、P4 可执行文件 `970e9ec4…`。
+独立会话均从 16 MiB 原版规范化 Flash 冷启，每次 1 次 P4 启动，0 次后续 P4
+复位、0 次 panic。
+
+- **98TAB5 1.3.0**，下载 `ea4fb088…`、规范化 `35c63632…`。无卡在 18.747 秒
+  显示 `No system disk. Insert one and reset.`。无卡 State Save 在 39.582 秒显示
+  `No SD card.`。附 32 MiB FAT16 的独立会话经
+  USB F11 在 32.593 秒显示含 `HDD.NHD` 的 98TAB5 菜单。同一固件的独立
+  合成 NHD 对照在 18.750 秒显示 `IDE MASTER OK`，覆盖实际 IDE 引导块读回。
+- **M5TabOS 0.9.2**，下载 `f880f4cf…`、规范化 `92007109…`。串口记录
+  `M5Tab5 ST touch FW version 03` 与 `M5tabOS 0.9.2 iniciado - boot concluido`。
+  复跑在 15.001 秒显示离线主页和状态栏。两次触摸分别在 34.401 秒进入
+  `Ajustes`、46.616 秒返回主页，同会话串口确认 Settings 打开与关闭。串口另记录
+  PPA 填充自检不符后回退 CPU 清屏，属 [PPA 填充输出格式](runtime-model-gap-register.md#tab5ppa-填充输出格式)模型缺口。
+
+同会话帧尺寸为 720 × 1280。先取得串口、帧和 QOM 的 ZIP，再以 `purge=0` 停机，
+历史可读，虚拟 Flash 已释放。Camera、BLE、ESP-NOW、其他面板档案、浏览器和物理
+Tab5 本轮为 `NOT RUN`。
+[固件与运行时 SHA-256、完整帧哈希、输入与复现命令](evidence/2026-12-11-tab5-stock-98tab5-m5tabos/README.md)。
+
+独立复验在同一平台提交和 esp32sim `7dfcf70e` 上另起 Device Service 实例重跑：
+98TAB5 无卡在 18.663 秒得到同一 `166763d0…` 缺盘帧；M5TabOS 离线向导后约
+16.0 秒进入主页，`Ajustes` 帧与上表同为 `cbf7604547d9…`，返回主页帧与进入前一致。
+主页的 mesh 连线逐会话随机，像素哈希跨会话不固定；两轮均只加载一次 P4 应用、
+无后续复位。
 
 ## 2026-12-10 CoreS3 原厂启动菜单与 USB REPL
 
