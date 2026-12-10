@@ -264,6 +264,10 @@ def _dhcp_options(payload: bytes) -> dict[str, int | str]:
             message_type = DHCP_MESSAGE_TYPES.get(value[0])
             if message_type is not None:
                 result["message_type"] = message_type
+        elif option == 3 and length >= 4 and length % 4 == 0:
+            router = _ipv4_text(value, 0)
+            if router:
+                result.setdefault("router", router)
         elif option == 50 and length == 4:
             requested = _ipv4_text(value, 0)
             if requested:
@@ -323,6 +327,12 @@ def _dhcp(
     assigned = _ipv4_text(payload, 16)
     current = _ipv4_text(payload, 12)
     options = _dhcp_options(payload)
+    ack = {}
+    if (
+        operation == 2 and source_port == 67 and destination_port == 68
+        and options.get("message_type") == "ACK"
+    ):
+        ack["ack"] = {"address": assigned, "router": options.get("router")}
     return {
         "direction": direction,
         "xid": payload[4:8].hex(),
@@ -330,6 +340,7 @@ def _dhcp(
         "client_address": assigned or current,
         "requested_ip": options.get("requested_ip"),
         "server_id": options.get("server_id"),
+        **ack,
         **{
             key: options[key]
             for key in ("lease_seconds", "t1_seconds", "t2_seconds")
@@ -342,6 +353,7 @@ def summarize_pcap(
     path: Path,
     *,
     include_dns_names: bool = True,
+    include_dhcp_ack: bool = False,
     max_flows: int = MAX_RECORDED_FLOWS,
     record_start_offset: int | None = None,
     fixture_tcp_ports: set[int] | None = None,
@@ -635,6 +647,8 @@ def summarize_pcap(
                         ):
                             if dhcp.get(key) is not None:
                                 transaction[key] = dhcp[key]
+                        if include_dhcp_ack and "ack" in dhcp:
+                            transaction["ack"] = dhcp["ack"]
                         if (
                             direction == "reply"
                             and message_type == "ACK"

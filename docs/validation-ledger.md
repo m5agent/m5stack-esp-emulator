@@ -43,6 +43,17 @@ Tab5 本轮为 `NOT RUN`。
 主页的 mesh 连线逐会话随机，像素哈希跨会话不固定；两轮均只加载一次 P4 应用、
 无后续复位。
 
+## 2026-12-11 NanoC6 Wi-Fi/BLE 共存 R1
+
+Virtual-device validation。原轮按 SoftAP 子网假设要求 `192.168.4.2`，
+实际 DHCP 分配 `10.0.2.15`。原判据 FAIL 保留，归因为夹具判据错误。
+校正轮使用同会话 DHCP ACK 验证 UART0 租约和 router `10.0.2.2`。来宾
+收到 ICMP seq 1，随后 BLE 连接并读到 ATT 值 `00`，在链路保持时继续收到
+ICMP seq 2、3、4，再由中心断开。无 BLE、无 Wi-Fi 两路负控亦通过。
+独立 CLI 记录共存定时器、优先级及中断访问。共享时隙、物理 RF 和浏览器
+WASM 为 NOT RUN。
+[镜像、ELF、会话、负控和寄存器证据](evidence/2026-12-11-c6-wifi-ble-coex/README.md)。
+
 ## 2026-12-11 Tab5 USB Host MSC 会话拔插
 
 **Virtual-device validation.** 隔离 Device Service 通过

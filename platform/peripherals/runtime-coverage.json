@@ -97,6 +97,11 @@
       "test": "tests/uiflow2/nanoc6_hci_ble/run_test.py",
       "evidence": "tests/uiflow2/nanoc6_hci_ble/evidence-2026-10-23.json"
     },
+    "nanoc6-wifi-ble-coex": {
+      "device": "nanoc6",
+      "test": "tests/firmware/c6_coex/run_service.py",
+      "evidence": "docs/evidence/2026-12-11-c6-wifi-ble-coex/summary.json"
+    },
     "nanoc6-native-ble-advertising": {
       "device": "nanoc6",
       "test": "tests/firmware/esp32c6_ble_advertising/run_probe.py",
@@ -742,6 +747,9 @@
       "rgb-led",
       "ir-tx-c6"
     ],
+    "nanoc6-wifi-ble-coex": [
+      "ble-advertising-c6"
+    ],
     "nanoc6-native-ble-advertising": [
       "ble-advertising-c6"
     ],
@@ -1280,6 +1288,7 @@
         "nanoc6-peripherals",
         "nanoc6-hci-ble",
         "nanoc6-native-ble-advertising",
+        "nanoc6-wifi-ble-coex",
         "nanoc6-usb-serial-jtag",
         "nanoc6-zigbee-lifecycle"
       ],
@@ -1537,7 +1546,7 @@
     }
   },
   "models": {
-    "ble-advertising-c6": {"external": ["nanoc6-native-ble-advertising"]},
+    "ble-advertising-c6": {"external": ["nanoc6-native-ble-advertising", "nanoc6-wifi-ble-coex"]},
     "unit-roller485": {"external": ["cores3-native-roller", "core2-native-roller"]},
     "unit-roller485-lite": {"external": ["cores3-native-roller"]},
     "unit-rollercan": {"external": ["cores3-native-roller", "core2-native-rollercan"]},

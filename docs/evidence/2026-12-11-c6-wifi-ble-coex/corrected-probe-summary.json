@@ -1,0 +1,1141 @@
+{
+  "trace_sha256": "f492f52f0d0884ca914057bffd17923e2c84d0da0058689d893913b46b41a1c4",
+  "trace_bytes": 74911787,
+  "coex_function_mmio": [
+    {
+      "op": "rd",
+      "addr": "0x600a4ca8",
+      "symbol": "pm_coex_slice_timeout_process",
+      "count": 7,
+      "values": {
+        "0x00000000": 7
+      },
+      "generic_dispatch": false
+    },
+    {
+      "op": "wr",
+      "addr": "0x600a4ca8",
+      "symbol": "pm_coex_slice_timeout_process",
+      "count": 7,
+      "values": {
+        "0x000e0000": 7
+      },
+      "generic_dispatch": false
+    },
+    {
+      "op": "rd",
+      "addr": "0x600a4dd8",
+      "symbol": "hal_coex_pti_init",
+      "count": 1,
+      "values": {
+        "0x00000000": 1
+      },
+      "generic_dispatch": false
+    },
+    {
+      "op": "wr",
+      "addr": "0x600a4dd8",
+      "symbol": "hal_coex_pti_init",
+      "count": 1,
+      "values": {
+        "0x00000020": 1
+      },
+      "generic_dispatch": false
+    },
+    {
+      "op": "rd",
+      "addr": "0x600ad000",
+      "symbol": "pm_coex_recalculate_wifi_time_slice",
+      "count": 7,
+      "values": {
+        "0x00000000": 7
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "rd",
+      "addr": "0x600af008",
+      "symbol": "coex_hw_timer_freq_set",
+      "count": 2,
+      "values": {
+        "0x00000000": 1,
+        "0x00000004": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "rd",
+      "addr": "0x600af008",
+      "symbol": "coex_hw_timer_tick_get",
+      "count": 32,
+      "values": {
+        "0x00000314": 32
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "rd",
+      "addr": "0x600af008",
+      "symbol": "modem_clock_hal_deselect_all_coex_lpclk_source",
+      "count": 4,
+      "values": {
+        "0x00000000": 4
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af008",
+      "symbol": "coex_hw_timer_freq_set",
+      "count": 2,
+      "values": {
+        "0x00000004": 1,
+        "0x00000314": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af008",
+      "symbol": "modem_clock_hal_deselect_all_coex_lpclk_source",
+      "count": 4,
+      "values": {
+        "0x00000000": 4
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "rd",
+      "addr": "0x600af018",
+      "symbol": "coex_hw_clear_reg",
+      "count": 2,
+      "values": {
+        "0x00000001": 1,
+        "0x00000003": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "rd",
+      "addr": "0x600af018",
+      "symbol": "modem_clock_coex_configure",
+      "count": 13,
+      "values": {
+        "0x00000001": 7,
+        "0x00000003": 6
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af018",
+      "symbol": "coex_hw_clear_reg",
+      "count": 2,
+      "values": {
+        "0x00000003": 1,
+        "0x00000001": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af018",
+      "symbol": "modem_clock_coex_configure",
+      "count": 13,
+      "values": {
+        "0x00000003": 7,
+        "0x00000001": 6
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "rd",
+      "addr": "0x600af400",
+      "symbol": "coex_hw_timer_set",
+      "count": 24,
+      "values": {
+        "0x1500a000": 18,
+        "0x15013ffc": 3,
+        "0x00000000": 1,
+        "0x10000000": 1,
+        "0x15000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af400",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x00000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af400",
+      "symbol": "coex_hw_timer_set",
+      "count": 24,
+      "values": {
+        "0x1500a000": 19,
+        "0x15013ffc": 3,
+        "0x10000000": 1,
+        "0x15000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "rd",
+      "addr": "0x600af404",
+      "symbol": "coex_hw_timer_set",
+      "count": 8,
+      "values": {
+        "0x00000000": 8
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af404",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x00000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af404",
+      "symbol": "coex_hw_timer_set",
+      "count": 8,
+      "values": {
+        "0x00000000": 8
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "rd",
+      "addr": "0x600af408",
+      "symbol": "coex_hw_timer_disable",
+      "count": 13,
+      "values": {
+        "0x00000001": 8,
+        "0x00000000": 5
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "rd",
+      "addr": "0x600af408",
+      "symbol": "coex_hw_timer_enable",
+      "count": 8,
+      "values": {
+        "0x00000000": 8
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af408",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x00000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af408",
+      "symbol": "coex_hw_timer_disable",
+      "count": 13,
+      "values": {
+        "0x00000000": 13
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af408",
+      "symbol": "coex_hw_timer_enable",
+      "count": 8,
+      "values": {
+        "0x00000001": 8
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "rd",
+      "addr": "0x600af40c",
+      "symbol": "coex_hw_timer_disable",
+      "count": 13,
+      "values": {
+        "0x00000000": 9,
+        "0x00000001": 4
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "rd",
+      "addr": "0x600af40c",
+      "symbol": "coex_hw_timer_enable",
+      "count": 8,
+      "values": {
+        "0x00000001": 8
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af40c",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x00000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af40c",
+      "symbol": "coex_hw_timer_disable",
+      "count": 13,
+      "values": {
+        "0x00000001": 13
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af40c",
+      "symbol": "coex_hw_timer_enable",
+      "count": 8,
+      "values": {
+        "0x00000000": 8
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af410",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x00000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af414",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x00000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "rd",
+      "addr": "0x600af418",
+      "symbol": "coex_hw_timer_disable",
+      "count": 11,
+      "values": {
+        "0x00000000": 11
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af418",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x00000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af418",
+      "symbol": "coex_hw_timer_disable",
+      "count": 11,
+      "values": {
+        "0x00000000": 11
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "rd",
+      "addr": "0x600af41c",
+      "symbol": "coex_hw_timer_disable",
+      "count": 11,
+      "values": {
+        "0x00000001": 10,
+        "0x00000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af41c",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x00000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af41c",
+      "symbol": "coex_hw_timer_disable",
+      "count": 11,
+      "values": {
+        "0x00000001": 11
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af420",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x00000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af424",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x00000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "rd",
+      "addr": "0x600af428",
+      "symbol": "coex_hw_timer_disable",
+      "count": 13,
+      "values": {
+        "0x00000000": 13
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af428",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x00000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af428",
+      "symbol": "coex_hw_timer_disable",
+      "count": 13,
+      "values": {
+        "0x00000000": 13
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "rd",
+      "addr": "0x600af42c",
+      "symbol": "coex_hw_timer_disable",
+      "count": 13,
+      "values": {
+        "0x00000001": 12,
+        "0x00000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af42c",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x00000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af42c",
+      "symbol": "coex_hw_timer_disable",
+      "count": 13,
+      "values": {
+        "0x00000001": 13
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af430",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x00000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af434",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x00000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "rd",
+      "addr": "0x600af438",
+      "symbol": "coex_hw_timer_disable",
+      "count": 4,
+      "values": {
+        "0x00000000": 4
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af438",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x00000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af438",
+      "symbol": "coex_hw_timer_disable",
+      "count": 4,
+      "values": {
+        "0x00000000": 4
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "rd",
+      "addr": "0x600af43c",
+      "symbol": "coex_hw_timer_disable",
+      "count": 4,
+      "values": {
+        "0x00000001": 3,
+        "0x00000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af43c",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x00000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af43c",
+      "symbol": "coex_hw_timer_disable",
+      "count": 4,
+      "values": {
+        "0x00000001": 4
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af440",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x00000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af444",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x00000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af448",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x00000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af44c",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x00000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af450",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x00000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af454",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x00000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af458",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x00000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af45c",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x00000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af460",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x00000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af464",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x00000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af468",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x00000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af46c",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x00000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af470",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x00000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af474",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x00000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af478",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x00000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af47c",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x00000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af480",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x00000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af484",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x00000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af488",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x00000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af48c",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x00000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af490",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x00000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af494",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x00000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af498",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x00000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af49c",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x40000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af4a0",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x00000001": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af4a4",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x00000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af4a8",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x00000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af4ac",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x00000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af4b0",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x00000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af4b4",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x00000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af4b8",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x00000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af4bc",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x00000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af4c0",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x00000001": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af4c4",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x00000002": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af4c8",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x00000003": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af4cc",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x00000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af4d0",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x00000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af4d4",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x00000000": 1
+      },
+      "generic_dispatch": true
+    },
+    {
+      "op": "wr",
+      "addr": "0x600af4d8",
+      "symbol": "coex_hw_clear_reg",
+      "count": 1,
+      "values": {
+        "0x00000000": 1
+      },
+      "generic_dispatch": true
+    }
+  ],
+  "blocks": {
+    "MODEM_BB": {
+      "storage_path": {
+        "rd": "0c0 0c8 0d4 410 414 420 424 42c 44c 450 460 468 46c 470 474 478 47c 480 484 488 48c 490 810 81c 824 828 82c 830 8c8 8e0 8e4 8e8 8ec 8f0 8f4 8f8 8fc 900 904 90c 910 914 958",
+        "wr": "0c8 0cc 0d0 0d4 0d8 0dc 0e0 410 414 418 420 424 42c 44c 450 460 468 46c 470 474 810 814 818 81c 820 8c8 8cc 8d0 8d4 8e0 8e4 8e8 8ec 8f0 8f4 8f8 8fc 900 904 90c 910 914 958"
+      },
+      "other": {
+        "rd": "0cc 418 4a0 814",
+        "wr": "0c0"
+      }
+    },
+    "BLE_MAC": {
+      "storage_path": {
+        "rd": "304 314 650 654 858 870 908 90c 91c 928 938 94c 950 954 958 95c 980 a08 a0c b04 b20 ffc",
+        "wr": "034 038 134 304 314 538 650 654 800 80c 810 844 858 85c 870 874 880 8a0 8a4 8a8 8ac 8fc 908 90c 91c 940 94c 950 954 958 95c 980 a08 a0c b00 b20 b24 ff0"
+      },
+      "other": {
+        "rd": "30c 31c 550 900 904 924",
+        "wr": "028 02c 030 308 318 928"
+      }
+    },
+    "WIFI_MAC": {
+      "storage_path": {
+        "rd": "004 00c 014 020 028 02c 034 038 03c 048 060 068 070 07c 080 090 094 098 09c 0d8 0dc 0e0 0e4 0f8 0fc 100 104 10c 110 114 118 11c 2cc 2d0 2d4 2fc 308 3ac 3b4 400 408 40c 410 414 418 41c 420 424 428 42c 430 434 438 440 44c 458 470 474 800 810 814 c1c c20 c24 c2c c34 c38 c40 c54 c58 c60 c78 c7c c80 c84 c88 c8c c98 c9c ca4 ca8 cbc cf4 d04 d14 d24 d30 d34 d40 d44 d50 d54 d60 d64 d68 d6c db8 dd0 dd4 dd8 de0 df8",
+        "wr": "000 004 00c 010 014 020 028 02c 034 038 03c 048 05c 060 064 068 06c 070 07c 098 09c 0d8 0dc 0e0 0e4 0f8 0fc 100 104 10c 110 114 118 11c 120 124 128 12c 130 134 13c 140 144 148 14c 150 158 15c 160 164 168 16c 2cc 2d0 2d4 2fc 308 400 408 40c 410 414 418 41c 420 424 428 42c 430 434 438 440 444 44c 450 458 470 474 800 804 808 80c 810 814 c1c c20 c24 c2c c38 c40 c54 c58 c60 c78 c7c c80 c84 c88 c8c c98 c9c ca4 ca8 cbc cf4 d04 d14 d24 d30 d34 d40 d44 d50 d54 d60 d64 d68 dd0 dd4 dd8 ddc de0 df8"
+      },
+      "other": {
+        "rd": "084 088 08c c48 c70 cb4 cb8 ddc",
+        "wr": "080 084 c4c cb4 d6c"
+      }
+    },
+    "WIFI_MAC_HI": {
+      "storage_path": {
+        "rd": "190 204 278 2ec 330 360 3a4 3d4 418 448 48c 490 4bc 4d0 4e0 4e8 4ec 4f4 800 804 808 80c 810 814",
+        "wr": "190 204 278 2ec 330 360 3a4 3d4 418 448 488 48c 490 4ac 4bc 5f0 5f4 5f8 5fc 600 604 608 60c 610 614 618 61c 620 624 628 62c 630 634 638 63c 640 644 648 64c 650 654 658 65c 660 664 668 66c 670 674 678 67c 680 684 688 68c 690 694 698 69c 6a0 6a4 6a8 6ac 6b0 6b4 6b8 6bc 6c0 6c4 6c8 6cc 6d0 6d4 6d8 6dc 6e0 6e4 6e8 6ec 6f0 6f4 6f8 6fc 700 704 708 70c 710 714 718 71c 720 724 728 72c 730 734 738 73c 740 744 748 74c 750 754 758 75c 760 764 768 76c 770 774 778 77c 780 784 788 78c 790 794 798 79c 7a0 7a4 7a8 7ac 7b0 7b4 7b8 7bc 7c0 7c4 7c8 7cc 800 804 808 80c 810 814 818 81c 820 824 828 82c 830 834 838 83c 840 844 848 84c 8a0 8a4 8a8 8ac 8b0 8b4 8b8 8bc 8c0 8c4 8c8 8cc 8d0 8d4 8d8 8dc 8e0 8e4 8e8 8ec"
+      },
+      "other": {
+        "rd": "",
+        "wr": ""
+      }
+    },
+    "MODEM_SYSCON": {
+      "storage_path": {
+        "rd": "804 80c 810 814 81c",
+        "wr": "804 80c 810 814 81c"
+      },
+      "other": {
+        "rd": "400 4b8 4c4",
+        "wr": "400 404 408 40c 410 414 418 41c 420 424 4b8"
+      }
+    },
+    "MODEM_LPCON": {
+      "storage_path": {
+        "rd": "004 008 00c 010 018 020 400 404 408 40c 418 41c 428 42c 438 43c",
+        "wr": "004 008 00c 010 018 020 400 404 408 40c 410 414 418 41c 420 424 428 42c 430 434 438 43c 440 444 448 44c 450 454 458 45c 460 464 468 46c 470 474 478 47c 480 484 488 48c 490 494 498 49c 4a0 4a4 4a8 4ac 4b0 4b4 4b8 4bc 4c0 4c4 4c8 4cc 4d0 4d4 4d8"
+      },
+      "other": {
+        "rd": "",
+        "wr": ""
+      }
+    }
+  },
+  "repeat_reads": [
+    {
+      "address": "0x600a708c",
+      "pc": "0x420de594",
+      "symbol": "phy_check_rx_sat",
+      "value": "0x00000000",
+      "longest_contiguous_reads": 100
+    },
+    {
+      "address": "0x600a8060",
+      "pc": "0x420db44e",
+      "symbol": "rate_to_index",
+      "value": "0x00000000",
+      "longest_contiguous_reads": 35
+    }
+  ],
+  "irq_cpu_lines": {
+    "1": {
+      "taken": 134,
+      "mapped_sources": [
+        0,
+        2
+      ]
+    },
+    "5": {
+      "taken": 62,
+      "mapped_sources": [
+        59
+      ]
+    },
+    "8": {
+      "taken": 757,
+      "mapped_sources": [
+        22
+      ]
+    },
+    "9": {
+      "taken": 894,
+      "mapped_sources": [
+        57
+      ]
+    },
+    "13": {
+      "taken": 286,
+      "mapped_sources": [
+        4
+      ]
+    }
+  },
+  "irq_source_5_6_8_9_10_map_writes": {
+    "5": [
+      [
+        0,
+        "intr_matrix_set"
+      ]
+    ],
+    "6": [
+      [
+        0,
+        "intr_matrix_set"
+      ]
+    ],
+    "8": [
+      [
+        0,
+        "intr_matrix_set"
+      ]
+    ],
+    "9": [
+      [
+        0,
+        "intr_matrix_set"
+      ]
+    ],
+    "10": [
+      [
+        0,
+        "intr_matrix_set"
+      ]
+    ]
+  },
+  "ble_att": {
+    "[ble-att] value=00 text=\"\\0\"": 1
+  },
+  "runtime_summary": [
+    "[emu] stop: Halted — 1440000000 insns in 25.1s wall = 57.4 Minsn/s; emulated 9.000s (1440000000 cycles); 0 exceptions, 2133 interrupts",
+    "[emu] wifi: 36 frames sent by the station, 103 received (0 dropped: no descriptor, 1 before the receive ring was set up); AP: 87 beacons, 6 probe responses, 14 data frames from the station, state Associated",
+    "[emu] net: 1 DHCP leases, 1 ARP replies, 0 DNS answers, 0 NTP answers, 0 TCP refused, 4 pings, 0 frames ignored"
+  ],
+  "validation": "virtual-device validation",
+  "lane": "esp32sim CLI diagnostic replay",
+  "device": "nanoc6",
+  "firmware_sha256": "eefdd3d44e238f3c95d776a7a4b4af94ac6cf573cc041184e0c99fc811d705ff",
+  "elf_sha256": "0ba1e0038bbd6a6618dc2df6e37a841d7b904363ed8e6fe8fe581ffb5429d344",
+  "runtime": {
+    "commit": "7dfcf70e49b823fc0df33ba2ea5f3861b94b54bf",
+    "binary_sha256": "5c3d56f00fbde26c839a71464c3677d187e1b8bb610809a4085f8dac7081008e",
+    "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+    "board": "m5stack-nanoc6"
+  },
+  "script_sha256": "699399a4da07797f6294070726e0cbbeb3543aa25c023829ea469fd8cfef90b5",
+  "serial_sha256": "82f8d80ccfe6c769bd25bf2992d65e62204ce913dc97959720e8e491fab4a76b",
+  "pcap": {
+    "bytes": 2970,
+    "sha256": "e8c2457dc0f44a6d2f2b8754ccf15dbc9740036d98302b6983c9611d55b6266b",
+    "dhcp_messages": [
+      "Discover",
+      "Offer",
+      "Request",
+      "ACK"
+    ],
+    "ack": {
+      "xid": "defb8b7a",
+      "address": "10.0.2.15",
+      "router": "10.0.2.2"
+    },
+    "icmp_echo_requests": 4,
+    "icmp_echo_replies": 4,
+    "paired_icmp_sequences": [
+      256,
+      512,
+      768,
+      1024
+    ]
+  }
+}
