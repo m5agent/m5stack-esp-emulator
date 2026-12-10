@@ -82,7 +82,7 @@ class Esp32SimTests(unittest.TestCase):
             alias, second, *addresses, {**addresses[0], "name": "Cloud.Example."},
         ]), [])
 
-    def test_executable_measurement_includes_all_app_slots_without_covering_vfs(self):
+    def test_executable_measurement_includes_all_app_slots_without_ota_state_or_vfs(self):
         image = bytes(0x10000)
         table = {"valid": True, "offset": 0x8000, "partitions": [
             {"type": 0, "subtype": 0, "offset": 0xB000, "size": 0x1000},
@@ -92,12 +92,15 @@ class Esp32SimTests(unittest.TestCase):
         ]}
         expected = runtime.cloud_flash_measurements(image, table)
         self.assertEqual([row[:2] for row in expected],
-                         [(0, 0x9000), (0x9000, 0x2000), (0xB000, 0x1000), (0xC000, 0x1000)])
-        for offset in (0x1000, 0x8000, 0xAFFE, 0xB007, 0xC000, 0xD000):
+                         [(0, 0x9000), (0xB000, 0x1000), (0xC000, 0x1000)])
+        for offset in (0x1000, 0x8000, 0xB007, 0xC000, 0xD000):
             with self.subTest(offset=offset):
                 changed = image[:offset] + b"A" + image[offset + 1:]
                 measured = runtime.cloud_flash_measurements(changed, table)
                 self.assertEqual(measured == expected, offset == 0xD000)
+        # The OTA selection sector is boot state: a selection write keeps the same executable set.
+        selected = image[:0x9000] + b"\x01\x00\x00\x00" * 1024 + image[0xA000:]
+        self.assertEqual(runtime.cloud_flash_measurements(selected, table), expected)
 
     def test_cloud_resolver_runs_once_per_name_for_multiple_ports(self):
         endpoints = [{"name": "cloud.example", "protocol": "tcp", "port": port} for port in (80, 1883)]

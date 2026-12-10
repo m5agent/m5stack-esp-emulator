@@ -187,10 +187,14 @@ padding. Source composition and live programming verify the official base
 hash and compare its executable regions with the prepared image.
 
 The runtime checks the session's actual bootloader and partition-table
-sectors, OTA selection data, and every application slot, including empty
-OTA slots. An overlapping Flash program or erase immediately revokes the
-lease's grant and resets its TCP flows. Future DNS and connections use the
-local-only network. On reset the runtime re-measures the bound regions.
+sectors and every application slot, including empty OTA slots. The OTA
+selection sector is boot state rather than executable Flash: it only chooses
+among those measured slots, so a bootloader's first-boot selection write (a
+factory-less ESP-Hosted C6 with erased otadata does one on every fresh image)
+does not withdraw the grant. An overlapping Flash program or erase in an
+executable region immediately revokes the lease's grant and resets its TCP
+flows. Future DNS and connections use the local-only network. On reset the
+runtime re-measures the bound regions.
 Revocation is final for a lease, even if the same bytes are written back.
 Every chip that binds the watch reports each physical array write to it: the
 SPI flash controller's program and erase commands, the launcher's image and

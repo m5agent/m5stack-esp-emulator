@@ -344,12 +344,18 @@ def recognizes_cloud_image(device_id, *image_sha256s):
 
 
 def cloud_flash_measurements(image, table):
-    """Physical boot sectors, OTA selection state and all app slots, including empty slots."""
+    """Physical boot sectors and every app slot, including empty slots.
+
+    The OTA selection sector is boot state, not executable Flash: it only
+    chooses among application slots that are all measured here, so writing it
+    cannot introduce unmeasured code. An ESP-Hosted C6 bootloader synthesises
+    that selection on an OTA-less first boot.
+    """
     boot_end = table["offset"] + 4096
     partitions = table["partitions"]
     ranges = [(0, boot_end)]
     ranges.extend((part["offset"], part["size"]) for part in partitions
-                  if part["type"] in {0, 2, 3} or (part["type"], part["subtype"]) == (1, 0))
+                  if part["type"] in {0, 2, 3})
     if not table["valid"] or not any(part["type"] == 0 for part in partitions):
         return []
     if any(start < 0 or size <= 0 or start + size > len(image) for start, size in ranges):

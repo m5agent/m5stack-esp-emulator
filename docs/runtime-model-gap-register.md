@@ -47,12 +47,17 @@ Tab5 的原生默认 STA 使用板载 C6 的 ESP-Hosted SDIO。该结果只覆�
 
 传输层验收绑定 CoreS3 和 NanoC6 的参考镜像。完整配对、云端运行用户程序和
 WebREPL 交互仍需逐设备验证。默认授权要求对应设备登记的官方镜像或组装基底
-SHA-256，并校验会话的启动区、OTA 选择数据和全部应用槽。Flash 写入覆盖上述
-范围立即撤权，运行时复位重新测量，普通 VFS 写入可保留授权。官方 UIFlow2 的
+SHA-256，并校验会话的启动区与全部应用槽（含空闲 OTA 槽）。OTA 选择扇区属于
+启动状态而非可执行字节：它只在已测量的应用槽之间选择，因此无 factory 分区的
+ESP-Hosted C6 首次启动时由 bootloader 写入选择（IDF v5.4.2
+`set_actual_ota_seq`）不撤权；对启动区或任一应用槽的擦除/编程仍立即撤权，
+运行时复位重新测量，普通 VFS 写入可保留授权。官方 UIFlow2 的
 用户 Python 仍可向同一厂商主机的列明明文端口发送数据。宿主路由和 DNS 解析器
 属于信任边界。HTTPS DNS 只采纳查询名 CNAME 链终点的 A 记录，五秒期限内解析
 失败时该名称返回 NXDOMAIN。核心板卡（经典 ESP32、S3、C6）的 Flash 写入已覆盖
-SPI 控制器程序/擦除与映射加载器两条路径；Tab5 侧车的动态撤权回归仍待验证。
+SPI 控制器程序/擦除与映射加载器两条路径；Tab5 的 P4 与 ESP-Hosted C6 共享同一
+租约，侧车 bootloader 的选择写入、来宾写 P4 空闲 OTA 槽和 CoreS3/NanoC6 默认
+会话已复测。[Tab5 OTA 选择与撤权证据](evidence/2026-12-10-tab5-cloud-grant/README.md)。
 使用 `M5_ESP32SIM_UIFLOW_CLOUD=0` 维持本地 AP，或用 `network: null` 离线。
 [Device Service API](device-service-api.md#native-default-wi-fi)。
 
