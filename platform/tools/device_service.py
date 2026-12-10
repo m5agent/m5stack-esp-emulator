@@ -283,7 +283,8 @@ from device_service_audio import (  # noqa: E402
     CARDPUTER_AUDIO_DEVICES, MICROPHONE_RATE, PCM_MAX_READ_BYTES,
     native_microphone_feature as _native_microphone_feature,
     TAB5_AUDIO_EVIDENCE_BYTES, TAB5_AUDIO_MAX_LEASE_SECONDS, TAB5_AUDIO_SOURCE,
-    TAB5_ESP32SIM_AUDIO_SOURCE, TAB5_PCM_FRAME_BYTES, TAB5_WAV_HEADER_BYTES, TAB5_WAV_PLACEHOLDER,
+    TAB5_ESP32SIM_AUDIO_SOURCE, TAB5_ESP32SIM_I2S0_AUDIO_SOURCE, TAB5_PCM_FRAME_BYTES,
+    TAB5_WAV_HEADER_BYTES, TAB5_WAV_PLACEHOLDER,
     TAB5_AUDIO_WINDOW_EVIDENCE_BYTES, TAB5_MICROPHONE_CHANNELS, TAB5_MICROPHONE_RATE,
     TAB5_MICROPHONE_SECONDS, TAB5_MICROPHONE_SOURCE, read_tab5_microphone_artifact,
     UNIT_AUDIO_MAX_CAPTURE_BYTES, UNIT_AUDIO_MAX_TRACKS, UNIT_AUDIO_SOURCE,
@@ -411,6 +412,10 @@ _UIFLOW_NETWORK_ONLY_STOCK = {
 DEFAULT_STATE_DIR = ROOT / "platform/.cache/service"
 DEFAULT_MAX_SESSIONS = 12
 DEFAULT_MAX_PER_DEVICE = 8
+TAB5_ESP32SIM_I2S0_FLASH_SHA256S = frozenset({
+    "2db431bf3ebd65d0cdbf015c008e23aad475aa5c14aeae73514c8e97b67f153f",  # speaker-1-corrected
+    "89d1f4fd16cb0420e019d75fcc815a750605969a583752ba48d2e5646f322aa4",  # mic-1 playback
+})
 TAB5_I2C_DEVICES = (
     "1:0x32,fill=0",
     "1:0x41,fill=0,reg=0xFE=0x54,reg=0xFF=0x49,"
@@ -9081,7 +9086,7 @@ class DeviceSession:
 
     def _tab5_speaker_enabled(self) -> bool:
         return self.spec.id == "tab5" and self._tab5_speaker_source() in {
-            TAB5_AUDIO_SOURCE, TAB5_ESP32SIM_AUDIO_SOURCE,
+            TAB5_AUDIO_SOURCE, TAB5_ESP32SIM_AUDIO_SOURCE, TAB5_ESP32SIM_I2S0_AUDIO_SOURCE,
         }
 
     def _tab5_speaker_source(self) -> str | None:
@@ -9136,8 +9141,8 @@ class DeviceSession:
             if not data:
                 raise ServiceError("audio_capture_unavailable", "no complete frame at the requested offset", 409)
             metrics = tab5_stereo_pcm_metrics(data, layout["sample_rate_hz"])
-            if layout["source"] == TAB5_ESP32SIM_AUDIO_SOURCE:
-                metrics["layout_source"] = TAB5_ESP32SIM_AUDIO_SOURCE
+            if layout["source"] != TAB5_AUDIO_SOURCE:
+                metrics["layout_source"] = layout["source"]
             return None, receipt | metrics
         return data, receipt
 
@@ -11721,6 +11726,7 @@ class Esp32SimDeviceSession(DeviceSession):
             "speaker_capture": self._capture_speaker,
         }
         stereo_capture = self.board.is_tab5 and self._capture_speaker
+        stereo_capture_i2s0 = stereo_capture and self.firmware_sha in TAB5_ESP32SIM_I2S0_FLASH_SHA256S
         if self.board.is_tab5 and self._supports_service_feature("tab5-touch-receipt"):
             self.flash_info["tab5"] = {
                 "frame_capture": "esp32sim-dsi", "touch_coordinate_space": "panel-native",
@@ -11738,7 +11744,9 @@ class Esp32SimDeviceSession(DeviceSession):
         if stereo_capture:
             self._speaker_recording_generation = uuid.uuid4().hex
             (self.dir / "tab5-speaker.wav").unlink(missing_ok=True)
-            self.flash_info.setdefault("tab5", {})["speaker_capture"] = TAB5_ESP32SIM_AUDIO_SOURCE
+            self.flash_info.setdefault("tab5", {})["speaker_capture"] = (
+                TAB5_ESP32SIM_I2S0_AUDIO_SOURCE if stereo_capture_i2s0 else TAB5_ESP32SIM_AUDIO_SOURCE
+            )
         cloud_egress = self.network_config.get("mode") == "allowlist"
         if cloud_egress:
             measured = _padded(self.virtual_flash.read_bytes(), self.spec.flash_size)
@@ -11821,7 +11829,7 @@ class Esp32SimDeviceSession(DeviceSession):
                 flash_readback=self._flash_readback if live_flash or self._supports_service_feature(_native_microphone_feature(self.spec.id)) else None,
                 sd_initially_ejected=self.storage_config.get("sd_initially_ejected", False),
                 grove_tmp105=grove_tmp105,
-                stereo_capture=stereo_capture,
+                stereo_capture=stereo_capture, stereo_capture_i2s0=stereo_capture_i2s0,
                 fixture_fd=peer.child.fileno() if peer else None, fixture_mac=fixture_mac,
                 portal_mac=portal_mac, hci_port=self.hci_port, ble=self._ble_config,
             )
@@ -13628,20 +13636,6 @@ class DeviceService:
     def _esp32sim_board(self, device_id: str):
         return esp32sim.TAB5_PANELS["auto"] if device_id == "tab5" else esp32sim.BOARDS[device_id]
 
-    def _default_tab5_runtime(self, payload: dict) -> str:
-        spec = self.specs["tab5"]
-        native_default = spec.default_runtime == esp32sim.RUNTIME
-        requested_network = payload.get("network")
-        legacy_network = requested_network and not esp32sim.is_restricted_station_request(requested_network)
-        if (native_default and not legacy_network and not any(payload.get(field) for field in (
-                    "audio_capture", "speaker_capture", "microphone_wav_artifact_id",
-                    "runtime_env", "storage", "units", "program_mode", "program_transport",
-                    "device_identity", "nvs",
-                ))
-                and spec.esp32sim_installation.ready(esp32sim.BOARDS["tab5"])):
-            return esp32sim.RUNTIME
-        return "qemu"
-
     def _tab5_sd_path_supported(self) -> bool:
         # The CLI uses commas to delimit options in --sd FILE,slot=0.
         try:
@@ -13893,15 +13887,17 @@ class DeviceService:
     def get_device_capabilities(self, device_id: str) -> dict:
         spec = self._device_spec(device_id)
         native_features = json.loads(esp32sim.LOCK.read_text()).get("service_features", ())
+        native_tab5 = spec.id == "tab5" and not self._uses_legacy_review_catalog_for(spec)
         native_tab5_audio = (
             spec.id == "tab5"
             and "tab5-stereo-capture" in native_features
-            and spec.esp32sim_installation.ready(esp32sim.BOARDS["tab5"])
+            and spec.esp32sim_installation.ready(self._esp32sim_board("tab5"))
         )
         native_only = (not spec.supported and spec.default_runtime == esp32sim.RUNTIME
                        and not self._uses_legacy_review_catalog_for(spec))
-        if native_only:
-            board = esp32sim.BOARDS[device_id]
+        native_capabilities = native_tab5 or native_only
+        if native_capabilities:
+            board = self._esp32sim_board(device_id)
             local_status = "ready" if spec.esp32sim_installation.ready(board) else "files_missing"
         elif not spec.supported:
             local_status = "not_applicable"
@@ -13920,7 +13916,10 @@ class DeviceService:
             native_network = {**native_network, "review_sta": review_network["review_sta"]}
 
         sd = {"admission": "unsupported"}
-        if spec.supported and spec.service_kind == "tab5" and self.tab5_dsi_firmware_sha256s:
+        if native_tab5:
+            sd = ({"admission": "eligible", "interface": "sdmmc", "write_stamp": True}
+                  if ready and "sd-media" in native_features else {"admission": "backend_unavailable"})
+        elif spec.supported and spec.service_kind == "tab5" and self.tab5_dsi_firmware_sha256s:
             if ready and self._tab5_sd_worker_ready():
                 sd = {"admission": "eligible", "interface": "sdmmc", "write_stamp": True}
             elif self.tab5_dsi_emulator:
@@ -13952,9 +13951,9 @@ class DeviceService:
             "model_status": "supported" if spec.supported or native_only else "unsupported",
             "model_reason": None if spec.supported or native_only else spec.reason,
             "runtime": {
-                "default_mode": esp32sim.RUNTIME if native_only else ("qemu" if spec.supported else None),
-                "backend": board.backend if native_only else spec.backend,
-                "machine": board.name if native_only else spec.machine or None,
+                "default_mode": esp32sim.RUNTIME if native_capabilities else ("qemu" if spec.supported else None),
+                "backend": board.backend if native_capabilities else spec.backend,
+                "machine": board.name if native_capabilities else spec.machine or None,
                 "local_status": local_status,
                 "reference_available": spec.reference_available,
             },
@@ -13989,7 +13988,7 @@ class DeviceService:
                         "sample_rate_hz": TAB5_MICROPHONE_RATE, "channels": TAB5_MICROPHONE_CHANNELS,
                         "max_seconds": TAB5_MICROPHONE_SECONDS, "applies_on": "session_start",
                     },
-                }} if ready and spec.id == "tab5" and self.tab5_userdemo_codec_part else {}),
+                }} if spec.id == "tab5" and spec.supported and spec.backend_ready and self.tab5_userdemo_codec_part else {}),
                 **({"esp32sim_audio": {
                     "runtime": esp32sim.RUNTIME,
                     "microphone": {
@@ -14613,10 +14612,11 @@ class DeviceService:
         spec = self.specs.get(device_id)
         if spec is None:
             raise ServiceError("unknown_device", f"unknown device: {device_id}", 404)
-        runtime = payload.get("runtime", QEMU_WIFI_RUNTIME if uiflow_startup else spec.default_runtime)
-        if "runtime" not in payload and device_id == "tab5" and program_mode == "uiflow-live":
-            runtime = esp32sim.RUNTIME
-        if ("runtime" not in payload and runtime == esp32sim.RUNTIME
+        if device_id == "tab5":
+            runtime = payload.get("runtime", esp32sim.RUNTIME)
+        else:
+            runtime = payload.get("runtime", QEMU_WIFI_RUNTIME if uiflow_startup else spec.default_runtime)
+        if (device_id != "tab5" and "runtime" not in payload and runtime == esp32sim.RUNTIME
                 and spec.supported and "runtime_variant" not in payload):
             storage = payload.get("storage")
             # Explicit runtimes still select the dedicated network lanes.
@@ -14641,10 +14641,6 @@ class DeviceService:
             raise ServiceError(
                 "unsupported_device", spec.reason or "device is not enabled", 409
             )
-        if "runtime" not in payload and device_id == "tab5" and isinstance(payload.get("firmware_id"), str):
-            firmware = self.firmware.get(payload["firmware_id"])
-            if firmware["device_id"] == device_id:
-                runtime = self._default_tab5_runtime(payload)
         if runtime == "esp-emu" and device_id == "tab5":
             runtime = "qemu"
         if not isinstance(runtime, str) or runtime not in SESSION_RUNTIMES:
@@ -14657,6 +14653,12 @@ class DeviceService:
             raise ServiceError("not_supported_on_runtime", "No esp32sim model for this device", 409)
         if usb_msc_artifact_id and (not use_esp32sim or device_id != "tab5"):
             raise ServiceError("not_supported_on_runtime", "USB MSC requires a native Tab5 session", 409)
+        if use_esp32sim and device_id == "tab5":
+            for field in ("audio_capture", "runtime_env", "device_identity", "nvs", "uiflow_startup"):
+                if payload.get(field):
+                    raise ServiceError("not_supported_on_runtime", f"{field} is unavailable on Tab5 esp32sim", 409)
+            if isinstance(payload.get("storage"), dict) and "filesystem" in payload["storage"]:
+                raise ServiceError("filesystem_fixture_not_supported", "storage.filesystem is unavailable on Tab5 esp32sim", 409)
         native_board = self._esp32sim_board(device_id) if use_esp32sim else None
         if "runtime_variant" in payload:
             variant = payload["runtime_variant"]
@@ -15502,10 +15504,13 @@ class DeviceService:
             ):
                 raise ServiceError("audio_unsupported", "speaker_capture requires the admitted native Tab5 UserDemo", 409)
             if speaker_capture and use_esp32sim and device_id == "tab5" and (
-                firmware_sha != TAB5_USERDEMO_FLASH_SHA256
-                or "tab5-stereo-capture" not in native_identity.get("service_features", ())
+                "tab5-stereo-capture" not in native_features
+                or (firmware_sha != TAB5_USERDEMO_FLASH_SHA256 and (
+                    firmware_sha not in TAB5_ESP32SIM_I2S0_FLASH_SHA256S
+                    or "tab5-stereo-i2s0" not in native_features
+                ))
             ):
-                raise ServiceError("audio_unsupported", "speaker_capture requires the admitted Tab5 UserDemo and stereo runtime", 409)
+                raise ServiceError("audio_unsupported", "speaker_capture requires an admitted Tab5 firmware SHA and stereo runtime", 409)
             tab5_speaker = speaker_capture and device_id == "tab5"
             default_ttl = min(self.default_ttl, TAB5_AUDIO_MAX_LEASE_SECONDS) if tab5_speaker else self.default_ttl
             ttl = int(payload.get("ttl_seconds", default_ttl))

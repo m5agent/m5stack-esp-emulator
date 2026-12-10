@@ -68,6 +68,20 @@ WASM 为 NOT RUN。
 写保护 sense（`review_rerun.write_attempt`）。实体 USB、浏览器来宾与 USB device
 模式为 `NOT RUN`。
 
+## 2026-12-11 Tab5 原生音频、SDMMC 与默认路由
+
+Virtual-device validation。9 个独立 Device Service 来宾会话省略 `runtime`，
+全部使用 esp32sim `f3e90f02…`（P4 二进制 `99ff798c…`）。
+`speaker-1-corrected` `2db431bf…` 的 I2S0 左槽按顺序输出五音，
+`mic-1` `89d1f4fd…` 的四槽 48 kHz 输入经录制与触摸回放后中位数
+为 730 Hz。UserDemo V0.4 `62a86dd0…` 经 I2S1 捕获启动和 Music Test 的
+48 kHz 双声道 PCM，PLAY 前 RMS 为 0，之后峰值窗为 4440 / 4963。
+SPI 写入的 `WriteTest.txt` 经 SDMMC 槽位 0 精确读回，
+探针 `7ce69887…` 记录 5 个 `CMD17`、2,768 B 读取。ESP-IDF 夹具
+`eda85a58…` 还通过两个 FAT 文件的写入、卸载和卡镜像复用。
+五个旧选项在分配前得到 409，停机后租约归零。实体硬件与浏览器来宾 NOT RUN。
+[同固件 SHA、PCM、串口、控制器和 ZIP 证据](evidence/2026-12-11-tab5-audio-sd/README.md)。
+
 
 ## 2026-12-10 CoreS3 原厂启动菜单与 USB REPL
 

@@ -95,6 +95,8 @@ class Board:
 
     @property
     def backend(self):
+        if self.is_p4:
+            return "esp32sim-esp32p4"
         return "esp32sim-esp32c61" if self.chip_id == 0x14 else BACKEND
 
     @property
@@ -646,7 +648,7 @@ def ble_input_command(payload):
 
 def spawn_command(installation, board, fd, flash, *, sd=None, cam=None, mic=None, network=None,
                   pcap=None, flash_readback=None, sd_initially_ejected=False, grove_tmp105=False,
-                  stereo_capture=False, fixture_fd=None, fixture_mac=None, portal_mac=None,
+                  stereo_capture=False, stereo_capture_i2s0=False, fixture_fd=None, fixture_mac=None, portal_mac=None,
                   hci_port=None, ble=None, station_mac=None, usb_msc_image=None):
     rom = installation.rom.with_name(p4_rom_name(flash)) if board.is_tab5 else installation.board_rom(board)
     command = [
@@ -725,7 +727,7 @@ def spawn_command(installation, board, fd, flash, *, sd=None, cam=None, mic=None
     if flash_readback is not None:
         command += ["--service-flash-out", str(flash_readback)]
     if stereo_capture:
-        command += ["--service-stereo"]
+        command.append("--service-stereo-i2s0" if stereo_capture_i2s0 else "--service-stereo")
     if sd_initially_ejected:
         command += ["--sd-ejected"]
     if grove_tmp105:

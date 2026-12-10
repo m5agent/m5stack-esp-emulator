@@ -3,7 +3,7 @@
   "scope": "Every documented Device Service HTTP operation; positive functionality and rejection-only coverage are distinct.",
   "contract": "docs/device-service.openapi.yaml",
   "contract_version": "1.105.0",
-  "contract_sha256": "515ac1bf90d17e3d9ec4cff253141afc73eae1735530571ee83b6a3cb258c7f2",
+  "contract_sha256": "4684fcce08ecd9a218982caa5d5dd54ef130348ae92a5516b125f54df0c0127d",
   "validation_category": "virtual-device and live HTTP; hardware NOT RUN",
   "operation_id_format": "METHOD /OpenAPI/path/{parameter}",
   "operations": [
@@ -900,7 +900,8 @@
       ],
       "case_ids": [
         "POST /sessions invalid-admission",
-        "POST /sessions invalid-usb-msc-image-id"
+        "POST /sessions invalid-usb-msc-image-id",
+        "POST /sessions Tab5 legacy option rejected"
       ],
       "positive_status": "NOT RUN"
     },
@@ -2206,6 +2207,21 @@
         "device_id": "tab5",
         "runtime": "esp32sim",
         "usb_msc_image_artifact_id": "invalid-digest"
+      }
+    },
+    {
+      "case_id": "POST /sessions Tab5 legacy option rejected",
+      "operation_id": "POST /sessions",
+      "method": "POST",
+      "path": "/sessions",
+      "coverage": "rejection-only",
+      "expected_status": [
+        409
+      ],
+      "payload": {
+        "device_id": "tab5",
+        "firmware_id": "0000000000000000000000000000000000000000000000000000000000000000",
+        "audio_capture": true
       }
     },
     {

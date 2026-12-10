@@ -1,0 +1,729 @@
+{
+  "validation": "virtual-device validation",
+  "device": "tab5",
+  "status": "PASS",
+  "runtime": {
+    "runtime": "esp32sim",
+    "commit": "f3e90f02cb9c9f04989ec5f9f17e983b044443b3",
+    "binary_sha256": "99ff798c2cd14606504a3f7bf38396c2eb5adffedfa3e9a2eba4b8573fdee98b",
+    "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+    "board": "m5stack-tab5-auto",
+    "control_protocol": 1,
+    "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+    "flash_bytes": 16777216,
+    "psram_bytes": 33554432,
+    "service_features": [
+      "state-snapshot",
+      "flash-snapshot",
+      "net-restricted",
+      "sd-media",
+      "controller-report",
+      "sd-initially-ejected",
+      "spi-sd-read-stats",
+      "camera-sequence",
+      "grove-tmp105",
+      "port-a-unit",
+      "i2c-unit",
+      "i2c-byte-unit",
+      "i2c-thermal2",
+      "i2c-bmm350",
+      "i2c-pahub",
+      "i2c-p4-c6",
+      "i2c-dof",
+      "i2c-servo-ina",
+      "i2c-drive-ac",
+      "i2c-angle-cardkb",
+      "network-fault",
+      "dial-encoder-state",
+      "touch-drag",
+      "board-device-state",
+      "tab5-stereo-capture",
+      "tab5-stereo-i2s0",
+      "expanded-board-state",
+      "tab5-touch-receipt",
+      "stackchan-ir-rx",
+      "module-llm",
+      "adv-ir-envelope",
+      "dual-kmeter",
+      "review-sta",
+      "tab5-tdm-microphone",
+      "sticks3-provisioning",
+      "papercolor-unified",
+      "guest-progress",
+      "cardputer-microphone-load",
+      "atom-stackchan-microphone-load",
+      "i2c-legacy",
+      "i2c-port-a-controls",
+      "i2c-port-a-sensors",
+      "i2c-port-a-instruments",
+      "c6-ble-link-layer",
+      "net-allowlist-measured-flash",
+      "usb-otg-cdc",
+      "sticks3-monitor-probe"
+    ],
+    "rom": "esp32p4_rev0_rom.elf",
+    "coprocessor": {
+      "esp_hosted_version": "2.0.13",
+      "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+      "images_sha256": {
+        "bootloader": "f15f13d257f14c8c132a116bb65a52ab5c149082d0d53c92684850129008e425",
+        "ptable": "0241fa0d2e573dee86756e39fb4181e61ff7218087619cab565b602df55954d6",
+        "otadata": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f",
+        "app": "33d0e47ad5b8802e4f3c0c2feed5a7445e2553b5789b3770153e55fbe2f90a8b"
+      }
+    }
+  },
+  "observer_control": [
+    {
+      "case": "speaker-1-corrected",
+      "input_sha256": "2db431bf3ebd65d0cdbf015c008e23aad475aa5c14aeae73514c8e97b67f153f",
+      "execution_sha256": "2db431bf3ebd65d0cdbf015c008e23aad475aa5c14aeae73514c8e97b67f153f",
+      "live_zip": {
+        "sha256": "5a917b80e3366c68752f67e3562e4be8fb7e769682ed6631bd0e30846465b011",
+        "bytes": 8949
+      },
+      "result": "frame_unavailable (404) with no first-frame wait",
+      "remaining_leases": 0
+    },
+    {
+      "case": "mic-1-tone",
+      "input_sha256": "89d1f4fd16cb0420e019d75fcc815a750605969a583752ba48d2e5646f322aa4",
+      "execution_sha256": "89d1f4fd16cb0420e019d75fcc815a750605969a583752ba48d2e5646f322aa4",
+      "live_zip": {
+        "sha256": "d31ae021b494286f22cca90fbab413aade2164e8e8a040e77adb51db250a4080",
+        "bytes": 9136
+      },
+      "result": "frame_unavailable (404) with no first-frame wait",
+      "remaining_leases": 0
+    },
+    {
+      "case": "userdemo",
+      "input_sha256": "2d30fa8918bac1e8d09b59eb2fc72ea40500d097efa4812e241ac875ee86e781",
+      "execution_sha256": "62a86dd0ec80b98f443e1e43aea28e3517ef6877b5c339d111f897a8cc55e9c9",
+      "live_zip": {
+        "sha256": "8f9691e62a1aad1698a568b738ac582512bf65051f69e4f1c40b3afa7bdb6ece",
+        "bytes": 9911
+      },
+      "result": "frame_unavailable (404) with no first-frame wait",
+      "remaining_leases": 0
+    }
+  ],
+  "baseline_live_comparison": {
+    "runtime": {
+      "runtime": "esp32sim",
+      "commit": "7dfcf70e49b823fc0df33ba2ea5f3861b94b54bf",
+      "binary_sha256": "970e9ec49e1595ee7d80b9d429451de6d4d888f3d76a3a5f8b0b7f8195d1ffd8",
+      "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+      "board": "m5stack-tab5-auto",
+      "control_protocol": 1,
+      "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+      "flash_bytes": 16777216,
+      "psram_bytes": 33554432,
+      "service_features": [
+        "state-snapshot",
+        "flash-snapshot",
+        "net-restricted",
+        "sd-media",
+        "controller-report",
+        "sd-initially-ejected",
+        "spi-sd-read-stats",
+        "camera-sequence",
+        "grove-tmp105",
+        "port-a-unit",
+        "i2c-unit",
+        "i2c-byte-unit",
+        "i2c-thermal2",
+        "i2c-bmm350",
+        "i2c-pahub",
+        "i2c-p4-c6",
+        "i2c-dof",
+        "i2c-servo-ina",
+        "i2c-drive-ac",
+        "i2c-angle-cardkb",
+        "network-fault",
+        "dial-encoder-state",
+        "touch-drag",
+        "board-device-state",
+        "tab5-stereo-capture",
+        "expanded-board-state",
+        "tab5-touch-receipt",
+        "stackchan-ir-rx",
+        "module-llm",
+        "adv-ir-envelope",
+        "dual-kmeter",
+        "review-sta",
+        "tab5-tdm-microphone",
+        "sticks3-provisioning",
+        "papercolor-unified",
+        "guest-progress",
+        "cardputer-microphone-load",
+        "atom-stackchan-microphone-load",
+        "i2c-legacy",
+        "i2c-port-a-controls",
+        "i2c-port-a-sensors",
+        "i2c-port-a-instruments",
+        "c6-ble-link-layer",
+        "net-allowlist-measured-flash",
+        "usb-otg-cdc",
+        "sticks3-monitor-probe"
+      ],
+      "rom": "esp32p4_rev0_rom.elf",
+      "coprocessor": {
+        "esp_hosted_version": "2.0.13",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "images_sha256": {
+          "bootloader": "f15f13d257f14c8c132a116bb65a52ab5c149082d0d53c92684850129008e425",
+          "ptable": "0241fa0d2e573dee86756e39fb4181e61ff7218087619cab565b602df55954d6",
+          "otadata": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f",
+          "app": "33d0e47ad5b8802e4f3c0c2feed5a7445e2553b5789b3770153e55fbe2f90a8b"
+        }
+      }
+    },
+    "speaker": {
+      "status": "FAIL",
+      "reason": "The I2S1 capture cursor yielded no PCM after the I2S0 speaker guest produced a frame.",
+      "live_zip": {
+        "sha256": "13e431bf828d52173bf1baa4480ed8b752ab0e72e4d2f34e5d5307841c4eb2b5",
+        "bytes": 11872
+      }
+    },
+    "mic_playback": {
+      "status": "PARTIAL",
+      "reason": "REC and PLAY were rendered, but there was no I2S0 recording through the I2S1 capture API.",
+      "record_frames": [
+        "617a8d5e0018f60ce12e36c340522e119933cace69db7aba14da044f27379141",
+        "65dae94dd48abe4403427320d8a1c21a063e01d674434c84e7f63c2f4316cfcb"
+      ]
+    },
+    "userdemo": {
+      "status": "PASS",
+      "pcm": {
+        "sha256": "1b38a2de9081bf7972a7bb3939a59c61009d2f050550d1c876edd54c2405631a",
+        "bytes": 1711396,
+        "rate_hz": 48000,
+        "channels": 2
+      }
+    },
+    "sd": {
+      "status": "PARTIAL",
+      "reason": "Slot 0 read and guest FAT content passed; the observer used GET for the POST-only export.",
+      "idf_controller_bytes_read": 4304
+    }
+  },
+  "items": {
+    "speaker-1-corrected": {
+      "input_sha256": "2db431bf3ebd65d0cdbf015c008e23aad475aa5c14aeae73514c8e97b67f153f",
+      "execution_sha256": "2db431bf3ebd65d0cdbf015c008e23aad475aa5c14aeae73514c8e97b67f153f",
+      "frame_sha256": "f12452463df49fee2cb47b96bd9d2bb7c7f3075abce4270972007f7eac6072cc",
+      "live_zip": {
+        "sha256": "26a1a098c787e1d8e3b1b737d2516af9088d759aa31a15a18fce4e863ee5bb8e",
+        "bytes": 11710
+      },
+      "audio_zip": {
+        "sha256": "fdf05cd4371a8068a09af183711df603acb18741fa19dbcd74b1f6366768b41c",
+        "bytes": 8091
+      },
+      "pcm": {
+        "sha256": "2d74cd4c66cdca5cf6640b8c58c96021d988674b8f03899990232bc5c27a0c21",
+        "bytes": 1366932,
+        "rate_hz": 48000,
+        "channels": 2
+      },
+      "channels": [
+        {
+          "slot": 0,
+          "samples": 341733,
+          "peak": 1009,
+          "tone_hz_and_votes": [
+            [
+              10000,
+              5
+            ],
+            [
+              8000,
+              4
+            ],
+            [
+              6000,
+              5
+            ],
+            [
+              4000,
+              5
+            ],
+            [
+              2000,
+              5
+            ]
+          ]
+        },
+        {
+          "slot": 1,
+          "samples": 341733,
+          "peak": 0,
+          "tone_hz_and_votes": []
+        }
+      ],
+      "remaining_leases": 0,
+      "speaker_source": "esp32sim_i2s0_tx",
+      "serial_sha256": "b008d727be9dbff4f0507f683e8e2f9c87cc26eb26898c186638d1ae0aa17abb",
+      "frame_text": {
+        "speaker-1-corrected.png": "Speaker Test"
+      },
+      "status": "PASS",
+      "observer_retry": "Recomputed the fork checker from sample zero of the same finalized recording. The first observer shifted its windows and treated the silent right slot as a missing signal."
+    },
+    "mic-1-tone": {
+      "input_sha256": "89d1f4fd16cb0420e019d75fcc815a750605969a583752ba48d2e5646f322aa4",
+      "execution_sha256": "89d1f4fd16cb0420e019d75fcc815a750605969a583752ba48d2e5646f322aa4",
+      "record_frame_sha256": "089b924414653f2cdd04372d697789924b8e7a16c1f9a3ee8ec6e09a5f358b18",
+      "post_touch_frame_sha256": "8808c3b8b6b2d7cb5400ab678c3f7b86a548619c6dd5d8fad64ab8ad3e6d3ac6",
+      "microphone_fixture_sha256": "9faa3fa50218cfc0dc3add88b5345e366e5df81bc83f7da096853bc57cc829b2",
+      "live_zip": {
+        "sha256": "fcf514919584827810ea9df786ee210e2e9b53bb290bad35026caaa19bd4e7e8",
+        "bytes": 11396
+      },
+      "audio_zip": {
+        "sha256": "64a84330353c3ec617ae8e59d1d2dd962715236f7fec71b21736c18106de8e43",
+        "bytes": 208000
+      },
+      "pcm": {
+        "sha256": "4a064d43d8cb06ee8639d8c0b329af48655f8d5570b6e98dde3108bca63d0514",
+        "bytes": 1621336,
+        "rate_hz": 48000,
+        "channels": 2
+      },
+      "playback": [
+        {
+          "windows": 19,
+          "median_hz": 730
+        },
+        {
+          "windows": 0,
+          "median_hz": null
+        }
+      ],
+      "remaining_leases": 0,
+      "speaker_source": "esp32sim_i2s0_tx",
+      "tdm": {
+        "source": "esp32sim-es7210-tdm",
+        "pcm_sha256": "3b434cc7eb3ea6261bcb7b8fb7e77674ed436c205ca649e87ef952171e3a9085",
+        "sample_format": "s16le",
+        "sample_rate_hz": 48000,
+        "channels": 4,
+        "frames": 480000
+      },
+      "touch": {
+        "panel_coordinates": [
+          360,
+          350
+        ],
+        "hold_ms": 250,
+        "accepted": true
+      },
+      "serial_sha256": "b008d727be9dbff4f0507f683e8e2f9c87cc26eb26898c186638d1ae0aa17abb",
+      "frame_text": {
+        "mic-1-tone.after.png": "PLAY",
+        "mic-1-tone.first.png": "REC | Touch screen to play the record",
+        "mic-1-tone.png": "REC | Touch screen to play the record"
+      },
+      "record_frame_difference": {
+        "different_pixels": 9046,
+        "bounds": [
+          0,
+          577,
+          719,
+          703
+        ]
+      },
+      "status": "PASS"
+    },
+    "mic-1-silence": {
+      "input_sha256": "89d1f4fd16cb0420e019d75fcc815a750605969a583752ba48d2e5646f322aa4",
+      "execution_sha256": "89d1f4fd16cb0420e019d75fcc815a750605969a583752ba48d2e5646f322aa4",
+      "record_frame_sha256": "65dae94dd48abe4403427320d8a1c21a063e01d674434c84e7f63c2f4316cfcb",
+      "post_touch_frame_sha256": "8808c3b8b6b2d7cb5400ab678c3f7b86a548619c6dd5d8fad64ab8ad3e6d3ac6",
+      "microphone_fixture_sha256": "11f10458e0de5b60f851d46fec6d29f0eebab62ffceb237b626e810a26a44d22",
+      "live_zip": {
+        "sha256": "1a230b2d50e4e9eec1be3e14837f788b6a7d6c67f9b125b2d5cd3237df4e5dca",
+        "bytes": 11396
+      },
+      "audio_zip": {
+        "sha256": "e205481fb899c63018f18fb731391011430cfb6373ea6ef0df9a9ca6fe617feb",
+        "bytes": 8013
+      },
+      "pcm": {
+        "sha256": "cfb191be5a30a699a8beebe2f9c548b2e0f6305b10d5a81fbf433c4543108d65",
+        "bytes": 1626328,
+        "rate_hz": 48000,
+        "channels": 2
+      },
+      "playback": [
+        {
+          "windows": 0,
+          "median_hz": null
+        },
+        {
+          "windows": 0,
+          "median_hz": null
+        }
+      ],
+      "remaining_leases": 0,
+      "speaker_source": "esp32sim_i2s0_tx",
+      "tdm": {
+        "source": "esp32sim-es7210-tdm",
+        "pcm_sha256": "81beb57ba94e8afbf61c796a8a2438ff11c5e05c6fc156e7425b391c81369516",
+        "sample_format": "s16le",
+        "sample_rate_hz": 48000,
+        "channels": 4,
+        "frames": 480000
+      },
+      "touch": {
+        "panel_coordinates": [
+          360,
+          350
+        ],
+        "hold_ms": 250,
+        "accepted": true
+      },
+      "serial_sha256": "b008d727be9dbff4f0507f683e8e2f9c87cc26eb26898c186638d1ae0aa17abb",
+      "frame_text": {
+        "mic-1-silence.after.png": "PLAY",
+        "mic-1-silence.first.png": "REC | Touch screen to play the record",
+        "mic-1-silence.png": "REC | Touch screen to play the record"
+      },
+      "status": "PASS"
+    },
+    "userdemo": {
+      "input_sha256": "2d30fa8918bac1e8d09b59eb2fc72ea40500d097efa4812e241ac875ee86e781",
+      "execution_sha256": "62a86dd0ec80b98f443e1e43aea28e3517ef6877b5c339d111f897a8cc55e9c9",
+      "initial_frame_sha256": "409a935f31950e3f9c1a8e94879273685e30ad69f6225ca86fc9fcfbd6fa55d2",
+      "music_frame_sha256": "32e0a1bb0a9b8f1c3af5077340e911fd61dfec7da37d50d739bef6d01abcacdc",
+      "played_frame_sha256": "32e0a1bb0a9b8f1c3af5077340e911fd61dfec7da37d50d739bef6d01abcacdc",
+      "live_zip": {
+        "sha256": "c41a947f56e04fca422bfbfc7bf102b3d932a435a44b9b7cee985a12f0ea672f",
+        "bytes": 336125
+      },
+      "audio_zip": {
+        "sha256": "9b94c8287f549ff1dc68b98300da540c670a5219b9cc1aa230ec1c13de17ad62",
+        "bytes": 143766
+      },
+      "pcm": {
+        "sha256": "60284a3e5604f196922d762ae8aa01937dd7368dfcec2898f6345e60c07fc750",
+        "bytes": 1719076,
+        "rate_hz": 48000,
+        "channels": 2
+      },
+      "playback": [
+        [
+          0,
+          0,
+          1762,
+          966,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          1761,
+          1195,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "remaining_leases": 0,
+      "speaker_source": "esp32sim_i2s1_tx",
+      "serial_sha256": "1f32c8cba2e05e121079c0b684d9a977bf2529bf927d48e6403e97a76787b576",
+      "serial_markers": [
+        "Project name:     m5stack_tab5",
+        "Enable TDM mode",
+        "ES8388: Start on mode:2"
+      ],
+      "frame_text": {
+        "userdemo.music.png": "TAB5 | VO.4",
+        "userdemo.played.png": "TAB5 | VO.4",
+        "userdemo.png": "VO.4"
+      },
+      "status": "PASS",
+      "capture_context": "Startup audio. The two early touch inputs were acknowledged on the splash, so these frames and samples do not establish Music Test playback."
+    },
+    "sd-spi-write": {
+      "input_sha256": "28711afa2c44378e1e604bd479544da4bd61ba5c074fab4be88ff7d5bbb95fba",
+      "execution_sha256": "28711afa2c44378e1e604bd479544da4bd61ba5c074fab4be88ff7d5bbb95fba",
+      "live_zip": {
+        "sha256": "eca48369d9170cf6a113157cc9257f644f2338f0b486c82eefe2342575402bf6",
+        "bytes": 16228
+      },
+      "remaining_leases": 0,
+      "file": {
+        "name": "WriteTest.txt",
+        "bytes": 39,
+        "sha256": "c53d5c5773a3565d933f80fd3205d38ab7894801d0801c2660eb465d78d7d103"
+      },
+      "sd_input_sha256": "cbdcdb299b8f9680cc4b8050717ff0bedca5f1ca3e6e6edf33cf1cd29f00e055",
+      "sd_export_sha256": "9298ff08baef93c6e03f3accf6a0d2d4d2e2b1a32781f37786d9064980cbed66",
+      "controller": {
+        "slot0_cmd17_count": 0,
+        "commands": 0,
+        "unanswered": 0,
+        "bytes_read": 0,
+        "bytes_written": 0
+      },
+      "serial_sha256": "b008d727be9dbff4f0507f683e8e2f9c87cc26eb26898c186638d1ae0aa17abb",
+      "frame_text": {
+        "sd-spi-write.png": "SD card detected"
+      },
+      "status": "PASS",
+      "spi_controller": {
+        "commands": 59,
+        "blocks_read": 7,
+        "blocks_written": 6
+      }
+    },
+    "sdmmc-probe": {
+      "input_sha256": "7ce698877e94f437a482d8b6b36b9f8d6c9352a7594d019156597ca200adff54",
+      "execution_sha256": "7ce698877e94f437a482d8b6b36b9f8d6c9352a7594d019156597ca200adff54",
+      "frame_sha256": "6c21664be07a8cb2c54e11aab3478dd9ee12753b26e474424c22040eb100eabd",
+      "live_zip": {
+        "sha256": "3bebc3193547745839b641b48b42978d1fbfeed0c367c674aecba4567c2e560b",
+        "bytes": 11301
+      },
+      "remaining_leases": 0,
+      "sd_input_sha256": "9298ff08baef93c6e03f3accf6a0d2d4d2e2b1a32781f37786d9064980cbed66",
+      "controller": {
+        "slot0_cmd17_count": 5,
+        "commands": 37,
+        "unanswered": 2,
+        "bytes_read": 2768,
+        "bytes_written": 0
+      },
+      "serial_sha256": "45ff43c3e6b0d450a2cc21f842bf57c5a582faf33676063deae7fb8b2cc86880",
+      "serial_markers": [
+        "TAB5_SDMMC_SPI_FILE_OK"
+      ],
+      "status": "PASS"
+    },
+    "sdmmc-idf": {
+      "input_sha256": "eda85a589e466044369dfa2b3ecccf5296ff638ac7d57a9ef364dc00c7f5e394",
+      "execution_sha256": "eda85a589e466044369dfa2b3ecccf5296ff638ac7d57a9ef364dc00c7f5e394",
+      "live_zip": {
+        "sha256": "08cf3a3a8f4d7631989410e39e75f74e43837cdeb668b1688905c469d34dc70c",
+        "bytes": 15539
+      },
+      "remaining_leases": 0,
+      "oracle": {
+        "status": "PASS",
+        "export_sha256": "fd38ffa0b4f461ce05f965aaccb50532d9770a0d381cbc48844175fcb23a8509",
+        "files": {
+          "/NIHAO.TXT": "63513bb94fd1c8620d387e845fab22b546dcfb8399c5eeb480018b3ff26897c5",
+          "/FOO.TXT": "e399218def32c65ac1ca0fb5748a3183095326d075fe3657683d3d287ebe0cbd"
+        }
+      },
+      "sd_input_sha256": "93adea58ec56fb37e8d9971947bff9ea3f581dfe6f88abda7f6e77c0e0018042",
+      "sd_export_sha256": "fd38ffa0b4f461ce05f965aaccb50532d9770a0d381cbc48844175fcb23a8509",
+      "controller": {
+        "slot0_cmd17_count": 8,
+        "commands": 65,
+        "unanswered": 2,
+        "bytes_read": 4304,
+        "bytes_written": 5632
+      },
+      "serial_sha256": "bed1f376eaec70a3a756574190a80bc7628fec250bd128778b1779cdc667e286",
+      "serial_markers": [
+        "Project name:     sd_cardI (46) app_init: Project name:     sd_card",
+        "TAB5_SLOT0_WIRING slot=0 width=4 max_freq_khz=40000 clk=43 cmd=44 d0=39 d1=40 d2=41 d3=42 ldo=4",
+        "Filesystem mounted",
+        "File written",
+        "Read from file: 'Hello SIMSD!'",
+        "Read from file: 'Nihao SIMSD!'",
+        "Card unmounted"
+      ],
+      "status": "PASS"
+    },
+    "sdmmc-idf-replay": {
+      "input_sha256": "eda85a589e466044369dfa2b3ecccf5296ff638ac7d57a9ef364dc00c7f5e394",
+      "execution_sha256": "eda85a589e466044369dfa2b3ecccf5296ff638ac7d57a9ef364dc00c7f5e394",
+      "live_zip": {
+        "sha256": "0c4fc918363a9716cbb9a56fdf2d0983b75ca07626c71ab07228bf3bbe1c1405",
+        "bytes": 15564
+      },
+      "remaining_leases": 0,
+      "oracle": {
+        "status": "PASS",
+        "export_sha256": "2044d9f5b257d5c02152bc3364759345300c33d3cba9272237881745d17ebdab",
+        "files": {
+          "/NIHAO.TXT": "63513bb94fd1c8620d387e845fab22b546dcfb8399c5eeb480018b3ff26897c5",
+          "/FOO.TXT": "e399218def32c65ac1ca0fb5748a3183095326d075fe3657683d3d287ebe0cbd"
+        }
+      },
+      "sd_input_sha256": "fd38ffa0b4f461ce05f965aaccb50532d9770a0d381cbc48844175fcb23a8509",
+      "sd_export_sha256": "2044d9f5b257d5c02152bc3364759345300c33d3cba9272237881745d17ebdab",
+      "controller": {
+        "slot0_cmd17_count": 12,
+        "commands": 83,
+        "unanswered": 2,
+        "bytes_read": 6352,
+        "bytes_written": 8192
+      },
+      "serial_sha256": "bed1f376eaec70a3a756574190a80bc7628fec250bd128778b1779cdc667e286",
+      "serial_markers": [
+        "Project name:     sd_cardI (46) app_init: Project name:     sd_card",
+        "TAB5_SLOT0_WIRING slot=0 width=4 max_freq_khz=40000 clk=43 cmd=44 d0=39 d1=40 d2=41 d3=42 ldo=4",
+        "Filesystem mounted",
+        "File written",
+        "Read from file: 'Hello SIMSD!'",
+        "Read from file: 'Nihao SIMSD!'",
+        "Card unmounted"
+      ],
+      "status": "PASS"
+    },
+    "userdemo-music-replay": {
+      "input_sha256": "2d30fa8918bac1e8d09b59eb2fc72ea40500d097efa4812e241ac875ee86e781",
+      "execution_sha256": "62a86dd0ec80b98f443e1e43aea28e3517ef6877b5c339d111f897a8cc55e9c9",
+      "frame_anchors": {
+        "home": {
+          "frame_sha256": "a63b6cf52b5cdbc56143040d0b09489d659cf501240e58f0622e76f169ee1a15",
+          "crop_sha256": "5cd8da4b507febe44fe50a9848762e1d4a3bf81983649a626ea1a298a7968a7b",
+          "y_offset": 0
+        },
+        "music": {
+          "frame_sha256": "2e0ce78454b6993d2034a0f154998a093cdb558572fdbd0ced6903fe2f7de4e2",
+          "crop_sha256": "58cda2771ea99b176f572e63332f2e08d01d32f94cbdff41adf5329230b70a6f",
+          "y_offset": 1
+        },
+        "played": {
+          "frame_sha256": "fc5b5daf13fed19694686e3b34eacae8562186dbc287b41b22371d5701c01c03",
+          "crop_sha256": "c3e0c6ea8e97359297c2866a7f22830268b8599712a719e24fdb0f3f1ea82726",
+          "y_offset": 1
+        }
+      },
+      "touches": [
+        {
+          "x": 640,
+          "y": 417
+        },
+        {
+          "x": 474,
+          "y": 270
+        }
+      ],
+      "frame_text": [
+        "Music Test",
+        "PLAY",
+        "STOP"
+      ],
+      "capture_context": "Same session, I2S1 before and after the actual PLAY touch",
+      "speaker_source": "esp32sim_i2s1_tx",
+      "before_play_byte_offset": 2149128,
+      "limits": {
+        "maximum_quiet_rms": 8,
+        "minimum_play_rms": 128
+      },
+      "windows_rms": [
+        {
+          "quiet_rms": 0,
+          "after_play_rms": [
+            0,
+            2105,
+            3600,
+            3874,
+            4440,
+            2919
+          ]
+        },
+        {
+          "quiet_rms": 0,
+          "after_play_rms": [
+            0,
+            2901,
+            4573,
+            4644,
+            4963,
+            3958
+          ]
+        }
+      ],
+      "pcm": {
+        "sha256": "14875ea5db64c229a433a27be49818495c6a047cdfea0c4739455dcb6ccf2104",
+        "bytes": 3327964,
+        "rate_hz": 48000,
+        "channels": 2
+      },
+      "live_zip": {
+        "sha256": "c62953f6a8b1a4ae9f9c4a8c41e8b835aab1174718f27a9407abf16fa58d03a4",
+        "bytes": 311584
+      },
+      "audio_zip": {
+        "sha256": "83ff438c9824d2dcfd75480a15898de1108f28f450a492030f6ebcdf77c17d6b",
+        "bytes": 1137925
+      },
+      "serial_sha256": "f5f6fdc4a97d7c9c55bc971ec6791e1cf212c9566b3559bc72262a206dc86d92",
+      "remaining_leases": 0,
+      "status": "PASS"
+    }
+  },
+  "routing": {
+    "openapi_sha256": "645f331160da87a4e70331b51d449f58122094f8150aaa476b01a81276bc7ac2",
+    "runtime": {
+      "default_mode": "esp32sim",
+      "backend": "esp32sim-esp32p4",
+      "machine": "m5stack-tab5-auto",
+      "local_status": "ready",
+      "reference_available": false
+    },
+    "sd": {
+      "admission": "eligible",
+      "interface": "sdmmc",
+      "write_stamp": true
+    },
+    "audio_capture": {
+      "error": {
+        "code": "not_supported_on_runtime",
+        "message": "audio_capture is unavailable on Tab5 esp32sim"
+      }
+    },
+    "runtime_env": {
+      "error": {
+        "code": "not_supported_on_runtime",
+        "message": "runtime_env is unavailable on Tab5 esp32sim"
+      }
+    },
+    "device_identity": {
+      "error": {
+        "code": "not_supported_on_runtime",
+        "message": "device_identity is unavailable on Tab5 esp32sim"
+      }
+    },
+    "nvs": {
+      "error": {
+        "code": "not_supported_on_runtime",
+        "message": "nvs is unavailable on Tab5 esp32sim"
+      }
+    },
+    "storage": {
+      "error": {
+        "code": "filesystem_fixture_not_supported",
+        "message": "storage.filesystem is unavailable on Tab5 esp32sim"
+      }
+    },
+    "remaining_leases": 0
+  },
+  "platform_code_sha256": {
+    "platform/tools/device_service.py": "2c40be08296eb9fe446d0a5bcc01f529555e7412d91954397ded75e540d3957c",
+    "platform/tools/device_service_audio.py": "5753bc7d7433a4689d50e75202eb8dc6e9ba9c87a50e95217aaef899dd179163",
+    "platform/tools/device_service_esp32sim.py": "51ec02c0a52699567f0219268320f3a8bf7c4d95887edf9065e0e12919107d62",
+    "scripts/esp32sim-service-control.patch": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7"
+  },
+  "not_run": [
+    "physical hardware",
+    "browser WASM guest",
+    "physical acoustics and SD electrical behavior",
+    "UserDemo Music Test transition in the initial capture",
+    "SD reset and physical card timing"
+  ]
+}

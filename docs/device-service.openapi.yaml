@@ -2773,7 +2773,7 @@ paths:
         plain native qemu and native qemu-wifi with generic-observe.
         Speaker metrics use the caller's declared s16le mono sample rate.
         Dial Unit capture uses a fixed 16 kHz s16le mono stream.
-        Admitted Tab5 UserDemo sessions created with speaker_capture expose I2S1 TX after stopping, when
+        Admitted Tab5 sessions created with speaker_capture expose stereo I2S TX after stopping, when
         the runtime has finalized its WAV. While running, the route returns
         409 audio_capture_pending for these Tab5 sessions. The returned PCM
         uses stereo s16le and the native sample rate. On a running Tab5
@@ -3116,9 +3116,8 @@ paths:
         reuse. Captured program context is not application readiness or an atomic
         snapshot with Unit/serial state. Tab5/network do not admit shared capture;
         omit max_age_ms to retain their existing capture behavior.
-        The Tab5 profile uses the public runtime=qemu selector while its
-        actual display capture is implemented by the Tab5 backend.
-        Tab5 sessions on the explicitly enabled native DSI backend return the
+        Ordinary Tab5 sessions use esp32sim DSI capture. Tab5 sessions on
+        the explicit legacy runtime=qemu or runtime=esp-emu DSI backend return the
         latest complete received DPI frame, with no matching ELF needed.
         Before a complete frame is received this backend replies with
         409 tab5_dsi_frame_unavailable and a capture_status detail.
@@ -4463,8 +4462,8 @@ components:
           required: [default_mode, backend, machine, local_status, reference_available]
           properties:
             default_mode:
-              enum: [qemu, null]
-              description: Default session request mode. On Tab5, the qemu request mode selects the configured native ESP32-P4 backend.
+              enum: [esp32sim, qemu, null]
+              description: Default session request mode. Ordinary Tab5 sessions use esp32sim.
             backend: {type: string}
             machine: {type: [string, "null"]}
             local_status:
@@ -5867,7 +5866,7 @@ components:
             Opt into a bidirectional guest UART console. Admitted only for runtime
             qemu on cores3, atoms3r, sticks3, stopwatch or cardputer-adv, or esp32sim
             on admitted devices including CoreS3 and Tab5, using reference or
-            composed UIFlow2 firmware. Tab5 uses USB Serial/JTAG. The guest must
+            composed UIFlow2 firmware. Tab5 uses UART0. The guest must
             already provide a REPL on the selected console.
             Actual same-guest firmware execution must be verified per profile.
         uiflow_source_sha256:
@@ -5898,8 +5897,11 @@ components:
           type: boolean
           default: false
           description: >-
-            Enable stereo I2S1 TX recording for the admitted Tab5 UserDemo on
-            esp-emu or on an esp32sim runtime advertising tab5-stereo-capture.
+            Enable stereo I2S TX for admitted Tab5 firmware. UserDemo uses
+            I2S1 on the explicit legacy esp-emu lane or on esp32sim with
+            tab5-stereo-capture. The speaker-1-corrected and mic-1 fixtures
+            use I2S0 and also require tab5-stereo-i2s0. Admission uses the
+            exact firmware SHA-256.
             With that Tab5 recording enabled the lease is fixed and at most 180 seconds.
             Other esp32sim speaker fixtures record bounded mono s16le PCM.
         microphone_wav_artifact_id:
@@ -5907,7 +5909,8 @@ components:
           pattern: '^[0-9a-f]{64}$'
           description: >-
             Bind a 48 kHz, four-channel, signed 16-bit PCM WAV (up to 10 seconds)
-            to I2S1 RX for the exact admitted native Tab5 UserDemo session.
+            to Tab5 I2S RX on an esp32sim runtime advertising
+            tab5-tdm-microphone or for the admitted legacy Tab5 UserDemo.
             Requires audio.inject when a runtime ACL is configured. The source
             is fixed for this session and retained across guest resets.
             esp32sim also accepts 16 kHz mono signed 16-bit PCM WAV input
@@ -6028,10 +6031,13 @@ components:
             PaperS3, StamPLC, StickC, StickC Plus and StickC Plus2.
             If runtime and runtime_variant are omitted, a QEMU-backed device
             uses QEMU for legacy runtime_env, device_identity, units, nvs and
-            storage.filesystem fixtures. Tab5 defaults to qemu except for
-            qualified firmware and panel pairs with pinned assets ready and no
-            legacy feature fields. Explicit Tab5 esp-emu and qemu select the
-            same legacy lane.
+            storage.filesystem fixtures. Tab5 selects esp32sim whenever
+            runtime is omitted, including admitted storage, speaker_capture,
+            microphone, units and programs. Unavailable pinned assets return
+            503 backend_not_ready. Tab5 esp32sim rejects unsupported
+            audio_capture, runtime_env, device_identity, nvs, storage.filesystem
+            and uiflow_startup requests with a 4xx response naming the option.
+            Explicit Tab5 esp-emu and qemu select the same legacy lane.
         runtime_variant:
           type: string
           description: >-
@@ -6063,7 +6069,11 @@ components:
             - $ref: "#/components/schemas/Esp32SimNetworkExecution"
             - type: "null"
         storage:
-          description: Omit to attach an empty FAT32 card on supported runtimes. Set null to start without media.
+          description: >-
+            Omit to attach an empty FAT32 card on supported runtimes. Set null
+            to start without media. Tab5 esp32sim attaches a writable session
+            copy at SDMMC slot 0. A supplied Tab5 image must have a nonzero size
+            that is a multiple of 512 KiB.
           anyOf:
             - $ref: "#/components/schemas/StorageExecution"
             - type: "null"

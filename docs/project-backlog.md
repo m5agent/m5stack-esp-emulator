@@ -343,9 +343,12 @@ esp32sim 已通过原版 v2.5.4 GT911/ILI9881C 离线主页和 ADC 触摸，以�
 Maker Fighter HID 枚举、报告与菜单。原版 v2.5.4/v2.5.5 的 DSI RX FIFO
 复验见[验证台账](validation-ledger.md#2026-12-09-tab5-原版-dsi-rx-fifo)。
 Device Service 的 [USB MSC 探针](evidence/2026-12-11-tab5-usb-msc/summary.json)
-通过只读镜像挂载、扇区回读与拔盘。继续同原版验收
-动态 I2C/RTC/IMU/INA226/PI4IOE/IP2326、I2S/PCM、CSI、USB MSC、SDIO 与
-P4↔C6 ESP-Hosted 网络。继续原版 Camera、ESP-NOW 和其他 Tab5 板型路径。
+通过只读镜像挂载、扇区回读与拔盘。普通会话统一使用 esp32sim。两份 Arduino 音频
+夹具、UserDemo 录音和槽位 0 同卡读写已完成[定向虚拟设备验证](evidence/2026-12-11-tab5-audio-sd/README.md)。
+98TAB5 与 M5TabOS 的普通冷启见[本轮证据](evidence/2026-12-11-tab5-stock-98tab5-m5tabos/README.md)。
+继续同原版验收动态 I2C/RTC/IMU/INA226/PI4IOE/IP2326、其它原版 I2S/PCM 和 SD
+应用、CSI、USB MSC、SDIO 与 P4↔C6 ESP-Hosted 网络，继续原版 Camera、ESP-NOW
+和其他 Tab5 板型路径。
 冻结 esp-emu 的 CLIC/DSI PHY、Part 回填和 DWC 子路径于 2026-12-09 退役。
 [同固件复验](esp32sim-backend-benchmark-2026-11-27.md#旧问题复验)
 
