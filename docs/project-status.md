@@ -17,13 +17,7 @@ Fire v2.6 增加独立的原生 Device Service 档案。原版 Kids Clock 与官
 Cardputer K132、StickS3、Core2、StamPLC 和两版 Atom Matrix 的[双内核来宾对照](validation-ledger.md#2026-11-27esp32sim-wasm-第二轮)
 输出一致且 esp32sim 更快，默认选择 esp32sim。Paper 系列、AtomU、初代 Atom Echo、AtomS3R 和 StickC Plus2 也默认使用 esp32sim，K132 门禁验证全部 56 键。[浏览器发布门禁](pages-deployment.md) CoreMatrix C158 候选通过原版 v2.5.4 隔离 Device Service 和本地浏览器默认后端对照。[同固件验证](validation-ledger.md#2026-12-01-corematrix-esp32sim-候选)
 [Device Service 候选取证](validation-ledger.md#2026-11-27esp32sim-device-service-控制候选验证)记录来宾 Flash、状态快照、SD 热插拔与 restricted STA。安装、输入、媒体、网络和证据边界见[后端迁移指南](esp32sim-migration.md)及
-[板载状态与受限 Wi-Fi 候选验证](validation-ledger.md#2026-11-27板载状态兼容候选)。原生 esp32sim 会话可实时读取[来宾 CPU 指令计数](device-service-api.md#guest-cpu-progress)与 SoC 复位原因。CoreS3 和 Cardputer-ADV 已通过[同会话虚拟设备验证](validation-ledger.md#2026-12-01-esp32sim-guest-cpu-progress)。 Chain Captain C160 原生档案通过官方 UserDemo V0.2 出帧、五个 Chain 节点枚举和编码器读值变化。浏览器 esp32sim-WASM 也通过该固件的 240×240 出帧、五节点枚举、网页注入编码器 0→192 与停止后 Worker 回收。板载外设覆盖仍为 partial。[原生验证记录](evidence/2026-12-03-chain-captain/summary.json) · [浏览器复测步骤](../tests/firmware/chain_captain/README.md)。 TimerCamera 原生档案已用原厂 AP 固件验证 DHCP 和 HTTP JPEG 拍摄，RTC 唤醒与电源行为仍待验证。
-
-原生 UIFlow2 默认云出站授权随会话的可执行 Flash 校验。改写启动区、OTA 选择数据
-或任一应用槽立即撤权并断开现有连接，保存 VFS 程序可保留授权。官方镜像上的
-用户 Python 仍可向指定厂商主机的已列端口收发数据。以
-`M5_ESP32SIM_UIFLOW_CLOUD=0` 保留本地虚拟 AP，或用 `network: null`
-完全离线。[会话字段与隔离边界](device-service-api.md#native-default-wi-fi)。
+[板载状态与受限 Wi-Fi 候选验证](validation-ledger.md#2026-11-27板载状态兼容候选)。原生 esp32sim 会话可实时读取[来宾 CPU 指令计数](device-service-api.md#guest-cpu-progress)与 SoC 复位原因。CoreS3 和 Cardputer-ADV 已通过[同会话虚拟设备验证](validation-ledger.md#2026-12-01-esp32sim-guest-cpu-progress)。 Chain Captain C160 原生档案通过官方 UserDemo V0.2 出帧、五个 Chain 节点枚举和编码器读值变化。浏览器 esp32sim-WASM 也通过该固件的 240×240 出帧、五节点枚举、网页注入编码器 0→192 与停止后 Worker 回收。板载外设覆盖仍为 partial。[原生验证记录](evidence/2026-12-03-chain-captain/summary.json) · [浏览器复测步骤](../tests/firmware/chain_captain/README.md)。 TimerCamera 原生档案已用原厂 AP 固件验证 DHCP 和 HTTP JPEG 拍摄，RTC 唤醒与电源行为仍待验证。 原生 UIFlow2 的默认云授权绑定可执行 Flash，改写即撤权，VFS 写入可保留。用户 Python 可访问列明的厂商端口，`M5_ESP32SIM_UIFLOW_CLOUD=0` 可关闭云出站。[会话状态与边界](device-service-api.md#native-default-wi-fi)。
 
 [项目待办](project-backlog.md)保留未完成需求。[验证台账](validation-ledger.md)保存原版固件、运行时、操作和结果的精确身份。
 [工作流总台账](workstreams.md)提供领域分工及相关 Task ID。
