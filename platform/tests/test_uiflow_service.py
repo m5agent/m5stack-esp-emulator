@@ -223,6 +223,9 @@ class UIFlowServiceAdmissionTests(ServiceFixture, unittest.TestCase):
                     })
                     try:
                         self.assertEqual(result["cloud_egress"], expected)
+                        session = self.service.get_session(result["session_id"])
+                        self.assertEqual(session.snapshot()["cloud_egress"], expected)
+                        self.assertEqual(session.network_evidence()["cloud_egress"], expected)
                     finally:
                         self.service.delete_session(result["session_id"], purge=False)
 

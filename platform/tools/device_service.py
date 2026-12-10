@@ -3962,7 +3962,8 @@ class DeviceSession:
                     else None
                 ),
                 **({"cloud_egress": dict(self.network_config["cloud_egress"])}
-                   if "cloud_egress" in self.network_config else {}),
+                   if "cloud_egress" in self.network_config
+                   else {"cloud_egress": {"state": "disabled"}}),
                 "network": self.network_result
                 or (
                     {
@@ -12047,7 +12048,7 @@ class Esp32SimDeviceSession(DeviceSession):
 
     def network_evidence(self):
         if not self.network_config:
-            return {"status": "DISABLED", "runtime": esp32sim.RUNTIME}
+            return {"status": "DISABLED", "runtime": esp32sim.RUNTIME, "cloud_egress": {"state": "disabled"}}
         if self.network_config["profile"] in ESP32SIM_LEGACY_NETWORK_PROFILES:
             return super().network_evidence()
         if self.network_config["profile"] == REVIEW_STA_PROFILE:
