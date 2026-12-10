@@ -193,8 +193,9 @@ lease's grant and resets its TCP flows. Future DNS and connections use the
 local-only network. On reset the runtime re-measures the bound regions.
 Revocation is final for a lease, even if the same bytes are written back.
 Writes confined to the filesystem, including saving UIFlow2 programs, leave
-the grant in place. Tab5 also measures the provisioned ESP-Hosted C6 image
-and uses the same revocation decision for both chips.
+the grant in place. Tab5 also measures the ESP-Hosted C6 executable regions
+and uses the same revocation decision for both chips. Radio calibration data
+and NVS remain writable.
 
 Session snapshots, `GET /sessions/{id}/network` and the evidence ZIP
 manifest expose `cloud_egress`. `pending` covers launch and DNS pinning.
