@@ -58,15 +58,14 @@ replay 验证，实时 Web 轮询仍 `NOT RUN`；动态 S1、PWM、OEN/IOMUX 和
 
 普通非托管调用可直接创建 `program_mode="uiflow-live"` 会话。后端从缓存的 UIFlow2 reference
 初始化 UART REPL 一次，自动设置 source pin、串口传输与 bootstrap READY；之后
-只调用 `/program`。该模式只准入 `runtime=qemu` 和 CoreS3、AtomS3R、StickS3、
-StopWatch，且拒绝同时传入 `firmware_id`、`uiflow_source_sha256` 或应用 ready
+只调用 `/program`。该模式使用已准入的 esp32sim 板型，并拒绝同时传入 `firmware_id`、`uiflow_source_sha256` 或应用 ready
 条件；不会替换调用者指定的固件。`GET /devices` 的 `program_modes` 声明准入。
 
 ```http
 POST /api/v1/sessions
 Content-Type: application/json
 
-{"device_id":"cores3","program_mode":"uiflow-live","ttl_seconds":600,"units":[{"id":"external1","unit_id":"pir","port_id":"port-a"}]}
+{"device_id":"cores3","program_mode":"uiflow-live","ttl_seconds":600,"units":[{"id":"external1","unit_id":"joystick2","port_id":"port-a"}]}
 ```
 
 Unit 端口必须来自该主机 `/units?device_id=...` 的确认接线，源码里的白黄 GPIO
@@ -417,7 +416,8 @@ package；最多 128 个 caller `.py` 文件、每个 256 KiB、合计 1 MiB UTF
 同时生效；不能承诺任意 1 MiB 源码都能通过 JSON 入口。本页示例远小于
 这两个限额。路径和现有 VFS 冲突检查详见 API。
 
-从真实响应生成 session 请求，不手写 firmware/hash：
+以下旧版 QEMU 按钮夹具命令用于复现历史结果。当前接线与准入见原生
+[`/units` 和会话契约](device-service-api.md#native-esp32sim-sessions)。
 
 ```bash
 python3 - "$M5_AGENT_DIR" <<'PY'

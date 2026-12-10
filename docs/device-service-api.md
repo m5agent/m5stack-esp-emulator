@@ -1,9 +1,8 @@
 # Device Service API v1
 
-Last reviewed: `2026-12-01`.
+Last reviewed: `2026-12-11`.
 
-Status: local MVP with unified-device runtime contract `1.105.0` and bounded
-storage retention implemented on `2026-10-24`.
+Device Service uses runtime contract `1.106.0`.
 
 The service creates an on-demand virtual M5Stack device, initializes its isolated
 virtual Flash with an exact firmware artifact once at session creation, and
@@ -12,8 +11,7 @@ live Run requests execute programs in that running device; they do not repeat
 firmware initialization.
 
 UIFlow2 live programming can use `program_mode="uiflow-live"` at session
-creation on admitted reference devices, including AtomS3 and StickC Plus2 on
-both QEMU and esp32sim. Native UIFlow2 profiles use the board’s emulated UART0
+creation on admitted esp32sim reference devices, including AtomS3 and StickC Plus2. Native UIFlow2 profiles use the board’s emulated UART0
 or USB Serial/JTAG controller. The service initializes the guest REPL route once, then `POST /sessions/{id}/program` interrupts and executes each new complete
 Python source checkpoint or complete file package inside that same guest, without reflashing
 or resetting the VM. `GET /sessions/{id}/program` returns execution and immutable
@@ -35,50 +33,41 @@ identity checks. A late response never replaces the local source draft.
 
 ### Native esp32sim sessions
 
-Core2, CoreS3, Cardputer, Cardputer-ADV, Dial, StickC Plus SE, Atom Lite, Atom
-Matrix, Atom Matrix v1.1, AtomU, Atom Echo, AtomS3, AtomS3R, NanoC6, Nesso N1,
-PaperDIY, PaperMono, PaperS3, StamPLC, StickC, StickC Plus and StickC Plus2 default to `runtime="esp32sim"`.
-Choose `runtime="qemu"` to run the corresponding native QEMU path.
-When the request omits both `runtime` and `runtime_variant`, a QEMU-backed
-device uses QEMU for legacy `runtime_env`, persistent `device_identity`,
-NVS or filesystem fixtures. An explicit esp32sim filesystem request requires
-a runtime advertising `flash-snapshot` and uses the session-local image and
-stopped Flash readback.
-Tab5 sessions with omitted `runtime` select esp32sim with the `auto` board
-variant, including requests with SD media, audio, admitted Units or live
-programming. Missing pinned assets return `503 backend_not_ready`.
-Unsupported options return a 4xx response identifying the option, including
-`runtime_env`, `audio_capture`, `device_identity`, `nvs`, `storage.filesystem`
-and `uiflow_startup`. The first supported
-touch address the guest probes selects GT911/ILI9881C (0x14) or ST7123 (0x55)
-for the session. A generic address scan can select either controller according
-to probe order. Use `runtime_variant="gt911-ili9881c"` or
-`runtime_variant="st7123"` with `runtime="esp32sim"` to model a known board
-revision. ST7121 is outside this automatic selection. Special request features
-can still select the legacy path. Explicit `"esp-emu"` aliases `"qemu"` on Tab5.
-The device list reports `runtime`, `backend_ready`, `creatable` and
-per-runtime readiness. The other ESP32 catalog models accept explicit
-`runtime="esp32sim"` where the runtime is provisioned. The esp32sim entry
-exposes the board, native frame size and allowed `runtime_variant` values.
-M5Stick and StickT2 default to esp32sim. Their QEMU firmware and kernel
-regressions run outside the service. See the [migration guide](esp32sim-migration.md) and
-[native installation](deployment.md#部署-esp32sim-设备服务).
-The service uses `.work/esp32sim-runtime` by default.
-`M5_ESP32SIM_RUNTIME_DIR` and `ESP32SIM_ROM_DIR` select operator-owned
-installation and ROM directories.
+`POST /sessions` and `POST /previews` use esp32sim. Omit `runtime` or
+set it to `"esp32sim"`. Explicit `qemu*`, `esp-emu` and `network` return
+`409 retired_runtime` with `error.field="runtime"` before allocation. Unknown
+runtime names return `400 unsupported_runtime`. A device without an esp32sim
+model returns `409 unsupported_device`, and missing pinned assets for a
+supported request return `503 backend_not_ready`.
 
-Operators serving a QEMU-pinned firmware reviewer can set
-`M5_SERVICE_LEGACY_REVIEW_CATALOG=1` on its dedicated worker. The top-level
-device fields then describe QEMU admission and capabilities. The `runtimes`
-map still reports runtime-specific readiness. Session creation and explicit
-runtime selection use their normal contract.
+Device detail and review capabilities expose esp32sim readiness and native
+profiles only. `M5_SERVICE_LEGACY_REVIEW_CATALOG` has no effect on those
+responses. Retained sessions and older server versions can contain the retired
+runtime names. Legacy examples in this document describe those older versions.
+
+| Request field | Current admission |
+| --- | --- |
+| `uiflow_startup` | [Pinned stock UIFlow2 cloud startup](#official-uiflow2-cloud-startup) |
+| `network.profile` | Native station, supported SoftAP, `review-sta` and the [board-scoped fixtures](#native-sticks3-provisioning-and-papercolor-unified-profiles). Legacy selectors return a field-specific 409, including `nanoc6-hci-ble` and `nesso-unified`. |
+| `ble` | Native ESP32-C6 link-layer sessions with the pinned BLE feature. Use the native BLE input and reports on NanoC6. |
+| `wifi_monitor_fixture` | 409. The independent `monitor-probe` QOM input applies to the pinned StickS3 image in an offline session. |
+| `runtime_env` or `device_identity` | 409 for overrides or explicit identity selectors. |
+| `nvs` | 409 for custom images except the exact saved StopWatch fixture on its pinned `review-sta` firmware. The service can generate its own UIFlow2 and review station overlays. |
+| `storage.filesystem` | Requires isolated Flash and the pinned `flash-snapshot` feature on admitted devices. Tab5 returns 409. |
+
+Tab5's `auto` board selects GT911/ILI9881C (0x14) or ST7123 (0x55) from the
+first supported touch address the guest probes. A generic address scan can
+select either controller according to probe order. Set `runtime_variant` to
+`"gt911-ili9881c"` or `"st7123"` for a known revision. ST7121 is outside this
+automatic selection. Tab5 returns a field-specific 409 for `audio_capture` and
+`uiflow_startup`. See the [native installation](deployment.md#部署-esp32sim-设备服务).
+`M5_ESP32SIM_RUNTIME_DIR` and `ESP32SIM_ROM_DIR` configure the runtime and ROM
+directories. The default runtime directory is `.work/esp32sim-runtime`.
 
 The loader checks boot and app chip IDs, Flash bounds, partitions and
 declared PSRAM requirements. CoreS3 has 16 MiB Flash and 8 MiB PSRAM.
 Cardputer-ADV has 8 MiB Flash and no PSRAM. Tab5 has 16 MiB Flash and
-32 MiB PSRAM. The operator panel is chosen by `M5_TAB5_DSI_BOARD_OVERRIDES`
-for the exact normalized Flash SHA, then `M5_TAB5_DSI_BOARD`, then GT911.
-An explicit `runtime_variant` selects the panel for that session. SD media uses
+32 MiB PSRAM. SD media uses
 a writable, session-local SPI or Tab5 SDMMC copy of `storage.sd_image_artifact_id`.
 Stop the session before requesting storage export.
 
@@ -135,10 +124,8 @@ The same downstream address may appear on separate channels. An address
 collision on one bus returns HTTP 409. Supply
 fixture inputs in `initial` at creation. This lane exposes register readback
 to the guest. Unsupported Unit kinds, Dual Kmeter variant attachments, and live fixture
-input return HTTP 409. With Units attached, omission of `runtime` selects
-esp32sim only for a native default with supported attachments. Otherwise
-pass `runtime` explicitly.
-QEMU runtime-environment overrides use QEMU.
+input return HTTP 409. The Unit inventory reports attachment admission for
+the current esp32sim session path.
 
 With `sd-media`, set the boolean `sd-card-present` property at
 `/machine/board/sd` to eject or reinsert prepared session media. Read the
@@ -306,10 +293,8 @@ and the returned JPEG SHA-256 when capture succeeds.
 
 CoreS3 `program_mode="uiflow-live"` uses the existing UART0 bootstrap and
 same-guest source/package routes. The runtime sends and receives bytes through
-the guest UART model. Managed Preview supports an explicit `runtime="esp32sim"`;
-its existing default remains `qemu`. The explicit legacy cloud startup uses
-`qemu-wifi`. Binary `main.mpy` admission still requires a session-local
-guest loader proof.
+the guest UART model. Managed Preview and official cloud startup also use
+esp32sim. Binary `main.mpy` admission requires a session-local guest loader proof.
 
 An esp32sim CoreS3 session with the `module-llm` capability accepts
 `kind="module-llm"` inputs. Use `action="attach"` to connect the virtual
@@ -454,17 +439,15 @@ available through the same pair routes.
 
 ### Official UIFlow2 cloud startup
 
-API 1.58 adds `uiflow_startup` for the original UIFlow2 startup screen and cloud
-pairing. Read `GET /devices/{device_id}` first. An admitted, locally available
-stock reference advertises:
+Read `GET /devices/{device_id}` first. When the pinned esp32sim runtime, a
+recognized stock UIFlow2 reference and the operator's cloud egress setting
+admit this mode, the device reports:
 
 ```json
-{"uiflow_startup":{"modes":["cloud"],"reference_sha256":"<64 lowercase hex characters>","runtime":"qemu-wifi"}}
+{"uiflow_startup":{"modes":["cloud"],"reference_sha256":"<64 lowercase hex characters>","runtime":"esp32sim"}}
 ```
 
-Admission is bound to the exact cached original image on CoreS3, StickS3, Core2,
-AtomS3R, StopWatch and Cardputer ADV. Other or missing/unrecognized references
-advertise `{"modes":[]}`. Use the advertised SHA in the create request:
+Use that SHA in the session request.
 
 ```json
 {
@@ -475,71 +458,30 @@ advertise `{"modes":[]}`. Use the advertised SHA in the create request:
 }
 ```
 
-The service freshly verifies the image pin, selects `runtime=qemu-wifi`, and
-uses the existing NVS overlay to initialize the isolated Flash copy. The NVS
-contains the official UIFlow startup fields, `boot_option` as typed `u8=1`, and
-the matching open virtual AP `myssid` with an empty password. Application,
-`boot.py`, `main.py` and filesystem bytes remain those of the original BIN.
-No UART programming bootstrap or synthetic pairing code is installed. The
-original firmware performs Wi-Fi, time synchronization and MQTT registration.
-Session snapshots and retained history include the same `uiflow_startup` mode
-and SHA; idempotency binds the original caller body before generated settings.
-The existing Flash padding helper pads a short stock BIN to device Flash size
-using trailing `0xff` only. `firmware_sha256` identifies that normalized image,
-while `uiflow_startup.reference_sha256` pins the original BIN. Both hashes and
-sizes are retained in `firmware_provenance` (`kind=uiflow-cloud`) and evidence
-`firmware/uiflow-cloud-reference.json`; the NVS overlay records its own effective
-Flash hash separately.
+The service verifies the pinned reference and initializes a session-only NVS
+overlay with the stock startup fields, typed `boot_option=1`, and the open
+virtual AP `myssid`. Application and filesystem bytes remain those of the
+stock BIN. `uiflow_startup.reference_sha256` pins the source bytes and
+`firmware_sha256` identifies the image after end padding with `0xff`.
+`firmware_provenance` records both digests and sizes. The NVS receipt records
+the separately measured effective Flash. Idempotency binds the caller body.
 
-Network defaults are `http_fixture=false` and `capture_pcap=true`. Callers may
-disable packet capture and supply an otherwise valid `network.policy`; existing
-capability and egress checks apply without fallback or permission expansion.
-A deny policy can prevent cloud pairing. Custom SSID/password/auth, HTTP
-fixtures, conflicting Wi-Fi runtime environment overrides, or a runtime other
-than `qemu-wifi` return `409 uiflow_startup_conflict`. The mode also rejects
-`firmware_id`, `source`, `nvs`, `program_mode`, `program_transport`, explicit
-program base fields and `uiflow_source_sha256`; choose the existing uploaded
-firmware or local programming workflow for those paths. Malformed startup
-objects return `400 invalid_uiflow_startup`; unavailable stock references return
-`409 uiflow_startup_unavailable`, and a caller SHA mismatch returns
-`409 uiflow_startup_reference_mismatch` before allocating a guest.
+Omit `network` for this mode. The runtime uses the existing
+[measured Flash cloud allowlist](#native-default-wi-fi) and its per-session
+identity. Explicit host policy, custom AP settings, HTTP fixtures or
+`capture_pcap: true` return a 409 naming the offending field. Firmware,
+source, program and caller NVS options conflict with stock startup. A missing
+or unrecognized reference or disabled cloud mode reports empty `modes` and
+rejects the request with 409. A caller SHA mismatch returns
+`409 uiflow_startup_reference_mismatch`.
 
-An allocated/running session or firmware connection status alone does not prove
-cloud account binding or WebREPL readiness. Verify the actual stock startup framebuffer and, where needed,
-the received MQTT `syscmd` response carrying `data.code`. Firmware log settings
-may suppress INFO markers. Packet captures and frames may contain access codes
-and unique device identities; retain raw evidence privately and redact public
-summaries. Native-service results do not establish browser-WASM networking or
-physical RF behavior.
-
-API 1.62 adds `uiflow_cloud_status` to cloud session snapshots. It independently
-reports `pairing.state=code_received` only after a captured MQTT code reply, and
-WebREPL observations from the guest's actual TCP/WebSocket traffic. A valid HTTP
-upgrade is `handshake_observed`, a matching Ping/Pong exchange is
-`heartbeat_observed`, and cloud identity refusals are `identity_rejected` with
-`mac_not_bound` or `mac_not_found`. Neither a code nor an upgrade proves account
-binding or remote program execution. `device_registered` records a matching
-cloud `deviceConnected` reply. Handshake/disconnect counters aggregate the capture;
-registration and heartbeat/control counts describe the latest connection.
-API 1.99.4 reports `text_heartbeat_roundtrips` and `protocol_ping_roundtrips`
-separately. The latter counts device control Pings with matching server control
-Pongs, so an unsolicited or mismatched Pong does not satisfy a device Ping.
-`last_disconnect` records the first observed close signal (`websocket_close`,
-`tcp_fin` or `tcp_reset`), its direction (`device` or `server`) and the number
-of unanswered device control Pings in that connection. It stays visible when a
-later connection handshakes within the same capture. Capture direction describes
-the first observed close signal. It does not establish its cause or a firmware
-timeout; use same-session serial or application evidence to establish those.
-
-Observations are bounded to 8 MiB of capture, 64 directional TCP streams and
-64 KiB per stream. Disabled/missing captures, unsafe reconstruction or exceeded
-limits report `unavailable`, rather than failing the guest or declaring success.
-Partial live tails are labelled. `observed_at` identifies the cached sample;
-running captures refresh at most once per second, terminal snapshots bypass
-that throttle. Raw peer messages, MACs and pairing codes are never included in
-this diagnostic object. Stopped history shows the last captured observations.
-The service does not inject Pong replies, suppress firmware logs, or change
-the original firmware's reconnect behavior.
+Use `GET /sessions/{id}/network` to observe `cloud_egress`, and the guest's
+serial and framebuffer to verify its actual startup. Packet-based
+`uiflow_cloud_status` from retained legacy QEMU sessions can report pairing
+and WebREPL observations. New esp32sim cloud sessions report that packet
+observation as unavailable. Treat a running guest, an egress grant, pairing
+and account binding as separate observations. Keep access codes and persistent
+identifiers out of public evidence.
 
 ### Runtime ACL and execution policy
 
@@ -793,8 +735,8 @@ and [Fetch Metadata request context](https://w3c.github.io/webappsec-fetch-metad
 Both accepted local requests and verified active/rotation tokens share the
 server principal `local-control`. A body cannot declare owner; this remains a
 shared local control scope, without tenant isolation.
-`POST /previews` accepts `device_id`, optional `runtime` (`qemu` by default
-or `esp32sim` on admitted devices), `units` and `ttl_seconds`
+`POST /previews` accepts `device_id`, optional `runtime` (`esp32sim`),
+`units` and `ttl_seconds`
 (30–3600, default 300). An esp32sim Preview accepts `network: null` to opt out
 of default Wi-Fi. It requires one `Idempotency-Key` header
 (1–128 printable ASCII characters without whitespace) and returns 202 plus
@@ -1735,7 +1677,9 @@ Important fields:
   `GET /devices/{device_id}/network-capabilities`.
 - `network_console` reports the generic-firmware console default declared by
   the device matrix, such as `usb-jtag` for C6 UIFlow2.
-- Ready native QEMU backends for `cardputer` and `cardputer-adv` advertise
+Historical QEMU catalog receipts stored the following native network details.
+
+- Ready QEMU backends for `cardputer` and `cardputer-adv` advertised
   `native_network.sta` with `runtime=qemu-wifi`, `profile=generic-observe`
   and `operation_assertions=false`. This advertises the board's station path.
   Check worker and network-isolation admission when creating the lease.
@@ -2206,11 +2150,12 @@ project authority pages.
 ### Session
 
 A session is one exclusive emulator lease. It has one device profile, one
-immutable source firmware, one private flash copy, one QEMU process and one
-serial log set.
+immutable source firmware, one private Flash copy, one esp32sim process and
+one serial log set.
 
-API 1.63 adds an explicit `Device.device_identity` capability to the device
-catalog: `{"schema_version":1,"selectors":["key","mac"],"runtimes":["qemu","qemu-wifi","qemu-ble","qemu-unified"],"cloud_default":"persistent-key"}`.
+Retained legacy QEMU sessions can carry the identity receipts described below.
+Current esp32sim catalogs expose empty identity selectors and reject
+`device_identity` on creation. Older APIs exposed a persistent identity map: `{"schema_version":1,"selectors":["key","mac"],"runtimes":["qemu","qemu-wifi","qemu-ble","qemu-unified"],"cloud_default":"persistent-key"}`.
 Unsupported boards advertise empty selector/runtime lists and a null default.
 This describes identity support, not general runtime readiness. Older services
 may advertise cloud startup while ignoring identity selectors; clients must not
@@ -2276,16 +2221,11 @@ status is `unknown`. History without an identity record remains `unknown`
 resolved requested identity even before preparation. Neither field proves the
 guest read the MAC, cloud registration, application readiness or hardware identity.
 
-`runtime` is `qemu` by default. Use `qemu-unified` for the canonical complete
-virtual-device path and pair it with one of the `*-unified` profiles. It starts
-one QEMU guest containing the board model, WiFi path and (where applicable) the
-HCI/BLE path, then returns frame, serial, input, device-state, audio and radio
-evidence from that same session.
+#### Retired QEMU and esp-emu runtime profiles
 
-The legacy `qemu-ble` runtime remains accepted for compatibility and for
-radio-specific profiles such as `core2-ble-advertise`,
-`core2-hci-gatt` and `nanoc6-hci-ble`. Do not infer full-device coverage from a
-runtime name alone; use the profile matrix below.
+The following controls describe reproduction on older Device Service versions
+and interpretation of retained session receipts. Current creation uses the
+[native session contract](#native-esp32sim-sessions).
 
 | Runtime | Intended use | Whole-device evidence |
 | --- | --- | --- |
@@ -3378,9 +3318,8 @@ bootstraps and unsupported lanes. When restoring a clean radio boot
 attempt, it reapplies the same fixture before NVS or Wi-Fi overrides.
 Rebooting the same running session retains guest writes in its own flash.
 
-On a QEMU-backed board, explicit `runtime="esp32sim"` can apply the same
-fixture when that runtime advertises `flash-snapshot`. Omitted runtime
-continues to select the QEMU filesystem-fixture route.
+On admitted boards, the default esp32sim session applies the fixture when
+the pinned runtime advertises `flash-snapshot`. Tab5 returns 409 for this field.
 
 The session and evidence `storage.filesystem` receipt binds the original
 firmware, target partition and fixture SHA-256, offset/size, geometry and
@@ -3859,8 +3798,8 @@ curl -sS -H 'Content-Type: application/json' \
   http://127.0.0.1:8787/api/v1/sessions
 ```
 
-An ordinary Tab5 session uses esp32sim. The explicit Tab5 `runtime=qemu`
-or `runtime=esp-emu` selectors refer to the legacy profile described below.
+An ordinary Tab5 session uses esp32sim and does not accept legacy runtime
+selectors. The notes below document retained legacy Flash and DSI receipts.
 
 The first legacy run prepares and verifies a virtual flash through the backend's
 flashing path. Core2 and Tab5 use an exact host-image copy: Core2 avoids the
@@ -4410,7 +4349,7 @@ curl -sS \
 
 ### Portable review-sta network review
 
-`network.profile=review-sta` with `runtime=qemu-wifi` or `runtime=esp32sim` gives a firmware review
+`network.profile=review-sta` on esp32sim gives a firmware review
 one same-guest Wi-Fi station path that runs on macOS and Linux workers without
 a network namespace, root, nftables or iproute2. The station's NIC is wired to
 a per-session Unix socketpair. The far end is an in-process peer that answers
@@ -4419,9 +4358,8 @@ an IP socket, so the guest cannot reach the host, LAN or Internet. Frames to
 any other destination are dropped and counted.
 
 `GET /devices/{device_id}/network-capabilities` lists admitted runtimes in
-`review_sta.runtimes`. QEMU admits Cardputer, Cardputer ADV, StickS3,
-StopWatch, PaperDIY, PaperS3, Core2 and StickC Plus2. esp32sim admission
-requires the pinned `review-sta` feature and a modeled on-chip Wi-Fi path.
+`review_sta.runtimes`. Admission requires the pinned `review-sta` feature
+and a modeled on-chip Wi-Fi path.
 The runtime lock controls when that capability is available.
 Tab5 uses a separate ESP-Hosted co-processor path and reports unsupported.
 The esp32sim AP sends and receives Ethernet frames through the modeled
@@ -4433,7 +4371,6 @@ passphrases use printable characters and exclude commas.
 {
   "device_id": "sticks3",
   "firmware_id": "[firmware-id]",
-  "runtime": "qemu-wifi",
   "network": {
     "profile": "review-sta",
     "ssid": "M5-REVIEW",

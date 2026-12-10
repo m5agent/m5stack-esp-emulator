@@ -397,20 +397,12 @@ class UnitRegistry:
         units = [self.unit(unit_id) for unit_id in self.units]
         if device_id is not None:
             for unit in units:
-                runtime = "esp32sim" if device_id in unit["runtime"].get("esp32sim_hosts", ()) else "qemu"
+                runtime = "esp32sim"
                 ports = []
-                grove_ports = [row for row in self.hosts[device_id]["ports"]
-                               if row.get("visual_port") == "grove"]
                 for port in self.hosts[device_id]["ports"]:
-                    # Native Unit wiring is the board's single Grove/Port A
-                    # connector. Preserve options provided by the explicit QEMU
-                    # backend on other ports.
-                    primary = port["id"] == "port-a" or (
-                        port.get("visual_port") == "grove" and len(grove_ports) == 1)
-                    port_runtime = runtime if primary else "qemu"
-                    admission = {"port_id": port["id"], "admitted": False, "runtime": port_runtime}
+                    admission = {"port_id": port["id"], "admitted": False, "runtime": runtime}
                     try:
-                        self.attachments(device_id, port_runtime, [{
+                        self.attachments(device_id, runtime, [{
                             "id": "discovery", "unit_id": unit["id"], "port_id": port["id"],
                         }])
                         admission["admitted"] = True

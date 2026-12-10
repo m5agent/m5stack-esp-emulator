@@ -230,7 +230,7 @@ class DeviceSpec:
     require_machine_probe: bool = False
     qemu_console_index: int = 0
 
-    default_runtime: str = "qemu"
+    default_runtime: str | None = None
 
     @property
     def esp32sim_installation(self) -> Installation:
@@ -345,11 +345,11 @@ class DeviceSpec:
         return missing
 
 
-def catalog_default_runtime(catalog_runtime: dict) -> str:
+def catalog_default_runtime(catalog_runtime: dict) -> str | None:
     if (catalog_runtime.get("backend") == ESP32SIM_BACKEND
             or catalog_runtime.get(ESP32SIM_RUNTIME, {}).get("default") is True):
         return ESP32SIM_RUNTIME
-    return "qemu"
+    return None
 
 
 def load_device_specs() -> dict[str, DeviceSpec]:

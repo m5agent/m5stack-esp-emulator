@@ -99,7 +99,7 @@ ERROR_PATTERNS = (
     re.compile(r"xTaskPriorityDisinherit", re.IGNORECASE),
 )
 EXPECTATION_MODES = {"ui-interactive", "headless-serial", "network-first"}
-EXPECTATION_RUNTIMES = {"qemu", "qemu-wifi", "qemu-unified"}
+EXPECTATION_RUNTIMES = {"esp32sim", "qemu", "qemu-wifi", "qemu-unified"}
 EXPECTATION_NETWORK_KEYS = {
     "profile",
     "net_mode",
@@ -263,7 +263,7 @@ def load_execution_expectations(path: Path | None) -> dict[str, Any] | None:
         mode = str(raw.get("mode") or "ui-interactive")
         if mode not in EXPECTATION_MODES:
             raise MatrixError(f"{prefix}.mode is unsupported: {mode!r}")
-        runtime = str(raw.get("runtime") or "qemu")
+        runtime = str(raw.get("runtime") or "esp32sim")
         if runtime not in EXPECTATION_RUNTIMES:
             raise MatrixError(f"{prefix}.runtime is unsupported: {runtime!r}")
         if mode == "network-first" and runtime not in {
@@ -1438,7 +1438,7 @@ def prepare_review_runtime(
     private = sample.get("_review_expectation_private")
     if not isinstance(private, Mapping):
         return {}
-    runtime = str(private.get("runtime") or "qemu")
+    runtime = str(private.get("runtime") or "esp32sim")
     required_markers = list(private.get("required_markers") or [])
     ready_marker = private.get("ready_marker")
     network = private.get("network")
@@ -1675,7 +1675,7 @@ def execute_sample(
         pm1_updater = (
             sample["device_id"] == "sticks3"
             and artifact.get("sha256") == _STICKS3_PMIC_UPGRADE_SHA256
-            and session_payload.get("runtime", "qemu") == "qemu"
+            and session_payload.get("runtime") == "qemu"
         )
         if pm1_updater:
             session_payload["runtime_env"] = {"M5SW_USB_SERIAL_JTAG_CAPTURE": "1"}

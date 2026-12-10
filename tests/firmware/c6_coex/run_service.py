@@ -141,7 +141,7 @@ def run(api, image, elf_sha, out, mode, timeout):
     # A null network explicitly disables the default virtual station on NanoC6.
     network = {"profile": "esp32sim-sta", "mode": "restricted", "ssid": SSID, "psk": PSK}
     session = api.json("/sessions", "POST", {
-        "device_id": DEVICE, "runtime": "esp32sim", "firmware_id": firmware["firmware_id"],
+        "device_id": DEVICE, "firmware_id": firmware["firmware_id"],
         "network": network if wifi else None, "ttl_seconds": max(90, int(timeout) + 30),
         **({"ble": {"active_scan": True}} if ble else {}),
     })

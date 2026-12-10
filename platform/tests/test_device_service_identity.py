@@ -68,14 +68,7 @@ class IdentitySessionTests(unittest.TestCase):
     _stopped_session = fixtures.DeviceServiceUnitTests._stopped_session
 
     def test_identity_capability_is_explicit_and_device_scoped(self):
-        for device_id in ("cores3", "core2", "nanoc6"):
-            row = self.service.get_device(device_id)
-            self.assertEqual(row["device_identity"], {
-                "schema_version": 1, "selectors": ["key", "mac"],
-                "runtimes": ["qemu", "qemu-wifi", "qemu-ble", "qemu-unified"],
-                "cloud_default": "persistent-key",
-            })
-        for device_id in ("tab5", "cardputer-zero", "nesso-n1"):
+        for device_id in ("cores3", "core2", "nanoc6", "tab5", "cardputer-zero", "nesso-n1"):
             capability = self.service.get_device(device_id)["device_identity"]
             self.assertEqual(capability["selectors"], [])
             self.assertEqual(capability["runtimes"], [])
@@ -212,17 +205,13 @@ class CloudIdentityTests(unittest.TestCase):
     request = cloud_fixtures.CloudStartupTests.request
     create = cloud_fixtures.CloudStartupTests.create
 
-    def test_cloud_default_is_stable_and_explicit_identity_is_honored(self):
+    def test_native_cloud_identity_is_session_local_and_selectors_are_rejected(self):
         first = self.create()
-        self.assertEqual(first["device_identity"]["key"], "uiflow-cloud-cores3")
+        self.assertNotIn("device_identity", first)
         with self.assertRaises(ServiceError) as caught:
-            self.create()
-        self.assertEqual(caught.exception.code, "device_identity_in_use")
-        self.service.get_session(first["session_id"]).stop()
-        second = self.create()
-        self.assertEqual(second["device_identity"], first["device_identity"])
-        explicit = self.create(device_identity={"mac": "02:12:34:56:78:9a"})
-        self.assertEqual(explicit["device_identity"]["source"], "explicit-mac")
+            self.create(device_identity={"mac": "02:12:34:56:78:9a"})
+        self.assertEqual(caught.exception.extra["field"], "device_identity")
+        self.assertEqual(self.service.worker_status()["active_lease_count"], 1)
 
 
 if __name__ == "__main__":

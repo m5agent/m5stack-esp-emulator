@@ -102,13 +102,13 @@ SHA-256。脚本校验并应用固定的原生 service 控制补丁，再构建�
 `M5_ESP32SIM_RUNTIME_DIR` 指向它。启动前运行 `./start.sh` 的常规依赖检查，
 再查询 `/api/v1/devices/{device_id}` 的分运行时就绪状态。
 
-原生 QEMU 和 Tab5 esp-emu 资源可按下文一同部署。CoreS3/ADV 使用
-`runtime="qemu"` 切回冻结路径，Tab5 也可使用 `runtime="esp-emu"`。
-Tab5 面板沿用 `M5_TAB5_DSI_BOARD` 和 `M5_TAB5_DSI_BOARD_OVERRIDES`，
-未配置时 esp32sim 使用 GT911/ILI9881C。调用示例与能力差异见
-[迁移指南](esp32sim-migration.md)。
+当前 Device Service 只创建 esp32sim 会话。请求旧运行时会在分配租约前返回 409。
+Tab5 默认使用自动面板档案，按来宾首次支持的触控地址选择控制器。
+调用示例与能力差异见[迁移指南](esp32sim-migration.md)。
 
-## 部署 QEMU 设备服务
+## 历史 QEMU 设备服务部署
+
+下文适用于复现按源码与运行时版本固定的历史会话。
 
 工作台与固件审核可以连接不同的 Device Service。更新后应从审核服务的配置确认它实际使用的后端，再分别核对：
 
@@ -177,8 +177,7 @@ upper-bank `core2_psram_himem` 证据时必须用当前 commit 重新构建的
 资产 SHA 和解释器 ABI，避免覆盖已有 `.work/`。当前部署应使用对应 commit
 重新构建或经过目标 smoke test 的运行时包，源码重建路径见方案 B。
 
-Device Service 默认使用设备矩阵登记的 QEMU 可执行路径。Linux worker 或
-容器中需要替换同一 commit 重新构建的二进制时，可设置：
+历史 QEMU Device Service 使用设备矩阵登记的可执行路径。复现时可用以下环境变量选择已核对的二进制。
 
 | 环境变量 | 后端 |
 | --- | --- |

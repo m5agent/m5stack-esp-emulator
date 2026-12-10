@@ -75,6 +75,8 @@ class _Process:
 
 class DeviceSessionCancellationTests(unittest.TestCase):
     def setUp(self):
+        from test_device_service import frozen_session_adapter
+        frozen_session_adapter(self)
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)

@@ -1,12 +1,11 @@
 openapi: 3.1.0
 info:
   title: M5Stack Device Service API
-  version: 1.105.0
+  version: 1.106.0
   description: >
-    Leased, on-demand virtual M5Stack device service. QEMU unified sessions
-    keep board and radio evidence in one guest; separate esp-emu network/BLE
-    sessions remain available for diagnostics. Every session uses an isolated
-    firmware copy. The local worker persists heartbeat, lease, drain and
+    Leased, on-demand esp32sim device service. Each new session uses an isolated
+    firmware copy. Retained history can contain QEMU or esp-emu sessions from
+    older versions. The local worker persists heartbeat, lease, drain and
     restart-classification state under an exclusive state-directory lock. A
     persistent directory records remote-worker identity, generation,
     heartbeat, capabilities and bounded result metadata. A separate durable
@@ -26,7 +25,7 @@ info:
     The worker agent retries transient control-plane failures, re-registers
     idempotently after a control-plane restart and reports the original lease
     while the worker-local runtime remains active.
-    A local running or guest-suspended QEMU process can be re-attached after PID start-time,
+    A previously admitted QEMU process can be re-attached after PID start-time,
     session QMP ownership and query-status checks; this restores QEMU/QMP
     control. For trusted-host unified sessions, the service also recreates the
     in-process HTTP fixture and adopts a surviving BLE peer only after exact
@@ -813,8 +812,7 @@ paths:
             preserves historical protocol research, not current capability.
             Host admission does not inherit another host's validation.
             With device_id, every Unit also contains host_admission for
-            standalone placement with default inputs, using esp32sim for supported
-            native combinations and qemu for other combinations, including
+            standalone esp32sim placement with default inputs, including
             admitted, port_ids and per-port structured rejection reasons.
             Topology and requested initial values are revalidated at creation.
           content:
@@ -3664,10 +3662,8 @@ components:
           description: Device with an admitted UIFlow reference and live-program runtime.
         runtime:
           type: string
-          enum:
-          - qemu
-          - esp32sim
-          default: qemu
+          const: esp32sim
+          default: esp32sim
         network:
           type: "null"
           description: For esp32sim only. Omit to use the device default or set null to disable the virtual AP.
@@ -4176,6 +4172,9 @@ components:
               type: string
             message:
               type: string
+            field:
+              type: string
+              description: Request field rejected before session or Preview allocation, when applicable.
             capture_status:
               description: Receiver status when a Tab5 native DSI frame is unavailable.
               type: string
@@ -4263,7 +4262,7 @@ components:
               backend_ready: {type: boolean}
               board: {type: string}
               fixed_softap_profile:
-                enum: [cardputer-open-softap-fixture, stopwatch-open-softap-provisioning]
+                enum: [cardputer-open-softap-fixture, sticks3-open-softap-provisioning, stopwatch-open-softap-provisioning]
                 description: Board-scoped fixture with a virtual station on esp32sim.
               frame_size:
                 type: [array, "null"]
@@ -4304,12 +4303,12 @@ components:
           type: array
           items:
             type: string
-            enum: [uiflow2-sticks3, uiflow2-sticks3-wifi, uiflow2-sticks3-unified, sticks3-native-hid, uiflow2-cores3-unified, uiflow2-cardputer-adv-unified, uiflow2-stopwatch-unified, uiflow2-atoms3r-unified, uiflow2-papercolor-unified, uiflow2-papermono-unified, uiflow2-stackchan-unified, uiflow2-stamplc-unified, core2-unified, core2-native-hci, core2-native-vhci, nanoc6-hci-ble, nesso-unified, esp-idf-http, esp-idf-smoke, idf-dns-udp, esp-idf-coex, generic-observe]
+            enum: [esp32sim-sta, esp32sim-softap, review-sta, cardputer-open-softap-fixture, sticks3-open-softap-provisioning, stopwatch-open-softap-provisioning, uiflow2-papercolor-unified]
         native_network:
           $ref: "#/components/schemas/NativeNetworkCapability"
         network_console:
           type: string
-          enum: [auto, uart0, usb-jtag]
+          enum: [auto, uart0, usb, usb-jtag]
         network_status:
           type: string
           enum: [validated, unverified, board-init-blocked, not-supported]
@@ -4341,7 +4340,7 @@ components:
               pattern: "^[0-9a-f]{64}$"
             runtime:
               type: string
-              const: qemu-wifi
+              const: esp32sim
         program_source_kinds:
           type: array
           items:
@@ -4391,20 +4390,7 @@ components:
     RuntimeName:
       type: string
       enum: [esp32sim, qemu, esp-emu, network, qemu-wifi, qemu-ble, qemu-unified]
-      description: >
-        Core2, CoreS3, Cardputer, Cardputer-ADV, Dial, StickC Plus SE, Atom Lite,
-        Atom Matrix, Atom Matrix v1.1, AtomU, Atom Echo, AtomS3, AtomS3R, NanoC6, Nesso N1,
-        PaperDIY, PaperMono, PaperS3, StamPLC, StickC, StickC Plus and StickC Plus2 default to esp32sim,
-        with explicit qemu selection.
-        Tab5 accepts esp32sim for GT911/ILI9881C and ST7123. Tab5's esp-emu
-        alias selects the legacy native lane and is returned as qemu.
-        Execution envelope for a session. qemu-unified is the canonical
-        one-guest board + radio runtime for *-unified profiles. qemu-ble is a
-        compatibility alias used by existing unified clients and by
-        radio-specific legacy profiles. qemu-wifi keeps the board and WiFi in
-        one guest without starting the external BLE peer. network is the
-        separate esp-emu diagnostic lane and cannot establish a whole-device
-        PASS by itself.
+      description: Runtime identifier in session and history receipts. Creation accepts only esp32sim.
     NetworkReviewCapability:
       type: object
       required: [device_id, schema_version, network, review_sta, external_dependencies]
@@ -4421,10 +4407,10 @@ components:
             - type: "null"
             - type: object
               properties:
-                runtime: {type: string, enum: [qemu-wifi, esp32sim]}
+                runtime: {type: string, const: esp32sim}
                 runtimes:
                   type: array
-                  items: {type: string, enum: [qemu-wifi, esp32sim]}
+                  items: {type: string, const: esp32sim}
                 profile: {type: string, const: review-sta}
                 nic: {type: string}
                 network_isolation: {type: string, const: userspace-fixture-only}
@@ -4462,9 +4448,9 @@ components:
           required: [default_mode, backend, machine, local_status, reference_available]
           properties:
             default_mode:
-              enum: [esp32sim, qemu, null]
-              description: Default session request mode. Ordinary Tab5 sessions use esp32sim.
-            backend: {type: string}
+              enum: [esp32sim, null]
+              description: Device Service runtime when the board has an esp32sim model.
+            backend: {type: [string, "null"]}
             machine: {type: [string, "null"]}
             local_status:
               type: string
@@ -4482,6 +4468,8 @@ components:
               description: Profile selectors recorded in the catalog. Each selector has runtime-specific admission checks.
             native:
               $ref: "#/components/schemas/NativeNetworkCapability"
+            review: {type: string, enum: [supported, unsupported]}
+            review_reason: {type: string, enum: [backend_unavailable, no_review_sta_model]}
         fixtures:
           type: object
           additionalProperties: false
@@ -4646,7 +4634,7 @@ components:
           additionalProperties: false
           required: [runtime, profile, host_ip_backends, scope]
           properties:
-            runtime: {const: qemu-wifi}
+            runtime: {const: esp32sim}
             profile: {enum: [sticks3-open-softap-provisioning, stopwatch-open-softap-provisioning]}
             host_ip_backends: {const: 0}
             scope: {enum: [portal-to-station, json-submit-exit-to-station]}
@@ -5775,32 +5763,18 @@ components:
       properties:
         device_identity:
           $ref: "#/components/schemas/DeviceIdentityRequest"
-          description: >
-            Optional stable virtual board key or explicit session MAC, mutually
-            exclusive. Omitted stock cloud startup defaults to the persistent key
-            uiflow-cloud-<device_id>; other sessions retain their session-scoped
-            generated identity. Requires a supported attached eFuse drive and
-            supplies the same MAC to NIC and eFuse without modifying BIN or NVS.
-            Persistent mappings survive restart and reflash in private service
-            state. Same-MAC aliases with active/stopping/unfinished sessions return
-            409 device_identity_in_use; a key for another board returns
-            409 device_identity_device_mismatch; unsupported runtimes return
-            409 unsupported_device_identity; malformed values return
-            400 invalid_device_identity. All precede session allocation.
-            No cloud registration or binding is implied.
+          deprecated: true
+          description: Retired session selector. Returns 409 with error.field=device_identity.
         uiflow_startup:
           $ref: "#/components/schemas/UIFlowCloudStartup"
           description: >
-            Boot an admitted original UIFlow2 reference through its stock startup
-            and real cloud connection. Selects qemu-wifi and a session-only full
-            NVS configuration with typed boot_option=1 and open AP myssid.
-            Preserves application, boot.py and main.py. Defaults http_fixture=false
-            and capture_pcap=true; valid caller network policy is preserved and
-            enforced. Conflicts with firmware/source/NVS/program options or Wi-Fi
-            environment overrides return 409 uiflow_startup_conflict. A mismatched
-            pin returns 409 uiflow_startup_reference_mismatch; unavailable reference
-            returns 409 uiflow_startup_unavailable. Malformed values return 400
-            invalid_uiflow_startup. Session running does not prove pairing.
+            Boot a pinned stock reference on esp32sim with the service's NVS
+            overlay and measured Flash cloud egress allowlist. The device
+            catalog advertises the exact source SHA. Omit network to use the
+            fixed profile. Custom AP settings, host policy, HTTP fixtures and
+            packet capture return a field-specific 409. A reference mismatch
+            returns 409 uiflow_startup_reference_mismatch. An unavailable
+            reference or disabled cloud startup returns 409 uiflow_startup_unavailable.
         base_firmware_id:
           type: string
           pattern: "^[0-9a-f]{64}$"
@@ -5815,8 +5789,8 @@ components:
           description: >
             Initialize the admitted UIFlow2 base once (cached reference by default) with
             a guest UART REPL bootstrap, then opt into program_transport=uart-repl.
-            AtomS3 and StickC Plus2 admit both qemu and esp32sim. Tab5 selects
-            esp32sim and uses its native USB Serial/JTAG console. Omit
+            AtomS3 and StickC Plus2 admit esp32sim. Tab5 uses the native board
+            console. Omit
             firmware_id and uiflow_source_sha256; explicit bases use base_firmware_id
             plus expected_base_sha256 and retain manifest requirements. Initialization
             uses the existing source composer and isolated virtual Flash. Subsequent
@@ -5941,103 +5915,19 @@ components:
         ready:
           $ref: "#/components/schemas/ReadyConditions"
         runtime_env:
-          type: object
-          description: >
-            Trusted-local runtime overrides for the QEMU process. Only
-            M5SW_CARDPUTER_ADV_CAP_CC1101, M5SW_USB_SERIAL_JTAG_CAPTURE,
-            M5SW_CORE2_PMIC, M5SW_ESPNOW_LOOPBACK,
-            M5SW_ESPNOW_PEER_LOCAL_PORT, M5SW_ESPNOW_PEER_REMOTE_PORT,
-            M5SW_ESPNOW_PEER_PMK, M5SW_ESPNOW_PEER_LMK,
-            M5SW_ESPNOW_PEER_FABRIC, M5SW_ESPNOW_PEER_PUBLIC_MAC,
-            M5SW_ESPNOW_PEER_TX_PN_START, M5SW_ESPNOW_PEER_TRACE,
-            M5SW_I2S_DMA_IRQ, M5SW_I2S_PCM_FILE,
-            M5SW_I2S_RX_PCM_FILE, M5SW_I2S_TRACE, M5SW_RMT_TX_FILE,
-            M5SW_RMT_RX_FILE, M5SW_RMT_TRACE, M5SW_CAMERA_TRACE and
-            M5SW_GDMA_TRACE are accepted. Camera/GDMA/RMT traces accept only
-            the string "1"; omit them to disable. They enable retained
-            controller stderr diagnostics, not arbitrary output paths.
-            M5SW_CARDPUTER_ADV_CAP_CC1101 accepts only the string "1" on
-            Cardputer ADV QEMU sessions and mounts the optional Cap CC1101
-            (CC1101 and ST25R3916) at boot. Omit it for a bare board.
-            M5SW_USB_SERIAL_JTAG_CAPTURE accepts only the string "1" on
-            StickS3 runtime=qemu sessions. It captures guest CDC IN data
-            from the fixed USB Serial/JTAG controller in a separate evidence
-            member on a runtime with patch 0173. The capture lane uses an
-            instruction-counted clock and 450 ms guest-clock key taps.
-            Plain runtime=qemu on cores3/cardputer-adv enables DMA completion
-            and session-owned speaker capture by default, with an explicit
-            generated microphone fixture (440 Hz, 16 kHz s16le, one second;
-            mono on Cardputer-ADV, two identical interleaved channels on CoreS3).
-            Evidence includes the owned PCM and fixture provenance. Diagnostic
-            overrides remain explicit; arbitrary override files are not archived.
-            ESP-NOW peer ports must be supplied as a distinct pair.
-            PMK/LMK must also be supplied together as 32 hexadecimal
-            characters; their values are redacted from session snapshots and
-            persisted session records. Fabric mode requires the external
-            bridge; the public MAC is 12 hexadecimal characters and redacted.
-            The TX PN start is a decimal 48-bit CCMP PN test seed.
-          properties:
-            M5SW_CARDPUTER_ADV_CAP_CC1101:
-              type: string
-              enum: ['1']
-            M5SW_CORE2_PMIC:
-              type: string
-              enum: [axp192, axp2101]
-            M5SW_ESPNOW_LOOPBACK:
-              type: string
-              enum: ['1']
-            M5SW_ESPNOW_PEER_LOCAL_PORT:
-              type: string
-              pattern: '^[0-9]+$'
-            M5SW_ESPNOW_PEER_REMOTE_PORT:
-              type: string
-              pattern: '^[0-9]+$'
-            M5SW_ESPNOW_PEER_PMK:
-              type: string
-              pattern: '^[0-9A-Fa-f]{32}$'
-              writeOnly: true
-            M5SW_ESPNOW_PEER_LMK:
-              type: string
-              pattern: '^[0-9A-Fa-f]{32}$'
-              writeOnly: true
-            M5SW_ESPNOW_PEER_FABRIC:
-              type: string
-              enum: ['1']
-            M5SW_ESPNOW_PEER_PUBLIC_MAC:
-              type: string
-              pattern: '^[0-9A-Fa-f]{12}$'
-              writeOnly: true
-            M5SW_ESPNOW_PEER_TX_PN_START:
-              type: string
-              pattern: '^[0-9]{1,15}$'
-            M5SW_ESPNOW_PEER_TRACE:
-              type: string
-              enum: ['1']
-            M5SW_CAMERA_TRACE:
-              type: string
-              enum: ['1']
-            M5SW_GDMA_TRACE:
-              type: string
-              enum: ['1']
-          additionalProperties:
-            type: string
+          type: [object, "null"]
+          deprecated: true
+          description: A nonempty legacy runtime_env returns 409 with error.field=runtime_env.
+          maxProperties: 0
         runtime:
-          allOf:
-            - $ref: "#/components/schemas/RuntimeName"
-          description: >-
-            Defaults to esp32sim on Core2, CoreS3, Cardputer, Cardputer-ADV, Dial,
-            StickC Plus SE, Atom Lite, Atom Matrix, Atom Matrix v1.1, AtomU,
-            Atom Echo, AtomS3, AtomS3R, NanoC6, Nesso N1, PaperDIY, PaperMono,
-            PaperS3, StamPLC, StickC, StickC Plus and StickC Plus2.
-            If runtime and runtime_variant are omitted, a QEMU-backed device
-            uses QEMU for legacy runtime_env, device_identity, units, nvs and
-            storage.filesystem fixtures. Tab5 selects esp32sim whenever
-            runtime is omitted, including admitted storage, speaker_capture,
-            microphone, units and programs. Unavailable pinned assets return
-            503 backend_not_ready. Tab5 esp32sim rejects unsupported
-            audio_capture, runtime_env, device_identity, nvs, storage.filesystem
-            and uiflow_startup requests with a 4xx response naming the option.
-            Explicit Tab5 esp-emu and qemu select the same legacy lane.
+          type: string
+          const: esp32sim
+          default: esp32sim
+          description: >
+            New sessions use esp32sim. Explicit qemu*, esp-emu and network
+            selectors return 409 retired_runtime with error.field=runtime
+            before allocating a lease. Missing pinned assets return 503
+            backend_not_ready for supported requests.
         runtime_variant:
           type: string
           description: >-
@@ -6048,25 +5938,30 @@ components:
           $ref: "#/components/schemas/C6BleExecution"
         wifi_monitor_fixture:
           type: string
-          enum: [beacon, no-beacon, raw]
-          description: >
-            StickS3 runtime=qemu only. Starts one peerless emulated S3 Wi-Fi NIC
-            and verifies zero host backends before guest execution. beacon
-            enables the channel-1 m5-monitor-lab AP. no-beacon keeps the same
-            virtual radio off for a negative control. raw enables bounded
-            raw-rx-mpdu injection and raw-tx-latest capture on the audited
-            network.raw_qom_path. Native patch 0176 adds unprotected QoS Data
-            and raw-tx-window with eight ordered captures. Raw mode suppresses
-            the modeled AP and forwarding.
-            Cannot combine with network, Wi-Fi/ESP-NOW runtime overrides or
-            UART program options. Session evidence includes the fixture SHA.
+          deprecated: true
+          description: Retired fixture selector. Returns 409 with error.field=wifi_monitor_fixture.
         network:
           description: >
             Omission uses the advertised native default virtual AP when available.
-            Set null to start without it. Explicit modes retain their existing policy requirements.
+            Set null to start without it. Legacy network profiles return a
+            409 naming network.profile. C6 BLE uses the separate ble field.
           anyOf:
-            - $ref: "#/components/schemas/NetworkExecution"
             - $ref: "#/components/schemas/Esp32SimNetworkExecution"
+            - type: object
+              required: [profile]
+              properties:
+                profile:
+                  enum: [review-sta, cardputer-open-softap-fixture, sticks3-open-softap-provisioning, stopwatch-open-softap-provisioning, uiflow2-papercolor-unified]
+              description: Board-scoped native fixture. Each profile validates its own allowed settings.
+            - type: object
+              additionalProperties: false
+              properties:
+                wifi_ssid: {const: myssid}
+                wifi_password: {const: ""}
+                wifi_auth: {const: open}
+                http_fixture: {const: false}
+                capture_pcap: {const: false}
+              description: Fixed settings for stock uiflow_startup. Omit network to use them.
             - type: "null"
         storage:
           description: >-
@@ -6099,7 +5994,7 @@ components:
       description: >
         Attach SD media, an internal filesystem partition fixture, or both
         to an isolated guest. Internal filesystem fixtures come from the
-        admitted firmware's ESP data partition table. On a QEMU-backed board,
+        admitted firmware's ESP data partition table. On a board with an isolated Flash fixture path,
         an explicit esp32sim request supports these fixtures when the runtime
         advertises flash-snapshot. Omitting runtime preserves the QEMU
         filesystem-fixture route.
@@ -6202,14 +6097,10 @@ components:
       additionalProperties: false
       required: [image_artifact_id]
       description: >
-        Overlay a complete content-addressed NVS partition into the
-        session-isolated virtual flash after validating the firmware partition
-        table. The source firmware and NVS artifacts are never modified. The
-        fixture size must exactly match the selected NVS partition. Accepted
-        only by QEMU guest runtimes: qemu, qemu-wifi, qemu-ble and
-        qemu-unified. The network diagnostic lane and Tab5 backend reject this
-        field because they do not execute the same session-isolated guest
-        flash path.
+        Pass only the exact saved StopWatch NVS fixture with its pinned
+        firmware and review-sta profile. Other caller-supplied overlays return
+        409 with error.field=nvs. The service can generate overlays for native
+        review-sta and stock UIFlow2 cloud startup.
       properties:
         partition_label:
           type: string

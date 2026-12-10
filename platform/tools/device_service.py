@@ -98,7 +98,7 @@ from device_service_input import (  # noqa: E402
     send_semantic_input,
 )
 from device_service_identity import (  # noqa: E402
-    DeviceIdentityStore, device_identity_capability, parse_device_identity, restore_device_identity, validate_identity_runtime,
+    DeviceIdentityStore, parse_device_identity, restore_device_identity, validate_identity_runtime,
 )
 from device_service_execution_parsing import (  # noqa: E402, F401
     parse_nvs_execution,
@@ -200,6 +200,7 @@ from device_service_runtime import (  # noqa: E402
     qemu_runtime_memory,
     redacted_runtime_env,
     runtime_psram_mismatch,
+    session_runtime,
 )
 from device_service_specs import (  # noqa: E402, F401
     ATOMS3R_UNIFIED_PROFILE,
@@ -244,7 +245,7 @@ from evidence_store import (  # noqa: E402
 from nvs_image import provision_uiflow_factory_station  # noqa: E402
 from uiflow_source import UIFlowSourceError, build_uiflow_source_image  # noqa: E402
 from uiflow_cloud_startup import (  # noqa: E402
-    cloud_network_request, cloud_nvs_image, cloud_startup_capability,
+    validate_cloud_network, cloud_nvs_image, cloud_startup_capability,
     parse_uiflow_startup, prepare_cloud_reference, verified_cloud_reference,
 )
 from uiflow_cloud_status import read_uiflow_cloud_status  # noqa: E402
@@ -338,7 +339,7 @@ from device_service_namespace_recovery import (  # noqa: E402
     stop_namespace_supervisor,
 )
 from device_service_wifi_evidence import (  # noqa: E402
-    captured_provision_station_dora, native_sta_capability, native_sta_data_plane,
+    captured_provision_station_dora, native_sta_data_plane,
 )
 from pcap_summary import PcapError, summarize_pcap  # noqa: E402
 from pcap_tcp_fixture import POST_PORT as PCAP_POST_PORT, TCP_PORT as PCAP_TCP_PORT  # noqa: E402
@@ -584,7 +585,12 @@ QEMU_RADIO_RUNTIMES = frozenset(
     {QEMU_WIFI_RUNTIME, QEMU_BLE_RUNTIME, QEMU_UNIFIED_RUNTIME}
 )
 QEMU_QMP_RUNTIMES = frozenset({"qemu", *QEMU_RADIO_RUNTIMES})
+# History includes the runtimes that session_runtime rejects for new leases.
 SESSION_RUNTIMES = frozenset({"qemu", "network", esp32sim.RUNTIME, *QEMU_RADIO_RUNTIMES})
+STOPWATCH_SAVED_NVS_FIXTURE = {
+    "partition_label": "nvs",
+    "image_artifact_id": "6e1f5296e41a7f2a3ed94e2898d030e10d259cb6d9e2f0fbef90d6f6c87974fd",
+}
 SINGLE_GUEST_PROFILES = frozenset(
     {*UNIFIED_PROFILES, NESSO_UNIFIED_PROFILE}
 )
@@ -11824,7 +11830,7 @@ class Esp32SimDeviceSession(DeviceSession):
                     if self._usb_msc_image_artifact_id else None
                 ),
                 network=self.network_config,
-                pcap=self.network_pcap if self.network_config and not cloud_egress else None,
+                pcap=self.network_pcap if self.network_config and not (cloud_egress or self.uiflow_startup) else None,
                 station_mac=qemu_station_mac(self.id) if cloud_egress else None,
                 flash_readback=self._flash_readback if live_flash or self._supports_service_feature(_native_microphone_feature(self.spec.id)) else None,
                 sd_initially_ejected=self.storage_config.get("sd_initially_ejected", False),
@@ -13034,7 +13040,6 @@ class DeviceService:
         self.max_sessions = max(1, int(max_sessions))
         self.max_per_device = max(1, int(max_per_device))
         self.default_ttl = max(30, int(default_ttl))
-        self._legacy_review_catalog = os.environ.get("M5_SERVICE_LEGACY_REVIEW_CATALOG") == "1"
         self.api_token = api_token
         self.previous_api_token = previous_api_token
         self.api_tokens = tuple(
@@ -13671,42 +13676,48 @@ class DeviceService:
         if elf_bytes is not None:
             raise ServiceError("storage_not_supported", "Tab5 matching-ELF sessions use the legacy backend", 409)
 
-    def _uses_legacy_review_catalog_for(self, spec: DeviceSpec) -> bool:
-        # Tough has a dedicated native profile and no legacy review backend.
-        return getattr(self, "_legacy_review_catalog", False) and spec.id not in {"tough", "fire-v26", "unit-c6l", "m5go-v26", "m5paper", "chain-captain", "timercamera"}
-
-    def _public_device(self, spec: DeviceSpec) -> dict:
-        reference_available = spec.reference_available
-        backend_ready = spec.supported and spec.backend_ready
-        # The pinned reviewer plans explicit QEMU and network sessions using
-        # the top-level legacy catalog fields.
-        review_catalog = self._uses_legacy_review_catalog_for(spec)
-        default_runtime = "qemu" if review_catalog else spec.default_runtime
-        native_runtime = default_runtime == esp32sim.RUNTIME
-        native_only = native_runtime and not spec.supported
-        board = self._esp32sim_board(spec.id) if spec.id in esp32sim.BOARDS else None
-        native_ready = spec.esp32sim_installation.ready(board) if board else False
-        native_features = json.loads(esp32sim.LOCK.read_text()).get("service_features", []) if native_ready else []
-        readiness = native_ready if native_runtime else backend_ready
-        missing = spec.esp32sim_installation.missing(board) if native_runtime else spec.missing_backend_files
-        machine = spec.missing_backend_machine if not backend_ready and not native_runtime else None
-        native_network = native_sta_capability(spec, backend_ready=backend_ready)
-        if native_runtime and board and board.supports_default_station(native_features):
-            native_network = {**native_network, "default_station": {
+    def _native_network_capabilities(self, spec: DeviceSpec, board, features, review_network: dict) -> tuple[dict, list[str]]:
+        capabilities = {}
+        profiles = []
+        if board and spec.id != "corematrix" and board.supports_default_station(features):
+            profiles.append("esp32sim-sta")
+            capabilities["default_station"] = {
                 "profile": "esp32sim-sta", "mode": "restricted", "host_egress": "deny",
                 **({"uiflow2_egress": "allowlist"}
-                   if board.uiflow2 and esp32sim.cloud_egress_enabled(native_features) else {}),
-            }}
-        review_network = self._review_sta_capability(spec, backend_ready=backend_ready)
+                   if board.uiflow2 and esp32sim.cloud_egress_enabled(features) else {}),
+            }
+        if "net-restricted" in features and spec.id in {"nanoc6", "nesso-n1", "timercamera"}:
+            profiles.append("esp32sim-softap")
         if review_network["review_sta"]:
-            native_network = {**native_network, "review_sta": review_network["review_sta"]}
-        fixed_softap = {
-            esp32sim.CARDPUTER_SOFTAP_DEVICE: CARDPUTER_SOFTAP_PROFILE,
-            "stopwatch": STOPWATCH_PROVISION_PROFILE,
-        }.get(spec.id)
-        program_runtimes = ["qemu"] if spec.id in QEMU_LIVE_PROGRAM_DEVICES else []
-        if native_ready and not review_catalog and spec.id in esp32sim.REPL_DEVICES:
-            program_runtimes.append(esp32sim.RUNTIME)
+            profiles.append(REVIEW_STA_PROFILE)
+            capabilities["review_sta"] = review_network["review_sta"]
+        if "sticks3-provisioning" in features:
+            profile = {
+                "sticks3": STICKS3_PROVISION_PROFILE,
+                "stopwatch": STOPWATCH_PROVISION_PROFILE,
+                esp32sim.CARDPUTER_SOFTAP_DEVICE: CARDPUTER_SOFTAP_PROFILE,
+            }.get(spec.id)
+            if profile:
+                profiles.append(profile)
+                if profile != CARDPUTER_SOFTAP_PROFILE:
+                    capabilities["portal_provisioning_fixture"] = {
+                        "runtime": esp32sim.RUNTIME, "profile": profile, "host_ip_backends": 0,
+                        "scope": "json-submit-exit-to-station" if spec.id == "stopwatch" else "portal-to-station",
+                    }
+        if "papercolor-unified" in features and spec.id == "papercolor":
+            profiles.append(PAPERCOLOR_UNIFIED_PROFILE)
+        return capabilities, profiles
+
+    def _public_device(self, spec: DeviceSpec) -> dict:
+        board = self._esp32sim_board(spec.id) if spec.id in esp32sim.BOARDS else None
+        ready = bool(board and spec.esp32sim_installation.ready(board))
+        features = json.loads(esp32sim.LOCK.read_text()).get("service_features", []) if ready else []
+        missing = spec.esp32sim_installation.missing(board) if board else []
+        review_network = self._review_sta_capability(spec, native_ready=ready)
+        native_network, profiles = self._native_network_capabilities(spec, board, features, review_network)
+        provisioning = native_network.get("portal_provisioning_fixture", {}).get("profile")
+        fixed_softap = CARDPUTER_SOFTAP_PROFILE if CARDPUTER_SOFTAP_PROFILE in profiles else provisioning
+        live_program = ready and spec.id in esp32sim.REPL_DEVICES
         return {
             "device_id": spec.id,
             "name": spec.name,
@@ -13714,97 +13725,75 @@ class DeviceService:
             "soc": spec.soc,
             "sku": spec.sku,
             "device_codes": spec.device_codes,
-            "supported": spec.supported or (not review_catalog and board is not None),
-            "creatable": readiness,
-            "backend_ready": readiness,
-            **({"runtime": default_runtime, "legacy_backend": spec.backend,
+            "supported": board is not None,
+            "creatable": ready,
+            "backend_ready": ready,
+            **({"runtime": esp32sim.RUNTIME,
                 "runtimes": {esp32sim.RUNTIME: {
-                                 "backend_ready": native_ready,
-                                 "board": board.name,
-                                 "frame_size": list(board.size) if board.size else None,
-                                 **({"fixed_softap_profile": fixed_softap}
-                                    if fixed_softap and "sticks3-provisioning" in native_features
-                                    else {}),
-                                 **({"service_features": native_features} if native_features else {}),
-                                 "variants": list(esp32sim.TAB5_PANELS if board.is_tab5 else
-                                                  esp32sim.BOARD_VARIANTS.get(spec.id, {})),
-                                 "radio_pair_modes": [mode for mode, device in radio_pair.PAIR_MODES.items()
-                                                      if device == spec.id],
-                             },
-                             "qemu": {"backend_ready": backend_ready},
-                             **({"esp-emu": {"backend_ready": backend_ready}} if board.is_tab5 else {})}}
+                    "backend_ready": ready,
+                    "board": board.name,
+                    "frame_size": list(board.size) if board.size else None,
+                    **({"fixed_softap_profile": fixed_softap} if fixed_softap else {}),
+                    **({"service_features": features} if features else {}),
+                    "variants": list(esp32sim.TAB5_PANELS if board.is_tab5 else
+                                     esp32sim.BOARD_VARIANTS.get(spec.id, {})),
+                    "radio_pair_modes": [mode for mode, device in radio_pair.PAIR_MODES.items()
+                                         if device == spec.id],
+                }}}
                if board else {}),
-            "missing_runtime_files": [
-                Path(os.path.relpath(path, ROOT)).as_posix()
-                for path in missing
-            ],
-            "reference_available": reference_available,
-            "backend": board.backend if native_runtime else spec.backend,
-            "machine": esp32sim.BOARDS[spec.id].name if native_runtime else spec.machine,
+            "missing_runtime_files": [Path(os.path.relpath(path, ROOT)).as_posix() for path in missing],
+            "reference_available": spec.reference_available,
+            "backend": board.backend if board else None,
+            "machine": board.name if board else None,
             "flash_size": spec.flash_size,
             "display": spec.display,
             "peripheral_status": spec.peripheral_status,
             "warnings": spec.warnings,
             "firmware_families": ["uiflow2", "generic-flash"],
-            "uiflow_startup": cloud_startup_capability(spec),
-            "device_identity": device_identity_capability(spec),
-            "program_modes": ["uiflow-live"] if program_runtimes else [],
-            "program_source_kinds": ["uiflow2-python", "uiflow2-package"] if program_runtimes else [],
+            "uiflow_startup": cloud_startup_capability(spec, board, features),
+            "device_identity": {"schema_version": 1, "selectors": [], "runtimes": [], "cloud_default": None},
+            "program_modes": ["uiflow-live"] if live_program else [],
+            "program_source_kinds": ["uiflow2-python", "uiflow2-package"] if live_program else [],
             "program_features": {
-                "runtimes": program_runtimes,
+                "runtimes": [esp32sim.RUNTIME],
                 "entrypoints": ["main.py"],
                 "mpy_dependencies": "bytecode-only", "mpy_entrypoint": False,
                 "native_mpy": False, "main_namespace": "fresh-exec-globals",
                 "cleanup_mode": "interrupt-only",
-            } if program_runtimes else {},
+            } if live_program else {},
             "coverage": {
                 "peripheral_status": spec.peripheral_status,
                 "complete": spec.peripheral_status == "simulated",
             },
             "features": {
-                "flash": spec.supported or native_only,
-                "serial": spec.supported or native_only,
-                "screenshot": (spec.supported or native_only) and spec.has_display,
-                "input": spec.supported or native_only,
-                "qom": ("state-snapshot" in native_features if native_runtime
-                        else spec.supported and spec.service_kind == "qemu"),
-                "device_state": (esp32sim.supports_device_state(spec.id, native_features)
-                                 if native_runtime else bool(spec.state_probes)),
-                "storage": (spec.id in esp32sim.SD_DEVICES if native_runtime else spec.supported and
-                            (spec.has_sd_card if spec.service_kind != "tab5"
-                             else backend_ready and self._tab5_sd_worker_ready())),
-                "network": (
-                    (spec.network_status == "validated" and bool(spec.network_profiles))
-                    or review_network["network"] == "supported"
-                ),
-                "network_capture": (
-                    spec.network_status == "validated"
-                    and spec.service_kind == "qemu"
-                ),
+                "flash": board is not None,
+                "serial": board is not None,
+                "screenshot": bool(board and board.size),
+                "input": board is not None,
+                "qom": "state-snapshot" in features,
+                "device_state": esp32sim.supports_device_state(spec.id, features),
+                "storage": spec.id in esp32sim.SD_DEVICES,
+                "network": bool(profiles),
+                "network_capture": bool(profiles),
             },
             **({"native_network": native_network} if native_network else {}),
             "network_review": {k: review_network[k] for k in ("network", "reason") if k in review_network},
-            "network_profiles": list(spec.network_profiles),
+            "network_profiles": profiles,
             "network_console": spec.network_console,
-            "network_status": spec.network_status,
-            "reason": None if native_only else (
-                spec.reason or (f"QEMU does not provide machine {machine}" if machine else None)
-            ),
+            "network_status": "validated" if profiles else "not-supported",
+            "reason": None if board else (spec.reason or "device_id has no esp32sim model"),
         }
 
     def list_devices(self, include_unsupported: bool = True) -> dict:
         devices = [
             self._public_device(spec)
             for spec in sorted(self.specs.values(), key=lambda row: row.id)
-            if include_unsupported or spec.supported or spec.id in esp32sim.BOARDS
+            if include_unsupported or spec.id in esp32sim.BOARDS
         ]
         return {
             "service": "m5stack-device-service",
             "api_version": "v1",
-            "network_enabled": any(
-                spec.network_status == "validated" and spec.network_profiles
-                for spec in self.specs.values()
-            ),
+            "network_enabled": any(row["features"]["network"] for row in devices),
             "tab5_enabled": any(row["device_id"] == "tab5" and
                                 row.get("runtimes", {}).get(esp32sim.RUNTIME, {}).get("backend_ready")
                                 for row in devices),
@@ -13869,70 +13858,37 @@ class DeviceService:
         self._blank_sd_artifact = artifact
         return artifact
 
-    def _review_sta_native_ready(self, spec: DeviceSpec) -> bool:
+    def _review_sta_capability(self, spec: DeviceSpec, *, native_ready: bool) -> dict:
         board = esp32sim.BOARDS.get(spec.id)
         features = json.loads(esp32sim.LOCK.read_text()).get("service_features", ())
-        return bool(board and board.has_review_sta_radio and "review-sta" in features
-                    and spec.esp32sim_installation.ready(board))
-
-    def _review_sta_capability(self, spec: DeviceSpec, *, backend_ready: bool) -> dict:
-        return review_sta_capability(spec, backend_ready=backend_ready,
-                                     esp32sim_ready=self._review_sta_native_ready(spec))
+        available = bool(board and spec.id != "corematrix" and board.has_review_sta_radio and "review-sta" in features)
+        result = review_sta_capability(spec, backend_ready=False, esp32sim_ready=available and native_ready)
+        if result["network"] == "unsupported":
+            result["reason"] = "backend_unavailable" if available else "no_review_sta_model"
+        return result
 
     def get_network_capabilities(self, device_id: str) -> dict:
         spec = self._device_spec(device_id)
-        return {"device_id": spec.id,
-                **self._review_sta_capability(spec, backend_ready=spec.backend_ready)}
+        board = esp32sim.BOARDS.get(spec.id)
+        ready = bool(board and spec.esp32sim_installation.ready(board))
+        return {"device_id": spec.id, **self._review_sta_capability(spec, native_ready=ready)}
 
     def get_device_capabilities(self, device_id: str) -> dict:
         spec = self._device_spec(device_id)
-        native_features = json.loads(esp32sim.LOCK.read_text()).get("service_features", ())
-        native_tab5 = spec.id == "tab5" and not self._uses_legacy_review_catalog_for(spec)
-        native_tab5_audio = (
-            spec.id == "tab5"
-            and "tab5-stereo-capture" in native_features
-            and spec.esp32sim_installation.ready(self._esp32sim_board("tab5"))
-        )
-        native_only = (not spec.supported and spec.default_runtime == esp32sim.RUNTIME
-                       and not self._uses_legacy_review_catalog_for(spec))
-        native_capabilities = native_tab5 or native_only
-        if native_capabilities:
-            board = self._esp32sim_board(device_id)
-            local_status = "ready" if spec.esp32sim_installation.ready(board) else "files_missing"
-        elif not spec.supported:
-            local_status = "not_applicable"
-        elif spec.backend_ready:
-            local_status = "ready"
-        elif spec.missing_backend_files:
-            local_status = "files_missing"
-        elif spec.missing_backend_machine:
-            local_status = "machine_missing"
-        else:
-            local_status = "unavailable"
-        ready = local_status == "ready"
-        native_network = native_sta_capability(spec, backend_ready=ready)
-        review_network = self._review_sta_capability(spec, backend_ready=spec.backend_ready)
-        if review_network["review_sta"]:
-            native_network = {**native_network, "review_sta": review_network["review_sta"]}
-
+        board = self._esp32sim_board(spec.id) if spec.id in esp32sim.BOARDS else None
+        ready = bool(board and spec.esp32sim_installation.ready(board))
+        native_features = json.loads(esp32sim.LOCK.read_text()).get("service_features", ()) if ready else ()
+        local_status = ("ready" if ready else "files_missing" if
+                        board and spec.esp32sim_installation.missing(board) else
+                        "unavailable" if board else "not_applicable")
+        review_network = self._review_sta_capability(spec, native_ready=ready)
+        native_network, profiles = self._native_network_capabilities(spec, board, native_features, review_network)
         sd = {"admission": "unsupported"}
-        if native_tab5:
-            sd = ({"admission": "eligible", "interface": "sdmmc", "write_stamp": True}
-                  if ready and "sd-media" in native_features else {"admission": "backend_unavailable"})
-        elif spec.supported and spec.service_kind == "tab5" and self.tab5_dsi_firmware_sha256s:
-            if ready and self._tab5_sd_worker_ready():
-                sd = {"admission": "eligible", "interface": "sdmmc", "write_stamp": True}
-            elif self.tab5_dsi_emulator:
-                sd = {"admission": "backend_unavailable"}
-        elif spec.supported and spec.service_kind == "qemu":
-            if not ready:
-                sd = {"admission": "backend_unavailable"}
-            elif spec.has_sd_card:
-                sd = {"admission": "eligible", "interface": storage_interface(spec)}
-                if spec.has_sd_hotplug:
-                    sd["hotplug"] = True
-                if spec.has_sd_write_stamp:
-                    sd["write_stamp"] = True
+        if spec.id in esp32sim.SD_DEVICES:
+            sd = {"admission": "backend_unavailable"}
+            if "sd-media" in native_features:
+                sd = {"admission": "eligible", "interface": "sdmmc" if board.is_tab5 else "spi",
+                      "hotplug": True, "write_stamp": True}
 
         components = []
         for row in read_device_components(device_id):
@@ -13948,60 +13904,35 @@ class DeviceService:
             "schema_version": 1,
             "device_id": spec.id,
             "soc": spec.soc,
-            "model_status": "supported" if spec.supported or native_only else "unsupported",
-            "model_reason": None if spec.supported or native_only else spec.reason,
+            "model_status": "supported" if board else "unsupported",
+            "model_reason": None if board else (spec.reason or "device_id has no esp32sim model"),
             "runtime": {
-                "default_mode": esp32sim.RUNTIME if native_capabilities else ("qemu" if spec.supported else None),
-                "backend": board.backend if native_capabilities else spec.backend,
-                "machine": board.name if native_capabilities else spec.machine or None,
+                "default_mode": esp32sim.RUNTIME if board else None,
+                "backend": board.backend if board else None,
+                "machine": board.name if board else None,
                 "local_status": local_status,
                 "reference_available": spec.reference_available,
             },
             "network": {
-                "catalog_status": spec.network_status,
-                "catalog_profiles": list(spec.network_profiles),
+                "catalog_status": "validated" if profiles else "not-supported",
+                "catalog_profiles": profiles,
                 **({"native": native_network} if native_network else {}),
                 "review": review_network["network"],
                 **({"review_reason": review_network["reason"]} if "reason" in review_network else {}),
             },
             "fixtures": {
                 "sd": sd,
-                **({"unit_audio": {
-                    "runtime": "qemu", "unit_id": "audioplayer", "source": UNIT_AUDIO_SOURCE,
-                    "sample_rate_hz": MICROPHONE_RATE, "sample_format": "s16le", "channels": 1,
-                    "max_tracks": UNIT_AUDIO_MAX_TRACKS,
-                }} if ready and spec.has_unit_audio_pcm else {}),
-                **({"audio": {
-                    "runtime": "qemu",
-                    "capture": "native_i2s_dma",
-                    "microphone": {
-                        "sample_format": "s16le", "sample_rate_hz": MICROPHONE_RATE,
-                        "channels": 1, "applies_on": "next_i2s_rx_start",
-                    },
-                }} if ready and spec.id in CARDPUTER_AUDIO_DEVICES else {}),
-                **({"audio": {
-                    "runtime": "qemu", "capture": TAB5_AUDIO_SOURCE,
-                    "firmware_sha256": TAB5_USERDEMO_FLASH_SHA256,
-                    "cursor": True, "scoped_evidence": True,
-                    "microphone": {
-                        "source": TAB5_MICROPHONE_SOURCE, "sample_format": "s16le",
-                        "sample_rate_hz": TAB5_MICROPHONE_RATE, "channels": TAB5_MICROPHONE_CHANNELS,
-                        "max_seconds": TAB5_MICROPHONE_SECONDS, "applies_on": "session_start",
-                    },
-                }} if spec.id == "tab5" and spec.supported and spec.backend_ready and self.tab5_userdemo_codec_part else {}),
                 **({"esp32sim_audio": {
                     "runtime": esp32sim.RUNTIME,
                     "microphone": {
                         "sample_format": "s16le", "sample_rate_hz": MICROPHONE_RATE,
                         "channels": 1, "applies_on": "load",
                     },
-                }} if _native_microphone_feature(spec.id) in native_features
-                    and spec.esp32sim_installation.ready(esp32sim.BOARDS[spec.id]) else {}),
+                }} if _native_microphone_feature(spec.id) in native_features else {}),
                 **({"esp32sim_audio": {
                     "runtime": esp32sim.RUNTIME, "capture": TAB5_ESP32SIM_AUDIO_SOURCE,
-                    "firmware_sha256": TAB5_USERDEMO_FLASH_SHA256,
-                    "cursor": True, "scoped_evidence": True,
-                }} if native_tab5_audio else {}),
+                    "firmware_sha256": TAB5_USERDEMO_FLASH_SHA256, "cursor": True, "scoped_evidence": True,
+                }} if spec.id == "tab5" and "tab5-stereo-capture" in native_features else {}),
             },
             "components": components,
         }
@@ -14572,6 +14503,70 @@ class DeviceService:
                 archive.write(trace, "radio.ndjson")
         return output.getvalue()
 
+    def _native_session_network(self, spec, native_board, network_features, payload, uiflow_startup):
+        requested_network = payload.get("network")
+        default_native_station = False
+        if spec.id == "corematrix" and requested_network:
+            raise ServiceError("network_not_supported", "network is unavailable on CoreMatrix esp32sim", 409)
+        restricted_supported = "net-restricted" in network_features
+        if uiflow_startup:
+            requested_network = {"mode": "restricted", "ssid": "myssid"}
+            default_native_station = True
+        elif "network" not in payload and native_board.supports_default_station(network_features):
+            requested_network = {"mode": "restricted"}
+            default_native_station = True
+        requested_profile = requested_network.get("profile") if isinstance(requested_network, dict) else None
+        if requested_profile == PAPERCOLOR_UNIFIED_PROFILE:
+            if spec.id != "papercolor" or "papercolor-unified" not in network_features:
+                raise ServiceError("not_supported_on_runtime", "network.profile PaperColor unified requires a pinned esp32sim runtime", 409)
+            if any(key in requested_network for key in ("policy", "dns_host_records", "cname_records")):
+                raise ServiceError("invalid_network", "esp32sim PaperColor unified uses a fixed isolated HTTP fixture", 400)
+            legacy = parse_qemu_ble_execution(spec, requested_network, runtime=QEMU_UNIFIED_RUNTIME)
+            if not legacy["http_fixture"]:
+                raise ServiceError("invalid_network", "PaperColor unified requires its HTTP fixture", 400)
+            portable = esp32sim.parse_network({
+                "profile": REVIEW_STA_PROFILE, "security": "open", "ssid": "myssid",
+                "fixtures": {"dhcp": True, "http": {
+                    "port": UNIFIED_HTTP_PORTS[PAPERCOLOR_UNIFIED_PROFILE],
+                    "routes": [{"method": "GET", "path": "/unified", "status": 200,
+                                "body": UNIFIED_HTTP_BODIES[PAPERCOLOR_UNIFIED_PROFILE].decode()}],
+                }},
+                "assertions": [{"type": "dhcp_lease"},
+                               {"type": "http_request", "method": "GET", "path": "/unified", "status": 200}],
+            }, restricted_supported=restricted_supported, review_sta_supported=True)
+            network_config = {**legacy, **portable, "profile": PAPERCOLOR_UNIFIED_PROFILE}
+        elif requested_profile == CARDPUTER_SOFTAP_PROFILE:
+            if spec.id != esp32sim.CARDPUTER_SOFTAP_DEVICE or "sticks3-provisioning" not in network_features:
+                raise ServiceError("not_supported_on_runtime", "network.profile Cardputer SoftAP requires a pinned esp32sim runtime", 409)
+            network_config = parse_qemu_wifi_execution(spec, requested_network)
+            network_config.update(mode="restricted", ssid="isolated-transport", psk="", nic="esp32sim-virtual-station")
+        elif requested_profile in (STICKS3_PROVISION_PROFILE, STOPWATCH_PROVISION_PROFILE):
+            if (spec.id not in SOFTAP_PROFILE_BOARDS[requested_profile]
+                    or "sticks3-provisioning" not in network_features):
+                raise ServiceError("not_supported_on_runtime", "network.profile provisioning requires the matching board and a pinned esp32sim runtime", 409)
+            network_config = parse_qemu_wifi_execution(spec, requested_network)
+            network_config.update(mode="restricted", ssid=PROVISION_SSID, psk="", nic="esp32sim-virtual-ap")
+        else:
+            network_config = esp32sim.parse_network(
+                requested_network,
+                restricted_supported=restricted_supported,
+                softap_supported=restricted_supported and spec.id in {"nanoc6", "nesso-n1", "timercamera"},
+                review_sta_supported=(native_board.has_review_sta_radio
+                                      and "review-sta" in network_features),
+            )
+        profile = network_config.get("profile")
+        if profile in ESP32SIM_CAPTURE_PROFILES:
+            acl_profile = REVIEW_STA_PROFILE if profile == PAPERCOLOR_UNIFIED_PROFILE else profile
+            operation = UNIX_WIFI_PEER_OPERATIONS[acl_profile]
+            try:
+                self.runtime_acl.check(spec.id, operation)
+            except RuntimeACLError as error:
+                raise ServiceError(
+                    error.code, str(error), error.status,
+                    operation=error.operation, reason=error.reason, policy_id=error.policy_id,
+                ) from error
+        return network_config, default_native_station
+
     def create_session(self, payload: dict, *, _management_binding: dict | None = None,
                        _radio_slot: radio_pair.RadioSlot | None = None) -> dict:
         if any(key in payload for key in ("management_binding", "management_handle", "_management_binding", "preview_id", "owner_epoch", "expected_reference_sha256", "program_capabilities", "runtime_capabilities", "loader_capabilities", "main_mpy", "mpy_entrypoint", "program_bootstrap")):
@@ -14592,6 +14587,7 @@ class DeviceService:
         if "usb_msc_image_artifact_id" in payload and (
                 not isinstance(usb_msc_artifact_id, str) or not _is_sha256(usb_msc_artifact_id)):
             raise ServiceError("invalid_usb_msc_image", "Provide a SHA-256 usb_msc_image_artifact_id", 400)
+        runtime = session_runtime(payload)
         uiflow_startup = parse_uiflow_startup(payload)
         program_transport = payload.get("program_transport")
         if program_transport not in (None, "uart-repl"):
@@ -14612,53 +14608,63 @@ class DeviceService:
         spec = self.specs.get(device_id)
         if spec is None:
             raise ServiceError("unknown_device", f"unknown device: {device_id}", 404)
-        if device_id == "tab5":
-            runtime = payload.get("runtime", esp32sim.RUNTIME)
-        else:
-            runtime = payload.get("runtime", QEMU_WIFI_RUNTIME if uiflow_startup else spec.default_runtime)
-        if (device_id != "tab5" and "runtime" not in payload and runtime == esp32sim.RUNTIME
-                and spec.supported and "runtime_variant" not in payload):
-            storage = payload.get("storage")
-            # Explicit runtimes still select the dedicated network lanes.
-            legacy_request = (
-                device_id in {"sticks3", "stopwatch"} and isinstance(payload.get("network"), dict)
-                and not esp32sim.is_restricted_station_request(payload["network"])
-                or device_id == "sticks3" and "wifi_monitor_fixture" in payload
-            )
-            if (legacy_request
-                    or any(payload.get(field) for field in ("runtime_env", "device_identity", "nvs"))
-                    or isinstance(storage, dict) and "filesystem" in storage
-                    or program_mode == "uiflow-live" and device_id not in esp32sim.REPL_DEVICES):
-                runtime = "qemu"
-        if ("runtime" not in payload and "runtime_variant" not in payload and not uiflow_startup
-                and isinstance(payload.get("network"), dict)):
-            profile = payload["network"].get("profile")
-            if (device_id, profile) == ("nanoc6", NANOC6_HCI_BLE_PROFILE):
-                runtime = QEMU_BLE_RUNTIME
-            elif (device_id, profile) == ("nesso-n1", NESSO_UNIFIED_PROFILE):
-                runtime = QEMU_UNIFIED_RUNTIME
-        if not spec.supported and not (runtime == esp32sim.RUNTIME and device_id in esp32sim.BOARDS):
-            raise ServiceError(
-                "unsupported_device", spec.reason or "device is not enabled", 409
-            )
-        if runtime == "esp-emu" and device_id == "tab5":
-            runtime = "qemu"
-        if not isinstance(runtime, str) or runtime not in SESSION_RUNTIMES:
-            raise ServiceError("unsupported_runtime", "runtime must be esp32sim, qemu, esp-emu (Tab5), network, qemu-wifi, qemu-ble or qemu-unified", 400)
-        implicit_units = "runtime" not in payload and bool(payload.get("units"))
-        if implicit_units and (spec.default_runtime != esp32sim.RUNTIME or runtime != esp32sim.RUNTIME):
-            raise ServiceError("units_not_supported", "Pass runtime explicitly for this Unit session", 409)
         use_esp32sim = runtime == esp32sim.RUNTIME
         if use_esp32sim and device_id not in esp32sim.BOARDS:
-            raise ServiceError("not_supported_on_runtime", "No esp32sim model for this device", 409)
+            raise ServiceError("unsupported_device", "device_id has no esp32sim model", 409, field="device_id")
+        if not use_esp32sim and not spec.supported:
+            raise ServiceError("unsupported_device", spec.reason or "device is not enabled", 409)
+        implicit_units = "runtime" not in payload and bool(payload.get("units"))
         if usb_msc_artifact_id and (not use_esp32sim or device_id != "tab5"):
-            raise ServiceError("not_supported_on_runtime", "USB MSC requires a native Tab5 session", 409)
-        if use_esp32sim and device_id == "tab5":
-            for field in ("audio_capture", "runtime_env", "device_identity", "nvs", "uiflow_startup"):
-                if payload.get(field):
-                    raise ServiceError("not_supported_on_runtime", f"{field} is unavailable on Tab5 esp32sim", 409)
-            if isinstance(payload.get("storage"), dict) and "filesystem" in payload["storage"]:
-                raise ServiceError("filesystem_fixture_not_supported", "storage.filesystem is unavailable on Tab5 esp32sim", 409)
+            raise ServiceError("not_supported_on_runtime", "usb_msc_image_artifact_id requires native Tab5", 409)
+        storage = payload.get("storage")
+        filesystem_requested = isinstance(storage, dict) and "filesystem" in storage
+        requested_network = payload.get("network")
+        if use_esp32sim:
+            for field in ("device_identity", "wifi_monitor_fixture"):
+                if field in payload:
+                    hint = (" Use the pinned StickS3 monitor-probe QOM input for the stock probe."
+                            if field == "wifi_monitor_fixture" and device_id == "sticks3" else "")
+                    raise ServiceError("not_supported_on_runtime", f"{field} is unavailable on esp32sim.{hint}",
+                                       409, field=field)
+            if not isinstance(payload.get("runtime_env"), (dict, type(None))):
+                raise ServiceError("invalid_runtime_env", "runtime_env must be an object", 400)
+            if payload.get("runtime_env"):
+                raise ServiceError("not_supported_on_runtime", "runtime_env is unavailable on esp32sim", 409,
+                                   field="runtime_env")
+            profile = requested_network.get("profile") if isinstance(requested_network, dict) else None
+            if isinstance(profile, str) and profile not in {
+                "esp32sim-sta", "esp32sim-softap", REVIEW_STA_PROFILE, PAPERCOLOR_UNIFIED_PROFILE,
+                CARDPUTER_SOFTAP_PROFILE, STICKS3_PROVISION_PROFILE, STOPWATCH_PROVISION_PROFILE,
+            }:
+                hint = (" Use the separate ble field for native C6 BLE."
+                        if profile == NANOC6_HCI_BLE_PROFILE else "")
+                raise ServiceError("not_supported_on_runtime", f"network.profile {profile!r} is unavailable on esp32sim.{hint}",
+                                   409, field="network.profile")
+            if isinstance(requested_network, dict):
+                for key in ("udp_fixture", *STA_STREAM_PORTS):
+                    if key in requested_network:
+                        field = f"network.{key}"
+                        raise ServiceError("not_supported_on_runtime", f"{field} is unavailable on esp32sim",
+                                           409, field=field)
+            if payload.get("nvs") is not None and not (
+                device_id == "stopwatch" and profile == REVIEW_STA_PROFILE
+                and parse_nvs_execution(payload["nvs"]) == STOPWATCH_SAVED_NVS_FIXTURE
+            ):
+                raise ServiceError("nvs_not_supported", "nvs is unavailable for this esp32sim request",
+                                   409, field="nvs")
+            if device_id == "tab5":
+                for field in ("audio_capture", "uiflow_startup"):
+                    if payload.get(field):
+                        raise ServiceError("not_supported_on_runtime", f"{field} is unavailable on Tab5 esp32sim",
+                                           409, field=field)
+            if uiflow_startup and filesystem_requested:
+                raise ServiceError("uiflow_startup_conflict", "storage.filesystem conflicts with stock uiflow_startup",
+                                   409, field="storage.filesystem")
+            if uiflow_startup and "network" in payload:
+                validate_cloud_network(requested_network)
+            if filesystem_requested and spec.service_kind != "qemu":
+                raise ServiceError("filesystem_fixture_not_supported", "storage.filesystem is unavailable on esp32sim for this device",
+                                   409, field="storage.filesystem")
         native_board = self._esp32sim_board(device_id) if use_esp32sim else None
         if "runtime_variant" in payload:
             variant = payload["runtime_variant"]
@@ -14667,13 +14673,14 @@ class DeviceService:
                 raise ServiceError("invalid_runtime_variant", "Select a listed esp32sim board variant", 400)
             native_board = variants[variant]
         ble_config = esp32sim.parse_ble_execution(payload["ble"], board=native_board) if "ble" in payload else None
-        identity_request = parse_device_identity(payload, device_id=device_id, cloud=bool(uiflow_startup))
+        identity_request = parse_device_identity(payload, device_id=device_id, cloud=bool(uiflow_startup) and not use_esp32sim)
         monitor_config = parse_sticks3_wifi_monitor(payload)
         repl_runtime = (runtime == "qemu" and device_id in QEMU_LIVE_PROGRAM_DEVICES
                         or use_esp32sim and device_id in esp32sim.REPL_DEVICES)
         if program_mode:
             if device_id not in LIVE_PROGRAM_DEVICES or not repl_runtime:
-                raise ServiceError("unsupported_program_mode", "uiflow-live requires an admitted UIFlow2 runtime and device", 409)
+                raise ServiceError("unsupported_program_mode", "program_mode=uiflow-live requires an admitted UIFlow2 runtime and device",
+                                   409, field="program_mode")
             if "firmware_id" in payload or "uiflow_source_sha256" in payload:
                 raise ServiceError("program_mode_firmware_conflict", "uiflow-live prepares its UIFlow2 base; omit firmware_id and source pin", 409)
             if payload.get("ready_marker", LIVE_READY_MARKER) != LIVE_READY_MARKER or payload.get("ready"):
@@ -14687,25 +14694,31 @@ class DeviceService:
             unit_contract = unit_registry.freeze([unit["unit_id"] for unit in units]) if units else None
         except UnitError as error:
             if implicit_units and error.status == 409:
-                raise ServiceError("units_not_supported", f"{error.message}. Pass runtime explicitly", 409) from error
+                raise ServiceError("units_not_supported", f"units: {error.message}", 409, field="units") from error
             raise ServiceError(error.code, error.message, error.status) from error
         if units and use_esp32sim and native_board.name == esp32sim.DUAL_KMETER_BOARD:
             raise ServiceError(
                 "units_not_supported",
                 "Port A Units are unavailable on the Dual Kmeter variant. "
-                "Use standard CoreS3 or pass runtime explicitly without the variant",
+                "Use standard CoreS3 without the variant",
                 409,
             )
         if use_esp32sim:
-            if identity_request is not None:
-                raise ServiceError("not_supported_on_runtime", "Device identity provisioning requires QEMU", 409)
             # Validate the installed pin before any firmware preparation.
             native_identity = spec.esp32sim_installation.identity(native_board)
             native_features = native_identity.get("service_features", ())
+            if filesystem_requested and "flash-snapshot" not in native_features:
+                raise ServiceError("filesystem_fixture_not_supported", "storage.filesystem requires esp32sim flash-snapshot",
+                                   409, field="storage.filesystem")
+            if uiflow_startup and not (native_board.uiflow2 and not native_board.is_tab5
+                    and native_board.supports_default_station(native_features)
+                    and esp32sim.cloud_egress_enabled(native_features)):
+                raise ServiceError("uiflow_startup_unavailable", "uiflow_startup requires native UIFlow2 cloud egress",
+                                   409, field="uiflow_startup")
             if usb_msc_artifact_id and esp32sim.USB_MSC_FEATURE not in native_features:
                 raise ServiceError("not_supported_on_runtime", "The pinned runtime lacks Tab5 USB MSC", 409)
             if ble_config is not None and esp32sim.BLE_LINK_FEATURE not in native_features:
-                raise ServiceError("not_supported_on_runtime", "The pinned runtime lacks C6 BLE link-layer support", 409)
+                raise ServiceError("not_supported_on_runtime", "ble requires a pinned runtime with C6 BLE link-layer support", 409)
             if units and device_id in {"corep4x", "nesso-n1", "tab5"} and "i2c-p4-c6" not in native_features:
                 raise ServiceError("units_not_supported", "Runtime lacks native Port A support on this chip", 409)
             if any(unit["unit_id"] in {"pahub-v20", "pahub-v21"} for unit in units) and (
@@ -14825,10 +14838,17 @@ class DeviceService:
                 worker=worker_snapshot,
             )
         cloud_reference = None
+        if use_esp32sim:
+            network_config, default_native_station = self._native_session_network(
+                spec, native_board, native_features, payload, uiflow_startup
+            )
+            if network_config.get("profile") == PAPERCOLOR_UNIFIED_PROFILE and payload.get("ready_marker") is None:
+                payload = {**payload, "ready_marker": UNIFIED_READY_MARKERS[PAPERCOLOR_UNIFIED_PROFILE]}
+        else:
+            network_config, default_native_station = monitor_config, False
         if uiflow_startup:
-            cloud_reference = verified_cloud_reference(spec, uiflow_startup["reference_sha256"])
-            payload = {**payload, "runtime": "qemu-wifi",
-                       "network": cloud_network_request(payload.get("network"))}
+            cloud_reference = verified_cloud_reference(spec, uiflow_startup["reference_sha256"],
+                                                       flash_size=native_board.flash)
         if program_mode:
             # Keep idempotency bound to the original caller request above.
             # Initialization uses the established immutable source/Flash path
@@ -14957,9 +14977,6 @@ class DeviceService:
                 read_wave_artifact(self.artifacts.path(artifact_id), artifact_id)
                 if artifact_id not in source_artifacts:
                     source_artifacts.append(artifact_id)
-        network_config = monitor_config
-        default_native_station = False
-        requested_network = payload.get("network")
         if (
             runtime != QEMU_WIFI_RUNTIME and isinstance(requested_network, dict)
             and isinstance(requested_network.get("profile"), str)
@@ -14976,74 +14993,7 @@ class DeviceService:
         if (runtime != QEMU_WIFI_RUNTIME and isinstance(requested_network, dict)
                 and any(key in requested_network for key in STA_STREAM_PORTS)):
             raise ServiceError("invalid_network", "local STA stream fixtures require runtime=qemu-wifi", 400)
-        if use_esp32sim:
-            if device_id == "corematrix" and requested_network:
-                raise ServiceError("network_not_supported", "CoreMatrix network execution is not available", 409)
-            network_features = native_identity.get("service_features", ())
-            restricted_supported = "net-restricted" in network_features
-            if ("network" not in payload and not monitor_config
-                    and native_board.supports_default_station(network_features)):
-                requested_network = {"mode": "restricted"}
-                default_native_station = True
-            requested_profile = requested_network.get("profile") if isinstance(requested_network, dict) else None
-            if requested_profile == PAPERCOLOR_UNIFIED_PROFILE:
-                if spec.id != "papercolor" or "papercolor-unified" not in native_identity.get("service_features", ()):
-                    raise ServiceError("not_supported_on_runtime", "PaperColor unified requires a pinned esp32sim runtime", 409)
-                if any(key in requested_network for key in ("policy", "dns_host_records", "cname_records")):
-                    raise ServiceError("invalid_network", "esp32sim PaperColor unified uses a fixed isolated HTTP fixture", 400)
-                legacy = parse_qemu_ble_execution(spec, requested_network, runtime=QEMU_UNIFIED_RUNTIME)
-                if not legacy["http_fixture"]:
-                    raise ServiceError("invalid_network", "PaperColor unified requires its HTTP fixture", 400)
-                portable = esp32sim.parse_network({
-                    "profile": REVIEW_STA_PROFILE, "security": "open", "ssid": "myssid",
-                    "fixtures": {"dhcp": True, "http": {
-                        "port": UNIFIED_HTTP_PORTS[PAPERCOLOR_UNIFIED_PROFILE],
-                        "routes": [{"method": "GET", "path": "/unified", "status": 200,
-                                    "body": UNIFIED_HTTP_BODIES[PAPERCOLOR_UNIFIED_PROFILE].decode()}],
-                    }},
-                    "assertions": [{"type": "dhcp_lease"},
-                                   {"type": "http_request", "method": "GET", "path": "/unified", "status": 200}],
-                }, restricted_supported=restricted_supported, review_sta_supported=True)
-                network_config = {**legacy, **portable, "profile": PAPERCOLOR_UNIFIED_PROFILE}
-                if payload.get("ready_marker") is None:
-                    payload = {**payload, "ready_marker": UNIFIED_READY_MARKERS[PAPERCOLOR_UNIFIED_PROFILE]}
-            elif requested_profile == CARDPUTER_SOFTAP_PROFILE:
-                if spec.id != esp32sim.CARDPUTER_SOFTAP_DEVICE or (
-                    "sticks3-provisioning" not in native_identity.get("service_features", ())
-                ):
-                    raise ServiceError("not_supported_on_runtime", "Cardputer SoftAP requires a pinned esp32sim runtime", 409)
-                if identity_request is not None:
-                    raise ServiceError("invalid_network", "the SoftAP fixture generates session identity", 400)
-                network_config = parse_qemu_wifi_execution(spec, requested_network)
-                network_config.update(mode="restricted", ssid="isolated-transport", psk="", nic="esp32sim-virtual-station")
-            elif requested_profile in (STICKS3_PROVISION_PROFILE, STOPWATCH_PROVISION_PROFILE):
-                if (spec.id not in SOFTAP_PROFILE_BOARDS[requested_profile]
-                        or "sticks3-provisioning" not in network_features):
-                    raise ServiceError("not_supported_on_runtime", "Provisioning requires the matching board and a pinned esp32sim runtime", 409)
-                if identity_request is not None:
-                    raise ServiceError("invalid_network", "the provisioning fixture uses generated device identity", 400)
-                network_config = parse_qemu_wifi_execution(spec, requested_network)
-                network_config.update(mode="restricted", ssid=PROVISION_SSID, psk="", nic="esp32sim-virtual-ap")
-            else:
-                network_config = esp32sim.parse_network(
-                    requested_network,
-                    restricted_supported=restricted_supported,
-                    softap_supported=restricted_supported and spec.id in {"nanoc6", "nesso-n1", "timercamera"},
-                    review_sta_supported=(native_board.has_review_sta_radio
-                                          and "review-sta" in native_identity.get("service_features", ())),
-                )
-            profile = network_config.get("profile")
-            if profile in ESP32SIM_CAPTURE_PROFILES:
-                acl_profile = REVIEW_STA_PROFILE if profile == PAPERCOLOR_UNIFIED_PROFILE else profile
-                operation = UNIX_WIFI_PEER_OPERATIONS[acl_profile]
-                try:
-                    self.runtime_acl.check(spec.id, operation)
-                except RuntimeACLError as error:
-                    raise ServiceError(
-                        error.code, str(error), error.status,
-                        operation=error.operation, reason=error.reason, policy_id=error.policy_id,
-                    ) from error
-        elif runtime == "network":
+        if runtime == "network":
             network_config = parse_network_execution(
                 spec,
                 payload.get("network"),
@@ -15174,7 +15124,8 @@ class DeviceService:
         if storage_config:
             native_eject = use_esp32sim and "sd-initially-ejected" in native_identity.get("service_features", ())
             if storage_config.get("sd_initially_ejected") and runtime != "qemu" and not native_eject:
-                raise ServiceError("sd_hotplug_not_supported", "SD hot-plug requires the plain native QEMU runtime", 409)
+                raise ServiceError("sd_hotplug_not_supported",
+                                   "storage.sd_initially_ejected requires a runtime with SD preboot ejection", 409)
             if tab5_storage and not use_esp32sim:
                 if not tab5_sd_admitted:
                     self._admit_tab5_sd(spec, source, firmware_path, firmware_sha, runtime)
@@ -15210,16 +15161,6 @@ class DeviceService:
             artifact_id = storage_config["sd_image_artifact_id"]
             if artifact_id not in source_artifacts:
                 source_artifacts.append(artifact_id)
-        if uiflow_startup:
-            partition = resolve_nvs_partition(firmware_path, flash_size=spec.flash_size, partition_label="nvs")
-            cloud_reference = prepare_cloud_reference(self, spec, cloud_reference, pad_image=padded_image)
-            firmware_id, firmware_path, firmware_sha = (
-                cloud_reference["firmware_id"], cloud_reference["path"], cloud_reference["sha256"]
-            )
-            source_artifacts.extend(artifact for artifact in cloud_reference["source_artifacts"] if artifact not in source_artifacts)
-            fixture = self.upload_artifact(cloud_nvs_image(int(partition["size"])),
-                                          name="uiflow-cloud-startup.nvs.bin")
-            payload = {**payload, "nvs": {"partition_label": "nvs", "image_artifact_id": fixture["artifact_id"]}}
         filesystem_config = {}
         if filesystem_request:
             native_filesystem_readback = use_esp32sim and "flash-snapshot" in native_identity.get("service_features", ())
@@ -15270,22 +15211,13 @@ class DeviceService:
                 and device_id == "stopwatch"
                 and (network_config or {}).get("profile") == REVIEW_STA_PROFILE
                 and firmware_sha == "f735f999d2fe6217f129fcc974edd08b0c5f9c8dca960dbadaa7b8669cf4474b"
-                and nvs_config == {
-                    "partition_label": "nvs",
-                    "image_artifact_id": "6e1f5296e41a7f2a3ed94e2898d030e10d259cb6d9e2f0fbef90d6f6c87974fd",
-                }
+                and nvs_config == STOPWATCH_SAVED_NVS_FIXTURE
             )
             if not (native_generated_preset or native_saved_stopwatch) and (
                 spec.service_kind != "qemu" or runtime not in QEMU_QMP_RUNTIMES
             ):
-                raise ServiceError(
-                    "nvs_not_supported",
-                    (
-                        "NVS session fixtures require a QEMU guest runtime; "
-                        f"{spec.id}/{runtime} does not apply guest flash"
-                    ),
-                    409,
-                )
+                raise ServiceError("nvs_not_supported", "nvs is unavailable for this runtime and firmware",
+                                   409, field="nvs")
             artifact_id = nvs_config["image_artifact_id"]
             artifact = self.artifacts.get(artifact_id)
             partition = resolve_nvs_partition(
@@ -15351,9 +15283,9 @@ class DeviceService:
                             recognized = executable == esp32sim.cloud_flash_measurements(base, base_table)
                 if not recognized:
                     network_config["cloud_egress"] = {"state": "denied", "reason": "unrecognized_image"}
-                elif esp32sim.CLOUD_EGRESS_FEATURE not in network_features:
+                elif esp32sim.CLOUD_EGRESS_FEATURE not in native_features:
                     network_config["cloud_egress"] = {"state": "denied", "reason": "runtime_unsupported"}
-                elif not esp32sim.cloud_egress_enabled(network_features):
+                elif not esp32sim.cloud_egress_enabled(native_features):
                     network_config["cloud_egress"] = {"state": "disabled", "reason": "operator_disabled"}
                 elif endpoints := esp32sim.cloud_egress_endpoints(padded, table["partitions"]):
                     network_config.update(
@@ -15364,9 +15296,23 @@ class DeviceService:
                     )
                 else:
                     network_config["cloud_egress"] = {"state": "denied", "reason": "no_cloud_endpoints"}
-            if native_board.uiflow2 and requested_network is not None and (
-                network_config.get("profile") == "esp32sim-sta"
-                and network_config.get("mode") in {"allowlist", "restricted"}
+            if uiflow_startup:
+                if network_config["cloud_egress"]["state"] != "pending":
+                    raise ServiceError("uiflow_startup_unavailable", "uiflow_startup has no admitted cloud egress",
+                                       409, field="uiflow_startup")
+                partition = resolve_nvs_partition(firmware_path, flash_size=spec.flash_size, partition_label="nvs")
+                size = int(partition["size"])
+                cloud_reference = prepare_cloud_reference(self, spec, cloud_reference, pad_image=padded_image)
+                firmware_id, firmware_path, firmware_sha = (
+                    cloud_reference["firmware_id"], cloud_reference["path"], cloud_reference["sha256"]
+                )
+                source_artifacts.extend(cloud_reference["source_artifacts"])
+                fixture = self.upload_artifact(cloud_nvs_image(size), name="uiflow-cloud-startup.nvs.bin")
+                nvs_config = {"partition_label": "nvs", "offset": int(partition["offset"]), "size": size,
+                              "image_artifact_id": fixture["artifact_id"]}
+                source_artifacts.append(fixture["artifact_id"])
+            elif native_board.uiflow2 and network_config.get("profile") == "esp32sim-sta" and (
+                network_config.get("mode") in {"allowlist", "restricted"}
             ):
                 uiflow_apps = table["valid"] and self.firmware._has_uiflow_applications(padded, table["partitions"])
                 partition = next((row for row in table["partitions"]
@@ -15540,8 +15486,6 @@ class DeviceService:
             runtime_env = payload.get("runtime_env", {})
             if runtime_env is None:
                 runtime_env = {}
-            if use_esp32sim and runtime_env:
-                raise ServiceError("not_supported_on_runtime", "QEMU runtime_env overrides are unavailable on esp32sim", 409)
             if not isinstance(runtime_env, dict):
                 raise ServiceError(
                     "invalid_runtime_env", "runtime_env must be an object", 400
@@ -16620,49 +16564,6 @@ class DeviceService:
             by_device: dict[str, int] = {}
             for session in active:
                 by_device[session.spec.id] = by_device.get(session.spec.id, 0) + 1
-        unified_s3 = any(
-            profile in self.specs[device_id].network_profiles
-            for device_id, profile in (
-                ("sticks3", STICKS3_UNIFIED_PROFILE),
-                ("cores3", CORES3_UNIFIED_PROFILE),
-                ("cardputer-adv", CARDPUTER_ADV_UNIFIED_PROFILE),
-                ("stopwatch", STOPWATCH_UNIFIED_PROFILE),
-                ("atoms3r", ATOMS3R_UNIFIED_PROFILE),
-                ("papercolor", PAPERCOLOR_UNIFIED_PROFILE),
-                ("papermono", PAPERMONO_UNIFIED_PROFILE),
-                ("stackchan", STACKCHAN_UNIFIED_PROFILE),
-                ("stamplc", STAMPLC_UNIFIED_PROFILE),
-            )
-        )
-        unified_core2 = (
-            CORE2_UNIFIED_PROFILE in self.specs["core2"].network_profiles
-        )
-        unified_c6 = (
-            NANOC6_HCI_BLE_PROFILE in self.specs["nanoc6"].network_profiles
-            and NESSO_UNIFIED_PROFILE
-            in self.specs["nesso-n1"].network_profiles
-        )
-        qemu_unified = (
-            "enabled-sticks3-cores3-cardputer-adv-stopwatch-atoms3r-"
-            "papercolor-papermono-stackchan-stamplc"
-            + ("-core2" if unified_core2 else "")
-            + ("-c6" if unified_c6 else "")
-            + "-wifi-ble"
-            if unified_s3 or unified_core2 or unified_c6
-            else "disabled"
-        )
-        qemu_ble_devices = []
-        if CORE2_BLE_PROFILE in self.specs["core2"].network_profiles:
-            qemu_ble_devices.append("core2-experimental")
-        if NANOC6_HCI_BLE_PROFILE in self.specs["nanoc6"].network_profiles:
-            qemu_ble_devices.append("nanoc6-hci")
-        if NESSO_UNIFIED_PROFILE in self.specs["nesso-n1"].network_profiles:
-            qemu_ble_devices.append("nesso-hci")
-        qemu_ble = (
-            "enabled-" + "-".join(qemu_ble_devices)
-            if qemu_ble_devices
-            else "disabled"
-        )
         worker = self._worker_summary()
         runtime_acl = getattr(self, "runtime_acl", None)
         return {
@@ -16682,41 +16583,9 @@ class DeviceService:
                 else RuntimeACL.unconfigured().policy_summary()
             ),
             "modes": {
-                "network": (
-                    "enabled-separate-lane"
-                    if any(
-                        spec.network_status == "validated"
-                        and spec.network_profiles
-                        for spec in self.specs.values()
-                    )
-                    else "disabled"
-                ),
-                "qemu-wifi": (
-                    "enabled-s3-and-core2"
-                    if (
-                        any(
-                            spec.supported
-                            and spec.backend == "qemu-esp32s3"
-                            for spec in self.specs.values()
-                        )
-                        and CORE2_WIFI_PROFILE
-                        in self.specs["core2"].network_profiles
-                    )
-                    else "enabled-s3"
-                    if any(
-                        spec.supported
-                        and spec.backend == "qemu-esp32s3"
-                        for spec in self.specs.values()
-                    )
-                    else "enabled-core2-experimental"
-                    if CORE2_WIFI_PROFILE
-                    in self.specs["core2"].network_profiles
-                    else "disabled"
-                ),
-                "qemu-ble": qemu_ble,
-                "qemu-unified": qemu_unified,
+                "esp32sim": "enabled",
                 "tab5": "enabled-partial",
-                "flash": "prepared-cache + exact artifact",
+                "flash": "session-local copy + exact artifact",
             },
         }
 

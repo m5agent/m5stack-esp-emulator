@@ -215,8 +215,17 @@ def review_create_request(*, expires_at=None):
     return {**body, "idempotency_key": key}, proof
 
 
+def frozen_session_adapter(test):
+    """Exercise historical adapter internals with inert executables and no public selector."""
+    patcher = mock.patch.object(device_service_module, "session_runtime",
+                                side_effect=lambda payload: payload.get("runtime", "qemu"))
+    patcher.start()
+    test.addCleanup(patcher.stop)
+
+
 class DeviceServiceUnitTests(unittest.TestCase):
     def setUp(self):
+        frozen_session_adapter(self)
         self.tmp = tempfile.TemporaryDirectory()
         runtime = Path(self.tmp.name) / "runtime"
         runtime.mkdir()
@@ -339,21 +348,18 @@ class DeviceServiceUnitTests(unittest.TestCase):
                 compose.assert_not_called()
                 self.assertEqual(self.service.capacity()["active_sessions"], 0)
 
-    @mock.patch.object(device_service_module.esp32sim.Installation, "ready", return_value=False)
-    def test_program_modes_are_advertised_only_on_admitted_devices(self, _ready):
-        for device_id in ("cores3", "atoms3r", "sticks3", "stopwatch", "core2"):
-            self.assertEqual(self.service.get_device(device_id)["program_modes"], ["uiflow-live"])
-            features = self.service.get_device(device_id)["program_features"]
-            self.assertEqual(features["runtimes"], ["qemu"])
-            self.assertEqual(features["entrypoints"], ["main.py"])
-            self.assertEqual(features["mpy_dependencies"], "bytecode-only")
-            self.assertIs(features["mpy_entrypoint"], False)
-            self.assertIs(features["native_mpy"], False)
-            self.assertEqual(features["main_namespace"], "fresh-exec-globals")
-            self.assertEqual(features["cleanup_mode"], "interrupt-only")
-        for device_id in ("tab5", "nanoc6"):
-            self.assertEqual(self.service.get_device(device_id)["program_modes"], [])
-            self.assertEqual(self.service.get_device(device_id)["program_features"], {})
+    def test_program_modes_require_a_ready_native_runtime(self):
+        installation = device_service_module.esp32sim.Installation
+        with mock.patch.object(installation, "ready", return_value=False):
+            for device_id in ("cores3", "tab5", "nanoc6"):
+                self.assertEqual(self.service.get_device(device_id)["program_modes"], [])
+        with mock.patch.object(installation, "ready", return_value=True):
+            for device_id in ("cores3", "tab5", "nanoc6"):
+                row = self.service.get_device(device_id)
+                self.assertEqual(row["program_modes"], ["uiflow-live"])
+                self.assertEqual(row["program_features"]["runtimes"], ["esp32sim"])
+                self.assertEqual(row["program_features"]["entrypoints"], ["main.py"])
+                self.assertIs(row["program_features"]["mpy_entrypoint"], False)
 
     @mock.patch.object(device_service_module.esp32sim.Installation, "ready", return_value=True)
     def test_native_uiflow_profiles_advertise_live_programming(self, _ready):
@@ -455,153 +461,32 @@ class DeviceServiceUnitTests(unittest.TestCase):
             [("/unified", "qemu.test"), ("/unified", "qemu.test")],
         )
 
-    def test_catalog_enables_tab5_and_excludes_cardputer_zero(self):
+    @mock.patch.object(device_service_module.esp32sim.Installation, "ready", return_value=True)
+    def test_catalog_enables_tab5_and_excludes_cardputer_zero(self, _ready):
         payload = self.service.list_devices()
         rows = {row["device_id"]: row for row in payload["devices"]}
-        # The original Plus now has an exact reference; its functional status
-        # remains candidate. Linux metadata cannot create a service session.
-        self.assertCountEqual(
-            [row["device_id"] for row in payload["devices"]], SERVICE_INVENTORY_IDS
-        )
-        self.assertIn("stickc-plus", rows)
-        self.assertFalse(rows["cardputer-zero"]["creatable"])
+        self.assertCountEqual(rows, SERVICE_INVENTORY_IDS)
         supported = self.service.list_devices(include_unsupported=False)["devices"]
-        self.assertCountEqual(
-            [row["device_id"] for row in supported],
-            [device_id for device_id, row in rows.items() if row["supported"]],
-        )
-        self.assertEqual({row["device_id"] for row in supported if not row["creatable"]},
-                         {"m5stick", "stickt2", "corematrix", "tough", "fire-v26", "unit-c6l", "m5go-v26", "m5paper", "chain-captain", "timercamera", "corep4x"})
-        for device_id in ("m5stick", "stickt2", "corematrix", "tough", "fire-v26", "unit-c6l", "m5go-v26", "m5paper", "chain-captain", "timercamera", "corep4x"):
-            self.assertIn("esp32sim", rows[device_id]["runtimes"])
-            self.assertFalse(rows[device_id]["runtimes"]["qemu"]["backend_ready"])
-        self.assertNotIn("cardputer-zero", {row["device_id"] for row in supported})
-        original = rows["cardputer"]
-        self.assertEqual((original["sku"], original["machine"]), ("K132", "m5cardputer"))
-        self.assertTrue(original["creatable"])
-        self.assertEqual(original["peripheral_status"], "partial")
-        for device_id in ("papers3", "paperdiy"):
-            with self.subTest(device_id=device_id):
-                self.assertEqual(rows[device_id]["machine"], f"m5{device_id}")
-                self.assertTrue(rows[device_id]["creatable"])
-                self.assertEqual(rows[device_id]["peripheral_status"], "partial")
-        self.assertEqual(original["program_modes"], ["uiflow-live"] if
-                         original["runtimes"]["esp32sim"]["backend_ready"] else [])
-        for candidate in (
-            "atoms3", "atoms3-lite", "dial", "stickc", "stickc-plus-se",
-            "stickc-plus2", "atom-lite", "atom-matrix", "atom-matrix-v11",
-            "atoms3u", "atom-echos3r", "atoms3r-cam", "atoms3r-m12", "atomu",
-            "atom-echo", "stickt2",
-        ):
-            self.assertEqual(rows[candidate]["peripheral_status"], "partial")
-            self.assertFalse(rows[candidate]["coverage"]["complete"])
-        self.assertTrue(rows["tab5"]["supported"])
-        self.assertTrue(rows["tab5"]["creatable"])
+        native_boards = device_service_module.esp32sim.BOARDS
+        self.assertCountEqual([row["device_id"] for row in supported], native_boards)
+        self.assertFalse(rows["cardputer-zero"]["supported"])
+        self.assertFalse(rows["cardputer-zero"]["creatable"])
+        for row in supported:
+            self.assertTrue(row["creatable"], row["device_id"])
+            self.assertEqual(row["runtime"], "esp32sim")
+            self.assertEqual(set(row["runtimes"]), {"esp32sim"})
+        self.assertEqual(rows["cardputer"]["sku"], "K132")
+        self.assertEqual(rows["cardputer"]["machine"], native_boards["cardputer"].name)
         self.assertEqual(rows["tab5"]["peripheral_status"], "partial")
         self.assertTrue(rows["tab5"]["warnings"])
-        self.assertFalse(rows["tab5"]["features"]["qom"])
         self.assertTrue(rows["sticks3"]["features"]["device_state"])
-        self.assertTrue(rows["sticks3"]["features"]["network"])
-        self.assertEqual(rows["sticks3"]["network_status"], "validated")
-        self.assertIn(
-            "uiflow2-sticks3",
-            rows["sticks3"]["network_profiles"],
-        )
-        self.assertIn(
-            "uiflow2-sticks3-unified",
-            rows["sticks3"]["network_profiles"],
-        )
-        self.assertIn(
-            "uiflow2-sticks3-wifi",
-            rows["sticks3"]["network_profiles"],
-        )
-        self.assertEqual(rows["nanoc6"]["network_status"], "validated")
-        self.assertIn(
-            "nanoc6-hci-ble",
-            rows["nanoc6"]["network_profiles"],
-        )
-        self.assertEqual(rows["nesso-n1"]["network_status"], "validated")
-        self.assertIn(
-            "nesso-unified",
-            rows["nesso-n1"]["network_profiles"],
-        )
-        self.assertEqual(rows["cores3"]["network_status"], "validated")
-        self.assertTrue(rows["cores3"]["features"]["network"])
-        self.assertTrue(rows["cores3"]["features"]["device_state"])
-        self.assertIn(
-            "uiflow2-cores3-unified",
-            rows["cores3"]["network_profiles"],
-        )
-        self.assertEqual(rows["stopwatch"]["network_status"], "validated")
-        self.assertTrue(rows["stopwatch"]["features"]["network"])
-        self.assertTrue(rows["stopwatch"]["features"]["device_state"])
-        self.assertIn(
-            "uiflow2-stopwatch-unified",
-            rows["stopwatch"]["network_profiles"],
-        )
-        self.assertEqual(rows["cardputer-adv"]["network_status"], "validated")
-        self.assertTrue(rows["cardputer-adv"]["features"]["network"])
-        self.assertTrue(rows["cardputer-adv"]["features"]["device_state"])
-        self.assertIn(
-            "uiflow2-cardputer-adv-unified",
-            rows["cardputer-adv"]["network_profiles"],
-        )
-        self.assertEqual(rows["atoms3r"]["network_status"], "validated")
-        self.assertTrue(rows["atoms3r"]["features"]["network"])
-        self.assertTrue(rows["atoms3r"]["features"]["device_state"])
-        self.assertIn(
-            "uiflow2-atoms3r-unified",
-            rows["atoms3r"]["network_profiles"],
-        )
-        self.assertEqual(rows["papercolor"]["network_status"], "validated")
-        self.assertTrue(rows["papercolor"]["features"]["network"])
-        self.assertTrue(rows["papercolor"]["features"]["device_state"])
-        self.assertIn(
-            "uiflow2-papercolor-unified",
-            rows["papercolor"]["network_profiles"],
-        )
-        self.assertEqual(rows["papermono"]["network_status"], "validated")
-        self.assertTrue(rows["papermono"]["features"]["network"])
-        self.assertTrue(rows["papermono"]["features"]["device_state"])
+        self.assertIn("sticks3-open-softap-provisioning", rows["sticks3"]["network_profiles"])
+        self.assertIn("stopwatch-open-softap-provisioning", rows["stopwatch"]["network_profiles"])
+        self.assertIn("esp32sim-softap", rows["nesso-n1"]["network_profiles"])
+        self.assertNotIn("nanoc6-hci-ble", rows["nanoc6"]["network_profiles"])
+        self.assertIn("uiflow2-papercolor-unified", rows["papercolor"]["network_profiles"])
         self.assertTrue(rows["papermono"]["features"]["storage"])
         self.assertFalse(rows["atoms3r"]["features"]["storage"])
-        self.assertIn(
-            "uiflow2-papermono-unified",
-            rows["papermono"]["network_profiles"],
-        )
-        self.assertTrue(rows["stackchan"]["features"]["device_state"])
-        self.assertIn(
-            "uiflow2-stackchan-unified",
-            rows["stackchan"]["network_profiles"],
-        )
-        self.assertTrue(rows["stamplc"]["features"]["device_state"])
-        self.assertIn(
-            "uiflow2-stamplc-unified",
-            rows["stamplc"]["network_profiles"],
-        )
-        for validated_s3 in (
-            "papercolor",
-            "papermono",
-            "stackchan",
-            "stamplc",
-        ):
-            self.assertEqual(rows[validated_s3]["network_status"], "validated")
-            self.assertTrue(rows[validated_s3]["features"]["network"])
-        for unsupported in ("core2", "tab5"):
-            self.assertEqual(
-                rows[unsupported]["network_status"],
-                "not-supported",
-            )
-            self.assertEqual(rows[unsupported]["network_profiles"], [])
-        # features.network is true for a validated catalog path or an
-        # admitted portable review-sta board; catalog status stays separate.
-        for review_board in ("core2", "cardputer", "paperdiy"):
-            expected = rows[review_board]["backend_ready"]
-            self.assertEqual(rows[review_board]["features"]["network"], expected)
-            self.assertEqual(rows[review_board]["network_review"]["network"],
-                             "supported" if expected else "unsupported")
-        self.assertFalse(rows["cardputer-zero"]["supported"])
-        self.assertFalse(rows["tab5"]["features"]["network"])
         self.assertEqual(rows["tab5"]["network_review"],
                          {"network": "unsupported", "reason": "no_review_sta_model"})
         self.assertTrue(payload["network_enabled"])
@@ -850,65 +735,21 @@ class DeviceServiceUnitTests(unittest.TestCase):
             reopened.close_all()
 
     def test_missing_runtime_files_are_reported(self):
-        spec = self.service.specs["sticks3"]
-        self.service.specs["sticks3"] = replace(
-            spec,
-            qemu=ROOT / "__missing_qemu__",
-            rom_dir=ROOT / "__missing_rom_dir__",
-            flash_emulator=ROOT / "__missing_esp_emu__",
-        )
-
-        rows = {
-            row["device_id"]: row
-            for row in self.service.list_devices()["devices"]
-        }
-        row = rows["sticks3"]
-        expected = [
-            "__missing_qemu__",
-            "__missing_rom_dir__",
-            "__missing_esp_emu__",
-        ]
-        self.assertFalse(row["backend_ready"])
-        self.assertFalse(row["creatable"])
-        self.assertEqual(row["missing_runtime_files"], expected)
-
-        with self.assertRaises(ServiceError) as caught:
-            self.service.create_session(
-                {"device_id": "sticks3", "ttl_seconds": 60}
-            )
-        error = caught.exception
-        self.assertEqual(error.code, "backend_not_ready")
-        self.assertEqual(error.status, 503)
-        self.assertEqual(error.extra["missing"], expected)
-        self.assertEqual(
-            error.extra["documentation"],
-            "docs/deployment.md",
-        )
-
-    def test_new_board_requires_the_exact_machine_in_the_configured_qemu(self):
-        with tempfile.TemporaryDirectory() as directory:
-            rom_dir = Path(directory)
-            binary = rom_dir / "qemu"
-            binary.write_text("#!/bin/sh\nprintf '%s\\n' 'm5cardputeradv Old build'\n")
-            binary.chmod(0o755)
-            spec = replace(self.service.specs["cardputer"], qemu=binary,
-                           rom_dir=rom_dir, flash_emulator=None)
-            self.service.specs["cardputer"] = spec
-            row = next(row for row in self.service.list_devices()["devices"]
-                       if row["device_id"] == "cardputer")
+        from device_service_runtime import session_runtime
+        runtime = device_service_module.esp32sim
+        folder = Path(self.tmp.name) / "missing-native"
+        installation = runtime.Installation(folder / "esp32sim", folder / runtime.ROM_NAME,
+                                            folder / "runtime.json")
+        with mock.patch.object(runtime.Installation, "discover", return_value=installation), \
+             mock.patch.object(device_service_module, "session_runtime", session_runtime):
+            row = self.service.get_device("sticks3")
+            self.assertFalse(row["backend_ready"])
             self.assertFalse(row["creatable"])
-            self.assertEqual(row["missing_runtime_files"], [])
-            self.assertEqual(row["reason"], "QEMU does not provide machine m5cardputer")
+            self.assertEqual({Path(path).name for path in row["missing_runtime_files"]},
+                             {"runtime.json", "esp32sim", runtime.ROM_NAME})
             with self.assertRaises(ServiceError) as caught:
-                self.service.create_session({"device_id": "cardputer"})
-            self.assertEqual(caught.exception.code, "backend_not_ready")
-            self.assertIn("does not provide machine m5cardputer", str(caught.exception))
-
-            replacement = rom_dir / "qemu-new"
-            replacement.write_text("#!/bin/sh\nprintf '%s\\n' 'm5cardputer New build'\n")
-            replacement.chmod(0o755)
-            replacement.replace(binary)
-            self.assertTrue(spec.backend_ready)
+                self.service.create_session({"device_id": "sticks3"})
+        self.assertEqual((caught.exception.status, caught.exception.code), (503, "backend_not_ready"))
 
     def test_backend_qemu_can_use_architecture_runtime_overrides(self):
         xtensa_override = Path("/opt/m5-qemu/qemu-system-xtensa")
@@ -965,7 +806,7 @@ class DeviceServiceUnitTests(unittest.TestCase):
         self.assertFalse(spec.backend_ready)
         self.assertEqual(spec.missing_backend_files, [ROOT / configured])
         self.service.specs["cores3"] = spec
-        self.assertFalse(self.service.get_device("cores3")["runtimes"]["qemu"]["backend_ready"])
+        self.assertEqual(set(self.service.get_device("cores3")["runtimes"]), {"esp32sim"})
 
     def test_merged_firmware_is_padded_to_device_flash(self):
         artifact = self.service.upload_artifact(b"\xe9" + b"X" * 1023)
@@ -1492,19 +1333,7 @@ class DeviceServiceUnitTests(unittest.TestCase):
         capacity = self.service.capacity()
         self.assertEqual(capacity["max_sessions"], 2)
         self.assertEqual(capacity["max_per_device"], 1)
-        self.assertEqual(
-            capacity["modes"]["network"],
-            "enabled-separate-lane",
-        )
-        self.assertEqual(capacity["modes"]["qemu-wifi"], "enabled-s3")
-        self.assertEqual(
-            capacity["modes"]["qemu-ble"],
-            "enabled-nanoc6-hci-nesso-hci",
-        )
-        self.assertEqual(
-            capacity["modes"]["qemu-unified"],
-            "enabled-sticks3-cores3-cardputer-adv-stopwatch-atoms3r-papercolor-papermono-stackchan-stamplc-c6-wifi-ble",
-        )
+        self.assertEqual(set(capacity["modes"]), {"esp32sim", "tab5", "flash"})
         self.assertEqual(capacity["modes"]["tab5"], "enabled-partial")
 
     def test_worker_drain_blocks_admission_until_resume(self):
@@ -3026,7 +2855,7 @@ class DeviceServiceUnitTests(unittest.TestCase):
             "nvs_not_supported",
         )
         self.assertIn(
-            "sticks3/network",
+            "nvs",
             network_runtime.exception.message,
         )
 
@@ -4294,40 +4123,6 @@ class DeviceServiceUnitTests(unittest.TestCase):
                 no_http_allowlist.exception.code,
                 "allowlist_not_supported",
             )
-            gated = DeviceService(
-                state_dir=Path(self.tmp.name) / "qemu-wifi-service",
-                max_sessions=1,
-                max_per_device=1,
-            )
-            try:
-                row = gated.get_device("core2")
-                self.assertEqual(
-                    row["network_profiles"],
-                    [
-                        "core2-native-hci",
-                        "core2-native-vhci",
-                        "core2-unified",
-                        "core2-openmac",
-                        "core2-ble-advertise",
-                        "core2-hci-gatt",
-                    ],
-                )
-                self.assertEqual(row["network_status"], "validated")
-                self.assertTrue(row["features"]["network"])
-                self.assertEqual(
-                    gated.capacity()["modes"]["qemu-unified"],
-                    "enabled-sticks3-cores3-cardputer-adv-stopwatch-atoms3r-papercolor-papermono-stackchan-stamplc-core2-c6-wifi-ble",
-                )
-                self.assertEqual(
-                    gated.capacity()["modes"]["qemu-wifi"],
-                    "enabled-s3-and-core2",
-                )
-                self.assertEqual(
-                    gated.capacity()["modes"]["qemu-ble"],
-                    "enabled-core2-experimental-nanoc6-hci-nesso-hci",
-                )
-            finally:
-                gated.close_all()
         finally:
             if old is None:
                 os.environ.pop("M5_CORE2_WIFI_QEMU", None)
@@ -8203,6 +7998,50 @@ class DeviceServiceHttpTests(unittest.TestCase):
         with urlopen(request, timeout=5) as response:
             return response.status, json.load(response)
 
+    def test_retired_admissions_report_the_field_before_allocating(self):
+        fields = (
+            ("sticks3", {"network": {"profile": "uiflow2-sticks3-wifi"}}, "network.profile"),
+            ("stopwatch", {"network": {"profile": "uiflow2-stopwatch-unified"}}, "network.profile"),
+            ("nanoc6", {"network": {"profile": "nanoc6-hci-ble"}}, "network.profile"),
+            ("nesso-n1", {"network": {"profile": "nesso-unified"}}, "network.profile"),
+            ("cores3", {"runtime_env": {"M5SW_CAMERA_TRACE": "1"}}, "runtime_env"),
+            ("cores3", {"device_identity": {"key": "fixture"}}, "device_identity"),
+            ("cores3", {"nvs": {"image_artifact_id": "1" * 64}}, "nvs"),
+            ("sticks3", {"wifi_monitor_fixture": "raw"}, "wifi_monitor_fixture"),
+            ("tab5", {"storage": {"filesystem": {}}}, "storage.filesystem"),
+            ("tab5", {"uiflow_startup": {"mode": "cloud", "reference_sha256": "1" * 64}}, "uiflow_startup"),
+        )
+        headers = {"Content-Type": "application/json"}
+        before = self.service.worker_status()["active_lease_count"]
+        artifacts = set(self.service.artifacts.root.iterdir())
+        sessions = set(self.service._sessions)
+        with mock.patch.object(device_service_module.esp32sim.Installation, "identity") as installation:
+            for runtime in ("qemu", "qemu-wifi", "qemu-ble", "qemu-unified", "esp-emu", "network"):
+                for endpoint in ("/sessions", "/previews"):
+                    with self.subTest(runtime=runtime, endpoint=endpoint):
+                        payload = json.dumps({"device_id": "tab5", "runtime": runtime}).encode()
+                        with mock.patch.object(Handler, "api_token", "test-auth-value"), self.assertRaises(HTTPError) as caught:
+                            self.request("/api/v1" + endpoint, method="POST", data=payload,
+                                         headers={**headers, "Idempotency-Key": "retired-admission-test",
+                                                  "Authorization": "Bearer test-auth-value"})
+                        with caught.exception as response:
+                            error = json.load(response)["error"]
+                            self.assertEqual(response.code, 409)
+                        self.assertEqual((error["code"], error["field"]), ("retired_runtime", "runtime"))
+            for device, options, field in fields:
+                with self.subTest(device=device, field=field), self.assertRaises(HTTPError) as caught:
+                    self.request("/api/v1/sessions", method="POST", headers=headers,
+                                 data=json.dumps({"device_id": device, **options}).encode())
+                with caught.exception as response:
+                    error = json.load(response)["error"]
+                    self.assertEqual(response.code, 409)
+                self.assertEqual(error["field"], field)
+                self.assertIn(field, error["message"])
+        installation.assert_not_called()
+        self.assertEqual(self.service.worker_status()["active_lease_count"], before)
+        self.assertEqual(set(self.service._sessions), sessions)
+        self.assertEqual(set(self.service.artifacts.root.iterdir()), artifacts)
+
     def test_reconcile_create_http_requires_configured_auth(self):
         _, proof = review_create_request()
         path = "/api/v1/sessions/reconcile-create"
@@ -8225,6 +8064,7 @@ class DeviceServiceHttpTests(unittest.TestCase):
             self.assertEqual(after["active_lease_count"], before)
 
     def test_reconcile_create_http_keeps_capability_when_journal_is_corrupt(self):
+        frozen_session_adapter(self)
         request, proof = review_create_request()
         auth = {"Authorization": "Bearer test-auth-value", "Content-Type": "application/json"}
         ready = replace(self.service.specs["sticks3"], qemu=Path(sys.executable),
@@ -8259,26 +8099,23 @@ class DeviceServiceHttpTests(unittest.TestCase):
     def test_device_capabilities_distinguishes_readiness_and_device_case_scope(self):
         device = "cardputer-adv"
         endpoint = f"/api/v1/devices/{device}/capabilities"
-        ready = replace(self.service.specs[device], qemu=Path(sys.executable),
-                        rom_dir=Path(self.tmp.name), flash_emulator=None, require_machine_probe=False)
+        installation = device_service_module.esp32sim.Installation
         leases_before = self.service.worker_status()["active_lease_count"]
-        with mock.patch.dict(self.service.specs, {device: ready}):
+        with mock.patch.object(installation, "ready", return_value=True):
             with urlopen(self.base + endpoint, timeout=5) as response:
                 self.assertEqual(response.headers["Cache-Control"], "no-store")
                 present = json.load(response)
         self.assertEqual(present["model_status"], "supported")
         self.assertEqual(present["runtime"]["local_status"], "ready")
-        self.assertEqual(present["runtime"]["default_mode"], "qemu")
-        self.assertEqual(
-            present["fixtures"]["sd"],
-            {"admission": "eligible", "interface": "spi", "write_stamp": True},
-        )
-        self.assertEqual(present["network"]["native"]["sta"]["runtime"], "qemu-wifi")
+        self.assertEqual(present["runtime"]["default_mode"], "esp32sim")
+        self.assertEqual(present["fixtures"]["sd"],
+                         {"admission": "eligible", "interface": "spi", "hotplug": True, "write_stamp": True})
+        self.assertEqual(present["network"]["native"]["review_sta"]["runtimes"], ["esp32sim"])
         sd = next(component for component in present["components"] if component["id"] == "sd")
         self.assertEqual(sd["evidence"], {"status": "case_registered", "case_ids": ["cardputer-adv-sd"]})
 
-        absent = replace(ready, qemu=Path(self.tmp.name) / "missing-qemu")
-        with mock.patch.dict(self.service.specs, {device: absent}):
+        with mock.patch.object(installation, "ready", return_value=False), \
+             mock.patch.object(installation, "missing", return_value=[Path("runtime.json")]):
             _, missing = self.request(endpoint)
         self.assertEqual(missing["runtime"]["local_status"], "files_missing")
         self.assertEqual(missing["model_status"], "supported")
@@ -8319,10 +8156,7 @@ class DeviceServiceHttpTests(unittest.TestCase):
         self.assertFalse(rows["cardputer-zero"]["creatable"])
         status, capacity = self.request("/api/v1/capacity")
         self.assertEqual(status, 200)
-        self.assertEqual(
-            capacity["modes"]["network"],
-            "enabled-separate-lane",
-        )
+        self.assertEqual(capacity["modes"]["esp32sim"], "enabled")
         self.assertEqual(capacity["worker"]["state"], "ready")
         self.assertFalse(capacity["worker"]["stale"])
 

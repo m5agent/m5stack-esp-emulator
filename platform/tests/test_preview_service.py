@@ -64,9 +64,9 @@ class _Session:
         self.management_binding = deepcopy(binding)
         self.handle = object()
         self.registry = UnitRegistry()
-        self.units = self.registry.attachments("cores3", "qemu", request.get("units", []))
+        self.units = self.registry.attachments("cores3", request["runtime"], request.get("units", []))
         self.unit_contract = self.registry.freeze([unit["unit_id"] for unit in self.units]) if self.units else None
-        self.spec, self.runtime = service.specs["cores3"], "qemu"
+        self.spec, self.runtime = service.specs["cores3"], request["runtime"]
         self.program = None
         self.run_calls, self.interrupt_calls, self.inputs, self.events = [], [], [], []
         self.run_hook = self.interrupt_hook = self.input_hook = self.frame_hook = self.stop_hook = None
@@ -188,7 +188,10 @@ class _Session:
 class _Service:
     def __init__(self, state_dir):
         self.state_dir = state_dir
-        self.specs = {"cores3": SimpleNamespace(id="cores3", supported=True, backend_ready=True, expected_size=(320, 240))}
+        self.specs = {"cores3": SimpleNamespace(
+            id="cores3", expected_size=(320, 240),
+            esp32sim_installation=SimpleNamespace(ready=lambda board: True),
+        )}
         self.program_packages = ProgramPackageStore(state_dir / "packages")
         self.sessions, self.allocations = {}, []
         self._sessions = self.sessions
@@ -922,7 +925,7 @@ class PreviewServiceTests(unittest.TestCase):
         self.assertFalse(self.preview(pid)["held_inputs"])
 
     def test_held_release_reloads_ledger_after_drain_instead_of_using_stale_step_snapshot(self):
-        preview, session, old = self.active(units=[{"id": "fixture-button", "unit_id": "button", "port_id": "port-a"}])
+        preview, session, old = self.active(units=[{"id": "fixture-button", "unit_id": "encoder", "port_id": "port-a"}])
         pid = preview["preview_id"]
         stale_step_snapshot = self.preview(pid)
         self.assertFalse(stale_step_snapshot.get("held_inputs"))
@@ -955,7 +958,7 @@ class PreviewServiceTests(unittest.TestCase):
         self.assertFalse(self.preview(pid)["held_inputs"])
 
     def test_concurrent_true_false_button_backend_order_cannot_lose_final_release(self):
-        preview, session, old = self.active(units=[{"id": "fixture-button", "unit_id": "button", "port_id": "port-a"}])
+        preview, session, old = self.active(units=[{"id": "fixture-button", "unit_id": "encoder", "port_id": "port-a"}])
         pid = preview["preview_id"]
         pressed, block, false_done = {"value": False}, self.block(), threading.Event()
         physical = []
@@ -992,7 +995,7 @@ class PreviewServiceTests(unittest.TestCase):
         self.assertFalse(self.preview(pid)["held_inputs"])
 
     def test_invalid_or_unattached_input_never_records_held_intent_or_calls_backend(self):
-        preview, session, old = self.active(units=[{"id": "fixture-button", "unit_id": "button", "port_id": "port-a"}])
+        preview, session, old = self.active(units=[{"id": "fixture-button", "unit_id": "encoder", "port_id": "port-a"}])
         pid = preview["preview_id"]
         common = {"expected_owner_epoch": preview["owner_epoch"], "expected_run_id": old["run_id"]}
         for command, status in (
@@ -1020,7 +1023,7 @@ class PreviewServiceTests(unittest.TestCase):
         self.assertFalse(self.preview(pid)["held_inputs"])
 
     def test_false_then_queued_true_with_partial_backend_failure_preserves_release_obligation(self):
-        preview, session, old = self.active(units=[{"id": "fixture-button", "unit_id": "button", "port_id": "port-a"}])
+        preview, session, old = self.active(units=[{"id": "fixture-button", "unit_id": "encoder", "port_id": "port-a"}])
         pid = preview["preview_id"]
         physical, state, block = [], {"pressed": False, "first_false": True}, self.block()
         def button(command):
