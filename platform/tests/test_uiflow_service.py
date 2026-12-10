@@ -150,6 +150,85 @@ class ServiceFixture:
 
 
 class UIFlowServiceAdmissionTests(ServiceFixture, unittest.TestCase):
+    @unittest.skipUnless(source_fixtures.littlefs is not None, "compatible littlefs-python is unavailable")
+    def test_native_cloud_egress_requires_a_per_device_release_hash_at_every_entry(self):
+        runtime = service_module.esp32sim
+        board = replace(runtime.BOARDS["cores3"], flash=source_fixtures.FLASH_SIZE)
+        official = explicit_base_image(family_marker=b"UIFLOW2\0mqtt://uiflow2.m5stack.com:1883")
+        altered = bytearray(official)
+        altered[0x1FFFE] = 0xFE
+        altered = bytes(altered)
+        table = service_module.parse_partition_table(altered)
+        self.assertTrue(self.service.firmware._has_uiflow_applications(altered, table["partitions"]))
+        self.assertEqual(runtime.cloud_egress_endpoints(official, table["partitions"]),
+                         runtime.cloud_egress_endpoints(altered, table["partitions"]))
+
+        cloud = runtime._cloud_egress_policy()
+        allowed = dict(cloud, official_images={"cores3": {sha(official): "test-release"},
+                                               "nanoc6": {sha(altered): "other-device"}})
+        identity = {"service_features": ["net-restricted", runtime.CLOUD_EGRESS_FEATURE]}
+        with mock.patch.object(runtime, "_cloud_egress_policy", return_value=allowed), \
+                mock.patch.object(self.service, "_esp32sim_board", return_value=board), \
+                mock.patch.object(runtime.Installation, "identity", return_value=identity), \
+                mock.patch.object(service_module.Esp32SimDeviceSession, "start"), \
+                mock.patch.dict(os.environ, {"M5_ESP32SIM_UIFLOW_CLOUD": "1"}):
+            for data, recognized in ((official, True), (altered, False)):
+                self.reference.write_bytes(data)
+                base = store_explicit_base(self.service, data=data)
+                binding = {"base_firmware_id": base["firmware_id"], "expected_base_sha256": base["sha256"]}
+                composed = self.create_source(**binding)
+                for entry, fields in (
+                    ("upload", {"firmware_id": base["firmware_id"]}),
+                    ("compose", {"firmware_id": composed["firmware_id"],
+                                 "uiflow_source_sha256": composed["source"]["artifact_id"]}),
+                    ("live", {"program_mode": "uiflow-live", **binding}),
+                ):
+                    with self.subTest(entry=entry, recognized=recognized):
+                        result = self.service.create_session({"device_id": "cores3", "runtime": "esp32sim",
+                                                              "storage": None, **fields})
+                        session_id = result["session_id"]
+                        try:
+                            evidence = self.service.get_session(session_id).network_evidence()
+                            expected = ({"state": "pending"} if recognized
+                                        else {"state": "denied", "reason": "unrecognized_image"})
+                            self.assertEqual(result["cloud_egress"], expected)
+                            self.assertEqual(evidence["cloud_egress"], expected)
+                            self.assertEqual(evidence["mode"], "allowlist" if recognized else "restricted")
+                            if recognized:
+                                session = self.service.get_session(session_id)
+                                session._receive_text({"t": "cloud-egress", "active": True})
+                                self.assertEqual(session.snapshot()["cloud_egress"], {"state": "granted"})
+                                session._receive_text({"t": "cloud-egress", "active": False})
+                                session._receive_text({"t": "cloud-egress", "active": True})
+                                revoked = {"state": "revoked", "reason": "executable_flash_modified"}
+                                self.assertEqual(session.snapshot()["cloud_egress"], revoked)
+                                self.assertEqual(session.network_evidence()["mode"], "restricted")
+                                with zipfile.ZipFile(io.BytesIO(session.evidence_bundle({"manifest"}))) as archive:
+                                    manifest = json.loads(archive.read("manifest.json"))
+                                self.assertEqual(manifest["session"]["cloud_egress"], revoked)
+                        finally:
+                            self.service.delete_session(session_id, purge=False)
+
+
+            self.reference.write_bytes(official)
+            base = store_explicit_base(self.service, data=official)
+            with mock.patch.dict(os.environ, {"M5_ESP32SIM_UIFLOW_CLOUD": "0"}):
+                for request, expected in (
+                    ({}, {"state": "disabled", "reason": "operator_disabled"}),
+                    ({"network": None}, {"state": "disabled"}),
+                ):
+                    result = self.service.create_session({
+                        "device_id": "cores3", "runtime": "esp32sim", "storage": None,
+                        "firmware_id": base["firmware_id"], **request,
+                    })
+                    try:
+                        self.assertEqual(result["cloud_egress"], expected)
+                        session = self.service.get_session(result["session_id"])
+                        self.assertEqual(session.snapshot()["cloud_egress"], expected)
+                        self.assertEqual(session.network_evidence()["cloud_egress"], expected)
+                    finally:
+                        self.service.delete_session(result["session_id"], purge=False)
+
     def test_alias_rejects_every_explicit_kind_before_publishing(self):
         for kind in ("uiflow", "merged", None):
             with self.subTest(kind=kind):

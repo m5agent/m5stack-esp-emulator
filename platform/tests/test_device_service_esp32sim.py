@@ -1,10 +1,13 @@
 import hashlib
 import json
+import os
 from pathlib import Path
 import socket
 import struct
+import subprocess
 import tempfile
 import threading
+import time
 from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
@@ -17,6 +20,173 @@ from device_service_specs import load_device_specs
 
 
 class Esp32SimTests(unittest.TestCase):
+    def test_cloud_endpoints_follow_compiled_uiflow_transports(self):
+        mqtt = b"mqtt://uiflow2.m5stack.com:1883"
+        webrepl = b"ws://uiflow2.m5stack.com/ws/realtime"
+        image = mqtt + webrepl
+        self.assertEqual(runtime.cloud_egress_endpoints(image, [
+            {"type": 0, "offset": 0, "size": len(mqtt)},
+            {"type": 1, "offset": len(mqtt), "size": len(webrepl)},
+        ]), [{"name": "uiflow2.m5stack.com", "protocol": "tcp", "port": 1883}])
+        endpoints = runtime.cloud_egress_endpoints(image, [{"type": 0, "offset": 0, "size": len(image)}])
+        self.assertEqual({endpoint["port"] for endpoint in endpoints}, {80, 1883})
+
+    def test_an_operator_stamped_policy_is_the_only_admission_source(self):
+        policy = json.loads(runtime.CLOUD_EGRESS_POLICY.read_text())
+        self.assertFalse(runtime.recognizes_cloud_image("cores3", "00" * 32))
+        stamped = dict(policy, official_images={"cores3": {"11" * 32: "stamped deployment"}})
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "policy.json"
+            path.write_text(json.dumps(stamped))
+            with patch.dict(os.environ, {"M5_ESP32SIM_UIFLOW_CLOUD_POLICY": str(path)}):
+                self.assertTrue(runtime.recognizes_cloud_image("cores3", "11" * 32))
+                self.assertFalse(runtime.recognizes_cloud_image("cores3", "22" * 32))
+                self.assertFalse(runtime.recognizes_cloud_image("nanoc6", "11" * 32))
+                path.write_text(json.dumps(dict(stamped, endpoints={})))
+                with self.assertRaises(ValueError):
+                    runtime._cloud_egress_policy()
+
+    def test_cloud_resolver_pins_only_complete_public_gateway_answers(self):
+        endpoint = {"name": "cloud.example", "protocol": "tcp", "port": 1883}
+        resolve = Mock(return_value=["93.184.215.14", "93.184.215.14"])
+        self.assertEqual(runtime.pin_cloud_egress([endpoint], resolve=resolve, external_route=lambda _: True),
+                         [{**endpoint, "address": "93.184.215.14"}])
+        resolve.assert_called_once_with("cloud.example")
+        for address in ("127.0.0.1", "10.0.2.2", "192.168.1.4", "169.254.169.254",
+                        "168.63.129.16", "100.100.100.200", "198.18.0.45", "::ffff:127.0.0.1"):
+            with self.subTest(address=address):
+                self.assertEqual(runtime.pin_cloud_egress(
+                    [endpoint], resolve=lambda _: ["93.184.215.14", address], external_route=lambda _: True,
+                ), [])
+        self.assertEqual(runtime.pin_cloud_egress(
+            [endpoint], resolve=resolve, external_route=lambda _: False,
+        ), [])
+        resolve.side_effect = OSError("DNS unavailable")
+        self.assertEqual(runtime.pin_cloud_egress([endpoint], resolve=resolve), [])
+
+    def test_doh_only_pins_terminal_addresses_from_the_queried_chain(self):
+        name = "Cloud.Example"
+        addresses = [{"name": "outside.example.", "type": 1, "data": "1.1.1.1"},
+                     {"name": "final.example.", "type": 1, "data": "93.184.215.14"}]
+        alias = {"name": "cloud.example.", "type": 5, "data": "Next.Example."}
+        second = {"name": "next.example.", "type": 5, "data": "final.example."}
+        self.assertEqual(runtime._cloud_a_answers(name, [second, *addresses, alias]), ["93.184.215.14"])
+        self.assertEqual(runtime._cloud_a_answers(name, addresses), [])
+        self.assertEqual(runtime._cloud_a_answers(name, [
+            alias, {**second, "data": "cloud.example."}, *addresses,
+        ]), [])
+        self.assertEqual(runtime._cloud_a_answers(name, [
+            alias, {**alias, "data": "outside.example."}, second, *addresses,
+        ]), [])
+        self.assertEqual(runtime._cloud_a_answers(name, [
+            alias, second, *addresses, {**addresses[0], "name": "Cloud.Example."},
+        ]), [])
+
+    def test_executable_measurement_includes_all_app_slots_without_covering_vfs(self):
+        image = bytes(0x10000)
+        table = {"valid": True, "offset": 0x8000, "partitions": [
+            {"type": 0, "subtype": 0, "offset": 0xB000, "size": 0x1000},
+            {"type": 0, "subtype": 0x10, "offset": 0xC000, "size": 0x1000},
+            {"type": 1, "subtype": 0, "offset": 0x9000, "size": 0x2000},
+            {"type": 1, "subtype": 0x81, "offset": 0xD000, "size": 0x3000},
+        ]}
+        expected = runtime.cloud_flash_measurements(image, table)
+        self.assertEqual([row[:2] for row in expected],
+                         [(0, 0x9000), (0x9000, 0x2000), (0xB000, 0x1000), (0xC000, 0x1000)])
+        for offset in (0x1000, 0x8000, 0xAFFE, 0xB007, 0xC000, 0xD000):
+            with self.subTest(offset=offset):
+                changed = image[:offset] + b"A" + image[offset + 1:]
+                measured = runtime.cloud_flash_measurements(changed, table)
+                self.assertEqual(measured == expected, offset == 0xD000)
+
+    def test_cloud_resolver_runs_once_per_name_for_multiple_ports(self):
+        endpoints = [{"name": "cloud.example", "protocol": "tcp", "port": port} for port in (80, 1883)]
+        lookup = Mock(return_value=["93.184.215.14"])
+        grants = runtime.pin_cloud_egress(endpoints, resolve=lookup, external_route=lambda _: True)
+        self.assertEqual(grants, [{**endpoint, "address": "93.184.215.14"} for endpoint in endpoints])
+        lookup.assert_called_once_with("cloud.example")
+
+    def test_cloud_resolver_deadline_includes_system_hostname_lookup(self):
+        with tempfile.TemporaryDirectory() as directory:
+            started = Path(directory) / "lookup-started"
+            (Path(directory) / "sitecustomize.py").write_text(
+                "import socket, time\n"
+                "from pathlib import Path\n"
+                "original = socket.getaddrinfo\n"
+                "def lookup(host, *args, **kwargs):\n"
+                "    if host == 'resolver.example':\n"
+                f"        Path({str(started)!r}).touch()\n"
+                "        time.sleep(20)\n"
+                "    return original(host, *args, **kwargs)\n"
+                "socket.getaddrinfo = lookup\n"
+            )
+            with patch.dict(os.environ, {"PYTHONPATH": directory,
+                                        "M5_ESP32SIM_UIFLOW_DNS_HTTPS": "https://resolver.example/resolve"}), \
+                    patch.object(runtime, "CLOUD_DNS_DEADLINE_SECONDS", 1.5):
+                start = time.monotonic()
+                with self.assertRaises(subprocess.TimeoutExpired):
+                    runtime._resolve_cloud_ipv4("cloud.example")
+                self.assertLess(time.monotonic() - start, 4)
+            self.assertTrue(started.is_file())
+
+    def test_cloud_resolver_hanging_tls_and_no_network_fail_closed(self):
+        endpoint = {"name": "cloud.example", "protocol": "tcp", "port": 1883}
+        route = Mock()
+        with socket.socket() as stub:
+            for port in range(19100, 19300):
+                try:
+                    stub.bind(("127.0.0.1", port))
+                    break
+                except OSError:
+                    continue
+            else:
+                self.fail("no free resolver fixture port")
+            resolver = f"https://127.0.0.1:{port}/resolve"
+            with patch.dict(os.environ, {"M5_ESP32SIM_UIFLOW_DNS_HTTPS": resolver}), \
+                    patch.object(runtime, "CLOUD_DNS_DEADLINE_SECONDS", 1.5):
+                # No listening socket: the HTTPS path has no network service.
+                self.assertEqual(runtime.pin_cloud_egress([endpoint], external_route=route), [])
+                stub.listen()
+                start = time.monotonic()
+                self.assertEqual(runtime.pin_cloud_egress([endpoint], external_route=route), [])
+                self.assertLess(time.monotonic() - start, 4)
+                # The connection got as far as TLS, and the subprocess was reaped.
+                stub.settimeout(1)
+                connection, _ = stub.accept()
+                with connection:
+                    connection.settimeout(1)
+                    self.assertTrue(connection.recv(8192))
+                    self.assertEqual(connection.recv(1), b"")
+        route.assert_not_called()
+
+    def test_cloud_launcher_disables_pcap_and_accepts_only_pinned_grants(self):
+        self.assertIn(runtime.CLOUD_EGRESS_FEATURE, json.loads(runtime.LOCK.read_text())["service_features"])
+        installation = runtime.Installation(Path("/asset/esp32sim"), Path("/asset/rom"), Path("/asset/manifest"))
+        network = {"profile": "esp32sim-sta", "mode": "allowlist", "ssid": "fixture", "psk": "",
+                   "policy": {"grants": [{"name": "cloud.example", "protocol": "tcp",
+                                           "port": 1883, "address": "93.184.215.14"}]}}
+        board = runtime.BOARDS["cores3"]
+        with self.assertRaisesRegex(ValueError, "session MAC"):
+            runtime.spawn_command(installation, board, 12, Path("/session/flash"), network=network)
+        with self.assertRaisesRegex(ValueError, "measured executable Flash"):
+            runtime.spawn_command(installation, board, 12, Path("/session/flash"), network=network,
+                                  station_mac="02:00:00:00:00:01")
+        digest = "ab" * 32
+        network["cloud_flash_measurements"] = [(0, 4096, digest)]
+        command = runtime.spawn_command(installation, board, 12, Path("/session/flash"), network=network,
+                                        station_mac="02:00:00:00:00:01")
+        self.assertEqual(command[command.index("--net-flash-region") + 1], f"0,4096,{digest}")
+        self.assertEqual(command[command.index("--net") + 1], "allowlist")
+        self.assertEqual(command[command.index("--net-allow") + 1], "cloud.example,93.184.215.14,tcp,1883")
+        network["policy"] = {"grants": [], "unresolved_names": ["cloud.example"]}
+        fallback = runtime.spawn_command(installation, board, 12, Path("/session/flash"), network=network,
+                                         station_mac="02:00:00:00:00:01")
+        self.assertEqual(fallback[fallback.index("--net-allow") + 1], "cloud.example")
+        self.assertNotIn("--hostfwd", command)
+        self.assertNotIn("--pcap", command)
+        with self.assertRaises(ServiceError):
+            runtime.parse_network({"mode": "allowlist", "policy": network["policy"]})
+
     def test_default_station_requires_a_modeled_radio_and_pinned_restricted_transport(self):
         for device, enabled in (("cores3", True), ("core2", True), ("nanoc6", True),
                                 ("tab5", True), ("corep4x", False), ("corematrix", False)):

@@ -1,0 +1,317 @@
+{
+  "date": "2026-12-10",
+  "scope": "virtual-device validation",
+  "platform_head": "b5facb3dbb41753702365dce975991c4fd3debd1",
+  "runtime_merge_commit": "c0c305c5e49be0c9373cfb7cb7ca08bc4396a620",
+  "runtime_binary_sha256": "03c5752dc7a3162236b69f385e1b8873e58ee48674f80473223a8bcddb4becba",
+  "runtime_manifest_service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+  "loader_fix": {
+    "fork_commit": "d7386ba85d896c530141dc5c8c97a34bfe9ef07f",
+    "tree_identical_to_merge": true,
+    "regression": "esp32 and esp32c3 bus::tests::mapped_flash_loader_revokes_a_cloud_grant"
+  },
+  "cases": [
+    {
+      "case": "vfs_cores3",
+      "device": "cores3",
+      "status": "PASS",
+      "input_sha256": "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833",
+      "padded_sha256": "9867ac7fc10f1a419a932c8369c80dbae2aa88faa2d53f22e66dfb2c9620f091",
+      "firmware_sha256": "e6dbb1cf5c027462c83398c3f69ceabf71c73a1708c629c1eac50e849c3b1a2c",
+      "official_registry_match": true,
+      "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+      "initial": {
+        "state": "granted"
+      },
+      "final": {
+        "state": "granted"
+      },
+      "reset_count": 2,
+      "serial_markers": [
+        "R3_WIFI True",
+        "R3_MQTT 20020005",
+        "R3_MQTT_DONE",
+        "R3_VFS review3-filesystem",
+        "R3_RESET",
+        "R3_VFS_REBOOT review3-filesystem",
+        "R3_WIFI_REBOOT True",
+        "R3_WIFI True",
+        "R3_MQTT_REBOOT 20020005",
+        "R3_MQTT_REBOOT_DONE"
+      ],
+      "evidence_zip_sha256": "f3739b2e6cafe20c8caaa5eee6cf60b5ec1f2f86b400ff6c364ebafa15f48dcb",
+      "cleanup": "stopped",
+      "post_reset_wifi": "R3_WIFI_REBOOT True"
+    },
+    {
+      "case": "vfs_nanoc6",
+      "device": "nanoc6",
+      "status": "PASS",
+      "input_sha256": "7f7026279984787095c5a9d5a0d8dc77bcc8fa18f2c3919ef173ca7e825219b9",
+      "padded_sha256": "ada8734d28a3ba8d7950e9c44a682bc26d903af57bf3c1fe0ff56033b5f6ca9e",
+      "firmware_sha256": "48071928567eed0d067d5d2cca3c95b652811a332f9d81fe681505099b68f43d",
+      "official_registry_match": true,
+      "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+      "initial": {
+        "state": "granted"
+      },
+      "final": {
+        "state": "granted"
+      },
+      "reset_count": 1,
+      "serial_markers": [
+        "R3_WIFI True",
+        "R3_MQTT 20020005",
+        "R3_MQTT_DONE",
+        "R3_VFS review3-filesystem",
+        "R3_RESET",
+        "R3_VFS_REBOOT review3-filesystem",
+        "R3_WIFI_REBOOT False"
+      ],
+      "evidence_zip_sha256": "7839c78dfbd65f5ff0f467f4a112ba96a29eef060d68863a37ff016b20d219ac",
+      "cleanup": "stopped",
+      "post_reset_wifi": "R3_WIFI_REBOOT False",
+      "post_reset_broker": "NOT RUN: no association"
+    },
+    {
+      "case": "official_classic",
+      "device": "core2",
+      "status": "PASS",
+      "input_sha256": "262ec17a3eb843b543a6763941d8945584763390b12cb7075ebfa28f88ab4105",
+      "padded_sha256": "07991f09f64739b030aa66af95b4c1c37c49229f8924d2ad2da84c40099127e6",
+      "firmware_sha256": "8dab59ae01c2d269dbbd3662c67382e27449b38c0caff82d28ea29553dbb1a55",
+      "official_registry_match": true,
+      "rom_sha256": "920b70635440517866aab2230964a570d2cf2b676658d93c52fbac108c1cca31",
+      "initial": {
+        "state": "granted"
+      },
+      "final": {
+        "state": "granted"
+      },
+      "reset_count": 0,
+      "serial_markers": [
+        "R3_WIFI True",
+        "R3_MQTT 20020005",
+        "R3_MQTT_DONE"
+      ],
+      "evidence_zip_sha256": "42c714cb5a23e3f894bf761220d301050c2c697650cb38efca868fd36eb98e33",
+      "cleanup": "stopped"
+    },
+    {
+      "case": "offline",
+      "device": "cores3",
+      "status": "PASS",
+      "input_sha256": "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833",
+      "padded_sha256": "9867ac7fc10f1a419a932c8369c80dbae2aa88faa2d53f22e66dfb2c9620f091",
+      "firmware_sha256": "9867ac7fc10f1a419a932c8369c80dbae2aa88faa2d53f22e66dfb2c9620f091",
+      "official_registry_match": true,
+      "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+      "initial": {
+        "state": "disabled"
+      },
+      "final": {
+        "state": "disabled"
+      },
+      "reset_count": 0,
+      "serial_markers": [],
+      "evidence_zip_sha256": "b49ef3b01bfbd520a4220c3e7f3832dae70d87a9a2a3cfa1dbfba52c5c3414ab",
+      "cleanup": "stopped"
+    },
+    {
+      "case": "altered_image",
+      "device": "cores3",
+      "status": "PASS",
+      "input_sha256": "f68fa4e80ff912741498eeab43ad61f42aa036c31d00920146cb147a71b447c5",
+      "padded_sha256": "3823aa6e0a084c89fd5379343c14c1248ea89ccde677c185143bc61681bfcbdf",
+      "firmware_sha256": "3823aa6e0a084c89fd5379343c14c1248ea89ccde677c185143bc61681bfcbdf",
+      "official_registry_match": false,
+      "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+      "initial": {
+        "state": "denied",
+        "reason": "unrecognized_image"
+      },
+      "final": {
+        "state": "denied",
+        "reason": "unrecognized_image"
+      },
+      "reset_count": 0,
+      "serial_markers": [],
+      "evidence_zip_sha256": "51b1b613d16802f14d0dc6bb0c500145098c3534a73c82cf35f13fd0d8aa9259",
+      "cleanup": "stopped"
+    },
+    {
+      "case": "arduino",
+      "device": "core2",
+      "status": "PASS",
+      "input_sha256": "843ad0375f15373a7769009c3a7fea497440ec3eeebb2699e35898e97e893545",
+      "padded_sha256": "843ad0375f15373a7769009c3a7fea497440ec3eeebb2699e35898e97e893545",
+      "firmware_sha256": "843ad0375f15373a7769009c3a7fea497440ec3eeebb2699e35898e97e893545",
+      "official_registry_match": false,
+      "rom_sha256": "920b70635440517866aab2230964a570d2cf2b676658d93c52fbac108c1cca31",
+      "initial": {
+        "state": "denied",
+        "reason": "unrecognized_image"
+      },
+      "final": {
+        "state": "denied",
+        "reason": "unrecognized_image"
+      },
+      "reset_count": 0,
+      "serial_markers": [],
+      "evidence_zip_sha256": "2ff043411c3c9e6b38b9f206af8d3a6fc86041049800a841cc81d34f931a0ba3",
+      "cleanup": "stopped"
+    },
+    {
+      "case": "ota_cores3",
+      "device": "cores3",
+      "status": "PASS",
+      "input_sha256": "7fcf583c881c1e61128a19d9b42bac074a89342ac467e76aaadc511555dfb960",
+      "padded_sha256": "7fcf583c881c1e61128a19d9b42bac074a89342ac467e76aaadc511555dfb960",
+      "firmware_sha256": "56ab69de0536c324d115cce81d37e14ec172c8e1a20da3d67693aa468de244f8",
+      "official_registry_match": false,
+      "fixture_policy": true,
+      "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+      "initial": {
+        "state": "granted"
+      },
+      "final": {
+        "state": "revoked",
+        "reason": "executable_flash_modified"
+      },
+      "reset_count": 2,
+      "serial_markers": [
+        "R3_WIFI True",
+        "R3_MQTT 20020005",
+        "R3_MQTT_DONE",
+        "R3_OTA_WRITTEN",
+        "R3_FLOW_ERROR [Errno 104] ECONNRESET",
+        "R3_OTA_DONE",
+        "R3_REVOKED_TCP [Errno 104] ECONNRESET",
+        "R3_RESET",
+        "R3_REBOOT_BLOCKED [Errno 104] ECONNRESET"
+      ],
+      "evidence_zip_sha256": "2e6aef76ca207598e741fed9f33613985e998127761877d3fcea50f27a9beaf8",
+      "cleanup": "stopped",
+      "revoked_tcp": [
+        "R3_REVOKED_TCP [Errno 104] ECONNRESET"
+      ],
+      "post_reset_blocked": [
+        "R3_REBOOT_BLOCKED [Errno 104] ECONNRESET"
+      ]
+    },
+    {
+      "case": "ota_nanoc6",
+      "device": "nanoc6",
+      "status": "PASS",
+      "input_sha256": "283359908e57dfe2a0156d1b7dc5bfe4de2df233035e9fd5e4faf458372d7955",
+      "padded_sha256": "283359908e57dfe2a0156d1b7dc5bfe4de2df233035e9fd5e4faf458372d7955",
+      "firmware_sha256": "6fd89dba9e5440638807cc3ec4729fa155aba43a734f6ff0b8fa7bb3b15d13a4",
+      "official_registry_match": false,
+      "fixture_policy": true,
+      "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+      "initial": {
+        "state": "granted"
+      },
+      "final": {
+        "state": "revoked",
+        "reason": "executable_flash_modified"
+      },
+      "reset_count": 1,
+      "serial_markers": [
+        "R3_WIFI True",
+        "R3_MQTT 20020005",
+        "R3_MQTT_DONE",
+        "R3_OTA_WRITTEN",
+        "R3_FLOW_ERROR [Errno 104] ECONNRESET",
+        "R3_OTA_DONE",
+        "R3_REVOKED_TCP [Errno 104] ECONNRESET",
+        "R3_RESET"
+      ],
+      "evidence_zip_sha256": "51625c78a1435db7a8d0868413c2bb041478131a1385c0882f0a68d4750f15ba",
+      "cleanup": "stopped",
+      "revoked_tcp": [
+        "R3_REVOKED_TCP [Errno 104] ECONNRESET"
+      ]
+    },
+    {
+      "case": "ota_core2",
+      "device": "core2",
+      "status": "FAIL",
+      "input_sha256": "262ec17a3eb843b543a6763941d8945584763390b12cb7075ebfa28f88ab4105",
+      "padded_sha256": "07991f09f64739b030aa66af95b4c1c37c49229f8924d2ad2da84c40099127e6",
+      "firmware_sha256": "8dab59ae01c2d269dbbd3662c67382e27449b38c0caff82d28ea29553dbb1a55",
+      "official_registry_match": true,
+      "fixture_policy": true,
+      "rom_sha256": "920b70635440517866aab2230964a570d2cf2b676658d93c52fbac108c1cca31",
+      "initial": {
+        "state": "granted"
+      },
+      "final": {
+        "state": "granted"
+      },
+      "reset_count": 2,
+      "serial_markers": [
+        "R3_WIFI True",
+        "R3_MQTT 20020005",
+        "R3_MQTT_DONE"
+      ],
+      "evidence_zip_sha256": "70dd83c75dffb3625443051b42dfdc64227221d7a7632c972dfde0bf614d2fc6",
+      "cleanup": "stopped",
+      "error": "TimeoutError('condition timed out')"
+    },
+    {
+      "case": "core2_flash_write_final",
+      "device": "core2",
+      "status": "FAIL",
+      "input_sha256": "262ec17a3eb843b543a6763941d8945584763390b12cb7075ebfa28f88ab4105",
+      "padded_sha256": "07991f09f64739b030aa66af95b4c1c37c49229f8924d2ad2da84c40099127e6",
+      "firmware_sha256": "8dab59ae01c2d269dbbd3662c67382e27449b38c0caff82d28ea29553dbb1a55",
+      "official_registry_match": true,
+      "rom_sha256": "920b70635440517866aab2230964a570d2cf2b676658d93c52fbac108c1cca31",
+      "initial": {
+        "state": "granted"
+      },
+      "final": {
+        "state": "granted"
+      },
+      "reset_count": 2,
+      "serial_markers": [
+        "R3_WIFI True",
+        "R3_MQTT 20020005",
+        "R3_MQTT_DONE"
+      ],
+      "evidence_zip_sha256": "29daec0189aa3218d77d82fd23e9cbeac10b261ba4b78f7b90fc8d0012d4175d",
+      "cleanup": "stopped",
+      "error": "TimeoutError('condition timed out')",
+      "note": "esp.flash_write through a mapped window; the official image aborts before the write returns"
+    }
+  ],
+  "pre_existing_controls": {
+    "nanoc6_reset_association": {
+      "runtime_commit": "6647ee1b0f923af638447b461299b08086451a7a",
+      "status": "PASS",
+      "pre_reset_wifi": "R3_WIFI True",
+      "post_reset_wifi": "R3_WIFI_REBOOT False",
+      "serial_markers": [
+        "R3_WIFI True",
+        "R3_RESET",
+        "R3_WIFI_REBOOT False"
+      ],
+      "conclusion": "the pre-PR runtime also fails to associate after machine.reset()"
+    },
+    "core2_guest_flash_write": {
+      "runtime_commit": "6647ee1b0f923af638447b461299b08086451a7a",
+      "status": "FAIL",
+      "reset_count": 2,
+      "error": "TimeoutError('condition timed out')",
+      "conclusion": "the official Core2 image aborts inside its own Flash write on both runtimes"
+    }
+  },
+  "not_run": [
+    "MQTT authentication, device pairing and cloud-triggered guest programs",
+    "interactive WebREPL",
+    "browser-WASM guest execution",
+    "physical hardware",
+    "core2 guest-level Flash-write revoke (firmware abort, pre-existing)"
+  ]
+}

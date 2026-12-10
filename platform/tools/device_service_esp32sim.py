@@ -4,9 +4,15 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from functools import lru_cache
 import hashlib
+import http.client
+import ipaddress
 import json
 import math
 import os
+import shutil
+import subprocess
+import sys
+from urllib.parse import urlencode, urlsplit
 import re
 from pathlib import Path
 import socket
@@ -39,6 +45,13 @@ MAX_PCM_BYTES = 16 * 1024 * 1024
 CARDPUTER_SOFTAP_DEVICE = "cardputer-adv"
 DUAL_KMETER_BOARD = "m5stack-cores3+dual-kmeter"
 DUAL_KMETER_PATH = "/board/dual-kmeter"
+CLOUD_EGRESS_FEATURE = "net-allowlist-measured-flash"
+CLOUD_EGRESS_POLICY = Path(__file__).with_name("uiflow-cloud-egress.json")
+MAX_CLOUD_GRANTS = 32
+CLOUD_DNS_DEADLINE_SECONDS = 5
+CLOUD_NONPUBLIC_RANGES = tuple(map(ipaddress.IPv4Network, (
+    "168.63.129.16/32", "192.0.0.0/24", "192.88.99.0/24", "240.0.0.0/4",
+)))
 
 
 @dataclass(frozen=True)
@@ -309,6 +322,180 @@ def validate_memory(board, data, psram):
         raise ServiceError("firmware_flash_mismatch", "Firmware flash layout exceeds the esp32sim board capacity", 422)
 
 
+def cloud_egress_enabled(features):
+    return CLOUD_EGRESS_FEATURE in features and os.environ.get("M5_ESP32SIM_UIFLOW_CLOUD", "1") == "1"
+
+
+def _cloud_egress_policy():
+    # An operator may stamp a deployment with its own registry. The path is
+    # trusted input on the same level as the checked-in file: whoever sets it
+    # already controls the service process.
+    policy = json.loads(Path(os.environ.get("M5_ESP32SIM_UIFLOW_CLOUD_POLICY", CLOUD_EGRESS_POLICY)).read_text())
+    if not isinstance(policy["endpoints"], list) or len(policy["endpoints"]) > MAX_CLOUD_GRANTS:
+        raise ValueError("invalid UIFlow2 cloud egress policy")
+    return policy
+
+
+def recognizes_cloud_image(device_id, *image_sha256s):
+    allowed = _cloud_egress_policy()["official_images"].get(device_id, {})
+    return any(digest in allowed for digest in image_sha256s)
+
+
+def cloud_flash_measurements(image, table):
+    """Physical boot sectors, OTA selection state and all app slots, including empty slots."""
+    boot_end = table["offset"] + 4096
+    partitions = table["partitions"]
+    ranges = [(0, boot_end)]
+    ranges.extend((part["offset"], part["size"]) for part in partitions
+                  if part["type"] in {0, 2, 3} or (part["type"], part["subtype"]) == (1, 0))
+    if not table["valid"] or not any(part["type"] == 0 for part in partitions):
+        return []
+    if any(start < 0 or size <= 0 or start + size > len(image) for start, size in ranges):
+        return []
+    # Aliasing a data partition with protected sectors is not a valid cloud layout.
+    for part in partitions:
+        if part["type"] != 1 or part["subtype"] == 0:
+            continue
+        lo, hi = part["offset"], part["offset"] + part["size"]
+        if any(lo < start + size and start < hi for start, size in ranges):
+            return []
+    view = memoryview(image)
+    return [(start, size, hashlib.sha256(view[start:start + size]).hexdigest())
+            for start, size in sorted(ranges)]
+
+
+def cloud_egress_endpoints(image, partitions):
+    """Apply the checked-in policy to the firmware's actual compiled transports."""
+    policy = _cloud_egress_policy()
+    app_ranges = [(part["offset"], part["offset"] + part["size"]) for part in partitions if part["type"] == 0]
+    return [{field: row[field] for field in ("name", "protocol", "port")}
+            for row in policy["endpoints"]
+            if any(image.find(row["firmware_marker"].encode("ascii"), start, end) >= 0
+                   for start, end in app_ranges)]
+
+
+def _resolve_cloud_ipv4(name):
+    resolver = os.environ.get("M5_ESP32SIM_UIFLOW_DNS_HTTPS", _cloud_egress_policy()["resolver_https"])
+    # A socket timeout cannot bound getaddrinfo or a slow sequence of reads.
+    # The parent kills and reaps the entire lookup when its wall-clock budget expires.
+    output = subprocess.check_output(
+        [sys.executable, str(Path(__file__).resolve()), resolver, name],
+        timeout=CLOUD_DNS_DEADLINE_SECONDS, text=True, stderr=subprocess.DEVNULL,
+    )
+    return json.loads(output)
+
+
+def _query_cloud_ipv4(resolver, name):
+    if not resolver:
+        return sorted({info[4][0] for info in socket.getaddrinfo(name, None, socket.AF_INET, socket.SOCK_STREAM)})
+
+    # Guest queries cannot select the certificate-verified DNS JSON resolver
+    # or name, and redirects are never followed.
+    url = urlsplit(resolver)
+    if url.scheme != "https" or not url.hostname or not url.path or url.query or url.fragment or url.username:
+        raise ValueError("UIFlow2 cloud DNS resolver must be an HTTPS URL without credentials or query")
+    connection = http.client.HTTPSConnection(url.hostname, url.port or 443, timeout=4)
+    try:
+        query = urlencode({"name": name, "type": "A"})
+        connection.request("GET", f"{url.path}?{query}", headers={"Accept": "application/dns-json"})
+        response = connection.getresponse()
+        if response.status != 200:
+            return []
+        body = response.read(16385)
+        if len(body) > 16384:
+            return []
+        data = json.loads(body)
+        if not isinstance(data, dict):
+            return []
+        if data.get("Status") != 0 or data.get("TC"):
+            return []
+        return _cloud_a_answers(name, data.get("Answer", []))
+    finally:
+        connection.close()
+
+
+def _cloud_a_answers(name, rows):
+    """Follow one unambiguous CNAME chain, accepting only its terminal A set."""
+    def dns_name(value):
+        if not isinstance(value, str):
+            raise ValueError("invalid DNS name")
+        normalized = value.removesuffix(".").lower()
+        if not 0 < len(normalized) <= 253 or any(
+            not re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label)
+            for label in normalized.split(".")
+        ):
+            raise ValueError("invalid DNS name")
+        return normalized
+
+    if not isinstance(rows, list):
+        return []
+    aliases, addresses = {}, {}
+    for row in rows:
+        if not isinstance(row, dict) or type(row.get("type")) is not int:
+            return []
+        kind = row["type"]
+        if kind == 1:
+            addresses.setdefault(dns_name(row.get("name")), []).append(row.get("data"))
+        elif kind == 5:
+            aliases.setdefault(dns_name(row.get("name")), set()).add(dns_name(row.get("data")))
+    owner = dns_name(name)
+    visited = set()
+    while owner in aliases:
+        targets = aliases[owner]
+        if owner in visited or len(targets) != 1 or owner in addresses:
+            return []
+        visited.add(owner)
+        owner = next(iter(targets))
+    selected = addresses.get(owner, [])
+    if not all(isinstance(address, str) for address in selected):
+        return []
+    return [str(ipaddress.IPv4Address(address)) for address in selected]
+
+
+def _cloud_external_route(address):
+    # An otherwise public IPv4 destination can be assigned to this host or be
+    # on-link. A resolver result only grants an address reached through a gateway.
+    if sys.platform == "darwin":
+        output = subprocess.check_output(
+            ["/sbin/route", "-n", "get", str(address)], timeout=2, text=True, stderr=subprocess.DEVNULL,
+        )
+        match = re.search(r"flags: <([^>]+)>", output)
+        if not match:
+            return False
+        flags = set(match[1].split(","))
+        return "GATEWAY" in flags and not flags & {"LOCAL", "REJECT", "BLACKHOLE"}
+    if sys.platform.startswith("linux") and (ip := shutil.which("ip")):
+        output = subprocess.check_output(
+            [ip, "-j", "-4", "route", "get", str(address)], timeout=2, text=True, stderr=subprocess.DEVNULL,
+        )
+        routes = json.loads(output)
+        return bool(routes) and all(
+            row.get("gateway") and row.get("type", "unicast") == "unicast" for row in routes
+        )
+    return False
+
+
+def pin_cloud_egress(endpoints, *, resolve=None, external_route=None):
+    resolve = _resolve_cloud_ipv4 if resolve is None else resolve
+    external_route = _cloud_external_route if external_route is None else external_route
+    grants = []
+    for name in sorted({endpoint["name"] for endpoint in endpoints}):
+        try:
+            addresses = sorted({ipaddress.IPv4Address(address) for address in resolve(name)})
+            if not addresses or len(addresses) > MAX_CLOUD_GRANTS or not all(
+                address.is_global and not address.is_multicast
+                and not any(address in network for network in CLOUD_NONPUBLIC_RANGES)
+                and external_route(address)
+                for address in addresses
+            ):
+                continue
+        except (ValueError, OSError, subprocess.SubprocessError, http.client.HTTPException, KeyError, TypeError):
+            continue
+        grants.extend({**endpoint, "address": str(address)}
+                      for endpoint in endpoints if endpoint["name"] == name for address in addresses)
+    return grants if len(grants) <= MAX_CLOUD_GRANTS else []
+
+
 def is_restricted_station_request(value):
     return (
         isinstance(value, dict)
@@ -395,7 +582,7 @@ def ble_input_command(payload):
 def spawn_command(installation, board, fd, flash, *, sd=None, cam=None, mic=None, network=None,
                   pcap=None, flash_readback=None, sd_initially_ejected=False, grove_tmp105=False,
                   stereo_capture=False, fixture_fd=None, fixture_mac=None, portal_mac=None,
-                  hci_port=None, ble=None):
+                  hci_port=None, ble=None, station_mac=None):
     rom = installation.rom.with_name(p4_rom_name(flash)) if board.is_tab5 else installation.board_rom(board)
     command = [
         str(installation.binary_for(board)), "--board", board.name, "--rom", str(rom),
@@ -478,6 +665,18 @@ def spawn_command(installation, board, fd, flash, *, sd=None, cam=None, mic=None
             command += ["--wifi-sta", settings]
         else:
             command += ["--wifi", settings, "--net", network.get("mode", "nat")]
+        if network.get("mode") == "allowlist":
+            if station_mac is None or pcap is not None:
+                raise ValueError("UIFlow2 cloud requires a session MAC and disables payload capture")
+            if not network.get("cloud_flash_measurements"):
+                raise ValueError("UIFlow2 cloud requires measured executable Flash")
+            command += ["--mac", station_mac]
+            for offset, size, digest in network["cloud_flash_measurements"]:
+                command += ["--net-flash-region", f"{offset},{size},{digest}"]
+            for grant in network["policy"]["grants"]:
+                command += ["--net-allow", "{name},{address},{protocol},{port}".format(**grant)]
+            for name in network["policy"].get("unresolved_names", ()):
+                command += ["--net-allow", name]
         if pcap is not None:
             command += ["--pcap", str(pcap)]
     return command
@@ -1008,3 +1207,7 @@ class Control:
         self._shutdown()
         self.reader.join(timeout=6)
         self.socket.close()
+
+
+if __name__ == "__main__":
+    print(json.dumps(_query_cloud_ipv4(*sys.argv[1:])))

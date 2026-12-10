@@ -86,6 +86,7 @@ Linux/浏览器及其它安全模式仍需各自证据，不能从 HTTP PASS 外
 | `RUNTIME-06` | 已完成（virtual-device） | virtual-device ESP-NOW 已完成；物理 controller/RF 边界不继承 | 原生及 wrapper 的 key、peer、replay、路由与生命周期证据保留在台账 |
 | `NET-04` | 阻塞（跨主机） | 在第二台物理执行主机就绪后验证 esp32sim executor/reattach 与 evidence 复制 | 断连和 drain 有确定终态；旧 lease 与错误 evidence binding fail closed |
 | `NET-08` | 进行中 | 补 CoreMatrix、Core P4X 对应的无线模型并验证无 UIFlow2 参考镜像机型 | 每个板型走实际来宾驱动验收入网、DHCP、DNS 与关闭负控 |
+| `NET-09` | 待验收 | 原生 UIFlow2 官方配对与云端运行程序 | 同一原装固件和原生会话获取有效配对回复，再验证云端触发的来宾输出 |
 | `CORE2-02` | 已退役（QEMU） | 2026-12-09 退役。物理测量边界仍包括 `PSRAM/cache timing` | 历史九实例 FAIL 保留；esp32sim 对应容量未验证 |
 | `FW-01` | 进行中 | guest filesystem 运行态 ACL、完整源码/依赖许可和法律审批 | 镜像属性、service ACL、guest 强制执行分开；不支持配置 INVALID，unknown 不升 PASS |
 | `FW-02` | 阻塞（真机与授权） | 补权威 live eFuse、公钥和获准的生产 key 流程 | 真机 trust root 与 anti-rollback 执行有证据；敏感值不入库 |
@@ -96,6 +97,7 @@ Linux/浏览器及其它安全模式仍需各自证据，不能从 HTTP PASS 外
 | `RUNTIME-09` | 已退役（QEMU-WASM） | 2026-12-09 退役 AtomS3 Lite 原启动/复位 PIF 调查 | 历史 FAIL 保留；esp32sim 已验证冷启和重建 Worker，原硬复位场景未验证 |
 | `RUNTIME-10` | 待复验（esp32sim） | 先绑定 StickS3 原版固件复验 BLE HID 或 Wi-Fi monitor 中的一条历史路径 | 同一来宾验证控制器和对端数据；历史 QEMU 结果保留各自范围 |
 | `RUNTIME-11` | 进行中 | 补齐 C6 基带、PHY 及源 5/6/9/10 的来宾验证 | NanoC6 原控制器通过主动扫描、连接、明文与加密 ATT、断开和错 LTK 负控。[加密会话证据](evidence/2026-12-10-c6-ble-encryption/summary.json) · [剩余缺口](runtime-model-gap-register.md#runtime-11c6-ble-基带phy中断与链路层-ccm415) |
+| `RUNTIME-12` | 进行中（模型缺口） | C6 复位后 STA 重关联：NanoC6 在 `machine.reset()` 后不再关联虚拟 AP，撤权前运行时同样复现 | 同固件复位后重新关联、取得租约并完成一次云端会话；复位前后状态一致 |
 | `SVC-01` | 阻塞（跨主机） | 补 esp32sim 跨主机接管与连续 evidence；单机接管可独立验证 | ownership 完全匹配才 adopt；重启后接管或明确失败，不产生假 running |
 | `SVC-02` | 待做 | warm pool、队列/配额、对象存储、审计、多租户隔离和容量指标 | 资源及 GC 可观测；不可信固件使用 disposable VM/copy-on-write，namespace 不是恶意代码沙箱 |
 | `SVC-03` | 进行中 | 继续提取请求解析/运行参数，再拆 store、runtime adapter、evidence collector 与生命周期/HTTP 编排 | 每步只移动一个可回滚边界，保持 API、错误码、参数、历史恢复和 evidence 契约 |
@@ -196,6 +198,15 @@ stock startup 已关闭；其 WDT/shared bus、stateful SSI、dual-SPI、DPORT�
   保留用户设置和显式关闭，沿用受限出站策略。
 
 [逐设备审计与测试](evidence/2026-12-10-default-wifi/README.md)。
+
+### NET-09 · 原生 UIFlow2 云端配对与运行
+
+使用 SHA-256 登记的官方镜像和官方启动流程验证 MQTT 认证、配对回复和云端
+运行输出。启用 WebREPL 的参考镜像另验证连接和实际输入输出。保留每个会话的
+固件及运行时身份、未登记镜像的默认拒绝和 DNS 故障的来宾响应。按
+[API 的隔离边界](device-service-api.md#native-default-wi-fi)保留退出负控，
+逐板验证执行区写入使租约切回本地模式，纯 VFS 保存跨复位保持授权。
+官方 UIFlow2 的用户 Python 仍可与该镜像列明的厂商主机及端口通信。
 
 ### NET-04
 

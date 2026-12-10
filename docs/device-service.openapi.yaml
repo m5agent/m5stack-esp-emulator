@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: M5Stack Device Service API
-  version: 1.103.0
+  version: 1.105.0
   description: >
     Leased, on-demand virtual M5Stack device service. QEMU unified sessions
     keep board and radio evidence in one guest; separate esp-emu network/BLE
@@ -4592,6 +4592,9 @@ components:
             profile: {const: esp32sim-sta}
             mode: {const: restricted}
             host_egress: {const: deny}
+            uiflow2_egress:
+              const: allowlist
+              description: Per-device official UIFlow2 image or base digests can use operator-managed cloud grants when network is omitted.
         sta:
           type: object
           additionalProperties: false
@@ -4688,6 +4691,17 @@ components:
           type: integer
           minimum: 0
           description: Distinct reciprocal IPv4 endpoint pairs with payload in both directions and one observed DHCP client address. Excludes DHCP control traffic.
+    Esp32SimCloudEgress:
+      type: object
+      additionalProperties: false
+      required: [state]
+      description: Default native STA cloud grant and measured Flash lifecycle.
+      properties:
+        state: {type: string, enum: [pending, granted, revoked, denied, disabled]}
+        reason:
+          type: string
+          description: Present for a denial, a revocation, or the operator opt-out.
+          enum: [unrecognized_image, runtime_unsupported, operator_disabled, no_cloud_endpoints, dns_unavailable, executable_flash_modified]
     Esp32SimStationEvidence:
       type: object
       required: [runtime, status]
@@ -4695,7 +4709,9 @@ components:
         runtime: {type: string, const: esp32sim}
         status: {type: string, enum: [CONFIGURED, DISABLED]}
         profile: {type: string, enum: [esp32sim-sta, esp32sim-softap]}
-        mode: {type: string, enum: [nat, restricted]}
+        mode: {type: string, enum: [nat, restricted, allowlist]}
+        cloud_egress:
+          $ref: "#/components/schemas/Esp32SimCloudEgress"
         policy: {type: object}
         pcap_available: {type: boolean}
     NetworkEvidence:
@@ -6971,6 +6987,9 @@ components:
         network:
           type: [object, "null"]
           additionalProperties: true
+        cloud_egress:
+          $ref: "#/components/schemas/Esp32SimCloudEgress"
+          description: Native cloud grant state, also recorded in the evidence manifest.
         nvs:
           type: [object, "null"]
           additionalProperties: true

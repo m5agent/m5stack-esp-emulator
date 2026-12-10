@@ -2,7 +2,7 @@
 
 Last reviewed: `2026-12-01`.
 
-Status: local MVP with unified-device runtime contract `1.103.0` and bounded
+Status: local MVP with unified-device runtime contract `1.105.0` and bounded
 storage retention implemented on `2026-10-24`.
 
 The service creates an on-demand virtual M5Stack device, initializes its isolated
@@ -177,13 +177,77 @@ Set `network: null` to start offline. The Device Service workbench exposes the
 same choice as **连接虚拟 Wi-Fi**. An absent capability indicates that this
 default is unavailable for the selected runtime.
 
-The AP supplies virtual DHCP, DNS and SNTP through the modeled guest
-controller. Restricted mode denies all host egress, including host LAN and
-internet access, and does not open listeners. Default activation lets firmware
-see and use this local network. Cloud registration and internet requests
-require their existing explicit network paths. The session network endpoint's
-`CONFIGURED` status means the AP is configured. Use the same guest's
-`WLAN.isconnected()`, IP readback or Ethernet PCAP to confirm a connection.
+The AP supplies virtual DHCP, DNS and SNTP through the modeled guest controller.
+Restricted mode denies all host egress. A runtime advertising
+`net-allowlist-measured-flash` can grant cloud access when `network` is
+omitted and the device's whole-image SHA-256 matches the
+[official release registry](../platform/tools/uiflow-cloud-egress.json).
+The service accepts exact release bytes and deterministic erased Flash
+padding. Source composition and live programming verify the official base
+hash and compare its executable regions with the prepared image.
+
+The runtime checks the session's actual bootloader and partition-table
+sectors, OTA selection data, and every application slot, including empty
+OTA slots. An overlapping Flash program or erase immediately revokes the
+lease's grant and resets its TCP flows. Future DNS and connections use the
+local-only network. On reset the runtime re-measures the bound regions.
+Revocation is final for a lease, even if the same bytes are written back.
+Every chip that binds the watch reports each physical array write to it: the
+SPI flash controller's program and erase commands, the launcher's image and
+Flash writes, and a loader write through a mapped cache window. Writes
+confined to the filesystem, including saving UIFlow2 programs, leave
+the grant in place. Tab5 also measures the ESP-Hosted C6 executable regions
+and uses the same revocation decision for both chips. Radio calibration data
+and NVS remain writable.
+
+Session snapshots, `GET /sessions/{id}/network` and the evidence ZIP
+manifest expose `cloud_egress`. `pending` covers launch and DNS pinning.
+`granted` requires a usable address/port and runtime confirmation.
+`revoked` reports `executable_flash_modified`. A `denied` decision
+reports `unrecognized_image`, `runtime_unsupported`,
+`no_cloud_endpoints`, or `dns_unavailable`. Explicit networking choices
+report `disabled`. The operator opt-out reports `disabled` with
+`operator_disabled`. `CONFIGURED` confirms AP configuration. Verify
+connectivity using same-guest DHCP, DNS and socket evidence.
+
+The [checked-in endpoints](../platform/tools/uiflow-cloud-egress.json) allow
+`uiflow2.m5stack.com:1883/TCP` for MQTT and `:80/TCP` for WebREPL on images
+that compile it. The trusted launcher resolves each configured name once per
+session and gives the native runtime only public routed IPv4 address, protocol
+and port tuples. One five-second deadline covers resolver hostname lookup,
+connect, TLS, and response. The HTTPS response supplies addresses only from
+the terminal owner of the queried name's unambiguous CNAME chain. The runtime
+retains the session's DNS results,
+including failures. A configured name with no usable answer gets NXDOMAIN and
+no socket grant. Other names still receive simulated DNS. SNTP stays local. The runtime opens no inbound listeners,
+caps active flow slots, and denies other public destinations, unlisted ports,
+guest access to external resolvers, IPv6, host loopback, LAN and metadata ranges.
+
+Official UIFlow2 images can run user Python, which can exchange data with the
+single vendor host on the plaintext ports listed for the image. The vendor
+can send data on those guest-initiated connections.
+Host routing and the configured resolver are trusted, and the IP/port policy
+cannot distinguish applications sharing an allowed address and port. The mode
+uses a session MAC and suppresses automatic payload capture. Operators can set
+`M5_ESP32SIM_UIFLOW_CLOUD=0` to keep the default AP restricted. By default, the
+launcher sends only configured vendor names to the HTTPS DNS JSON resolver in
+the policy file. Operators can override it with `M5_ESP32SIM_UIFLOW_DNS_HTTPS`
+or set that variable to an empty value to use the host resolver. Operators can
+also point `M5_ESP32SIM_UIFLOW_CLOUD_POLICY` at another copy of the registry:
+that file alone decides which images are official, so a deployment that
+overrides it must carry the release digests it trusts. An unavailable gateway route check, unavailable
+resolver or special-use answer grants no public address. Linux uses `ip` from
+iproute2 for the route check.
+
+To extend `official_images`, start from the board's official M5Burner
+release, the pinned [firmware archive metadata](https://github.com/m5agent/m5stack-firmware-archive/tree/9803a2ebb182082470cf9bc8485822e93bfd5a8e/devices),
+or an existing service pin in `CLOUD_REFERENCE_SHA256`. Verify the original
+binary SHA-256 against its recorded identity where available. Add the original
+digest and the deterministic stored Flash digest under the exact Device Service
+device ID, with the source metadata path. Obtain the latter by appending
+`0xff` through the declared Flash size. Include both service intake and native
+Flash sizes when they differ and can hold the image. Verify the device's stock
+and composed paths before enabling a release. Keep firmware bytes outside Git.
 
 For recognized UIFlow2 application bytes with a recognized blank factory
 NVS layout, the service adds the virtual SSID and password only to the

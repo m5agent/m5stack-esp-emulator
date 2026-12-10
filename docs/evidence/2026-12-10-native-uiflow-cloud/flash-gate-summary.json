@@ -1,0 +1,204 @@
+{
+  "date": "2026-12-10",
+  "scope": "virtual-device validation",
+  "platform_execution_commit": "af896eee17775b74745a3ca7c5a45507cdfd8bac",
+  "runtime_commit": "6938ce622dd31b3b09ad5410ed98ad5e2bf48078",
+  "runtime_binary_sha256": "7be39b220e1ec64ddeb5a1f591b58db0e769320f64fd4e45cd716b1ee43f3d99",
+  "runtime_manifest_service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+  "cases": [
+    {
+      "case": "cores3-protected",
+      "device": "cores3",
+      "status": "PASS",
+      "firmware_sha256": "6a1d369a277be3e064b3b45d94922c545c25bce673e7ff188af37622313ee295",
+      "base_sha256": "9405285d6350b75a673b21df50e8d0ec6742a8693ab7628d6f0ba6d188e9cc5c",
+      "stock_sha256": "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833",
+      "initial": {
+        "state": "granted"
+      },
+      "after_write": {
+        "reason": "executable_flash_modified",
+        "state": "revoked"
+      },
+      "after_reset": {
+        "reason": "executable_flash_modified",
+        "state": "revoked"
+      },
+      "reset_count": 2,
+      "reset_reason": 12,
+      "mutation_offset": 16773120,
+      "serial_markers": [
+        "FLASH_GATE_BLOCKED [Errno 104] ECONNRESET",
+        "FLASH_GATE_FLOW_ERROR [Errno 104] ECONNRESET",
+        "FLASH_GATE_FLOW_OPEN",
+        "FLASH_GATE_LOCAL_DNS True",
+        "FLASH_GATE_MQTT 20020005",
+        "FLASH_GATE_PROTECTED_WRITTEN",
+        "FLASH_GATE_REBOOT_BLOCKED [Errno 104] ECONNRESET",
+        "FLASH_GATE_RESET_SCHEDULED"
+      ],
+      "evidence_zip_sha256": "550484321fd3bfd20988df4ebbd65d21a2ae420c95debf2b6b449c943f2721c8",
+      "evidence_zip_bytes": 25416,
+      "flow_resets": [
+        "1"
+      ],
+      "cleanup": "stopped"
+    },
+    {
+      "case": "cores3-vfs",
+      "device": "cores3",
+      "status": "PASS",
+      "firmware_sha256": "e6dbb1cf5c027462c83398c3f69ceabf71c73a1708c629c1eac50e849c3b1a2c",
+      "base_sha256": "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833",
+      "stock_sha256": "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833",
+      "initial": {
+        "state": "granted"
+      },
+      "after_write": null,
+      "after_reset": {
+        "state": "granted"
+      },
+      "reset_count": 1,
+      "reset_reason": 12,
+      "mutation_offset": null,
+      "serial_markers": [
+        "FLASH_GATE_MQTT 20020005",
+        "FLASH_GATE_MQTT_REBOOT 20020005",
+        "FLASH_GATE_RESET_SCHEDULED",
+        "FLASH_GATE_VFS flash-gate-vfs",
+        "FLASH_GATE_VFS_REBOOT flash-gate-vfs"
+      ],
+      "evidence_zip_sha256": "d1837afcae630a2396d66e3c5341a5d44ad455e4a7e4591d78c34e8b9fa98da7",
+      "evidence_zip_bytes": 24004,
+      "flow_resets": [],
+      "cleanup": "stopped"
+    },
+    {
+      "case": "nanoc6-protected",
+      "device": "nanoc6",
+      "status": "FAIL",
+      "firmware_sha256": "79a55eb2fcfe8eceaf94f0c843677250bc0bbdd3411545200ff4283fe69bbfd1",
+      "base_sha256": "72b6058930ea920fe016a61a549326856aa32b013412cd131c146a54a40b21f6",
+      "stock_sha256": "7f7026279984787095c5a9d5a0d8dc77bcc8fa18f2c3919ef173ca7e825219b9",
+      "initial": {
+        "state": "granted"
+      },
+      "after_write": {
+        "reason": "executable_flash_modified",
+        "state": "revoked"
+      },
+      "after_reset": {
+        "reason": "executable_flash_modified",
+        "state": "revoked"
+      },
+      "reset_count": 1,
+      "reset_reason": 12,
+      "mutation_offset": 3653632,
+      "serial_markers": [
+        "FLASH_GATE_BLOCKED [Errno 104] ECONNRESET",
+        "FLASH_GATE_FLOW_ERROR [Errno 104] ECONNRESET",
+        "FLASH_GATE_FLOW_OPEN",
+        "FLASH_GATE_LOCAL_DNS True",
+        "FLASH_GATE_MQTT 20020005",
+        "FLASH_GATE_PROTECTED_WRITTEN",
+        "FLASH_GATE_RESET_SCHEDULED"
+      ],
+      "evidence_zip_sha256": "cbe9adc4567bab86d056327862581548f62e58cc34b1ef400edfa77067e42ccd",
+      "evidence_zip_bytes": 26247,
+      "flow_resets": [
+        "1"
+      ],
+      "cleanup": "stopped"
+    },
+    {
+      "case": "nanoc6-vfs",
+      "device": "nanoc6",
+      "status": "FAIL",
+      "firmware_sha256": "48071928567eed0d067d5d2cca3c95b652811a332f9d81fe681505099b68f43d",
+      "base_sha256": "7f7026279984787095c5a9d5a0d8dc77bcc8fa18f2c3919ef173ca7e825219b9",
+      "stock_sha256": "7f7026279984787095c5a9d5a0d8dc77bcc8fa18f2c3919ef173ca7e825219b9",
+      "initial": {
+        "state": "granted"
+      },
+      "after_write": null,
+      "after_reset": {
+        "state": "granted"
+      },
+      "reset_count": 1,
+      "reset_reason": 12,
+      "mutation_offset": null,
+      "serial_markers": [
+        "FLASH_GATE_MQTT 20020005",
+        "FLASH_GATE_RESET_SCHEDULED",
+        "FLASH_GATE_VFS flash-gate-vfs"
+      ],
+      "evidence_zip_sha256": "5938502b8878ef62956bd4c023cbab0f74cccc0609fb5acc23f7a41702efa197",
+      "evidence_zip_bytes": 25009,
+      "flow_resets": [],
+      "cleanup": "stopped"
+    },
+    {
+      "case": "cores3-tampered",
+      "device": "cores3",
+      "status": "PASS",
+      "firmware_sha256": "b0e842200b6a32a797b35bedc5aab2fb9859ca43f31c0d421a4a255bb9d85d95",
+      "base_sha256": "fab88790bd41512cfed046357b870f286793383c125bfedfe179b353983ac733",
+      "stock_sha256": "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833",
+      "initial": {
+        "reason": "unrecognized_image",
+        "state": "denied"
+      },
+      "after_write": null,
+      "after_reset": null,
+      "reset_count": null,
+      "reset_reason": null,
+      "mutation_offset": null,
+      "serial_markers": [
+        "FLASH_GATE_BLOCKED [Errno 104] ECONNRESET",
+        "FLASH_GATE_LOCAL_DNS True"
+      ],
+      "evidence_zip_sha256": "3dd6efa5cc78beed0d9fc4f3d6ee530b59ef6259617f5ed11b3990a3b848330d",
+      "evidence_zip_bytes": 17613,
+      "flow_resets": [],
+      "cleanup": "stopped"
+    },
+    {
+      "case": "cores3-disabled",
+      "device": "cores3",
+      "status": "PASS",
+      "firmware_sha256": "e6dbb1cf5c027462c83398c3f69ceabf71c73a1708c629c1eac50e849c3b1a2c",
+      "base_sha256": null,
+      "stock_sha256": null,
+      "initial": {
+        "state": "disabled"
+      },
+      "after_write": null,
+      "after_reset": null,
+      "reset_count": null,
+      "reset_reason": null,
+      "mutation_offset": null,
+      "serial_markers": [
+        "FLASH_GATE_WIFI False"
+      ],
+      "evidence_zip_sha256": "064e3a8aefbff5ce30ba01fe1e1828901406df41b23149b124e15f1b50279788",
+      "evidence_zip_bytes": 15882,
+      "flow_resets": null,
+      "cleanup": "stopped"
+    }
+  ],
+  "run_id": "6938ce62-1796890504",
+  "device_service": {
+    "lease": "isolated session per case, ttl 330 s, purged=0",
+    "port": "agent-owned 19243",
+    "policy": "checked-in registry plus a per-run copy that registers the OTA-slot fixture digest"
+  },
+  "fixture": {
+    "purpose": "give a guest an empty OTA application slot to write",
+    "method": "official bootloader and factory app bytes preserved; a 0x10 app entry appended to the partition table",
+    "admission": "registered only in the run's copy of the registry via M5_ESP32SIM_UIFLOW_CLOUD_POLICY; the checked-in registry does not list it"
+  },
+  "notes": [
+    "A first run at 15:54 failed every device case on the console handshake of the program posted right after machine.reset(), while the cloud state transitions in those rows were already the expected ones. The harness now waits for the guest REPL banner and retries the paste; the states were re-measured in this run.",
+    "After machine.reset() the NanoC6 guest does not re-associate with the virtual AP in this lane (revoked and non-revoked sessions alike), so its guest-side probe after reboot is not verified. Its grant state after the reset is."
+  ]
+}

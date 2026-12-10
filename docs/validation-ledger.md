@@ -14,6 +14,35 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-12-10 原生 UIFlow2 云端出站
+
+Virtual-device validation。CoreS3 和 NanoC6 的 UIFlow2 v2.5.5 实时编程会话通过
+白名单解析并连通 MQTT，收到真实 broker 的匿名拒绝回复。CoreS3 的 TCP 80
+连接成立，NanoC6 拒绝该端口。两款都拒绝宿主及未列入的公网目的地址，CoreS3
+显式关闭返回 `DISABLED`。
+[端点、固件与运行时身份、串口和复现](evidence/2026-12-10-native-uiflow-cloud/README.md)。
+
+复审修复复测覆盖官方镜像哈希准入、篡改镜像的 `unrecognized_image`、
+慢速 HTTPS 解析器的来宾 NXDOMAIN，以及 CoreS3 组装的 MQTT 回复。
+[复审修复及逐会话哈希](evidence/2026-12-10-native-uiflow-cloud/README.md#复审修复与复测)。
+
+授权绑定会话实际安装的可执行区（启动区、分区表、OTA 选择数据、全部应用槽）。
+CoreS3 与 NanoC6 向空闲应用槽写入后立即转为 `revoked`，运行时复位已放行的 TCP
+流，复位后保持 `revoked`；只写 VFS 的会话跨复位保持 `granted`。NanoC6 复位后
+来宾未能重新关联虚拟 AP，其复位后来宾探针未验证。
+[执行区写入撤权与逐会话哈希](evidence/2026-12-10-native-uiflow-cloud/README.md#执行区写入撤权与复位复测)。
+
+第三次独立复核补齐经典 ESP32 与 C3 的映射加载器（`load_bytes` 经缓存 MMU 写
+Flash）通知，并用两片各自单元回归证明授权撤销、复位复测与写回字节后的租约
+闩锁。运行时合并提交 `c0c305c5e49be0c9373cfb7cb7ca08bc4396a620`（二进制
+SHA-256 `03c5752dc7a3162236b69f385e1b8873e58ee48674f80473223a8bcddb4becba`）
+上，CoreS3、NanoC6 与 Core2 的官方 UIFlow2 v2.5.5 默认会话均为 `granted` 并
+收到匿名 MQTT `20020005`；CoreS3/NanoC6 写空闲应用槽后 `revoked`、已放行流
+被复位、复位后仍 `revoked`，只写 VFS 的会话跨复位保持 `granted`。Core2 的
+来宾级写入在官方镜像内 `abort()`，撤权前运行时同样复现，记为既有镜像行为；
+NanoC6 复位后不重新关联虚拟 AP 也在撤权前运行时复现，登记为 C6 模型缺口。
+[逐会话哈希、对照与 NOT RUN](evidence/2026-12-10-native-uiflow-cloud/README.md#第三次复核映射加载器写入与默认板型复测)。
+
 ## 2026-12-10 原生 Device Service 默认 Wi-Fi
 
 Virtual-device validation。固定 esp32sim `6647ee1b0f923af638447b461299b08086451a7a`，
