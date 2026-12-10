@@ -21,3 +21,14 @@ CORE_S3_MENU_REPL 42
 切换时的 CDC banner 有缺字。该通道由每次 `transfer` 轮询，命令及结果完整。关闭虚拟 USB 后传输返回 409。同一会话先导出 10 成员 ZIP（含 CDC 串口、帧和 QOM），随后保留历史并释放 Flash 和 worker lease。停机后仍可读 CDC 串口，活动租约为 0。[两次复验的哈希与分步结果](summary.json)。
 
 真机、浏览器 WASM 来宾及完整原厂应用为 **NOT RUN**。剩余 API-01 验收见 [Backlog](../../project-backlog.md#api-01-剩余交付)。
+
+## 独立复审
+
+读取多个 USB 包的请求若在后续 NAK 时取消，会丢掉已经应答的数据。原 PR 的
+隔离重放复现了横幅缺字，4 KiB 响应只保留了最后 39 个载荷字节。改为逐包完成
+读取后，4 KiB 载荷逐字节匹配，多行粘贴输出 `CDC_PASTE 42`。
+
+CDC 仍由客户端发起 bulk IN 轮询。三次冷启动均读到完整 MicroPython 横幅，
+但选择 `RUN (ONCE)` 后延迟一秒再读时，前置 traceback 的 `run_until_complete`
+路径行仍有缺字。另一次冷启动在第二次触摸后立即开始轮询，收到完整路径行。
+这些结果覆盖主动轮询期间的交互，还需单独验证轮询间隔内打印的字节留存。

@@ -126,6 +126,10 @@ CoreS3、AtomS3、Core2 和 Nesso N1 已通过独立 Device Service 会话的七
 各验证两次。STORE6 panic hint 由 ESP-IDF 自己读取，STORE7 与 RTC_NOINIT
 分别验证寄存器和 SRAM 的保留范围。
 CoreS3 官方 UIFlow2 v2.5.5 应用使用 Device Service 的 VFS 编程模式完成两次 TWDT 和帧更新。原厂启动菜单经 FT5x06 选择 `APP. RUN → RUN (ONCE)` 后，已通过原生 Device Service 的 USB OTG CDC 收到提示符和命令输出。[同会话证据](evidence/2026-12-10-cores3-stock-repl/README.md)。
+
+USB OTG CDC 只在 `transfer` 期间轮询 bulk IN。菜单切换后延迟一秒再读时，
+独立复审捕获的 traceback 仍有缺字。立即轮询的对照收到完整路径行，主动轮询
+期间的 4 KiB REPL 输出也逐字节匹配。[复审证据](evidence/2026-12-10-cores3-stock-repl/README.md#独立复审)。
 二次复审发现调度轮结束时 IRQ 标记已清除，Classic MWDT1 的 APP 复位脉冲仍挂起。调度器现独立处理该脉冲。Core2 的 APP ROM 入口计数由 0 变为 1，PRO 保持运行。S3 与 C6 的看门狗截止点通过同固件 CPU 时间复验。[独立复审与同镜像复验](evidence/2026-12-09-wdt-warm-reboot/README.md#app-reset-delivery)
 
 ## 社区固件同路径后续

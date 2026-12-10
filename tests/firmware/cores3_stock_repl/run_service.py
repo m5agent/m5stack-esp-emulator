@@ -150,16 +150,24 @@ def main():
         for name, x, y in QOM_STEPS:
             before = touch_count()
             response = call(route + "/input", method="POST", payload={
-                "kind": "touch", "x": x, "y": y, "action": "click", "settle_seconds": 1,
+                "kind": "touch", "x": x, "y": y, "action": "click",
+                "settle_seconds": 0 if name == "run-once" else 1,
             })
+            if name == "run-once":
+                cdc("transfer", read_ms=500)
             after = touch_count()
             report["qom_steps"].append({"step": name, "input": response["input"],
                                         "report_reads_before": before, "report_reads_after": after})
             require(response["accepted"] and after > before, f"{name} did not reach the FT5x06 report path")
             if name == "app-run":
                 capture(name, get_bytes(route + "/frame.png?max_age_ms=0"))
-        cdc("transfer", read_ms=500)
-        prompt = call(route + f"/serial?channel=usb-cdc&offset={baseline['next_offset']}")
+        prompt_path = route + f"/serial?channel=usb-cdc&offset={baseline['next_offset']}"
+        prompt = call(prompt_path)
+        for _ in range(3):
+            if PROMPT in prompt["data"]:
+                break
+            cdc("transfer", read_ms=500)
+            prompt = call(prompt_path)
         report["menu_serial"] = prompt["data"]
         require(PROMPT in prompt["data"], "RUN (ONCE) did not release the USB REPL prompt")
         report["transfer"] = cdc("transfer", tx_hex=COMMAND.hex(), read_ms=500)
