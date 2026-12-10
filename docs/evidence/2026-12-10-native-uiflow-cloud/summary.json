@@ -1,0 +1,132 @@
+{
+  "date": "2026-12-10",
+  "scope": "virtual-device validation",
+  "platform_execution_commit": "6555daac49fab54036daee4c64c9af796cf839fd",
+  "runtime_commit": "5ef1a27b7caf532aafc70fed677ab5c2e88937d6",
+  "runtime_binary_sha256": "9793a69013baf4555003538743494751fc0d4c09e251c745f212d6d4bd6f2619",
+  "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+  "cases": [
+    {
+      "device": "cores3",
+      "case": "default",
+      "verdict": "PASS",
+      "reference_sha256": "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833",
+      "firmware_sha256": "e6dbb1cf5c027462c83398c3f69ceabf71c73a1708c629c1eac50e849c3b1a2c",
+      "effective_flash_sha256": "48aa92f6d7b235ee82bada8d07f4de05c98cad97cf8f0722ee20695de8e98945",
+      "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+      "network_status": "CONFIGURED",
+      "network_mode": "allowlist",
+      "grants": [
+        {
+          "name": "uiflow2.m5stack.com",
+          "protocol": "tcp",
+          "port": 1883,
+          "address": "104.208.113.224"
+        },
+        {
+          "name": "uiflow2.m5stack.com",
+          "protocol": "tcp",
+          "port": 80,
+          "address": "104.208.113.224"
+        }
+      ],
+      "serial_redacted": [
+        "CLOUD_WIFI True",
+        "CLOUD_DNS_VENDOR 104.208.113.224",
+        "CLOUD_DNS_OTHER [simulated DNS]",
+        "CLOUD_ALLOWED_MQTT TCP_CONNECTED",
+        "CLOUD_MQTT_REPLY 20020005",
+        "CLOUD_WEBSOCKET_PORT TCP_CONNECTED",
+        "CLOUD_DENIED_PUBLIC ERROR [Errno 104] ECONNRESET",
+        "CLOUD_DENIED_PORT ERROR [Errno 104] ECONNRESET",
+        "CLOUD_DENIED_GATEWAY ERROR [Errno 104] ECONNRESET",
+        "CLOUD_DENIED_LOOPBACK ERROR [Errno 104] ECONNRESET",
+        "CLOUD_DENIED_LAN ERROR [Errno 104] ECONNRESET",
+        "CLOUD_DENIED_METADATA ERROR [Errno 104] ECONNRESET",
+        "CLOUD_PROBE_DONE"
+      ],
+      "serial_sha256": "0fe5888a0f830fc0a615147fea298f5c16c87803e4d282165466031ce3b3eb74",
+      "evidence_zip_sha256": "b057c5ca718b0cd23da6c926ef87a7e3fa47b245629f61909ec062936d5a0995",
+      "terminal_state": "stopped"
+    },
+    {
+      "device": "cores3",
+      "case": "opt-out",
+      "verdict": "PASS",
+      "reference_sha256": "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833",
+      "firmware_sha256": "e6dbb1cf5c027462c83398c3f69ceabf71c73a1708c629c1eac50e849c3b1a2c",
+      "effective_flash_sha256": null,
+      "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+      "network_status": "DISABLED",
+      "network_mode": null,
+      "grants": [],
+      "serial_redacted": [
+        "CLOUD_WIFI False",
+        "CLOUD_PROBE_DONE"
+      ],
+      "serial_sha256": "56d9dd0fa181605bc305cf78a4efe8c9600896138b5827ab8ecc97a6c0f57ac3",
+      "evidence_zip_sha256": "2ae75a7966761485a0295e242e2851ef71707de8bda8a7c1f5d5db64fa021a24",
+      "terminal_state": "stopped"
+    },
+    {
+      "device": "nanoc6",
+      "case": "default",
+      "verdict": "PASS",
+      "reference_sha256": "7f7026279984787095c5a9d5a0d8dc77bcc8fa18f2c3919ef173ca7e825219b9",
+      "firmware_sha256": "48071928567eed0d067d5d2cca3c95b652811a332f9d81fe681505099b68f43d",
+      "effective_flash_sha256": "033ec499d985d0c9bb89f854b1df00694abb8bcdfc47ef790c7a83339e9771b2",
+      "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+      "network_status": "CONFIGURED",
+      "network_mode": "allowlist",
+      "grants": [
+        {
+          "name": "uiflow2.m5stack.com",
+          "protocol": "tcp",
+          "port": 1883,
+          "address": "104.208.113.224"
+        }
+      ],
+      "serial_redacted": [
+        "CLOUD_WIFI True",
+        "CLOUD_DNS_VENDOR 104.208.113.224",
+        "CLOUD_DNS_OTHER [simulated DNS]",
+        "CLOUD_ALLOWED_MQTT TCP_CONNECTED",
+        "CLOUD_MQTT_REPLY 20020005",
+        "CLOUD_WEBSOCKET_PORT ERROR [Errno 104] ECONNRESET",
+        "CLOUD_DENIED_PUBLIC ERROR [Errno 104] ECONNRESET",
+        "CLOUD_DENIED_PORT ERROR [Errno 104] ECONNRESET",
+        "CLOUD_DENIED_GATEWAY ERROR [Errno 104] ECONNRESET",
+        "CLOUD_DENIED_LOOPBACK ERROR [Errno 104] ECONNRESET",
+        "CLOUD_DENIED_LAN ERROR [Errno 104] ECONNRESET",
+        "CLOUD_DENIED_METADATA ERROR [Errno 104] ECONNRESET",
+        "CLOUD_PROBE_DONE"
+      ],
+      "serial_sha256": "86726ef5143e3a8aa2395676787b8cb63a7301be52725e6627cd1f1fb6f5fed4",
+      "evidence_zip_sha256": "04b742984c8b6cc76e93ae8c935e9edef24c7423b12e951204135d161b5d7991",
+      "terminal_state": "stopped"
+    }
+  ],
+  "first_attempts": [
+    {
+      "device": "cores3",
+      "verdict": "FAIL",
+      "reason": "The composed CoreS3 boot did not expose the probe markers over the selected serial console.",
+      "firmware_sha256": "c1ea89c509e07e4e057ec849c6e55116a2d2907eab82a09485b3633024ec5f29",
+      "evidence_zip_sha256": "0c20a1a68f9c7307c6bb957d40f195b9bd0e676027a747bc683d25efbf13857c",
+      "terminal_state": "stopped"
+    },
+    {
+      "device": "cores3",
+      "verdict": "FAIL",
+      "reason": "The test read serial immediately after raw REPL START and stopped before the probe completed.",
+      "firmware_sha256": "e6dbb1cf5c027462c83398c3f69ceabf71c73a1708c629c1eac50e849c3b1a2c",
+      "evidence_zip_sha256": "669dbea28ad1bc387135d821edc5b74d50167de6042ff3f5af9515bcc2248434",
+      "terminal_state": "stopped"
+    }
+  ],
+  "cleanup": {
+    "session_history_retained": true,
+    "local_sentinel_received_guest_connections": false,
+    "owned_listeners_stopped": true
+  }
+}

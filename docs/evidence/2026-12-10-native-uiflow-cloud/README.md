@@ -29,12 +29,44 @@ NanoC6 的应用没有这些项。
 | CoreS3 | `60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833` |
 | NanoC6 | `7f7026279984787095c5a9d5a0d8dc77bcc8fa18f2c3919ef173ca7e825219b9` |
 
+两份镜像还冻结了 EZData 和蜂窝模组示例 API。其 URL 字符串属于显式应用调用，
+默认配对和程序下行不使用这些服务。
+[官方 EZData](https://github.com/m5stack/uiflow-micropython/blob/a61a29409f09f1f4bebae05e15c4bd6dcc4956b6/m5stack/libs/ezdata/__init__.py)
+· [官方蜂窝模组驱动](https://github.com/m5stack/uiflow-micropython/blob/a61a29409f09f1f4bebae05e15c4bd6dcc4956b6/m5stack/libs/driver/simcom/sim7020.py)。
+
+## 同会话虚拟设备验证
+
+设备均通过原生 Device Service 的 `uiflow-live` 入口执行串口探针。平台执行提交
+`6555daac49fab54036daee4c64c9af796cf839fd`，运行时二进制 SHA-256
+`9793a69013baf4555003538743494751fc0d4c09e251c745f212d6d4bd6f2619`。
+DNS 使用策略文件的默认 HTTPS 解析器。两款设备真实解析到 `104.208.113.224`，
+未列入的域名收到模拟 DNS。匿名 MQTT CONNECT 均收到 `20020005`，
+即 broker 以未授权响应确认传输链路。
+
+| 会话 | 实际测试镜像 SHA-256 | 串口要点 |
+| --- | --- | --- |
+| CoreS3 | `e6dbb1cf5c027462c83398c3f69ceabf71c73a1708c629c1eac50e849c3b1a2c` | `CLOUD_ALLOWED_MQTT TCP_CONNECTED`、`CLOUD_MQTT_REPLY 20020005`，TCP 80 连接成功 |
+| CoreS3 关闭 | `e6dbb1cf5c027462c83398c3f69ceabf71c73a1708c629c1eac50e849c3b1a2c` |  `CLOUD_WIFI False`，API 返回 `DISABLED` |
+| NanoC6 | `48071928567eed0d067d5d2cca3c95b652811a332f9d81fe681505099b68f43d` | `CLOUD_ALLOWED_MQTT TCP_CONNECTED`、`CLOUD_MQTT_REPLY 20020005`，TCP 80 返回 `ECONNRESET` |
+
+两款默认会话的其他公网 IP、vendor TCP 443、虚拟网关、宿主 LAN、loopback 和
+metadata 均返回 `ECONNRESET`。宿主 LAN 负控使用同一测试持有的可达监听器，
+全程收到零条来宾连接。三个会话先取证再停止并保留历史。
+[脱敏串口、运行时、ROM、固件与证据 ZIP 哈希](summary.json)。
+
+首轮 CoreS3 组合镜像没有产生可采集的探针串口标记。首次切换实时编程时，
+测试脚本也在收到 REPL START 后过早读取，未等到结束标记。修正串口轮询后
+才得到上表 PASS。完整配对、云端触发来宾程序、WebREPL 交互、其他板型、
+线上服务与物理硬件为 NOT RUN。
+
 ## 复现
 
 1. 安装候选 esp32sim 与锁定 ROM，在自有端口和状态目录启动 Device Service。
    从设备目录读取上表固件，先经 `POST /artifacts` 和 `POST /firmware/import`
-   导入，再用 `POST /firmware/uiflow` 与返回的基底 SHA 组合套接字探针。
-2. 创建默认原生会话，省略 `network`。在来宾串口记录关联、vendor 域名解析和
+   导入。以返回的 `base_firmware_id` 与 `expected_base_sha256` 创建
+   `program_mode: "uiflow-live"` 会话，并省略 `network`。
+2. 等待会话运行，经 `POST /sessions/{id}/program` 提交探针代码并轮询串口到其
+   结束标记。在来宾串口记录关联、vendor 域名解析和
    未列名的模拟 DNS 结果。使用来宾 IPv4 套接字测 vendor 允许端口、vendor
    TCP 443、未列入的公网 IP、虚拟网关、宿主 LAN、loopback 与 metadata。
    对 MQTT 仅发送匿名探针并读取协议回复。用 `network: null` 再创建一轮。

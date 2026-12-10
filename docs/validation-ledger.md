@@ -14,6 +14,14 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-12-10 原生 UIFlow2 云端出站
+
+Virtual-device validation。CoreS3 和 NanoC6 的 UIFlow2 v2.5.5 实时编程会话通过
+白名单解析并连通 MQTT，收到真实 broker 的匿名拒绝回复。CoreS3 的 TCP 80
+连接成立，NanoC6 拒绝该端口。两款都拒绝宿主及未列入的公网目的地址，CoreS3
+显式关闭返回 `DISABLED`。
+[端点、固件与运行时身份、串口和复现](evidence/2026-12-10-native-uiflow-cloud/README.md)。
+
 ## 2026-12-10 原生 Device Service 默认 Wi-Fi
 
 Virtual-device validation。固定 esp32sim `6647ee1b0f923af638447b461299b08086451a7a`，
