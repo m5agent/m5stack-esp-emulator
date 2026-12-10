@@ -926,4 +926,11 @@ for(const [request,receipt] of [
   assert.equal(x.calls.filter(row=>row.method==='DELETE').length,1,'late mismatch remains single-owner cleanup');
   assert.equal(x.controller.current,null);assert.equal(x.controller.createIntent,null);
 }
+for (const network of [undefined, null]) {
+  const x = identityClient();
+  await x.service.create({deviceId: 'cores3', network});
+  const create = x.calls.find(call => call.method === 'POST');
+  assert.equal(Object.hasOwn(create.body, 'network'), network === null);
+  assert.equal(create.body.network, network);
+}
 console.log('Identity capability and receipt host controls passed');

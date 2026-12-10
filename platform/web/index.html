@@ -643,6 +643,10 @@ print("Hello, UIFlow!")
             <a id="openStandalone" hidden target="_blank" rel="noopener noreferrer">在新标签页打开模拟器</a>
             <button class="text-button" id="openServiceBtn" type="button" hidden>连接仿真服务 →</button>
           </section>
+          <div id="serviceNetworkOption" class="field-help" hidden>
+            <label><input id="serviceNetworkEnabled" type="checkbox" checked /> 连接虚拟 Wi-Fi</label>
+            <p>会话使用独立的虚拟接入点。支持 DHCP 和模拟 DNS，禁止访问宿主机网络和互联网。</p>
+          </div>
           <div id="unitAssemblyPanel"></div>
           <form id="chainPanel" hidden>
             <label for="chainAccessory">Chain Captain · UART</label>

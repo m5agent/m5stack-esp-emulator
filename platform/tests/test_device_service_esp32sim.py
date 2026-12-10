@@ -17,6 +17,15 @@ from device_service_specs import load_device_specs
 
 
 class Esp32SimTests(unittest.TestCase):
+    def test_default_station_requires_a_modeled_radio_and_pinned_restricted_transport(self):
+        for device, enabled in (("cores3", True), ("core2", True), ("nanoc6", True),
+                                ("tab5", True), ("corep4x", False), ("corematrix", False)):
+            with self.subTest(device=device):
+                board = runtime.BOARDS[device]
+                self.assertEqual(board.supports_default_station(["net-restricted"]), enabled)
+                self.assertFalse(board.supports_default_station([]))
+        self.assertEqual(runtime.parse_network(None, restricted_supported=True), {})
+
     def test_native_unit_admission_preflight(self):
         service = DeviceService.__new__(DeviceService)
         service._stop = threading.Event()
@@ -875,6 +884,8 @@ class Esp32SimTests(unittest.TestCase):
         self.assertEqual(runtime.TAB5_PANELS["auto"].name, "m5stack-tab5-auto")
         with patch.object(runtime.Installation, "ready", return_value=True):
             self.assertEqual(service._default_tab5_runtime({}), "esp32sim")
+            self.assertEqual(service._default_tab5_runtime({"network": None}), "esp32sim")
+            self.assertEqual(service._default_tab5_runtime({"network": {"mode": "restricted"}}), "esp32sim")
             self.assertEqual(service._default_tab5_runtime({"speaker_capture": True}), "qemu")
             self.assertEqual(service._default_tab5_runtime({"nvs": {"partition_label": "nvs"}}), "qemu")
         with patch.object(runtime.Installation, "ready", return_value=False):

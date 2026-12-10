@@ -1,0 +1,343 @@
+{
+ "date": "2026-12-10",
+ "scope": "virtual-device validation",
+ "platform_base_commit": "4fb930cf9614e41cf50d5263f2f01099e595c0a9",
+ "counts": {
+  "stock": 39,
+  "composed": 39,
+  "composed_dns": 39,
+  "serial_ip": 23
+ },
+ "sessions": [
+  {
+   "device": "atoms3",
+   "path": "stock",
+   "run": "initial",
+   "input_sha256": "eb1f4b7dbfabc0c82e3f56d8848d4cffcf49cc98b9156bbd4ed24a79ab233942",
+   "firmware_sha256": "ad176cde55bf1c25740a30385529ff6ffd1af608c0f985a77579f5db0e8b0550",
+   "network": "CONFIGURED",
+   "network_mode": "restricted",
+   "egress_policy": "deny-all",
+   "dhcp": {
+    "discover": 1,
+    "offer": 1,
+    "request": 1,
+    "ack": 1
+   },
+   "dns_response_count": 0,
+   "probe_dns_answered": false,
+   "runtime": {
+    "commit": "6647ee1b0f923af638447b461299b08086451a7a",
+    "binary_sha256": "03f4fa6456ad922ca5ba4c391fc04504230db6965043dd13eddf566117a44c42",
+    "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+    "board": "m5stack-atoms3"
+   },
+   "terminal_state": "stopped",
+   "evidence_zip_sha256": "aa4ab2bde7ce3bd4754669f4e44e774442df8e2bbaa959dce82db043e2af4807",
+   "effective_flash_sha256": "00fb5b2390067c81e9f6b5fd46132590f36ee549d67d0f2ba60fec70ecaf056a",
+   "nvs_source_artifact_modified": false,
+   "ethernet_pcap_sha256": "68ae6f1751bfbad2b6983fc3041a0f8e10885543f49f5830832e1341ebf6a9f2",
+   "verdict": "PASS"
+  },
+  {
+   "device": "basic-v27",
+   "path": "stock",
+   "run": "initial",
+   "input_sha256": "8a956b796c02c79d8be0918cfd546b1ffa5d5a404bb39d867668d4ffaad3dee9",
+   "firmware_sha256": "720056945e4dbed76fb2c5c844f88ea6576233e3daedf19d0cb102460b0ee38d",
+   "network": "CONFIGURED",
+   "network_mode": "restricted",
+   "egress_policy": "deny-all",
+   "dhcp": {
+    "discover": 1,
+    "offer": 1,
+    "request": 1,
+    "ack": 1
+   },
+   "dns_response_count": 0,
+   "probe_dns_answered": false,
+   "runtime": {
+    "commit": "6647ee1b0f923af638447b461299b08086451a7a",
+    "binary_sha256": "03f4fa6456ad922ca5ba4c391fc04504230db6965043dd13eddf566117a44c42",
+    "rom_sha256": "920b70635440517866aab2230964a570d2cf2b676658d93c52fbac108c1cca31",
+    "board": "m5stack-basic-v27"
+   },
+   "terminal_state": "stopped",
+   "evidence_zip_sha256": "3be5e4d925e5f66dffbae97225dd4b319115dcd0d8311f6004fa12c043facfaa",
+   "effective_flash_sha256": "3b0156c1ab3c0d42d273a1c51d1f7ebc98f72c3505423905d5e34e9a9a03eab9",
+   "nvs_source_artifact_modified": false,
+   "ethernet_pcap_sha256": "862f0fb8ca932e2e9d67def503bfb672290d28bd4e555d0929181c6e8d439952",
+   "verdict": "PASS"
+  },
+  {
+   "device": "cardputer-adv",
+   "path": "stock",
+   "run": "initial",
+   "input_sha256": "4aec480e7253d11447dec99df56e60e1d79133cf7fc5ca3424357a67e738a0e7",
+   "firmware_sha256": "c3802c073f0549606bf7f4610cbfbb0c86d0effa4311477923d9ccf2d7baa81c",
+   "network": "CONFIGURED",
+   "network_mode": "restricted",
+   "egress_policy": "deny-all",
+   "dhcp": {
+    "discover": 1,
+    "offer": 1,
+    "request": 1,
+    "ack": 1
+   },
+   "dns_response_count": 0,
+   "probe_dns_answered": false,
+   "runtime": {
+    "commit": "6647ee1b0f923af638447b461299b08086451a7a",
+    "binary_sha256": "03f4fa6456ad922ca5ba4c391fc04504230db6965043dd13eddf566117a44c42",
+    "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+    "board": "m5stack-cardputer-adv"
+   },
+   "terminal_state": "stopped",
+   "evidence_zip_sha256": "a13e010056dd51e07d5c853916bbaa2c3a89276c120bb45e43ccc198179626b5",
+   "effective_flash_sha256": "f47f9702365662e68fa191b9b36a9f02b62cc00bc6aaef33e8f202cf08a6c298",
+   "nvs_source_artifact_modified": false,
+   "ethernet_pcap_sha256": "8b8b524f30f82a9e117a5923014be2aacc6a062131ccba73dcceb04939c58b90",
+   "verdict": "PASS"
+  },
+  {
+   "device": "core2",
+   "path": "stock",
+   "run": "initial",
+   "input_sha256": "262ec17a3eb843b543a6763941d8945584763390b12cb7075ebfa28f88ab4105",
+   "firmware_sha256": "07991f09f64739b030aa66af95b4c1c37c49229f8924d2ad2da84c40099127e6",
+   "network": "CONFIGURED",
+   "network_mode": "restricted",
+   "egress_policy": "deny-all",
+   "dhcp": {
+    "discover": 1,
+    "offer": 1,
+    "request": 1,
+    "ack": 1
+   },
+   "dns_response_count": 0,
+   "probe_dns_answered": false,
+   "runtime": {
+    "commit": "6647ee1b0f923af638447b461299b08086451a7a",
+    "binary_sha256": "03f4fa6456ad922ca5ba4c391fc04504230db6965043dd13eddf566117a44c42",
+    "rom_sha256": "920b70635440517866aab2230964a570d2cf2b676658d93c52fbac108c1cca31",
+    "board": "m5stack-core2"
+   },
+   "terminal_state": "stopped",
+   "evidence_zip_sha256": "416933037b813fb290841f44a204036a263c7b95e1dd489a36fbef43603e57de",
+   "effective_flash_sha256": "a0216a15ab48905c33c8ce3cf21cd0032d2c9c19375697979e27a1a044e5d820",
+   "nvs_source_artifact_modified": false,
+   "ethernet_pcap_sha256": "0cfcced7916d0147b1dd12f43a0033a5674ff3264d0b679fb90e94158c959b0e",
+   "verdict": "PASS"
+  },
+  {
+   "device": "cores3",
+   "path": "stock",
+   "run": "initial",
+   "input_sha256": "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833",
+   "firmware_sha256": "9867ac7fc10f1a419a932c8369c80dbae2aa88faa2d53f22e66dfb2c9620f091",
+   "network": "CONFIGURED",
+   "network_mode": "restricted",
+   "egress_policy": "deny-all",
+   "dhcp": {
+    "discover": 1,
+    "offer": 1,
+    "request": 1,
+    "ack": 1
+   },
+   "dns_response_count": 0,
+   "probe_dns_answered": false,
+   "runtime": {
+    "commit": "6647ee1b0f923af638447b461299b08086451a7a",
+    "binary_sha256": "03f4fa6456ad922ca5ba4c391fc04504230db6965043dd13eddf566117a44c42",
+    "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+    "board": "m5stack-cores3"
+   },
+   "terminal_state": "stopped",
+   "evidence_zip_sha256": "1bc535501514405ece85b6d29135bd6d213557556a6ac208514e81540f8521f7",
+   "effective_flash_sha256": "7fce98f146b34bd50dd503bfe163095f03cff9ea36bfed2faa324cfe42880666",
+   "nvs_source_artifact_modified": false,
+   "ethernet_pcap_sha256": "87f63eea632ce5968bdde6e91ffd4e0fcdb6710ab641a6a446f624c020801ccd",
+   "verdict": "PASS"
+  },
+  {
+   "device": "nanoc6",
+   "path": "stock",
+   "run": "initial",
+   "input_sha256": "7f7026279984787095c5a9d5a0d8dc77bcc8fa18f2c3919ef173ca7e825219b9",
+   "firmware_sha256": "ada8734d28a3ba8d7950e9c44a682bc26d903af57bf3c1fe0ff56033b5f6ca9e",
+   "network": "CONFIGURED",
+   "network_mode": "restricted",
+   "egress_policy": "deny-all",
+   "dhcp": {
+    "discover": 1,
+    "offer": 1,
+    "request": 1,
+    "ack": 1
+   },
+   "dns_response_count": 0,
+   "probe_dns_answered": false,
+   "runtime": {
+    "commit": "6647ee1b0f923af638447b461299b08086451a7a",
+    "binary_sha256": "03f4fa6456ad922ca5ba4c391fc04504230db6965043dd13eddf566117a44c42",
+    "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+    "board": "m5stack-nanoc6"
+   },
+   "terminal_state": "stopped",
+   "evidence_zip_sha256": "bb67c755b78770b188a45d5015203f0391a381b8165c3c7f794a127936a413e5",
+   "effective_flash_sha256": "7e752ef627c8185d60d042747ad7e4dec4a0e0f516ba0cba686fde8fa12bb5bf",
+   "nvs_source_artifact_modified": false,
+   "ethernet_pcap_sha256": "756296ec534bd7da63676ca7f4a9f12c867ad5183d967e700ee613c1e34b765c",
+   "verdict": "PASS"
+  },
+  {
+   "device": "stickc-plus2",
+   "path": "stock",
+   "run": "initial",
+   "input_sha256": "0186e475227f5ce27bbe560d451c0fd4c0e552633f28d67bd41ad918bd8de02f",
+   "firmware_sha256": "051a342aaab70ee2d8870cef3566427cd600679775c141c86484fa78dc3219f8",
+   "network": "CONFIGURED",
+   "network_mode": "restricted",
+   "egress_policy": "deny-all",
+   "dhcp": {
+    "discover": 1,
+    "offer": 1,
+    "request": 1,
+    "ack": 1
+   },
+   "dns_response_count": 0,
+   "probe_dns_answered": false,
+   "runtime": {
+    "commit": "6647ee1b0f923af638447b461299b08086451a7a",
+    "binary_sha256": "03f4fa6456ad922ca5ba4c391fc04504230db6965043dd13eddf566117a44c42",
+    "rom_sha256": "920b70635440517866aab2230964a570d2cf2b676658d93c52fbac108c1cca31",
+    "board": "m5stack-stickc-plus2"
+   },
+   "terminal_state": "stopped",
+   "evidence_zip_sha256": "60be5ecbd59b92a3fe62527c52413fcad03c06e216e95e976612719216ee7323",
+   "effective_flash_sha256": "25656a8b8d23bbe2ce7815a1bb1f243567f7644d8001165062a6dad1e92968e3",
+   "nvs_source_artifact_modified": false,
+   "ethernet_pcap_sha256": "d9449a95c37ed70a1251c885555f89e21f078977ff0fe6d784d60fdbcc3609fa",
+   "verdict": "PASS"
+  },
+  {
+   "device": "tab5",
+   "path": "stock",
+   "run": "initial",
+   "input_sha256": "979fb10cf27af7f3211e416531c255ffeaaa3415f22c35f41fa06811149733a8",
+   "firmware_sha256": "ac0e5824cd21c7b457faab0b70b7e0a08495ba222b4a2c39b92017f2dd99192e",
+   "network": "CONFIGURED",
+   "network_mode": "restricted",
+   "egress_policy": "deny-all",
+   "dhcp": {
+    "discover": 1,
+    "offer": 1,
+    "request": 1,
+    "ack": 1
+   },
+   "dns_response_count": 0,
+   "probe_dns_answered": false,
+   "runtime": {
+    "commit": "6647ee1b0f923af638447b461299b08086451a7a",
+    "binary_sha256": "4a6f80609a29a68a3b9a2dc344f926b93bf5874fb5f4a6f5ce53a090c1443c38",
+    "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+    "board": "m5stack-tab5-auto"
+   },
+   "terminal_state": "stopped",
+   "evidence_zip_sha256": "11d6810e92163b747084e2bde52dc5cba68f37e73f1a59861697564ee1ebc6af",
+   "effective_flash_sha256": "28e10367870930bc757d53730c6113a0f4f0c677082a4e7ecb0f5b4294d5fe41",
+   "nvs_source_artifact_modified": false,
+   "ethernet_pcap_sha256": "c482c472814a47b88c5ccce5b0fbf4e56429f6edf424e9418717c41e397338b3",
+   "verdict": "PASS"
+  },
+  {
+   "device": "cores3",
+   "path": "composed",
+   "run": "initial",
+   "input_sha256": "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833",
+   "firmware_sha256": "6b3efdf5d059dde3488a8fdc121e2b5fb6c6e50d0e200ed421a8dda5fdc3b213",
+   "network": "CONFIGURED",
+   "network_mode": "restricted",
+   "egress_policy": "deny-all",
+   "dhcp": {
+    "discover": 0,
+    "offer": 0,
+    "request": 0,
+    "ack": 0
+   },
+   "dns_response_count": 0,
+   "probe_dns_answered": false,
+   "runtime": {
+    "commit": "6647ee1b0f923af638447b461299b08086451a7a",
+    "binary_sha256": "03f4fa6456ad922ca5ba4c391fc04504230db6965043dd13eddf566117a44c42",
+    "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+    "board": "m5stack-cores3"
+   },
+   "terminal_state": "stopped",
+   "evidence_zip_sha256": "189fa265242bd88fd47822ebef6e8c6c89185148c0579e6592570b24c1d35a77",
+   "effective_flash_sha256": "cecfad2be86a2efa1c230a91f1274e3fc56dcd248e2056d02a62d9dc7a5781fc",
+   "nvs_source_artifact_modified": false,
+   "ethernet_pcap_sha256": "acc530668c8bc60b2d229281130b1899bfc81d70fdada5c34b3236c628f739c8",
+   "verdict": "FAIL"
+  },
+  {
+   "device": "atom-echo",
+   "path": "stock",
+   "run": "initial",
+   "input_sha256": "974ceda3d692f6c88bf8417ba6dc6c4692e5218b9d9f98952a44cf605498b7cd",
+   "firmware_sha256": "56923c50a25e7298cd33231afec41fd42965afbd4084584422006f03a2e441c7",
+   "network": "CONFIGURED",
+   "network_mode": "restricted",
+   "egress_policy": "deny-all",
+   "dhcp": {
+    "discover": 0,
+    "offer": 0,
+    "request": 0,
+    "ack": 0
+   },
+   "dns_response_count": 0,
+   "probe_dns_answered": false,
+   "runtime": {
+    "commit": "6647ee1b0f923af638447b461299b08086451a7a",
+    "binary_sha256": "03f4fa6456ad922ca5ba4c391fc04504230db6965043dd13eddf566117a44c42",
+    "rom_sha256": "920b70635440517866aab2230964a570d2cf2b676658d93c52fbac108c1cca31",
+    "board": "m5stack-atom-echo"
+   },
+   "terminal_state": "stopped",
+   "evidence_zip_sha256": "a2b323722c49eb107fce26030bad775350d8ed9cf0ddc78431c224e62fe265e8",
+   "effective_flash_sha256": "f0a3946b9335f7c1152cf88c9ee01b581b152638010e6170248111cca30e277d",
+   "nvs_source_artifact_modified": false,
+   "ethernet_pcap_sha256": "acc530668c8bc60b2d229281130b1899bfc81d70fdada5c34b3236c628f739c8",
+   "verdict": "FAIL"
+  },
+  {
+   "device": "atomu",
+   "path": "stock",
+   "run": "initial",
+   "input_sha256": "300e47d2afd672d3ed9212c2f0fe5d16667fb1b85b175ebb736c80b5fbf5e8a4",
+   "firmware_sha256": "c4497020ccd26cd51471a4f7725d72c060971013fa3feb45fcfcd91bb745d6fc",
+   "network": "CONFIGURED",
+   "network_mode": "restricted",
+   "egress_policy": "deny-all",
+   "dhcp": {
+    "discover": 0,
+    "offer": 0,
+    "request": 0,
+    "ack": 0
+   },
+   "dns_response_count": 0,
+   "probe_dns_answered": false,
+   "runtime": {
+    "commit": "6647ee1b0f923af638447b461299b08086451a7a",
+    "binary_sha256": "03f4fa6456ad922ca5ba4c391fc04504230db6965043dd13eddf566117a44c42",
+    "rom_sha256": "920b70635440517866aab2230964a570d2cf2b676658d93c52fbac108c1cca31",
+    "board": "m5stack-atomu"
+   },
+   "terminal_state": "stopped",
+   "evidence_zip_sha256": "6831242996c45701cf057f4021a8f0edfe1037d6f2c1010817e8e8f3abf93840",
+   "effective_flash_sha256": "3b227087ce557d97467bf1dd7fca1b3e631217f9a56db12000e9ff7f7d731ad9",
+   "nvs_source_artifact_modified": false,
+   "ethernet_pcap_sha256": "acc530668c8bc60b2d229281130b1899bfc81d70fdada5c34b3236c628f739c8",
+   "verdict": "FAIL"
+  }
+ ]
+}

@@ -11,6 +11,7 @@ import re
 
 from device_service_esp32sim import BOARDS, REPL_DEVICES
 from guest_console import GuestConsoleError, MAX_RESPONSE_BYTES
+from uiflow_source import FACTORY_STATION_BOOT
 
 QEMU_LIVE_PROGRAM_DEVICES = (
     "cores3", "atoms3r", "sticks3", "stopwatch", "cardputer-adv", "core2", "atoms3", "stickc-plus2",
@@ -46,6 +47,13 @@ def live_bootstrap_files(device_id: str = "cores3", *, native: bool = False) -> 
     # verified firmware contexts. Bind the composed bytes to the profile.
     if native:
         boot = f"# Device Service live bootstrap for {device_id}\n" + boot
+        # The REPL stays available while the guest negotiates DHCP.
+        if BOARDS[device_id].has_review_sta_radio or BOARDS[device_id].is_tab5:
+            boot = boot.replace(
+                f"print({LIVE_READY_MARKER!r})",
+                FACTORY_STATION_BOOT + "_m5emu_connect_station(0)\ndel _m5emu_connect_station\n"
+                + f"print({LIVE_READY_MARKER!r})",
+            )
     return {"boot.py": boot, "main.py": "pass\n"}
 
 

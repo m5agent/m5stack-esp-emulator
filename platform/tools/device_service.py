@@ -241,6 +241,7 @@ from evidence_store import (  # noqa: E402
     EvidenceStore,
     EvidenceStoreError,
 )
+from nvs_image import provision_uiflow_factory_station  # noqa: E402
 from uiflow_source import UIFlowSourceError, build_uiflow_source_image  # noqa: E402
 from uiflow_cloud_startup import (  # noqa: E402
     cloud_network_request, cloud_nvs_image, cloud_startup_capability,
@@ -399,6 +400,13 @@ from xtensa_elf_symbols import (  # noqa: E402
     core2_native_hci_device_args,
     core2_native_vhci_addresses,
 )
+
+# These stock v2.5.5 builds reach headless startup but lack M5Things.
+# Use the firmware's network-only boot option on these exact padded images.
+_UIFLOW_NETWORK_ONLY_STOCK = {
+    "atom-echo": "56923c50a25e7298cd33231afec41fd42965afbd4084584422006f03a2e441c7",
+    "atomu": "c4497020ccd26cd51471a4f7725d72c060971013fa3feb45fcfcd91bb745d6fc",
+}
 
 DEFAULT_STATE_DIR = ROOT / "platform/.cache/service"
 DEFAULT_MAX_SESSIONS = 12
@@ -2225,6 +2233,21 @@ class FirmwareStore:
         """Return admitted UIFlow2 build fingerprints without assuming one casing."""
         markers = ("_uiflow_run_main", "UIFLOW2", "UiFlow2", "uiflow2.m5stack.com")
         return [marker for marker in markers if marker.encode("ascii") in app_bytes]
+
+    @classmethod
+    def _has_uiflow_applications(cls, data: bytes, partitions: list[dict]) -> bool:
+        apps = [part for part in partitions if part["type"] == 0
+                and data[part["offset"]:part["offset"] + 32] != b"\xff" * 32]
+        for part in apps:
+            start, end = part["offset"], part["offset"] + part["size"]
+            descriptor = find_app_descriptor(data, start, end)
+            if (not descriptor or descriptor.get("project_name") != "micropython"
+                    or not re.match(r"[Vv]2\.", descriptor.get("version", ""))):
+                return False
+            markers = cls._uiflow_family_markers(data[start:end])
+            if "_uiflow_run_main" not in markers or len(markers) < 2:
+                return False
+        return bool(apps)
 
     def _explicit_uiflow_base(self, spec: DeviceSpec, payload: dict) -> tuple[bytes, dict, dict]:
         """Re-admit an immutable manifest image for this source composition.
@@ -13475,10 +13498,12 @@ class DeviceService:
     def _default_tab5_runtime(self, payload: dict) -> str:
         spec = self.specs["tab5"]
         native_default = spec.default_runtime == esp32sim.RUNTIME
-        if (native_default and not any(payload.get(field) for field in (
+        requested_network = payload.get("network")
+        legacy_network = requested_network and not esp32sim.is_restricted_station_request(requested_network)
+        if (native_default and not legacy_network and not any(payload.get(field) for field in (
                     "audio_capture", "speaker_capture", "microphone_wav_artifact_id",
                     "runtime_env", "storage", "units", "program_mode", "program_transport",
-                    "device_identity", "network", "nvs",
+                    "device_identity", "nvs",
                 ))
                 and spec.esp32sim_installation.ready(esp32sim.BOARDS["tab5"])):
             return esp32sim.RUNTIME
@@ -13539,6 +13564,10 @@ class DeviceService:
         missing = spec.esp32sim_installation.missing(board) if native_runtime else spec.missing_backend_files
         machine = spec.missing_backend_machine if not backend_ready and not native_runtime else None
         native_network = native_sta_capability(spec, backend_ready=backend_ready)
+        if native_runtime and board and board.supports_default_station(native_features):
+            native_network = {**native_network, "default_station": {
+                "profile": "esp32sim-sta", "mode": "restricted", "host_egress": "deny",
+            }}
         review_network = self._review_sta_capability(spec, backend_ready=backend_ready)
         if review_network["review_sta"]:
             native_network = {**native_network, "review_sta": review_network["review_sta"]}
@@ -14450,6 +14479,7 @@ class DeviceService:
             # Explicit runtimes still select the dedicated network lanes.
             legacy_request = (
                 device_id in {"sticks3", "stopwatch"} and isinstance(payload.get("network"), dict)
+                and not esp32sim.is_restricted_station_request(payload["network"])
                 or device_id == "sticks3" and "wifi_monitor_fixture" in payload
             )
             if (legacy_request
@@ -14795,7 +14825,11 @@ class DeviceService:
         if use_esp32sim:
             if device_id == "corematrix" and requested_network:
                 raise ServiceError("network_not_supported", "CoreMatrix network execution is not available", 409)
-            restricted_supported = "net-restricted" in native_identity.get("service_features", ())
+            network_features = native_identity.get("service_features", ())
+            restricted_supported = "net-restricted" in network_features
+            if ("network" not in payload and not monitor_config
+                    and native_board.supports_default_station(network_features)):
+                requested_network = {"mode": "restricted"}
             requested_profile = requested_network.get("profile") if isinstance(requested_network, dict) else None
             if requested_profile == PAPERCOLOR_UNIFIED_PROFILE:
                 if spec.id != "papercolor" or "papercolor-unified" not in native_identity.get("service_features", ()):
@@ -15128,12 +15162,31 @@ class DeviceService:
             if hashlib.sha256(image_bytes).hexdigest() != firmware_sha:
                 raise ServiceError("firmware_hash_mismatch", "esp32sim source firmware digest changed", 409)
             padded = _padded(image_bytes, spec.flash_size)
+            padded_sha = hashlib.sha256(padded).hexdigest()
             validate_complete_flash_image(
                 padded, flash_size=spec.flash_size,
-                firmware_sha=hashlib.sha256(padded).hexdigest(),
+                firmware_sha=padded_sha,
                 expected_chip_id_value=expected_chip_id(spec.soc),
                 partition_offset=esp32sim.partition_table_offset(spec.id, firmware_sha),
             )
+            if (native_board.uiflow2 and not nvs_config
+                    and network_config.get("profile") == "esp32sim-sta"
+                    and network_config.get("mode") == "restricted"):
+                table = parse_partition_table(padded, esp32sim.partition_table_offset(spec.id, firmware_sha))
+                partition = next((row for row in table["partitions"]
+                                  if row["type"] == 1 and row["subtype"] == 2
+                                  and row["label"] == "nvs" and row["flags"] == 0), None)
+                if partition and table["valid"]:
+                    offset, size = partition["offset"], partition["size"]
+                    station = provision_uiflow_factory_station(
+                        padded[offset:offset + size], network_config["ssid"], network_config["psk"],
+                        network_only_boot=(_UIFLOW_NETWORK_ONLY_STOCK.get(device_id) == padded_sha),
+                    )
+                    if station is not None and self.firmware._has_uiflow_applications(padded, table["partitions"]):
+                        artifact = self.upload_artifact(station, name="uiflow-factory-station.nvs.bin")
+                        nvs_config = {"partition_label": "nvs", "offset": offset, "size": size,
+                                      "image_artifact_id": artifact["artifact_id"]}
+                        source_artifacts.append(artifact["artifact_id"])
         elif runtime != "network":
             profile = (
                 network_config.get("profile")

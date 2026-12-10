@@ -27,7 +27,37 @@ MAX_FLASH_BYTES = 64 * 1024 * 1024
 MAX_PATH_BYTES = 512
 MAX_PATH_DEPTH = 32
 MAX_VFS_ENTRIES = 4096
-DEFAULT_BOOT = "_uiflow_run_main = True\n"
+# The service sets m5emu_sta only in the session's verified factory NVS
+# overlay. This bootstrap uses the firmware's WLAN API and controller.
+FACTORY_STATION_BOOT = """def _m5emu_connect_station(wait_attempts):
+    import esp32
+    try:
+        settings = esp32.NVS("uiflow")
+        if settings.get_u8("m5emu_sta") != 1:
+            return
+        ssid = settings.get_str("ssid0")
+        password = settings.get_str("pswd0")
+    except OSError:
+        return
+
+    import network
+    import time
+    try:
+        wlan = network.WLAN(network.STA_IF)
+        wlan.active(True)
+        wlan.connect(ssid, password)
+        for _ in range(wait_attempts):
+            if wlan.isconnected():
+                break
+            time.sleep_ms(100)
+    except (OSError, RuntimeError) as error:
+        print("Virtual Wi-Fi:", error)
+
+"""
+DEFAULT_BOOT = (
+    FACTORY_STATION_BOOT + "_m5emu_connect_station(80)\ndel _m5emu_connect_station\n"
+    "_uiflow_run_main = True\n"
+)
 FS_CONFIG = {
     "block_size": 4096,
     "read_size": 128,

@@ -17,6 +17,7 @@ import time
 from device_service import ServiceError, _is_sha256, _require_live_package_entrypoint, _validate_checkpoint_bytecode
 from program_packages import ProgramPackageError
 from preview_store import PreviewStore, PreviewStoreError, LOCAL_OWNER
+import device_service_esp32sim as esp32sim
 from uiflow_runtime import QEMU_LIVE_PROGRAM_DEVICES, UIFlowRuntimeError
 from uiflow_package_runtime import validate_mpy
 from unit_runtime import UnitRegistry, UnitError
@@ -135,8 +136,8 @@ class PreviewService:
 
     def create(self, payload, *, owner, idempotency_key):
         payload = plain(payload)
-        if not isinstance(payload, dict) or set(payload) - {"device_id", "runtime", "units", "ttl_seconds", "base_firmware_id", "expected_base_sha256"}:
-            raise ServiceError("invalid_preview_request", "device_id, runtime, units, ttl_seconds and an optional explicit base pair are accepted", 400)
+        if not isinstance(payload, dict) or set(payload) - {"device_id", "runtime", "network", "units", "ttl_seconds", "base_firmware_id", "expected_base_sha256"}:
+            raise ServiceError("invalid_preview_request", "Preview accepts device_id, runtime, network, units, ttl_seconds and an optional explicit base pair", 400)
         if ("base_firmware_id" in payload) != ("expected_base_sha256" in payload):
             raise ServiceError("uiflow_base_binding_required", "base_firmware_id and expected_base_sha256 are required together", 400)
         if "base_firmware_id" in payload and not all(isinstance(payload[key], str) and _is_sha256(payload[key])
@@ -145,11 +146,17 @@ class PreviewService:
         device_id, runtime, ttl = payload.get("device_id"), payload.get("runtime", "qemu"), payload.get("ttl_seconds", 300)
         if not isinstance(device_id, str) or not isinstance(runtime, str):
             raise ServiceError("invalid_preview_request", "device_id and runtime must be strings", 400)
-        if device_id not in QEMU_LIVE_PROGRAM_DEVICES or runtime != "qemu":
-            raise ServiceError("unsupported_preview_target", "an admitted UIFlow QEMU reference device is required", 409)
+        native = runtime == esp32sim.RUNTIME and device_id in esp32sim.REPL_DEVICES
+        legacy = runtime == "qemu" and device_id in QEMU_LIVE_PROGRAM_DEVICES
+        if not (native or legacy):
+            raise ServiceError("unsupported_preview_target", "an admitted UIFlow reference device and runtime are required", 409)
+        if "network" in payload and (not native or payload["network"] is not None):
+            raise ServiceError("invalid_preview_request", "network can only be null on an esp32sim Preview", 400)
         if type(ttl) is not int or not 30 <= ttl <= 3600:
             raise ServiceError("invalid_preview_request", "ttl_seconds must be an integer between 30 and 3600", 400)
         request = {"device_id": device_id, "runtime": runtime, "units": payload.get("units", []), "ttl_seconds": ttl}
+        if "network" in payload:
+            request["network"] = None
         if "base_firmware_id" in payload:
             request.update(base_firmware_id=payload["base_firmware_id"], expected_base_sha256=payload["expected_base_sha256"])
         replay = self._db(self.store.lookup_replay, owner, "create-preview", idempotency_key, request)
@@ -164,7 +171,11 @@ class PreviewService:
         except UnitError as error:
             raise ServiceError(error.code, error.message, error.status) from error
         spec = self.service.specs.get(device_id)
-        if spec is None or not spec.supported or not spec.backend_ready:
+        if spec is None:
+            raise ServiceError("backend_not_ready", "Preview runtime is unavailable", 503)
+        ready = (spec.esp32sim_installation.ready(esp32sim.BOARDS[device_id]) if native
+                 else spec.supported and spec.backend_ready)
+        if not ready:
             raise ServiceError("backend_not_ready", "Preview runtime is unavailable", 503)
         with self._allocation_guard():
             reference = (self.service.program_base_info(spec, base_firmware_id=request["base_firmware_id"],

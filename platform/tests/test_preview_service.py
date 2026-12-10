@@ -334,6 +334,17 @@ class PreviewServiceTests(unittest.TestCase):
         self.assertFalse(self.service.allocations)
         self.assertEqual(self.create(), preview)
 
+    def test_esp32sim_preview_freezes_network_opt_out(self):
+        spec = self.service.specs["cores3"]
+        spec.esp32sim_installation = SimpleNamespace(ready=lambda board: True)
+        preview = self.create(runtime="esp32sim", network=None)
+        self.assertIsNone(preview["session_request"]["network"])
+        self.assertEqual(preview["session_request"]["runtime"], "esp32sim")
+        self.control._allocate(preview, self.control._context(preview["preview_id"]))
+        self.assertIsNone(self.service.allocations[0][0]["network"])
+        self.assert_error(lambda: self.create(key="invalid-network", runtime="esp32sim", network={}),
+                          "invalid_preview_request", 400)
+
     def test_explicit_base_pair_is_frozen_and_replay_never_reselects_it(self):
         for payload in ({"base_firmware_id": "b" * 64}, {"expected_base_sha256": "b" * 64}):
             self.assert_error(lambda: self.create(key=uuid.uuid4().hex, **payload), "uiflow_base_binding_required", 400)
