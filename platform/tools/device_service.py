@@ -14924,7 +14924,7 @@ class DeviceService:
                     raise ServiceError("invalid_network", "the SoftAP fixture generates session identity", 400)
                 network_config = parse_qemu_wifi_execution(spec, requested_network)
                 network_config.update(mode="restricted", ssid="isolated-transport", psk="", nic="esp32sim-virtual-station")
-            elif requested_profile in {STICKS3_PROVISION_PROFILE, STOPWATCH_PROVISION_PROFILE}:
+            elif requested_profile in (STICKS3_PROVISION_PROFILE, STOPWATCH_PROVISION_PROFILE):
                 if (spec.id not in SOFTAP_PROFILE_BOARDS[requested_profile]
                         or "sticks3-provisioning" not in network_features):
                     raise ServiceError("not_supported_on_runtime", "Provisioning requires the matching board and a pinned esp32sim runtime", 409)
