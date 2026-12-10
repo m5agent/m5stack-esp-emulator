@@ -327,7 +327,10 @@ def cloud_egress_enabled(features):
 
 
 def _cloud_egress_policy():
-    policy = json.loads(CLOUD_EGRESS_POLICY.read_text())
+    # An operator may stamp a deployment with its own registry. The path is
+    # trusted input on the same level as the checked-in file: whoever sets it
+    # already controls the service process.
+    policy = json.loads(Path(os.environ.get("M5_ESP32SIM_UIFLOW_CLOUD_POLICY", CLOUD_EGRESS_POLICY)).read_text())
     if not isinstance(policy["endpoints"], list) or len(policy["endpoints"]) > MAX_CLOUD_GRANTS:
         raise ValueError("invalid UIFlow2 cloud egress policy")
     return policy

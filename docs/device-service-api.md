@@ -229,7 +229,10 @@ uses a session MAC and suppresses automatic payload capture. Operators can set
 `M5_ESP32SIM_UIFLOW_CLOUD=0` to keep the default AP restricted. By default, the
 launcher sends only configured vendor names to the HTTPS DNS JSON resolver in
 the policy file. Operators can override it with `M5_ESP32SIM_UIFLOW_DNS_HTTPS`
-or set that variable to an empty value to use the host resolver. An unavailable gateway route check, unavailable
+or set that variable to an empty value to use the host resolver. Operators can
+also point `M5_ESP32SIM_UIFLOW_CLOUD_POLICY` at another copy of the registry:
+that file alone decides which images are official, so a deployment that
+overrides it must carry the release digests it trusts. An unavailable gateway route check, unavailable
 resolver or special-use answer grants no public address. Linux uses `ip` from
 iproute2 for the route check.
 

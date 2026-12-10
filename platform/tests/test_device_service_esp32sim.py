@@ -31,6 +31,21 @@ class Esp32SimTests(unittest.TestCase):
         endpoints = runtime.cloud_egress_endpoints(image, [{"type": 0, "offset": 0, "size": len(image)}])
         self.assertEqual({endpoint["port"] for endpoint in endpoints}, {80, 1883})
 
+    def test_an_operator_stamped_policy_is_the_only_admission_source(self):
+        policy = json.loads(runtime.CLOUD_EGRESS_POLICY.read_text())
+        self.assertFalse(runtime.recognizes_cloud_image("cores3", "00" * 32))
+        stamped = dict(policy, official_images={"cores3": {"11" * 32: "stamped deployment"}})
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "policy.json"
+            path.write_text(json.dumps(stamped))
+            with patch.dict(os.environ, {"M5_ESP32SIM_UIFLOW_CLOUD_POLICY": str(path)}):
+                self.assertTrue(runtime.recognizes_cloud_image("cores3", "11" * 32))
+                self.assertFalse(runtime.recognizes_cloud_image("cores3", "22" * 32))
+                self.assertFalse(runtime.recognizes_cloud_image("nanoc6", "11" * 32))
+                path.write_text(json.dumps(dict(stamped, endpoints={})))
+                with self.assertRaises(ValueError):
+                    runtime._cloud_egress_policy()
+
     def test_cloud_resolver_pins_only_complete_public_gateway_answers(self):
         endpoint = {"name": "cloud.example", "protocol": "tcp", "port": 1883}
         resolve = Mock(return_value=["93.184.215.14", "93.184.215.14"])
