@@ -82,6 +82,7 @@
     "i2c-port-a-instruments",
     "c6-ble-link-layer",
     "net-allowlist-measured-flash",
-    "usb-otg-cdc"
+    "usb-otg-cdc",
+    "sticks3-monitor-probe"
   ]
 }

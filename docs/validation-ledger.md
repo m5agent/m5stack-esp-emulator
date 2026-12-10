@@ -41,6 +41,12 @@ Nesso N1 用既有 API-01 固件完成 14 次热复位，基线在主机 `RST_PO
 `purge=0` 停止。真机为 NOT RUN。
 [运行时、ROM、镜像哈希、协议计数及 ZIP 摘要](evidence/2026-12-10-c6-reset-domains/summary.json)。
 
+## 2026-12-10 StickS3 原版 Probe Sniffing 复验
+
+**virtual-device validation。** 在独立 esp32sim Device Service 上按原版菜单进入 Probe Sniffing。合成 Probe Request 经 S3 RX DMA 递送后，原版 Evil-StickS3 v1.5.1-beta 的 USB Serial/JTAG 报告 `Found: m5-fixture-07`，同会话画面显示该 SSID。无注入对照的 RX 计数为零，结果列表保持空白。
+
+基线 API 拒绝旧 monitor 夹具。首版原生夹具递送到 DMA 后应用没有回报，单独补长度字段仍失败，单独设置 word 0 bit 31 恢复嗅探回调。AirMouseS3 v1.0 原生启动可见，StickS3 的 BLE 准入仍阻断配对与报告。保留两条路径的独立固件、Flash、运行时、帧和清场记录。[同路径复现及各轮证据](evidence/2026-12-10-sticks3-monitor/summary.json)。
+
 ## 2026-12-10 原生 UIFlow2 云端出站
 
 Virtual-device validation。CoreS3 和 NanoC6 的 UIFlow2 v2.5.5 实时编程会话通过

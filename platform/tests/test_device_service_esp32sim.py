@@ -937,6 +937,33 @@ class Esp32SimTests(unittest.TestCase):
         self.assertEqual(response, {"session_id": "imu-fixture", "qom_set": {"return": {}}})
         session.control.request.assert_called_once_with("state-set", ("/board/imu", "gyro-y", "-50"))
 
+    def test_sticks3_monitor_probe_requires_stock_flash_and_offline_runtime(self):
+        session = Esp32SimDeviceSession.__new__(Esp32SimDeviceSession)
+        session.spec = SimpleNamespace(id="sticks3")
+        session.network_config = {}
+        session.firmware_sha = runtime.STICKS3_MONITOR_FIRMWARE_SHA256
+        session.flash_info = {"runtime_identity": {"service_features": [runtime.STICKS3_MONITOR_FEATURE]}}
+        session._set_state_property = Mock()
+        payload = {"path": "/machine/soc/wifi", "property": "monitor-probe"}
+        with self.assertRaisesRegex(ServiceError, "requires boolean true"):
+            session.qom_set(payload | {"value": 1})
+        session._set_state_property.assert_not_called()
+        session.qom_set(payload | {"value": True})
+        session._set_state_property.assert_called_once_with(
+            "/machine/soc/wifi", "monitor-probe", True, "/soc/wifi")
+
+        for name, value in (
+            ("spec", SimpleNamespace(id="cores3")),
+            ("network_config", {"profile": "esp32sim-sta"}),
+            ("firmware_sha", "00" * 32),
+            ("flash_info", {}),
+        ):
+            with self.subTest(name=name), patch.object(session, name, value):
+                with self.assertRaises(ServiceError) as rejected:
+                    session.qom_set(payload | {"value": True})
+                self.assertEqual(rejected.exception.status, 409)
+        session._set_state_property.assert_called_once()
+
     def test_live_flash_snapshot_binds_digest_to_exported_bytes(self):
         session = Esp32SimDeviceSession.__new__(Esp32SimDeviceSession)
         session._lock = threading.RLock()

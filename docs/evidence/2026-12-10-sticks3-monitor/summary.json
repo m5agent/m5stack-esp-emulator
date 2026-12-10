@@ -1,0 +1,274 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-10",
+  "validation": "virtual-device validation",
+  "device": "sticks3",
+  "platform_base_commit": "762f863c2da9ab41ba0fedeb65a7613443630d23",
+  "stock_monitor": {
+    "version": "Evil-StickS3 v1.5.1-beta",
+    "firmware_source": "https://m5burner-cdn.m5stack.com/firmware/4807c0b171d6cb75fb585775fc575437.bin",
+    "firmware_sha256": "84582c9b4179b11a6d7fc1e918731e44b066f24ea7fbbfe6f9516a910c44b653",
+    "padded_flash_sha256": "84582c9b4179b11a6d7fc1e918731e44b066f24ea7fbbfe6f9516a910c44b653",
+    "legacy_fixture_baseline": {
+      "status": "FAIL",
+      "response": {
+        "http": 409,
+        "error": {
+          "code": "wifi_monitor_fixture_not_supported",
+          "message": "the fixture requires StickS3 runtime=qemu"
+        }
+      },
+      "runtime": {
+        "commit": "7d29ed945cec3066def4c1d7b05c6375e34c40d4",
+        "binary_sha256": "5bb9be98a923494385ab6bbfb7e6ce7889df20898ed7a94482c43259a91c32ba",
+        "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+        "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+        "board": "m5stack-sticks3"
+      },
+      "separate_offline_boot_evidence_zip_sha256": "96c075d21c35f0e2a75c0b14e8ac4aef4978aafe7a1e244d25c8271cb54087f6"
+    },
+    "initial_menu_attempt": {
+      "status": "FAIL",
+      "reason": "The first button sequence did not confirm the Probe Sniffing selection. No probe was sent.",
+      "evidence_zip_sha256": "65b2d793f8d913c2021fd9584a1dff359a5fcd10a0b7f2a8c82f14411f5480d6"
+    },
+    "rx_controls": [
+      {
+        "case": "candidate-spaced",
+        "application_result": "FAIL",
+        "runtime": {
+          "commit": "6c0cf32179905000476cc6cf15b8b9a279ef9142",
+          "binary_sha256": "31390f083dbef101b160dda094d63ee4f2a474b3609d811581c3433bcee7c3d3",
+          "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+          "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+          "board": "m5stack-sticks3"
+        },
+        "rx_frames": [
+          0,
+          1
+        ],
+        "tx_frames": [
+          11,
+          11
+        ],
+        "before_frame_sha256": "8760fb93b5c36b6304afab2db3ee2ab5ca34ee60ee8ec4176b284e6fa4d255ad",
+        "after_frame_sha256": "8760fb93b5c36b6304afab2db3ee2ab5ca34ee60ee8ec4176b284e6fa4d255ad",
+        "evidence_zip_sha256": "75c46629befef39c4ac117887c3d37ec94b8b817d6a89a48af611290cf260ffa",
+        "usb_markers": [
+          "Probe Sniffing Started..."
+        ],
+        "rx_ctrl_word0": "0x100000d8"
+      },
+      {
+        "case": "experiment-length",
+        "application_result": "FAIL",
+        "runtime": {
+          "commit": "f58f5747b5ce17014b902761b99ad0b7d2fddba7",
+          "binary_sha256": "5867f708c5dc9242358ae5195e8901299fadaf08c570a85030d0895af363102b",
+          "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+          "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+          "board": "m5stack-sticks3"
+        },
+        "rx_frames": [
+          0,
+          1
+        ],
+        "tx_frames": [
+          11,
+          11
+        ],
+        "before_frame_sha256": "8760fb93b5c36b6304afab2db3ee2ab5ca34ee60ee8ec4176b284e6fa4d255ad",
+        "after_frame_sha256": "8760fb93b5c36b6304afab2db3ee2ab5ca34ee60ee8ec4176b284e6fa4d255ad",
+        "evidence_zip_sha256": "05761e725009a10c1b7ca78a19571bc95fd419a9568d87d9e5a60c3af4080d99",
+        "usb_markers": [
+          "Probe Sniffing Started..."
+        ],
+        "rx_ctrl_word0": "0x102e00d8"
+      },
+      {
+        "case": "experiment-monitor-match",
+        "application_result": "PASS",
+        "runtime": {
+          "commit": "f58f5747b5ce17014b902761b99ad0b7d2fddba7",
+          "binary_sha256": "5867f708c5dc9242358ae5195e8901299fadaf08c570a85030d0895af363102b",
+          "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+          "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+          "board": "m5stack-sticks3"
+        },
+        "rx_frames": [
+          0,
+          1
+        ],
+        "tx_frames": [
+          11,
+          11
+        ],
+        "before_frame_sha256": "8760fb93b5c36b6304afab2db3ee2ab5ca34ee60ee8ec4176b284e6fa4d255ad",
+        "after_frame_sha256": "4d28f8cc87382b10958b363f83e936ff10e5f86308fafad0f24fd11e3994f02f",
+        "evidence_zip_sha256": "24763227498287ada670a1297dc616ae43f2fe59026544ed539f286b801bef8c",
+        "usb_markers": [
+          "Probe Sniffing Started...",
+          "Found: m5-fixture-07"
+        ],
+        "rx_ctrl_word0": "0x900000d8"
+      },
+      {
+        "case": "experiment-legacy",
+        "application_result": "PASS",
+        "runtime": {
+          "commit": "f58f5747b5ce17014b902761b99ad0b7d2fddba7",
+          "binary_sha256": "5867f708c5dc9242358ae5195e8901299fadaf08c570a85030d0895af363102b",
+          "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+          "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+          "board": "m5stack-sticks3"
+        },
+        "rx_frames": [
+          0,
+          1
+        ],
+        "tx_frames": [
+          11,
+          11
+        ],
+        "before_frame_sha256": "8760fb93b5c36b6304afab2db3ee2ab5ca34ee60ee8ec4176b284e6fa4d255ad",
+        "after_frame_sha256": "4d28f8cc87382b10958b363f83e936ff10e5f86308fafad0f24fd11e3994f02f",
+        "evidence_zip_sha256": "08dcb9e74826964ca4548c94c45c072647d9179dcbbd19e7ff833c6620ee8b7b",
+        "usb_markers": [
+          "Probe Sniffing Started...",
+          "Found: m5-fixture-07"
+        ],
+        "rx_ctrl_word0": "0xf02e0bd8"
+      }
+    ],
+    "root_cause": {
+      "sdk_app_descriptor": "v5.5.2-729-g87912cd291",
+      "stock_flash_gate_offset": "0x237e71",
+      "observation": "Matched the SDK libpp instruction sequence in stock Flash. wDev_ProcessRxSucData branches around wDev_SnifferRxData when RX control word 0 bit 31 is clear."
+    },
+    "fixture": {
+      "host_network": "disabled",
+      "channel": 1,
+      "ssid": "m5-fixture-07",
+      "mpdu_bytes_including_fcs": 46,
+      "mpdu_sha256": "1ef1b843a8520012b612078ed15c4fde2192da62c6d0d5a052b5f831dc6d8c2e",
+      "guest_input": "BtnB x13 (120 ms); BtnA (450 ms) after checking the selected menu",
+      "qom_step": "Set /machine/soc/wifi monitor-probe to true after the USB ready marker."
+    },
+    "final_run": {
+      "validation": "virtual-device validation",
+      "device": "sticks3",
+      "result": "PASS",
+      "firmware_sha256": "84582c9b4179b11a6d7fc1e918731e44b066f24ea7fbbfe6f9516a910c44b653",
+      "injection": {
+        "result": "PASS",
+        "ready_marker": "Probe Sniffing Started...",
+        "found_count": 1,
+        "found_marker": "Found: m5-fixture-07",
+        "before": {
+          "mode": "offline",
+          "rx_frames": 0,
+          "rx_dropped": 0,
+          "tx_frames": 11,
+          "dhcp_acks": null
+        },
+        "after": {
+          "mode": "monitor",
+          "rx_frames": 1,
+          "rx_dropped": 0,
+          "tx_frames": 11,
+          "dhcp_acks": null
+        },
+        "menu_frame_sha256": "3dc4124ce1b2d18eff079e2acf494f73c18e48dd8bb3f32306abbb242f21dec7",
+        "before_frame_sha256": "8760fb93b5c36b6304afab2db3ee2ab5ca34ee60ee8ec4176b284e6fa4d255ad",
+        "after_frame_sha256": "4d28f8cc87382b10958b363f83e936ff10e5f86308fafad0f24fd11e3994f02f",
+        "runtime": {
+          "commit": "b12da8aa68ed732416c77e99072db6f3062fb91a",
+          "binary_sha256": "0d6c088e1ec33a935820ca0f0c834f5597ca3f346b2a7a39b7ad0b1bae29dcff",
+          "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+          "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+          "board": "m5stack-sticks3"
+        },
+        "cleanup": "stopped",
+        "flash_retained": false,
+        "evidence_zip_sha256": "b41dab50a656bb7e53a9cefe2a0ac8f35c0bdf9bedb4d0a051c37480c42a34a0"
+      },
+      "no_injection": {
+        "result": "PASS",
+        "ready_marker": "Probe Sniffing Started...",
+        "found_count": 0,
+        "found_marker": null,
+        "before": {
+          "mode": "offline",
+          "rx_frames": 0,
+          "rx_dropped": 0,
+          "tx_frames": 11,
+          "dhcp_acks": null
+        },
+        "after": {
+          "mode": "offline",
+          "rx_frames": 0,
+          "rx_dropped": 0,
+          "tx_frames": 11,
+          "dhcp_acks": null
+        },
+        "menu_frame_sha256": "3dc4124ce1b2d18eff079e2acf494f73c18e48dd8bb3f32306abbb242f21dec7",
+        "before_frame_sha256": "8760fb93b5c36b6304afab2db3ee2ab5ca34ee60ee8ec4176b284e6fa4d255ad",
+        "after_frame_sha256": "8760fb93b5c36b6304afab2db3ee2ab5ca34ee60ee8ec4176b284e6fa4d255ad",
+        "runtime": {
+          "commit": "b12da8aa68ed732416c77e99072db6f3062fb91a",
+          "binary_sha256": "0d6c088e1ec33a935820ca0f0c834f5597ca3f346b2a7a39b7ad0b1bae29dcff",
+          "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+          "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+          "board": "m5stack-sticks3"
+        },
+        "cleanup": "stopped",
+        "flash_retained": false,
+        "evidence_zip_sha256": "a2cfedc93c33bd1abf8f7c546853b6aa4caef4a2aac0b03f7687408b0f7d43ee"
+      },
+      "active_leases_after_cleanup": 0
+    }
+  },
+  "stock_ble_hid": {
+    "version": "AirMouseS3 v1.0",
+    "firmware_source": "https://github.com/Teapot174/AirMouseS3/releases/tag/v1.0",
+    "firmware_sha256": "bdb567de990ef5c2a0fd113c033b259acd17e49717c9fdb5e9cc9d3776b208d8",
+    "padded_flash_sha256": "08d4806570618bc41ab73a481d6a9d7f1e95833af735dc075344427950d8a03a",
+    "runtime": {
+      "commit": "7d29ed945cec3066def4c1d7b05c6375e34c40d4",
+      "binary_sha256": "5bb9be98a923494385ab6bbfb7e6ce7889df20898ed7a94482c43259a91c32ba",
+      "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+      "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+      "board": "m5stack-sticks3"
+    },
+    "status": "PARTIAL",
+    "native_ble_admission": {
+      "http": 409,
+      "error": {
+        "code": "not_supported_on_runtime",
+        "message": "ble requires a native ESP32-C6 session"
+      }
+    },
+    "legacy_profile_on_native_admission": {
+      "http": 400,
+      "error": {
+        "code": "invalid_network",
+        "message": "esp32sim accepts profile, ssid, psk, policy and mode"
+      }
+    },
+    "startup_marker": "auto detect board:26",
+    "startup_frame_sha256": "219cf4eeaf0f80bd5164755cd7deb5ea5a52ec69eafe4fbced664e5b31ef3ae4",
+    "evidence_zip_sha256": "848e9be5c6d30bb4d550892ccfbb9d0784cb07f2b66e05999aa5b5c1e9feca9f",
+    "virtual_central_and_btn_a_reports": "NOT RUN"
+  },
+  "provisioning_profile": {
+    "admission": "The pinned Device Service implements sticks3-open-softap-provisioning on esp32sim under its native runtime feature and network.softap.provision ACL.",
+    "guest_validation": "NOT RUN"
+  },
+  "not_run": {
+    "hardware_and_rf": "Virtual-device scope.",
+    "browser_wasm_guest": "Native Device Service workflow.",
+    "other_stock_wifi_modes": "The fixed one-frame monitor fixture covers Probe Request reception.",
+    "pm1_iap_usb_cdc_and_imu": "Independent guest paths."
+  },
+  "retention": "Raw bundles include device identifiers and endpoint details. This summary retains derived observations and artifact hashes."
+}

@@ -97,7 +97,7 @@ Linux/浏览器及其它安全模式仍需各自证据，不能从 HTTP PASS 外
 | `RUNTIME-07` | 已退役（QEMU-WASM） | 2026-12-09 退役原多指令 TB 硬复位 PIF 调查 | 历史 FAIL 保留；esp32sim 原固件同场景未验证 |
 | `RUNTIME-08` | 已退役（QEMU-WASM） | 2026-12-09 退役 ADV 原 WASM OOB trap 调查 | 历史 FAIL 和 fallback 保留；esp32sim 仅验证重建 Worker |
 | `RUNTIME-09` | 已退役（QEMU-WASM） | 2026-12-09 退役 AtomS3 Lite 原启动/复位 PIF 调查 | 历史 FAIL 保留；esp32sim 已验证冷启和重建 Worker，原硬复位场景未验证 |
-| `RUNTIME-10` | 待复验（esp32sim） | 先绑定 StickS3 原版固件复验 BLE HID 或 Wi-Fi monitor 中的一条历史路径 | 同一来宾验证控制器和对端数据；历史 QEMU 结果保留各自范围 |
+| `RUNTIME-10` | 首条复验完成，剩余路径开放 | 原版 AirMouseS3 BLE HID、IMU、PM1 IAP、USB CDC、受保护 Wi-Fi RX 与高吞吐捕获 | 按缺口登记逐路径验收，仍需同一来宾的控制器和应用证据 |
 | `RUNTIME-13` | 部分完成（S3、C6） | 按 TRM 补齐 P4/classic 的主机 `RST_POWERON` 断电域 | 同固件在复位前后读取 RTC_NOINIT/STORE，P4/classic 与已验证的 C6/S3 一致。[C6/S3 复位证据](evidence/2026-12-10-c6-reset-domains/summary.json) |
 | `RUNTIME-11` | 进行中 | 补齐 C6 基带、PHY 及源 5/6/9/10 的来宾验证 | NanoC6 原控制器通过主动扫描、连接、明文与加密 ATT、断开和错 LTK 负控。[加密会话证据](evidence/2026-12-10-c6-ble-encryption/summary.json) · [剩余缺口](runtime-model-gap-register.md#runtime-11c6-ble-基带phy中断与链路层-ccm415) |
 | `RUNTIME-12` | 部分完成（重关联及 DHCP 已验证） | 用授权测试凭据补做 NanoC6 复位后的云端应用会话 | 同固件复位后重新关联、取得租约并完成一次云端会话；复位前后状态一致。现有匿名 MQTT 收到拒绝 CONNACK。[本轮证据](evidence/2026-12-10-c6-reset-domains/summary.json) |
@@ -297,7 +297,8 @@ esp32sim 已验证同 Flash 冷启、重建 Worker 后再执行代码与 Stop �
 
 ### RUNTIME-10 StickS3 剩余路径
 
-旧 QEMU 的专属诊断于 2026-12-09 退役。内置 BLE HID、IMU 报告和 Wi-Fi monitor 的对应来宾场景先在 esp32sim 复验。
+原版 Evil-StickS3 的单帧 Probe Sniffing 已通过 esp32sim 正负对照，满足首条复验门槛。[同一来宾证据](evidence/2026-12-10-sticks3-monitor/summary.json)。
+内置 BLE HID 和 IMU 报告仍待 esp32sim 复验。
 PM1 IAP、USB CDC、受保护的 802.11 RX 和高吞吐捕获仍需各自的 esp32sim 证据。
 详见[运行时缺口](runtime-model-gap-register.md#runtime-10sticks3-固件审查中的-pm1usbble-hid-与-wi-fi-monitor)。
 

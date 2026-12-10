@@ -552,6 +552,10 @@ def parse_network(value, *, restricted_supported=False, softap_supported=False, 
     return {"profile": profile, "ssid": ssid, "psk": psk, "mode": mode, "policy": policy_evidence}
 
 
+STICKS3_MONITOR_FEATURE = "sticks3-monitor-probe"
+STICKS3_MONITOR_FIRMWARE_SHA256 = "84582c9b4179b11a6d7fc1e918731e44b066f24ea7fbbfe6f9516a910c44b653"
+
+
 BLE_LINK_FEATURE = "c6-ble-link-layer"
 BLE_LINK_PATH = "/machine/soc/ble"
 BLE_UUID = re.compile(r"(?:[0-9a-fA-F]{32}|[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12})")

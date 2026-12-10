@@ -112,6 +112,11 @@
       "test": "tests/uiflow2/unified_sticks3/run_test.py",
       "evidence": "tests/uiflow2/unified_sticks3/evidence-2026-10-23.json"
     },
+    "sticks3-esp32sim-monitor": {
+      "device": "sticks3",
+      "test": "tests/firmware/sticks3_wifi_monitor/run_esp32sim.py",
+      "evidence": "docs/evidence/2026-12-10-sticks3-monitor/summary.json"
+    },
     "sticks3-rtc-gpio-light-sleep": {
       "device": "sticks3",
       "test": "tests/firmware/sticks3_rtc_sleep/main/gpio_wake.c",
@@ -324,6 +329,9 @@
     "chain-captain-userdemo": ["chain-uart"],
     "tab5-sdmmc-slot0": [
       "sd-card"
+    ],
+    "sticks3-esp32sim-monitor": [
+      "gpio-button"
     ],
     "sticks3-rtc-gpio-light-sleep": [
       "gpio-button"
@@ -814,6 +822,7 @@
       ],
       "external": [
         "sticks3-unified",
+        "sticks3-esp32sim-monitor",
         "sticks3-rtc-gpio-light-sleep",
         "sticks3-rtc-timer-gpio-light-sleep",
         "sticks3-rtc-slow-clock"
@@ -1638,6 +1647,7 @@
       ],
       "external": [
         "paperdiy-et047-factory",
+        "sticks3-esp32sim-monitor",
         "sticks3-rtc-gpio-light-sleep",
         "sticks3-rtc-timer-gpio-light-sleep"
       ]

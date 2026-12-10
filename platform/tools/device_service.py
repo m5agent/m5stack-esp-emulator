@@ -12615,6 +12615,14 @@ class Esp32SimDeviceSession(DeviceSession):
     def qom_set(self, payload):
         path, prop = payload.get("path"), payload.get("property")
         value = payload.get("value")
+        if (path, prop) == ("/machine/soc/wifi", "monitor-probe"):
+            if (self.spec.id != "sticks3" or self.network_config
+                    or self.firmware_sha != esp32sim.STICKS3_MONITOR_FIRMWARE_SHA256
+                    or not self._supports_service_feature(esp32sim.STICKS3_MONITOR_FEATURE)):
+                return self._unsupported()
+            if value is not True:
+                raise ServiceError("invalid_qom", "monitor-probe requires boolean true", 400)
+            return self._set_state_property(path, prop, value, "/soc/wifi")
         if (path, prop) == ("/machine" + esp32sim.DUAL_KMETER_PATH, "temperature-centi-c"):
             if self.board.name != esp32sim.DUAL_KMETER_BOARD or not self._supports_service_feature("dual-kmeter"):
                 return self._unsupported()
