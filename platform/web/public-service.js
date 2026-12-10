@@ -78,7 +78,7 @@ export class PublicDeviceService {
     return result;
   }
 
-  create({deviceId, firmwareId, uiflowStartup, deviceIdentity, units = [], idempotencyKey, signal}) {
+  create({deviceId, firmwareId, uiflowStartup, deviceIdentity, network, units = [], idempotencyKey, signal}) {
     if (deviceIdentity !== undefined) {
       const capability = deviceIdentityCapability(this.deviceCatalog.find(row => row?.device_id === deviceId),
         uiflowStartup?.mode === 'cloud' ? 'qemu-wifi' : 'qemu');
@@ -92,6 +92,7 @@ export class PublicDeviceService {
       body: {device_id: deviceId, ...(firmwareId ? {firmware_id: firmwareId} : {}), ttl_seconds: 600,
         ...(uiflowStartup === undefined ? {} : {uiflow_startup: uiflowStartup}),
         ...(deviceIdentity === undefined ? {} : {device_identity: deviceIdentity}),
+        ...(network === undefined ? {} : {network}),
         ...(units.length ? {units} : {}), ...(idempotencyKey === undefined ? {} : {idempotency_key: idempotencyKey})}});
   }
 

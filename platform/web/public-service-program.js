@@ -81,7 +81,7 @@ export class PublicServiceProgram {
     this.starting = operation;
     return operation.finally(() => {if (this.starting === operation) this.starting = null;});
   }
-  async startOwned({deviceId, units = [], signal, ttlSeconds = 600} = {}) {
+  async startOwned({deviceId, network, units = [], signal, ttlSeconds = 600} = {}) {
     const generation = ++this.generation;
     check(Number.isSafeInteger(ttlSeconds) && ttlSeconds >= 30 && ttlSeconds <= 3600, '租约需要在 30–3600 秒之间。');
     if (signal?.aborted) throw aborted();
@@ -89,7 +89,10 @@ export class PublicServiceProgram {
     const device = devices.devices?.find(row => row.device_id === deviceId);
     check(device?.creatable === true && device.program_modes?.includes('uiflow-live'), '当前后端未开放此型号的 UIFlow 实时编程。');
     if (signal?.aborted || generation !== this.generation) throw aborted();
-    const body = copy({device_id: deviceId, units, ttl_seconds: ttlSeconds});
+    const native = device.native_network?.default_station?.profile === 'esp32sim-sta'
+      && device.program_features?.runtimes?.includes('esp32sim');
+    const body = copy({device_id: deviceId, units, ttl_seconds: ttlSeconds,
+      ...(native ? {runtime: 'esp32sim', ...(network === null ? {network} : {})} : {})});
     const key = this.createKey(); check(typeof key === 'string' && /^[\x21-\x7e]{1,128}$/.test(key), '创建请求标识无效。');
     this.createIntent = {body, key, attempts: 0, uncertain: false}; this.owned = true;
     // Do not abort a create after dispatch and lose its allocated identity.
@@ -114,7 +117,10 @@ export class PublicServiceProgram {
   }
   validateCreation(preview, body = this.createIntent?.body) {
     check(ID.test(preview?.preview_id || '') && ID.test(preview.owner_epoch || '') && preview.owner === 'local-control'
-      && preview.request?.device_id === body?.device_id && canonical(preview.request?.units || []) === canonical(body?.units || []), 'Preview 创建收据身份无效。');
+      && preview.request?.device_id === body?.device_id
+      && (body?.runtime === undefined || preview.request?.runtime === body.runtime)
+      && (body?.network === undefined || preview.request?.network === body.network)
+      && canonical(preview.request?.units || []) === canonical(body?.units || []), 'Preview 创建收据身份无效。');
     if (this.creation) check(preview.preview_id === this.creation.preview_id && preview.owner_epoch === this.creation.owner_epoch,
       'Preview 创建身份发生变化。');
     if (this.creation?.session_id) check(preview.session_id === this.creation.session_id, 'Preview 已分配的会话发生变化。');

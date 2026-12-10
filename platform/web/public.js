@@ -267,7 +267,12 @@ function reference(device = state.selected) {
     || (firmware?.download_url ? {url:firmware.download_url, name:`UIFlow2 ${firmware.version}`} : null);
 }
 function serviceProgrammingDevice(id=state.selected?.id) {
-  return state.serviceDevices.some(row=>row.device_id===id&&row.creatable&&row.program_modes?.includes('uiflow-live'));
+  return state.serviceDevices.some(row=>row.device_id===id&&row.creatable&&row.reference_available!==false&&row.program_modes?.includes('uiflow-live'));
+}
+function serviceDefaultStation(deviceId) {
+  return state.serviceDevices.some(row => row.device_id === deviceId && row.creatable
+    && row.native_network?.default_station?.profile === 'esp32sim-sta'
+    && row.native_network.default_station.mode === 'restricted');
 }
 function serviceCloudStartup(id=state.selected?.id) {
   const row=state.serviceDevices.find(row=>row.device_id===id&&row.creatable), startup=row?.uiflow_startup;
@@ -1147,6 +1152,10 @@ function updateCapability() {
     $('capabilityTitle').textContent = uploadBrowserLabel;
     $('capabilityText').textContent = `已验证固件 ${upload.name} · SHA-256 ${upload.sha256}`;
   }
+  const serviceReference = source() === 'reference' && reference(device);
+  $('serviceNetworkOption').hidden = selectedLane !== 'service' || !serviceDefaultStation(device?.id)
+    || !!serviceReference?.nativeCloud;
+  $('serviceNetworkEnabled').disabled = state.busy;
   $('openServiceBtn').hidden = !!selectedLane || !!modelOnly || mode === 'browser';
   $('startBtn').disabled = state.busy || state.stopUnconfirmed || invalidAssembly || !device || !state.shell || !selectedLane || inputNeeded;
   $('embedResetBtn').disabled = $('startBtn').disabled || !state.run;
@@ -2080,6 +2089,8 @@ async function startRun(audio) {
     const ref=reference(), nativeWorkbench=kind==='service'&&source()==='reference'&&ref?.nativeWorkbench;
     const nativeCloud=kind==='service'&&source()==='reference'&&ref?.nativeCloud;
     const uiflowStartup=nativeCloud?{mode:'cloud',reference_sha256:ref.sha256}:undefined;
+    const network = !$('serviceNetworkOption').hidden && !$('serviceNetworkEnabled').checked
+      ? null : undefined;
     const identitySupported=nativeCloud&&serviceCloudIdentity();
     const identityMac=identitySupported?$('cloudIdentityMac').value.trim():'';
     const deviceIdentity=identitySupported?(identityMac?{mac:identityMac}:{key:`uiflow-cloud-${state.selected.id}`}):undefined;
@@ -2262,8 +2273,8 @@ async function startRun(audio) {
         run.python=new PublicServiceProgram({service:state.service,controller:run.controller,
           onState:()=>{if(active(run))updatePythonControls();}});
         status('booting', '正在连接本地 MicroPython 编程环境');
-        await run.python.start({deviceId:state.selected.id,units,signal:abort.signal});
-      } else await run.controller.start({deviceId:state.selected.id,...(nativeCloud?{uiflowStartup,deviceIdentity}:{firmwareId:imported.firmware_id}),units,signal:abort.signal});
+        await run.python.start({deviceId:state.selected.id,network,units,signal:abort.signal});
+      } else await run.controller.start({deviceId:state.selected.id,...(nativeCloud?{uiflowStartup,deviceIdentity}:{firmwareId:imported.firmware_id,network}),units,signal:abort.signal});
     }
     if (active(run)) message('runProgress', nativeCloud ? '已创建官方 UIFlow2 会话，启动和配对进度请查看设备屏幕。' : nativeWorkbench ? `已启动 ${loaded.name}` : `已加载 ${loaded.name} · ${bytes(loaded.size)}`);
   } catch (cause) {

@@ -97,6 +97,29 @@ await test('backend capability gates create without assuming browser admission',
   const f = fixture(); await assert.rejects(f.program.start({deviceId: 'tab5'}), /未开放/);
   assert.equal(f.calls.filter(x => x.method === 'POST').length, 0); await f.program.stop();
 });
+await test('native Preview preserves omitted Wi-Fi and explicit opt-out', async () => {
+  for (const network of [undefined, null]) {
+    const f = fixture();
+    f.session.runtime = 'esp32sim';
+    f.hook = (path, options) => {
+      if (path === '/api/v1/devices') return {devices: [{
+        device_id: 'cores3', creatable: true, program_modes: ['uiflow-live'],
+        program_features: {runtimes: ['esp32sim']},
+        native_network: {default_station: {profile: 'esp32sim-sta', mode: 'restricted'}},
+      }]};
+      if (path === '/api/v1/previews' && options.method === 'POST') {
+        f.preview.request = clone(options.body);
+        return clone(f.preview);
+      }
+    };
+    await f.program.start({deviceId: 'cores3', network});
+    const create = f.calls.find(call => call.method === 'POST' && call.path === '/api/v1/previews');
+    assert.equal(create.body.runtime, 'esp32sim');
+    assert.equal(Object.hasOwn(create.body, 'network'), network === null);
+    assert.equal(create.body.network, network);
+    await f.program.stop();
+  }
+});
 await test('same session source revision run output and evidence-before-close', async () => {
   const f = fixture(), output = [], phases = [];
   const {session, previewClient} = await f.program.start({deviceId: 'cores3', units: [{id: 'external1', unit_id: 'pir', port_id: 'port-a'}]});

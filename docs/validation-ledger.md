@@ -1,6 +1,6 @@
 # 验证证据台账
 
-日期：`2026-12-09`
+日期：`2026-12-10`
 
 Unit 历史原始归档未迁入精简源码分支。下方外部链接固定到旧提交，记录中的
 PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证据说明](evidence-retention.md)。
@@ -13,6 +13,14 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 所有未明确标为 hardware validation 的结果都是 virtual-device validation。
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
+
+## 2026-12-10 原生 Device Service 默认 Wi-Fi
+
+Virtual-device validation。固定 esp32sim `6647ee1b0f923af638447b461299b08086451a7a`，
+对比主服务 GET 目录和隔离服务的本地固件上传、组合、实时编程及 Preview。
+在同一会话获取实际串口读回或 DHCP Discover/Offer/Request/ACK 的 Ethernet
+PCAP，使用仅来宾可访问的 DNS 验证默认策略。关闭负控返回 `DISABLED`。
+[逐设备主服务盘点、固件/运行时 SHA、正负控与复验步骤](evidence/2026-12-10-default-wifi/README.md)。
 
 ## 2026-12-10 NanoC6 连接、GATT 读取与断开
 

@@ -116,6 +116,42 @@ def _u8_entry(namespace_index: int, key: str, value: int) -> bytes:
     return bytes(entry)
 
 
+# Official UIFlow2 v2.5.3–v2.5.5 factory configurations with blank Wi-Fi
+# credentials. This layout leaves space in page 0 after slot 35. Saved
+# configuration, encrypted partitions and unknown factory layouts are skipped.
+_UIFLOW_FACTORY_PARTITIONS = frozenset({
+    "a4b368c9eab659ed554fbdf13971b30e4a301761cbda52b50139f72f2f83765a",
+    "41ae2ba19925c9bd4942527efcf6ffec93776331f87933a5286b614736b3879e",
+})
+
+
+def provision_uiflow_factory_station(
+    partition: bytes, ssid: str, password: str, *, network_only_boot: bool = False,
+) -> bytes | None:
+    """Add a station to a recognized factory NVS image, preserving other entries."""
+    if hashlib.sha256(partition).hexdigest() not in _UIFLOW_FACTORY_PARTITIONS:
+        return None
+
+    image = bytearray(partition)
+    # IDF NVS marks a written entry as 0b10 and an erased entry as 0b00.
+    # The two empty strings each occupy a header and a data slot.
+    for slot in range(15, 19):
+        image[BITMAP_OFFSET + slot // 4] &= ~(2 << (slot % 4 * 2))
+    if network_only_boot:
+        offset = FIRST_ENTRY_OFFSET + 35 * ENTRY_SIZE
+        image[offset : offset + ENTRY_SIZE] = _u8_entry(1, "boot_option", 2)
+    entries = [
+        *_string_entries(1, "ssid0", ssid),
+        *_string_entries(1, "pswd0", password),
+        _u8_entry(1, "m5emu_sta", 1),
+    ]
+    for slot, entry in enumerate(entries, start=36):
+        offset = FIRST_ENTRY_OFFSET + slot * ENTRY_SIZE
+        image[offset : offset + ENTRY_SIZE] = entry
+        image[BITMAP_OFFSET + slot // 4] &= ~(1 << (slot % 4 * 2))
+    return bytes(image)
+
+
 def build_nvs_image(
     partition_size: int,
     namespaces: Mapping[str, Mapping[str, str | NvsU8]],

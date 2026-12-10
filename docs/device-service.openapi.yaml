@@ -2239,13 +2239,15 @@ paths:
       responses:
         "200":
           description: >
-            WiFi/BLE slice of the current QEMU lease, or RUNNING before
-            completion. Unified profiles also keep frame, input, device-state
-            and audio evidence in the same session.
+            Native station configuration or observed Wi-Fi/BLE evidence.
+            CONFIGURED describes the AP configuration and does not imply that
+            the guest obtained an IP address.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/NetworkEvidence"
+                anyOf:
+                  - $ref: "#/components/schemas/NetworkEvidence"
+                  - $ref: "#/components/schemas/Esp32SimStationEvidence"
         "409":
           $ref: "#/components/responses/Error"
   /sessions/{session_id}/network-fault:
@@ -3652,16 +3654,16 @@ components:
           description: Normalized stored Flash SHA, paired with base_firmware_id and frozen before allocation.
         device_id:
           type: string
-          enum:
-          - cores3
-          - atoms3r
-          - sticks3
-          - stopwatch
+          description: Device with an admitted UIFlow reference and live-program runtime.
         runtime:
           type: string
           enum:
           - qemu
+          - esp32sim
           default: qemu
+        network:
+          type: "null"
+          description: For esp32sim only. Omit to use the device default or set null to disable the virtual AP.
         units:
           type:
           - array
@@ -4354,7 +4356,7 @@ components:
               type: array
               items:
                 type: string
-                enum: [qemu]
+                enum: [qemu, esp32sim]
             entrypoints:
               type: array
               items:
@@ -4569,6 +4571,8 @@ components:
       additionalProperties: false
       anyOf:
         - required: [sta]
+        - required: [default_station]
+        - required: [review_sta]
         - required: [portal_provisioning_fixture]
         - required: [open_softap_fixture]
       description: >
@@ -4576,6 +4580,16 @@ components:
         and configured classic Core2 QEMU backends. Worker capabilities, firmware and lease admission are
         checked independently when creating a session.
       properties:
+        review_sta:
+          $ref: "#/components/schemas/NetworkReviewCapability/properties/review_sta"
+        default_station:
+          type: object
+          additionalProperties: false
+          required: [profile, mode, host_egress]
+          properties:
+            profile: {const: esp32sim-sta}
+            mode: {const: restricted}
+            host_egress: {const: deny}
         sta:
           type: object
           additionalProperties: false
@@ -4672,6 +4686,16 @@ components:
           type: integer
           minimum: 0
           description: Distinct reciprocal IPv4 endpoint pairs with payload in both directions and one observed DHCP client address. Excludes DHCP control traffic.
+    Esp32SimStationEvidence:
+      type: object
+      required: [runtime, status]
+      properties:
+        runtime: {type: string, const: esp32sim}
+        status: {type: string, enum: [CONFIGURED, DISABLED]}
+        profile: {type: string, enum: [esp32sim-sta, esp32sim-softap]}
+        mode: {type: string, enum: [nat, restricted]}
+        policy: {type: object}
+        pcap_available: {type: boolean}
     NetworkEvidence:
       type: object
       additionalProperties: true
@@ -5991,9 +6015,13 @@ components:
             Cannot combine with network, Wi-Fi/ESP-NOW runtime overrides or
             UART program options. Session evidence includes the fixture SHA.
         network:
+          description: >
+            Omission uses the advertised native default virtual AP when available.
+            Set null to start without it. Explicit modes retain their existing policy requirements.
           anyOf:
             - $ref: "#/components/schemas/NetworkExecution"
             - $ref: "#/components/schemas/Esp32SimNetworkExecution"
+            - type: "null"
         storage:
           description: Omit to attach an empty FAT32 card on supported runtimes. Set null to start without media.
           anyOf:

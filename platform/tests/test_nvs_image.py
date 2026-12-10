@@ -3,6 +3,7 @@
 import hashlib
 import struct
 import unittest
+from unittest.mock import patch
 import zlib
 
 from nvs_image import (
@@ -11,6 +12,9 @@ from nvs_image import (
     FIRST_ENTRY_OFFSET,
     PAGE_SIZE,
     NvsImageError,
+    NvsU8,
+    build_nvs_image,
+    provision_uiflow_factory_station,
     build_string_nvs_image,
 )
 
@@ -61,6 +65,33 @@ class NvsImageTests(unittest.TestCase):
             0,
         )
         self.assertEqual(data[PAGE_SIZE:], b"\xFF" * PAGE_SIZE)
+
+    def test_station_overlay_requires_known_factory_nvs_and_preserves_other_entries(self):
+        keys = [f"key{i}" for i in range(17)]
+        keys[7:9] = ["ssid0", "pswd0"]
+        values = dict.fromkeys(keys, "")
+        factory = build_nvs_image(6 * PAGE_SIZE, {"uiflow": {**values, "boot_option": NvsU8(1)}})
+        ssid, password = "S" * 32, "P" * 63
+        self.assertIsNone(provision_uiflow_factory_station(factory, ssid, password))
+        with patch("nvs_image._UIFLOW_FACTORY_PARTITIONS", {hashlib.sha256(factory).hexdigest()}):
+            overlay = provision_uiflow_factory_station(factory, ssid, password)
+            network_only = provision_uiflow_factory_station(factory, ssid, password, network_only_boot=True)
+
+        def slot_state(index):
+            return overlay[BITMAP_OFFSET + index // 4] >> (index % 4 * 2) & 3
+
+        self.assertEqual(overlay[:BITMAP_OFFSET], factory[:BITMAP_OFFSET])
+        self.assertEqual(overlay[FIRST_ENTRY_OFFSET:1216], factory[FIRST_ENTRY_OFFSET:1216])
+        self.assertEqual(overlay[PAGE_SIZE:], factory[PAGE_SIZE:])
+        self.assertEqual([slot_state(i) for i in range(15, 19)], [0] * 4)
+        self.assertEqual([slot_state(i) for i in range(36, 43)], [2] * 7)
+        self.assertIn(ssid.encode() + b"\0", overlay[1216:1440])
+        self.assertIn(password.encode() + b"\0", overlay[1216:1440])
+        self.assertIn(b"m5emu_sta\0", overlay[1216:1440])
+        boot_offset = FIRST_ENTRY_OFFSET + 35 * 32
+        self.assertEqual(network_only[boot_offset + 24], 2)
+        self.assertEqual(overlay[:boot_offset], network_only[:boot_offset])
+        self.assertEqual(overlay[boot_offset + 32:], network_only[boot_offset + 32:])
 
     def test_rejects_values_that_do_not_fit_one_page(self):
         with self.assertRaisesRegex(NvsImageError, "maximum"):

@@ -1,0 +1,1224 @@
+{
+ "date": "2026-12-10",
+ "scope": "virtual-device validation",
+ "platform_base_commit": "4fb930cf9614e41cf50d5263f2f01099e595c0a9",
+ "counts": {
+  "stock": 39,
+  "composed": 39,
+  "composed_dns": 39,
+  "serial_ip": 23
+ },
+ "sessions": [
+  {
+   "device": "atom-echo",
+   "path": "composed",
+   "input_sha256": "974ceda3d692f6c88bf8417ba6dc6c4692e5218b9d9f98952a44cf605498b7cd",
+   "firmware_sha256": "991539e0693869d5ea9621bb83113903bff3e7120de7aa7b00173e524e912a24",
+   "network": "CONFIGURED",
+   "network_mode": "restricted",
+   "egress_policy": "deny-all",
+   "dhcp": {
+    "discover": 1,
+    "offer": 1,
+    "request": 1,
+    "ack": 1
+   },
+   "dns_response_count": 1,
+   "probe_dns_answered": true,
+   "serial_redacted": [
+    "WIFI_PROBE True ('[virtual address]', '[virtual address]', '[virtual address]', '[virtual address]')",
+    "WIFI_DNS [virtual address]"
+   ],
+   "runtime": {
+    "commit": "6647ee1b0f923af638447b461299b08086451a7a",
+    "binary_sha256": "03f4fa6456ad922ca5ba4c391fc04504230db6965043dd13eddf566117a44c42",
+    "rom_sha256": "920b70635440517866aab2230964a570d2cf2b676658d93c52fbac108c1cca31",
+    "board": "m5stack-atom-echo"
+   },
+   "terminal_state": "stopped",
+   "evidence_zip_sha256": "ba89dfa360843cfbcb6181df3ac2fc773984667eb933a9457daa3eb4cb9afcd7",
+   "effective_flash_sha256": "b4af5f9fd46854bbff348dcc4e82c8dfaf983dcab0d17096e9efc46438774736",
+   "nvs_source_artifact_modified": false,
+   "ethernet_pcap_sha256": "7568c48417940185e9d8e2672de9728f8d0441db724dea9f99f08f8c79d02056",
+   "verdict": "PASS"
+  },
+  {
+   "device": "atom-echos3r",
+   "path": "composed",
+   "input_sha256": "fb861824be8d4da5de92ae6b8917037ae38e2df84cda8282573f69eaf9029b6b",
+   "firmware_sha256": "6a9e96095216c989004086902ae78132f0d813b667d95c2deb7eec82c134d4be",
+   "network": "CONFIGURED",
+   "network_mode": "restricted",
+   "egress_policy": "deny-all",
+   "dhcp": {
+    "discover": 1,
+    "offer": 1,
+    "request": 1,
+    "ack": 1
+   },
+   "dns_response_count": 1,
+   "probe_dns_answered": true,
+   "serial_redacted": [
+    "WIFI_PROBE True ('[virtual address]', '[virtual address]', '[virtual address]', '[virtual address]')",
+    "WIFI_DNS [virtual address]"
+   ],
+   "runtime": {
+    "commit": "6647ee1b0f923af638447b461299b08086451a7a",
+    "binary_sha256": "03f4fa6456ad922ca5ba4c391fc04504230db6965043dd13eddf566117a44c42",
+    "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+    "board": "m5stack-atom-echos3r"
+   },
+   "terminal_state": "stopped",
+   "evidence_zip_sha256": "c8b97fed0ea961a7403661472eca422c8833af64914eab211ef8a780a2c8daf7",
+   "effective_flash_sha256": "3b53e4a7a5e34ab1bdedbed6d0c939131125e6dd73648a654dd4934f91df7f0f",
+   "nvs_source_artifact_modified": false,
+   "ethernet_pcap_sha256": "cb4ddbccaf78cf4d5a00bca4fb674d7f45634d3c375fa129c7d05d2bcef01dce",
+   "verdict": "PASS"
+  },
+  {
+   "device": "atom-lite",
+   "path": "composed",
+   "input_sha256": "e212a8f9ee1370682b1c30afd18ca2c5e4121f60440ad2f86252fccd67250549",
+   "firmware_sha256": "371dda88c4f3644f3032eed5f50acd3d4f80a9fcfbd9ca253be1f9f32bd3705b",
+   "network": "CONFIGURED",
+   "network_mode": "restricted",
+   "egress_policy": "deny-all",
+   "dhcp": {
+    "discover": 1,
+    "offer": 1,
+    "request": 1,
+    "ack": 1
+   },
+   "dns_response_count": 1,
+   "probe_dns_answered": true,
+   "serial_redacted": [
+    "WIFI_PROBE True ('[virtual address]', '[virtual address]', '[virtual address]', '[virtual address]')",
+    "WIFI_DNS [virtual address]"
+   ],
+   "runtime": {
+    "commit": "6647ee1b0f923af638447b461299b08086451a7a",
+    "binary_sha256": "03f4fa6456ad922ca5ba4c391fc04504230db6965043dd13eddf566117a44c42",
+    "rom_sha256": "920b70635440517866aab2230964a570d2cf2b676658d93c52fbac108c1cca31",
+    "board": "m5stack-atom-lite"
+   },
+   "terminal_state": "stopped",
+   "evidence_zip_sha256": "0b54c21530eec32caa4e170e61bb510ddc092dc0b9463af8717d1fe5e2886868",
+   "effective_flash_sha256": "2ed6099b7a09809a9dc049016d7ebfb129f229c7fca33fb35d7882bae5430923",
+   "nvs_source_artifact_modified": false,
+   "ethernet_pcap_sha256": "0788d9b90adad578bcf7bda8ddd36755791fdfdd3e551aba750ce52293fe5115",
+   "verdict": "PASS"
+  },
+  {
+   "device": "atom-matrix",
+   "path": "composed",
+   "input_sha256": "ae615f520f368507bc8c982fe26d5932e8329abd46ce2345a7e1e7656ad2632a",
+   "firmware_sha256": "25fbd670b611e99a938dda8de47f9728e1f3a627074e27d2f448e8907afa3c26",
+   "network": "CONFIGURED",
+   "network_mode": "restricted",
+   "egress_policy": "deny-all",
+   "dhcp": {
+    "discover": 1,
+    "offer": 1,
+    "request": 1,
+    "ack": 1
+   },
+   "dns_response_count": 1,
+   "probe_dns_answered": true,
+   "serial_redacted": [
+    "WIFI_PROBE True ('[virtual address]', '[virtual address]', '[virtual address]', '[virtual address]')",
+    "WIFI_DNS [virtual address]"
+   ],
+   "runtime": {
+    "commit": "6647ee1b0f923af638447b461299b08086451a7a",
+    "binary_sha256": "03f4fa6456ad922ca5ba4c391fc04504230db6965043dd13eddf566117a44c42",
+    "rom_sha256": "920b70635440517866aab2230964a570d2cf2b676658d93c52fbac108c1cca31",
+    "board": "m5stack-atom-matrix"
+   },
+   "terminal_state": "stopped",
+   "evidence_zip_sha256": "02932011870528723324e43a13fcb7f58c5368c56a9bb9f180ae7df1c7cd0b81",
+   "effective_flash_sha256": "137e86420e2df5cba4167c79eee2bfddf2a1b3058cfa1dbfdabcf519d39dd013",
+   "nvs_source_artifact_modified": false,
+   "ethernet_pcap_sha256": "e04f300fa8b8adbb283b86f7e96ef5f709a41ea5afdd4c0c62951222f0ef8ba5",
+   "verdict": "PASS"
+  },
+  {
+   "device": "atom-matrix-v11",
+   "path": "composed",
+   "input_sha256": "ae615f520f368507bc8c982fe26d5932e8329abd46ce2345a7e1e7656ad2632a",
+   "firmware_sha256": "cec1994ab98f593fc47c7c3b910b20cc97b29de57347d9dc2cbb35263aeea0a9",
+   "network": "CONFIGURED",
+   "network_mode": "restricted",
+   "egress_policy": "deny-all",
+   "dhcp": {
+    "discover": 1,
+    "offer": 1,
+    "request": 1,
+    "ack": 1
+   },
+   "dns_response_count": 1,
+   "probe_dns_answered": true,
+   "serial_redacted": [
+    "WIFI_PROBE True ('[virtual address]', '[virtual address]', '[virtual address]', '[virtual address]')",
+    "WIFI_DNS [virtual address]"
+   ],
+   "runtime": {
+    "commit": "6647ee1b0f923af638447b461299b08086451a7a",
+    "binary_sha256": "03f4fa6456ad922ca5ba4c391fc04504230db6965043dd13eddf566117a44c42",
+    "rom_sha256": "920b70635440517866aab2230964a570d2cf2b676658d93c52fbac108c1cca31",
+    "board": "m5stack-atom-matrix-v11"
+   },
+   "terminal_state": "stopped",
+   "evidence_zip_sha256": "e692de26d26b583f2ce2e52574a02e53893cbcda0f259d1f36eeb6d6efbae28a",
+   "effective_flash_sha256": "3626efa57154d587361d80c2346f4360dd982befed098b2d2cef63a40fe73386",
+   "nvs_source_artifact_modified": false,
+   "ethernet_pcap_sha256": "599462a67696bdfc63dcdb4828ddfb7239cecdd8ce9b3b1a4d1b8fee8f7ebab7",
+   "verdict": "PASS"
+  },
+  {
+   "device": "atoms3",
+   "path": "composed",
+   "input_sha256": "eb1f4b7dbfabc0c82e3f56d8848d4cffcf49cc98b9156bbd4ed24a79ab233942",
+   "firmware_sha256": "6220d914cfff651fb1e5e2fe841d1369b4aa67e5d8300d8104b96e6651ea94bf",
+   "network": "CONFIGURED",
+   "network_mode": "restricted",
+   "egress_policy": "deny-all",
+   "dhcp": {
+    "discover": 1,
+    "offer": 1,
+    "request": 1,
+    "ack": 1
+   },
+   "dns_response_count": 1,
+   "probe_dns_answered": true,
+   "serial_redacted": [
+    "WIFI_PROBE True ('[virtual address]', '[virtual address]', '[virtual address]', '[virtual address]')",
+    "WIFI_DNS [virtual address]"
+   ],
+   "runtime": {
+    "commit": "6647ee1b0f923af638447b461299b08086451a7a",
+    "binary_sha256": "03f4fa6456ad922ca5ba4c391fc04504230db6965043dd13eddf566117a44c42",
+    "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+    "board": "m5stack-atoms3"
+   },
+   "terminal_state": "stopped",
+   "evidence_zip_sha256": "93efbe033b7cc312897df0d60c095466563003bc4c5ea41560cb91029c989c3e",
+   "effective_flash_sha256": "4b8130a02f177a087b76e9b656a0c690daab0f4603d69e5b652e4b3e0b07617f",
+   "nvs_source_artifact_modified": false,
+   "ethernet_pcap_sha256": "c870b1e9c785856f3442cd64e5a0ec7178101b0ab5d6b3760abd8e2f26567313",
+   "verdict": "PASS"
+  },
+  {
+   "device": "atoms3-lite",
+   "path": "composed",
+   "input_sha256": "338baf7f16703b26fff78619d32e593d8ca4f1934bdad63e3c95eef862f3133c",
+   "firmware_sha256": "4c8c8c679cc6dd60ba5b4dfc809fa5c83107efd884a44e44b78ffcfc3e810deb",
+   "network": "CONFIGURED",
+   "network_mode": "restricted",
+   "egress_policy": "deny-all",
+   "dhcp": {
+    "discover": 1,
+    "offer": 1,
+    "request": 1,
+    "ack": 1
+   },
+   "dns_response_count": 1,
+   "probe_dns_answered": true,
+   "runtime": {
+    "commit": "6647ee1b0f923af638447b461299b08086451a7a",
+    "binary_sha256": "03f4fa6456ad922ca5ba4c391fc04504230db6965043dd13eddf566117a44c42",
+    "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+    "board": "m5stack-atoms3-lite"
+   },
+   "terminal_state": "stopped",
+   "evidence_zip_sha256": "d2ae85187094d9534409902b9ff39971fe2d6c1933707e97ba36fa3852c3ff84",
+   "effective_flash_sha256": "5c8d9dd2d84271934af160d5c9285b5ceb4e7c7ec7bb363be4d68e6020edec6d",
+   "nvs_source_artifact_modified": false,
+   "ethernet_pcap_sha256": "3d7a13725fc47f3a80f8b115cc8d074f52fd845f8fbb48a4c14ba9228ca88214",
+   "verdict": "PASS"
+  },
+  {
+   "device": "atoms3r",
+   "path": "composed",
+   "input_sha256": "7f21a506a5bc37989d2e2d74b9f6e64947bc229e9271aac714307dfde0fb6aa7",
+   "firmware_sha256": "56eec601ab01437057d5074d965618284e1a43cf75958296f6e5ae3c6c44721c",
+   "network": "CONFIGURED",
+   "network_mode": "restricted",
+   "egress_policy": "deny-all",
+   "dhcp": {
+    "discover": 1,
+    "offer": 1,
+    "request": 1,
+    "ack": 1
+   },
+   "dns_response_count": 3,
+   "probe_dns_answered": true,
+   "runtime": {
+    "commit": "6647ee1b0f923af638447b461299b08086451a7a",
+    "binary_sha256": "03f4fa6456ad922ca5ba4c391fc04504230db6965043dd13eddf566117a44c42",
+    "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+    "board": "m5stack-atoms3r"
+   },
+   "terminal_state": "stopped",
+   "evidence_zip_sha256": "6a2c72e0833ec3e5a2453e7078b86d373c5b6db08674925b5172e667d6c05f38",
+   "effective_flash_sha256": "da5cd095d0bc31c2076e7723ee97ba0442f7dc9fc15193c9cb608063c668ae24",
+   "nvs_source_artifact_modified": false,
+   "ethernet_pcap_sha256": "942c468d204c6e1101363959a8a332ad14ef9c2f82c0557b0719fe2f22528fc3",
+   "verdict": "PASS"
+  },
+  {
+   "device": "atoms3r-cam",
+   "path": "composed",
+   "input_sha256": "1b29cc3d838834b3a4713130010815f952cff58619001c76183dd0b0a588f2c1",
+   "firmware_sha256": "ab647e0d1e48ebf8652511b9be688fa5cff1f32197452ed40266395b5a3feb6f",
+   "network": "CONFIGURED",
+   "network_mode": "restricted",
+   "egress_policy": "deny-all",
+   "dhcp": {
+    "discover": 1,
+    "offer": 1,
+    "request": 1,
+    "ack": 1
+   },
+   "dns_response_count": 3,
+   "probe_dns_answered": true,
+   "runtime": {
+    "commit": "6647ee1b0f923af638447b461299b08086451a7a",
+    "binary_sha256": "03f4fa6456ad922ca5ba4c391fc04504230db6965043dd13eddf566117a44c42",
+    "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+    "board": "m5stack-atoms3r-cam"
+   },
+   "terminal_state": "stopped",
+   "evidence_zip_sha256": "29797b64899637887dc13a5895f36b1ce189473a4153319143c245bbf6900336",
+   "effective_flash_sha256": "9446f5fc9bc464b02681cabd116c406b29d06b55deb7451511a60e045d2b816a",
+   "nvs_source_artifact_modified": false,
+   "ethernet_pcap_sha256": "18089be09366ee5f88fc46fe97e621f9c01978cfaa4a2010bcb12ef48bbf8b69",
+   "verdict": "PASS"
+  },
+  {
+   "device": "atoms3r-m12",
+   "path": "composed",
+   "input_sha256": "1b29cc3d838834b3a4713130010815f952cff58619001c76183dd0b0a588f2c1",
+   "firmware_sha256": "b45d3bd3c932307bf98bb2276e95f9f553ae4b2a28ece780a38660e813e79d1e",
+   "network": "CONFIGURED",
+   "network_mode": "restricted",
+   "egress_policy": "deny-all",
+   "dhcp": {
+    "discover": 1,
+    "offer": 1,
+    "request": 1,
+    "ack": 1
+   },
+   "dns_response_count": 3,
+   "probe_dns_answered": true,
+   "runtime": {
+    "commit": "6647ee1b0f923af638447b461299b08086451a7a",
+    "binary_sha256": "03f4fa6456ad922ca5ba4c391fc04504230db6965043dd13eddf566117a44c42",
+    "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+    "board": "m5stack-atoms3r-m12"
+   },
+   "terminal_state": "stopped",
+   "evidence_zip_sha256": "42f7ad342bbc1f10c949d0f86aba109e07e35d5efc9a4f9cc27710b228ab8b64",
+   "effective_flash_sha256": "83b0bd989d875a44866e8d5c24ec28e561663b39aca88ea5670899e03db51298",
+   "nvs_source_artifact_modified": false,
+   "ethernet_pcap_sha256": "549e99ffd38b5bb04059217f9969e1f7f7a3028559d7b87468677c09291a3c8b",
+   "verdict": "PASS"
+  },
+  {
+   "device": "atoms3u",
+   "path": "composed",
+   "input_sha256": "7b8742931a2f88015a3419ba7aee22dfa56abd2c17c742426289a890f715ce1a",
+   "firmware_sha256": "bc566689cd20a8172d49bf9dae865f91cb811ec5c52a5059cf5888474b57209b",
+   "network": "CONFIGURED",
+   "network_mode": "restricted",
+   "egress_policy": "deny-all",
+   "dhcp": {
+    "discover": 1,
+    "offer": 1,
+    "request": 1,
+    "ack": 1
+   },
+   "dns_response_count": 1,
+   "probe_dns_answered": true,
+   "runtime": {
+    "commit": "6647ee1b0f923af638447b461299b08086451a7a",
+    "binary_sha256": "03f4fa6456ad922ca5ba4c391fc04504230db6965043dd13eddf566117a44c42",
+    "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+    "board": "m5stack-atoms3u"
+   },
+   "terminal_state": "stopped",
+   "evidence_zip_sha256": "1b0a4b83256e31752d085af092f94fb16e1bcba45776c975c699c3c0c1ddc570",
+   "effective_flash_sha256": "e5af4b9030a58017dbddc319e39b7cd69610ebc9010f83335c286bec29ec797f",
+   "nvs_source_artifact_modified": false,
+   "ethernet_pcap_sha256": "c68804d83580df01650add52eab21c28f4b6a8ca41e10e5aca873b2e9008e9f6",
+   "verdict": "PASS"
+  },
+  {
+   "device": "atomu",
+   "path": "composed",
+   "input_sha256": "300e47d2afd672d3ed9212c2f0fe5d16667fb1b85b175ebb736c80b5fbf5e8a4",
+   "firmware_sha256": "e19bfe46f1c0810730e4c541a95fc1b9c2ebc5e7af5c43a7965ca6369b27036a",
+   "network": "CONFIGURED",
+   "network_mode": "restricted",
+   "egress_policy": "deny-all",
+   "dhcp": {
+    "discover": 1,
+    "offer": 1,
+    "request": 1,
+    "ack": 1
+   },
+   "dns_response_count": 1,
+   "probe_dns_answered": true,
+   "serial_redacted": [
+    "WIFI_PROBE True ('[virtual address]', '[virtual address]', '[virtual address]', '[virtual address]')",
+    "WIFI_DNS [virtual address]"
+   ],
+   "runtime": {
+    "commit": "6647ee1b0f923af638447b461299b08086451a7a",
+    "binary_sha256": "03f4fa6456ad922ca5ba4c391fc04504230db6965043dd13eddf566117a44c42",
+    "rom_sha256": "920b70635440517866aab2230964a570d2cf2b676658d93c52fbac108c1cca31",
+    "board": "m5stack-atomu"
+   },
+   "terminal_state": "stopped",
+   "evidence_zip_sha256": "0c74d5fcf50df8d5a594cb0184da5544ca509e9fc530d599002c66c265ff2d95",
+   "effective_flash_sha256": "cfe756a9d854fcb986c9202f6febe1eb35deabe432cc8b2337ee96346b4ec500",
+   "nvs_source_artifact_modified": false,
+   "ethernet_pcap_sha256": "fed05d4d0a2cb15e14a347188325ef1dee6bf3e9bc9b48417d18d92978138ab2",
+   "verdict": "PASS"
+  },
+  {
+   "device": "basic-v27",
+   "path": "composed",
+   "input_sha256": "8a956b796c02c79d8be0918cfd546b1ffa5d5a404bb39d867668d4ffaad3dee9",
+   "firmware_sha256": "19ccf7fe8b9c18c2287bab8196bbe57f4f034bf1926e63c7fd83188981bbd1c6",
+   "network": "CONFIGURED",
+   "network_mode": "restricted",
+   "egress_policy": "deny-all",
+   "dhcp": {
+    "discover": 1,
+    "offer": 1,
+    "request": 1,
+    "ack": 1
+   },
+   "dns_response_count": 1,
+   "probe_dns_answered": true,
+   "serial_redacted": [
+    "WIFI_PROBE True ('[virtual address]', '[virtual address]', '[virtual address]', '[virtual address]')",
+    "WIFI_DNS [virtual address]"
+   ],
+   "runtime": {
+    "commit": "6647ee1b0f923af638447b461299b08086451a7a",
+    "binary_sha256": "03f4fa6456ad922ca5ba4c391fc04504230db6965043dd13eddf566117a44c42",
+    "rom_sha256": "920b70635440517866aab2230964a570d2cf2b676658d93c52fbac108c1cca31",
+    "board": "m5stack-basic-v27"
+   },
+   "terminal_state": "stopped",
+   "evidence_zip_sha256": "26d2725b27d3a60eab5801880b97bc232450f82aa61045dbfe9502074fe6b86d",
+   "effective_flash_sha256": "ad0c66d67cfb50ed52ee7e12b5dfbcba3864c18ed64619f392566dd4743ab49f",
+   "nvs_source_artifact_modified": false,
+   "ethernet_pcap_sha256": "282fdcfd6371846cf281fe1985d3fd4798ef79025fa8de1e956be791ddddb7ae",
+   "verdict": "PASS"
+  },
+  {
+   "device": "cardputer",
+   "path": "composed",
+   "input_sha256": "a35c937a2e5c8893192667e116ac1953d6624c5ded5ce788589ff402416159c8",
+   "firmware_sha256": "fc5c50f59f8a5638f3356061534f1e54e4b5202ce6dfa9d5b585b910dac91828",
+   "network": "CONFIGURED",
+   "network_mode": "restricted",
+   "egress_policy": "deny-all",
+   "dhcp": {
+    "discover": 1,
+    "offer": 1,
+    "request": 1,
+    "ack": 1
+   },
+   "dns_response_count": 1,
+   "probe_dns_answered": true,
+   "runtime": {
+    "commit": "6647ee1b0f923af638447b461299b08086451a7a",
+    "binary_sha256": "03f4fa6456ad922ca5ba4c391fc04504230db6965043dd13eddf566117a44c42",
+    "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+    "board": "m5stack-cardputer"
+   },
+   "terminal_state": "stopped",
+   "evidence_zip_sha256": "54f40bbaea6fe7e822d3cbeae4dd61670c6c3f966f3aff2e817c10fe68a582ba",
+   "effective_flash_sha256": "6432605f2357fdf4fe0b4483e5f4352ff625f8461df48532f784161cd655c0d8",
+   "nvs_source_artifact_modified": false,
+   "ethernet_pcap_sha256": "ea4fee1b233e43afb48cf1297b55decb5d1d315b34ab5e3a0c87212945a3cc40",
+   "verdict": "PASS"
+  },
+  {
+   "device": "cardputer-adv",
+   "path": "composed",
+   "input_sha256": "4aec480e7253d11447dec99df56e60e1d79133cf7fc5ca3424357a67e738a0e7",
+   "firmware_sha256": "499fc63bd89bf93ba567a1cf1bb041f40e7e3b1ad2e59729512edae57a1f5525",
+   "network": "CONFIGURED",
+   "network_mode": "restricted",
+   "egress_policy": "deny-all",
+   "dhcp": {
+    "discover": 1,
+    "offer": 1,
+    "request": 1,
+    "ack": 1
+   },
+   "dns_response_count": 3,
+   "probe_dns_answered": true,
+   "runtime": {
+    "commit": "6647ee1b0f923af638447b461299b08086451a7a",
+    "binary_sha256": "03f4fa6456ad922ca5ba4c391fc04504230db6965043dd13eddf566117a44c42",
+    "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+    "board": "m5stack-cardputer-adv"
+   },
+   "terminal_state": "stopped",
+   "evidence_zip_sha256": "803c22ce3fea85483814329f1000fdbdeabb5a89ae9cd45ba6094757a424184f",
+   "effective_flash_sha256": "87f894305540e5312f9a28057f6e2973850827bdaa05e8adb1255eded9fed7d3",
+   "nvs_source_artifact_modified": false,
+   "ethernet_pcap_sha256": "701e1063417a49b6e097ac41a108d40ab9faaba6f20114b49a860cd85123d250",
+   "verdict": "PASS"
+  },
+  {
+   "device": "chain-captain",
+   "path": "composed",
+   "input_sha256": "d2e554a207dc8cac003af65d1084151760d3a84eedbd47febba3c7ef029f41c6",
+   "firmware_sha256": "94515f627d7f3afb11c4f3ddabc2efe4f0da27592be708fb2bf848707a585de7",
+   "network": "CONFIGURED",
+   "network_mode": "restricted",
+   "egress_policy": "deny-all",
+   "dhcp": {
+    "discover": 1,
+    "offer": 1,
+    "request": 1,
+    "ack": 1
+   },
+   "dns_response_count": 3,
+   "probe_dns_answered": true,
+   "runtime": {
+    "commit": "6647ee1b0f923af638447b461299b08086451a7a",
+    "binary_sha256": "03f4fa6456ad922ca5ba4c391fc04504230db6965043dd13eddf566117a44c42",
+    "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+    "board": "m5stack-chain-captain"
+   },
+   "terminal_state": "stopped",
+   "evidence_zip_sha256": "7fc98c53f20d44dd32d6874da7f4ae544b1189bbe48718d94b20e3cbccd35e7e",
+   "effective_flash_sha256": "7167d015db450ee01148db0256a8b9b8e2845052e49030f1f61d31bc4a6cb8b4",
+   "nvs_source_artifact_modified": false,
+   "ethernet_pcap_sha256": "0073c2a806b27c37f9df0599eadffe3af8da45effc66d60a037cedf3b6dcabed",
+   "verdict": "PASS"
+  },
+  {
+   "device": "core2",
+   "path": "composed",
+   "input_sha256": "262ec17a3eb843b543a6763941d8945584763390b12cb7075ebfa28f88ab4105",
+   "firmware_sha256": "54128a1edd670b0767d47a854947a8db14bbd48515e2aad547c9cbf545b28519",
+   "network": "CONFIGURED",
+   "network_mode": "restricted",
+   "egress_policy": "deny-all",
+   "dhcp": {
+    "discover": 1,
+    "offer": 1,
+    "request": 1,
+    "ack": 1
+   },
+   "dns_response_count": 1,
+   "probe_dns_answered": true,
+   "serial_redacted": [
+    "WIFI_PROBE True ('[virtual address]', '[virtual address]', '[virtual address]', '[virtual address]')",
+    "WIFI_DNS [virtual address]"
+   ],
+   "runtime": {
+    "commit": "6647ee1b0f923af638447b461299b08086451a7a",
+    "binary_sha256": "03f4fa6456ad922ca5ba4c391fc04504230db6965043dd13eddf566117a44c42",
+    "rom_sha256": "920b70635440517866aab2230964a570d2cf2b676658d93c52fbac108c1cca31",
+    "board": "m5stack-core2"
+   },
+   "terminal_state": "stopped",
+   "evidence_zip_sha256": "7242163a4addec5bd3b18757535ba9c3e54af509794225111af79a201f1436b9",
+   "effective_flash_sha256": "bd5243a96c04d5cb62f99ae06991a8d85eaad0fce0340def38d30d786f9af653",
+   "nvs_source_artifact_modified": false,
+   "ethernet_pcap_sha256": "cc6ab0883596ef1772d2d97afbdce4d5b3cec1865295e37e7550794b56200967",
+   "verdict": "PASS"
+  },
+  {
+   "device": "cores3",
+   "path": "composed",
+   "input_sha256": "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833",
+   "firmware_sha256": "fa9a036c1c2206d917d157292dc27d1fcb6b17d09d3e5252a5f43e4ef67dbdbd",
+   "network": "CONFIGURED",
+   "network_mode": "restricted",
+   "egress_policy": "deny-all",
+   "dhcp": {
+    "discover": 1,
+    "offer": 1,
+    "request": 1,
+    "ack": 1
+   },
+   "dns_response_count": 3,
+   "probe_dns_answered": true,
+   "runtime": {
+    "commit": "6647ee1b0f923af638447b461299b08086451a7a",
+    "binary_sha256": "03f4fa6456ad922ca5ba4c391fc04504230db6965043dd13eddf566117a44c42",
+    "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+    "board": "m5stack-cores3"
+   },
+   "terminal_state": "stopped",
+   "evidence_zip_sha256": "44692470922b20018e2d689828fd201ce34b03d76c4dc88d7f76bf9afd61d057",
+   "effective_flash_sha256": "3d0270b7f9311d2a3a2bb1ba4e4b58f7341cab522ac0f8c180c2aca317f62e4f",
+   "nvs_source_artifact_modified": false,
+   "ethernet_pcap_sha256": "4c661549d333d0bc21c8f7af88ef4aab687e84923a4c63d9659e96fd9fdb29a6",
+   "verdict": "PASS"
+  },
+  {
+   "device": "dial",
+   "path": "composed",
+   "input_sha256": "6860c57639b4021deea480b913dfad75fe528ee53bb3263e32ab9d550d53be5e",
+   "firmware_sha256": "7d8e58b7a613ed148bd9ea9781001405ec7e9b700145e85497aa1dfa1cebe490",
+   "network": "CONFIGURED",
+   "network_mode": "restricted",
+   "egress_policy": "deny-all",
+   "dhcp": {
+    "discover": 1,
+    "offer": 1,
+    "request": 1,
+    "ack": 1
+   },
+   "dns_response_count": 3,
+   "probe_dns_answered": true,
+   "runtime": {
+    "commit": "6647ee1b0f923af638447b461299b08086451a7a",
+    "binary_sha256": "03f4fa6456ad922ca5ba4c391fc04504230db6965043dd13eddf566117a44c42",
+    "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+    "board": "m5stack-dial"
+   },
+   "terminal_state": "stopped",
+   "evidence_zip_sha256": "fb1ec51d613ffa321b9750e2098fe144601b8f01dde4626da13dde7c983c5060",
+   "effective_flash_sha256": "49971b951ff23326201ed0c1246e5b08c00f4c3160834c68e1c9d20421bd3808",
+   "nvs_source_artifact_modified": false,
+   "ethernet_pcap_sha256": "0dfbf6bd024738ca8b9f743714fae736467015dafec063502f237b1bb128a9bf",
+   "verdict": "PASS"
+  },
+  {
+   "device": "fire-v26",
+   "path": "composed",
+   "input_sha256": "d2485142c5cb3bf717ffeeda903ae222e6e37d7ee7bd0a90cc54add9ee6f7435",
+   "firmware_sha256": "9c9f42030377469b97e56cccdaf4ed9b354544ce23c09c38c64c3fd3aed42c9e",
+   "network": "CONFIGURED",
+   "network_mode": "restricted",
+   "egress_policy": "deny-all",
+   "dhcp": {
+    "discover": 1,
+    "offer": 1,
+    "request": 1,
+    "ack": 1
+   },
+   "dns_response_count": 1,
+   "probe_dns_answered": true,
+   "serial_redacted": [
+    "WIFI_PROBE True ('[virtual address]', '[virtual address]', '[virtual address]', '[virtual address]')",
+    "WIFI_DNS [virtual address]"
+   ],
+   "runtime": {
+    "commit": "6647ee1b0f923af638447b461299b08086451a7a",
+    "binary_sha256": "03f4fa6456ad922ca5ba4c391fc04504230db6965043dd13eddf566117a44c42",
+    "rom_sha256": "920b70635440517866aab2230964a570d2cf2b676658d93c52fbac108c1cca31",
+    "board": "m5stack-fire-v26"
+   },
+   "terminal_state": "stopped",
+   "evidence_zip_sha256": "465571bf6e1da2592ba57197ca16d5380d74ef9fa67eca72b896c39aa81e5410",
+   "effective_flash_sha256": "d2979a713c5199ef1dcdd138d998b4d6cc55abf42c2c87b9e7e59a5dc6373f29",
+   "nvs_source_artifact_modified": false,
+   "ethernet_pcap_sha256": "380c46985328d54824f99ba40bfe87f798af7d1ea811a753ab02dea93bfc601a",
+   "verdict": "PASS"
+  },
+  {
+   "device": "m5go-v26",
+   "path": "composed",
+   "input_sha256": "63841aa3065ac02e729fccc9e3a9e931f587cec5e8ea57850a720cfdbc67d8f2",
+   "firmware_sha256": "e9a17f866dc0df97bb525d6ea8e155ba715c2dbd3e9a9581b8d02c69012abf11",
+   "network": "CONFIGURED",
+   "network_mode": "restricted",
+   "egress_policy": "deny-all",
+   "dhcp": {
+    "discover": 1,
+    "offer": 1,
+    "request": 1,
+    "ack": 1
+   },
+   "dns_response_count": 1,
+   "probe_dns_answered": true,
+   "serial_redacted": [
+    "WIFI_PROBE True ('[virtual address]', '[virtual address]', '[virtual address]', '[virtual address]')",
+    "WIFI_DNS [virtual address]"
+   ],
+   "runtime": {
+    "commit": "6647ee1b0f923af638447b461299b08086451a7a",
+    "binary_sha256": "03f4fa6456ad922ca5ba4c391fc04504230db6965043dd13eddf566117a44c42",
+    "rom_sha256": "920b70635440517866aab2230964a570d2cf2b676658d93c52fbac108c1cca31",
+    "board": "m5stack-m5go-v26"
+   },
+   "terminal_state": "stopped",
+   "evidence_zip_sha256": "733499fcaeceeb7e62680aa1faba6fc6dcdba50456a7a22bae8d9a42c6b9bd69",
+   "effective_flash_sha256": "c426b4b1d6802e40087a7d8f903903e1afaac5302e379cdfd9a1cf50bf5528d4",
+   "nvs_source_artifact_modified": false,
+   "ethernet_pcap_sha256": "419b4e22f68c6ead08c3dd1b3a53e3504d0d858d6643a4aad8cbc56e678275c0",
+   "verdict": "PASS"
+  },
+  {
+   "device": "m5paper",
+   "path": "composed",
+   "input_sha256": "bc2285c5141ae06a4497fcfd2573c526b0d6b3723160f52df6831da7dbba61bc",
+   "firmware_sha256": "91353bb1bcf8984d65f24e0a9c06702b092f168ad1ed6c6f226278376b820e25",
+   "network": "CONFIGURED",
+   "network_mode": "restricted",
+   "egress_policy": "deny-all",
+   "dhcp": {
+    "discover": 1,
+    "offer": 1,
+    "request": 1,
+    "ack": 1
+   },
+   "dns_response_count": 1,
+   "probe_dns_answered": true,
+   "serial_redacted": [
+    "WIFI_PROBE True ('[virtual address]', '[virtual address]', '[virtual address]', '[virtual address]')",
+    "WIFI_DNS [virtual address]"
+   ],
+   "runtime": {
+    "commit": "6647ee1b0f923af638447b461299b08086451a7a",
+    "binary_sha256": "03f4fa6456ad922ca5ba4c391fc04504230db6965043dd13eddf566117a44c42",
+    "rom_sha256": "920b70635440517866aab2230964a570d2cf2b676658d93c52fbac108c1cca31",
+    "board": "m5stack-m5paper"
+   },
+   "terminal_state": "stopped",
+   "evidence_zip_sha256": "5e79a5780466a6cf43ab1bb96a087d07ccbd37d8a9d6af09a5ca9ecc48c10f7d",
+   "effective_flash_sha256": "52ab6c9d927b06ba90832134dd9dd0faa313e84ba3c588b4b768c3736c1505b8",
+   "nvs_source_artifact_modified": false,
+   "ethernet_pcap_sha256": "4c0f785f578180f5d087606fe3254025dcdc4ee7d71b24bdc01ee3cc8b3b493f",
+   "verdict": "PASS"
+  },
+  {
+   "device": "nanoc6",
+   "path": "composed",
+   "input_sha256": "7f7026279984787095c5a9d5a0d8dc77bcc8fa18f2c3919ef173ca7e825219b9",
+   "firmware_sha256": "8c983137a9570704f7a4ce185a47625345e25861a16459165700587965f97343",
+   "network": "CONFIGURED",
+   "network_mode": "restricted",
+   "egress_policy": "deny-all",
+   "dhcp": {
+    "discover": 1,
+    "offer": 1,
+    "request": 1,
+    "ack": 1
+   },
+   "dns_response_count": 1,
+   "probe_dns_answered": true,
+   "serial_redacted": [
+    "WIFI_PROBE True ('[virtual address]', '[virtual address]', '[virtual address]', '[virtual address]')",
+    "WIFI_DNS [virtual address]"
+   ],
+   "runtime": {
+    "commit": "6647ee1b0f923af638447b461299b08086451a7a",
+    "binary_sha256": "03f4fa6456ad922ca5ba4c391fc04504230db6965043dd13eddf566117a44c42",
+    "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+    "board": "m5stack-nanoc6"
+   },
+   "terminal_state": "stopped",
+   "evidence_zip_sha256": "2fd792d90ada000205a556bb86e3078e75b24d3e7cd984b18f77027370b5c65f",
+   "effective_flash_sha256": "800fccfe698b64f8bf955b3f782702594380cfe8a9cc110b34a319cfbbcc00ba",
+   "nvs_source_artifact_modified": false,
+   "ethernet_pcap_sha256": "1c8564a8b1150aeb056809d6dd8c0e5acfb99fbc4dabd69f33c5afcb64af2414",
+   "verdict": "PASS"
+  },
+  {
+   "device": "nesso-n1",
+   "path": "composed",
+   "input_sha256": "2c97d2af05e487f2c2840edee27d08f779103b5edfbece0ef48b86ddebe58336",
+   "firmware_sha256": "edb2f1ea91c9739df2397a349d115de94a4dd7d265754ad1dc6665577d28406f",
+   "network": "CONFIGURED",
+   "network_mode": "restricted",
+   "egress_policy": "deny-all",
+   "dhcp": {
+    "discover": 1,
+    "offer": 1,
+    "request": 1,
+    "ack": 1
+   },
+   "dns_response_count": 1,
+   "probe_dns_answered": true,
+   "serial_redacted": [
+    "WIFI_PROBE True ('[virtual address]', '[virtual address]', '[virtual address]', '[virtual address]')",
+    "WIFI_DNS [virtual address]"
+   ],
+   "runtime": {
+    "commit": "6647ee1b0f923af638447b461299b08086451a7a",
+    "binary_sha256": "03f4fa6456ad922ca5ba4c391fc04504230db6965043dd13eddf566117a44c42",
+    "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+    "board": "arduino-nesso-n1"
+   },
+   "terminal_state": "stopped",
+   "evidence_zip_sha256": "cb2f1f316168700d4cbe5a16ac06388042f07bd932b2119603f49b3ba6a7aaf6",
+   "effective_flash_sha256": "910604284fb0965ff20754c3f722ae19d6eaf74d52073e3f66c097de4fde78d1",
+   "nvs_source_artifact_modified": false,
+   "ethernet_pcap_sha256": "981ebe13f4f8ee334e0e840cac0d252b36804a308a459a3df243e0520aeb939b",
+   "verdict": "PASS"
+  },
+  {
+   "device": "papercolor",
+   "path": "composed",
+   "input_sha256": "44ecc300d3bc27e353a94d0616a0fb9d7c4ca65dbb45e465ac5c547aa7cc1ae0",
+   "firmware_sha256": "d1e14f08de17a4b43f91362b905eaf9a91b0bf5ad92161011463d15765e14ada",
+   "network": "CONFIGURED",
+   "network_mode": "restricted",
+   "egress_policy": "deny-all",
+   "dhcp": {
+    "discover": 1,
+    "offer": 1,
+    "request": 1,
+    "ack": 1
+   },
+   "dns_response_count": 3,
+   "probe_dns_answered": true,
+   "runtime": {
+    "commit": "6647ee1b0f923af638447b461299b08086451a7a",
+    "binary_sha256": "03f4fa6456ad922ca5ba4c391fc04504230db6965043dd13eddf566117a44c42",
+    "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+    "board": "m5stack-papercolor"
+   },
+   "terminal_state": "stopped",
+   "evidence_zip_sha256": "06cde9fdf3dabd13714a7650317c8c47ea3168060efba859073ba85995107ab2",
+   "effective_flash_sha256": "b53f1d5209df87179fe185e1ec41862ac23f4cfb141f331d38b359d4006dc850",
+   "nvs_source_artifact_modified": false,
+   "ethernet_pcap_sha256": "7454870833cb3cfc169e4abea3adbc15193439ffb5fc143231de91ff76a969da",
+   "verdict": "PASS"
+  },
+  {
+   "device": "paperdiy",
+   "path": "composed",
+   "input_sha256": "205789c84c053da40fea863d22d359b0dcc133ebb2ae88a52d5dd069cc091289",
+   "firmware_sha256": "3da5cf9a7137edc9d8f749586f6dcef1069e35f8039381f5409425b011dcff08",
+   "network": "CONFIGURED",
+   "network_mode": "restricted",
+   "egress_policy": "deny-all",
+   "dhcp": {
+    "discover": 1,
+    "offer": 1,
+    "request": 1,
+    "ack": 1
+   },
+   "dns_response_count": 1,
+   "probe_dns_answered": true,
+   "runtime": {
+    "commit": "6647ee1b0f923af638447b461299b08086451a7a",
+    "binary_sha256": "03f4fa6456ad922ca5ba4c391fc04504230db6965043dd13eddf566117a44c42",
+    "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+    "board": "m5stack-paperdiy"
+   },
+   "terminal_state": "stopped",
+   "evidence_zip_sha256": "02784c9432512b8e638fb9555241c0a8f6442f759088d69c2f960f8c1bddbdca",
+   "effective_flash_sha256": "73bdc33f1ef39ba6d441e28808e3ab1a933197b447bdddd0085e07ce9a7d79a2",
+   "nvs_source_artifact_modified": false,
+   "ethernet_pcap_sha256": "dab3eccccb294f129348e5159d4bbff3a28354c54ae5f08439d0e12d25b8e6f3",
+   "verdict": "PASS"
+  },
+  {
+   "device": "papermono",
+   "path": "composed",
+   "input_sha256": "1c665b6b5d506f5bd8b5d78ed0a15facc8c72d0ee7b64908305b04e5a9b50ef3",
+   "firmware_sha256": "ba86421d455538019c118ead121805ef510afa9fe08478e7ecd0f40221aeaa3b",
+   "network": "CONFIGURED",
+   "network_mode": "restricted",
+   "egress_policy": "deny-all",
+   "dhcp": {
+    "discover": 1,
+    "offer": 1,
+    "request": 1,
+    "ack": 1
+   },
+   "dns_response_count": 3,
+   "probe_dns_answered": true,
+   "runtime": {
+    "commit": "6647ee1b0f923af638447b461299b08086451a7a",
+    "binary_sha256": "03f4fa6456ad922ca5ba4c391fc04504230db6965043dd13eddf566117a44c42",
+    "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+    "board": "m5stack-papermono"
+   },
+   "terminal_state": "stopped",
+   "evidence_zip_sha256": "a15a76970a466332783b4fd5e6d7f29c382ae71e59aa0be5c4c874de67661c3d",
+   "effective_flash_sha256": "f08413b386ee51caa82c8c340ccaa63063f4f309315e51fd3551ba1b5166d042",
+   "nvs_source_artifact_modified": false,
+   "ethernet_pcap_sha256": "1121b7764599aaf09764187415cd399edc9b841bdcdfd874a0cf5ba363bc8c75",
+   "verdict": "PASS"
+  },
+  {
+   "device": "papers3",
+   "path": "composed",
+   "input_sha256": "4ef076a5a2f002b27d3b6e67ad4ca758e4fefdb4d4849ea8cc1cb7a392203e50",
+   "firmware_sha256": "1ade128ac04b1b9afc8ac21eeee92fc055a8f1a88164f935572b81a1673eb92f",
+   "network": "CONFIGURED",
+   "network_mode": "restricted",
+   "egress_policy": "deny-all",
+   "dhcp": {
+    "discover": 1,
+    "offer": 1,
+    "request": 1,
+    "ack": 1
+   },
+   "dns_response_count": 3,
+   "probe_dns_answered": true,
+   "runtime": {
+    "commit": "6647ee1b0f923af638447b461299b08086451a7a",
+    "binary_sha256": "03f4fa6456ad922ca5ba4c391fc04504230db6965043dd13eddf566117a44c42",
+    "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+    "board": "m5stack-papers3"
+   },
+   "terminal_state": "stopped",
+   "evidence_zip_sha256": "0423d95d51ebcaddff8748339831825dc8eaee4656f02abcd833577921d7769c",
+   "effective_flash_sha256": "599ec2372bc4575b0677c0cb8cb6529d6710158ce7f4ab8b14d250f02af74bc3",
+   "nvs_source_artifact_modified": false,
+   "ethernet_pcap_sha256": "3ab1000c4f790813cdf8ec15bb159f53e870b2b76315a7f62d075785d35b50a2",
+   "verdict": "PASS"
+  },
+  {
+   "device": "stackchan",
+   "path": "composed",
+   "input_sha256": "9e6e8066ee317691556c4758911a0345ed4e62398f461b364bb90a147c6db5f9",
+   "firmware_sha256": "5e060a8e9d2b9090063a521f3cea255d5e6a5ea06945cfb60590918200a4f32e",
+   "network": "CONFIGURED",
+   "network_mode": "restricted",
+   "egress_policy": "deny-all",
+   "dhcp": {
+    "discover": 1,
+    "offer": 1,
+    "request": 1,
+    "ack": 1
+   },
+   "dns_response_count": 2,
+   "probe_dns_answered": true,
+   "runtime": {
+    "commit": "6647ee1b0f923af638447b461299b08086451a7a",
+    "binary_sha256": "03f4fa6456ad922ca5ba4c391fc04504230db6965043dd13eddf566117a44c42",
+    "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+    "board": "m5stack-stackchan"
+   },
+   "terminal_state": "stopped",
+   "evidence_zip_sha256": "8608c94e37a5222dd6ff8b547e12e4bbba69ebebbef17a4047a4dbd4fc1bfb22",
+   "effective_flash_sha256": "d829072183b2a24dfa316989ce468c7d37e92bca1eae9b1ebea95ad095942c34",
+   "nvs_source_artifact_modified": false,
+   "ethernet_pcap_sha256": "f6c6a1d468dd7abf2b8583f2ea3b9d9c289c047a4391fc8326f632f8fc34555f",
+   "verdict": "PASS"
+  },
+  {
+   "device": "stamplc",
+   "path": "composed",
+   "input_sha256": "4480db5bbac06acbac6736705097524fb0578804b3b376f80b17067fd701270e",
+   "firmware_sha256": "c9ba1c34fac582f0189e18c9de91adb433053855da5ef3bf2d1c639bf1c4b463",
+   "network": "CONFIGURED",
+   "network_mode": "restricted",
+   "egress_policy": "deny-all",
+   "dhcp": {
+    "discover": 1,
+    "offer": 1,
+    "request": 1,
+    "ack": 1
+   },
+   "dns_response_count": 3,
+   "probe_dns_answered": true,
+   "runtime": {
+    "commit": "6647ee1b0f923af638447b461299b08086451a7a",
+    "binary_sha256": "03f4fa6456ad922ca5ba4c391fc04504230db6965043dd13eddf566117a44c42",
+    "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+    "board": "m5stack-stamplc"
+   },
+   "terminal_state": "stopped",
+   "evidence_zip_sha256": "44a6db567c263a04862dd38b09863522edab0603a12f354ca3e224edc24be4c8",
+   "effective_flash_sha256": "f2b897171839b377f884fba15ff610d92b5ef5d1357f6b2b93a410c107ffe4d7",
+   "nvs_source_artifact_modified": false,
+   "ethernet_pcap_sha256": "b7f2a23bbc67354bcd5e0dbc9adb138d4b797fcb5422208aa2236012656f429e",
+   "verdict": "PASS"
+  },
+  {
+   "device": "stickc",
+   "path": "composed",
+   "input_sha256": "1b28d3c45f8a68428d2d68d4863991571c05d8c268c855c332d74064dc11d4f9",
+   "firmware_sha256": "ecccfdf9b9f6da39bc8f9bc09ef58e22c1a25cb19029c4afa4e0d39c2ccd6059",
+   "network": "CONFIGURED",
+   "network_mode": "restricted",
+   "egress_policy": "deny-all",
+   "dhcp": {
+    "discover": 1,
+    "offer": 1,
+    "request": 1,
+    "ack": 1
+   },
+   "dns_response_count": 1,
+   "probe_dns_answered": true,
+   "serial_redacted": [
+    "WIFI_PROBE True ('[virtual address]', '[virtual address]', '[virtual address]', '[virtual address]')",
+    "WIFI_DNS [virtual address]"
+   ],
+   "runtime": {
+    "commit": "6647ee1b0f923af638447b461299b08086451a7a",
+    "binary_sha256": "03f4fa6456ad922ca5ba4c391fc04504230db6965043dd13eddf566117a44c42",
+    "rom_sha256": "920b70635440517866aab2230964a570d2cf2b676658d93c52fbac108c1cca31",
+    "board": "m5stack-stickc"
+   },
+   "terminal_state": "stopped",
+   "evidence_zip_sha256": "4b721e7aeb1f4faa5e2c8a763398b05988217c917dbb27b6cea0f9e1bd5655ef",
+   "effective_flash_sha256": "0a551ab75c31d9311daf170d2469e3bcf82e420f949a8058929226a509b7a628",
+   "nvs_source_artifact_modified": false,
+   "ethernet_pcap_sha256": "ebe36f712db787dbce162b632d0901ecd25b6a43282f313765f247836f8e3834",
+   "verdict": "PASS"
+  },
+  {
+   "device": "stickc-plus",
+   "path": "composed",
+   "input_sha256": "6b4f0d8d6743d07bd5b9895d51da39c8d5593d2356e54b9e9a391d218e250e74",
+   "firmware_sha256": "3986d3779048a739c7044cf99d651102bd61d90078c805b845b1325454771993",
+   "network": "CONFIGURED",
+   "network_mode": "restricted",
+   "egress_policy": "deny-all",
+   "dhcp": {
+    "discover": 1,
+    "offer": 1,
+    "request": 1,
+    "ack": 1
+   },
+   "dns_response_count": 1,
+   "probe_dns_answered": true,
+   "serial_redacted": [
+    "WIFI_PROBE True ('[virtual address]', '[virtual address]', '[virtual address]', '[virtual address]')",
+    "WIFI_DNS [virtual address]"
+   ],
+   "runtime": {
+    "commit": "6647ee1b0f923af638447b461299b08086451a7a",
+    "binary_sha256": "03f4fa6456ad922ca5ba4c391fc04504230db6965043dd13eddf566117a44c42",
+    "rom_sha256": "920b70635440517866aab2230964a570d2cf2b676658d93c52fbac108c1cca31",
+    "board": "m5stack-stickc-plus"
+   },
+   "terminal_state": "stopped",
+   "evidence_zip_sha256": "58ab47d98ad1f6f99ba6cbb9355420333049ba0399f282de2783e966ae803ee2",
+   "effective_flash_sha256": "04aaa4065f2a7c3a63113ab5e1b07a2eb4726917251402dd6625097ce0000a27",
+   "nvs_source_artifact_modified": false,
+   "ethernet_pcap_sha256": "67e5d4359a22c886c34aa4b436271c74b1c8a9b7d02315426b8ea04143f5cfd6",
+   "verdict": "PASS"
+  },
+  {
+   "device": "stickc-plus-se",
+   "path": "composed",
+   "input_sha256": "6b4f0d8d6743d07bd5b9895d51da39c8d5593d2356e54b9e9a391d218e250e74",
+   "firmware_sha256": "9000c97498a342fb85d6d17fd897af7d3a4021c5402f4b80b7877755cb7c4015",
+   "network": "CONFIGURED",
+   "network_mode": "restricted",
+   "egress_policy": "deny-all",
+   "dhcp": {
+    "discover": 1,
+    "offer": 1,
+    "request": 1,
+    "ack": 1
+   },
+   "dns_response_count": 1,
+   "probe_dns_answered": true,
+   "serial_redacted": [
+    "WIFI_PROBE True ('[virtual address]', '[virtual address]', '[virtual address]', '[virtual address]')",
+    "WIFI_DNS [virtual address]"
+   ],
+   "runtime": {
+    "commit": "6647ee1b0f923af638447b461299b08086451a7a",
+    "binary_sha256": "03f4fa6456ad922ca5ba4c391fc04504230db6965043dd13eddf566117a44c42",
+    "rom_sha256": "920b70635440517866aab2230964a570d2cf2b676658d93c52fbac108c1cca31",
+    "board": "m5stack-stickc-plus-se"
+   },
+   "terminal_state": "stopped",
+   "evidence_zip_sha256": "f4027eeb25a3a1702dfd30446ffbdbcae8f107aab7ac87bc6470238c63b4ebf8",
+   "effective_flash_sha256": "e443dfb3fc8ebf2c94d56eb473a1b5f2b6e80216e79f619d94451ef352d60769",
+   "nvs_source_artifact_modified": false,
+   "ethernet_pcap_sha256": "c4a24ef8ac7e818d73233d52c12d2ecca13f7512480551135a78309153dbb977",
+   "verdict": "PASS"
+  },
+  {
+   "device": "stickc-plus2",
+   "path": "composed",
+   "input_sha256": "0186e475227f5ce27bbe560d451c0fd4c0e552633f28d67bd41ad918bd8de02f",
+   "firmware_sha256": "b7e8d979a02590cf26184d62ac8e32777c8096aed74afef83e7bd64e66c9411d",
+   "network": "CONFIGURED",
+   "network_mode": "restricted",
+   "egress_policy": "deny-all",
+   "dhcp": {
+    "discover": 1,
+    "offer": 1,
+    "request": 1,
+    "ack": 1
+   },
+   "dns_response_count": 1,
+   "probe_dns_answered": true,
+   "serial_redacted": [
+    "WIFI_PROBE True ('[virtual address]', '[virtual address]', '[virtual address]', '[virtual address]')",
+    "WIFI_DNS [virtual address]"
+   ],
+   "runtime": {
+    "commit": "6647ee1b0f923af638447b461299b08086451a7a",
+    "binary_sha256": "03f4fa6456ad922ca5ba4c391fc04504230db6965043dd13eddf566117a44c42",
+    "rom_sha256": "920b70635440517866aab2230964a570d2cf2b676658d93c52fbac108c1cca31",
+    "board": "m5stack-stickc-plus2"
+   },
+   "terminal_state": "stopped",
+   "evidence_zip_sha256": "604135658929fcb007e314bf231adffcfe0203a22181a51eb677649ce62a731c",
+   "effective_flash_sha256": "0642f6a985be922f89a81bb1fea1350d44e071183a459a0530846ba7a8176df4",
+   "nvs_source_artifact_modified": false,
+   "ethernet_pcap_sha256": "a2b46b1284792dc4e84623ba6b30da3adf697a61f72602f4d39fa545cb933666",
+   "verdict": "PASS"
+  },
+  {
+   "device": "sticks3",
+   "path": "composed",
+   "input_sha256": "b6e024fe156b7d4d418b2d3674b94687d7d66fb88dcd7e4b2c8c3672b8b162eb",
+   "firmware_sha256": "fae92e5fa7a30a3f87a722f2b65f43202dfcb8864124b609ff1b67c6c3a8965f",
+   "network": "CONFIGURED",
+   "network_mode": "restricted",
+   "egress_policy": "deny-all",
+   "dhcp": {
+    "discover": 1,
+    "offer": 1,
+    "request": 1,
+    "ack": 1
+   },
+   "dns_response_count": 3,
+   "probe_dns_answered": true,
+   "runtime": {
+    "commit": "6647ee1b0f923af638447b461299b08086451a7a",
+    "binary_sha256": "03f4fa6456ad922ca5ba4c391fc04504230db6965043dd13eddf566117a44c42",
+    "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+    "board": "m5stack-sticks3"
+   },
+   "terminal_state": "stopped",
+   "evidence_zip_sha256": "a02a25a36fe15c8a945fc7ebf388519438f6fa0d526089a2acce2f3d7f1d99c0",
+   "effective_flash_sha256": "0b3f5ef8e670773a8d128fe28d7990dab597da55c77e94ff4b2a9582148253b9",
+   "nvs_source_artifact_modified": false,
+   "ethernet_pcap_sha256": "08d5a07b364baad29609b04f1351d0d1f2310822900a745a5345666501e54ab4",
+   "verdict": "PASS"
+  },
+  {
+   "device": "stopwatch",
+   "path": "composed",
+   "input_sha256": "2d97255a3f1429234606a5e7e68cbe16f5856068c310043979e9eb6c10507513",
+   "firmware_sha256": "1e9937a670b838928ff530e37d632af3904bc091811a4491277882e75c1e8f79",
+   "network": "CONFIGURED",
+   "network_mode": "restricted",
+   "egress_policy": "deny-all",
+   "dhcp": {
+    "discover": 1,
+    "offer": 1,
+    "request": 1,
+    "ack": 1
+   },
+   "dns_response_count": 3,
+   "probe_dns_answered": true,
+   "runtime": {
+    "commit": "6647ee1b0f923af638447b461299b08086451a7a",
+    "binary_sha256": "03f4fa6456ad922ca5ba4c391fc04504230db6965043dd13eddf566117a44c42",
+    "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+    "board": "stopwatch"
+   },
+   "terminal_state": "stopped",
+   "evidence_zip_sha256": "da6c0da1e6d070297cf6fe937da3b5e2fd61170456cba0a559ac19ada3e00cfa",
+   "effective_flash_sha256": "1d9c208533544eb63e11526d93849f851e4e587f5db82ec6fa71e34c7af9c242",
+   "nvs_source_artifact_modified": false,
+   "ethernet_pcap_sha256": "ae8195e30d0dbe6e8261e89e56024e030e4d29f60525edfc7f8b2fa4a9b30df3",
+   "verdict": "PASS"
+  },
+  {
+   "device": "tab5",
+   "path": "composed",
+   "input_sha256": "979fb10cf27af7f3211e416531c255ffeaaa3415f22c35f41fa06811149733a8",
+   "firmware_sha256": "ce91bda5714f5f9f7a42914da92591e71b79d5db24d865187a4cf292f6bff685",
+   "network": "CONFIGURED",
+   "network_mode": "restricted",
+   "egress_policy": "deny-all",
+   "dhcp": {
+    "discover": 1,
+    "offer": 1,
+    "request": 1,
+    "ack": 1
+   },
+   "dns_response_count": 3,
+   "probe_dns_answered": true,
+   "runtime": {
+    "commit": "6647ee1b0f923af638447b461299b08086451a7a",
+    "binary_sha256": "4a6f80609a29a68a3b9a2dc344f926b93bf5874fb5f4a6f5ce53a090c1443c38",
+    "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+    "board": "m5stack-tab5-auto"
+   },
+   "terminal_state": "stopped",
+   "evidence_zip_sha256": "a66147b0cd39941cfd4abde046b1dc8646b701530e772905968d7a5c31973df0",
+   "effective_flash_sha256": "774469e147c83401c1421b30bda7d1efcc98736a8c3aaa5fd76b5378207e133f",
+   "nvs_source_artifact_modified": false,
+   "ethernet_pcap_sha256": "bd49a434478200c06ab9ffb6959dcbbd38ab1d73ccf71e1f91bc87a513b32ff7",
+   "verdict": "PASS"
+  },
+  {
+   "device": "tough",
+   "path": "composed",
+   "input_sha256": "a2259d52fdb8eae97be56a2b0d72c321153aa426d8c518d70c5836b7015d9381",
+   "firmware_sha256": "75a656bacc737eae62c6be1c337a2f3841200204418232367864c1fe9cb64284",
+   "network": "CONFIGURED",
+   "network_mode": "restricted",
+   "egress_policy": "deny-all",
+   "dhcp": {
+    "discover": 1,
+    "offer": 1,
+    "request": 1,
+    "ack": 1
+   },
+   "dns_response_count": 1,
+   "probe_dns_answered": true,
+   "serial_redacted": [
+    "WIFI_PROBE True ('[virtual address]', '[virtual address]', '[virtual address]', '[virtual address]')",
+    "WIFI_DNS [virtual address]"
+   ],
+   "runtime": {
+    "commit": "6647ee1b0f923af638447b461299b08086451a7a",
+    "binary_sha256": "03f4fa6456ad922ca5ba4c391fc04504230db6965043dd13eddf566117a44c42",
+    "rom_sha256": "920b70635440517866aab2230964a570d2cf2b676658d93c52fbac108c1cca31",
+    "board": "m5stack-tough"
+   },
+   "terminal_state": "stopped",
+   "evidence_zip_sha256": "a4e1aea1da99bf3ae441b7f1ef58bed3a1f295eec981c676fdc8fd2ea864f039",
+   "effective_flash_sha256": "eac851ce303e29f22863c33880a4796b57fc079b04a207cff0615db00636236e",
+   "nvs_source_artifact_modified": false,
+   "ethernet_pcap_sha256": "b7111e8812ff14c3ade135d17b5ad926efd5d58bb2cd2d03cd448e990a18b395",
+   "verdict": "PASS"
+  },
+  {
+   "device": "unit-c6l",
+   "path": "composed",
+   "input_sha256": "3d85b7a56137ce953176ab12f789244ac22ff2c6c4c7e16afafd171ce3f36022",
+   "firmware_sha256": "910aeb217357547390a6d34d5fdd37067226f1aa4cc6d0a51d4e6a5e58529d49",
+   "network": "CONFIGURED",
+   "network_mode": "restricted",
+   "egress_policy": "deny-all",
+   "dhcp": {
+    "discover": 1,
+    "offer": 1,
+    "request": 1,
+    "ack": 1
+   },
+   "dns_response_count": 1,
+   "probe_dns_answered": true,
+   "serial_redacted": [
+    "WIFI_PROBE True ('[virtual address]', '[virtual address]', '[virtual address]', '[virtual address]')",
+    "WIFI_DNS [virtual address]"
+   ],
+   "runtime": {
+    "commit": "6647ee1b0f923af638447b461299b08086451a7a",
+    "binary_sha256": "03f4fa6456ad922ca5ba4c391fc04504230db6965043dd13eddf566117a44c42",
+    "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+    "board": "m5stack-unit-c6l"
+   },
+   "terminal_state": "stopped",
+   "evidence_zip_sha256": "a92f50821670a2caf2316dc6515f42274355c808f4597834d568d3b7fd7615d0",
+   "effective_flash_sha256": "87afd25e58145fd321e31908650195be811e692f0d1b82aee108a1ab513c90b8",
+   "nvs_source_artifact_modified": false,
+   "ethernet_pcap_sha256": "4f2b10dd16f4f84c7fd2f9f0041c22471f7ed2fd44a42302aba164fbff975842",
+   "verdict": "PASS"
+  }
+ ]
+}

@@ -1,6 +1,6 @@
 # 项目 Backlog
 
-日期：`2026-12-09`
+日期：`2026-12-10`
 
 本文是未完成工作、依赖和验收条件的唯一队列。当前能力见
 [项目当前状态](project-status.md)，运行历史和精确身份见
@@ -90,6 +90,7 @@ Linux/浏览器及其它安全模式仍需各自证据，不能从 HTTP PASS 外
 | `RUNTIME-03` | 已完成（virtual-device stock startup） | stock startup 已完成；setup/REPL 与任意 legacy application 由 `API-01` 跟踪 | 保持 normal-WDT startup 与 shared bus 回归，不重开已关闭的 TG0 stage-1 子问题 |
 | `RUNTIME-06` | 已完成（virtual-device） | virtual-device ESP-NOW 已完成；物理 controller/RF 边界不继承 | 原生及 wrapper 的 key、peer、replay、路由与生命周期证据保留在台账 |
 | `NET-04` | 阻塞（跨主机） | 在第二台物理执行主机就绪后验证 esp32sim executor/reattach 与 evidence 复制 | 断连和 drain 有确定终态；旧 lease 与错误 evidence binding fail closed |
+| `NET-08` | 进行中 | 补 CoreMatrix、Core P4X 对应的无线模型并验证无 UIFlow2 参考镜像机型 | 每个板型走实际来宾驱动验收入网、DHCP、DNS 与关闭负控 |
 | `CORE2-02` | 已退役（QEMU） | 2026-12-09 退役。物理测量边界仍包括 `PSRAM/cache timing` | 历史九实例 FAIL 保留；esp32sim 对应容量未验证 |
 | `FW-01` | 进行中 | guest filesystem 运行态 ACL、完整源码/依赖许可和法律审批 | 镜像属性、service ACL、guest 强制执行分开；不支持配置 INVALID，unknown 不升 PASS |
 | `FW-02` | 阻塞（真机与授权） | 补权威 live eFuse、公钥和获准的生产 key 流程 | 真机 trust root 与 anti-rollback 执行有证据；敏感值不入库 |
@@ -187,6 +188,19 @@ stock startup 已关闭；其 WDT/shared bus、stateful SSI、dual-SPI、DPORT�
 - StopWatch/StickS3 的 stock internal-controller BLE 仍开放；Core2 native-HCI 或 matching/candidate 通过不转授这些路径。
 
 ## P0：网络与 worker
+
+### NET-08 · 默认 Wi-Fi 剩余设备和固件
+
+- CoreMatrix（C61）需要 Wi-Fi MAC/PHY 和 DMA/IRQ 数据路径，然后用官方
+  UIFlow2 验收关联、DHCP、模拟 DNS 和关闭负控。
+- Core P4X 的 Wi-Fi 依赖选配 C6。补齐该模块、板级 SDIO、复位及 ESP-Hosted，
+  用同一 P4/C6 组合验收来宾连接和关闭负控。
+- M5Stick、StickT2、TimerCamera 缺少对应 UIFlow2 参考镜像。原生 AP 默认可用，
+  尚需用设备兼容的公开固件验证 STA。CardputerZero 的 Linux 无线由 CZ-01 跟踪。
+- 针对有已保存配置或其他 NVS 版本的 UIFlow2，继续验证受控更新与加密配置。
+  保留用户设置和显式关闭，沿用受限出站策略。
+
+[逐设备审计与测试](evidence/2026-12-10-default-wifi/README.md)。
 
 ### NET-04
 

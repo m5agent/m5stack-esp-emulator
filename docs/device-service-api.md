@@ -164,14 +164,41 @@ and reach the guest through I2S RX DMA. `speaker_capture=true` retains
 bounded mono s16le output through `GET /sessions/{id}/audio.pcm`; use
 `format=metrics` to read the captured sample rate and signal metrics.
 
-Omit `network` for an offline guest. `network={"profile":"esp32sim-sta",
-"ssid":"example","psk":"","policy":{"isolation":"trusted-host"}}` enables
-the virtual AP, host NAT and Ethernet PCAP. Runtimes advertising
-`net-restricted` also accept `network={"profile":"esp32sim-sta","mode":"restricted",
-"ssid":"example"}` for the virtual AP and its guest-local DHCP, DNS and SNTP.
-Restricted mode disables host NAT and accepts no host policy. Namespace and
-QEMU-specific network fixtures require their advertised runtime. Use trusted
-firmware when enabling NAT. Verify association and traffic through the guest.
+#### Native default Wi-Fi
+
+When `GET /devices` advertises `native_network.default_station`, an esp32sim
+session with omitted `network` starts an open virtual AP named `esp32sim`.
+This covers the modeled ESP32, S3 and C6 radios and Tab5's ESP-Hosted C6 sidecar.
+Set `network: null` to start offline. The Device Service workbench exposes the
+same choice as **连接虚拟 Wi-Fi**. An absent capability indicates that this
+default is unavailable for the selected runtime.
+
+The AP supplies virtual DHCP, DNS and SNTP through the modeled guest
+controller. Restricted mode denies all host egress, including host LAN and
+internet access, and does not open listeners. Default activation lets firmware
+see and use this local network. Cloud registration and internet requests
+require their existing explicit network paths. The session network endpoint's
+`CONFIGURED` status means the AP is configured. Use the same guest's
+`WLAN.isconnected()`, IP readback or Ethernet PCAP to confirm a connection.
+
+For recognized UIFlow2 application bytes with a recognized blank factory
+NVS layout, the service adds the virtual SSID and password only to the
+session-owned Flash copy. Cached and uploaded firmware bytes stay immutable.
+Stock UIFlow2 reads the saved settings using its own boot flow. The service's
+generated `boot.py` for source composition and native live programming reads the
+same NVS and starts the guest station. Two exact stock v2.5.5 images for
+Atom Echo and AtomU use the firmware's network-only boot option because their
+normal menu requires a missing M5Things module. Caller-supplied boot code controls its
+own startup. Existing configured, encrypted and unrecognized NVS is preserved
+and can require guest-side Wi-Fi setup.
+
+For an alternate virtual SSID and optional WPA2 password, send
+`network={"profile":"esp32sim-sta","mode":"restricted","ssid":"example","psk":"example-pass"}`.
+The same values are used for the AP and eligible UIFlow2 session settings.
+Restricted mode accepts no host policy. Explicit NAT still requires
+`network={"profile":"esp32sim-sta","policy":{"isolation":"trusted-host"}}`.
+Use trusted firmware for that existing opt-in mode. Namespace and legacy
+network fixtures require their advertised runtimes.
 
 NanoC6 and Nesso N1 also accept `network={"profile":"esp32sim-softap",
 "mode":"restricted","ssid":"guest-ap","psk":"example-pass"}` on the
@@ -187,8 +214,9 @@ and the returned JPEG SHA-256 when capture succeeds.
 
 CoreS3 `program_mode="uiflow-live"` uses the existing UART0 bootstrap and
 same-guest source/package routes. The runtime sends and receives bytes through
-the guest UART model. Cloud startup and managed Preview continue to select
-their QEMU lanes. Binary `main.mpy` admission still requires a session-local
+the guest UART model. Managed Preview supports an explicit `runtime="esp32sim"`;
+its existing default remains `qemu`. The explicit legacy cloud startup uses
+`qemu-wifi`. Binary `main.mpy` admission still requires a session-local
 guest loader proof.
 
 An esp32sim CoreS3 session with the `module-llm` capability accepts
@@ -671,8 +699,10 @@ and [Fetch Metadata request context](https://w3c.github.io/webappsec-fetch-metad
 Both accepted local requests and verified active/rotation tokens share the
 server principal `local-control`. A body cannot declare owner; this remains a
 shared local control scope, without tenant isolation.
-`POST /previews` accepts `device_id`, optional `runtime="qemu"`, `units` and
-`ttl_seconds` (30–3600, default 300). It requires one `Idempotency-Key` header
+`POST /previews` accepts `device_id`, optional `runtime` (`qemu` by default
+or `esp32sim` on admitted devices), `units` and `ttl_seconds`
+(30–3600, default 300). An esp32sim Preview accepts `network: null` to opt out
+of default Wi-Fi. It requires one `Idempotency-Key` header
 (1–128 printable ASCII characters without whitespace) and returns 202 plus
 Location. Poll GET until `state=ready`. Assembly and reference SHA are frozen
 before allocation; a managed binding is persisted before session publication.
@@ -1603,7 +1633,8 @@ Important fields:
   review-sta admission. The generic `features.network` flag remains false for
   Tab5, which reports `network_review.network=unsupported`. For Core2, the
   explicit `qemu-wifi`, `qemu-unified` and `core2-native-hci` profiles remain
-  separate network paths.
+  separate network paths. Check `native_network.default_station` for default
+  restricted STA in esp32sim, including Tab5's ESP-Hosted path.
 - `network_review.network` is `supported` or `unsupported` with an optional
   `reason` (`backend_unavailable`, `no_review_sta_model`). When supported,
   `native_network.review_sta` carries the same profile description as

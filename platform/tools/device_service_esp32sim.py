@@ -70,6 +70,9 @@ class Board:
     def has_review_sta_radio(self):
         return self.chip_id in {0, 9, 13}
 
+    def supports_default_station(self, features):
+        return (self.has_review_sta_radio or self.is_tab5) and "net-restricted" in features
+
     @property
     def repl_console(self):
         return self.repl
@@ -304,6 +307,14 @@ def validate_memory(board, data, psram):
     partition_end = max((p["offset"] + p["size"] for p in partitions), default=0)
     if len(data) > board.flash or (declared is not None and (partition_end > declared or declared > board.flash)):
         raise ServiceError("firmware_flash_mismatch", "Firmware flash layout exceeds the esp32sim board capacity", 422)
+
+
+def is_restricted_station_request(value):
+    return (
+        isinstance(value, dict)
+        and value.get("profile", "esp32sim-sta") == "esp32sim-sta"
+        and value.get("mode") == "restricted"
+    )
 
 
 def parse_network(value, *, restricted_supported=False, softap_supported=False, review_sta_supported=False):
