@@ -294,6 +294,12 @@ QMP 图标区域一致。后续同一镜像的 300 ms 接触有实际虚拟时�
 [原生扫描周期与原版读回](../tests/firmware/paper_runtime/gt911_scan/summary.json)
 [冻结固件、总线记录与同帧对照](evidence/2026-11-18-papers3-browser-gt911/README.md)
 
+### Tab5 USB Host MSC 的 Device Service 接入
+
+esp32sim 已通过 Tab5 DWC2 的 USB MSC 枚举、SCSI READ(10) 扇区对比和来宾拔盘事件。
+镜像通过会话 artifact 绑定，运行中可拔插。原版 MSC 应用、USB device 模式及
+实体接口仍需各自取证。[固定固件和运行时证据](evidence/2026-12-11-tab5-usb-msc/summary.json)。
+
 ### Tab5：最新原版应用的旧 P4 CLIC 与 DSI PHY
 
 [11 月 16 日同原版复验](evidence/2026-11-16-tab5-original-startup/README.md)在 0.50.0 确认 CarPlay 板型探测和 M5TabOS USB DWC 断言。两份原版在 1.0.0 的同 CSR 单步进入异常向量。新版 I2C part 可扩展板级器件，闭环仍需兼容旧 P4 CSR 的后端。USB device 模型及独立的触摸读取错误修复均未提供本路径所需的 guest USB host 或 BSP 探测数据面。

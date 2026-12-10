@@ -104,7 +104,7 @@ Linux/浏览器及其它安全模式仍需各自证据，不能从 HTTP PASS 外
 | `SVC-01` | 阻塞（跨主机） | 补 esp32sim 跨主机接管与连续 evidence；单机接管可独立验证 | ownership 完全匹配才 adopt；重启后接管或明确失败，不产生假 running |
 | `SVC-02` | 待做 | warm pool、队列/配额、对象存储、审计、多租户隔离和容量指标 | 资源及 GC 可观测；不可信固件使用 disposable VM/copy-on-write，namespace 不是恶意代码沙箱 |
 | `SVC-03` | 进行中 | 继续提取请求解析/运行参数，再拆 store、runtime adapter、evidence collector 与生命周期/HTTP 编排 | 每步只移动一个可回滚边界，保持 API、错误码、参数、历史恢复和 evidence 契约 |
-| `TAB5-01` | 进行中 | 验证 USB MSC 和其它原版控制器 | 同固件经对应控制器和来宾应用完成验收 |
+| `TAB5-01` | 进行中 | 验证原版应用的 USB MSC 和其它控制器 | 同固件经对应控制器和来宾应用完成验收 |
 | `UI-01` | 待做 | 逐设备结构、材质、hitbox 和截图阈值；host 接入战役不重开 | 逐设备视觉回归；仅视觉/组合件不继承独立 host 或硬件结果 |
 | `UI-02` | 进行中 | 更多固定固件、浏览器性能/长期稳定性及逐固件 CPU、输入、存储与复位缺口 | 同 Flash/runtime/profile/input/frame 绑定；native 或 compiled_profiles 不授浏览器 PASS |
 | `UI-03` | 进行中 | 正式托管同版本完整串行门禁、独立 HTTPS 编辑器/输入与偶发启动/复位故障 | 保留真实输入、输出、清场和历次失败；局部 HTTPS 例不覆盖全设备 |
@@ -164,7 +164,7 @@ CoreS3 已通过原始 I2C 寄存器验证。后续以修正后的官方驱动�
 | UIFlow2 WebREPL | 修复云端未回复标准 WebSocket control Ping/Pong；用原 BIN 跨多个超时周期复验。身份、配对码或文本心跳通过不关闭 | [断开方向回放](validation-ledger.md#2026-11-19-uiflow2-webrepl-断开方向回放) |
 | [#216](https://github.com/m5agent/m5stack-esp-emulator/issues/216) Nesso/Launcher/RFID | 原 BIN 不继承 Launcher 重建触摸修复。定位原版 TWDT/IDLE 未喂狗与载荷长度处理，验证真实 PN532Killer 应答、标签读取及独立 Zigbee 数据面；保留有效/错校验 UART1 对照 | [当前原版](../tests/firmware/esp32c6_mwdt_clock/current-main-rfid-summary.json) · [M5GFX #416](https://github.com/m5stack/M5GFX/pull/416) |
 | [#223](https://github.com/m5agent/m5stack-esp-emulator/issues/223) StackChan UserDemo/GPT | 当前公开包仍是已失败原 BIN；发布含官方 ESP-IDF I2C 修复的新包并按新身份验收动画、触摸和 UART 舵机。重建正控不关闭原包 FAIL，不用模拟器延时或改原 BIN 隐藏 SDK 竞态 | [问题与原版证据](validation-ledger.md) |
-| [#226](https://github.com/m5agent/m5stack-esp-emulator/issues/226) Maker Fighter USB Host | esp32sim 已用原版验证 HID 枚举、报告及菜单；USB MSC 的枚举、数据和应用语义仍待验证。冻结后端的 DWC 条件已退役 | [已有能力接口对照](https://github.com/m5agent/agent-work-logs/blob/cb240b4d96bfa470ff7aa19926c8c9f74931a418/records/esp-emulator/2026-11-14-p4-v1-originals/followups/2026-11-18-maker-fighter-dwc-self-check/followups/2026-11-18-maker-fighter-host-setup/followups/2026-11-18-tab5-226-usb-host-capability/README.md) |
+| [#226](https://github.com/m5agent/m5stack-esp-emulator/issues/226) Maker Fighter USB Host | esp32sim 已用原版验证 HID 枚举、报告及菜单。独立探针已验证 USB MSC 枚举、块读取和拔盘，原版 MSC 应用仍待验证。冻结后端的 DWC 条件已退役 | [已有能力接口对照](https://github.com/m5agent/agent-work-logs/blob/cb240b4d96bfa470ff7aa19926c8c9f74931a418/records/esp-emulator/2026-11-14-p4-v1-originals/followups/2026-11-18-maker-fighter-dwc-self-check/followups/2026-11-18-maker-fighter-host-setup/followups/2026-11-18-tab5-226-usb-host-capability/README.md) |
 | PaperColor | 定位原版 xTaskPriorityDisinherit 的完整锁操作与共享外设事务；#217 宿主竞争、#220 USB 子路径修复均不关闭 guest 断言 | [无 USB 原版对照](validation-ledger.md#2026-11-19-papercolor-原版启动互斥锁断言) |
 | Nesso N1 中断 | BMI270 数据/运动事件与 IRQ 使能，FT6336 模式/脉冲/扫描时序，NMI/source 31、睡眠唤醒/滤波须各经原驱动、真实控制器输入和复位对照；普通 GPIO source 30 不关闭 | [已有 GPIO 路径](evidence/2026-11-14-c6-gpio-irq/README.md) |
 | StickC Plus2 / Honeypot | 分别验收 BLE HID 数据面，以及 AP 关联/HTTP 数据面；JIGGLER 看门狗或配置控制台通过不转授这些功能 | [原版边界](evidence/2026-11-14-native-identity-delivery/README.md) |
@@ -330,7 +330,9 @@ API、错误码、运行参数、历史和 evidence 不回归，按受影响工�
 
 esp32sim 已通过原版 v2.5.4 GT911/ILI9881C 离线主页和 ADC 触摸，以及原版
 Maker Fighter HID 枚举、报告与菜单。原版 v2.5.4/v2.5.5 的 DSI RX FIFO
-复验见[验证台账](validation-ledger.md#2026-12-09-tab5-原版-dsi-rx-fifo)。继续同原版验收
+复验见[验证台账](validation-ledger.md#2026-12-09-tab5-原版-dsi-rx-fifo)。
+Device Service 的 [USB MSC 探针](evidence/2026-12-11-tab5-usb-msc/summary.json)
+通过只读镜像挂载、扇区回读与拔盘。继续同原版验收
 动态 I2C/RTC/IMU/INA226/PI4IOE/IP2326、I2S/PCM、CSI、USB MSC、SDIO 与
 P4↔C6 ESP-Hosted 网络。继续原版 Camera、ESP-NOW 和其他 Tab5 板型路径。
 冻结 esp-emu 的 CLIC/DSI PHY、Part 回填和 DWC 子路径于 2026-12-09 退役。

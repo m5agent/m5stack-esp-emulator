@@ -52,6 +52,12 @@ The [CoreS3 stock REPL case](../../firmware/cores3_stock_repl/README.md) exercis
 `GET /sessions/{id}/serial?channel=usb-cdc`. It binds the prompt and command output
 to the original launcher, USB endpoints, QOM touch reports, and evidence ZIP.
 
+The [Tab5 USB MSC case](../../firmware/tab5_usb_msc/README.md) exercises image
+upload, creation with `usb_msc_image_artifact_id`, and `usb-msc` attach and
+detach inputs. It checks an exact SCSI sector and the guest's removal event.
+The safe sweep checks rejection of a malformed artifact ID without creating
+a session.
+
 For the [device-capabilities receipt](device-capabilities-summary.json), use a
 fresh owned authenticated service for each backend configuration. Query the
 device detail and capabilities endpoints with a valid Xtensa backend, a missing

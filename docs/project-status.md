@@ -366,7 +366,7 @@ CoreS3 无 DinBase、单层直连 HUB 的紧凑附件布局已加入全尺寸展
 | `FW-01`、`FW-02`、`FW-03` 固件审查 | Manifest/WebBurner、capability、文件系统、SD/NVS、SBOM/许可声明、Secure Boot v2 镜像分析；Device Service API `1.51.0` 的外部 runtime ACL/执行策略 | Guest filesystem 自身 ACL、完整许可/法律审批、Live eFuse/生产 key、真实云端业务、更多固件族 | 静态扫描、service runtime ACL、签名数学和包内摘要自洽分别成立，均不等于 guest 文件权限、设备 trust root 或生产沙箱 |
 | `RUNTIME-02` C6 Zigbee | 原版 NanoC6 light 通过 IEEE 地址一致性、加入、On/Off、ZDO 离网、重入及蓝灯验证。旧后端的 `RUNTIME-01` Flash/PMP、`RUNTIME-04` ATECC608 初始化和 `RUNTIME-05` WPA2 已关闭。[证据](evidence/2026-12-09-nanoc6-zigbee/summary.json) | 其他 C6 固件和 Wi-Fi/BLE 共存各需独立夹具 | 冻结后端的历史结果保留 |
 | `SVC-01`、`SVC-02`、`SVC-03` | durable queue、HMAC、TLS/mTLS、rotation、trusted-host restart/reattach、companion recovery；`SVC-03` 已拆出 `ServiceError`、首批 parser、QEMU/runtime 内存策略、私有 env 脱敏、network policy/CNAME parsing、设备规格/profile 加载、storage/NVS、esp-emu network execution 和 QEMU WiFi security/env 语义，并保持 re-export | namespace-managed/Tab5/cross-host companion、warm pool、其余请求解析/runtime/evidence/session 拆分 | 单机恢复不能继承为跨主机迁移或生产调度 |
-| `TAB5-01` / `UI-01` / `CZ-01` | Tab5 esp32sim 有原版显示、DSI RX FIFO 回读、触摸和 HID 子集。[原版 DSI 证据](validation-ledger.md#2026-12-09-tab5-原版-dsi-rx-fifo) Linux ARM64 有独立子集，StopWatch 为参考外壳 | 其它原版控制器、逐设备视觉回归、CardputerZero 收尾 | 按固件、板型和控制器验收 |
+| `TAB5-01` / `UI-01` / `CZ-01` | Tab5 esp32sim 有原版显示、DSI RX FIFO 回读、触摸和 HID 子集。Device Service 已验证 USB MSC 只读镜像、扇区回读和拔盘。[MSC 探针证据](evidence/2026-12-11-tab5-usb-msc/summary.json) · [原版 DSI 证据](validation-ledger.md#2026-12-09-tab5-原版-dsi-rx-fifo) Linux ARM64 有独立子集，StopWatch 为参考外壳 | 其它原版控制器、逐设备视觉回归、CardputerZero 收尾 | 按固件、板型和控制器验收 |
 
 ## 能力状态
 

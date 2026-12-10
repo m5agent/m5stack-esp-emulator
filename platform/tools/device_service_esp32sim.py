@@ -610,6 +610,11 @@ STICKS3_MONITOR_FEATURE = "sticks3-monitor-probe"
 STICKS3_MONITOR_FIRMWARE_SHA256 = "84582c9b4179b11a6d7fc1e918731e44b066f24ea7fbbfe6f9516a910c44b653"
 
 
+USB_MSC_FEATURE = "tab5-usb-msc"
+USB_MSC_SECTOR_BYTES = 512
+MAX_USB_MSC_BYTES = 64 << 20
+
+
 BLE_LINK_FEATURE = "c6-ble-link-layer"
 BLE_LINK_PATH = "/machine/soc/ble"
 BLE_UUID = re.compile(r"(?:[0-9a-fA-F]{32}|[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12})")
@@ -642,7 +647,7 @@ def ble_input_command(payload):
 def spawn_command(installation, board, fd, flash, *, sd=None, cam=None, mic=None, network=None,
                   pcap=None, flash_readback=None, sd_initially_ejected=False, grove_tmp105=False,
                   stereo_capture=False, fixture_fd=None, fixture_mac=None, portal_mac=None,
-                  hci_port=None, ble=None, station_mac=None):
+                  hci_port=None, ble=None, station_mac=None, usb_msc_image=None):
     rom = installation.rom.with_name(p4_rom_name(flash)) if board.is_tab5 else installation.board_rom(board)
     command = [
         str(installation.binary_for(board)), "--board", board.name, "--rom", str(rom),
@@ -713,7 +718,8 @@ def spawn_command(installation, board, fd, flash, *, sd=None, cam=None, mic=None
         # used by the upstream Tab5 WLAN regression fixture.
         options.append(f"stub={lock['bb_init']}=0")
         command += ["--coproc", "c6:" + ",".join(options)]
-    for flag, path in (("--sd-rw", sd), ("--cam-image", cam), ("--mic-wav", mic)):
+    for flag, path in (("--sd-rw", sd), ("--cam-image", cam), ("--mic-wav", mic),
+                       ("--usb-msc-image", usb_msc_image)):
         if path is not None:
             command += [flag, str(path)]
     if flash_readback is not None:
@@ -842,6 +848,13 @@ def input_command(device, payload, *, board=None):
         if action not in {"down", "up"}:
             raise ServiceError("invalid_input", "touch-contact requires down or up", 400)
         return "contact", (contact, x, y, int(action == "down")), settle
+    if device == "tab5" and kind == "usb-msc":
+        if payload.keys() <= {"kind", "action", "settle_seconds"}:
+            if action == "attach":
+                return "usb-msc", ("fs",), settle
+            if action == "detach":
+                return "usb-unplug", (), settle
+        raise ServiceError("invalid_input", "USB MSC requires attach or detach", 400)
     if device == "tab5" and kind == "usb-hid":
         if action == "attach" and payload.get("device") in ("keyboard", "gamepad"):
             return "usb-hid", (payload["device"],), settle

@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-11",
+  "runtime": "esp32sim",
+  "validation": "virtual-device validation",
+  "firmware_build": {
+    "board_package": "m5stack:esp32@3.3.10-a",
+    "fqbn": "m5stack:esp32:m5stack_tab5",
+    "source": "tools/tab5-msc-probe/msc_sector",
+    "elf_sha256": "1e570de180c01920c2bf275dd2f0855069874e2ac9c3a169a0e16df1a1a1e882"
+  },
+  "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+  "msc": {
+    "status": "PASS",
+    "device": "tab5",
+    "validation": "virtual-device validation",
+    "runtime_commit": "ac8566ecc3c51f69a504a8cb6f61de583e1dfc61",
+    "runtime_binary_sha256": "6afddb9fd45a935b7fba004fef3a63f7daaf6534a614c7f41c967ee99f7623ee",
+    "runtime_rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+    "board": "m5stack-tab5-auto",
+    "firmware_artifact_sha256": "2b9d6c55f0708accd803de16a20a14768f598ee57a62ccdc85170eacdb0345ac",
+    "firmware_sha256": "2b9d6c55f0708accd803de16a20a14768f598ee57a62ccdc85170eacdb0345ac",
+    "image_sha256": "5bd764d0b98ca3dc138871bcb2c6b55833eaed74515b636a2c578cc1e9c401c3",
+    "image_bytes": 4096,
+    "sector_4_sha256": "44e995c3d190d2333a86c96d9c089050039119d1a941caf3d33237eb0da7506b",
+    "input": [
+      {
+        "kind": "usb-msc",
+        "action": "attach"
+      },
+      {
+        "kind": "usb-msc",
+        "action": "detach"
+      }
+    ],
+    "serial_markers": [
+      "MSC_PROBE_READY",
+      "MSC_ENUMERATED",
+      "MSC_READ_SECTOR_4_OK",
+      "MSC_REMOVED"
+    ],
+    "controller_transfers": [
+      "[usb-hcd] addr=1 ep=2 out 31/31 bytes",
+      "[usb-hcd] addr=1 ep=1 in 512/512 bytes",
+      "[usb-hcd] addr=1 ep=1 in 13/512 bytes"
+    ],
+    "evidence_zip_sha256": "32b88357a3436f294e73ef01d71e31a92f7266a8476fff699b4291dd36d8a3d6",
+    "cleanup": {
+      "stopped": true,
+      "flash_retained": false,
+      "lease_active": false
+    },
+    "capture_time": "2026-12-10T18:29:29.238393+00:00",
+    "probe_ready_count": 1
+  },
+  "limits": {
+    "physical_usb": "NOT RUN",
+    "browser_wasm_guest": "NOT RUN",
+    "guest_msc_file_system": "NOT RUN",
+    "usb_device_mode": "NOT RUN"
+  },
+  "hid_control": {
+    "status": "PASS",
+    "device": "tab5",
+    "runtime_variant": "gt911-ili9881c",
+    "firmware_artifact_sha256": "d96962362b262bcc4e5abcf6a720a2de1a53f0869c87916fd3f798eb845e08b6",
+    "firmware_sha256": "4da826b590d879ccb7728b20257c1847a8093868eb2752600994f1242438bdeb",
+    "runtime_commit": "ac8566ecc3c51f69a504a8cb6f61de583e1dfc61",
+    "runtime_binary_sha256": "6afddb9fd45a935b7fba004fef3a63f7daaf6534a614c7f41c967ee99f7623ee",
+    "runtime_rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+    "serial_marker": "usb: joystick connected: (no name) (1209:0001, HID, 8 buttons)",
+    "hid_interrupt_in_count": 6,
+    "evidence_zip_sha256": "ddced97317a3155f1b1570d54e79d382e81f6d10dc3e03117986dcc40e667481",
+    "unbound_msc_attach_http_status": 409,
+    "cleanup": {
+      "stopped": true,
+      "flash_retained": false,
+      "lease_active": false
+    },
+    "capture_time": "2026-12-10T18:57:03.370477+00:00",
+    "frames": [
+      {
+        "screen": "PRESS START",
+        "sha256": "2ddbbd01d5b4458e87a877628470257c37eec2b4a28f87813220e5888a0b4974"
+      },
+      {
+        "screen": "ARCADE / TAG BATTLE / TRAINING / SETTING",
+        "sha256": "469dc843723708bf5ba5fab735760099326f9f13df51c28c586e719e646362c1"
+      },
+      {
+        "screen": "PLAYER SELECT",
+        "sha256": "305b32003f9e6255f44ad5ac469bab30b9bd2cdfa5bea5ea6812f03fbfc8d9f3"
+      }
+    ]
+  },
+  "hid_initial_attempt": {
+    "http_status": 400,
+    "code": "invalid_runtime_variant",
+    "guest": "NOT RUN"
+  }
+}

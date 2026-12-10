@@ -1147,7 +1147,9 @@ def detect_runtime_model_gaps(
         # incomplete backends. A working host init on 1.1.0 has no such assertion.
         catalog = json.loads((ROOT / "platform/peripherals/catalog.json").read_text())
         controller = catalog["models"].get("usb-host-p4-dwc", {})
-        if controller.get("status") in {"planned", "partial"}:
+        # The frozen backend does not inherit an esp32sim controller result.
+        status = controller.get("runtime_status", {}).get(runtime, controller.get("status"))
+        if status in {"planned", "partial"}:
             gaps.append({
                 "code": "tab5_usb_dwc_not_modeled",
                 "scope": "tab5-esp-emu",

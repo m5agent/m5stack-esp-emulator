@@ -1582,12 +1582,17 @@
       "capabilities": [
         "usb-host"
       ],
-      "status": "partial",
+      "status": "simulated",
+      "runtime_status": {"qemu": "partial"},
       "injection": [
-        "guest-mmio"
+        "device-service-usb-hid-input",
+        "device-service-usb-msc-artifact",
+        "device-service-usb-msc-input"
       ],
-      "data_plane": "With esp-emu 1.1.0, the original Maker Fighter guest reads the DWC core identity, enables DMA, powers the root port, registers a USB host client and waits for events.",
-      "blocker": "No documented USB endpoint attachment is available on the native P4 backend. External-device connect, HID/MSC enumeration and transfers are unverified."
+      "data_plane": "Tab5 esp32sim models the DWC2 root port, control transfers and DMA host channels for HID interrupt-IN and USB MSC bulk-only transport. The full-speed MSC target serves READ(10) blocks from a read-only raw image.",
+      "tested_devices": [
+        "tab5"
+      ]
     },
     "usb-hub-gl852g": {
       "kind": "usb-hub",
@@ -3303,10 +3308,6 @@
           "reason": "PA enable is known, but the Tab5 ES8388-to-NS4150B PCM path cannot be captured without P4 I2S"
         },
         {
-          "model": "usb-host-p4-dwc",
-          "reason": "The DWC controller starts with a powered, disconnected root port. External-device attachment, enumeration and transfers remain unverified."
-        },
-        {
           "model": "ip2326",
           "reason": "PI4IOE CHG_STAT/CHG_EN and Power.isCharging() decode pass for charging (0x00) and discharging (0x40), but no IP2326 analog current/termination state machine or hot state injection exists; changing state requires a new emulator launch"
         }
@@ -3405,7 +3406,7 @@
         {
           "id": "usb-host",
           "model": "usb-host-p4-dwc",
-          "status": "partial"
+          "status": "simulated"
         },
         {
           "id": "rs485",

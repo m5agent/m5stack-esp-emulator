@@ -302,6 +302,7 @@ class Esp32SimTests(unittest.TestCase):
             session.storage_config = {}
             session.network_config = {}
             session._camera = session._mic = session._capture_speaker = session._ble_config = None
+            session._usb_msc_image_artifact_id = None
             session._unix_wifi_peer = session._radio_slot = session.hci_port = session.control = None
             session.program_transport = session.storage_info = False
             session._persist_session = session._check_cancelled = Mock()
@@ -1163,6 +1164,67 @@ class Esp32SimTests(unittest.TestCase):
         self.assertEqual(installation.runtime_paths(board, {}), [
             folder / "esp32sim-p4", folder / "roms" / runtime.P4_REV3_ROM_NAME,
         ])
+
+    def test_tab5_usb_msc_session_preflight(self):
+        service = DeviceService.__new__(DeviceService)
+        service._stop = threading.Event()
+        service._lock = threading.RLock()
+        service.specs = load_device_specs()
+        service.artifacts = Mock()
+        payload = {"device_id": "tab5", "runtime": "esp32sim", "usb_msc_image_artifact_id": "a" * 64}
+        cases = (
+            ({"usb_msc_image_artifact_id": None}, "invalid_usb_msc_image", 400),
+            ({"usb_msc_image_artifact_id": "../disk.img"}, "invalid_usb_msc_image", 400),
+            ({"device_id": "corep4x"}, "not_supported_on_runtime", 409),
+            ({"runtime": "qemu"}, "not_supported_on_runtime", 409),
+            ({}, "invalid_usb_msc_image", 400),
+        )
+        with patch.object(runtime.Installation, "identity", return_value={"service_features": [runtime.USB_MSC_FEATURE]}):
+            for overrides, code, status in cases:
+                with self.subTest(overrides=overrides):
+                    service.artifacts.get.reset_mock()
+                    service.artifacts.get.return_value = {"size": 513}
+                    with self.assertRaises(ServiceError) as error:
+                        service.create_session({**payload, **overrides})
+                    self.assertEqual((error.exception.code, error.exception.status), (code, status))
+                    if overrides:
+                        service.artifacts.get.assert_not_called()
+                    else:
+                        service.artifacts.get.assert_called_once_with(payload["usb_msc_image_artifact_id"])
+            service.artifacts.get.return_value = {"size": runtime.MAX_USB_MSC_BYTES + 512}
+            with self.assertRaisesRegex(ServiceError, "64 MiB"):
+                service.create_session(payload)
+        with patch.object(runtime.Installation, "identity", return_value={}):
+            with self.assertRaisesRegex(ServiceError, "lacks Tab5 USB MSC"):
+                service.create_session(payload)
+
+    def test_tab5_usb_msc_commands_require_a_session_image(self):
+        session = Esp32SimDeviceSession.__new__(Esp32SimDeviceSession)
+        session.spec = SimpleNamespace(id="tab5")
+        session.board = runtime.TAB5_PANELS["auto"]
+        session.flash_info = {"runtime_identity": {"service_features": [runtime.USB_MSC_FEATURE]}}
+        session._usb_msc_image_artifact_id = None
+        attach = {"kind": "usb-msc", "action": "attach"}
+        detach = {"kind": "usb-msc", "action": "detach"}
+        for payload in (attach, detach):
+            with self.assertRaises(ServiceError) as error:
+                session.validate_input(payload)
+            self.assertEqual((error.exception.code, error.exception.status), ("unsupported_input", 409))
+        session._usb_msc_image_artifact_id = "a" * 64
+        self.assertEqual(session.validate_input(attach), {
+            "kind": "usb-msc", "op": "usb-msc", "args": ("fs",), "settle_seconds": 0.3,
+        })
+        self.assertEqual(session.validate_input({**detach, "settle_seconds": 0}), {
+            "kind": "usb-msc", "op": "usb-unplug", "args": (), "settle_seconds": 0,
+        })
+        with self.assertRaises(ServiceError) as error:
+            session.validate_input({**attach, "artifact_id": "b" * 64})
+        self.assertEqual((error.exception.code, error.exception.status), ("invalid_input", 400))
+        installation = runtime.Installation(Path("/asset/esp32sim"), Path("/asset/rom"), Path("/asset/manifest"))
+        image = Path("/session/disk.img")
+        with patch.object(runtime, "p4_rom_name", return_value=runtime.P4_ROM_NAME):
+            command = runtime.spawn_command(installation, session.board, 12, Path("/session/flash"), usb_msc_image=image)
+        self.assertEqual(command[command.index("--usb-msc-image") + 1], str(image))
 
     def test_tab5_chooses_revision_rom_from_p4_bootloader(self):
         with tempfile.TemporaryDirectory() as directory:

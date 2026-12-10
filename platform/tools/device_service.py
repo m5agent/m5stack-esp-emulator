@@ -11564,7 +11564,8 @@ class Esp32SimDeviceSession(DeviceSession):
 
     def __init__(self, *args, board=None, speaker_capture=False, speaker_recording_generation=None,
                  microphone_wav_artifact_id=None,
-                 camera_image_artifact_id=None, radio_slot=None, ble_config=None, **kwargs):
+                 camera_image_artifact_id=None, radio_slot=None, ble_config=None,
+                 usb_msc_image_artifact_id=None, **kwargs):
         self._ble_config = ble_config
         self.control = None
         self._radio_slot = radio_slot
@@ -11573,6 +11574,7 @@ class Esp32SimDeviceSession(DeviceSession):
         self._speaker_recording_generation = speaker_recording_generation
         self._mic = microphone_wav_artifact_id
         self._camera = camera_image_artifact_id
+        self._usb_msc_image_artifact_id = usb_msc_image_artifact_id
         self._audio_rate = None
         self._audio_finished = False
         super().__init__(*args, **kwargs)
@@ -11582,6 +11584,8 @@ class Esp32SimDeviceSession(DeviceSession):
 
     def _session_record(self):
         record = super()._session_record()
+        if self._usb_msc_image_artifact_id:
+            record["usb_msc_image_artifact_id"] = self._usb_msc_image_artifact_id
         if self._ble_config is not None:
             record["ble"] = self._ble_config
         if self._speaker_recording_generation:
@@ -11807,6 +11811,10 @@ class Esp32SimDeviceSession(DeviceSession):
                 sd=self.sd_card_image if self.storage_info else None,
                 cam=self.service.artifacts.path(self._camera) if self._camera else None,
                 mic=self.service.artifacts.path(self._mic) if self._mic else None,
+                usb_msc_image=(
+                    self.service.artifacts.path(self._usb_msc_image_artifact_id)
+                    if self._usb_msc_image_artifact_id else None
+                ),
                 network=self.network_config,
                 pcap=self.network_pcap if self.network_config and not cloud_egress else None,
                 station_mac=qemu_station_mac(self.id) if cloud_egress else None,
@@ -12019,6 +12027,8 @@ class Esp32SimDeviceSession(DeviceSession):
 
     def snapshot(self):
         result = super().snapshot()
+        if self._usb_msc_image_artifact_id:
+            result["usb_msc_image_artifact_id"] = self._usb_msc_image_artifact_id
         if self._ble_config is not None:
             result["ble"] = self._ble_config
         result["display_available"] = self.board.size is not None
@@ -12255,6 +12265,9 @@ class Esp32SimDeviceSession(DeviceSession):
                 command["op"] = "button-edges"
             return command
         op, args, settle = esp32sim.input_command(self.spec.id, payload, board=self.board)
+        if payload["kind"] == "usb-msc" and (
+                not self._usb_msc_image_artifact_id or not self._supports_service_feature(esp32sim.USB_MSC_FEATURE)):
+            raise ServiceError("unsupported_input", "USB MSC requires a session USB disk image", 409)
         return {"kind": payload["kind"], "op": op, "args": args, "settle_seconds": settle}
 
     def _inject_usb_cdc(self, payload, acl):
@@ -13545,7 +13558,9 @@ class DeviceService:
                     else None
                 ),
                 persist=False,
-                **({"ble_config": record.get("ble")} if session_class is Esp32SimDeviceSession else {}),
+                **({"ble_config": record.get("ble"),
+                    "usb_msc_image_artifact_id": record.get("usb_msc_image_artifact_id"),
+                    } if session_class is Esp32SimDeviceSession else {}),
                 **({"speaker_recording_generation": record.get("speaker_recording_generation")}
                    if session_class in {Tab5DeviceSession, Esp32SimDeviceSession} else {}),
             )
@@ -14574,6 +14589,10 @@ class DeviceService:
             not isinstance(microphone_artifact_id, str) or not _is_sha256(microphone_artifact_id)
         ):
             raise ServiceError("invalid_audio_fixture", "provide the SHA-256 microphone_wav_artifact_id", 400)
+        usb_msc_artifact_id = payload.get("usb_msc_image_artifact_id")
+        if "usb_msc_image_artifact_id" in payload and (
+                not isinstance(usb_msc_artifact_id, str) or not _is_sha256(usb_msc_artifact_id)):
+            raise ServiceError("invalid_usb_msc_image", "Provide a SHA-256 usb_msc_image_artifact_id", 400)
         uiflow_startup = parse_uiflow_startup(payload)
         program_transport = payload.get("program_transport")
         if program_transport not in (None, "uart-repl"):
@@ -14636,6 +14655,8 @@ class DeviceService:
         use_esp32sim = runtime == esp32sim.RUNTIME
         if use_esp32sim and device_id not in esp32sim.BOARDS:
             raise ServiceError("not_supported_on_runtime", "No esp32sim model for this device", 409)
+        if usb_msc_artifact_id and (not use_esp32sim or device_id != "tab5"):
+            raise ServiceError("not_supported_on_runtime", "USB MSC requires a native Tab5 session", 409)
         native_board = self._esp32sim_board(device_id) if use_esp32sim else None
         if "runtime_variant" in payload:
             variant = payload["runtime_variant"]
@@ -14679,6 +14700,8 @@ class DeviceService:
             # Validate the installed pin before any firmware preparation.
             native_identity = spec.esp32sim_installation.identity(native_board)
             native_features = native_identity.get("service_features", ())
+            if usb_msc_artifact_id and esp32sim.USB_MSC_FEATURE not in native_features:
+                raise ServiceError("not_supported_on_runtime", "The pinned runtime lacks Tab5 USB MSC", 409)
             if ble_config is not None and esp32sim.BLE_LINK_FEATURE not in native_features:
                 raise ServiceError("not_supported_on_runtime", "The pinned runtime lacks C6 BLE link-layer support", 409)
             if units and device_id in {"corep4x", "nesso-n1", "tab5"} and "i2c-p4-c6" not in native_features:
@@ -14781,6 +14804,10 @@ class DeviceService:
                 snapshot = replayed.snapshot()
                 snapshot["idempotent_replay"] = True
                 return snapshot
+        if usb_msc_artifact_id:
+            image_size = self.artifacts.get(usb_msc_artifact_id)["size"]
+            if not 0 < image_size <= esp32sim.MAX_USB_MSC_BYTES or image_size % esp32sim.USB_MSC_SECTOR_BYTES:
+                raise ServiceError("invalid_usb_msc_image", "USB image must contain whole 512-byte sectors, up to 64 MiB", 400)
         if monitor_config and monitor_config["fixture"] == "raw":
             require_sticks3_raw_backend(spec.qemu)
         worker_snapshot = self.worker_status()
@@ -15379,6 +15406,8 @@ class DeviceService:
 
         if identity_request is not None:
             validate_identity_runtime(spec, runtime, monitor=bool(monitor_config))
+        if usb_msc_artifact_id and usb_msc_artifact_id not in source_artifacts:
+            source_artifacts.append(usb_msc_artifact_id)
         microphone_bytes = 0
         camera_artifact_id = payload.get("camera_image_artifact_id")
         if "camera_image_artifact_id" in payload:
@@ -15813,7 +15842,8 @@ class DeviceService:
                         "microphone_wav_artifact_id": microphone_artifact_id,
                     } if session_class in {Tab5DeviceSession, Esp32SimDeviceSession} else {}),
                     **({"camera_image_artifact_id": camera_artifact_id, "board": native_board,
-                        "radio_slot": _radio_slot, "ble_config": ble_config} if use_esp32sim else {}),
+                        "radio_slot": _radio_slot, "ble_config": ble_config,
+                        "usb_msc_image_artifact_id": usb_msc_artifact_id} if use_esp32sim else {}),
                 )
             except Exception:
                 self.worker.release_lease(
