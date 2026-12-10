@@ -1,0 +1,65 @@
+# Tab5 SC2356 CSI 回归
+
+夹具通过 Tab5 内部 I²C1（GPIO31/32）操作 PI4IOE 0x43 的 P6
+（CAM_RST），读取 SC202CS/SC2356 的 SCCB ID，再用原版传感器格式表和
+ESP-IDF `esp_cam_ctlr` 收三帧。完成回调返回三个独立的 PSRAM 目标缓冲区，
+停流后由来宾输出每帧的 CRC32 与软件 SHA-256。软件摘要让取证独立于 P4
+加密 DMA。反对照覆盖 CAM_RST 拉低时的
+SCCB NACK，另用不同图案重跑整个会话。
+
+[Tab5 规格](https://docs.m5stack.com/en/core/Tab5) ·
+[ESP-IDF CSI 驱动](https://github.com/espressif/esp-idf/blob/b774170ff46c393eeb5e495ea37936038d3f4f4f/components/esp_driver_cam/csi/src/esp_cam_ctlr_csi.c) ·
+[SC202CS SDK 支持](https://github.com/espressif/esp-video-components/issues/54)
+
+## 构建
+
+使用 ESP-IDF v5.5.5 `b774170ff46c393eeb5e495ea37936038d3f4f4f`、
+`riscv32-esp-elf` `esp-14.2.0_20260121` 与原版 registry 组件。
+[esp_cam_sensor 2.0.1 源码](https://github.com/espressif/esp-video-components/tree/52b416934c5ed92f2252e387609f586b1e20b256/esp_cam_sensor)
+和 [esp_sccb_intf 0.0.9 源码](https://github.com/espressif/esp-video-components/tree/b18b789b13696fb7526e365db868a824a47a6c37/esp_sccb_intf)
+与 M5TabOS 0.9.2 选用的版本一致。
+从平台根目录执行：
+
+```sh
+source "${IDF_PATH}/export.sh"
+export CMAKE_BUILD_PARALLEL_LEVEL=4
+export SOURCE_DATE_EPOCH=1796947200
+probe="$PWD/.work/tab5-csi"
+mkdir -p "$probe"
+cp -R tests/firmware/tab5_csi "$probe/source"
+idf.py -C "$probe/source" -B "$probe/build" set-target esp32p4
+idf.py -C "$probe/source" -B "$probe/build" build
+idf.py -C "$probe/source" -B "$probe/build" merge-bin --fill-flash-size 16MB
+python3 tests/firmware/tab5_csi/pattern.py "$probe/pattern.ppm"
+shasum -a 256 "$probe/build/merged-binary.bin" "$probe/build/tab5_csi.bin" "$probe/pattern.ppm"
+```
+
+本次构建 SHA-256
+
+| 产物 | SHA-256 |
+| --- | --- |
+| 合并 Flash，16 MiB | `3720fe7d864464c157787ee3f0ea37147ab9e19aa5288db872afb42d1348093d` |
+| 应用 BIN | `b485e675a6530337a2098b8cec21d626c78664c07e1e562f51fb007ea6657173` |
+| ELF | `2527b3139a6cb96a93f815b59cbdc5cc2f1df5c26876e60f4cb98fac7e322d6e` |
+| 组件依赖锁 | `5096e552807ee627ffaff4205b4462c4399d368701478a5c7d83fc8f32affc26` |
+
+构建机的 ESP-IDF checkout 含一处 C3 控制器子模块工作区改动，导致版本串为
+`v5.5.5-dirty`。本夹具使用 ESP32-P4 构建路径。干净 checkout 的版本串可能改变镜像哈希。
+
+## 运行
+
+先在自有端口启动与平台 lock 匹配的 Device Service，使用独立状态目录和
+控制令牌。原生运行时继承 `ESP_EMU_DEBUG=csi` 时，其 stderr 记录 CSI
+FIFO 完成与 overrun。每张图案使用新的 Tab5 自动选屏会话，脚本先下载
+证据 ZIP，再以 `purge=0` 停机并核对租约和虚拟 Flash 释放状态。
+
+```sh
+python3 tests/firmware/tab5_csi/run_service.py \
+  --service "$SERVICE_URL" --token-file "$SERVICE_TOKEN_FILE" \
+  --firmware "$probe/build/merged-binary.bin" \
+  --runtime-commit "$(python3 -c 'import json;print(json.load(open("scripts/esp32sim-runtime.lock.json"))["commit"])')" \
+  --out "$probe/results"
+```
+
+可用同一镜像和主图案运行 fork 的 `external_tab5_csi_dw_gdma` golden。
+它核对串口与三次 FIFO 完成，且要求 `--debug csi` 无 FIFO stall。

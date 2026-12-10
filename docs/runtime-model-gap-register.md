@@ -352,6 +352,16 @@ Device Service 1.99 的原版只读追踪确认 DCS `0x00` 请求到达 DSI 发�
 首次触摸发布顺序；后者只是现有 GDB mailbox 诊断路径，不能关闭 controller
 触摸缺口。两种原版失败及旧参考正控见[有界证据](evidence/2026-11-13-tab5-service-boundaries/README.md)。
 
+### Tab5：SC2356 CSI 与原版 Camera
+
+Tab5 专用 ESP-IDF 夹具已通过 SC2356 SCCB 和 ESP32-P4 CSI
+RAW8 旁路。两张图各三帧经 DW-GDMA 写入来宾 PSRAM，CRC32 与 SHA-256
+逐帧匹配。M5TabOS 0.9.2 原版可进入 Camera、识别传感器并选择
+1600×1200 RGB565。界面监控随后报告应用打开阶段卡住。补充跟踪在
+点击后 26 秒内只观察到 SCCB 流控制寄存器 0x0100 写入 0，CSI DMA 完成数为 0。
+关闭条件为同一原版 BIN 启用传感器并持续完成 DMA，同时显示预览。
+[两条路径的证据](evidence/2026-12-11-tab5-csi/summary.json)
+
 ### Tab5：原版 Flash 可见性、跨核暂停与等待
 
 2026-12-09 退役冻结 esp-emu 的 CPU1 交接、缓存窗口、指令批量及 Part 专属诊断。

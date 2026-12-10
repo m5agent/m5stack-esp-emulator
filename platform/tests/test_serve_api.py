@@ -358,7 +358,7 @@ class ServePeripheralApiTests(unittest.TestCase):
     def test_tab5_inventory_preserves_blockers(self):
         row = self.get_json("/api/peripherals/tab5")
         self.assertFalse(row["complete"])
-        self.assertIn("sc2356", row["blocked_models"])
+        self.assertNotIn("sc2356", row["blocked_models"])
         self.assertIn("es8388", row["blocked_models"])
         self.assertNotIn("rs485", row["blocked_models"])
         self.assertEqual(
@@ -369,6 +369,7 @@ class ServePeripheralApiTests(unittest.TestCase):
             "tab5-hosted-peripherals",
             row["runtime_cases"]["external"],
         )
+        self.assertIn("tab5-csi-sc2356", row["runtime_cases"]["external"])
 
     def test_all_peripherals_inventory(self):
         payload = self.get_json("/api/peripherals")

@@ -1,0 +1,196 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-11",
+  "validation": "virtual-device validation",
+  "status": "PASS",
+  "scope": "Tab5 SC2356 SCCB and CSI RAW8 bypass through DW-GDMA",
+  "board": "m5stack-tab5-auto",
+  "runtime": {
+    "commit": "6becb4855e32016c284f9ee695c1f9f27b9b21b7",
+    "binary_sha256": "9b321542f055c929359125134dcb14adc1080c360d1a2222104c8a72f383db86",
+    "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+    "flash_bytes": 16777216,
+    "psram_bytes": 33554432,
+    "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7"
+  },
+  "firmware": {
+    "idf_commit": "b774170ff46c393eeb5e495ea37936038d3f4f4f",
+    "idf_version_string": "v5.5.5-dirty",
+    "toolchain": "esp-14.2.0_20260121",
+    "merged_sha256": "3720fe7d864464c157787ee3f0ea37147ab9e19aa5288db872afb42d1348093d",
+    "app_sha256": "b485e675a6530337a2098b8cec21d626c78664c07e1e562f51fb007ea6657173",
+    "elf_sha256": "2527b3139a6cb96a93f815b59cbdc5cc2f1df5c26876e60f4cb98fac7e322d6e",
+    "bootloader_sha256": "872427dbe51a183c906f395b0e0cc3dbeb5414dc70450d5130ad4f8fee49cbda",
+    "partition_table_sha256": "7f00b6c042a89b15b0cac534f82ed988caf29278ff5700b0c511eb1b5bb7c820",
+    "components_lock_sha256": "5096e552807ee627ffaff4205b4462c4399d368701478a5c7d83fc8f32affc26"
+  },
+  "patterns": [
+    {
+      "oracle": {
+        "size": 921600,
+        "image_sha256": "85ec564d35212c6783465565a2360bfef8a35f7d7ce5eba7184059f6ad655570",
+        "crc32": "6ef5091c",
+        "frame_sha256": "668b0a4136236031ec958bd98f9066294fb09fb9fe0e3d2ef06a0de5f6aa7ca5"
+      },
+      "guest_lines": [
+        "TAB5_CSI_SCCB_RESET_NACK",
+        "TAB5_CSI_SCCB_ID=0xeb52",
+        "TAB5_CSI_FRAME 1 bytes=921600 crc32=6ef5091c sha256=668b0a4136236031ec958bd98f9066294fb09fb9fe0e3d2ef06a0de5f6aa7ca5",
+        "TAB5_CSI_FRAME 2 bytes=921600 crc32=6ef5091c sha256=668b0a4136236031ec958bd98f9066294fb09fb9fe0e3d2ef06a0de5f6aa7ca5",
+        "TAB5_CSI_FRAME 3 bytes=921600 crc32=6ef5091c sha256=668b0a4136236031ec958bd98f9066294fb09fb9fe0e3d2ef06a0de5f6aa7ca5",
+        "TAB5_CSI_DONE"
+      ],
+      "controller_lines": [
+        "[csi] frame=1 1280x720 dt=0x2a fifo_bytes=921600 dw-gdma=complete",
+        "[csi] frame=2 1280x720 dt=0x2a fifo_bytes=921600 dw-gdma=complete",
+        "[csi] frame=3 1280x720 dt=0x2a fifo_bytes=921600 dw-gdma=complete"
+      ],
+      "zip_sha256": "4e79af82924c248299d87825d5efeed1a3353725c1ce73fd85dd466a4441ed18",
+      "reset_count": 0,
+      "cleanup": {
+        "state": "stopped",
+        "lease_active": false,
+        "flash_retained": false
+      }
+    },
+    {
+      "oracle": {
+        "size": 921600,
+        "image_sha256": "25e372e9eae82559ab4672f513a8c337adc813a1ceaa9ac5d633cf1a8bcc3ec9",
+        "crc32": "7c9f530f",
+        "frame_sha256": "38d19b3b39c3e0885b14257b396a653e060146f340499c069499d65f4a877477"
+      },
+      "guest_lines": [
+        "TAB5_CSI_SCCB_RESET_NACK",
+        "TAB5_CSI_SCCB_ID=0xeb52",
+        "TAB5_CSI_FRAME 1 bytes=921600 crc32=7c9f530f sha256=38d19b3b39c3e0885b14257b396a653e060146f340499c069499d65f4a877477",
+        "TAB5_CSI_FRAME 2 bytes=921600 crc32=7c9f530f sha256=38d19b3b39c3e0885b14257b396a653e060146f340499c069499d65f4a877477",
+        "TAB5_CSI_FRAME 3 bytes=921600 crc32=7c9f530f sha256=38d19b3b39c3e0885b14257b396a653e060146f340499c069499d65f4a877477",
+        "TAB5_CSI_DONE"
+      ],
+      "controller_lines": [
+        "[csi] frame=1 1280x720 dt=0x2a fifo_bytes=921600 dw-gdma=complete",
+        "[csi] frame=2 1280x720 dt=0x2a fifo_bytes=921600 dw-gdma=complete",
+        "[csi] frame=3 1280x720 dt=0x2a fifo_bytes=921600 dw-gdma=complete"
+      ],
+      "zip_sha256": "213df17a83206dd597353256118fc2032b10566517d3a652d522445b4f811a01",
+      "reset_count": 0,
+      "cleanup": {
+        "state": "stopped",
+        "lease_active": false,
+        "flash_retained": false
+      }
+    }
+  ],
+  "initial_hardware_sha_probe": {
+    "status": "PARTIAL",
+    "firmware_sha256": "8d555850409c547dbf00c0ff0e824d3407a2f58eb0bcf0bb41488316d70cce79",
+    "controller_lines": [
+      "[csi] frame=1 1280x720 dt=0x2a fifo_bytes=921600 dw-gdma=complete",
+      "[csi] frame=2 1280x720 dt=0x2a fifo_bytes=921600 dw-gdma=complete",
+      "[csi] frame=3 1280x720 dt=0x2a fifo_bytes=921600 dw-gdma=complete"
+    ],
+    "zip_sha256": "e31023af2ba8c6e0b9236372241cfa4f531a32f862da1e3ff6013ef7dd65769f",
+    "cleanup": {
+      "state": "stopped",
+      "lease_active": false,
+      "flash_retained": false
+    },
+    "observation": "The camera completed three DW-GDMA blocks. The P4 hardware SHA DMA path did not reach the checksum markers. The initial runner also read reset_count from the creation receipt rather than the session snapshot.",
+    "confirmed_cli_profile": {
+      "guest_seconds": 2,
+      "top_hot_symbol": "sha_hal_wait_idle",
+      "profile_share_percent": 90.62,
+      "log_sha256": "a4ceb52f4b8c37fac684d7c8a85b7870fb18a199cadc6c7faea4342389b492ab"
+    }
+  },
+  "limits": {
+    "hardware": "NOT RUN",
+    "physical_dphy_and_optics": "NOT RUN",
+    "isp_statistics_and_image_quality": "NOT RUN",
+    "jpeg": "NOT RUN",
+    "raw10": "Rust sensor test only"
+  },
+  "m5tabos_0_9_2": {
+    "status": "PARTIAL",
+    "m5burner_id": "2108694717575491586",
+    "source_commit": "6863ad1a28e1abf7637194445c773fb79606e3f2",
+    "firmware_sha256": "f880f4cfa22242ce5e9dcce486666c4fd458b751ad94d071151dbb32c432b99b",
+    "padded_flash_sha256": "920071099e74e90f1b0bf26c57e8c2e4d0a7a0b99a1c706447e2182f00949f76",
+    "input_image_sha256": "85ec564d35212c6783465565a2360bfef8a35f7d7ce5eba7184059f6ad655570",
+    "runtime_commit": "6becb4855e32016c284f9ee695c1f9f27b9b21b7",
+    "runtime_binary_sha256": "9b321542f055c929359125134dcb14adc1080c360d1a2222104c8a72f383db86",
+    "reset_count": 0,
+    "touch_sequence": [
+      [
+        530,
+        1140
+      ],
+      [
+        530,
+        1140
+      ],
+      [
+        360,
+        580
+      ],
+      [
+        530,
+        1140
+      ],
+      [
+        530,
+        1140
+      ],
+      [
+        270,
+        880
+      ]
+    ],
+    "serial": [
+      "I (11519) core: abrindo 'Camera'",
+      "I (11569) sc202cs: Detected Camera sensor PID=0xeb52",
+      "I (11596) tab5_camera: capturando: 1600x1200, fourcc 0x50424752",
+      "W (11781) monitor: tarefa nova: isp_task",
+      "W (14831) monitor: INTERFACE PRESA ha 3s em: vigia do Grove / abertura com SD",
+      "W (14832) monitor:   com Camera; dedo lido ha 3s"
+    ],
+    "observation": "Camera opened, detected SC2356 and selected 1600x1200 RGB565. Its UI watchdog reported a stall during app opening. The session produced no CSI DMA completions or camera preview during the 14-second observation after the Camera tap.",
+    "camera_opening_frame_sha256": "7c1a9109efc2d9b4bdac26588eb9e895bc6b884f85ac756f29205fa6ffe73ff9",
+    "controller_completed_frames": 0,
+    "evidence_zip_sha256": "f838a9bfd18a1ecf3d0d9e5e7fe9011cd62e625423ef6bb40bacee37c3477132",
+    "cleanup": {
+      "state": "stopped",
+      "lease_active": false,
+      "flash_retained": false
+    },
+    "sccb_trace_replay": {
+      "validation": "virtual-device validation",
+      "observation_after_camera_tap_wall_seconds": 26,
+      "sensor_write_transactions": 128,
+      "sensor_stream_register_writes": [
+        0
+      ],
+      "controller_debug_lines": 0,
+      "completed_frames": 0,
+      "serial": [
+        "I (10853) core: abrindo 'Camera'",
+        "I (10903) sc202cs: Detected Camera sensor PID=0xeb52",
+        "I (10930) tab5_camera: capturando: 1600x1200, fourcc 0x50424752",
+        "W (11781) monitor: tarefa nova: isp_task",
+        "W (14831) monitor: INTERFACE PRESA ha 3s em: vigia do Grove / abertura com SD",
+        "W (14832) monitor:   com Camera; dedo lido ha 3s"
+      ],
+      "last_frame_sha256": "7c1a9109efc2d9b4bdac26588eb9e895bc6b884f85ac756f29205fa6ffe73ff9",
+      "evidence_zip_sha256": "c758f65b491410744c8b91b404472db1c8711151d0776f8c2d16e2085cd33d84",
+      "cleanup": {
+        "state": "stopped",
+        "lease_active": false,
+        "flash_retained": false
+      },
+      "debug": "csi,i2c1",
+      "sensor_stream_register": "0x0100",
+      "observation": "SCCB tracing saw only the disabled value (0x00) at SC2356 register 0x0100. The stock guest did not reach sensor stream enable within 26 seconds of the Camera tap."
+    }
+  }
+}

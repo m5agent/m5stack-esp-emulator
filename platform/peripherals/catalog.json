@@ -1128,15 +1128,18 @@
     "sc2356": {
       "kind": "camera",
       "interface": "mipi-csi-sccb",
+      "address": "0x36",
       "capabilities": [
         "camera"
       ],
-      "status": "planned",
+      "status": "simulated",
       "injection": [
-        "qom-frame"
+        "camera-image-artifact"
       ],
-      "data_plane": "Target: SC2356 SCCB register model and two-lane MIPI CSI-2 frame stream into the ESP32-P4 CSI controller",
-      "blocker": "The native esp-emu P4 backend exposes no MIPI CSI-2 controller or frame endpoint; Tab5 camera is therefore not simulated"
+      "data_plane": "Tab5 CAM_RST through PI4IOE P6, 16-bit SCCB registers on I2C1 GPIO31/32, and one-lane CSI-2 Bayer payload through the P4 CSI Bridge FIFO and source-handshaked DW-GDMA to guest PSRAM",
+      "tested_devices": [
+        "tab5"
+      ]
     },
     "camera-imx219": {
       "kind": "camera",
@@ -3276,10 +3279,6 @@
       ],
       "peripheral_blockers": [
         {
-          "model": "sc2356",
-          "reason": "No P4 MIPI CSI-2 controller or SCCB/frame bridge in esp-emu 0.50.0"
-        },
-        {
           "model": "bmi270",
           "reason": "Tab5 I2C reaches BMI270 and can store CHIP_ID=0x24 when written from main.py, but the UIFlow2 boot sequence clears the preloaded identity and the P4 backend has no BMI270 reset/init state machine or dynamic sample injection"
         },
@@ -3324,8 +3323,9 @@
         {
           "id": "camera",
           "model": "sc2356",
-          "status": "planned",
-          "bus": "mipi-csi-2l-sccb"
+          "status": "simulated",
+          "bus": "mipi-csi-1l-sccb",
+          "address": "0x36"
         },
         {
           "id": "imu",

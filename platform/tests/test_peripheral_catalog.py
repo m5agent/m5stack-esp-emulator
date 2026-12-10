@@ -70,8 +70,9 @@ class PeripheralCatalogTests(unittest.TestCase):
             blocker["model"]
             for blocker in cardputer_zero["peripheral_blockers"]
         }
-        self.assertTrue({"es8388", "es7210", "sc2356"} <= tab5_models)
+        self.assertTrue({"es8388", "es7210"} <= tab5_models)
         self.assertNotIn("rs485", tab5_models)
+        self.assertNotIn("sc2356", tab5_models)
         self.assertEqual(zero_models, set())
         self.assertNotIn("camera-imx219", zero_models)
         self.assertFalse(

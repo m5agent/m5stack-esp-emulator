@@ -32,7 +32,6 @@ reference-ready：真实固件、画面和输入已打通。
 
 ## 未完成的板级数据面
 
-- SC2356 MIPI CSI-2 controller/frame path is absent from esp-emu 0.50.0
 - ES8388/ES7210 I2S register and PCM endpoints are absent from esp-emu 0.50.0
 - ESP32-P4 USB Host controller and endpoint attachment are absent
 - ST7123 touch is currently a firmware GDB mailbox, not an I2C chip model

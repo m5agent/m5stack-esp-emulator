@@ -6127,3 +6127,16 @@ esp32sim `7dfcf70e49b823fc0df33ba2ea5f3861b94b54bf`，运行时二进制 SHA-256
 `56f7ca482a38f08d60ef43bb6c9cfc48421b35731755470c3813a257be1cee30` 和
 `403e79fc574af43b512adcad61ced9ef8d74700d6ef09f94a7676605af30630a`。
 MQTT 回复为匿名 CONNECT 的拒绝回包。账号配对、其他板型与物理设备为 `NOT RUN`。
+
+## 2026-12-11 Tab5 SC2356 CSI
+
+在 `m5stack-tab5-auto` 的独立 Device Service 会话执行 ESP-IDF
+v5.5.5 原驱动夹具。CAM_RST 拉低时 SCCB NACK，释放后芯片 ID 为
+`0xeb52`。两种 PPM 图各捕获三帧 1280×720 RAW8。每帧 921,600 字节，
+CRC32 分别为 `6ef5091c` 和 `7c9f530f`，SHA-256 均与独立 Bayer 图案
+预期一致。CSI 调试日志无 FIFO stall，会话均无复位并已导出证据再释放。
+首轮硬件摘要夹具完成三帧 DMA 后卡在 `sha_hal_wait_idle`，改用软件摘要
+重新取证。M5TabOS 0.9.2 Camera 到达传感器探测与 RGB565 选择，首帧 PARTIAL。
+独立 SCCB 跟踪在点击后 26 秒内只观察到 0x0100 写入 0，CSI DMA 完成数为 0。
+[构建与复现](../tests/firmware/tab5_csi/README.md) ·
+[固件、运行时、串口和图像哈希](evidence/2026-12-11-tab5-csi/summary.json)
