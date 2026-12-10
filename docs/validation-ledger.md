@@ -80,6 +80,9 @@ SPI 写入的 `WriteTest.txt` 经 SDMMC 槽位 0 精确读回，
 探针 `7ce69887…` 记录 5 个 `CMD17`、2,768 B 读取。ESP-IDF 夹具
 `eda85a58…` 还通过两个 FAT 文件的写入、卸载和卡镜像复用。
 五个旧选项在分配前得到 409，停机后租约归零。实体硬件与浏览器来宾 NOT RUN。
+fork #63 合并 #61 后 rebase。评审在合并提交 `10f35f29`（P4 二进制
+`96760f6d…`，树与 rebase 头 `d77fc5fb` 相同）的独立服务上复跑 speaker、
+mic、SDMMC、409 和默认 UIFlow2 云端会话，结果一致；平台锁已重绑到该合并提交。
 [同固件 SHA、PCM、串口、控制器和 ZIP 证据](evidence/2026-12-11-tab5-audio-sd/README.md)。
 
 
