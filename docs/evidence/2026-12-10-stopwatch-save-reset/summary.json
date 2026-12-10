@@ -114,5 +114,92 @@
       "trials": 5,
       "fault": "one cold-boot sys_evt stack overflow at 15917 ms after Found AP, then RTC_SW_CPU_RST retry loop"
     }
+  },
+  "independent_review": {
+    "cold_startup": {
+      "base_8c0f0431": {
+        "passes": 15,
+        "trials": 15,
+        "load_1m": [
+          3.5,
+          4.87
+        ]
+      },
+      "head_92fc06f5": {
+        "passes": 15,
+        "trials": 15,
+        "load_1m": [
+          3.4,
+          4.49
+        ]
+      },
+      "head_including_pinned_run_failure": {
+        "passes": 18,
+        "trials": 19
+      },
+      "seconds_each": [
+        16.55,
+        17.73
+      ],
+      "reset_banner_each": "one POWERON",
+      "sys_evt_overflows": 0
+    },
+    "api01_cores3": {
+      "result": "PASS",
+      "triggers": 7,
+      "repeats_each": 2,
+      "rom_causes": [
+        1,
+        12,
+        12,
+        3,
+        3,
+        7,
+        7,
+        12,
+        12,
+        12,
+        12,
+        9,
+        9,
+        16,
+        16
+      ]
+    },
+    "host_reset_rtc_noinit": {
+      "cores3": "WARM_BOOT count=0 raw=1 store=00000000 (cleared)",
+      "nesso_n1": "WARM_BOOT count=14 raw=1 (retained; RUNTIME-13)"
+    }
+  },
+  "post_merge": {
+    "fork_merge_commit": "7d29ed945cec3066def4c1d7b05c6375e34c40d4",
+    "fork_tag": "m5-milestone-stopwatch-reset-20261210",
+    "runtime_binary_sha256": "ae0f1c3d086a3d572aafccee4751b0d8dd1f1d4942fd48db75db97c73dae80c0",
+    "rebase_base": "c0c305c5e49be0c9373cfb7cb7ca08bc4396a620 (fork PR #55)",
+    "cold_setup": {
+      "passes": 5,
+      "trials": 5
+    },
+    "save_reset": {
+      "passes": 5,
+      "trials": 5,
+      "reset_count": 1,
+      "reset_reason": 1,
+      "guest_faults": 0
+    },
+    "restricted_uiflow2": {
+      "stopwatch": "PASS",
+      "cores3": "PASS",
+      "dora_each": 1,
+      "network": {
+        "profile": "esp32sim-sta",
+        "mode": "restricted"
+      },
+      "note": "the bare default is scoped cloud egress after #449; #447 restricted is explicit"
+    },
+    "load_1m": [
+      3.62,
+      5.54
+    ]
   }
 }

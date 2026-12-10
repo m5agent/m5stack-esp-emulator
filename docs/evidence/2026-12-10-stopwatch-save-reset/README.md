@@ -56,18 +56,35 @@ DWARF 构建目录字符串与行表）；`__TEXT` 代码段逐字节一致。
 | --- | --- | --- |
 | 冷启动配网 | 5/5 PASS | 每轮 2 次 DORA、4 条双向 TCP 流 |
 | 保存重启 | 5/5 PASS | 每轮服务 reset 1 次、`reset_count=1`、`reset_reason=1`；复位后首启内 `WifiStation: Got IP:`，无 `stack overflow`/panic/额外 `RTC_SW_CPU_RST`；3 次 DORA、4 条双向 TCP 流 |
-| StopWatch 默认 UIFlow2 | 1/1 PASS | 466×466 帧、DORA |
-| CoreS3 默认 UIFlow2 | 1/1 PASS | 320×240 帧、DORA |
+| StopWatch UIFlow2（显式 restricted） | 1/1 PASS | 466×466 帧、1 次 DORA |
+| CoreS3 UIFlow2（显式 restricted） | 1/1 PASS | 320×240 帧、1 次 DORA |
 
 起跑 1 分钟负载 3.5–5.4。此前 `8c0f0431…` 的对照为冷启动照常、保存重启 1/5。独立
 探索还记录：只修断电域时保存重启 4/4 干净（一轮冷启动仍栈溢出）；加入中继会话状态
 后 9/10 次复位后首启干净。
 
-钉住的 head `92fc06f5…` 构建 `93d24852…` 上复跑同一组：保存重启 5/5，两款默认
-UIFlow2 1/1，冷启动 4/5——一轮冷启动在门户退出后的 STA 连接（`Found AP` 后）
+钉住的 head `92fc06f5…` 构建 `93d24852…` 上复跑同一组：保存重启 5/5，两款显式
+restricted UIFlow2 1/1，冷启动 4/5——一轮冷启动在门户退出后的 STA 连接（`Found AP` 后）
 仍因同一 2816 字节栈余量触发 `sys_evt` 栈溢出，并沿 `RTC_SW_CPU_RST` 进入重试循环。
-该失败保留：它与本次复位模型修复无关，属于来宾固件自身的栈余量；不修改来宾镜像或
-栈大小，也不把一次运行外推为冷启动 5/5。
+
+独立复审在同一平台、同一镜像和同一受控服务上串行对比冷启动：base `8c0f0431…`
+15/15（起跑负载 3.50–4.87），head `92fc06f5…` 15/15（3.40–4.49），每轮
+16.6–17.7 秒，均只有一次 `POWERON`、无栈溢出。合并实现者的 1 次失败后，
+head 合计 18/19。冷启动不执行主机 `RST_POWERON`，本次复位域和中继修改不在该
+路径上，因此两次运行率无可测差异。该偶发失败保留：它不由此复位修复引入，但现有
+证据只能说明来宾 `sys_evt` 栈（2816 字节）余量很小、失败取决于中断落点；中继帧
+由主机线程按 wall clock 送达，时序并非周期精确，未取得真机数据前不能把比例归给
+silicon 或纯固件。不修改来宾镜像或栈大小，也不把一次运行外推为冷启动全通过。
+CoreS3 的 API-01 七种触发各两次全矩阵在同运行时 PASS；同固件主机复位后清除
+RTC_NOINIT。C6 Nesso N1 的主机复位仍保留 RTC_NOINIT（`count=14`），作为既有的
+跨芯片复位域缺口登记在运行时缺口表，不由本 PR 引入。
+
+合并 fork 提交后的复验（运行时 `7d29ed94…` 构建，平台已变基到 #449）：同一原版
+镜像冷启动 5/5、保存重启 5/5（单次服务 reset、`reset_count=1`、`reset_reason=1`，
+无栈溢出或额外复位）。#449 已把裸默认网络改为 scoped cloud egress，因此 #447 的
+restricted station 路径改为显式请求 `network={"profile":"esp32sim-sta","mode":"restricted"}`；
+StopWatch 与 CoreS3 各 1/1，取得 1 次 DORA 和非空彩色帧。该镜像不在串口打印 IP，
+此处以 PCAP DORA 与画面为准。
 
 ## fork 检查
 

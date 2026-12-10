@@ -81,6 +81,22 @@ UIFlow2 1/1，冷启动 4/5；一轮冷启动在门户退出后的 STA 连接仍
 栈溢出并进入 `RTC_SW_CPU_RST` 重试循环，该失败保留。完整串口与堆栈观察见
 [修复证据](evidence/2026-12-10-stopwatch-save-reset/README.md)，先前失败保留在下一节。
 
+独立复审在同一平台、同一镜像和同一受控服务上串行对比冷启动：base `8c0f0431…`
+15/15（起跑负载 3.50–4.87），head `92fc06f5…` 15/15（3.40–4.49），每轮
+16.6–17.7 s，各只有一次 `POWERON`、无栈溢出；加上实现者 4/5 中的一次失败，
+head 合计 18/19。冷启动不经过主机 `RST_POWERON`，本次复位域/中继修改不在该
+路径上。CoreS3 的 API-01 七种触发各两次全矩阵 PASS；同固件主机复位后
+`WARM_BOOT count=0 raw=1 store=0`，RTC_NOINIT 被清除。Nesso N1（C6）同一探针
+得到 `count=14 raw=1`，即主机复位仍保留 RTC 域/NOINIT，登记为 RUNTIME-13
+既有跨芯片缺口，不由本 PR 引入。
+
+合并 fork 提交 `7d29ed945cec3066def4c1d7b05c6375e34c40d4`（tag
+`m5-milestone-stopwatch-reset-20261210`，构建 `ae0f1c3d…`，平台已变基到 #449）
+后同一原版镜像冷启动 5/5、保存重启 5/5。`#449` 已把裸默认网络改为 scoped cloud
+egress；#447 的 restricted station 路径改为显式
+`network={"profile":"esp32sim-sta","mode":"restricted"}`，StopWatch 与 CoreS3
+各 1/1（1 次 DORA、非空彩色帧）。该镜像不在串口打印 IP，以 PCAP DORA 与画面为准。
+
 ## 2026-12-10 StopWatch 原版保存重启失败
 
 Virtual-device validation。平台 `b5defab8855b05b85b0c121f5d4ee716e27d05ce`，
