@@ -14,6 +14,24 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-12-10 ESP32-C6 Wi-Fi 与断电复位
+
+Virtual-device validation。基线 `7d29ed94…` 上，NanoC6 官方 UIFlow2 v2.5.5
+冷启得到 DHCP ACK，`machine.reset()` 后继续发出 probe request，但缺少新的关联
+和 DHCP。候选 `0d4c09a9…` 在首个 `SW_CPU` 启动完成新的 auth、association 和
+DHCP DISCOVER/OFFER、REQUEST/ACK。来宾两次报告 `isconnected() == True`，
+`cloud_egress` 两次为 `granted`，匿名 CONNECT 两次收到真实 broker 的
+`20020005`，带鉴权的云应用会话为 NOT RUN。Nesso N1 的官方 v2.5.5 默认网络
+冷启也通过相同的关联、DHCP 和匿名 MQTT 探测。
+
+Nesso N1 用既有 API-01 固件完成 14 次热复位，基线在主机 `RST_POWERON` 后
+报告 `count=14 raw=1`。候选在同一固件上保持 14 次热复位，主机断电后首条
+为 `WARM_BOOT count=0 raw=1 idf=1 store=00000000`。CoreS3 对照同样通过
+14 次热复位与断电首启。Rust 回归验证带非零值的 HP/LP SRAM、STORE7 和 LP
+计时器，以及 SRAM 解码缓存失效。所有会话先导出并核验证据 ZIP，再用
+`purge=0` 停止。真机为 NOT RUN。
+[运行时、ROM、镜像哈希、协议计数及 ZIP 摘要](evidence/2026-12-10-c6-reset-domains/summary.json)。
+
 ## 2026-12-10 原生 UIFlow2 云端出站
 
 Virtual-device validation。CoreS3 和 NanoC6 的 UIFlow2 v2.5.5 实时编程会话通过

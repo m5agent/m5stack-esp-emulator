@@ -58,14 +58,21 @@ SPI 控制器程序/擦除与映射加载器两条路径；Tab5 侧车的动态�
 
 ## RUNTIME-12 · C6 复位后 STA 重关联
 
-NanoC6 的官方 UIFlow2 v2.5.5 默认会话在来宾 `machine.reset()` 后不再关联
-虚拟 AP：复位前 `R3_WIFI True`，复位后 `R3_WIFI_REBOOT False`，只写 VFS 的
-会话同样如此。撤权前的运行时 `6647ee1b0f923af638447b461299b08086451a7a`
-在同一镜像上复现同一现象，说明与云端授权、执行区监视和撤权路径无关，属 C6
-复位后的 STA 重关联模型缺口。复位后状态字段与撤权结论仍按平台记录，来宾侧
-复位后探针在修复前记为未验证。验收条件：同固件复位后重新关联、取得 DHCP
-租约并能完成一次云端会话。
-[第三次复核与对照](evidence/2026-12-10-native-uiflow-cloud/README.md#第三次复核映射加载器写入与默认板型复测)。
+NanoC6 官方 UIFlow2 v2.5.5 在 `6647ee1b…`、`c0c305c5…` 与 `7d29ed94…`
+均复现软复位后无法关联。最新基线在 `rst:0xc (SW_CPU)` 后仍向旧 RX DMA
+描述符写入 beacon。来宾发出 75 个 probe request，随后没有 auth、association
+或 DHCP ACK。ESP-IDF 在请求 CPU-only reset 之前会脉冲 `MODEM_RST_CONF`。
+模型原先只处理该寄存器的 BLE 复位位。C6 的全芯片复位已调用共享 AP 清理，
+CPU-only 复位按硬件作用域保留独立外设。
+[历史复核](evidence/2026-12-10-native-uiflow-cloud/README.md#第三次复核映射加载器写入与默认板型复测)
+· [C6 TRM §8.1](https://documentation.espressif.com/esp32-c6_technical_reference_manual_en.pdf#page=305)。
+
+候选 `0d4c09a9…` 为 `RST_WIFIBB` 和 `RST_WIFIMAC` 实现基带与 MAC 复位。
+NanoC6 同固件在第一次软复位后的同一次启动完成关联和 DHCP，云出站保持
+`granted`，真实 broker 前后都返回匿名认证拒绝 CONNACK `20020005`。
+Nesso N1 的官方 v2.5.5 默认 Wi-Fi 会话也完成冷启关联、DHCP 和 broker 探测。
+带鉴权的云端应用会话仍待验证。
+[首启与复位后的分段协议计数、固件和运行时哈希](evidence/2026-12-10-c6-reset-domains/summary.json)。
 
 ### StopWatch 原版空 NVS 配网
 
@@ -98,12 +105,15 @@ ARP，冷启动串行 10/10 PASS（virtual-device validation）。
 
 ## RUNTIME-13 · 主机断电复位域
 
-主机 `RST_POWERON` 的断电域清理本次只落在 ESP32-S3。CoreS3 复位探针在
-`WARM_DONE` 后请求主机复位，下一启为 `WARM_BOOT count=0 raw=1 store=0`，
-RTC_NOINIT 被清除；Nesso N1（C6）同一探针得到 `count=14 raw=1`，说明 C6 的
-主机复位仍保留 RTC 域与 NOINIT（其 `reboot` 未按断电处理）。这是既有的跨芯片
-保真缺口，不由本 PR 引入。关闭条件：按各芯片 TRM 补齐主机断电复位域，并用
-同一固件在复位前后读取 RTC_NOINIT 与 STORE 寄存器。
+主机 `RST_POWERON` 在 `7d29ed94…` 已清除 S3 断电域。Nesso N1（C6）在
+同一基线跑完 14 次热复位后请求主机复位，下一启仍为 `WARM_BOOT count=14 raw=1`。
+C6 的 `reboot` 当时保留 HP/LP SRAM，并在断电时沿用 LP 寄存器与看门狗。
+候选 `0d4c09a9…` 在断电复位清除两个 SRAM bank 并重建 LP 外设。原 Nesso N1
+和 CoreS3 的 14 次热复位仍通过，主机断电后的首条读数均为
+`WARM_BOOT count=0 raw=1 idf=1 store=00000000`。Rust 回归以非零 STORE7
+区分断电、热复位和覆盖 LP 外设的 RWDT system reset。P4/classic 仍需按各自
+TRM 实现与复测。
+[逐次读数及保留的基线 FAIL](evidence/2026-12-10-c6-reset-domains/summary.json)。
 
 ## API-01 · WDT warm reboot
 
