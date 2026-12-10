@@ -3,11 +3,7 @@
   "scope": "Every documented Device Service HTTP operation; positive functionality and rejection-only coverage are distinct.",
   "contract": "docs/device-service.openapi.yaml",
   "contract_version": "1.105.0",
-<<<<<<< HEAD
   "contract_sha256": "0146027cee621f8d28d545949320fded16e81e3670b8f5c0ddea391d34bc7600",
-=======
-  "contract_sha256": "bf142f6140e3d3a582e2b959af2f39f0d9ee28863e3f06de1237c5e4475e6c8b",
->>>>>>> 5ae85dd5 (Verify stock StickS3 Wi-Fi monitor on esp32sim)
   "validation_category": "virtual-device and live HTTP; hardware NOT RUN",
   "operation_id_format": "METHOD /OpenAPI/path/{parameter}",
   "operations": [

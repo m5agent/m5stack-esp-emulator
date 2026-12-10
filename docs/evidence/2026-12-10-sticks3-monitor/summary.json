@@ -270,5 +270,77 @@
     "other_stock_wifi_modes": "The fixed one-frame monitor fixture covers Probe Request reception.",
     "pm1_iap_usb_cdc_and_imu": "Independent guest paths."
   },
-  "retention": "Raw bundles include device identifiers and endpoint details. This summary retains derived observations and artifact hashes."
+  "retention": "Raw bundles include device identifiers and endpoint details. This summary retains derived observations and artifact hashes.",
+  "review_revalidation": {
+    "date": "2026-12-11",
+    "validation": "virtual-device validation",
+    "role": "independent review and merge",
+    "runtime": {
+      "commit": "cf572f7ff0b4100a5d181dc79e4ba3339dc35b32",
+      "binary_sha256": "f0a6a48b16912b83a214faac7145c2879710c7241d472bc4e7379e433033991b",
+      "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+      "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+      "board": "m5stack-sticks3"
+    },
+    "monitor": {
+      "runs": 2,
+      "result": "PASS",
+      "injection_rx_frames": [
+        1,
+        1
+      ],
+      "control_rx_frames": [
+        0,
+        0
+      ],
+      "found_count": [
+        1,
+        1
+      ],
+      "after_frame_sha256": [
+        "4d28f8cc87382b10958b363f83e936ff10e5f86308fafad0f24fd11e3994f02f",
+        "4d28f8cc87382b10958b363f83e936ff10e5f86308fafad0f24fd11e3994f02f"
+      ],
+      "evidence_zip_sha256": {
+        "injection": [
+          "5548228e795bc8e3d22431c6213e3a0402b014c0c69ced1c454e1e92c5615da1",
+          "aaaed3b7baf925e444fecf22055e0a404562b7bbc29acb1126e7e87fbd5b1b1f"
+        ],
+        "control": [
+          "5f4e50a5aac7facd142677ba7b6dd44f36e77626fccc7181a7c99935f85bf81e",
+          "5f46f90c19f593a34b1d7aa1f2f66adbca9210116d68c665471311eb5962d44d"
+        ]
+      },
+      "tx_frames": [
+        11,
+        11
+      ],
+      "rx_dropped": 0
+    },
+    "s3_station_mode": {
+      "cores3_uiflow2_default": {
+        "result": "PASS",
+        "firmware_sha256": "55cb5a52226acc4c21bfe681232857bb30e10267d41ce99ca395407684df26b7",
+        "markers": [
+          "CLOUD_WIFI True",
+          "CLOUD_DNS_VENDOR",
+          "CLOUD_ALLOWED_MQTT TCP_CONNECTED",
+          "CLOUD_MQTT_REPLY 20020005",
+          "CLOUD_PROBE_DONE"
+        ],
+        "cloud_egress": "granted"
+      },
+      "stopwatch_saved_reconnect": {
+        "result": "PASS",
+        "firmware_sha256": "606aac7831cb4ca2bd45fdac40f0755fc918d1c7772caeaafa7965ef72c64bac",
+        "normalized_flash_sha256": "f735f999d2fe6217f129fcc974edd08b0c5f9c8dca960dbadaa7b8669cf4474b",
+        "service_resets": 1,
+        "post_reset_poweron": true,
+        "cold_evidence_sha256": "4d17fa300cd58e9ef32cd869f89af7d7ab512a004eaaa39b88d3ac3be7d82fab",
+        "warm_evidence_sha256": "ce19cabb74ddc0401c1bdce82b73eba898be3eb9328978158614545c4302aa31"
+      }
+    },
+    "header_model": "rx_ctrl word 0 bit 31 is the sniffer interface's match: libpp's wDev_ProcessRxSucData calls wDev_SnifferRxData only when hal_sniffer_enable (WDEV+0xe4 bit 15) is set and bit 31 is set; the S3 bus adds it to every delivered frame while that register bit is set",
+    "active_leases_after_cleanup": 0
+  }
 }
