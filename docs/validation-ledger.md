@@ -37,6 +37,13 @@ commit:[4adb29e,7f63735]`）。Device Service 会话以 `{"ble":{"active_scan":t
 基线 `dbd246c3` 与分支 `6cad9892` 中位 user 0.74 s / 0.73 s、均值均 0.734 s，
 指令数同为 1,600,000,000 周期、0 异常、1,010 次中断。
 
+独立复审在合并提交 `6647ee1b`（`m5/main` `0e7f9e09` + 本 PR）上重跑同一会话：
+同一合并镜像 `ceb47b49…`、同一 `{"ble":{"active_scan":true}}` 选项下连接、ATT 读取
+（`Hello World says Neil`）、`reason=531` 断开和重新广播全部复现；默认（BLE 关闭）
+会话串口与 `0e7f9e09` 逐字节相同（7173 字节，`30f1b61b…`），扫描观测 18 行不变。
+本轮复审另修正两处小问题：ATT error（opcode 0x01）不再被重传守卫静默丢弃；
+`LL_REJECT_EXT_IND` 更正为 `LL_REJECT_IND`（0x0d）。加密仍未通过。
+
 物理 RF、WASM 和真机为 `NOT RUN`。[证据](evidence/2026-12-10-c6-ble-connection/summary.json) ·
 [设备本地复现](../tests/firmware/nanoc6_ble_link/README.md)
 
