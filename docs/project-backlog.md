@@ -62,9 +62,9 @@
 PaperDIY 的原版 CrossPoint 仍需按原 BIN、实际配置输入和同会话应用输出验证网络。
 已具备的原生 STA 板级准入仅关闭关联/DHCP 资格前置，不能替代其 TCP/UDP、
 HTTP 或其它应用语义；[精确前置证据](evidence/2026-11-23-paperdiy-native-sta/summary.json)保留范围。
-StopWatch Demo Plus 原始空 NVS 的固定开放实验网络已完成 AP 门户提交、退出、
-STA DHCP 与保存重启回连；[冷启动证据](evidence/2026-11-23-stopwatch-factory-provisioning/summary.json)
-只关闭这条精确原版/板型/原生路径。WPA2、浏览器及外网语义需独立验收；先前
+StopWatch Demo Plus 原始空 NVS 的 AP 门户提交、退出、STA DHCP 与保存重启回连
+已在现行 esp32sim 上验收。[冷启动证据](validation-ledger.md#2026-12-10-stopwatch-原版冷启动配网迁移至-esp32sim)
+覆盖这份原版与固定开放实验网络。WPA2、浏览器及外网语义需独立验收。先前
 已配网前置、ROI 漂移和空 NVS AP 观察仍保留在[原版对照](evidence/2026-11-23-stopwatch-native-sta/summary.json)。
 
 S3-watch 0.1 (worked) 原版在 native macOS arm64 已完成成熟初态→B 关闭→B
@@ -72,8 +72,6 @@ S3-watch 0.1 (worked) 原版在 native macOS arm64 已完成成熟初态→B 关
 [精确正负控](evidence/2026-11-23-s3-watch-native-wpa2/summary.json)只关闭这份原版的
 固定原生路径。初始不同 SSID/open 广播的具体启动分支、Reviewer 自动编排、
 Linux/浏览器及其它安全模式仍需各自证据，不能从 HTTP PASS 外推。
-组合 runtime `67e78237…` 的 StopWatch 旧模式对照出现两次 PARTIAL，
-而 `5b8b3f24…` 同配置 PASS；必须定位并修复后才可提升共享运行时。
 
 ## 可执行任务板
 

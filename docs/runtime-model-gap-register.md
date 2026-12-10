@@ -66,6 +66,16 @@ NanoC6 的官方 UIFlow2 v2.5.5 默认会话在来宾 `machine.reset()` 后不�
 复位后探针在修复前记为未验证。验收条件：同固件复位后重新关联、取得 DHCP
 租约并能完成一次云端会话。
 [第三次复核与对照](evidence/2026-12-10-native-uiflow-cloud/README.md#第三次复核映射加载器写入与默认板型复测)。
+### StopWatch 原版空 NVS 配网
+
+2026-12-10 复验确认现行 esp32sim 的双角色 Wi-Fi 中继支持 Demo Plus 原版门户。
+旧平台缺少 StopWatch 的 profile 准入，以及把门户客户端和实验 STA 接入同一私有
+socketpair 的服务接线。接入后，原版从空 NVS 完成 JSON 提交、退出、STA DHCP 和
+ARP，冷启动串行 10/10 PASS，保存重启重新完成 STA DHCP/ARP
+（virtual-device validation）。[逐轮证据](evidence/2026-12-10-stopwatch-provisioning/summary.json)
+
+历史 QEMU `67e78237…` 的两次 trace-off PARTIAL 发生在门户退出后。该后端已退役，
+其时序差异保留在[历史台账](validation-ledger.md#2026-11-23-原版-s3-watch-同来宾-wpa2-与只读-http)。
 
 ## API-01 · WDT warm reboot
 

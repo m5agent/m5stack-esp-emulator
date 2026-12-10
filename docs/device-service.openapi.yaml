@@ -4258,8 +4258,8 @@ components:
               backend_ready: {type: boolean}
               board: {type: string}
               fixed_softap_profile:
-                const: cardputer-open-softap-fixture
-                description: Fixed Cardputer ADV virtual-station fixture on esp32sim.
+                enum: [cardputer-open-softap-fixture, stopwatch-open-softap-provisioning]
+                description: Board-scoped fixture with a virtual station on esp32sim.
               frame_size:
                 type: [array, "null"]
                 minItems: 2
@@ -6296,8 +6296,10 @@ components:
         WPA2 passphrase. Only the in-process Unix Ethernet peer is enabled;
         GET /api/state is read-only. PASS also requires same-session native WPA2
         handshake and protected bidirectional controller counters, DHCP and HTTP.
-        stopwatch-open-softap-provisioning requires the exact native m5stopwatch
-        and exclusive open-softap-stopwatch-provisioning property. It keeps AP
+        stopwatch-open-softap-provisioning accepts runtime=esp32sim on StopWatch
+        when runtimes.esp32sim.fixed_softap_profile advertises it. With runtime=qemu-wifi
+        it requires m5stopwatch and the open-softap-stopwatch-provisioning property.
+        It keeps AP
         and STA associations independently, performs JSON submit, done page,
         and exit before observing station DHCP and ARP. It accepts only profile
         and optional capture_pcap=true and requires network.softap.provision.

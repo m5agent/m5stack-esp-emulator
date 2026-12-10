@@ -21,7 +21,9 @@ import threading
 import time
 
 from device_service_errors import ServiceError
-from device_service_softap_peer import PROFILE as CARDPUTER_SOFTAP_PROFILE, STICKS3_PROVISION_PROFILE
+from device_service_softap_peer import (
+    PROFILE as CARDPUTER_SOFTAP_PROFILE, STICKS3_PROVISION_PROFILE, STOPWATCH_PROVISION_PROFILE,
+)
 from device_service_network import parse_network_policy
 from device_service_input import action_seconds, control_name
 from device_service_encoder import (
@@ -592,7 +594,8 @@ def spawn_command(installation, board, fd, flash, *, sd=None, cam=None, mic=None
     timer_capture = (network and network["profile"] == "esp32sim-softap"
                      and board.name == "m5stack-timercamera")
     uses_fixture = timer_capture or network and (
-        network["profile"] in {REVIEW_STA_PROFILE, STICKS3_PROVISION_PROFILE, CARDPUTER_SOFTAP_PROFILE} or hci_port is not None
+        network["profile"] in {REVIEW_STA_PROFILE, STICKS3_PROVISION_PROFILE, STOPWATCH_PROVISION_PROFILE,
+                               CARDPUTER_SOFTAP_PROFILE} or hci_port is not None
     )
     if fixture_fd is not None:
         if (not uses_fixture
@@ -609,6 +612,14 @@ def spawn_command(installation, board, fd, flash, *, sd=None, cam=None, mic=None
             if board.name != "m5stack-sticks3" or portal_mac is None:
                 raise ValueError("esp32sim provisioning requires the StickS3 portal station")
             command += ["--wifi-sta", f"ssid=StickS3-Setup,mac={portal_mac}"]
+        if network["profile"] == STOPWATCH_PROVISION_PROFILE:
+            if board != BOARDS["stopwatch"] or portal_mac is None:
+                raise ValueError("esp32sim provisioning requires the StopWatch portal station")
+            # Demo Plus uses the last two AP MAC octets in its setup SSID.
+            # ESP-IDF 5.5.4 generate_mac() increments only the last octet for SoftAP.
+            penultimate, last = bytes.fromhex(fixture_mac.replace(":", ""))[-2:]
+            ssid = f"M5StopWatch-{penultimate:02X}{(last + 1) & 0xff:02X}"
+            command += ["--wifi-sta", f"ssid={ssid},mac={portal_mac}"]
         if network["profile"] == CARDPUTER_SOFTAP_PROFILE:
             if board != BOARDS[CARDPUTER_SOFTAP_DEVICE] or portal_mac is None:
                 raise ValueError("esp32sim Cardputer SoftAP requires a virtual station")

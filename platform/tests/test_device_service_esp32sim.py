@@ -516,6 +516,32 @@ class Esp32SimTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             runtime.spawn_command(installation, board, 12, Path("/session/flash"), network=network)
 
+    def test_stopwatch_provisioning_binds_both_roles_to_the_private_relay(self):
+        service = DeviceService.__new__(DeviceService)
+        service.specs = load_device_specs()
+        with patch.object(runtime.Installation, "ready", return_value=True):
+            stopwatch = service.get_device("stopwatch")["runtimes"]["esp32sim"]
+            self.assertEqual(stopwatch["fixed_softap_profile"], runtime.STOPWATCH_PROVISION_PROFILE)
+            cores3 = service.get_device("cores3")["runtimes"]["esp32sim"]
+            self.assertNotIn("fixed_softap_profile", cores3)
+
+        installation = runtime.Installation(Path("/asset/esp32sim"), Path("/asset/rom"), Path("/asset/manifest"))
+        network = {"profile": runtime.STOPWATCH_PROVISION_PROFILE, "mode": "restricted",
+                   "ssid": "fixturetest", "psk": ""}
+        flash = Path("/session/flash")
+        board = runtime.BOARDS["stopwatch"]
+        options = dict(network=network, fixture_fd=13, fixture_mac="02:00:00:00:7e:ff",
+                       portal_mac="02:00:00:00:00:02")
+        command = runtime.spawn_command(installation, board, 12, flash, **options)
+        self.assertEqual(command[command.index("--net") + 1], "restricted")
+        self.assertEqual(command[command.index("--wifi") + 1], "ssid=fixturetest")
+        self.assertEqual(command[command.index("--wifi-fixture-fd") + 1], "13")
+        self.assertEqual(command[command.index("--wifi-sta") + 1], "ssid=M5StopWatch-7E00,mac=02:00:00:00:00:02")
+        with self.assertRaises(ValueError):
+            runtime.spawn_command(installation, runtime.BOARDS["sticks3"], 12, flash, **options)
+        with self.assertRaises(ValueError):
+            runtime.spawn_command(installation, board, 12, flash, network=network)
+
     def test_semantic_button_inputs_drive_the_mapped_edges(self):
         cases = [
             ({"kind": "button", "control": "a", "action": "double_click"},

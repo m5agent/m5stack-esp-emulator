@@ -2559,12 +2559,13 @@ SoftAP DHCP probe, the peer responds to that frame and records
 response in the same new session, without a portal submission. The receipt
 reports station connectivity only.
 
-The exact native StopWatch board has an independent profile:
-`runtime=qemu-wifi`, `network={"profile":"stopwatch-open-softap-provisioning"}`.
-It requires `m5stopwatch` / `qemu-esp32s3`, the exclusive native
-`open-softap-stopwatch-provisioning` property and `network.softap.provision` ACL
-permission. Only `profile` and optional `capture_pcap:true` are accepted; identity
-is generated. This profile joins the original open `M5StopWatch-` setup SSID
+For StopWatch, request `runtime=esp32sim` and
+`network={"profile":"stopwatch-open-softap-provisioning"}`. The board's
+`runtimes.esp32sim.fixed_softap_profile` advertises support. The historical
+`runtime=qemu-wifi` path uses `m5stopwatch` and its
+`open-softap-stopwatch-provisioning` property. A configured ACL must grant
+`network.softap.provision`. The fixture generates each session's identity and
+accepts only `profile` and optional `capture_pcap:true`. It joins the original open `M5StopWatch-` setup SSID
 whose suffix is derived from the guest AP address, reads the portal, submits one
 fixed open lab credential through JSON `/submit`, reads `/done.html`, and sends
 POST `/exit`. The original portal's association-test success is distinct from

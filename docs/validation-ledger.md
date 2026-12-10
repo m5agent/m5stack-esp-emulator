@@ -42,6 +42,26 @@ SHA-256 `03c5752dc7a3162236b69f385e1b8873e58ee48674f80473223a8bcddb4becba`）
 来宾级写入在官方镜像内 `abort()`，撤权前运行时同样复现，记为既有镜像行为；
 NanoC6 复位后不重新关联虚拟 AP 也在撤权前运行时复现，登记为 C6 模型缺口。
 [逐会话哈希、对照与 NOT RUN](evidence/2026-12-10-native-uiflow-cloud/README.md#第三次复核映射加载器写入与默认板型复测)。
+## 2026-12-10 StopWatch 原版冷启动配网迁移至 esp32sim
+
+同一份原版 Demo Plus V0.6-OPT、空 NVS。平台 `f3f88f2e…` 在来宾启动前
+拒绝 10/10 次 `runtime=esp32sim` 门户请求，错误为 `invalid_network`。
+平台接入已有双角色 Wi-Fi 中继后，使用同一 esp32sim 提交 `6647ee1b…`、
+二进制 `03f4fa64…`、S3 ROM `c0ce0f33…`，冷启动串行 10/10 PASS。
+启动时 1 分钟负载为 3.81–4.78。六个实际按键和触摸输入完成原应用导航，
+每轮四个 HTTP 阶段、2 次 DORA 与 4 条双向 TCP 流均可见。
+串口记录 `Config exit requested from web`、`Starting station` 和 `Got IP`，
+画面显示 Connected，来宾应答 STA ARP。每轮先导出 ZIP，再以 `purge=0`
+停机会话并确认释放 fixture。相对 `/exit` 完成的观测中位数为 DHCP 3.04 秒、
+ARP 4.56 秒，轮询精度 0.5 秒。固件、协议断言和等待上限沿用原 case。
+保存重启复验取得第三次 DORA，并以新抓包区间验证重新取址与 ARP。
+同运行时的 UIFlow2 v2.5.5 默认模式取得非空彩色帧和 DORA。StopWatch 的
+预配网 `review-sta`、Arduino Display 和 Quickstart Bargraph 三条对照均通过。
+
+历史 `67e78237…` 是退役的 QEMU 组合二进制。两次 trace-off PARTIAL 与
+trace-on 对照保留在[历史台账](#2026-11-23-原版-s3-watch-同来宾-wpa2-与只读-http)。
+本轮在现行后端复验了原应用的同一配网流程，历史 QEMU 时序差异仍未归因。
+[逐轮证据](evidence/2026-12-10-stopwatch-provisioning/summary.json)
 
 ## 2026-12-10 原生 Device Service 默认 Wi-Fi
 
@@ -1568,7 +1588,7 @@ PMF、其它 cipher、通用桥接/rekey、Linux、浏览器和物理 RF/安全�
 未提交 Burner。复现入口见[同原版 runner](../tests/network/native_s3_watch_wpa2/README.md)。
 
 平台完整 2529 项通过（11 skipped），22 项文档检查与四项生成器检查通过。
-组合运行时仍禁止提升：同原版 StopWatch、同当前 Device Service/config/input 下，
+该 QEMU 组合当时禁止提升。同原版 StopWatch、同当时 Device Service/config/input 下，
 `67e78237…` 两次仅完成门户，退出后 STA 配网分别等待中/超时；
 旧 `5b8b3f24…` 对照完成四个 HTTP 阶段和后续 STA DORA/ARP。
 该差异尚未定位，不能用 S3-watch 的 PASS 覆盖旧模式回归。
