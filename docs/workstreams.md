@@ -75,6 +75,7 @@ ESP 固件只推进 esp32sim。旧 QEMU/esp-emu 代码与运行记录用于回�
 | `RUNTIME-09` | 已退役（QEMU-WASM） | AtomS3 Lite QEMU-WASM 启动/复位 PIF |
 | `RUNTIME-10` | 待复验（esp32sim） | 原版 BLE HID 或 Wi-Fi monitor 数据面，保留旧后端证据 |
 | `RUNTIME-11` | 进行中 | C6 原生 BLE PHY、基带、中断及 CCM |
+| `RUNTIME-12` | 进行中（模型缺口） | C6 复位后 STA 重关联 |
 | `RUNTIME-03` | 已完成（virtual-device stock startup） | high-priority DPORT handoff、classic RMT、classic WiFi 与 legacy WDT level delivery 已验证；同一固件三次 normal-WDT 稳定到 guest virtual 300 秒以上并保持 API Key/Wi-Fi Connect UI。setup/REPL 与任意 legacy application 在 `API-01` 继续 |
 | `RUNTIME-04` | 已关闭（virtual-device） | Core2 for AWS ATECC608 wake/Read/Info/CRC、确定性 config 与应用帧 |
 | `RUNTIME-06` | 已完成（virtual-device） | controller loopback、plaintext、CCMP、replay/reorder、guest key-state/rotation、多 peer fabric、per-peer routing、PN exhaustion、loss/retry、channel/rate 和 60 秒 soak 均已完成；bit-exact controller、物理 RF/电气和真机仍为独立边界 |

@@ -269,7 +269,7 @@ canonical QEMU 链 **41 层**（0120–0161，41/41 replay），PR #80–#161。
 声学或机械结论。
 
 执行顺序、最小交付及验收条件见[项目 Backlog](project-backlog.md#当前执行顺序)。
-- esp32sim 与来宾路径见 `API-01`、`TAB5-01`、`RUNTIME-02`、`RUNTIME-10`、`RUNTIME-11`。
+- esp32sim 与来宾路径见 `API-01`、`TAB5-01`、`RUNTIME-02`、`RUNTIME-10`、`RUNTIME-11`、`RUNTIME-12`。
 - 平台与固件审查见 `NET-04`、`NET-08`、`NET-09`、`SVC-01`、`SVC-02`、`SVC-03`、`FW-01`、`FW-02`、`FW-03`。
 - 浏览器和专项见 `UI-01`、`UI-02`、`UI-03`、`UI-04`、`UNIT-01`、`CZ-01`。
 - 旧 `CORE2-02`、`RUNTIME-07`、`RUNTIME-08`、`RUNTIME-09`、`UI-04` 的 QEMU-WASM IRQ
