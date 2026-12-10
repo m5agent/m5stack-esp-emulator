@@ -166,9 +166,9 @@
 | `RUNTIME-08` | 已退役（QEMU-WASM） | 2026-12-09 退役 ADV 原 WASM OOB trap 调查 |
 | `RUNTIME-09` | 已退役（QEMU-WASM） | 2026-12-09 退役 AtomS3 Lite 原启动/复位 PIF 调查 |
 | `RUNTIME-10` | 待复验（esp32sim） | 先绑定 StickS3 原版固件复验 BLE HID 或 Wi-Fi monitor 中的一条历史路径 |
-| `RUNTIME-13` | 待做 | 按各芯片 TRM 补齐主机 `RST_POWERON` 的 SRAM/RTC 断电域（本次仅 S3） |
+| `RUNTIME-13` | 部分完成（S3、C6） | 按 TRM 补齐 P4/classic 的主机 `RST_POWERON` 断电域 |
 | `RUNTIME-11` | 进行中 | 补齐 C6 基带、PHY 及源 5/6/9/10 的来宾验证 |
-| `RUNTIME-12` | 进行中（模型缺口） | C6 复位后 STA 重关联：NanoC6 在 `machine.reset()` 后不再关联虚拟 AP，撤权前运行时同样复现 |
+| `RUNTIME-12` | 部分完成（重关联及 DHCP 已验证） | 用授权测试凭据补做 NanoC6 复位后的云端应用会话 |
 | `SVC-01` | 阻塞（跨主机） | 补 esp32sim 跨主机接管与连续 evidence；单机接管可独立验证 |
 | `SVC-02` | 待做 | warm pool、队列/配额、对象存储、审计、多租户隔离和容量指标 |
 | `SVC-03` | 进行中 | 继续提取请求解析/运行参数，再拆 store、runtime adapter、evidence collector 与生命周期/HTTP 编排 |
@@ -195,7 +195,7 @@
 
 - `tests/`：`191` 个可执行 Python 测试文件，分布在 `91` 个目录；`253` 个 evidence JSON。
 - `patches/`：`17` 个补丁组，`386` 个 patch 文件。
-- 文档：`797` 个 Markdown 页面；除本生成页外共 `87815` 行。
+- 文档：`797` 个 Markdown 页面；除本生成页外共 `87843` 行。
 
 ## 文档与测试
 

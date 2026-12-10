@@ -1,0 +1,531 @@
+{
+  "date": "2026-12-10",
+  "validation": "virtual-device validation",
+  "platform_base": "762f863c2da9ab41ba0fedeb65a7613443630d23",
+  "wifi": [
+    {
+      "device": "nanoc6",
+      "board": "m5stack-nanoc6",
+      "verdict": "FAIL",
+      "firmware_input_sha256": "7f7026279984787095c5a9d5a0d8dc77bcc8fa18f2c3919ef173ca7e825219b9",
+      "firmware_effective_sha256": "48071928567eed0d067d5d2cca3c95b652811a332f9d81fe681505099b68f43d",
+      "commit": "7d29ed945cec3066def4c1d7b05c6375e34c40d4",
+      "binary_sha256": "3ef748bd9bab92deda03ea781a4d02eaca139d2d78ebd2c4f587d411c4847a7a",
+      "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+      "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+      "rom_reset_codes": [
+        1,
+        12
+      ],
+      "sta_connected": [
+        true,
+        false
+      ],
+      "cloud_egress": [
+        "granted",
+        "granted"
+      ],
+      "mqtt_connack": [
+        "20020005",
+        null
+      ],
+      "trace_phases": [
+        {
+          "guest_probe_requests": 6,
+          "ap_probe_responses": 6,
+          "station_rx_probe_responses": 6,
+          "guest_auth_requests": 1,
+          "guest_assoc_requests": 1,
+          "station_rx_assoc_response": 1,
+          "station_rx_beacons": 32,
+          "dhcp_discover_offer": 1,
+          "dhcp_request_ack": 1
+        },
+        {
+          "guest_probe_requests": 75,
+          "ap_probe_responses": 75,
+          "station_rx_probe_responses": 0,
+          "guest_auth_requests": 0,
+          "guest_assoc_requests": 0,
+          "station_rx_assoc_response": 0,
+          "station_rx_beacons": 2,
+          "dhcp_discover_offer": 0,
+          "dhcp_request_ack": 0
+        }
+      ],
+      "zip_sha256": "6787e47563332bf7d48388f9df0fa3046c872bc20215799ac97ab372a68d1944",
+      "stop": "stopped"
+    },
+    {
+      "device": "nanoc6",
+      "board": "m5stack-nanoc6",
+      "verdict": "PASS",
+      "firmware_input_sha256": "7f7026279984787095c5a9d5a0d8dc77bcc8fa18f2c3919ef173ca7e825219b9",
+      "firmware_effective_sha256": "48071928567eed0d067d5d2cca3c95b652811a332f9d81fe681505099b68f43d",
+      "commit": "0d4c09a983eb3737a9d4431f6806921b6445f481",
+      "binary_sha256": "32783a5cfa2f56c4fb9d83736cae020d6e9e505660fda7f4cd934a5fdc49a9df",
+      "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+      "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+      "rom_reset_codes": [
+        1,
+        12
+      ],
+      "sta_connected": [
+        true,
+        true
+      ],
+      "cloud_egress": [
+        "granted",
+        "granted"
+      ],
+      "mqtt_connack": [
+        "20020005",
+        "20020005"
+      ],
+      "trace_phases": [
+        {
+          "guest_probe_requests": 6,
+          "ap_probe_responses": 6,
+          "station_rx_probe_responses": 6,
+          "guest_auth_requests": 1,
+          "guest_assoc_requests": 1,
+          "station_rx_assoc_response": 1,
+          "station_rx_beacons": 37,
+          "dhcp_discover_offer": 1,
+          "dhcp_request_ack": 1
+        },
+        {
+          "guest_probe_requests": 6,
+          "ap_probe_responses": 6,
+          "station_rx_probe_responses": 6,
+          "guest_auth_requests": 1,
+          "guest_assoc_requests": 1,
+          "station_rx_assoc_response": 1,
+          "station_rx_beacons": 31,
+          "dhcp_discover_offer": 1,
+          "dhcp_request_ack": 1
+        }
+      ],
+      "zip_sha256": "2fffd9e79b585656ea585b96e83bcc94adfc7f2027a63dd1619b69b6e39ee88e",
+      "stop": "stopped"
+    },
+    {
+      "device": "nesso-n1",
+      "board": "arduino-nesso-n1",
+      "verdict": "PASS",
+      "firmware_input_sha256": "2c97d2af05e487f2c2840edee27d08f779103b5edfbece0ef48b86ddebe58336",
+      "firmware_effective_sha256": "f2d46c973623a7d9314a83914ad875b0677f522cead26388d83d0f7fc3c5ff04",
+      "commit": "0d4c09a983eb3737a9d4431f6806921b6445f481",
+      "binary_sha256": "32783a5cfa2f56c4fb9d83736cae020d6e9e505660fda7f4cd934a5fdc49a9df",
+      "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+      "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+      "rom_reset_codes": [
+        1
+      ],
+      "sta_connected": [
+        true
+      ],
+      "cloud_egress": [
+        "granted",
+        "granted"
+      ],
+      "mqtt_connack": [
+        "20020005"
+      ],
+      "trace_phases": [
+        {
+          "guest_probe_requests": 6,
+          "ap_probe_responses": 6,
+          "station_rx_probe_responses": 6,
+          "guest_auth_requests": 1,
+          "guest_assoc_requests": 1,
+          "station_rx_assoc_response": 1,
+          "station_rx_beacons": 29,
+          "dhcp_discover_offer": 1,
+          "dhcp_request_ack": 1
+        }
+      ],
+      "zip_sha256": "980ead8f0ee7ce259ad50bedee2911df46f73bb0c3834b2eeefd7106d0023404",
+      "stop": "stopped"
+    }
+  ],
+  "warm_reboot": [
+    {
+      "device": "nesso-n1",
+      "board": "arduino-nesso-n1",
+      "firmware_sha256": "7a2295b3d4e23f2591bf20207860275a4269879def774a9299150b3a0d974162",
+      "commit": "7d29ed945cec3066def4c1d7b05c6375e34c40d4",
+      "binary_sha256": "3ef748bd9bab92deda03ea781a4d02eaca139d2d78ebd2c4f587d411c4847a7a",
+      "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+      "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+      "matrix_verdict": "PASS",
+      "warm_reboots": 14,
+      "rom_reset_codes": [
+        1,
+        12,
+        12,
+        3,
+        3,
+        7,
+        7,
+        12,
+        12,
+        12,
+        12,
+        9,
+        9,
+        16,
+        16
+      ],
+      "pre_reset_boots": [
+        [
+          0,
+          1,
+          1,
+          0
+        ],
+        [
+          1,
+          12,
+          3,
+          396738782
+        ],
+        [
+          2,
+          12,
+          3,
+          396738783
+        ],
+        [
+          3,
+          3,
+          3,
+          396738780
+        ],
+        [
+          4,
+          3,
+          3,
+          396738781
+        ],
+        [
+          5,
+          7,
+          6,
+          396738778
+        ],
+        [
+          6,
+          7,
+          6,
+          396738779
+        ],
+        [
+          7,
+          12,
+          6,
+          396738776
+        ],
+        [
+          8,
+          12,
+          6,
+          396738777
+        ],
+        [
+          9,
+          12,
+          5,
+          396738774
+        ],
+        [
+          10,
+          12,
+          5,
+          396738775
+        ],
+        [
+          11,
+          9,
+          7,
+          396738772
+        ],
+        [
+          12,
+          9,
+          7,
+          396738773
+        ],
+        [
+          13,
+          16,
+          7,
+          0
+        ],
+        [
+          14,
+          16,
+          7,
+          0
+        ]
+      ],
+      "host_power_on_verdict": "FAIL",
+      "first_post_reset_boot": "WARM_BOOT count=14 raw=1 idf=1 store=00000000",
+      "pre_zip_sha256": "e3cc89c74ab792ccacfde87da164fcc4bc5aa2bebe6ef0b86ae26d4701d5c8e4",
+      "post_zip_sha256": "1b042cf7acaa6ac725d221cc9193439e1e2f977e358f39524712406ff30a7825",
+      "stop": "stopped"
+    },
+    {
+      "device": "nesso-n1",
+      "board": "arduino-nesso-n1",
+      "firmware_sha256": "7a2295b3d4e23f2591bf20207860275a4269879def774a9299150b3a0d974162",
+      "commit": "0d4c09a983eb3737a9d4431f6806921b6445f481",
+      "binary_sha256": "32783a5cfa2f56c4fb9d83736cae020d6e9e505660fda7f4cd934a5fdc49a9df",
+      "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+      "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+      "matrix_verdict": "PASS",
+      "warm_reboots": 14,
+      "rom_reset_codes": [
+        1,
+        12,
+        12,
+        3,
+        3,
+        7,
+        7,
+        12,
+        12,
+        12,
+        12,
+        9,
+        9,
+        16,
+        16
+      ],
+      "pre_reset_boots": [
+        [
+          0,
+          1,
+          1,
+          0
+        ],
+        [
+          1,
+          12,
+          3,
+          396738782
+        ],
+        [
+          2,
+          12,
+          3,
+          396738783
+        ],
+        [
+          3,
+          3,
+          3,
+          396738780
+        ],
+        [
+          4,
+          3,
+          3,
+          396738781
+        ],
+        [
+          5,
+          7,
+          6,
+          396738778
+        ],
+        [
+          6,
+          7,
+          6,
+          396738779
+        ],
+        [
+          7,
+          12,
+          6,
+          396738776
+        ],
+        [
+          8,
+          12,
+          6,
+          396738777
+        ],
+        [
+          9,
+          12,
+          5,
+          396738774
+        ],
+        [
+          10,
+          12,
+          5,
+          396738775
+        ],
+        [
+          11,
+          9,
+          7,
+          396738772
+        ],
+        [
+          12,
+          9,
+          7,
+          396738773
+        ],
+        [
+          13,
+          16,
+          7,
+          0
+        ],
+        [
+          14,
+          16,
+          7,
+          0
+        ]
+      ],
+      "host_power_on_verdict": "PASS",
+      "first_post_reset_boot": "WARM_BOOT count=0 raw=1 idf=1 store=00000000",
+      "pre_zip_sha256": "5a05957ce323d12287e8b19abaa8a103eefb6ebc7d17fccd28e664d3f98e03e4",
+      "post_zip_sha256": "01bfbe1acd23d4614b8b0e2c949d33fbeb722c492e6df07245da5f4360ae7ad7",
+      "stop": "stopped"
+    },
+    {
+      "device": "cores3",
+      "board": "m5stack-cores3",
+      "firmware_sha256": "313390c6568eeafaa70a21bf3b05eeaf5fd5a0c8b8e0c44ca98a663404c0b6e5",
+      "commit": "0d4c09a983eb3737a9d4431f6806921b6445f481",
+      "binary_sha256": "32783a5cfa2f56c4fb9d83736cae020d6e9e505660fda7f4cd934a5fdc49a9df",
+      "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+      "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+      "matrix_verdict": "PASS",
+      "warm_reboots": 14,
+      "rom_reset_codes": [
+        1,
+        12,
+        12,
+        3,
+        3,
+        7,
+        7,
+        12,
+        12,
+        12,
+        12,
+        9,
+        9,
+        16,
+        16
+      ],
+      "pre_reset_boots": [
+        [
+          0,
+          1,
+          1,
+          0
+        ],
+        [
+          1,
+          12,
+          3,
+          396738782
+        ],
+        [
+          2,
+          12,
+          3,
+          396738783
+        ],
+        [
+          3,
+          3,
+          3,
+          396738780
+        ],
+        [
+          4,
+          3,
+          3,
+          396738781
+        ],
+        [
+          5,
+          7,
+          6,
+          396738778
+        ],
+        [
+          6,
+          7,
+          6,
+          396738779
+        ],
+        [
+          7,
+          12,
+          6,
+          396738776
+        ],
+        [
+          8,
+          12,
+          6,
+          396738777
+        ],
+        [
+          9,
+          12,
+          5,
+          396738774
+        ],
+        [
+          10,
+          12,
+          5,
+          396738775
+        ],
+        [
+          11,
+          9,
+          7,
+          396738772
+        ],
+        [
+          12,
+          9,
+          7,
+          396738773
+        ],
+        [
+          13,
+          16,
+          7,
+          0
+        ],
+        [
+          14,
+          16,
+          7,
+          0
+        ]
+      ],
+      "host_power_on_verdict": "PASS",
+      "first_post_reset_boot": "WARM_BOOT count=0 raw=1 idf=1 store=00000000",
+      "pre_zip_sha256": "b1120177a4a665176681da6c1e29d3fecadcdcefafcd0582c86d562d1656cb60",
+      "post_zip_sha256": "471ba019a5ae4625008c783132463b0dfe8cc11c07d113b8da6a64fffb84df2a",
+      "stop": "stopped"
+    }
+  ],
+  "mqtt_connack_meaning": "The public broker received CONNECT and returned Not authorized. Authenticated application session NOT RUN.",
+  "redactions": "Source network addresses, access point/station identifiers, session identifiers and protocol payloads removed. MQTT result bytes, packet counts and original ZIP SHA-256s retained."
+}
