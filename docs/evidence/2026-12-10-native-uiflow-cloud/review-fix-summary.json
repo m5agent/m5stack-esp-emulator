@@ -1,0 +1,253 @@
+{
+  "scope": "virtual-device validation",
+  "date": "2026-12-10",
+  "platform_execution_commit": "07d258055ae94c15775068ad5732e55e6c151b38",
+  "runtime_commit": "d740b492428d3ed0ba857c3232864067410bb48f",
+  "runtime_binary_sha256": "f167de1f8e606adc695f07ae8dbb46465149ac9366caa210e6533e94ee6c01ac",
+  "runtime_manifest_service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+  "slow_resolver": {
+    "deadline_seconds": 5,
+    "requests": 1,
+    "stub_observed_disconnect_seconds": 5.531,
+    "stub_write_interval_seconds": 0.55,
+    "guest_dns": "NXDOMAIN"
+  },
+  "cases": [
+    {
+      "case": "cores3-altered-live",
+      "device": "cores3",
+      "intake": "live",
+      "firmware_original_sha256": "2c0488f7d014ad02a4093d7faf699463833a2acb08456a4df840be171e21b88c",
+      "firmware_sha256": "a857cebdc75a5ccd06ddbad024c87aef32a20301c13d1d51c21983c8cd3f9f1a",
+      "cloud_egress": {
+        "state": "denied",
+        "reason": "unrecognized_image"
+      },
+      "mode": "restricted",
+      "grants": [],
+      "ready_elapsed_seconds": 1.981,
+      "serial_markers": [
+        "FOLLOWUP_WIFI True",
+        "FOLLOWUP_DNS [simulated DNS]",
+        "FOLLOWUP_TCP_ERROR 1883 104",
+        "FOLLOWUP_TCP_ERROR 80 104",
+        "FOLLOWUP_TCP_ERROR 443 104",
+        "FOLLOWUP_DONE"
+      ],
+      "serial_sha256": "5a7b317875e7eb7d2c29068960004eb6a9e6ba3bb09ce43b2d95ea0a3b9c2bdf",
+      "serial_bytes": 1456,
+      "evidence_sha256": "93d734f0b30f2c6896bf562f7b4b1229765d4f2f2175e0ba28d363ff1ecc07de",
+      "evidence_bytes": 19069,
+      "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+      "stop": "stopped"
+    },
+    {
+      "case": "cores3-altered-upload",
+      "device": "cores3",
+      "intake": "upload",
+      "firmware_original_sha256": "2c0488f7d014ad02a4093d7faf699463833a2acb08456a4df840be171e21b88c",
+      "firmware_sha256": "2c0488f7d014ad02a4093d7faf699463833a2acb08456a4df840be171e21b88c",
+      "cloud_egress": {
+        "state": "denied",
+        "reason": "unrecognized_image"
+      },
+      "mode": "restricted",
+      "grants": [],
+      "ready_elapsed_seconds": 0.155,
+      "serial_markers": [
+        "ESP-ROM:esp32s3-20210327",
+        "rst:0x1 (POWERON),boot:0xf (SPI_FAST_FLASH_BOOT)"
+      ],
+      "serial_sha256": "59237ea70a1e4402cb7a0a6bd9ae8588a0c9d49973fa7962491db0eb2f7d7b38",
+      "serial_bytes": 504,
+      "evidence_sha256": "41d42ebe312823850877c9e92ff079cf3eed14c520168abd7b03d25d7b84c804",
+      "evidence_bytes": 9767,
+      "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+      "stop": "stopped"
+    },
+    {
+      "case": "cores3-compose-uart-boot",
+      "device": "cores3",
+      "intake": "composition",
+      "firmware_original_sha256": "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833",
+      "firmware_sha256": "3fea18f9954cafcfa51771f74d6dab0136321cff1571272a976dd5a7775ce464",
+      "cloud_egress": {
+        "state": "granted"
+      },
+      "mode": "allowlist",
+      "grants": [
+        {
+          "name": "uiflow2.m5stack.com",
+          "protocol": "tcp",
+          "port": 1883,
+          "address": "104.208.113.224"
+        },
+        {
+          "name": "uiflow2.m5stack.com",
+          "protocol": "tcp",
+          "port": 80,
+          "address": "104.208.113.224"
+        }
+      ],
+      "ready_elapsed_seconds": 4.697,
+      "serial_markers": [
+        "FOLLOWUP_WIFI True",
+        "FOLLOWUP_DNS 104.208.113.224",
+        "FOLLOWUP_TCP 1883 CONNECTED",
+        "FOLLOWUP_MQTT_REPLY 20020005",
+        "FOLLOWUP_TCP_ERROR 443 104",
+        "FOLLOWUP_DONE"
+      ],
+      "serial_sha256": "65b6556394b0adb0252fca94f5efcde725bc4ec26040527df8a8c1aab96195d3",
+      "serial_bytes": 1232,
+      "evidence_sha256": "2b87dc2e1a31d440fd97bccdcfac773f9f3e16fc4e1ab39e9fde7bdedfe36b9b",
+      "evidence_bytes": 14807,
+      "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+      "stop": "stopped"
+    },
+    {
+      "case": "cores3-network-null",
+      "device": "cores3",
+      "intake": "null",
+      "firmware_original_sha256": "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833",
+      "firmware_sha256": "e6dbb1cf5c027462c83398c3f69ceabf71c73a1708c629c1eac50e849c3b1a2c",
+      "cloud_egress": null,
+      "mode": null,
+      "grants": [],
+      "ready_elapsed_seconds": 1.868,
+      "serial_markers": [
+        "FOLLOWUP_WIFI False",
+        "FOLLOWUP_DONE"
+      ],
+      "serial_sha256": "4f179564f20955c05ac756ccff821275e472d0339f0e3500f7d5e997cf32bdff",
+      "serial_bytes": 1344,
+      "evidence_sha256": "0349a43c25cd87f4950ae527037d9c8a254e4259a5a2c916bf062a144fdcb4ac",
+      "evidence_bytes": 17688,
+      "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+      "stop": "stopped"
+    },
+    {
+      "case": "cores3-stalled-dns",
+      "device": "cores3",
+      "intake": "live",
+      "firmware_original_sha256": "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833",
+      "firmware_sha256": "e6dbb1cf5c027462c83398c3f69ceabf71c73a1708c629c1eac50e849c3b1a2c",
+      "cloud_egress": {
+        "state": "denied",
+        "reason": "dns_unavailable"
+      },
+      "mode": "allowlist",
+      "grants": [],
+      "ready_elapsed_seconds": 7.054,
+      "serial_markers": [
+        "FOLLOWUP_WIFI True",
+        "FOLLOWUP_DNS_ERROR -202",
+        "FOLLOWUP_DONE"
+      ],
+      "serial_sha256": "04f816cd43bfd966e4a3cb3f073447fd12694a1dbd1ed9dc1bf49720c0d7abcd",
+      "serial_bytes": 1374,
+      "evidence_sha256": "c56ba8429de807c9cd00aeaa1bb9ce5171c2c264384e7f07c030f361e0469f1c",
+      "evidence_bytes": 19100,
+      "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+      "stop": "stopped"
+    },
+    {
+      "case": "cores3-live",
+      "device": "cores3",
+      "intake": "live",
+      "firmware_original_sha256": "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833",
+      "firmware_sha256": "e6dbb1cf5c027462c83398c3f69ceabf71c73a1708c629c1eac50e849c3b1a2c",
+      "cloud_egress": {
+        "state": "granted"
+      },
+      "mode": "allowlist",
+      "grants": [
+        {
+          "name": "uiflow2.m5stack.com",
+          "protocol": "tcp",
+          "port": 1883,
+          "address": "104.208.113.224"
+        },
+        {
+          "name": "uiflow2.m5stack.com",
+          "protocol": "tcp",
+          "port": 80,
+          "address": "104.208.113.224"
+        }
+      ],
+      "ready_elapsed_seconds": 3.037,
+      "serial_markers": [
+        "FOLLOWUP_WIFI True",
+        "FOLLOWUP_DNS 104.208.113.224",
+        "FOLLOWUP_TCP 1883 CONNECTED",
+        "FOLLOWUP_MQTT_REPLY 20020005",
+        "FOLLOWUP_TCP 80 CONNECTED",
+        "FOLLOWUP_TCP_ERROR 443 104",
+        "FOLLOWUP_DONE"
+      ],
+      "serial_sha256": "060d8cea89edac472e882149aa01eae0ec07c96876d5b24a3cd0ed05f0089405",
+      "serial_bytes": 1493,
+      "evidence_sha256": "d3e635b92c80df42c2dfc773afb6946066faf14c833d7dd037113eb410a6763b",
+      "evidence_bytes": 19227,
+      "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+      "stop": "stopped"
+    },
+    {
+      "case": "nanoc6-live",
+      "device": "nanoc6",
+      "intake": "live",
+      "firmware_original_sha256": "7f7026279984787095c5a9d5a0d8dc77bcc8fa18f2c3919ef173ca7e825219b9",
+      "firmware_sha256": "48071928567eed0d067d5d2cca3c95b652811a332f9d81fe681505099b68f43d",
+      "cloud_egress": {
+        "state": "granted"
+      },
+      "mode": "allowlist",
+      "grants": [
+        {
+          "name": "uiflow2.m5stack.com",
+          "protocol": "tcp",
+          "port": 1883,
+          "address": "104.208.113.224"
+        }
+      ],
+      "ready_elapsed_seconds": 1.307,
+      "serial_markers": [
+        "FOLLOWUP_WIFI True",
+        "FOLLOWUP_DNS 104.208.113.224",
+        "FOLLOWUP_TCP 1883 CONNECTED",
+        "FOLLOWUP_MQTT_REPLY 20020005",
+        "FOLLOWUP_TCP_ERROR 80 104",
+        "FOLLOWUP_TCP_ERROR 443 104",
+        "FOLLOWUP_DONE"
+      ],
+      "serial_sha256": "077d7132fc8e4a14941bbd155bea0c037b5273d3e94b78b7cc7f2b7e5d19f8a3",
+      "serial_bytes": 1648,
+      "evidence_sha256": "e391dedf93885fad69602a718f86d1313fea51068570c54cae828e5686828242",
+      "evidence_bytes": 17995,
+      "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+      "stop": "stopped"
+    }
+  ],
+  "earlier_failures": [
+    {
+      "case": "first-runtime-package",
+      "state": "FAIL",
+      "reason": "missing net-allowlist service feature",
+      "session_decision": {
+        "state": "denied",
+        "reason": "runtime_unsupported"
+      }
+    },
+    {
+      "case": "cores3-compose-extra",
+      "state": "FAIL",
+      "reason": "caller startup done marker unobserved",
+      "cloud_egress": {
+        "state": "granted"
+      },
+      "firmware_sha256": "001f19388a2871587a7806df1be9510625f90f76cec51dcf2f204ab4ff3f2ac0",
+      "evidence_sha256": "32850c26ecbf2e2f8c8bf2cb1ab0ea9e135a18f231583f33be93f7c7a4b1881e",
+      "evidence_bytes": 13254
+    }
+  ]
+}

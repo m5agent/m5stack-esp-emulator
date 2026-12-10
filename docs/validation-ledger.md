@@ -22,6 +22,10 @@ Virtual-device validation。CoreS3 和 NanoC6 的 UIFlow2 v2.5.5 实时编程会
 显式关闭返回 `DISABLED`。
 [端点、固件与运行时身份、串口和复现](evidence/2026-12-10-native-uiflow-cloud/README.md)。
 
+复审修复复测覆盖官方镜像哈希准入、篡改镜像的 `unrecognized_image`、
+慢速 HTTPS 解析器的来宾 NXDOMAIN，以及 CoreS3 组装的 MQTT 回复。
+[复审修复及逐会话哈希](evidence/2026-12-10-native-uiflow-cloud/README.md#复审修复与复测)。
+
 ## 2026-12-10 原生 Device Service 默认 Wi-Fi
 
 Virtual-device validation。固定 esp32sim `6647ee1b0f923af638447b461299b08086451a7a`，

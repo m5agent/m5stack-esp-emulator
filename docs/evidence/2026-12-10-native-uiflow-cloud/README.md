@@ -74,3 +74,20 @@ metadata 均返回 `ECONNRESET`。宿主 LAN 负控使用同一测试持有的�
    `purge=0`。确认没有遗留 Device Service、来宾或探针监听进程。
 
 策略和退出配置见 [Device Service API](../../device-service-api.md#native-default-wi-fi)。
+
+## 复审修复与复测
+
+默认云授权现按设备核对官方整镜像或组装基底 SHA-256。官方 CoreS3 和
+NanoC6 v2.5.5 的实时编程会话，以及使用串口启动脚本的 CoreS3 组装会话，
+均收到 `FOLLOWUP_MQTT_REPLY 20020005`。保留描述符的 CoreS3 改动镜像
+经 merged 上传与实时编程均得到 `restricted` 和 `unrecognized_image`。
+
+慢速 TLS 解析器只收到一次请求。其响应不断送出且未完成，服务触发五秒整段
+解析期限，stub 在 5.531 秒时下一次写入中观测到断开。来宾继续关联并输出
+`FOLLOWUP_DNS_ERROR -202`，运行时以 NXDOMAIN 回答且无出站授权。
+`network: null` 在独立会话返回 `DISABLED`。首轮运行包缺失 capability
+和额外组装启动探针结束标记未观察到的失败记录均保留。
+
+运行时源码 `d740b492428d3ed0ba857c3232864067410bb48f`。
+运行时二进制 SHA-256 为 `f167de1f8e606adc695f07ae8dbb46465149ac9366caa210e6533e94ee6c01ac`。
+[复测固件、ROM、串口与证据 ZIP 哈希](review-fix-summary.json)。
