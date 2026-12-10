@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Replay NanoC6 active scanning and attempt a virtual-central connection
-through the Device Service. The scan exchange is required; the connection
-attempt records the guest controller's current outcome without asserting it
-unless --require-connection is given."""
+"""Replay NanoC6 active scanning and a virtual-central connection through the
+Device Service. The scan exchange, the connection's link-layer procedures, the
+GATT read of the example's characteristic and the clean disconnect are
+required; --allow-missing-connection records the outcome of a build whose
+controller still fails."""
 import argparse
 from collections import Counter
 import hashlib
@@ -96,16 +97,29 @@ def validate_scan(lines):
     return counts if set(counts) == {37, 38, 39} else None
 
 
-def connection_outcome(api, path, serial):
-    """Send the virtual central's commands and classify the guest's answer."""
-    for action in [
-        {"kind": "ble", "action": "connect"},
-        {"kind": "ble", "action": "read-uuid", "service": SERVICE, "characteristic": CHARACTERISTIC},
-    ]:
-        if not api.json(path + "/input", "POST", action)["accepted"]:
-            raise ValueError("central command was not queued")
+def input(api, path, action):
+    if not api.json(path + "/input", "POST", action)["accepted"]:
+        raise ValueError(f"central command {action['action']} was not queued")
 
-    def settled():
+
+def connection_outcome(api, path):
+    """Connect, read the characteristic and disconnect through the central."""
+    input(api, path, {"kind": "ble", "action": "connect"})
+    input(api, path, {"kind": "ble", "action": "read-uuid", "service": SERVICE,
+                      "characteristic": CHARACTERISTIC})
+
+    def connected():
+        log = api.json(path + "/serial?limit=65536")["data"]
+        if "server: connect status=0" in log or PANIC.search(log):
+            return log
+        return None
+
+    log = wait_for(connected, timeout=10)
+    if PANIC.search(log):
+        return {"status": "guest_controller_panic", "gatt_value": False,
+                "panic": PANIC.search(log).group(1), "mepc": MEPC.search(log).group(1) if MEPC.search(log) else None}
+
+    def value_read():
         lines = api.json(path + "/qom?" + urlencode({"path": "/machine/soc/ble",
                                                       "property": "events"}))["value"]
         log = api.json(path + "/serial?limit=65536")["data"]
@@ -114,18 +128,31 @@ def connection_outcome(api, path, serial):
         return None
 
     try:
-        log, lines = wait_for(settled, timeout=10)
+        log, lines = wait_for(value_read, timeout=15)
     except TimeoutError:
-        return {"status": "no_reply", "gatt_value": False}
-    if any(f'text="{VALUE}"' in line for line in lines):
-        return {"status": "gatt_read", "gatt_value": True}
-    panic = PANIC.search(log)
+        return {"status": "no_reply", "gatt_value": False, "kind": None, "handle": None}
+    if PANIC.search(log):
+        return {"status": "guest_controller_panic", "gatt_value": False,
+                "panic": PANIC.search(log).group(1), "mepc": MEPC.search(log).group(1) if MEPC.search(log) else None}
+    reply = next(line for line in lines if f'text="{VALUE}"' in line)
+    input(api, path, {"kind": "ble", "action": "disconnect"})
+
+    def disconnected():
+        log = api.json(path + "/serial?limit=65536")["data"]
+        tail = log.split("server: characteristic read", 1)[-1]
+        return log if "server: disconnected reason=" in tail and tail.count("server: advertising") >= 1 else None
+
+    try:
+        log = wait_for(disconnected, timeout=10)
+    except TimeoutError:
+        return {"status": "no_disconnect", "gatt_value": True, "reply": reply}
+    reason = re.search(r"server: disconnected reason=(\d+)", log)
     return {
-        "status": "guest_controller_panic",
-        "gatt_value": False,
-        "panic": panic.group(1) if panic else None,
-        "mepc": MEPC.search(log).group(1) if MEPC.search(log) else None,
-        "data_channel_pdus": len([line for line in lines if ADV_ACCESS_ADDRESS not in line]),
+        "status": "gatt_read",
+        "gatt_value": True,
+        "reply": reply,
+        "disconnect_reason": int(reason.group(1)) if reason else None,
+        "advertising_resumed": log.count("server: advertising") >= 2,
     }
 
 
@@ -160,7 +187,7 @@ def run(api, image, out, *, connect, require_connection):
         identity = wait_for(running)["runtime_identity"]
         scan, scan_counts = wait_for(active_scan)
         (out / "scan-observations.json").write_text(json.dumps(scan, indent=2) + "\n")
-        connection = connection_outcome(api, path, None) if connect else {"status": "not_run"}
+        connection = connection_outcome(api, path) if connect else {"status": "not_run"}
         lines = api.json(path + "/qom?" + query)["value"]
         (out / "connection-observations.json").write_text(json.dumps(lines, indent=2) + "\n")
         serial = api.json(path + "/serial?limit=65536")["data"]
@@ -169,14 +196,27 @@ def run(api, image, out, *, connect, require_connection):
                    "server: connect status=0", "server: characteristic read"]
         if "ble controller commit:[4adb29e,7f63735]" not in serial or "server: advertising" not in serial:
             raise ValueError("missing guest advertising marker")
-        if connection.get("status") == "gatt_read" and not all(marker in serial for marker in markers):
-            raise ValueError("connection succeeded without the expected guest markers")
         if require_connection and connection.get("status") != "gatt_read":
             raise ValueError(f"connection did not complete: {connection}")
+        if connection.get("status") == "gatt_read":
+            if not all(marker in serial for marker in markers):
+                raise ValueError("connection succeeded without the expected guest markers")
+            if not connection.get("advertising_resumed"):
+                raise ValueError("the device did not advertise again after the disconnect")
+            if not 0x213 <= connection.get("disconnect_reason", 0) <= 0x216:
+                raise ValueError(f"unexpected disconnect reason {connection.get('disconnect_reason')}")
         frames = read_frames(lines)
         requests = [row for row in frames if row[0] == "central" and row[3] == ADV_ACCESS_ADDRESS
                     and row[4][0] & 15 == 5]
         data = [row for row in frames if row[3] != ADV_ACCESS_ADDRESS]
+        control = [row[4][2] for row in data if row[0] == "observer" and row[4][0] & 3 == 3 and len(row[4]) > 2]
+        att = [row[4][6] for row in data if row[0] == "observer" and row[4][0] & 3 == 2
+               and len(row[4]) > 6 and row[4][3:6] == b"\x00\x04\x00"]
+        if connection.get("status") == "gatt_read":
+            if 9 not in control or 0x0c not in control:
+                raise ValueError(f"missing LL_FEATURE_RSP/LL_VERSION_IND from the guest: {control}")
+            if not ({0x07, 0x09, 0x0b} <= set(att)):
+                raise ValueError(f"missing ATT discovery/read PDUs from the guest: {att}")
         evidence = api.request(path + "/evidence?include=serial,logs,telemetry")
         (out / "session.zip").write_bytes(evidence)
         return {
@@ -190,6 +230,8 @@ def run(api, image, out, *, connect, require_connection):
             "data_channels": sorted({row[1] for row in data}),
             "data_pdus": dict(Counter(row[0] for row in data)),
             "connection": connection,
+            "ll_control_opcodes": sorted(set(control)),
+            "att_opcodes": sorted(set(att)),
             "guest_markers": [marker for marker in markers if marker in serial],
             "serial_sha256": digest(serial.encode()),
             "zip_sha256": digest(evidence),

@@ -1,0 +1,93 @@
+{
+  "qualification": "virtual-device validation",
+  "issue": "https://github.com/m5agent/m5stack-esp-emulator/issues/415",
+  "execution": {
+    "runtime_commit": "6cad989255cfd1eb461eb092c54541dadb297533",
+    "runtime_pull_request": "https://github.com/m5agent/esp32sim/pull/53",
+    "mode": "native esp32sim CLI and Device Service session, --ble full --ble-observe --ble-scan, ROM boot",
+    "esp_idf": "b774170ff46c393eeb5e495ea37936038d3f4f4f",
+    "compiler": "esp-14.2.0_20260121",
+    "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+    "device": "nanoc6",
+    "session_ble_option": {
+      "active_scan": true
+    }
+  },
+  "sha256": {
+    "runtime_binary": "0582ba7b7e3981db24608192367720df166e3ac537e30057569396ce343c5c64",
+    "rom": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+    "firmware_merged": "ceb47b492864c00398ef77d7d45e717a5a1870ea84af12cad4c62528c3b31d8f",
+    "session_zip": "990af3d9a549844296270346fa60f40ffb9e10d9fa454ea0aac0123f2c1371bd",
+    "serial": "251012eb8a524071134ee07889aaa550950ce1059de84ca7c0a7b4bc6a9bcb3e"
+  },
+  "firmware": {
+    "source": "esp32sim examples/c3-ble-server built for esp32c6 (sm_sc/sm_bonding enabled for the fixed-LTK fixture)",
+    "controller_marker": "ble controller commit:[4adb29e,7f63735]",
+    "guest_markers": [
+      "ble controller commit:[4adb29e,7f63735]",
+      "server: advertising",
+      "server: connect status=0",
+      "server: characteristic read"
+    ],
+    "service_uuid": "4fafc201-1fb5-459e-8fcc-c5c9c331914b",
+    "characteristic_uuid": "beb5483e-36e1-4688-b7f5-ea07361b26a8",
+    "characteristic_value": "Hello World says Neil"
+  },
+  "device_service_connection": {
+    "scan_exchanges_by_channel": {
+      "37": 2,
+      "38": 2,
+      "39": 2
+    },
+    "scan_ifs_us": 150,
+    "connect_ind_count": 1,
+    "data_channels": [
+      3,
+      5,
+      8,
+      13,
+      18,
+      23,
+      25,
+      30,
+      35
+    ],
+    "data_pdus": {
+      "central": 9,
+      "observer": 9
+    },
+    "ll_control_opcodes_from_guest": [
+      9,
+      12
+    ],
+    "att_opcodes_from_guest": [
+      7,
+      9,
+      11
+    ],
+    "gatt_read": "[ble-att] value=48656c6c6f20576f726c642073617973204e65696c text=\"Hello World says Neil\"",
+    "disconnect_reason": 531,
+    "advertising_resumed": true
+  },
+  "cli_reproduction": {
+    "command": "esp32sim --chip c6 --board m5stack-nanoc6 --boot rom --rom <c6 rom> --flash-mb 4 --flash-image runs/ble_server-merged-4MB.bin --elf ble_server.elf --ble full --ble-observe --ble-scan --script script-full.txt --max-seconds 4",
+    "script": [
+      "2.0 ble connect",
+      "2.4 ble read-uuid 4fafc201-... beb5483e-...",
+      "3.2 ble disconnect"
+    ],
+    "serial_lines": [
+      "server: advertising",
+      "server: connect status=0",
+      "server: characteristic read",
+      "server: disconnected reason=531",
+      "server: advertising"
+    ],
+    "determinism": "two runs, 70 data-channel observation lines each"
+  },
+  "not_run": {
+    "encryption": "the guest host answers LL_ENC_REQ with LL_REJECT_IND 0x06 (PIN or Key Missing); no LL_START_ENC or encrypted ATT read",
+    "physical_rf": "physical hardware and RF are out of scope of virtual-device validation",
+    "browser_wasm": "browser BLE is a separate lane"
+  }
+}
