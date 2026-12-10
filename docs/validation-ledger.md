@@ -6003,3 +6003,31 @@ Virtual-device validation，原生 Device Service 使用 esp32sim
 
 [固件、ROM 和运行时哈希及同会话证据](evidence/2026-12-09-tab5-dsi-rx/summary.json)。
 浏览器原版 Tab5、真机、电气 PHY 以及云端连接和配对为 `NOT RUN`。
+
+## 2026-12-10 Tab5 云端授权启动撤权修复
+
+**Virtual-device validation.** 官方 UIFlow2 v2.5.5 Tab5（输入
+`979fb10c…`，补零基底 `ac0e5824…`）在修复前运行时 `7d29ed94` 上会话启动即
+`revoked: executable_flash_modified`：C6 侧车无 factory 分区且 otadata 擦除，
+IDF v5.4.2 bootloader 以 `set_actual_ota_seq` 擦除并写入 `0xd000` 的 OTA
+选择项（`[c6] boot: Set actual ota_seq=1 in otadata[0]`），而
+`hosted_radio` 把该区当作可执行 Flash。把 C6 资产的 otadata 预置为
+`ota_seq=1, ESP_OTA_IMG_VALID` 后同一镜像不再撤权，确认根因是该合法启动写入。
+
+候选运行时 `e21032759bbe1fb48f18e7e0e6bde7b05c9bfe03`（P4 二进制
+`c351c4ff…`）把 OTA 选择区排除出可执行测量，只保护启动区和全部应用槽。
+自有端口隔离 Device Service 四个 `uiflow-live` 会话：
+
+| 会话 | 实际镜像 SHA-256 | 云状态 | 串口要点 |
+| --- | --- | --- | --- |
+| Tab5 官方默认 | `c6406f9f…` | `granted` | `TAB5_WIFI True`、`TAB5_MQTT_REPLY 20020005` |
+| Tab5 写空闲 OTA 槽 | `9c7e1478…` | `revoked: executable_flash_modified` | `TAB5_SLOT_INFO (0, 16, 16711680, 65536, 'ota_0', False)` |
+| CoreS3 官方默认 | `e6dbb1cf…` | `granted` | `TAB5_MQTT_REPLY 20020005` |
+| NanoC6 官方默认 | `48071928…` | `granted` | `TAB5_MQTT_REPLY 20020005` |
+
+Tab5 默认会话启动全程无 `cloud egress revoked`。写槽会话使用测试专用镜像，
+保留官方启动区与 factory 应用字节，仅在 `0xff0000` 追加 64 KiB 空 OTA 槽，
+摘要只登记在本轮策略副本。Rust `esp-soc` 与 `esp32p4` 窄回归通过；完整平台
+测试、cargo workspace 测试与 clippy 结果见证据摘要。物理 Tab5/C6、真实云端
+配对、云端下发程序、WebREPL 和复位后 Tab5 重连为 `NOT RUN`。
+[会话镜像、运行时、串口标记与证据 ZIP 哈希](evidence/2026-12-10-tab5-cloud-grant/summary.json)。

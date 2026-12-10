@@ -1,0 +1,161 @@
+{
+  "date": "2026-12-10",
+  "scope": "virtual-device validation",
+  "platform_base_commit": "b3799f02",
+  "runtime_commit": "02de5f9eadf06ff3736b3e6c58ca2bed14c8214b",
+  "runtime_binary_sha256": "88ab694ec0f62b56b67b190b0c14febfd212b3facea5c15c155aa3b446872858",
+  "runtime_p4_binary_sha256": "5251bbfdfcb6db7c99fd1b1dcd7ec63944fc7800e5fb987c0ac68b057f21a545",
+  "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+  "firmware_registry": {
+    "tab5": {
+      "input": "979fb10cf27af7f3211e416531c255ffeaaa3415f22c35f41fa06811149733a8",
+      "padded": "ac0e5824cd21c7b457faab0b70b7e0a08495ba222b4a2c39b92017f2dd99192e"
+    },
+    "cores3": {
+      "input": "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833",
+      "padded": "9867ac7fc10f1a419a932c8369c80dbae2aa88faa2d53f22e66dfb2c9620f091"
+    },
+    "nanoc6": {
+      "input": "7f7026279984787095c5a9d5a0d8dc77bcc8fa18f2c3919ef173ca7e825219b9",
+      "padded": "ada8734d28a3ba8d7950e9c44a682bc26d903af57bf3c1fe0ff56033b5f6ca9e"
+    }
+  },
+  "root_cause": {
+    "where": "ESP-Hosted C6 sidecar bootloader, otadata sector 0xd000..0xf000",
+    "writer": "IDF v5.4.2 bootloader_utility.c set_actual_ota_seq (no factory partition, erased otadata)",
+    "why": "Measurement::hosted_radio measured data/otadata as executable Flash; the P4 and C6 share one grant",
+    "p4": "the P4 image has no otadata partition and writes no Flash during boot"
+  },
+  "ab_reproduction": {
+    "runtime_commit": "7d29ed945cec3066def4c1d7b05c6375e34c40d4",
+    "runtime_p4_binary_sha256": "4898c6f20f6853a38b6f9500b7ac2f3ebf5ef8e555426bdfc1ae0d9b2aa4ebeb",
+    "A_erased_otadata": [
+      "Set actual ota_seq=1 in otadata[0]",
+      "cloud egress revoked: executable_flash_modified"
+    ],
+    "B_initialized_otadata": [
+      "Loaded app from partition at offset 0x10000 (no revocation)"
+    ]
+  },
+  "test_only_image": {
+    "sha256": "81ede1fabeae4fb8ee818e6063758cb8eb640d574198517413b0a96a010afa71",
+    "change": "storage shortened by 64 KiB; empty ota_0 app slot (type 0, subtype 0x10) at 0xff0000, 64 KiB",
+    "policy": "digest registered only in the run-local M5_ESP32SIM_UIFLOW_CLOUD_POLICY copy"
+  },
+  "cases": [
+    {
+      "case": "tab5-default",
+      "device": "tab5",
+      "input_sha256": "979fb10cf27af7f3211e416531c255ffeaaa3415f22c35f41fa06811149733a8",
+      "base_padded_sha256": "ac0e5824cd21c7b457faab0b70b7e0a08495ba222b4a2c39b92017f2dd99192e",
+      "session_image_sha256": "c6406f9fedffe18a418501b31c758a405f34f4b9cd26fb9d577832d85e732fd1",
+      "runtime_commit": "02de5f9eadf06ff3736b3e6c58ca2bed14c8214b",
+      "runtime_binary_sha256": "5251bbfdfcb6db7c99fd1b1dcd7ec63944fc7800e5fb987c0ac68b057f21a545",
+      "serial_markers": [
+        "TAB5_WIFI True",
+        "TAB5_DNS_VENDOR 104.208.113.224",
+        "TAB5_MQTT_CONNECTED",
+        "TAB5_MQTT_REPLY 20020005",
+        "TAB5_PROBE_DONE"
+      ],
+      "grant_address": "104.208.113.224",
+      "evidence_zip_sha256": "c1ce5a8aeb7bb80cbff4d19db19d1cd1e561753b03de8adfde02906c56a97ba0",
+      "terminal_state": "stopped",
+      "cloud_observed": {
+        "state": "granted"
+      },
+      "boot_state": "granted"
+    },
+    {
+      "case": "tab5-slot-write",
+      "device": "tab5",
+      "input_sha256": "81ede1fabeae4fb8ee818e6063758cb8eb640d574198517413b0a96a010afa71",
+      "base_padded_sha256": "81ede1fabeae4fb8ee818e6063758cb8eb640d574198517413b0a96a010afa71",
+      "session_image_sha256": "9c7e147828bac90b91e500eea3f728151af3b4dc8431ced47b6e7a69867775f4",
+      "runtime_commit": "02de5f9eadf06ff3736b3e6c58ca2bed14c8214b",
+      "runtime_binary_sha256": "5251bbfdfcb6db7c99fd1b1dcd7ec63944fc7800e5fb987c0ac68b057f21a545",
+      "serial_markers": [
+        "TAB5_SLOT_FOUND True",
+        "TAB5_SLOT_INFO (0, 16, 16711680, 65536, 'ota_0', False)",
+        "TAB5_SLOT_WRITTEN",
+        "TAB5_SLOT_DONE"
+      ],
+      "grant_address": null,
+      "evidence_zip_sha256": "aed5efae5f249c57a41c1839190d0856aa0f94c8ac6c905a6418dde6b17bb0fd",
+      "terminal_state": "stopped",
+      "cloud_observed": {
+        "state": "revoked",
+        "reason": "executable_flash_modified"
+      },
+      "boot_state": "granted"
+    },
+    {
+      "case": "cores3-default",
+      "device": "cores3",
+      "input_sha256": "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833",
+      "base_padded_sha256": "9867ac7fc10f1a419a932c8369c80dbae2aa88faa2d53f22e66dfb2c9620f091",
+      "session_image_sha256": "e6dbb1cf5c027462c83398c3f69ceabf71c73a1708c629c1eac50e849c3b1a2c",
+      "runtime_commit": "02de5f9eadf06ff3736b3e6c58ca2bed14c8214b",
+      "runtime_binary_sha256": "88ab694ec0f62b56b67b190b0c14febfd212b3facea5c15c155aa3b446872858",
+      "serial_markers": [
+        "TAB5_WIFI True",
+        "TAB5_DNS_VENDOR 104.208.113.224",
+        "TAB5_MQTT_CONNECTED",
+        "TAB5_MQTT_REPLY 20020005",
+        "TAB5_PROBE_DONE"
+      ],
+      "grant_address": "104.208.113.224",
+      "evidence_zip_sha256": "86141be9ec8fd7b91a64e1cf0b84e9d7998b8d1e6d8f6d15efd6378450aa5d3f",
+      "terminal_state": "stopped",
+      "cloud_observed": {
+        "state": "granted"
+      },
+      "boot_state": "granted"
+    },
+    {
+      "case": "nanoc6-default",
+      "device": "nanoc6",
+      "input_sha256": "7f7026279984787095c5a9d5a0d8dc77bcc8fa18f2c3919ef173ca7e825219b9",
+      "base_padded_sha256": "ada8734d28a3ba8d7950e9c44a682bc26d903af57bf3c1fe0ff56033b5f6ca9e",
+      "session_image_sha256": "48071928567eed0d067d5d2cca3c95b652811a332f9d81fe681505099b68f43d",
+      "runtime_commit": "02de5f9eadf06ff3736b3e6c58ca2bed14c8214b",
+      "runtime_binary_sha256": "88ab694ec0f62b56b67b190b0c14febfd212b3facea5c15c155aa3b446872858",
+      "serial_markers": [
+        "TAB5_WIFI True",
+        "TAB5_DNS_VENDOR 104.208.113.224",
+        "TAB5_MQTT_CONNECTED",
+        "TAB5_MQTT_REPLY 20020005",
+        "TAB5_PROBE_DONE"
+      ],
+      "grant_address": "104.208.113.224",
+      "evidence_zip_sha256": "62054e20a6499a8b1f12a5d2af29dcf644bf0ff8ccd4eaa570eeecf65a43063c",
+      "terminal_state": "stopped",
+      "cloud_observed": {
+        "state": "granted"
+      },
+      "boot_state": "granted"
+    }
+  ],
+  "checks": {
+    "rust_unit": {
+      "esp-soc flash_watch": "3 passed; 0 failed",
+      "esp32p4 tab5_c6_boot_selection": "1 passed; 0 failed"
+    },
+    "clippy_native": "cargo clippy --workspace --all-targets -- -D warnings: pass (2026-12-10)",
+    "clippy_wasm": "cargo clippy --release --target wasm32-unknown-unknown -p esp32sim-wasm --features jit-tests -- -D warnings: pass",
+    "cargo_workspace_tests": "cargo test --release --workspace -- --include-ignored --skip external_: 2328 passed, 0 failed (8 ROMs incl. S31; fetched P4/USB-MSC/ESP-Hosted images)",
+    "platform_suite": "2685 tests OK, 11 skipped (Node v22.23.5)",
+    "validators": "runtime_coverage, peripheral_catalog, qemu_profiles, project_snapshot: OK",
+    "node_contracts": "platform/tests npm run test:contracts: pass",
+    "check_pr_scope": "PASS (base b3799f02)"
+  },
+  "not_run": [
+    "physical Tab5 and C6",
+    "real cloud account pairing and cloud-triggered user program",
+    "WebREPL interaction",
+    "Tab5 reset and post-reset association/grant",
+    "P4-side boot writes (no otadata partition)"
+  ],
+  "redactions": "Session identifiers, MAC addresses, host LAN addresses and full serial logs removed; firmware, runtime, marker and evidence ZIP hashes retained.",
+  "environment_note": "Node v26 rejects the repository's --experimental-default-type=module flag; the suite was rerun with Node v22.23.5. The first cargo workspace run failed only on unfetched web/wasm/fw assets; after fetching, 2328/2328 passed."
+}
