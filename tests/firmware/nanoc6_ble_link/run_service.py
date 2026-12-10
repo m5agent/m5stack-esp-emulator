@@ -2,8 +2,8 @@
 """Replay NanoC6 active scanning and a virtual-central connection through the
 Device Service. The scan exchange, the connection's link-layer procedures, the
 GATT read of the example's characteristic and the clean disconnect are
-required; --allow-missing-connection records the outcome of a build whose
-controller still fails."""
+required with --require-connection. --encryption verifies the isolated test
+bond or its mismatched-key control on a separate connection."""
 import argparse
 from collections import Counter
 import hashlib
@@ -156,7 +156,106 @@ def connection_outcome(api, path):
     }
 
 
-def run(api, image, out, *, connect, require_connection):
+def encryption_outcome(api, path, query, out, *, mismatch):
+    """Start encryption, then read on the authenticated link or require MIC failure."""
+    def observe(name, ready):
+        def capture():
+            lines = api.json(path + "/qom?" + query)["value"]
+            log = api.json(path + "/serial?limit=65536")["data"]
+            (out / f"{name}-observations.json").write_text(json.dumps(lines, indent=2) + "\n")
+            (out / "serial.log").write_text(log)
+            if PANIC.search(log):
+                raise ValueError(f"guest panicked during {name}")
+            return (log, lines) if ready(log, lines) else None
+        capture.__name__ = name
+        return wait_for(capture)
+
+    input(api, path, {"kind": "ble", "action": "connect"})
+    observe("connected", lambda log, _: "server: connect status=0" in log)
+    input(api, path, {"kind": "ble", "action": "encrypt-test-bond", "mismatch": mismatch})
+    connected = "server: connect status=0"
+    bond = "server: test bond matched"
+    start = "[ble-encryption] started peer START_ENC_RSP MIC verified counter=0"
+    start_mic = "[ble-ccm] controller DMA MIC verified counter=0"
+    failure = "[ble-ccm] controller DMA MIC failure counter=0"
+
+    att_air = []
+    if mismatch:
+        log, lines = observe("mic-failure", lambda log, lines:
+                             failure in lines and "server: disconnected reason=573" in log
+                             and log.count("server: advertising") >= 2)
+        forbidden = ["server: encryption status=0", "server: characteristic read"]
+        if any(marker in log for marker in forbidden) or any(
+                line.startswith(("[ble-encryption] started", "[ble-att] value="))
+                for line in lines):
+            raise ValueError("wrong LTK reached encryption completion or ATT")
+        status = "mismatched_key_rejected"
+        reply = None
+        markers = [connected, bond, "server: disconnected reason=573"]
+        start_lines = lines
+        link_markers = [failure]
+    else:
+        encrypted = "server: encryption status=0"
+        _, start_lines = observe("encrypted", lambda log, lines: start in lines and encrypted in log)
+        if start_mic not in start_lines:
+            raise ValueError("the initial encrypted central response did not reach guest CCM DMA")
+        input(api, path, {"kind": "ble", "action": "read-uuid", "service": SERVICE,
+                          "characteristic": CHARACTERISTIC})
+
+        def read_ok(log, lines):
+            return ("server: characteristic read" in log
+                    and any(f'text="{VALUE}" MIC verified counter=' in line for line in lines))
+
+        log, lines = observe("encrypted-read", read_ok)
+        reply = next(line for line in lines if f'text="{VALUE}" MIC verified counter=' in line)
+        att_mic = next((line for line in lines
+                        if re.fullmatch(r"\[ble-ccm\] controller MIC verified counter=[1-9]\d* llid=2 opcode=0a", line)), None)
+        if att_mic is None:
+            raise ValueError("encrypted ATT Read Request was not authenticated by the controller")
+        for marker, direction, length in [(att_mic, "central", 11), (reply, "observer", 9 + len(VALUE))]:
+            frames = read_frames(lines[:lines.index(marker)])
+            packet = next((row for row in reversed(frames) if row[0] == direction), None)
+            if packet is None or packet[4][0] & 3 != 2 or packet[4][1] != length:
+                raise ValueError("missing encrypted ATT packet next to its authenticated result")
+            att_air.append(packet)
+        input(api, path, {"kind": "ble", "action": "disconnect"})
+        observe("disconnected", lambda log, _:
+                "server: disconnected reason=531" in log and log.count("server: advertising") >= 2)
+        status = "encrypted_gatt_read"
+        markers = [connected, bond, encrypted, "server: characteristic read"]
+        link_markers = [start_mic, start, att_mic, reply]
+
+    captured = set(start_lines).union(lines)
+    if any(marker not in log for marker in markers) or any(marker not in captured for marker in link_markers):
+        raise ValueError("missing encryption markers")
+    data = [row for row in read_frames(start_lines) if row[3] != ADV_ACCESS_ADDRESS]
+    air = [
+        next((row for row in data if row[0] == direction and row[4][0] & 3 == 3
+              and row[4][1] == length and (opcode is None or row[4][2] == opcode)), None)
+        for direction, length, opcode in [
+            ("central", 23, 3), ("observer", 13, 4), ("observer", 1, 5), ("central", 5, None)
+        ] + ([] if mismatch else [("observer", 5, None)])
+    ]
+    if any(row is None for row in air) or any(a[2] >= b[2] for a, b in zip(air, air[1:])):
+        raise ValueError("missing or out-of-order Encryption Start air exchange")
+    if att_air and (att_air[0][2] >= att_air[1][2] or any(row[3] != air[0][3] for row in att_air)):
+        raise ValueError("encrypted ATT packets belong to a different exchange")
+
+    def describe(row):
+        return {"direction": row[0], "channel": row[1], "time_us": row[2], "pdu": row[4].hex()}
+
+    return {
+        "status": status,
+        "gatt_value": not mismatch,
+        "reply": reply,
+        "guest_markers": markers,
+        "link_markers": link_markers,
+        "start_pdus": [describe(row) for row in air],
+        "encrypted_att_pdus": [describe(row) for row in att_air],
+    }
+
+
+def run(api, image, out, *, connect, require_connection, encryption=None):
     sha = digest(image)
     artifact = api.json("/artifacts", "POST", image)
     if artifact["sha256"] != sha:
@@ -183,11 +282,15 @@ def run(api, image, out, *, connect, require_connection):
         counts = validate_scan(lines)
         return (lines, counts) if counts else None
 
+    evidence_saved = False
     try:
         identity = wait_for(running)["runtime_identity"]
         scan, scan_counts = wait_for(active_scan)
         (out / "scan-observations.json").write_text(json.dumps(scan, indent=2) + "\n")
-        connection = connection_outcome(api, path) if connect else {"status": "not_run"}
+        if encryption is not None:
+            connection = encryption_outcome(api, path, query, out, mismatch=encryption == "mismatch")
+        else:
+            connection = connection_outcome(api, path) if connect else {"status": "not_run"}
         lines = api.json(path + "/qom?" + query)["value"]
         (out / "connection-observations.json").write_text(json.dumps(lines, indent=2) + "\n")
         serial = api.json(path + "/serial?limit=65536")["data"]
@@ -219,6 +322,7 @@ def run(api, image, out, *, connect, require_connection):
                 raise ValueError(f"missing ATT discovery/read PDUs from the guest: {att}")
         evidence = api.request(path + "/evidence?include=serial,logs,telemetry")
         (out / "session.zip").write_bytes(evidence)
+        evidence_saved = True
         return {
             "device": DEVICE,
             "validation": "virtual-device validation",
@@ -237,8 +341,13 @@ def run(api, image, out, *, connect, require_connection):
             "zip_sha256": digest(evidence),
         }
     finally:
-        result = api.json(path + "?purge=0", "DELETE")
-        (out / "stop.json").write_text(json.dumps(result, indent=2) + "\n")
+        try:
+            if not evidence_saved:
+                evidence = api.request(path + "/evidence?include=serial,logs,telemetry")
+                (out / "session.zip").write_bytes(evidence)
+        finally:
+            result = api.json(path + "?purge=0", "DELETE")
+            (out / "stop.json").write_text(json.dumps(result, indent=2) + "\n")
 
 
 def main():
@@ -250,11 +359,15 @@ def main():
     parser.add_argument("--connect", action="store_true", help="also attempt the virtual central")
     parser.add_argument("--require-connection", action="store_true",
                         help="fail unless the GATT read completes")
+    parser.add_argument("--encryption", choices=("test-bond", "mismatch"),
+                        help="require encrypted ATT read or a mismatched-bond MIC failure")
     args = parser.parse_args()
+    if args.encryption and (args.connect or args.require_connection):
+        parser.error("--encryption performs its own connection")
     args.output.mkdir(parents=True, exist_ok=True)
     summary = run(Api(args.base_url, args.token_file.read_text().strip()),
                   args.image.read_bytes(), args.output,
-                  connect=args.connect, require_connection=args.require_connection)
+                  connect=args.connect, require_connection=args.require_connection, encryption=args.encryption)
     (args.output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
 
 

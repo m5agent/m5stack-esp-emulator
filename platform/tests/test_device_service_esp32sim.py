@@ -301,7 +301,14 @@ class Esp32SimTests(unittest.TestCase):
         uuid = "4fafc201-1fb5-459e-8fcc-c5c9c331914b"
         read = {"kind": "ble", "action": "read-uuid", "service": uuid, "characteristic": uuid}
         self.assertEqual(session.validate_input(read)["args"], ["read-uuid", uuid, uuid])
-        for request in (request | {"extra": True}, read | {"service": "bad"}, {"kind": "ble", "action": []}):
+        encrypt = {"kind": "ble", "action": "encrypt-test-bond"}
+        self.assertEqual(session.validate_input(encrypt)["args"], ["encrypt-test-bond"])
+        self.assertEqual(session.validate_input(encrypt | {"mismatch": True})["args"],
+                         ["encrypt-test-bond", "mismatch"])
+        self.assertEqual(session.validate_input(encrypt | {"mismatch": False})["args"],
+                         ["encrypt-test-bond"])
+        for request in (request | {"extra": True}, read | {"service": "bad"}, {"kind": "ble", "action": []},
+                        encrypt | {"mismatch": 1}, encrypt | {"service": uuid}, read | {"mismatch": True}):
             with self.assertRaises(ServiceError) as invalid:
                 session.validate_input(request)
             self.assertEqual(invalid.exception.code, "invalid_input")

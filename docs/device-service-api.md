@@ -93,7 +93,11 @@ physical Bluetooth adapter or HCI bridge to the guest.
 
 Send `{"kind":"ble","action":"connect"}` to the session input endpoint.
 The optional `read-uuid` action takes `service` and `characteristic` 128-bit
-UUIDs. `disconnect` sends a Link Layer termination command. `central-stop`
+UUIDs. After the peripheral connects, `{"kind":"ble","action":"encrypt-test-bond"}`
+starts Link Layer encryption with the public NanoC6 fixture bond. Wait for
+`[ble-encryption] started` before submitting `read-uuid` for an encrypted read.
+Setting `"mismatch": true` selects a different LTK for a MIC-failure check.
+`disconnect` sends a Link Layer termination command. `central-stop`
 suspends peer transmission to exercise guest supervision timeout. Read the
 latest 128 air observations with
 `GET /sessions/{session_id}/qom?path=/machine/soc/ble&property=events`.

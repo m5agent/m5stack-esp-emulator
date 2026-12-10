@@ -22,6 +22,30 @@ Virtual-device validation。固定 esp32sim `6647ee1b0f923af638447b461299b080864
 PCAP，使用仅来宾可访问的 DNS 验证默认策略。关闭负控返回 `DISABLED`。
 [逐设备主服务盘点、固件/运行时 SHA、正负控与复验步骤](evidence/2026-12-10-default-wifi/README.md)。
 
+## 2026-12-10 NanoC6 BLE 链路加密与 ATT
+
+Virtual-device validation。NanoC6 原 ESP-IDF v5.5.5 控制器经 ROM 启动，
+运行时提交 `922b50e0df2d149fd010e7c66aa5c53f8a50d205`，Device Service
+二进制 SHA-256 `39ea1000bb6ca620445b52ed94303a7fdb9e8958b73b55d6407563a6b5ce19a3`。
+三条会话使用同一合并镜像
+`f862f4a370b9a71d9e329ca64efc568aef9ea075908a0e9137cae44d259cdeb5`。
+
+- 匹配 LTK 为 `PASS`。来宾输出 `server: test bond matched` 和
+  `server: encryption status=0`。外设发明文 `LL_START_ENC_REQ`，双方以
+  各自的计数器 0 交换加密的 `LL_START_ENC_RSP`。计数器 3 的加密 ATT 请求
+  和响应均通过 MIC 校验，特征值为 `Hello World says Neil`。正常断开后重新广播。
+- 错 LTK 负控为 `PASS`。同样命中来宾的 bond，但首个中心响应未通过来宾的
+  CCM DMA MIC 校验。来宾以 `0x3D`（串口 `reason=573`）断开并重新广播。
+  未出现加密成功标记或 ATT 值。
+- 明文回归为 `PASS`。扫描、连接、ATT 读取与断开都通过。三个会话均先取得
+  ZIP 再以 `purge=0` 停止，释放可写 Flash。
+
+基线 `6647ee1b` 与镜像 `ceb47b49…` 仍复现 `LL_REJECT_IND 0x06`。
+OpenSSL 独立校验了正例的四个加密空口 PDU 和负例的 MIC 拒绝。
+物理 RF、真机、浏览器 WASM 和其他加密方式为 `NOT RUN`。
+[证据](evidence/2026-12-10-c6-ble-encryption/summary.json) ·
+[设备本地复现](../tests/firmware/nanoc6_ble_link/README.md)
+
 ## 2026-12-10 NanoC6 连接、GATT 读取与断开
 
 Virtual-device validation。esp32sim `6cad989255cfd1eb461eb092c54541dadb297533`
