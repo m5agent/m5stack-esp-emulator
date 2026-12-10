@@ -927,10 +927,13 @@ for(const [request,receipt] of [
   assert.equal(x.controller.current,null);assert.equal(x.controller.createIntent,null);
 }
 for (const network of [undefined, null]) {
-  const x = identityClient();
-  await x.service.create({deviceId: 'cores3', network});
-  const create = x.calls.find(call => call.method === 'POST');
-  assert.equal(Object.hasOwn(create.body, 'network'), network === null);
-  assert.equal(create.body.network, network);
+  const x = identityClient({loseFirst: true});
+  await assert.rejects(x.controller.start({deviceId: 'cores3', network}), /lost POST/);
+  await x.controller.stop();
+  const posts = x.calls.filter(call => call.method === 'POST');
+  assert.equal(posts.length, 2);
+  assert.equal(Object.hasOwn(posts[0].body, 'network'), network === null);
+  assert.equal(posts[0].body.network, network);
+  assert.deepEqual(posts[1].body, posts[0].body);
 }
 console.log('Identity capability and receipt host controls passed');

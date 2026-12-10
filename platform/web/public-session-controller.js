@@ -97,7 +97,7 @@ export class PublicSessionController {
     return session;
   }
 
-  async start({deviceId, firmwareId, uiflowStartup, deviceIdentity, units = [], signal}) {
+  async start({deviceId, firmwareId, uiflowStartup, deviceIdentity, network, units = [], signal}) {
     if (this.disposed) throw new Error('会话控制器已关闭。');
     if (this.outputProfile && this.outputProfile.deviceId !== deviceId) throw new Error('舵机输出配置不属于当前设备。');
     if (this.pendingCreate) throw new Error('正在创建虚拟设备，请等待或取消。');
@@ -124,7 +124,7 @@ export class PublicSessionController {
     signal?.addEventListener('abort', cancel, {once: true});
     // Store bytes, not the caller's mutable Unit selection. Recovery must replay
     // exactly the same body and key, even after cancellation or UI edits.
-    const intent = {request: JSON.stringify({deviceId, firmwareId, uiflowStartup, deviceIdentity, units, idempotencyKey: this.createKey()}), attempts: 0, uncertain: false};
+    const intent = {request: JSON.stringify({deviceId, firmwareId, uiflowStartup, deviceIdentity, network, units, idempotencyKey: this.createKey()}), attempts: 0, uncertain: false};
     this.createIntent = intent;
     const pending = this.acquireIntent(intent);
     this.pendingCreate = pending;
