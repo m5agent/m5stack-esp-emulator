@@ -8,7 +8,7 @@ import sys
 from urllib.parse import urlencode
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "nanoc6_ble_link"))
-from run_service import Api, input as enqueue, wait_for
+from run_service import ADV_ACCESS_ADDRESS, Api, input as enqueue, read_frames, wait_for
 
 SERVICE = "59462f12-9543-9999-12c8-58b459a2712d"
 CHARACTERISTIC = "33333333-2222-2222-1111-111100000000"
@@ -20,7 +20,18 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def run(api, image, out, *, stock):
+def read_receipt(lines, after_us):
+    if not any(line.startswith("[ble-att] value=00 ") for line in lines):
+        return None
+    for who, channel, timestamp, access, pdu in reversed(read_frames(lines)):
+        # Cleartext ATT Read Response carrying the fixture's initial byte.
+        if (who == "observer" and access != ADV_ACCESS_ADDRESS and timestamp > after_us
+                and pdu[0] & 3 == 2 and pdu[2:] == b"\x02\x00\x04\x00\x0b\x00"):
+            return {"time_us": timestamp, "channel": channel, "access_address": access, "value": "00"}
+    return None
+
+
+def run(api, image, out, *, stock, hold_seconds):
     firmware = image.read_bytes()
     uploaded = api.json("/artifacts", "POST", firmware)
     assert uploaded["artifact_id"] == digest(firmware)
@@ -76,12 +87,34 @@ def run(api, image, out, *, stock):
                 enqueue(api, path, command)
 
             def gatt_value():
-                return next((row for row in observe() if row.startswith("[ble-att] value=00 ")), None)
+                return read_receipt(observe(), 0)
 
-            report["gatt_read"] = wait_for(gatt_value, timeout=20)
+            first = wait_for(gatt_value, timeout=20)
+            report["gatt_read"] = first
+            reads = 1
+            if hold_seconds:
+                deadline_us = first["time_us"] + hold_seconds * 1_000_000
+
+                def connection_held():
+                    return any(who == "observer" and access == first["access_address"]
+                               and timestamp >= deadline_us
+                               for who, _, timestamp, access, _ in read_frames(observe()))
+
+                wait_for(connection_held, timeout=160)
+                enqueue(api, path, read)
+                report["input"].append(read)
+
+                def later_gatt_value():
+                    return read_receipt(observe(), deadline_us)
+
+                last = wait_for(later_gatt_value, timeout=20)
+                assert last["access_address"] == first["access_address"]
+                report.update(gatt_read_after_hold=last, held_us=last["time_us"] - first["time_us"])
+                reads += 1
             log = serial()
             markers = ("connection established; status=0", "Characteristic read; conn_handle=")
-            assert all(marker in log for marker in markers), "P4 NimBLE connection/read markers missing"
+            assert log.count(markers[0]) == 1 and "disconnect; reason=" not in log, "P4 NimBLE link dropped"
+            assert log.count(markers[1]) == reads, "P4 NimBLE characteristic read callback count differs"
             report.update(status="PASS", serial_markers=list(markers))
     finally:
         try:
@@ -108,9 +141,13 @@ def main():
     parser.add_argument("--image", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--stock", action="store_true", help="Check Bluetooth initialization in original 98TAB5")
+    parser.add_argument("--hold-seconds", type=int, default=0, help="Guest seconds between two GATT reads")
     args = parser.parse_args()
+    if not 0 <= args.hold_seconds <= 60 or (args.stock and args.hold_seconds):
+        parser.error("--hold-seconds must be between 0 and 60 and requires the NimBLE probe")
     args.out.mkdir(parents=True)
-    run(Api(args.url, args.token_file.read_text().strip()), args.image, args.out, stock=args.stock)
+    run(Api(args.url, args.token_file.read_text().strip()), args.image, args.out,
+        stock=args.stock, hold_seconds=args.hold_seconds)
 
 
 if __name__ == "__main__":

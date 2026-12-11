@@ -363,11 +363,12 @@ Tab5 板型。PPA 填充已有[原版及探针证据](validation-ledger.md#2026-
 
 - **原生 RS-485**：补齐 UART1 G20/G21、方向 GPIO34 到 SIT3088 半双工宿主
   对端的路径，复验双向字节及发送完成。原 esp-emu 结果保留于台账。
-- **ESP-Hosted Bluetooth**：已接通 P4↔C6 SDIO HCI。2.12.6 固定构建通过
-  NimBLE 广播、连接和 GATT 读，98TAB5 配官方 1.4.1 确认开始扫描，默认
-  UIFlow2 的 Wi-Fi 和云 MQTT 已复验。剩余验收为官方 2.12.6 modem sleep
-  接收窗、98TAB5 的 BLE HID 键鼠配对与输入、M5TabOS 扫描或连接、UIFlow2 BLE。
-  [同路径证据](evidence/2026-12-11-tab5-hosted-ble/summary.json)
+- **ESP-Hosted Bluetooth**：已接通 P4↔C6 SDIO HCI。官方 2.12.6 启用
+  modem sleep 通过持续连接与 GATT 读。98TAB5 配官方 1.4.1 已确认开启扫描，
+  默认 UIFlow2 的 Wi-Fi 和云 MQTT 已复验。补齐虚拟空口对窗内起包、
+  窗外结束的接收语义。继续验证 98TAB5 的 BLE HID 键鼠配对与输入、
+  M5TabOS 扫描或连接、UIFlow2 BLE。
+  [官方 2.12.6 复验](evidence/2026-12-11-tab5-hosted-ble/modem-sleep.md)
   · [剩余缺口](runtime-model-gap-register.md#tab5esp-hosted-bluetooth)
 - `TAB5-01-ISP`：M5TabOS Camera 的 esp_video 2.0.1 启流段（CSI 启动 →
   `esp_video_isp_start_by_csi` → 传感器 `S_STREAM`）内阻塞。P4 ISP 模型

@@ -499,20 +499,26 @@ ESP-IDF v5.5.5 P4 `sha_reg.h` 把它们声明为 WO、bitpos 0，`sha_ll_start_d
 
 ### Tab5：ESP-Hosted Bluetooth
 
-**PARTIAL。** Tab5 可按会话选择 BLE 从机。ESP-Hosted 2.12.6 固定构建
-（关闭 BLE modem sleep）经 P4 SDIO HCI 通过 NimBLE 广播、连接、GATT
-读。98TAB5 1.3.0 配官方 1.4.1 已收到 HCI Reset 和扫描启用成功回执。
-默认 2.0.13 从机通过原版 UIFlow2 Wi-Fi 自动关联与云 MQTT 复验。
+**PARTIAL。** Tab5 的默认 BLE 会话使用启用 modem sleep 的官方 ESP-Hosted
+2.12.6。C6 的 MODEM ETM 在 BLE RTC 边沿锁存和恢复 MAC 时间，已通过
+P4 NimBLE 后续 GATT 读的持续连接检查。98TAB5 1.3.0 配官方 1.4.1 已收到
+HCI Reset 和扫描启用成功回执。默认 2.0.13 从机通过 UIFlow2 Wi-Fi 自动关联
+与云 MQTT 复验。
 
-官方 M5Burner 2.12.6 C6 镜像（SHA-256 `38669a21…`）启用 BLE modem sleep。
-模拟器早期在等待 BLE RTC 同步时触发控制器看门狗。加入 RTC 模型后，HCI Reset
-与广播成功，连接时 C6 接收窗仍每个事件提前约 0.34 ms，最终超时。
-这是模拟器的低功耗时序缺陷。需验证 BLE 睡眠时钟源及分频、LP 定时器比较事件、
-RTC 到 MAC 的时钟同步和连接事件唤醒时刻，偏差根因仍待定位。
-关闭缺口需要官方原镜像在连续连接事件中保持接收窗对齐并完成 GATT 读。
-会话选用的 2.12.6 重建镜像会明确报告来源和 modem sleep 设置。
-98TAB5 HID 配对及键鼠输入、M5TabOS 和 UIFlow2 蓝牙实际行为分别验收。
-[复现与同会话证据](evidence/2026-12-11-tab5-hosted-ble/README.md)
+旧模型在 BLE RTC 同步时触发过看门狗。加入 RTC 模型后，官方 2.12.6
+连接中的接收窗仍每个事件提前约 0.34 ms。漏建的 MODEM ETM 捕获任务
+使固件在休眠回调结束后读到过晚的 MAC 时间。旧超时及关闭 modem sleep
+重建镜像的通过记录均保留。
+[历史证据](evidence/2026-12-11-tab5-hosted-ble/README.md)
+· [官方原版复验](evidence/2026-12-11-tab5-hosted-ble/modem-sleep.md)
+
+两次 ATT 发现各有三次收窗错过。收窗中心比虚拟中央设备的发包起点晚
+83.5 µs，相邻中心间隔为 30,000 µs。296 µs 请求在窗内起包，包尾分别越窗
+45、28、11 µs，触发虚拟空口的整包入窗判定。继续验证接入地址捕获后
+跨窗接收的行为，并复测两次发现和错 LTK 负控。
+[时序计算](evidence/2026-12-11-tab5-hosted-ble/modem-sleep.md#剩余收窗缺口)
+
+应用层剩余验收为 98TAB5 HID 配对及键鼠输入、M5TabOS 和 UIFlow2 的实际蓝牙行为。
 
 ### CoreMatrix C158：C61 官方固件运行边界
 

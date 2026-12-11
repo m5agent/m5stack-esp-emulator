@@ -1,0 +1,228 @@
+{
+  "validation": "virtual-device validation",
+  "device": "tab5",
+  "baseline": {
+    "status": "FAIL",
+    "runtime_commit": "8ddc8860e7532a93eb1564809084cd59e281ca47",
+    "runtime_sha256": "89ae3e3ba6b5b94df3866d8faa22fa9cbac1f3d7d1176c97d85f438dc6b51c1b",
+    "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+    "firmware_artifact_sha256": "011e18e8b3a34d887d87c9d47357fc451c9ebc4e3d038912db7d5785801ecc20",
+    "guest_flash_sha256": "5a4f97eb19682d636a80b2281de28174bc3ac01d3b613c17f111da4c89350d7e",
+    "sidecar": {
+      "esp_hosted_version": "2.12.6",
+      "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+      "images_sha256": {
+        "flash": "38669a215f8b290ec53bbbaeda154a77c8ab276c5deeb6beb85248e95986d554"
+      },
+      "image_origin": "m5stack-official",
+      "ble_modem_sleep": true
+    },
+    "missed_windows": 67,
+    "session_zip_sha256": "cdcfc2c7caf88379bddf014931ba2505ca65291132388a40ec707807d6983173",
+    "session_zip_bytes": 18511,
+    "cleanup": {
+      "state": "stopped",
+      "flash_retained": false,
+      "lease_active": false
+    },
+    "miss_start_to_start_us": {
+      "first_five": [
+        29657,
+        29659,
+        29656,
+        29653,
+        29657
+      ],
+      "min": 29647,
+      "median": 29657.0,
+      "max": 29668
+    },
+    "gatt_value": null
+  },
+  "candidate": {
+    "status": "PASS",
+    "runtime_commit": "7ce3034a48c4a5b9237101fe6269338cbd218398",
+    "runtime_sha256": "f206c7bf9fc4c9569f92663759ddb3480fdf0445f8a6840dd1e39c4db275fcd4",
+    "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+    "firmware_artifact_sha256": "011e18e8b3a34d887d87c9d47357fc451c9ebc4e3d038912db7d5785801ecc20",
+    "guest_flash_sha256": "5a4f97eb19682d636a80b2281de28174bc3ac01d3b613c17f111da4c89350d7e",
+    "sidecar": {
+      "esp_hosted_version": "2.12.6",
+      "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+      "images_sha256": {
+        "flash": "38669a215f8b290ec53bbbaeda154a77c8ab276c5deeb6beb85248e95986d554"
+      },
+      "image_origin": "m5stack-official",
+      "ble_modem_sleep": true
+    },
+    "missed_windows": 6,
+    "session_zip_sha256": "f1a43cb7348fb1c358a5dbc697ef82da199b2149aa8e9c1b0cdf163000ccfc43",
+    "session_zip_bytes": 17660,
+    "cleanup": {
+      "state": "stopped",
+      "flash_retained": false,
+      "lease_active": false
+    },
+    "gatt_reads": [
+      {
+        "time_us": 2366871,
+        "value": "00"
+      },
+      {
+        "time_us": 62666871,
+        "value": "00"
+      }
+    ],
+    "held_us": 60300000,
+    "guest_serial_markers": [
+      "connection established; status=0",
+      "Characteristic read; conn_handle="
+    ]
+  },
+  "rtc_diagnostic": {
+    "modem_lp_timer_conf_hex": "0x44",
+    "ble_timer_hz": 100000,
+    "rtc_slow_source": "RC_SLOW",
+    "system_rtc_calibration_slow_ticks": 1024,
+    "system_rtc_calibration_model_xtal_cycles": 273066,
+    "system_rtc_calibration_nominal_136khz_xtal_cycles": 301176,
+    "wake_compare_to_guest_irq_clear_us": 0.8,
+    "first_connection_wake_compare_to_mac_load_us": 120,
+    "sleep_duration_and_anchor_advance_us": [
+      {
+        "sleep_min": 27000,
+        "sleep_max": 29000,
+        "samples": 49,
+        "advance_min": 322,
+        "advance_median": 328,
+        "advance_max": 331
+      },
+      {
+        "sleep_min": 55360,
+        "sleep_max": 65390,
+        "samples": 122,
+        "advance_min": 321,
+        "advance_median": 328,
+        "advance_max": 335
+      }
+    ]
+  },
+  "nanoc6_coex": {
+    "status": "PASS",
+    "runtime": {
+      "commit": "7ce3034a48c4a5b9237101fe6269338cbd218398",
+      "binary_sha256": "b3e0f743aeeacffa51c66eda9bf692ae33e11dd2c23e22ee68389f7033c07e14",
+      "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+      "board": "m5stack-nanoc6"
+    },
+    "firmware_sha256": "eefdd3d44e238f3c95d776a7a4b4af94ac6cf573cc041184e0c99fc811d705ff",
+    "elf_sha256": "0ba1e0038bbd6a6618dc2df6e37a841d7b904363ed8e6fe8fe581ffb5429d344",
+    "session_zip_sha256": "2f104f9c78fbea8f8228248de3e6a6c5ccfc3e97123cdeaa92a4b39ae30c58c4",
+    "ping_totals": [
+      4,
+      4
+    ],
+    "checks": {
+      "wpa2_association": true,
+      "dhcp": true,
+      "icmp": true,
+      "icmp_pcap": true,
+      "advertising": true,
+      "connection": true,
+      "att_read": true,
+      "disconnect": true,
+      "single_boot_no_crash": true,
+      "interleaving": true,
+      "firmware_binding": true,
+      "peer_configuration": true,
+      "runtime_identity": true,
+      "pcap_available": true,
+      "zip_before_stop": true,
+      "stopped_with_history": true
+    },
+    "cleanup": {
+      "state": "stopped",
+      "lease_active": false
+    }
+  },
+  "nanoc6_encryption": {
+    "test-bond": {
+      "status": "PASS",
+      "outcome": "encrypted_gatt_read",
+      "gatt_read": true,
+      "firmware_sha256": "f862f4a370b9a71d9e329ca64efc568aef9ea075908a0e9137cae44d259cdeb5",
+      "runtime_commit": "7ce3034a48c4a5b9237101fe6269338cbd218398",
+      "runtime_sha256": "b3e0f743aeeacffa51c66eda9bf692ae33e11dd2c23e22ee68389f7033c07e14",
+      "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+      "guest_markers": [
+        "server: connect status=0",
+        "server: test bond matched",
+        "server: encryption status=0",
+        "server: characteristic read"
+      ],
+      "link_markers": [
+        "[ble-ccm] controller DMA MIC verified counter=0",
+        "[ble-encryption] started peer START_ENC_RSP MIC verified counter=0",
+        "[ble-ccm] controller MIC verified counter=3 llid=2 opcode=0a",
+        "[ble-att] value=48656c6c6f20576f726c642073617973204e65696c text=\"Hello World says Neil\" MIC verified counter=3"
+      ],
+      "session_zip_sha256": "42c51c0a1fb1410c2d2399af2d38682b5bc9747b0f0cd506915b6717142ed78f",
+      "session_zip_bytes": 13770,
+      "cleanup": {
+        "state": "stopped",
+        "lease_active": false
+      }
+    },
+    "mismatch": {
+      "status": "PASS",
+      "outcome": "mismatched_key_rejected",
+      "gatt_read": false,
+      "firmware_sha256": "f862f4a370b9a71d9e329ca64efc568aef9ea075908a0e9137cae44d259cdeb5",
+      "runtime_commit": "7ce3034a48c4a5b9237101fe6269338cbd218398",
+      "runtime_sha256": "b3e0f743aeeacffa51c66eda9bf692ae33e11dd2c23e22ee68389f7033c07e14",
+      "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+      "guest_markers": [
+        "server: connect status=0",
+        "server: test bond matched",
+        "server: disconnected reason=573"
+      ],
+      "link_markers": [
+        "[ble-ccm] controller DMA MIC failure counter=0"
+      ],
+      "session_zip_sha256": "efcff5ad5e810b41d2d3187e4aebcadaf4d39c52733d1a071903dde30f86f1a7",
+      "session_zip_bytes": 13202,
+      "cleanup": {
+        "state": "stopped",
+        "lease_active": false
+      }
+    }
+  },
+  "tab5_98tab5": {
+    "status": "PARTIAL",
+    "hci": {
+      "reset-requested": true,
+      "reset-status": 0,
+      "scan-enable-status": 0
+    },
+    "hid_pairing_and_input": "NOT RUN",
+    "runtime_commit": "7ce3034a48c4a5b9237101fe6269338cbd218398",
+    "runtime_sha256": "f206c7bf9fc4c9569f92663759ddb3480fdf0445f8a6840dd1e39c4db275fcd4",
+    "firmware_artifact_sha256": "ea4fb0889e4a2c68d472947137908c52c25a663152d3ff78262ce2605440dc6d",
+    "guest_flash_sha256": "35c636324ea1fcebd12f4752e458936c2ac151a9d171a67f1d624d944b96b0ff",
+    "sidecar": {
+      "esp_hosted_version": "1.4.1",
+      "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+      "images_sha256": {
+        "flash": "1173bf86ab86c8dbd3f9863d10b15c2e46f57000b2b77c803e2b79bd0a3fa38e"
+      },
+      "image_origin": "m5stack-official"
+    },
+    "session_zip_sha256": "68c6945ae7ceef0017a0ae18c4196d406c58791b982addf252534479a01b7aa6",
+    "session_zip_bytes": 14540,
+    "cleanup": {
+      "state": "stopped",
+      "flash_retained": false,
+      "lease_active": false
+    }
+  }
+}

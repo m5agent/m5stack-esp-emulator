@@ -613,8 +613,8 @@ class Esp32SimTests(unittest.TestCase):
                 image.write_bytes(image.name.encode())
                 identity = installation.identity(board, ble={})
                 self.assertEqual(identity["coprocessor"]["esp_hosted_version"], pin["tab5_c6_ble"]["version"])
-                self.assertEqual(identity["coprocessor"]["image_origin"], "esp-hosted-rebuild")
-                self.assertIs(identity["coprocessor"]["ble_modem_sleep"], False)
+                self.assertEqual(identity["coprocessor"]["image_origin"], "m5stack-official")
+                self.assertIs(identity["coprocessor"]["ble_modem_sleep"], True)
                 self.assertEqual(identity["coprocessor"]["images_sha256"], {
                     "flash": pin["tab5_c6_ble"]["files"]["flash"]["sha256"],
                 })

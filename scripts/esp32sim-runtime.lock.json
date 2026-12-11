@@ -1,7 +1,7 @@
 {
   "repository": "https://github.com/m5agent/esp32sim.git",
-  "ref": "8ddc8860e7532a93eb1564809084cd59e281ca47",
-  "commit": "8ddc8860e7532a93eb1564809084cd59e281ca47",
+  "ref": "0117a782376a7e91905c79df710de3fc90282528",
+  "commit": "0117a782376a7e91905c79df710de3fc90282528",
   "roms": {
     "esp32s3_rev0_rom.elf": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
     "esp32p4_rev0_rom.elf": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
@@ -38,15 +38,13 @@
   },
   "tab5_c6_ble": {
     "version": "2.12.6",
-    "image_origin": "esp-hosted-rebuild",
-    "ble_modem_sleep": false,
-    "build_recipe": "scripts/build-tab5-c6-ble.sh",
-    "esp_idf_commit": "b774170ff46c393eeb5e495ea37936038d3f4f4f",
-    "esp_hosted_commit": "f99ee55aea93ab671d9849bd962aa2f10d01f7d5",
+    "image_origin": "m5stack-official",
+    "ble_modem_sleep": true,
     "files": {
       "flash": {
-        "path": "tab5-c6-ble-2.12.6.bin",
-        "sha256": "6a87275ca3833a78f90339df8f052f24a50553f9e20fd5790ef13ed0c3b8149b"
+        "path": "tab5-esp-hosted-2.12.6-c6.bin",
+        "url": "https://m5burner-cdn.m5stack.com/firmware/56f899501ecd1b536a1fd17f95634b3f.bin",
+        "sha256": "38669a215f8b290ec53bbbaeda154a77c8ab276c5deeb6beb85248e95986d554"
       }
     }
   },

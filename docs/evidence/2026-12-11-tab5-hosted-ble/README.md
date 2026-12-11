@@ -48,4 +48,4 @@ C6 控制器等待 RTC 同步时引发 `ble_ll_task` 看门狗。建模后 HCI R
    Flash 未保留和租约已释放。
 
 M5TabOS 0.9.2 Bluetooth、UIFlow2 BLE、浏览器 WASM Tab5 BLE、实体硬件
-及 Bluetooth Classic 为 NOT RUN。接收窗缺口使用原版 2.12.6 来宾继续验收。
+及 Bluetooth Classic 为 NOT RUN。后续原版 2.12.6 的持续连接复验见 [modem sleep 记录](modem-sleep.md)。
