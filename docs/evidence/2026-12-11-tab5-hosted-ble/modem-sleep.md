@@ -15,6 +15,13 @@ P4 NimBLE 探针和官方 M5Burner 从机。P4 通过 ESP-Hosted SDIO 启动 C6
 停止前取得 ZIP，停止后所有租约已释放。
 [两版镜像、运行时、ZIP 的 SHA-256 及清理回执](modem-sleep-summary.json)
 
+独立复核重建了同一源码 `7ce3034a`。P4 运行时 SHA-256 为
+`6291905f33ba922b1f75165825ed1d273b9efcb39304747dbda71937a8c47c8f`。
+同一连接于 2.366871 秒和 62.636871 秒读回 `00`，间隔 60.270 秒。
+会话 ZIP SHA-256 为
+`4184c91a1a8f7b7e0aa4d591d019ea25faf9758fde76bddf3c0c8a5f3e2d3cd1`。
+两组各三次错窗的收窗中心偏差和包尾越窗量与首次验收相同。
+
 ## 时序
 
 C6 ECO1 使用主 XTAL 路径的 500 kHz 源除以 5。来宾写入
@@ -30,6 +37,17 @@ TIMG0 测量的是系统 RC_SLOW，1024 周期返回 273066 个 XTAL 周期。
 捕获与恢复。此测量使用虚拟时间。
 [ESP-IDF 时钟选择](https://github.com/espressif/esp-idf/blob/b774170ff46c393eeb5e495ea37936038d3f4f4f/components/bt/controller/esp32c6/bt.c#L650)
 · [ESP32-C6 TRM](https://documentation.espressif.com/esp32-c6_technical_reference_manual_en.pdf#page=425)
+
+### 剩余收窗缺口
+
+将 `qemu.stderr` 的六个收窗与 `runtime/controller-report.json` 中实际收到的
+ATT Find By Type Value 请求对齐，按 30,000 µs 连接间隔和 CSA #1 跳频还原
+发包起点。两组收窗的中心均比发包起点晚 83.5 µs，每轮窗宽增加 34 µs。
+LE 1M 的 29 字节链路层 PDU 加 8 字节空口开销用时 296 µs。
+每组前三次尝试的起点在窗内，包尾比窗尾晚 45、28、11 µs。
+虚拟中央设备的整包入窗判定拒绝这些尝试，第四个窗口容纳完整请求。
+这个行为仍是空口模型缺口，观测到的六次错过未出现逐轮累积的 MAC 锚点偏移。
+[虚拟空口接收判定](https://github.com/m5agent/esp32sim/blob/7ce3034a48c4a5b9237101fe6269338cbd218398/esp32c6/src/ble_air.rs#L236-L267)
 
 ## 复现与边界
 

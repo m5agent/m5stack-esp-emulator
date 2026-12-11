@@ -97,6 +97,8 @@ S3 板型使用 ESP32-S3 ROM。为经典 ESP32 加上 `--with-classic`，
 安装本地官方 1.4.1。镜像中的 Espressif 库仍适用各自条款。
 [官方 2.12.6 镜像](https://m5burner-cdn.m5stack.com/firmware/56f899501ecd1b536a1fd17f95634b3f.bin)
 · [官方 1.4.1 镜像来源](https://github.com/m5stack/M5Tab5-UserDemo/tree/fe8aa051beb9385468f7e46b909e764169df3f7a/platforms/tab5/wifi_c6_fw)。
+关闭 BLE modem sleep 的重建镜像仅用于历史复验，当前服务只接纳锁定的两份官方 BLE 镜像。
+[重建配方](../scripts/build-tab5-c6-ble.sh)
 
 [运行资产锁](../scripts/esp32sim-runtime.lock.json)校验此版本使用的精确 ELF 和
 C6 构建文件。ESP-IDF 构建时间会改变二进制摘要，因此资产目录必须匹配锁内

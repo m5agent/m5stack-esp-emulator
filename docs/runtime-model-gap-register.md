@@ -512,7 +512,13 @@ HCI Reset 和扫描启用成功回执。默认 2.0.13 从机通过 UIFlow2 Wi-Fi
 [历史证据](evidence/2026-12-11-tab5-hosted-ble/README.md)
 · [官方原版复验](evidence/2026-12-11-tab5-hosted-ble/modem-sleep.md)
 
-剩余验收为 98TAB5 HID 配对及键鼠输入、M5TabOS 和 UIFlow2 的实际蓝牙行为。
+两次 ATT 发现各有三次收窗错过。收窗中心比虚拟中央设备的发包起点晚
+83.5 µs，相邻中心间隔为 30,000 µs。296 µs 请求在窗内起包，包尾分别越窗
+45、28、11 µs，触发虚拟空口的整包入窗判定。继续验证接入地址捕获后
+跨窗接收的行为，并复测两次发现和错 LTK 负控。
+[时序计算](evidence/2026-12-11-tab5-hosted-ble/modem-sleep.md#剩余收窗缺口)
+
+应用层剩余验收为 98TAB5 HID 配对及键鼠输入、M5TabOS 和 UIFlow2 的实际蓝牙行为。
 
 ### CoreMatrix C158：C61 官方固件运行边界
 
