@@ -28,6 +28,10 @@ INTMTX 源 8 仍只见启动清零。共享占用和 grant/release 的语义保�
 固定 ELF 的 Wi-Fi 时片回调走 `ets_timer`，分时组首次回调早于组 0
 的名义到期。固定负载回放将尾部两笔和来宾 RTT 的已知偏差标为
 `EXPECTED-FAIL`，同时保留失败的单项检查。
+第二次独立复核在分时组测得 29 次 ETS 单次告警从目标到 ISR
+均为 0.75 µs，轮次间隔约 105 ms，软件回调至下一轮约 58.8 ms。
+同序号 TX 位移 p95 为 50.123 ms，进入 DMA 后的 pcap RTT p95
+为 0.336 ms。R2 保持 OPEN。
 [载荷、精确执行身份、对照及早期失败](evidence/2026-12-12-c6-coex-r2/README.md)。
 
 ## 2026-12-11 CoreMatrix 原生 Wi-Fi STA

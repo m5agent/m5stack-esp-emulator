@@ -142,3 +142,41 @@ R1 原镜像 `eefdd3d44e238f3c95d776a7a4b4af94ac6cf573cc041184e0c99fc811d705ff`
 
 物理 RF 和浏览器 R2 来宾为 NOT RUN。源 8 的 pending、投递及应答
 缺少配置该路由的固件条件。
+
+## 第二次独立复核
+
+固定版 ESP Timer 初始化把 SYSTIMER TARGET2 设为单次告警，走中断源 59
+到 CPU IRQ 5。C6 模型以 16 MHz 推进比较器，空闲跳步受最近设备期限约束，
+忙时原生调度轮为 64 个 CPU 周期（0.4 µs）。比较器命中后中断状态保持至来宾清除。
+周期模式有独立计数路径，来宾
+Wi-Fi 的 46.2 ms 时片由 ETS 软件定时器重装单次告警。
+
+隔离 Device Service 复跑使用 R2 原镜像、匹配 ELF 和 fork
+`41c7ea68bfca74b43f50042caee1e6791ca6aab3`，C6 CLI SHA-256 为
+`a41e619de5acaa4ad031869d70867a35e62f000811426a4d4ab048b49aee845f`。
+分时组 TARGET2 设为单次，未为比较器 2 装载周期模式。采集的 29 次
+Wi-Fi 时片从告警目标到 `timer_alarm_handler` 均为 0.750 µs，从 ISR
+到 Wi-Fi 回调均约 3.544 µs。首例目标、ISR、回调分别在来宾
+4,047,043、4,047,043.750、4,047,047.294 µs。随后经 Wi-Fi 工作
+队列进入时片处理，该入口也早于 COEX 组 0 名义到期。相邻时片装载
+间隔中位数为 105,000 µs，回调到下一次装载中位数为 58,795.925 µs。
+首个 TX DMA 间隙为 60,058 µs，首个 BLE 连接数据 PDU 在 7,330,489 µs。
+
+按事务序号对照 Wi-Fi 单路，分时组 TX 时间位移 p95 为 50,123 µs，
+进入 DMA 后的 pcap RTT p95 为 336 µs，来宾 RTT p95 为 51,217 µs。
+双栈各组均为 598/600，Wi-Fi 单路 600/600，RTT 中位/p95 为
+260/264 µs。已知 RTT 分布的样本来自收到的 598 笔回复。
+
+固定 ELF 的 `pm_coex_recalculate_wifi_time_slice` 会读取
+`0x600AD000`，按共存周期与相位计算截止点并装载 ETS 定时器。
+`pm_coex_slice_timeout_process` 清除 Wi-Fi 活动标志。随后
+`ppTxPkt` 的发送走软件队列，下一轮才成批进入 TX DMA。
+该 MMIO 地址在 C6 模型中使用通用寄存器存储，当前轨迹中的相关读值为零。
+板上 TBTT 与该块的真实状态仍需要同镜像测量。
+
+ESP-IDF v5.5.5 的 ESP32-C6 指南给出的已连接 STA 共存周期从 TBTT
+开始，超过 100 ms，Wi-Fi 与 BLE 均已连接的示例各占 50%。因此数十
+毫秒的队列等待符合分时的量级。广播态的具体分配、RTT 分布及硬件
+grant/release 仍缺测量。分时组首个 ~60 ms 间隙在首个 BLE 连接
+数据 PDU 之前，单独关闭虚拟中央和扫描也能复现。
+[ESP-IDF v5.5.5 C6 共存](https://docs.espressif.com/projects/esp-idf/en/v5.5.5/esp32c6/api-guides/coexist.html#coexistence-period-and-time-slice)
