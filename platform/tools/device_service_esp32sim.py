@@ -90,6 +90,9 @@ class Board:
         return self.chip_id in {0, 9, 13}
 
     def supports_default_station(self, features):
+        # The classic radio is shared, but these boards lack same-board STA evidence.
+        if self.name in {"m5stack-m5stick", "m5stack-stickt2"}:
+            return False
         radio = self.has_review_sta_radio or self.is_tab5 or (
             self.coprocessor == "a172" and COREP4X_A172_FEATURE in features
         ) or (

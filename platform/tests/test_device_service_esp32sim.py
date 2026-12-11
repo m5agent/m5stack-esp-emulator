@@ -244,7 +244,8 @@ class Esp32SimTests(unittest.TestCase):
 
     def test_default_station_requires_a_modeled_radio_and_pinned_restricted_transport(self):
         for device, enabled in (("cores3", True), ("core2", True), ("nanoc6", True),
-                                ("tab5", True), ("corep4x", False), ("corematrix", False)):
+                                ("tab5", True), ("corep4x", False), ("corematrix", False),
+                                ("timercamera", True), ("m5stick", False), ("stickt2", False)):
             with self.subTest(device=device):
                 board = runtime.BOARDS[device]
                 self.assertEqual(board.supports_default_station(["net-restricted"]), enabled)
