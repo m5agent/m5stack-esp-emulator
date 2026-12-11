@@ -1,0 +1,11 @@
+--- a/m5stack/libs/modbus/modbus/master.py
++++ b/m5stack/libs/modbus/modbus/master.py
+@@ -301,6 +301,8 @@
+             resp_frame = ModbusRTUFrame.parse_frame(
+                 resp, fr_type="response", verbose=self._verbose
+             )
++            if resp_frame is None:
++                return None
+ 
+         return resp_frame.data
+ 

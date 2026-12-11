@@ -240,8 +240,9 @@ def rtu_crc(data):
 def serve_uart(connection, report):
     pending = bytearray()
     connection.settimeout(50)
+    registers = (0, 8, 24, 16)
     try:
-        while len(report) < 3:
+        while len(report) < len(registers):
             part = connection.recv(8 - len(pending))
             if not part:
                 return
@@ -251,9 +252,10 @@ def serve_uart(connection, report):
             request = bytes(pending)
             pending.clear()
             unit, code, register, quantity = struct.unpack(">BBHH", request[:-2])
+            expected_register = registers[len(report)]
             row = {"request_hex": request.hex(), "register": register}
             report.append(row)
-            if ((unit, code, quantity) != (1, 3, 2) or register not in (0, 8, 16)
+            if ((unit, code, quantity) != (1, 3, 2) or register != expected_register
                     or request[-2:] != rtu_crc(request[:-2])):
                 row["error"] = "unexpected UART1 RTU request"
                 return
@@ -310,6 +312,7 @@ def apply_peer_oracles(report):
     uart = {row.get("register"): row for row in report.get("uart1", []) if "error" not in row}
     apply("modbus.rtu.async", uart.get(0, {}).get("response_hex") == "01030403e803e9bb3d")
     apply("modbus.rtu.async_bad_crc", uart.get(8, {}).get("response_hex") == "01030403e803e9bb3c")
+    apply("modbus.rtu.async_after_bad_crc", uart.get(24, {}).get("response_hex") == "01030403e803e9bb3d")
     apply("modbus.rtu.async_timeout", uart.get(16, {}).get("response_hex") == "")
     for connection, api in enumerate(("tls.context.correct_clock", "tls.module.correct_clock",
                                       "tls.context.wrong_clock", "tls.module.wrong_clock"), start=1):

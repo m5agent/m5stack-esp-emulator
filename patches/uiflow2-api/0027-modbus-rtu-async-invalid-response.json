@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "source_repository": "UIFlow2 SDK maintainer release repository",
+  "source_commit": "2d611096d6fa7b8729d16129e175490e06b010c6",
+  "patch_sha256": "6d3d45ab7393b2a86d3d53dd76d68cb1c29010d5e4ae5930f57fb33f57904279",
+  "files": [
+    {
+      "path": "m5stack/libs/modbus/modbus/master.py",
+      "preimage_sha256": "f2ea91863878bd0131d4431ce4091ae16bc60304858ae015e3fae98f3c2eab71",
+      "candidate_sha256": "455bb44922cad87d61639de425673f02c104986e40f8c38cdd6c478d04675848",
+      "stack_preimage_sha256": "5187e9c146ceabc5c30b753f3d6eb9cd308a4708582c75df685dc7e22e29e6f7",
+      "stack_candidate_sha256": "8d5ee357bd0f1cd234bf838fcaf09527cbbbd32ca2739aef30694561ed465004"
+    }
+  ],
+  "problem": "An RTU async read dereferences a missing frame after the CRC check rejects a reply.",
+  "correction": "Return the existing no-response result when the RTU parser rejects an async read response.",
+  "scope": "RTU asynchronous reads of coils, discrete inputs, holding registers and input registers.",
+  "source_ref": "refs/tags/release/2.5.5",
+  "public_project": "https://github.com/m5stack/uiflow-micropython"
+}

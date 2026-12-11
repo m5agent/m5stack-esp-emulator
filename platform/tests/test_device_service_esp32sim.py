@@ -546,9 +546,9 @@ class Esp32SimTests(unittest.TestCase):
                 runtime.parse_ble_execution({}, board=unsupported)
             self.assertEqual(mismatch.exception.code, "not_supported_on_runtime")
 
-    def test_s3_ble_is_opt_in_on_cores3_and_sticks3(self):
+    def test_s3_ble_is_opt_in_on_supported_boards(self):
         installation = runtime.Installation(Path("/asset/esp32sim"), Path("/asset/rom"), Path("/asset/manifest"))
-        for device in ("cores3", "sticks3"):
+        for device in ("cores3", "sticks3", "stopwatch"):
             with self.subTest(device=device):
                 board = runtime.BOARDS[device]
                 self.assertEqual(runtime.ble_feature(board), runtime.S3_BLE_LINK_FEATURE)
@@ -563,8 +563,10 @@ class Esp32SimTests(unittest.TestCase):
         session = Esp32SimDeviceSession.__new__(Esp32SimDeviceSession)
         session._ble_config = {}
         request = {"kind": "ble", "action": "subscribe-hid"}
-        session.board = runtime.BOARDS["cores3"]
-        self.assertEqual(session.validate_input(request)["args"], ["subscribe-hid"])
+        for device in ("cores3", "sticks3", "stopwatch"):
+            with self.subTest(device=device):
+                session.board = runtime.BOARDS[device]
+                self.assertEqual(session.validate_input(request)["args"], ["subscribe-hid"])
         with self.assertRaises(ServiceError) as invalid:
             session.validate_input(request | {"extra": True})
         self.assertEqual(invalid.exception.code, "invalid_input")

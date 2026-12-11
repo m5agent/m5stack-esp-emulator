@@ -9,11 +9,15 @@ def emit(name, status, value):
     print("SDK_RESULT " + json.dumps({"api": name, "status": status, "value": value}))
 
 
-def check(name, operation, expected):
+def check(name, operation, expected, *, traceback=False):
     try:
         value = operation()
         emit(name, "PASS" if value == expected else "FAIL", value)
     except Exception as error:
+        if traceback:
+            import sys
+
+            sys.print_exception(error)
         emit(name, "ERROR", [type(error).__name__, str(error)])
 
 
@@ -66,7 +70,10 @@ def modbus_rtu_async():
               [1000, 1001])
         check("modbus.rtu.async_bad_crc",
               lambda: asyncio.run(master.read_holding_registers_async(1, 8, 2, timeout=900)),
-              [])
+              [], traceback=True)
+        check("modbus.rtu.async_after_bad_crc",
+              lambda: asyncio.run(master.read_holding_registers_async(1, 24, 2, timeout=900)),
+              [1000, 1001])
         started = time.ticks_ms()
         value = asyncio.run(master.read_holding_registers_async(1, 16, 2, timeout=400))
         elapsed = time.ticks_diff(time.ticks_ms(), started)

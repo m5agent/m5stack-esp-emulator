@@ -49,7 +49,7 @@ runtime names. Legacy examples in this document describe those older versions.
 | --- | --- |
 | `uiflow_startup` | [Pinned stock UIFlow2 cloud startup](#official-uiflow2-cloud-startup) |
 | `network.profile` | Native station, supported SoftAP, `review-sta` and the [board-scoped fixtures](#native-sticks3-provisioning-and-papercolor-unified-profiles). Legacy selectors return a field-specific 409, including `nanoc6-hci-ble` and `nesso-unified`. |
-| `ble` | Native link-layer sessions with the pinned BLE feature on NanoC6, CoreS3 and StickS3. Tab5 uses a pinned C6 sidecar. |
+| `ble` | Native link-layer sessions with the pinned BLE feature on NanoC6, CoreS3, StickS3 and StopWatch. Tab5 uses a pinned C6 sidecar. |
 | `wifi_monitor_fixture` | 409. The independent `monitor-probe` QOM input applies to the pinned StickS3 image in an offline session. |
 | `runtime_env` or `device_identity` | 409 for overrides or explicit identity selectors. |
 | `nvs` | 409 for custom images except the exact saved StopWatch fixture on its pinned `review-sta` firmware. The service can generate its own UIFlow2 and review station overlays. |
@@ -79,8 +79,8 @@ Stopping with `purge=0&retain_flash=1` requests a final export and checks it
 against the modeled Flash size before retaining it. Check `flash_retained`
 in the stop receipt. Export errors appear under `flash.retention_error`.
 
-Include `"ble": {}` on native NanoC6 with `c6-ble-link-layer`, CoreS3 or
-StickS3 with `s3-ble-link-layer`, or Tab5 with `tab5-hosted-ble`. On Tab5, the
+Include `"ble": {}` on native NanoC6 with `c6-ble-link-layer`, CoreS3, StickS3 or
+StopWatch with `s3-ble-link-layer`, or Tab5 with `tab5-hosted-ble`. On Tab5, the
 option selects the official M5Burner ESP-Hosted 2.12.6 image with BLE modem
 sleep enabled and guest HCI over SDIO.
 The service selects from the request, independently of any C6 image bundled
@@ -102,7 +102,7 @@ responses. BLE is off when the field is omitted. The isolated virtual peer
 exchanges link-layer frames with the modeled radio.
 
 Send `{"kind":"ble","action":"connect"}` to the session input endpoint.
-On CoreS3 and StickS3, send `{"kind":"ble","action":"subscribe-hid"}` after
+On CoreS3, StickS3 and StopWatch, send `{"kind":"ble","action":"subscribe-hid"}` after
 connection to find the HID service and subscribe to its input report. The BLE
 events property reports the subscription and received notification bytes.
 The optional `read-uuid` action takes `service` and `characteristic` 128-bit

@@ -12245,7 +12245,7 @@ class Esp32SimDeviceSession(DeviceSession):
             args = esp32sim.ble_input_command(payload)
             native_s3 = self.board.name in esp32sim.S3_BLE_BOARDS
             if args[0] == "subscribe-hid" and not native_s3:
-                raise ServiceError("unsupported_input", "subscribe-hid requires native CoreS3 or StickS3 BLE", 409)
+                raise ServiceError("unsupported_input", "subscribe-hid requires native CoreS3, StickS3 or StopWatch BLE", 409)
             if args[0] == "encrypt-test-bond" and native_s3:
                 raise ServiceError("unsupported_input", "encrypt-test-bond requires a C6 BLE controller", 409)
             return {"kind": "ble", "op": "ble-command", "args": args, "settle_seconds": 0}
