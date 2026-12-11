@@ -644,7 +644,7 @@ MAX_USB_MSC_BYTES = 64 << 20
 
 BLE_LINK_FEATURE = "c6-ble-link-layer"
 S3_BLE_LINK_FEATURE = "s3-ble-link-layer"
-S3_BLE_BOARDS = frozenset({"m5stack-cores3", "m5stack-sticks3"})
+S3_BLE_BOARDS = frozenset({"m5stack-cores3", "m5stack-sticks3", "stopwatch"})
 TAB5_BLE_FEATURE = "tab5-hosted-ble"
 BLE_LINK_PATH = "/machine/soc/ble"
 BLE_UUID = re.compile(r"(?:[0-9a-fA-F]{32}|[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12})")
@@ -666,7 +666,7 @@ def parse_ble_execution(value, *, board):
             or type(value.get("active_scan", False)) is not bool):
         raise ServiceError("invalid_ble", "ble must be an object with optional boolean active_scan", 400)
     if ble_feature(board) is None:
-        raise ServiceError("not_supported_on_runtime", "ble requires native ESP32-C6, CoreS3, StickS3 or Tab5", 409)
+        raise ServiceError("not_supported_on_runtime", "ble requires native ESP32-C6, CoreS3, StickS3, StopWatch or Tab5", 409)
     config = {"active_scan": value.get("active_scan", False)}
     if "sidecar_version" in value:
         version = value["sidecar_version"]

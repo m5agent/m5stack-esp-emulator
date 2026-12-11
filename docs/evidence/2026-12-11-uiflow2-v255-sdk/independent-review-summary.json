@@ -1,0 +1,887 @@
+{
+  "schema_version": 1,
+  "validation": "virtual-device validation",
+  "reviewed_runtime_commit": "b34c768a488760c6a06333d8b2709810839f8e35",
+  "reviewed_runtime_binary_sha256": "15a74ae5718941892d9f66effb2c0fd0e5918fb660c623a0a0f8472560a661ef",
+  "cases": {
+    "bindings-merged/stopwatch-stock": {
+      "device": "stopwatch",
+      "lane": "stock",
+      "session_id": "356e131a6813459aad861f27dce66dce",
+      "execution_id": "46b243c51a1c44a3bfa5c357b1895383",
+      "firmware_sha256": "2d97255a3f1429234606a5e7e68cbe16f5856068c310043979e9eb6c10507513",
+      "padded_base_sha256": "f268c9b118ee2476a0d2e760febbef07d780086a0fac20497ce8382797ea6675",
+      "session_firmware_sha256": "7cda21f4c06b467cfd93d4b5c48af5db3285c894bc1796aace8434fbe4a7eaa9",
+      "guest_source_sha256": "e50b7cc1712fc5d7cbbdbbe2bb161ad03325b9b3c3dac8e58005e232d07c752a",
+      "evidence_zip_sha256": "53f8061f400f51dc41f05d60f4e7cd9fbed8b26cf3b1eb5b7f40409b41a23934",
+      "runtime": {
+        "commit": "b34c768a488760c6a06333d8b2709810839f8e35",
+        "binary_sha256": "15a74ae5718941892d9f66effb2c0fd0e5918fb660c623a0a0f8472560a661ef",
+        "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+        "board": "stopwatch",
+        "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7"
+      },
+      "cleanup": {
+        "state": "stopped",
+        "pid_gone": true
+      },
+      "uart1": [
+        {
+          "request_hex": "010300000002c40b",
+          "register": 0,
+          "response_hex": "01030403e803e9bb3d"
+        },
+        {
+          "request_hex": "01030008000245c9",
+          "register": 8,
+          "response_hex": "01030403e803e9bb3c"
+        },
+        {
+          "request_hex": "010300180002440c",
+          "register": 24,
+          "response_hex": "01030403e803e9bb3d"
+        },
+        {
+          "request_hex": "010300100002c5ce",
+          "register": 16,
+          "response_hex": ""
+        }
+      ],
+      "pcap_sha256": "f354810707b5d5067d5d5b9f3098ccddd50ece45773e5d856220e1e4d84d16ef",
+      "peer_http": [
+        {
+          "path": "/form",
+          "status": 200,
+          "request_body_bytes": 7,
+          "request_body_sha256": "4a457d17ace9952203a1f1421740e323c0c6a5eeedbdfefa171fc3b2361c4bc9"
+        },
+        {
+          "path": "/utf8",
+          "status": 200,
+          "request_body_bytes": 3,
+          "request_body_sha256": "a567bdaa11367f260f0708391f4d10766b5962f565d9e432f17981a3584fe1e2"
+        },
+        {
+          "path": "/missing",
+          "status": 404,
+          "request_body_bytes": 1,
+          "request_body_sha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881"
+        }
+      ],
+      "peer_isolation": {
+        "transport": "unix-socketpair",
+        "host_ip_backends": 0,
+        "cleanup_completed": true,
+        "host_egress": "deny"
+      },
+      "crc_traceback": [
+        "  File \"asyncio/core.py\", line 1, in run_until_complete",
+        "  File \"modbus/master.py\", line 170, in read_holding_registers_async",
+        "  File \"modbus/master.py\", line 305, in _read_registers_async",
+        "AttributeError: 'NoneType' object has no attribute 'data'"
+      ],
+      "frame": {
+        "triangle_sample": [
+          0,
+          0,
+          0
+        ],
+        "triangle_outside": [
+          0,
+          0,
+          0
+        ],
+        "sha256": "b6487c74ad91416d7ced22b918cf681ab41ef373d19bdf219515fbb4272a6563"
+      },
+      "results": [
+        {
+          "api": "requests2.post.form",
+          "status": "FAIL",
+          "value": 200
+        },
+        {
+          "api": "requests2.post.utf8",
+          "status": "FAIL",
+          "value": 200
+        },
+        {
+          "api": "requests2.post.not_found",
+          "status": "PASS",
+          "value": 404
+        },
+        {
+          "api": "modbus.transform.request",
+          "status": "ERROR",
+          "value": [
+            "ValueError",
+            "function code 0 is not supported"
+          ]
+        },
+        {
+          "api": "modbus.transform.response",
+          "status": "ERROR",
+          "value": [
+            "ValueError",
+            "function code 0 is not supported"
+          ]
+        },
+        {
+          "api": "modbus.transform.exception",
+          "status": "ERROR",
+          "value": [
+            "ValueError",
+            "function code 0 is not supported"
+          ]
+        },
+        {
+          "api": "modbus.tcp.read_holding_registers_async",
+          "status": "ERROR",
+          "value": [
+            "AttributeError",
+            "type object 'Loop' has no attribute 'sock_recv'"
+          ]
+        },
+        {
+          "api": "modbus.tcp.write_multiple_registers_async",
+          "status": "ERROR",
+          "value": [
+            "AttributeError",
+            "type object 'Loop' has no attribute 'sock_recv'"
+          ]
+        },
+        {
+          "api": "modbus.rtu.async",
+          "status": "PASS",
+          "value": [
+            1000,
+            1001
+          ]
+        },
+        {
+          "api": "modbus.rtu.async_after_bad_crc",
+          "status": "PASS",
+          "value": [
+            1000,
+            1001
+          ]
+        },
+        {
+          "api": "modbus.rtu.async_bad_crc",
+          "status": "ERROR",
+          "value": [
+            "AttributeError",
+            "'NoneType' object has no attribute 'data'"
+          ]
+        },
+        {
+          "api": "modbus.rtu.async_timeout",
+          "status": "PASS",
+          "value": [
+            [],
+            455
+          ]
+        },
+        {
+          "api": "m5ui.canvas.triangle",
+          "status": "FAIL",
+          "value": [
+            0,
+            0
+          ]
+        },
+        {
+          "api": "m5ui.canvas.triangle_degenerate",
+          "status": "PASS",
+          "value": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    "bindings-merged/stopwatch-candidate": {
+      "device": "stopwatch",
+      "lane": "candidate",
+      "session_id": "eebfcae61ea548ad951c467cc377164c",
+      "execution_id": "cb856f2a20d24edc94cf42f3c16bd374",
+      "firmware_sha256": "f050171ec250721dab53216983ff167e9f3a06deb03ec6d1ffca6fe6b3d5f654",
+      "padded_base_sha256": "d56679870b42a5856d0bdc8209aa00edcc091b196b83430c6f336436904d6ce4",
+      "session_firmware_sha256": "9424a61634e80fd64dfd2fcc64f1c4a9363c44c43b01795e50c4e1c172938eb5",
+      "guest_source_sha256": "e50b7cc1712fc5d7cbbdbbe2bb161ad03325b9b3c3dac8e58005e232d07c752a",
+      "evidence_zip_sha256": "ca37badbb145d53b920977fae98c53abfdbaab42d7fc2d800b9d54b5890114e7",
+      "runtime": {
+        "commit": "b34c768a488760c6a06333d8b2709810839f8e35",
+        "binary_sha256": "15a74ae5718941892d9f66effb2c0fd0e5918fb660c623a0a0f8472560a661ef",
+        "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+        "board": "stopwatch",
+        "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7"
+      },
+      "cleanup": {
+        "state": "stopped",
+        "pid_gone": true
+      },
+      "uart1": [
+        {
+          "request_hex": "010300000002c40b",
+          "register": 0,
+          "response_hex": "01030403e803e9bb3d"
+        },
+        {
+          "request_hex": "01030008000245c9",
+          "register": 8,
+          "response_hex": "01030403e803e9bb3c"
+        },
+        {
+          "request_hex": "010300180002440c",
+          "register": 24,
+          "response_hex": "01030403e803e9bb3d"
+        },
+        {
+          "request_hex": "010300100002c5ce",
+          "register": 16,
+          "response_hex": ""
+        }
+      ],
+      "pcap_sha256": "9d9fbebe6dec1c15b251ed745959a8e07625f9e5daa54bf2c93431ab164b0549",
+      "peer_http": [
+        {
+          "path": "/form",
+          "status": 200,
+          "request_body_bytes": 30,
+          "request_body_sha256": "354cd108f57e93b75aba6180c5150f408b72a2b2ecfc26b4cd46da599dc89d09"
+        },
+        {
+          "path": "/utf8",
+          "status": 200,
+          "request_body_bytes": 10,
+          "request_body_sha256": "ee409c7c700b3ff6feaf27b6083f7bfd01aa56bb23eb51afa904d5f677349243"
+        },
+        {
+          "path": "/missing",
+          "status": 404,
+          "request_body_bytes": 1,
+          "request_body_sha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881"
+        }
+      ],
+      "peer_isolation": {
+        "transport": "unix-socketpair",
+        "host_ip_backends": 0,
+        "cleanup_completed": true,
+        "host_egress": "deny"
+      },
+      "crc_traceback": [
+        "  File \"asyncio/core.py\", line 1, in run_until_complete",
+        "  File \"modbus/master.py\", line 171, in read_holding_registers_async",
+        "  File \"modbus/master.py\", line 306, in _read_registers_async",
+        "AttributeError: 'NoneType' object has no attribute 'data'"
+      ],
+      "frame": {
+        "triangle_sample": [
+          0,
+          255,
+          0
+        ],
+        "triangle_outside": [
+          0,
+          0,
+          0
+        ],
+        "sha256": "bdd50bea7f17f5264eb8f80996be46121b06b8a961354be331b330c9b61809f7"
+      },
+      "results": [
+        {
+          "api": "requests2.post.form",
+          "status": "PASS",
+          "value": 200
+        },
+        {
+          "api": "requests2.post.utf8",
+          "status": "PASS",
+          "value": 200
+        },
+        {
+          "api": "requests2.post.not_found",
+          "status": "PASS",
+          "value": 404
+        },
+        {
+          "api": "modbus.transform.request",
+          "status": "PASS",
+          "value": "010300000002c40b"
+        },
+        {
+          "api": "modbus.transform.response",
+          "status": "PASS",
+          "value": "01030403e803e9bb3d"
+        },
+        {
+          "api": "modbus.transform.exception",
+          "status": "PASS",
+          "value": "018302c0f1"
+        },
+        {
+          "api": "modbus.tcp.read_holding_registers_async",
+          "status": "PASS",
+          "value": [
+            1000,
+            1001
+          ]
+        },
+        {
+          "api": "modbus.tcp.write_multiple_registers_async",
+          "status": "PASS",
+          "value": 2
+        },
+        {
+          "api": "modbus.rtu.async",
+          "status": "PASS",
+          "value": [
+            1000,
+            1001
+          ]
+        },
+        {
+          "api": "modbus.rtu.async_after_bad_crc",
+          "status": "PASS",
+          "value": [
+            1000,
+            1001
+          ]
+        },
+        {
+          "api": "modbus.rtu.async_bad_crc",
+          "status": "ERROR",
+          "value": [
+            "AttributeError",
+            "'NoneType' object has no attribute 'data'"
+          ]
+        },
+        {
+          "api": "modbus.rtu.async_timeout",
+          "status": "PASS",
+          "value": [
+            [],
+            455
+          ]
+        },
+        {
+          "api": "m5ui.canvas.triangle",
+          "status": "PASS",
+          "value": [
+            65280,
+            0
+          ]
+        },
+        {
+          "api": "m5ui.canvas.triangle_degenerate",
+          "status": "PASS",
+          "value": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    "bindings-merged/sticks3-candidate": {
+      "device": "sticks3",
+      "lane": "candidate",
+      "session_id": "27f7d2ecca8042248271c03c72263436",
+      "execution_id": "4cc591ec742e4da2a3ddc6a6373a2b56",
+      "firmware_sha256": "105049221398623e93b0555ccae35b9d14d703bd353f37e4af7113dcb20688bf",
+      "padded_base_sha256": "a17d47fb321016db84a537d812c80022e735d8e184b20205fdc6fd6d9a10bb5e",
+      "session_firmware_sha256": "382eee08bb0cd447767cb68b649e0c6997c7f6acc961f349b0cb43ce0f51fbee",
+      "guest_source_sha256": "9c0f2c31a4b1a84ac1b5b9c9436601d2cfe3d4153c32f1a32dceb92623572703",
+      "evidence_zip_sha256": "10924ea6eae888b895720e021065c7b5f935c6db6353d160233bda283895988b",
+      "runtime": {
+        "commit": "b34c768a488760c6a06333d8b2709810839f8e35",
+        "binary_sha256": "15a74ae5718941892d9f66effb2c0fd0e5918fb660c623a0a0f8472560a661ef",
+        "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+        "board": "m5stack-sticks3",
+        "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7"
+      },
+      "cleanup": {
+        "state": "stopped",
+        "pid_gone": true
+      },
+      "uart1": [
+        {
+          "request_hex": "010300000002c40b",
+          "register": 0,
+          "response_hex": "01030403e803e9bb3d"
+        },
+        {
+          "request_hex": "01030008000245c9",
+          "register": 8,
+          "response_hex": "01030403e803e9bb3c"
+        },
+        {
+          "request_hex": "010300180002440c",
+          "register": 24,
+          "response_hex": "01030403e803e9bb3d"
+        },
+        {
+          "request_hex": "010300100002c5ce",
+          "register": 16,
+          "response_hex": ""
+        }
+      ],
+      "pcap_sha256": "700486fd7592c36ce980bd30b1dc065eee5a8a2d72952e9f84b0c3f63f2bd9c3",
+      "peer_http": [
+        {
+          "path": "/form",
+          "status": 200,
+          "request_body_bytes": 30,
+          "request_body_sha256": "354cd108f57e93b75aba6180c5150f408b72a2b2ecfc26b4cd46da599dc89d09"
+        },
+        {
+          "path": "/utf8",
+          "status": 200,
+          "request_body_bytes": 10,
+          "request_body_sha256": "ee409c7c700b3ff6feaf27b6083f7bfd01aa56bb23eb51afa904d5f677349243"
+        },
+        {
+          "path": "/missing",
+          "status": 404,
+          "request_body_bytes": 1,
+          "request_body_sha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881"
+        }
+      ],
+      "peer_isolation": {
+        "transport": "unix-socketpair",
+        "host_ip_backends": 0,
+        "cleanup_completed": true,
+        "host_egress": "deny"
+      },
+      "crc_traceback": [
+        "  File \"asyncio/core.py\", line 1, in run_until_complete",
+        "  File \"modbus/master.py\", line 171, in read_holding_registers_async",
+        "  File \"modbus/master.py\", line 306, in _read_registers_async",
+        "AttributeError: 'NoneType' object has no attribute 'data'"
+      ],
+      "results": [
+        {
+          "api": "requests2.post.form",
+          "status": "PASS",
+          "value": 200
+        },
+        {
+          "api": "requests2.post.utf8",
+          "status": "PASS",
+          "value": 200
+        },
+        {
+          "api": "requests2.post.not_found",
+          "status": "PASS",
+          "value": 404
+        },
+        {
+          "api": "modbus.transform.request",
+          "status": "PASS",
+          "value": "010300000002c40b"
+        },
+        {
+          "api": "modbus.transform.response",
+          "status": "PASS",
+          "value": "01030403e803e9bb3d"
+        },
+        {
+          "api": "modbus.transform.exception",
+          "status": "PASS",
+          "value": "018302c0f1"
+        },
+        {
+          "api": "modbus.tcp.read_holding_registers_async",
+          "status": "PASS",
+          "value": [
+            1000,
+            1001
+          ]
+        },
+        {
+          "api": "modbus.tcp.write_multiple_registers_async",
+          "status": "PASS",
+          "value": 2
+        },
+        {
+          "api": "modbus.rtu.async",
+          "status": "PASS",
+          "value": [
+            1000,
+            1001
+          ]
+        },
+        {
+          "api": "modbus.rtu.async_after_bad_crc",
+          "status": "PASS",
+          "value": [
+            1000,
+            1001
+          ]
+        },
+        {
+          "api": "modbus.rtu.async_bad_crc",
+          "status": "ERROR",
+          "value": [
+            "AttributeError",
+            "'NoneType' object has no attribute 'data'"
+          ]
+        },
+        {
+          "api": "modbus.rtu.async_timeout",
+          "status": "PASS",
+          "value": [
+            [],
+            413
+          ]
+        },
+        {
+          "api": "m5ui.exports",
+          "status": "NOT_EXPORTED",
+          "value": "no module named 'm5ui'"
+        }
+      ]
+    },
+    "ble-merged/stopwatch-candidate": {
+      "device": "stopwatch",
+      "lane": "candidate",
+      "session_id": "515df4e66ea542e4a53d128490087089",
+      "execution_id": "d978dea30a5742078aa91040f11fed73",
+      "firmware_sha256": "f050171ec250721dab53216983ff167e9f3a06deb03ec6d1ffca6fe6b3d5f654",
+      "padded_base_sha256": "d56679870b42a5856d0bdc8209aa00edcc091b196b83430c6f336436904d6ce4",
+      "session_firmware_sha256": "9424a61634e80fd64dfd2fcc64f1c4a9363c44c43b01795e50c4e1c172938eb5",
+      "guest_source_sha256": "49855ec45a4cdfe25401f138702652ecd6b984f6aa0b22e43183a6e8e5836e32",
+      "evidence_zip_sha256": "207e51097d3fdccab4ea41c3e458e0e860c94c5e5f45d5d6e239c19f2dc2ab0a",
+      "runtime": {
+        "commit": "b34c768a488760c6a06333d8b2709810839f8e35",
+        "binary_sha256": "15a74ae5718941892d9f66effb2c0fd0e5918fb660c623a0a0f8472560a661ef",
+        "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+        "board": "stopwatch",
+        "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7"
+      },
+      "cleanup": {
+        "state": "stopped",
+        "pid_gone": true
+      },
+      "ble_peer": {
+        "advertisement_hex": "0201060a094d3553444b4c494e4b050578563412",
+        "connect_sent": true,
+        "connected": true,
+        "read_sent": true,
+        "att_read_hex": "53444b5f424c455f56414c5545",
+        "disconnect_sent": true,
+        "advertising_resumed": true
+      },
+      "ble_events_sha256": "dc35b7cf15f23d720f5d23136a4a516ab3b0f864555f18e287c12065ee621e4e",
+      "results": [
+        {
+          "api": "bleuart.ble_advertising.uuid32_advertised",
+          "status": "PASS",
+          "value": [
+            "78563412"
+          ]
+        },
+        {
+          "api": "m5ble.m5ble.uuid32_advertised",
+          "status": "PASS",
+          "value": [
+            "78563412"
+          ]
+        },
+        {
+          "api": "m5ble.Server.get_client",
+          "status": "PASS",
+          "value": 1
+        },
+        {
+          "api": "m5ble.Server.get_client.out_of_range",
+          "status": "PASS",
+          "value": [
+            "IndexError",
+            "list index out of range"
+          ]
+        },
+        {
+          "api": "m5ble.Server.get_client.after_disconnect",
+          "status": "PASS",
+          "value": [
+            "IndexError",
+            "list index out of range"
+          ]
+        },
+        {
+          "api": "m5ble.Server.connect_callback",
+          "status": "OBSERVED",
+          "value": 1
+        },
+        {
+          "api": "m5ble.Server.disconnect_callback",
+          "status": "PASS",
+          "value": 1
+        },
+        {
+          "api": "m5ble.Server.AD_payload",
+          "status": "PASS",
+          "value": "0201060a094d3553444b4c494e4b050578563412"
+        }
+      ]
+    },
+    "ble-merged/sticks3-candidate": {
+      "device": "sticks3",
+      "lane": "candidate",
+      "session_id": "ed4493ccab6e4b83a87005fcc2f7e3ca",
+      "execution_id": "834ac149894340028237a69a806857c0",
+      "firmware_sha256": "105049221398623e93b0555ccae35b9d14d703bd353f37e4af7113dcb20688bf",
+      "padded_base_sha256": "a17d47fb321016db84a537d812c80022e735d8e184b20205fdc6fd6d9a10bb5e",
+      "session_firmware_sha256": "382eee08bb0cd447767cb68b649e0c6997c7f6acc961f349b0cb43ce0f51fbee",
+      "guest_source_sha256": "e91754d0e4057298752ebdf058a953ecc7ddac4a315db40b7df0b03400e02364",
+      "evidence_zip_sha256": "25d0865965aab15104dc9ce8d3a85f36b43c06b606d6537f4a23482dec4d00e4",
+      "runtime": {
+        "commit": "b34c768a488760c6a06333d8b2709810839f8e35",
+        "binary_sha256": "15a74ae5718941892d9f66effb2c0fd0e5918fb660c623a0a0f8472560a661ef",
+        "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+        "board": "m5stack-sticks3",
+        "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7"
+      },
+      "cleanup": {
+        "state": "stopped",
+        "pid_gone": true
+      },
+      "ble_peer": {
+        "advertisement_hex": "0201060a094d3553444b4c494e4b050578563412",
+        "connect_sent": true,
+        "connected": true,
+        "read_sent": true,
+        "att_read_hex": "53444b5f424c455f56414c5545",
+        "disconnect_sent": true,
+        "advertising_resumed": true
+      },
+      "ble_events_sha256": "e0fd1c69fb720a615087fcfedd50801b2b783bfd38c787a7e0a5e68b66b2a244",
+      "results": [
+        {
+          "api": "bleuart.ble_advertising.uuid32_advertised",
+          "status": "PASS",
+          "value": [
+            "78563412"
+          ]
+        },
+        {
+          "api": "m5ble.m5ble.uuid32_advertised",
+          "status": "PASS",
+          "value": [
+            "78563412"
+          ]
+        },
+        {
+          "api": "m5ble.Server.get_client",
+          "status": "PASS",
+          "value": 1
+        },
+        {
+          "api": "m5ble.Server.get_client.out_of_range",
+          "status": "PASS",
+          "value": [
+            "IndexError",
+            "list index out of range"
+          ]
+        },
+        {
+          "api": "m5ble.Server.get_client.after_disconnect",
+          "status": "PASS",
+          "value": [
+            "IndexError",
+            "list index out of range"
+          ]
+        },
+        {
+          "api": "m5ble.Server.connect_callback",
+          "status": "OBSERVED",
+          "value": 1
+        },
+        {
+          "api": "m5ble.Server.disconnect_callback",
+          "status": "PASS",
+          "value": 1
+        },
+        {
+          "api": "m5ble.Server.AD_payload",
+          "status": "PASS",
+          "value": "0201060a094d3553444b4c494e4b050578563412"
+        }
+      ]
+    },
+    "rtu-fixed-merged/stopwatch-candidate": {
+      "device": "stopwatch",
+      "lane": "candidate",
+      "session_id": "debd7964c45e40c6aab098e46804e45a",
+      "execution_id": "ddc2c1e8203a469a96f8c538d50fe698",
+      "firmware_sha256": "79b95acaa72a6e2ea26e045bc405df94ae2acd78898e34100cb05000b2008346",
+      "padded_base_sha256": "4d1d64808c1bb97dc4743e3a0d9f8308c29504a5d680571c5288f5f057e1b0be",
+      "session_firmware_sha256": "e7c0eea201655e445f7e5b31b5bcd253da7086748e795ef5983f155b1752bd39",
+      "guest_source_sha256": "e50b7cc1712fc5d7cbbdbbe2bb161ad03325b9b3c3dac8e58005e232d07c752a",
+      "evidence_zip_sha256": "933440f10371fa389c7fbe7961442f69a9a384472dcd7c8ef2c29ca88b12e6ca",
+      "runtime": {
+        "commit": "b34c768a488760c6a06333d8b2709810839f8e35",
+        "binary_sha256": "15a74ae5718941892d9f66effb2c0fd0e5918fb660c623a0a0f8472560a661ef",
+        "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+        "board": "stopwatch",
+        "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7"
+      },
+      "cleanup": {
+        "state": "stopped",
+        "pid_gone": true
+      },
+      "uart1": [
+        {
+          "request_hex": "010300000002c40b",
+          "register": 0,
+          "response_hex": "01030403e803e9bb3d"
+        },
+        {
+          "request_hex": "01030008000245c9",
+          "register": 8,
+          "response_hex": "01030403e803e9bb3c"
+        },
+        {
+          "request_hex": "010300180002440c",
+          "register": 24,
+          "response_hex": "01030403e803e9bb3d"
+        },
+        {
+          "request_hex": "010300100002c5ce",
+          "register": 16,
+          "response_hex": ""
+        }
+      ],
+      "pcap_sha256": "d136d462c099446b000f0caf7ce23951ef82bd80653012b2b01f64e2dec41767",
+      "peer_http": [
+        {
+          "path": "/form",
+          "status": 200,
+          "request_body_bytes": 30,
+          "request_body_sha256": "354cd108f57e93b75aba6180c5150f408b72a2b2ecfc26b4cd46da599dc89d09"
+        },
+        {
+          "path": "/utf8",
+          "status": 200,
+          "request_body_bytes": 10,
+          "request_body_sha256": "ee409c7c700b3ff6feaf27b6083f7bfd01aa56bb23eb51afa904d5f677349243"
+        },
+        {
+          "path": "/missing",
+          "status": 404,
+          "request_body_bytes": 1,
+          "request_body_sha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881"
+        }
+      ],
+      "peer_isolation": {
+        "transport": "unix-socketpair",
+        "host_ip_backends": 0,
+        "cleanup_completed": true,
+        "host_egress": "deny"
+      },
+      "frame": {
+        "triangle_sample": [
+          0,
+          255,
+          0
+        ],
+        "triangle_outside": [
+          0,
+          0,
+          0
+        ],
+        "sha256": "bdd50bea7f17f5264eb8f80996be46121b06b8a961354be331b330c9b61809f7"
+      },
+      "results": [
+        {
+          "api": "requests2.post.form",
+          "status": "PASS",
+          "value": 200
+        },
+        {
+          "api": "requests2.post.utf8",
+          "status": "PASS",
+          "value": 200
+        },
+        {
+          "api": "requests2.post.not_found",
+          "status": "PASS",
+          "value": 404
+        },
+        {
+          "api": "modbus.transform.request",
+          "status": "PASS",
+          "value": "010300000002c40b"
+        },
+        {
+          "api": "modbus.transform.response",
+          "status": "PASS",
+          "value": "01030403e803e9bb3d"
+        },
+        {
+          "api": "modbus.transform.exception",
+          "status": "PASS",
+          "value": "018302c0f1"
+        },
+        {
+          "api": "modbus.tcp.read_holding_registers_async",
+          "status": "PASS",
+          "value": [
+            1000,
+            1001
+          ]
+        },
+        {
+          "api": "modbus.tcp.write_multiple_registers_async",
+          "status": "PASS",
+          "value": 2
+        },
+        {
+          "api": "modbus.rtu.async",
+          "status": "PASS",
+          "value": [
+            1000,
+            1001
+          ]
+        },
+        {
+          "api": "modbus.rtu.async_after_bad_crc",
+          "status": "PASS",
+          "value": [
+            1000,
+            1001
+          ]
+        },
+        {
+          "api": "modbus.rtu.async_bad_crc",
+          "status": "PASS",
+          "value": []
+        },
+        {
+          "api": "modbus.rtu.async_timeout",
+          "status": "PASS",
+          "value": [
+            [],
+            455
+          ]
+        },
+        {
+          "api": "m5ui.canvas.triangle",
+          "status": "PASS",
+          "value": [
+            65280,
+            0
+          ]
+        },
+        {
+          "api": "m5ui.canvas.triangle_degenerate",
+          "status": "PASS",
+          "value": [
+            0,
+            0
+          ]
+        }
+      ]
+    }
+  }
+}

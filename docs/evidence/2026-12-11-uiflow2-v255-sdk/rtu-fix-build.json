@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "lane": "candidate-rtu-fix",
+  "board": "M5STACK_StopWatch",
+  "sdk_commit": "2d611096d6fa7b8729d16129e175490e06b010c6",
+  "sdk_version": "v2.5.5",
+  "base_patches": [
+    "0001 (Canvas only)",
+    "0002",
+    "0021",
+    "0022",
+    "0023",
+    "0025"
+  ],
+  "additional_patches": [
+    "0027-modbus-rtu-async-invalid-response"
+  ],
+  "source_files": [
+    {
+      "path": "m5stack/libs/modbus/modbus/master.py",
+      "preimage_sha256": "f2ea91863878bd0131d4431ce4091ae16bc60304858ae015e3fae98f3c2eab71",
+      "candidate_sha256": "455bb44922cad87d61639de425673f02c104986e40f8c38cdd6c478d04675848",
+      "stack_preimage_sha256": "5187e9c146ceabc5c30b753f3d6eb9cd308a4708582c75df685dc7e22e29e6f7",
+      "stack_candidate_sha256": "8d5ee357bd0f1cd234bf838fcaf09527cbbbd32ca2739aef30694561ed465004"
+    }
+  ],
+  "esp_idf_commit": "b774170ff46c393eeb5e495ea37936038d3f4f4f",
+  "compiler": "xtensa-esp-elf GCC 14.2.0 esp-14.2.0_20260121",
+  "compiler_archive_sha256": "80ae10ce3d6c02e8c06213f03cac343c4ef6f0fbd89f28530b918f7a1006f1eb",
+  "complete_toolchain_binary_match": true,
+  "container_digest": "sha256:a9231d0697ab8f7517cc072e93b7c83e04907bfbfba80b6440d7dbbf90665cf2",
+  "cmake_version": "3.30.2",
+  "artifacts": {
+    "config.env": {
+      "bytes": 6531,
+      "sha256": "6cd75ecd37518ab210facc4a8b7785438a09262f6c7ed5ea6e9589bf275e3b3e"
+    },
+    "uiflow-2d611096-esp32s3-spiram-16mb-stopwatch-v2.5.5-20261211.bin": {
+      "bytes": 16773120,
+      "sha256": "79b95acaa72a6e2ea26e045bc405df94ae2acd78898e34100cb05000b2008346"
+    },
+    "sdkconfig": {
+      "sha256": "b124175170bcc791b11fafff86553d3fb0784e0fe34e1fc152afe0b18f10ef78",
+      "hash_source": "container build log"
+    },
+    "micropython.elf": {
+      "sha256": "82838a1c8f94ae8afc91dc2f5f7fb9e91ef19390ab26a797d47c883785778001",
+      "hash_source": "container build log"
+    }
+  }
+}

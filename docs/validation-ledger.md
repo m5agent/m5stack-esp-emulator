@@ -111,6 +111,33 @@ Device Service 会话执行。S3 配对、加密 ATT、IMU、物理 RF、真机�
 Tab5 官方 ESP-Hosted 2.12.6 的 60.3 秒 GATT 长连接。
 [独立复核摘要](evidence/2026-12-11-s3-ble-link/independent-review-summary.json)。
 
+## 2026-12-11 UIFlow2 v2.5.5 原版 SDK 逐项复验
+
+在专用 Device Service 上通过 esp32sim 执行 StopWatch 和 StickS3 归档
+v2.5.5 原版。两台通过 TLS 正确时钟和证书过期负控、Modbus 同步与 RTU
+寄存器读回及静默超时。StopWatch M5UI Image 单参数缩放和 Spinbox 步长
+通过帧与值检查，Canvas 三角形未绘出。HTTP 保留原版表单和 UTF-8 缺陷，
+Modbus 保留转换、八个 TCP async 和 RTU 错 CRC 异常，BLE 两个 UUID32 解码器
+在原版仍失败。合并后的 S3 BLE 模型上 StickS3 已观察到实际广告、GATT 读回和
+断开后恢复广播，实际回调句柄为 1，原版 `get_client(0)` 对 set 下标抛错。
+同版本无补丁重建复现原版结果。两台候选通过 HTTP 线上字节、Modbus
+三种转换与八个 TCP async 调用及超时、BLE UUID32，StopWatch 候选帧内
+三角形转为绿色。StickS3 候选以实际连接句柄 1 取回客户端，越界及断开后
+抛 IndexError。RTU async 坏 CRC 在两台候选仍抛 `NoneType.data`。
+StopWatch 409 准入、Core2 固件缺件、初始夹具失败及全部会话身份见
+[证据](evidence/2026-12-11-uiflow2-v255-sdk/README.md)。
+
+同一日独立复核在平台 `57177407`（#471 后 main）锁定的 esp32sim `b34c768a`
+（可执行 `15a74ae5`）上重跑 StopWatch 原版与候选、StickS3 候选及两板候选 BLE。
+requests2 原版仍只交付 7/3 字节，候选为 30/10 字节且对端 SHA-256 一致；
+Modbus TCP→RTU 候选三帧为 `010300000002c40b`、`01030403e803e9bb3d`、
+`018302c0f1`；Canvas 三角形原版 `[0,0]`、候选 `[65280,0]`。两板候选均从
+实际 UUID32 广告连接、读回 `53444b5f424c455f56414c5545` 并在断开后恢复广播，
+`get_client(0)` 与回调句柄同为 1。RTU async 坏 CRC 在未修复候选仍抛
+`NoneType.data`；另行应用 0027 重建的 StopWatch 候选返回空列表，随后有效
+读回 `[1000,1001]`。全部会话先下载证据 ZIP 再以 `purge=0` 停止。
+[复核摘要](evidence/2026-12-11-uiflow2-v255-sdk/independent-review-summary.json)。
+
 ## 2026-12-11 Tab5 官方 2.12.6 BLE modem sleep
 
 Virtual-device validation。P4 NimBLE 探针经 SDIO 驱动官方 2.12.6 从机。
