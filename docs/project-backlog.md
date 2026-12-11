@@ -89,7 +89,7 @@ Linux/浏览器及其它安全模式仍需各自证据，不能从 HTTP PASS 外
 | `RUNTIME-03` | 已完成（virtual-device stock startup） | stock startup 已完成；setup/REPL 与任意 legacy application 由 `API-01` 跟踪 | 保持 normal-WDT startup 与 shared bus 回归，不重开已关闭的 TG0 stage-1 子问题 |
 | `RUNTIME-06` | 已完成（virtual-device） | virtual-device ESP-NOW 已完成；物理 controller/RF 边界不继承 | 原生及 wrapper 的 key、peer、replay、路由与生命周期证据保留在台账 |
 | `NET-04` | 阻塞（跨主机） | 在第二台物理执行主机就绪后验证 esp32sim executor/reattach 与 evidence 复制 | 断连和 drain 有确定终态；旧 lease 与错误 evidence binding fail closed |
-| `NET-08` | 进行中 | 补 Core P4X 选配无线模块的数据路径并验证无 UIFlow2 参考镜像机型 | 每个板型走实际来宾驱动验收入网、DHCP、DNS 与关闭负控 |
+| `NET-08` | 进行中 | 取证 A172 厂配镜像与经典机型剩余 STA 样本 | 每个板型走实际来宾驱动验收入网、DHCP、DNS 与关闭负控 |
 | `NET-09` | 待验收 | 原生 UIFlow2 官方配对与云端运行程序 | 同一原装固件和原生会话获取有效配对回复，再验证云端触发的来宾输出 |
 | `CORE2-02` | 已退役（QEMU） | 2026-12-09 退役。物理测量边界仍包括 `PSRAM/cache timing` | 历史九实例 FAIL 保留；esp32sim 对应容量未验证 |
 | `FW-01` | 进行中 | guest filesystem 运行态 ACL、完整源码/依赖许可和法律审批 | 镜像属性、service ACL、guest 强制执行分开；不支持配置 INVALID，unknown 不升 PASS |
@@ -192,14 +192,16 @@ stateful SSI 与 dual-SPI 回归。历史取证见[验证台账](validation-ledg
 
 ### NET-08 · 默认 Wi-Fi 剩余设备和固件
 
-- Core P4X 的 Wi-Fi 依赖选配 C6。补齐该模块、板级 SDIO、复位及 ESP-Hosted，
-  用同一 P4/C6 组合验收来宾连接和关闭负控。
-- M5Stick、StickT2、TimerCamera 缺少对应 UIFlow2 参考镜像。原生 AP 默认可用，
-  尚需用设备兼容的公开固件验证 STA。CardputerZero 的 Linux 无线由 CZ-01 跟踪。
+- Core P4X 的 A172 重建镜像已通过原版扫描和 Arduino 示例 STA。仍需取得 A172 厂配镜像并核对摘要。
+  原版 UserDemo 只提供 Wi-Fi 扫描，原厂固件入网需要具备配网功能的匹配镜像。
+- M5Stick 和 StickT2 已复验工厂镜像启动，仍缺对应的公开 STA 样本。
+  TimerCamera 官方 Arduino 示例已通过默认 STA、保存 NVS 和关闭负控。
+  原版 TimerCam v1.2 的相机探测返回 `0x20004`，TimerCamRTSP v1.0 在 STA 前 panic。
+  CardputerZero 的 Linux 无线由 CZ-01 跟踪。
 - 针对有已保存配置或其他 NVS 版本的 UIFlow2，继续验证受控更新与加密配置。
   保留用户设置和显式关闭，沿用受限出站策略。
 
-[逐设备审计与测试](evidence/2026-12-10-default-wifi/README.md)。
+[逐设备审计与测试](evidence/2026-12-10-default-wifi/README.md) · [A172 和经典机型复验](evidence/2026-12-12-net08-a172-classic/README.md)。
 
 ### NET-09 · 原生 UIFlow2 云端配对与运行
 

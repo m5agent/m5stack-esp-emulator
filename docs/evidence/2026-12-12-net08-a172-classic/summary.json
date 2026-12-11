@@ -1,0 +1,830 @@
+{
+  "schema_version": 1,
+  "validation": "virtual-device validation",
+  "date": "2026-12-12",
+  "runs": {
+    "p4x-stock": {
+      "result": "PARTIAL",
+      "detail": "Factory UI scan found one AP. The AP list does not implement joining.",
+      "device": "corep4x",
+      "firmware_sha256": "858b1c2194a9be201731c141ce87f4887149affef36b343cbc9761fddb278970",
+      "upload_sha256": "858b1c2194a9be201731c141ce87f4887149affef36b343cbc9761fddb278970",
+      "runtime": {
+        "commit": "81ab63e20e31796d953cf60138ef5c5650cf5802",
+        "binary_sha256": "5e5e45fe5bdda9d9886d2bd3f8a312ae572b93998569551ac3f64d551416ab1d",
+        "rom_sha256": "90e723f71fe4701adee7e40bfab6971d8ecf5e356f4d5a81e77743248abc3a97",
+        "board": "m5stack-corep4x",
+        "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+        "coprocessor": {
+          "esp_hosted_version": "2.12.9",
+          "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+          "images_sha256": {
+            "flash": "4f480808ff63260cb2c9c29be98cbdd4877057ef24c8831628ca923f69df3e00"
+          },
+          "module": "a172",
+          "image_origin": "esp-hosted-rebuild"
+        }
+      },
+      "session_id_sha256": "fcf47618ac39bdb2e13a76af35f60ff8f1fca00a2a09f103c9a6f7d459b458d6",
+      "network_mode": "restricted",
+      "serial_bytes": 26141,
+      "cleanup": {
+        "state": "stopped",
+        "lease_active": false,
+        "flash_retained": false
+      },
+      "serial_markers": [
+        "Reset: Step 1 - Set to LOW",
+        "Reset: Step 2 - Set to HIGH",
+        "Card init success, TRANSPORT_RX_ACTIVE",
+        "H_SDIO_DRV: Received INIT event",
+        "Scan OK: found 1 AP(s)"
+      ],
+      "inputs": [
+        {
+          "kind": "drag",
+          "x1": 390,
+          "y1": 245,
+          "x2": 90,
+          "y2": 245
+        },
+        {
+          "kind": "touch",
+          "action": "tap",
+          "x": 65,
+          "y": 390
+        },
+        {
+          "kind": "touch",
+          "action": "tap",
+          "x": 375,
+          "y": 105
+        },
+        {
+          "kind": "touch",
+          "action": "tap",
+          "x": 220,
+          "y": 185
+        },
+        {
+          "kind": "touch",
+          "action": "tap",
+          "x": 343,
+          "y": 29
+        }
+      ],
+      "frame_sha256": {
+        "apsel": "5e38f04c309a2c51628576f109452cc105b82736f5b8eca720754f575dd867e0",
+        "functions": "9387910287583415812c8ee9bad631e496a14c1c56fb1b450b0c9c6bc883e5d5",
+        "info": "86cb5461bda9a044a7e008dfac47dacff0efa52f98502d5791fa75fd9ab43f53",
+        "initial": "dca62dd3f53443c5451915a217e32cc9f54be758b4d5eddd3c0c66b635bbebf0",
+        "scan": "5e38f04c309a2c51628576f109452cc105b82736f5b8eca720754f575dd867e0",
+        "wifi": "a4bfcc9d115c6daff5adeb056a1f78e2eec3ad9bffb64905f69cf885bf027d33"
+      },
+      "evidence_zip": {
+        "sha256": "e8bbb92b707e366ccb0763f150e0bb5027db05fb766b91da3d98a4978d252154",
+        "bytes": 43947
+      },
+      "pcap": {
+        "bytes": 24,
+        "sha256": "acc530668c8bc60b2d229281130b1899bfc81d70fdada5c34b3236c628f739c8",
+        "packets": 0,
+        "dhcp": [],
+        "dns_queries": [],
+        "dns_responses": []
+      },
+      "sdmmc_slot_1": {
+        "cmd52_ok": 23,
+        "cmd53_ok": 105
+      },
+      "en_and_wiring_argv_logged": true,
+      "c6_rom_boots": 2
+    },
+    "p4x-bare": {
+      "result": "PASS",
+      "detail": "Factory UI booted with no module or network backend.",
+      "device": "corep4x",
+      "firmware_sha256": "858b1c2194a9be201731c141ce87f4887149affef36b343cbc9761fddb278970",
+      "upload_sha256": "858b1c2194a9be201731c141ce87f4887149affef36b343cbc9761fddb278970",
+      "runtime": {
+        "commit": "81ab63e20e31796d953cf60138ef5c5650cf5802",
+        "binary_sha256": "5e5e45fe5bdda9d9886d2bd3f8a312ae572b93998569551ac3f64d551416ab1d",
+        "rom_sha256": "90e723f71fe4701adee7e40bfab6971d8ecf5e356f4d5a81e77743248abc3a97",
+        "board": "m5stack-corep4x",
+        "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7"
+      },
+      "session_id_sha256": "4f4578fce3f83f66bc9d591b6462471cf2fe1d0099cce657e5f19fb6c147d04c",
+      "network_mode": null,
+      "serial_bytes": 21431,
+      "cleanup": {
+        "state": "stopped",
+        "lease_active": false,
+        "flash_retained": false
+      },
+      "serial_markers": [
+        "Reset: Step 1 - Set to LOW",
+        "Reset: Step 2 - Set to HIGH"
+      ],
+      "frame_sha256": {
+        "initial": "dca62dd3f53443c5451915a217e32cc9f54be758b4d5eddd3c0c66b635bbebf0"
+      },
+      "evidence_zip": {
+        "sha256": "29d7116966b1cdfdaaf58dd860fd61008a90ac9cf7511fe37ccea1d432fda582",
+        "bytes": 27177
+      },
+      "pcap": null,
+      "sdmmc_slot_1": {
+        "cmd52_ok": 0,
+        "cmd53_ok": 0
+      },
+      "en_and_wiring_argv_logged": false,
+      "c6_rom_boots": 0
+    },
+    "p4x-offline": {
+      "result": "PASS",
+      "detail": "Factory UI scan with A172 attached and network=null found no AP.",
+      "device": "corep4x",
+      "firmware_sha256": "858b1c2194a9be201731c141ce87f4887149affef36b343cbc9761fddb278970",
+      "upload_sha256": "858b1c2194a9be201731c141ce87f4887149affef36b343cbc9761fddb278970",
+      "runtime": {
+        "commit": "81ab63e20e31796d953cf60138ef5c5650cf5802",
+        "binary_sha256": "5e5e45fe5bdda9d9886d2bd3f8a312ae572b93998569551ac3f64d551416ab1d",
+        "rom_sha256": "90e723f71fe4701adee7e40bfab6971d8ecf5e356f4d5a81e77743248abc3a97",
+        "board": "m5stack-corep4x",
+        "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+        "coprocessor": {
+          "esp_hosted_version": "2.12.9",
+          "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+          "images_sha256": {
+            "flash": "4f480808ff63260cb2c9c29be98cbdd4877057ef24c8831628ca923f69df3e00"
+          },
+          "module": "a172",
+          "image_origin": "esp-hosted-rebuild"
+        }
+      },
+      "session_id_sha256": "e8785a4bed85a92f889d834ad65aa8e436f265559b79a4e67b8466214f22816f",
+      "network_mode": null,
+      "serial_bytes": 24702,
+      "cleanup": {
+        "state": "stopped",
+        "lease_active": false,
+        "flash_retained": false
+      },
+      "serial_markers": [
+        "Reset: Step 1 - Set to LOW",
+        "Reset: Step 2 - Set to HIGH",
+        "Card init success, TRANSPORT_RX_ACTIVE",
+        "H_SDIO_DRV: Received INIT event",
+        "Scan OK: no APs found nearby."
+      ],
+      "inputs": [
+        {
+          "kind": "drag",
+          "x1": 390,
+          "y1": 245,
+          "x2": 90,
+          "y2": 245
+        },
+        {
+          "kind": "touch",
+          "action": "tap",
+          "x": 65,
+          "y": 390
+        },
+        {
+          "kind": "touch",
+          "action": "tap",
+          "x": 375,
+          "y": 105
+        }
+      ],
+      "frame_sha256": {
+        "scan": "eeda5789fcd444ee52483733091add5a77baa191854deb45bd05705b3e4480c0"
+      },
+      "evidence_zip": {
+        "sha256": "dbfbbb917f6875cc731051f467538bdbc62f38d62b10c5e6750250fe704275ea",
+        "bytes": 36215
+      },
+      "pcap": null,
+      "sdmmc_slot_1": {
+        "cmd52_ok": 23,
+        "cmd53_ok": 88
+      },
+      "en_and_wiring_argv_logged": true,
+      "c6_rom_boots": 2
+    },
+    "p4x-arduino": {
+      "result": "PASS",
+      "detail": "The official P4X sketch with a DNS/SNTP probe joined the restricted AP.",
+      "device": "corep4x",
+      "firmware_sha256": "ad8a1f349bf71dc781fcf23de5dc58d5ee0a2021a93ebd7133e40f6a637561b9",
+      "upload_sha256": "ad8a1f349bf71dc781fcf23de5dc58d5ee0a2021a93ebd7133e40f6a637561b9",
+      "runtime": {
+        "commit": "81ab63e20e31796d953cf60138ef5c5650cf5802",
+        "binary_sha256": "5e5e45fe5bdda9d9886d2bd3f8a312ae572b93998569551ac3f64d551416ab1d",
+        "rom_sha256": "90e723f71fe4701adee7e40bfab6971d8ecf5e356f4d5a81e77743248abc3a97",
+        "board": "m5stack-corep4x",
+        "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+        "coprocessor": {
+          "esp_hosted_version": "2.12.9",
+          "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+          "images_sha256": {
+            "flash": "4f480808ff63260cb2c9c29be98cbdd4877057ef24c8831628ca923f69df3e00"
+          },
+          "module": "a172",
+          "image_origin": "esp-hosted-rebuild"
+        }
+      },
+      "session_id_sha256": "ffd372219352d0f8cb68184e71a485cb412486d90d730d00760f1e4fdb7f5099",
+      "network_mode": "restricted",
+      "serial_bytes": 2047,
+      "cleanup": {
+        "state": "stopped",
+        "lease_active": false,
+        "flash_retained": false
+      },
+      "serial_markers": [
+        "WiFi connected: IP:",
+        "NET08 DNS",
+        "NET08 SNTP LOCL nonce verified 48"
+      ],
+      "frame_sha256": {
+        "connected": "87a2fb57be0bda94149228787028c6a1ee140615c8f820c8a498acaa92af90a4"
+      },
+      "evidence_zip": {
+        "sha256": "134a5d933b0539b668f9999daeabfaea8ef547fb1254e6ec7db76c5864e831cc",
+        "bytes": 17033
+      },
+      "pcap": {
+        "bytes": 2410,
+        "sha256": "1ce9296c26a615a1fd896f42a0b5ad28f5e302795de64fda8eeb57a975c10622",
+        "packets": 17,
+        "dhcp": [
+          [
+            "DISCOVER",
+            "OFFER",
+            "REQUEST",
+            "ACK"
+          ]
+        ],
+        "dns_queries": [
+          "corep4x-net08.test."
+        ],
+        "dns_responses": [
+          "corep4x-net08.test."
+        ]
+      },
+      "sdmmc_slot_1": {
+        "cmd52_ok": 23,
+        "cmd53_ok": 99
+      },
+      "en_and_wiring_argv_logged": true,
+      "c6_rom_boots": 2
+    },
+    "p4x-stock-replay": {
+      "result": "PARTIAL",
+      "detail": "Fresh factory session repeated ESP-Hosted initialization and scan.",
+      "device": "corep4x",
+      "firmware_sha256": "858b1c2194a9be201731c141ce87f4887149affef36b343cbc9761fddb278970",
+      "upload_sha256": "858b1c2194a9be201731c141ce87f4887149affef36b343cbc9761fddb278970",
+      "runtime": {
+        "commit": "81ab63e20e31796d953cf60138ef5c5650cf5802",
+        "binary_sha256": "5e5e45fe5bdda9d9886d2bd3f8a312ae572b93998569551ac3f64d551416ab1d",
+        "rom_sha256": "90e723f71fe4701adee7e40bfab6971d8ecf5e356f4d5a81e77743248abc3a97",
+        "board": "m5stack-corep4x",
+        "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+        "coprocessor": {
+          "esp_hosted_version": "2.12.9",
+          "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+          "images_sha256": {
+            "flash": "4f480808ff63260cb2c9c29be98cbdd4877057ef24c8831628ca923f69df3e00"
+          },
+          "module": "a172",
+          "image_origin": "esp-hosted-rebuild"
+        }
+      },
+      "session_id_sha256": "8d4670c47900563c1ad41e47e5b749f000687dc4a27c657be92c4552a276c3b2",
+      "network_mode": "restricted",
+      "serial_bytes": 24707,
+      "cleanup": {
+        "state": "stopped",
+        "lease_active": false,
+        "flash_retained": false
+      },
+      "serial_markers": [
+        "Reset: Step 1 - Set to LOW",
+        "Reset: Step 2 - Set to HIGH",
+        "Card init success, TRANSPORT_RX_ACTIVE",
+        "H_SDIO_DRV: Received INIT event",
+        "Scan OK: found 1 AP(s)"
+      ],
+      "inputs": [
+        {
+          "kind": "drag",
+          "x1": 390,
+          "y1": 245,
+          "x2": 90,
+          "y2": 245
+        },
+        {
+          "kind": "touch",
+          "action": "tap",
+          "x": 65,
+          "y": 390
+        },
+        {
+          "kind": "touch",
+          "action": "tap",
+          "x": 375,
+          "y": 105
+        }
+      ],
+      "frame_sha256": {
+        "scan": "5e38f04c309a2c51628576f109452cc105b82736f5b8eca720754f575dd867e0"
+      },
+      "evidence_zip": {
+        "sha256": "e2e6477d3071d2ab1327ec9903d0b541b0b26aadfbdb024c1f18bb74238199f8",
+        "bytes": 38105
+      },
+      "pcap": {
+        "bytes": 24,
+        "sha256": "acc530668c8bc60b2d229281130b1899bfc81d70fdada5c34b3236c628f739c8",
+        "packets": 0,
+        "dhcp": [],
+        "dns_queries": [],
+        "dns_responses": []
+      },
+      "sdmmc_slot_1": {
+        "cmd52_ok": 23,
+        "cmd53_ok": 92
+      },
+      "en_and_wiring_argv_logged": true,
+      "c6_rom_boots": 2
+    },
+    "tab5-default": {
+      "result": "PASS",
+      "detail": "Stock UIFlow2 default restricted ESP-Hosted station repeated DHCP and DNS.",
+      "device": "tab5",
+      "firmware_sha256": "ac0e5824cd21c7b457faab0b70b7e0a08495ba222b4a2c39b92017f2dd99192e",
+      "upload_sha256": "979fb10cf27af7f3211e416531c255ffeaaa3415f22c35f41fa06811149733a8",
+      "runtime": {
+        "commit": "81ab63e20e31796d953cf60138ef5c5650cf5802",
+        "binary_sha256": "5e5e45fe5bdda9d9886d2bd3f8a312ae572b93998569551ac3f64d551416ab1d",
+        "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+        "board": "m5stack-tab5-auto",
+        "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+        "coprocessor": {
+          "esp_hosted_version": "2.0.13",
+          "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+          "images_sha256": {
+            "bootloader": "f15f13d257f14c8c132a116bb65a52ab5c149082d0d53c92684850129008e425",
+            "ptable": "0241fa0d2e573dee86756e39fb4181e61ff7218087619cab565b602df55954d6",
+            "otadata": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f",
+            "app": "33d0e47ad5b8802e4f3c0c2feed5a7445e2553b5789b3770153e55fbe2f90a8b"
+          }
+        }
+      },
+      "session_id_sha256": "5b1b59039b05b1ff174455569b26f0dae48b8e77e7bd4577d8d243a4adf6168e",
+      "network_mode": "restricted",
+      "serial_bytes": 8128,
+      "cleanup": {
+        "state": "stopped",
+        "lease_active": false,
+        "flash_retained": false
+      },
+      "serial_markers": [],
+      "evidence_zip": {
+        "sha256": "1393042bc4a9fb0723eeae27420702518b49f973135e06d82acbcd818decb1a3",
+        "bytes": 76448
+      },
+      "pcap": {
+        "bytes": 6682,
+        "sha256": "8bca506b9a168199e574a80039240bc55c5195be561b983b4a2073024caf6b9e",
+        "packets": 71,
+        "dhcp": [
+          [
+            "DISCOVER",
+            "OFFER",
+            "REQUEST",
+            "ACK"
+          ]
+        ],
+        "dns_queries": [
+          "uiflow2.m5stack.com.",
+          "ezdata2.m5stack.com.",
+          "mpy-esp32p4.local.",
+          "ntp.aliyun.com."
+        ],
+        "dns_responses": [
+          "uiflow2.m5stack.com.",
+          "ezdata2.m5stack.com.",
+          "ntp.aliyun.com."
+        ]
+      }
+    },
+    "m5stick-factory": {
+      "result": "NOT RUN",
+      "detail": "Factory application booted. No board-matched STA application found.",
+      "device": "m5stick",
+      "firmware_sha256": "f2196bda7157bffe5d13e11b2b9b983d29fff3e817e1a4a37b923878672df0af",
+      "upload_sha256": "566d8380624090f4fd4abc4f06d0f3bd997f8c81217581547b2ce48818bf2689",
+      "runtime": {
+        "commit": "81ab63e20e31796d953cf60138ef5c5650cf5802",
+        "binary_sha256": "fb074d2bfca550ab3e3d8e6f51ab579804f2e032d1d521baf84aac1f687e7c6b",
+        "rom_sha256": "920b70635440517866aab2230964a570d2cf2b676658d93c52fbac108c1cca31",
+        "board": "m5stack-m5stick",
+        "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7"
+      },
+      "session_id_sha256": "76ef4c7123435fd687c46ef0494f20190a1057d9d80725e41570d51c55fe0e55",
+      "network_mode": "restricted",
+      "serial_bytes": 386,
+      "cleanup": {
+        "state": "stopped",
+        "lease_active": false,
+        "flash_retained": false
+      },
+      "serial_markers": [
+        "mpu9250 addr: 71"
+      ],
+      "evidence_zip": {
+        "sha256": "c6acf4de1db82cc999bfc92ae52e3fd500c66b647a6483361e9298e8bb710cde",
+        "bytes": 8161
+      },
+      "pcap": {
+        "bytes": 24,
+        "sha256": "acc530668c8bc60b2d229281130b1899bfc81d70fdada5c34b3236c628f739c8",
+        "packets": 0,
+        "dhcp": [],
+        "dns_queries": [],
+        "dns_responses": []
+      }
+    },
+    "stickt2-factory": {
+      "result": "NOT RUN",
+      "detail": "Factory application booted. No board-matched STA application found.",
+      "device": "stickt2",
+      "firmware_sha256": "bb33ffd41f9c6f9235b2fb44eac893b7ce6f70879f48eed9cb1ff75ef9419cd7",
+      "upload_sha256": "bb33ffd41f9c6f9235b2fb44eac893b7ce6f70879f48eed9cb1ff75ef9419cd7",
+      "runtime": {
+        "commit": "81ab63e20e31796d953cf60138ef5c5650cf5802",
+        "binary_sha256": "fb074d2bfca550ab3e3d8e6f51ab579804f2e032d1d521baf84aac1f687e7c6b",
+        "rom_sha256": "920b70635440517866aab2230964a570d2cf2b676658d93c52fbac108c1cca31",
+        "board": "m5stack-stickt2",
+        "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7"
+      },
+      "session_id_sha256": "870bfbf6b761c1b635717ef5d592382371a7a77b2c0e466857109d518d3c9474",
+      "network_mode": "restricted",
+      "serial_bytes": 354,
+      "cleanup": {
+        "state": "stopped",
+        "lease_active": false,
+        "flash_retained": false
+      },
+      "serial_markers": [
+        "M5StickC initializing...OK"
+      ],
+      "evidence_zip": {
+        "sha256": "bf5a6ff6a1ee0eec225fd01471b7270b3aa348c0595d085fa16950e599b5a031",
+        "bytes": 9189
+      },
+      "pcap": {
+        "bytes": 24,
+        "sha256": "acc530668c8bc60b2d229281130b1899bfc81d70fdada5c34b3236c628f739c8",
+        "packets": 0,
+        "dhcp": [],
+        "dns_queries": [],
+        "dns_responses": []
+      }
+    },
+    "timer-default": {
+      "result": "FAIL",
+      "detail": "TimerCam v1.2 read its Flash configuration and failed camera probe before Wi-Fi.",
+      "device": "timercamera",
+      "firmware_sha256": "2c308b761430a6efa85f9444ed88f45f8c50a365c90b4d1ef4553db5aba0c75b",
+      "upload_sha256": "2c308b761430a6efa85f9444ed88f45f8c50a365c90b4d1ef4553db5aba0c75b",
+      "runtime": {
+        "commit": "81ab63e20e31796d953cf60138ef5c5650cf5802",
+        "binary_sha256": "fb074d2bfca550ab3e3d8e6f51ab579804f2e032d1d521baf84aac1f687e7c6b",
+        "rom_sha256": "920b70635440517866aab2230964a570d2cf2b676658d93c52fbac108c1cca31",
+        "board": "m5stack-timercamera",
+        "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7"
+      },
+      "session_id_sha256": "1f00bc242b136c7a0a3f7ccc38b6f1c66334025890f638644ac077e394ee8e61",
+      "network_mode": "restricted",
+      "serial_bytes": 10947,
+      "cleanup": {
+        "state": "stopped",
+        "lease_active": false,
+        "flash_retained": false
+      },
+      "serial_markers": [
+        "Camera probe failed with error 0x20004"
+      ],
+      "evidence_zip": {
+        "sha256": "b421a3f65691ba9ab454e814be43788a93a486092d3e30de389c01ff135c90bd",
+        "bytes": 8166
+      },
+      "pcap": {
+        "bytes": 24,
+        "sha256": "acc530668c8bc60b2d229281130b1899bfc81d70fdada5c34b3236c628f739c8",
+        "packets": 0,
+        "dhcp": [],
+        "dns_queries": [],
+        "dns_responses": []
+      }
+    },
+    "timer-offline": {
+      "result": "FAIL",
+      "detail": "TimerCam v1.2 failed camera probe before the Wi-Fi negative control could exercise the driver.",
+      "device": "timercamera",
+      "firmware_sha256": "2c308b761430a6efa85f9444ed88f45f8c50a365c90b4d1ef4553db5aba0c75b",
+      "upload_sha256": "2c308b761430a6efa85f9444ed88f45f8c50a365c90b4d1ef4553db5aba0c75b",
+      "runtime": {
+        "commit": "81ab63e20e31796d953cf60138ef5c5650cf5802",
+        "binary_sha256": "fb074d2bfca550ab3e3d8e6f51ab579804f2e032d1d521baf84aac1f687e7c6b",
+        "rom_sha256": "920b70635440517866aab2230964a570d2cf2b676658d93c52fbac108c1cca31",
+        "board": "m5stack-timercamera",
+        "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7"
+      },
+      "session_id_sha256": "a0e31e89ec4e0c3fae895d1151c2156ea1810f2538d8eb1b92ca90849c15df73",
+      "network_mode": null,
+      "serial_bytes": 10947,
+      "cleanup": {
+        "state": "stopped",
+        "lease_active": false,
+        "flash_retained": false
+      },
+      "serial_markers": [
+        "Camera probe failed with error 0x20004"
+      ],
+      "evidence_zip": {
+        "sha256": "6cdf76ed1abfea12c7093827c75f19bc7a48dfde7db9eff868d589b906788884",
+        "bytes": 7688
+      },
+      "pcap": null
+    },
+    "timer-saved": {
+      "result": "FAIL",
+      "detail": "TimerCam v1.2 read the alternate saved Flash settings and failed camera probe before Wi-Fi.",
+      "device": "timercamera",
+      "firmware_sha256": "8cfc7bf64adfbae27185bbfafbf6132eb4afcbe6fe1c9d05c78ba2f17c2c50a6",
+      "upload_sha256": "8cfc7bf64adfbae27185bbfafbf6132eb4afcbe6fe1c9d05c78ba2f17c2c50a6",
+      "runtime": {
+        "commit": "81ab63e20e31796d953cf60138ef5c5650cf5802",
+        "binary_sha256": "fb074d2bfca550ab3e3d8e6f51ab579804f2e032d1d521baf84aac1f687e7c6b",
+        "rom_sha256": "920b70635440517866aab2230964a570d2cf2b676658d93c52fbac108c1cca31",
+        "board": "m5stack-timercamera",
+        "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7"
+      },
+      "session_id_sha256": "83810eabfb2507d8ff3f5048ca84cf79bc47dd42d9e7ddc4316a5801d2db6c70",
+      "network_mode": "restricted",
+      "serial_bytes": 10986,
+      "cleanup": {
+        "state": "stopped",
+        "lease_active": false,
+        "flash_retained": false
+      },
+      "serial_markers": [
+        "Camera probe failed with error 0x20004"
+      ],
+      "flash_snapshot_sha256": "8cfc7bf64adfbae27185bbfafbf6132eb4afcbe6fe1c9d05c78ba2f17c2c50a6",
+      "nvs_sha256": "1f55ffcddc1fce4d4ab43d09da1f8e58730a19bf3aadd78331c3eaaa8b9b4410",
+      "evidence_zip": {
+        "sha256": "6e20b290d73da47049041ec4cc1b02e5f0ed00b52c5f6b62f529f41d7d99f749",
+        "bytes": 8158
+      },
+      "pcap": {
+        "bytes": 24,
+        "sha256": "acc530668c8bc60b2d229281130b1899bfc81d70fdada5c34b3236c628f739c8",
+        "packets": 0,
+        "dhcp": [],
+        "dns_queries": [],
+        "dns_responses": []
+      }
+    },
+    "timer-stock-trace": {
+      "result": "FAIL",
+      "detail": "With I2C logging enabled TimerCam v1.2 repeated the camera probe failure.",
+      "device": "timercamera",
+      "firmware_sha256": "2c308b761430a6efa85f9444ed88f45f8c50a365c90b4d1ef4553db5aba0c75b",
+      "upload_sha256": "2c308b761430a6efa85f9444ed88f45f8c50a365c90b4d1ef4553db5aba0c75b",
+      "runtime": {
+        "commit": "81ab63e20e31796d953cf60138ef5c5650cf5802",
+        "binary_sha256": "fb074d2bfca550ab3e3d8e6f51ab579804f2e032d1d521baf84aac1f687e7c6b",
+        "rom_sha256": "920b70635440517866aab2230964a570d2cf2b676658d93c52fbac108c1cca31",
+        "board": "m5stack-timercamera",
+        "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7"
+      },
+      "session_id_sha256": "1f4453a76487a33f5a18e5f473a8e69e7092df82336d2003a4f7bdad0b88df8a",
+      "network_mode": "restricted",
+      "serial_bytes": 3369,
+      "cleanup": {
+        "state": "stopped",
+        "lease_active": false,
+        "flash_retained": false
+      },
+      "serial_markers": [
+        "Camera probe failed with error 0x20004"
+      ],
+      "evidence_zip": {
+        "sha256": "972acad76b580770a9af5cfd0b222fcf7a8259e8bf65eab70090bdc5ea738c90",
+        "bytes": 8120
+      },
+      "pcap": {
+        "bytes": 24,
+        "sha256": "acc530668c8bc60b2d229281130b1899bfc81d70fdada5c34b3236c628f739c8",
+        "packets": 0,
+        "dhcp": [],
+        "dns_queries": [],
+        "dns_responses": []
+      },
+      "sccb_probe_addresses": [
+        "0x00",
+        "0x01",
+        "0x51"
+      ]
+    },
+    "timer-rtsp": {
+      "result": "FAIL",
+      "detail": "TimerCamRTSP v1.0 panicked on Core 1 with LoadProhibited before STA.",
+      "device": "timercamera",
+      "firmware_sha256": "42556c69c2d2e2494ed722acfe08748301a1f7070acc6fd4572ceab1d0e2aa28",
+      "upload_sha256": "42556c69c2d2e2494ed722acfe08748301a1f7070acc6fd4572ceab1d0e2aa28",
+      "runtime": {
+        "commit": "81ab63e20e31796d953cf60138ef5c5650cf5802",
+        "binary_sha256": "fb074d2bfca550ab3e3d8e6f51ab579804f2e032d1d521baf84aac1f687e7c6b",
+        "rom_sha256": "920b70635440517866aab2230964a570d2cf2b676658d93c52fbac108c1cca31",
+        "board": "m5stack-timercamera",
+        "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7"
+      },
+      "session_id_sha256": "f9cf55ab4e1e361f1f2bf0f5e16684b9d1fbf48d43593962e3be6fdd23465d3b",
+      "network_mode": "restricted",
+      "serial_bytes": 65536,
+      "cleanup": {
+        "state": "stopped",
+        "lease_active": false,
+        "flash_retained": false
+      },
+      "serial_markers": [
+        "Camera probe failed with error 0x20004",
+        "Guru Meditation Error: Core  1 panic'ed (LoadProhibited)"
+      ],
+      "evidence_zip": {
+        "sha256": "81fb53a73d79a4dae0c2d1a21dfc0b9c3a1b933cae65922d47f5c0ccc76afb7d",
+        "bytes": 9477
+      },
+      "pcap": {
+        "bytes": 24,
+        "sha256": "acc530668c8bc60b2d229281130b1899bfc81d70fdada5c34b3236c628f739c8",
+        "packets": 0,
+        "dhcp": [],
+        "dns_queries": [],
+        "dns_responses": []
+      }
+    },
+    "timer-arduino": {
+      "result": "PASS",
+      "detail": "Vendor TimerCAM STA example with the DNS/SNTP probe passed under default networking.",
+      "device": "timercamera",
+      "firmware_sha256": "b908b0cbe83deaf916a88f9a4343a9fe5ec90e642da8dbf3e04138d82270140f",
+      "upload_sha256": "b908b0cbe83deaf916a88f9a4343a9fe5ec90e642da8dbf3e04138d82270140f",
+      "runtime": {
+        "commit": "81ab63e20e31796d953cf60138ef5c5650cf5802",
+        "binary_sha256": "fb074d2bfca550ab3e3d8e6f51ab579804f2e032d1d521baf84aac1f687e7c6b",
+        "rom_sha256": "920b70635440517866aab2230964a570d2cf2b676658d93c52fbac108c1cca31",
+        "board": "m5stack-timercamera",
+        "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7"
+      },
+      "session_id_sha256": "1e378a118061bcb502aa65f5142e9bb5ca267ee61551fb8f941f89ad82e246a4",
+      "network_mode": "restricted",
+      "serial_bytes": 772,
+      "cleanup": {
+        "state": "stopped",
+        "lease_active": false,
+        "flash_retained": false
+      },
+      "serial_markers": [
+        "Connected to esp32sim",
+        "NET08 DNS",
+        "NET08 SNTP LOCL nonce verified 48",
+        "Camera Init Success"
+      ],
+      "flash_snapshot_sha256": "fcb0b0d071c3d13a63cb6f959a5c14aaa6896880d90edbccadb5050de8c91f1d",
+      "nvs_sha256": "274da18cfee864e3b8c551b886e4c7bfff37d57b3ec1cd3e4808314762b944c2",
+      "evidence_zip": {
+        "sha256": "bb9421e6c3a5eb4285e230d1a62bf11d67f01b00861f0b849f9b5ed2770016c5",
+        "bytes": 10273
+      },
+      "pcap": {
+        "bytes": 2412,
+        "sha256": "3813f57883c204798b2f7436ac86f36b6cae5b8c21a594505190bf0769fa4194",
+        "packets": 17,
+        "dhcp": [
+          [
+            "DISCOVER",
+            "OFFER",
+            "REQUEST",
+            "ACK"
+          ]
+        ],
+        "dns_queries": [
+          "timercam-net08.test."
+        ],
+        "dns_responses": [
+          "timercam-net08.test."
+        ]
+      }
+    },
+    "timer-nvs-saved": {
+      "result": "PASS",
+      "detail": "Timed cold boot from the preceding Flash snapshot repeated DHCP, DNS and SNTP.",
+      "device": "timercamera",
+      "firmware_sha256": "fcb0b0d071c3d13a63cb6f959a5c14aaa6896880d90edbccadb5050de8c91f1d",
+      "upload_sha256": "fcb0b0d071c3d13a63cb6f959a5c14aaa6896880d90edbccadb5050de8c91f1d",
+      "runtime": {
+        "commit": "81ab63e20e31796d953cf60138ef5c5650cf5802",
+        "binary_sha256": "fb074d2bfca550ab3e3d8e6f51ab579804f2e032d1d521baf84aac1f687e7c6b",
+        "rom_sha256": "920b70635440517866aab2230964a570d2cf2b676658d93c52fbac108c1cca31",
+        "board": "m5stack-timercamera",
+        "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7"
+      },
+      "session_id_sha256": "558ab5acfa3249c3baf3b9cbcc9d728ca71b72a94e097b6675d812b8bcdbbd9a",
+      "network_mode": "restricted",
+      "serial_bytes": 771,
+      "cleanup": {
+        "state": "stopped",
+        "lease_active": false,
+        "flash_retained": false
+      },
+      "serial_markers": [
+        "Connected to esp32sim",
+        "NET08 DNS",
+        "NET08 SNTP LOCL nonce verified 48",
+        "Camera Init Success"
+      ],
+      "flash_snapshot_sha256": "fcb0b0d071c3d13a63cb6f959a5c14aaa6896880d90edbccadb5050de8c91f1d",
+      "nvs_sha256": "274da18cfee864e3b8c551b886e4c7bfff37d57b3ec1cd3e4808314762b944c2",
+      "evidence_zip": {
+        "sha256": "7c7fa55f4e177c08627de84e82415204434f05dd81df143430fb8af66f4d200c",
+        "bytes": 10266
+      },
+      "pcap": {
+        "bytes": 2354,
+        "sha256": "f8aeb031443d63de0a91baab541ab6bb40bad3a50449acf712195c604d693d6f",
+        "packets": 16,
+        "dhcp": [
+          [
+            "DISCOVER",
+            "OFFER",
+            "REQUEST",
+            "ACK"
+          ]
+        ],
+        "dns_queries": [
+          "timercam-net08.test."
+        ],
+        "dns_responses": [
+          "timercam-net08.test."
+        ]
+      }
+    },
+    "timer-nvs-offline": {
+      "result": "PASS",
+      "detail": "The same Flash snapshot with network=null produced no STA connection and preserved NVS.",
+      "device": "timercamera",
+      "firmware_sha256": "fcb0b0d071c3d13a63cb6f959a5c14aaa6896880d90edbccadb5050de8c91f1d",
+      "upload_sha256": "fcb0b0d071c3d13a63cb6f959a5c14aaa6896880d90edbccadb5050de8c91f1d",
+      "runtime": {
+        "commit": "81ab63e20e31796d953cf60138ef5c5650cf5802",
+        "binary_sha256": "fb074d2bfca550ab3e3d8e6f51ab579804f2e032d1d521baf84aac1f687e7c6b",
+        "rom_sha256": "920b70635440517866aab2230964a570d2cf2b676658d93c52fbac108c1cca31",
+        "board": "m5stack-timercamera",
+        "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7"
+      },
+      "session_id_sha256": "14f614ca960269dd99111771e917bf2f523443e29795c7d3fe125ea98eda2917",
+      "network_mode": null,
+      "serial_bytes": 1427,
+      "cleanup": {
+        "state": "stopped",
+        "lease_active": false,
+        "flash_retained": false
+      },
+      "serial_markers": [
+        "Camera Init Success"
+      ],
+      "flash_snapshot_sha256": "fcb0b0d071c3d13a63cb6f959a5c14aaa6896880d90edbccadb5050de8c91f1d",
+      "nvs_sha256": "274da18cfee864e3b8c551b886e4c7bfff37d57b3ec1cd3e4808314762b944c2",
+      "evidence_zip": {
+        "sha256": "c0c774e266ce59523251789e8b38fc7465e69bfb1bb1731cdce89b53f39d51eb",
+        "bytes": 9183
+      },
+      "pcap": null
+    }
+  },
+  "original_firmware": {
+    "m5stick-factory-offset1000.bin": "8da6eaed09668de38a8057b747f9bedd5171be5dd60e42360613105e92e9f777",
+    "stickt2-1.0.bin": "bb33ffd41f9c6f9235b2fb44eac893b7ce6f70879f48eed9cb1ff75ef9419cd7",
+    "timercamera-1.2.bin": "7a44971c59e750239c120fcc29631c9fcef68a343d1065bc7615e6b8f91174f6",
+    "timercamera-rtsp-v1.0.bin": "77ee54afbba2f32ae51e6d6a87fa8b5c1e396ca30a57917ceac5c9a6857d18d7"
+  }
+}

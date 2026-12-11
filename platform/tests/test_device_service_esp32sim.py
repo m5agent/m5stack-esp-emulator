@@ -265,6 +265,34 @@ class Esp32SimTests(unittest.TestCase):
         with self.assertRaisesRegex(ServiceError, "network is unavailable on CoreMatrix"):
             service._native_session_network(spec, board, features[:1], {"network": {"mode": "restricted"}}, False)
 
+    def test_corep4x_station_requires_the_a172_variant(self):
+        service = DeviceService.__new__(DeviceService)
+        spec = SimpleNamespace(id="corep4x")
+        bare = runtime.BOARDS[spec.id]
+        assembled = runtime.BOARD_VARIANTS[spec.id]["a172"]
+        features = ["net-restricted", runtime.COREP4X_A172_FEATURE]
+        network = {"network": {"mode": "restricted"}}
+        self.assertEqual(service._native_session_network(spec, bare, features, {}, False), ({}, False))
+        with self.assertRaisesRegex(ServiceError, "runtime_variant=a172"):
+            service._native_session_network(spec, bare, features, network, False)
+        with self.assertRaisesRegex(ServiceError, "requires the pinned runtime"):
+            service._native_session_network(spec, assembled, features[:1], network, False)
+        policy, default = service._native_session_network(spec, assembled, features, {}, False)
+        self.assertTrue(default)
+        self.assertEqual(policy["mode"], "restricted")
+        offline, default = service._native_session_network(spec, assembled, features, {"network": None}, False)
+        self.assertEqual((offline, default), ({}, False))
+        installation = runtime.Installation(Path("/asset/esp32sim"), Path("/asset/roms") / runtime.ROM_NAME,
+                                            Path("/asset/runtime.json"))
+        flash = Path("/session/flash")
+        self.assertNotIn("--coproc", runtime.spawn_command(installation, bare, 12, flash))
+        for config in (offline, policy):
+            command = runtime.spawn_command(installation, assembled, 12, flash, network=config)
+            sidecar = command[command.index("--coproc") + 1]
+            self.assertIn(",flash=/asset/corep4x-a172/corep4x-a172-2.12.9.bin", sidecar)
+            self.assertNotIn("stub=", sidecar)
+            self.assertEqual("--wifi" in command, bool(config))
+
     def test_native_unit_admission_preflight(self):
         service = DeviceService.__new__(DeviceService)
         service._stop = threading.Event()

@@ -29,7 +29,7 @@ backend-required：UIFlow2 不适用，由独立设备后端和外设证据验�
 ## 未完成的板级数据面
 
 - EMAC DMA and PHY link are absent
-- Optional C6 module and host transport are absent
+- A172 factory image, BLE and physical RF are unqualified
 - I2S PCM and codec audio are absent
 - SDMMC media path is absent
 - USB host controller and endpoints are absent

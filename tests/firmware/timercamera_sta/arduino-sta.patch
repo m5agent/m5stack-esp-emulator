@@ -1,0 +1,55 @@
+--- a/sta.ino
++++ b/sta.ino
+@@ -13,12 +13,42 @@
+  */
+ #include "M5TimerCAM.h"
+ #include <WiFi.h>
++#include <WiFiUdp.h>
+ 
+-const char* ssid     = "yourssid";
+-const char* password = "yourpasswd";
++const char* ssid     = "esp32sim";
++const char* password = "";
+ 
+ WiFiServer server(80);
+ static void jpegStream(WiFiClient* client);
++
++static void probeRestrictedNetwork()
++{
++  IPAddress address;
++  if (!WiFi.hostByName("timercam-net08.test", address)) {
++    Serial.println("NET08 DNS failed");
++    return;
++  }
++  Serial.printf("NET08 DNS %s\n", address.toString().c_str());
++  WiFiUDP udp;
++  uint8_t query[48] = {0x23};
++  constexpr uint8_t nonce[8] = {'n','e','t','0','8','p','4','x'};
++  memcpy(query + 40, nonce, sizeof(nonce));
++  if (!udp.begin(0) || !udp.beginPacket(address, 123) ||
++      udp.write(query, sizeof(query)) != sizeof(query) || !udp.endPacket()) {
++    Serial.println("NET08 SNTP send failed");
++    return;
++  }
++  const uint32_t start = millis();
++  while (!udp.parsePacket() && millis() - start < 5000) delay(10);
++  uint8_t response[48] = {};
++  const int length = udp.read(response, sizeof(response));
++  const bool matched = length == sizeof(response) && udp.remoteIP() == address &&
++      udp.remotePort() == 123 && (response[0] & 7) == 4 &&
++      memcmp(response + 12, "LOCL", 4) == 0 &&
++      memcmp(response + 24, nonce, sizeof(nonce)) == 0;
++  Serial.printf("NET08 SNTP %s %d\n", matched ? "LOCL nonce verified" : "failed", length);
++  udp.stop();
++}
+ 
+ void setup() {
+     TimerCAM.begin();
+@@ -55,6 +85,7 @@
+     Serial.println(ssid);
+     Serial.print("IP address: ");
+     Serial.println(WiFi.localIP());
++    probeRestrictedNetwork();
+     server.begin();
+ }
+ 

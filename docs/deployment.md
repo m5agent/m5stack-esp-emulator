@@ -78,6 +78,18 @@ python3 scripts/bootstrap-esp32sim-runtime.py --rom-dir "$ESP32SIM_ROM_DIR"
 Core P4X 使用 `--with-corep4x` 安装 P4 可执行文件和 ECO5 ROM。
 同一安装需要 Tab5 时，`--with-tab5` 也会安装这两个资源。
 
+Core P4X 的可选 A172 模块需要单独安装 C6 ROM 和锁定的 ESP-Hosted 2.12.9
+SDIO 从机镜像。激活 ESP-IDF v5.5.5 后执行：
+
+```sh
+bash scripts/build-corep4x-a172.sh .work/a172-build
+python3 scripts/bootstrap-esp32sim-runtime.py --rom-dir "$ESP32SIM_ROM_DIR" \
+  --corep4x-a172-image .work/a172-build/corep4x-a172-2.12.9.bin
+```
+
+运行时证据记录 `image_origin=esp-hosted-rebuild`。创建会话时使用
+`runtime_variant="a172"` 来安装模拟模块。
+
 S3 板型使用 ESP32-S3 ROM。为经典 ESP32 加上 `--with-classic`，
 为 NanoC6 和 Nesso N1 加上 `--with-c6`。CoreMatrix 使用
 `--with-c61` 安装固定的 `esp32c61_rev100_rom.elf`。Tab5 还需要

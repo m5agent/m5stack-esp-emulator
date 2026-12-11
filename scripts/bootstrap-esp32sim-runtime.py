@@ -84,6 +84,8 @@ def main():
     parser.add_argument("--with-c6", action="store_true", help="stage the ESP32-C6 ROM")
     parser.add_argument("--with-c61", action="store_true", help="stage the ESP32-C61 rev100 ROM")
     parser.add_argument("--with-corep4x", action="store_true", help="stage the P4 executable and ECO5 ROM")
+    parser.add_argument("--corep4x-a172-image", type=Path,
+                        help="local A172 ESP-Hosted rebuild matching the pinned image")
     tab5 = parser.add_mutually_exclusive_group()
     tab5.add_argument("--with-tab5", action="store_true", help="fetch the pinned Tab5 C6 asset archive")
     tab5.add_argument("--tab5-c6-build", type=Path,
@@ -104,12 +106,13 @@ def main():
         work = Path(directory)
         staged = work / "install"
         with_tab5 = args.with_tab5 or args.tab5_c6_build is not None
+        with_p4 = with_tab5 or args.with_corep4x or args.corep4x_a172_image is not None
         roms = [S3_ROM]
-        if with_tab5 or args.with_corep4x:
+        if with_p4:
             roms.append("esp32p4_rev300_rom.elf")
         if with_tab5:
             roms.append("esp32p4_rev0_rom.elf")
-        if with_tab5 or args.with_c6:
+        if with_tab5 or args.with_c6 or args.corep4x_a172_image is not None:
             roms.append(C6_ROM)
         if args.with_c61:
             roms.append(C61_ROM)
@@ -124,6 +127,9 @@ def main():
             if args.with_tab5 or args.tab5_c6_ble_factory_image:
                 stage_tab5_c6_ble(lock["tab5_c6_ble_factory"], staged / "tab5-c6-ble-factory",
                                   args.tab5_c6_ble_factory_image)
+        if args.corep4x_a172_image is not None:
+            image = lock["corep4x_a172"]["files"]["flash"]
+            stage_asset(args.corep4x_a172_image, staged / "corep4x-a172" / image["path"], image["sha256"])
         git = ["git", "-C", directory]
         subprocess.run([*git, "init", "--quiet"], check=True)
         repository = args.source or lock["repository"]
@@ -141,7 +147,7 @@ def main():
         subprocess.run([*git, "apply", "--index", str(patch)], check=True)
         target = work / "target"
         binaries = {"esp32sim": "binary_sha256"}
-        if with_tab5 or args.with_corep4x:
+        if with_p4:
             binaries["esp32sim-p4"] = "p4_binary_sha256"
         subprocess.run(["cargo", "build", "--locked", "--release", "-p", "esp32sim",
                         "--target-dir", str(target),

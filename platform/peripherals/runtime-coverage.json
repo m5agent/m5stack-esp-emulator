@@ -43,6 +43,8 @@
     "corep4x-rtc": {"device": "corep4x", "test": "tests/firmware/corep4x/run_service.py", "evidence": "docs/evidence/2026-12-04-corep4x/backend-archive.json"},
     "corep4x-multi-touch": {"device": "corep4x", "test": "tests/firmware/corep4x/run_service.py", "evidence": "docs/evidence/2026-12-04-corep4x/backend-archive.json"},
     "corep4x-user-demo": {"device": "corep4x", "test": "tests/firmware/corep4x/run_service.py", "evidence": "docs/evidence/2026-12-04-corep4x/backend-archive.json"},
+    "corep4x-native-a172-wifi": {"device": "corep4x", "test": "docs/evidence/2026-12-12-net08-a172-classic/README.md", "evidence": "docs/evidence/2026-12-12-net08-a172-classic/summary.json"},
+    "timercamera-native-sta": {"device": "timercamera", "test": "docs/evidence/2026-12-12-net08-a172-classic/README.md", "evidence": "docs/evidence/2026-12-12-net08-a172-classic/summary.json"},
     "cores3-native-legacy": {"device": "cores3", "test": "tests/uiflow2/native_legacy/main.py", "evidence": "docs/evidence/2026-12-04-native-legacy/summary.json"},
     "stopwatch-native-port-a-units": {"device": "stopwatch", "test": "tests/uiflow2/native_byte_unit/shared_bus.py", "evidence": "docs/evidence/2026-12-04-native-port-a/board-review.json"},
     "stamplc-native-port-a-units": {"device": "stamplc", "test": "tests/uiflow2/native_byte_unit/shared_bus.py", "evidence": "docs/evidence/2026-12-04-native-port-a/board-review.json"},
@@ -390,6 +392,8 @@
     "corep4x-rtc": ["rx8130"],
     "corep4x-multi-touch": ["corep4x-cst3530"],
     "corep4x-user-demo": ["corep4x-st7102", "corep4x-cst3530"],
+    "corep4x-native-a172-wifi": [],
+    "timercamera-native-sta": [],
     "cores3-native-legacy": ["unit-joystick", "unit-joystick-v11", "unit-ncir", "unit-unit-id"],
     "stopwatch-native-port-a-units": ["unit-joystick2", "unit-ncir2", "unit-4relay"],
     "stamplc-native-port-a-units": ["unit-joystick2", "unit-ncir2", "unit-4relay"],
@@ -917,9 +921,9 @@
     "tab5-native-hosted-ble": []
   },
   "device_case_groups": {
-    "corep4x": {"external": ["corep4x-display", "corep4x-touch", "corep4x-imu", "corep4x-battery", "corep4x-rtc", "corep4x-multi-touch", "corep4x-user-demo", "corep4x-port-a-joystick2"], "models": ["corep4x-cst3530", "corep4x-lsm6ds3tr-c", "corep4x-m5pm1-battery", "corep4x-st7102", "rx8130", "unit-joystick2"]},
+    "corep4x": {"external": ["corep4x-display", "corep4x-touch", "corep4x-imu", "corep4x-battery", "corep4x-rtc", "corep4x-multi-touch", "corep4x-user-demo", "corep4x-port-a-joystick2", "corep4x-native-a172-wifi"], "models": ["corep4x-cst3530", "corep4x-lsm6ds3tr-c", "corep4x-m5pm1-battery", "corep4x-st7102", "rx8130", "unit-joystick2"]},
     "timercamera": {
-      "status": "candidate",
+      "external": ["timercamera-native-sta"],
       "blocker": "The factory AP JPEG path passes. A reusable matrix case and RTC wake qualification are pending.",
       "models": []
     },
