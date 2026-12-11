@@ -173,9 +173,11 @@ Use `action="hold"` and `seconds` for timed button or keyboard holds. CoreS3 and
 accept a P6 PPM or BMP camera fixture through `camera_image_artifact_id`.
 On Tab5, the model uses the picture as the SC2356 sensor input. Guest firmware
 releases CAM_RST over the internal I²C expander, starts the sensor through SCCB,
-and arms the P4 CSI and DW-GDMA to capture Bayer frames in ISP bypass.
-ISP interrupts and the AE/AWB statistics needed by the stock Camera app are
-still open. [Tab5 CSI validation](validation-ledger.md#2026-12-11-tab5-sc2356-csi).
+and arms P4 CSI and DW-GDMA. Tab5 supports Bayer RAW8 in ISP bypass and
+ISP-processed RGB565 with frame-derived statistics. The stock M5TabOS Camera
+uses the RGB565 path for live preview.
+[Tab5 CSI validation](validation-ledger.md#2026-12-11-tab5-sc2356-csi) ·
+[Tab5 ISP and stock Camera](validation-ledger.md#2026-12-11-tab5-isp-与-m5tabos-camera).
 
 Each board accepts a 16 kHz mono signed 16-bit
 `microphone_wav_artifact_id` at creation. When the pinned runtime advertises

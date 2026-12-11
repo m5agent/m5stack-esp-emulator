@@ -351,10 +351,9 @@ Maker Fighter HID 枚举、报告与菜单。原版 v2.5.4/v2.5.5 的 DSI RX FIF
 Device Service 的 [USB MSC 探针](evidence/2026-12-11-tab5-usb-msc/summary.json)
 通过只读镜像挂载、扇区回读与拔盘。普通会话统一使用 esp32sim。两份 Arduino 音频
 夹具、UserDemo 录音和槽位 0 同卡读写已完成[定向虚拟设备验证](evidence/2026-12-11-tab5-audio-sd/README.md)。
-Tab5 CSI 数字旁路已由官方 SC202CS 驱动夹具通过；M5TabOS 0.9.2 Camera 进入应用后
-仍停在打开阶段，继续对照同一原版定位首个 DMA 完成前的阻塞，
-[CSI 证据](evidence/2026-12-11-tab5-csi/summary.json) ·
-[源流控与 SHA 中断专项复验](evidence/2026-12-11-tab5-accuracy/review-fix-summary.json)。
+Tab5 已通过官方 SC202CS 驱动的 CSI 数字旁路回归和 M5TabOS 0.9.2 Camera 的
+ISP RGB565 预览验证。[CSI 证据](evidence/2026-12-11-tab5-csi/summary.json) ·
+[ISP 和原版相机证据](validation-ledger.md#2026-12-11-tab5-isp-与-m5tabos-camera)。
 98TAB5 与 M5TabOS 的普通冷启见[本轮证据](evidence/2026-12-11-tab5-stock-98tab5-m5tabos/README.md)。
 动态 I²C 子项已在同一来宾内经 [Arduino 电源、RTC、IMU 与 PI4IOE](validation-ledger.md#2026-12-11-tab5-动态-i2c)
 关闭，IP2326 已覆盖热切换数字 CHG_STAT。继续验证其它原版 I2S/PCM 和 SD
@@ -373,10 +372,6 @@ Tab5 板型。PPA 填充已有[原版及探针证据](validation-ledger.md#2026-
   M5TabOS 扫描或连接、UIFlow2 BLE。
   [官方 2.12.6 复验](evidence/2026-12-11-tab5-hosted-ble/modem-sleep.md)
   · [剩余缺口](runtime-model-gap-register.md#tab5esp-hosted-bluetooth)
-- `TAB5-01-ISP`：M5TabOS Camera 的 esp_video 2.0.1 启流段（CSI 启动 →
-  `esp_video_isp_start_by_csi` → 传感器 `S_STREAM`）内阻塞。P4 ISP 模型
-  缺中断源与 AE/AWB 统计。验收：esp_video 2.0.1 夹具定位首个失败调用，
-  按需补 ISP 中断/统计面，同一原版 BIN 出预览。
 
 
 ## P1：其它专项

@@ -400,13 +400,21 @@ Device Service 1.99 的原版只读追踪确认 DCS `0x00` 请求到达 DSI 发�
 
 ### Tab5：SC2356 CSI 与原版 Camera
 
-Tab5 专用 ESP-IDF 夹具已通过 SC2356 SCCB 和 ESP32-P4 CSI
-RAW8 旁路。两张图各三帧经 DW-GDMA 写入来宾 PSRAM，CRC32 与 SHA-256
-逐帧匹配。M5TabOS 0.9.2 原版可进入 Camera、识别传感器并选择
-1600×1200 RGB565。界面监控随后报告应用打开阶段卡住。补充跟踪在
-点击后 26 秒内只观察到 SCCB 流控制寄存器 0x0100 写入 0，CSI DMA 完成数为 0。
-关闭条件为同一原版 BIN 启用传感器并持续完成 DMA，同时显示预览。
-[两条路径的证据](evidence/2026-12-11-tab5-csi/summary.json)
+**已关闭（virtual-device validation）。** Tab5 已通过 SC2356 SCCB 和 P4 CSI
+RAW8 旁路。旧版运行时中的原版 Camera 能选择 1600×1200 RGB565，但停在打开阶段。
+点击后 26 秒内，SCCB 流控制寄存器 `0x0100` 仅收到写 0，CSI DMA 完成数为 0。
+[首次两条路径的证据](evidence/2026-12-11-tab5-csi/summary.json)
+
+在 `8ddc8860` 上运行同版本 esp_video 2.0.1 夹具，`esp_cam_ctlr_start`、
+`esp_isp_enable` 和统计引擎均返回成功，首个未返回的调用为
+`esp_isp_gamma_configure`。ESP-IDF v5.5.5 LL 写 `GAMMA_UPDATE` 后轮询
+该位清零。补上曲线装载与自清零后，同一夹具穿过启流阶段。原版 M5TabOS
+0.9.2 写 `0x0100=1`，通过 DW-GDMA 持续采集并在 PPA 旋转后显示注入图案。
+[启流及帧取证](validation-ledger.md#2026-12-11-tab5-isp-与-m5tabos-camera)
+
+P4 模拟的是已验证的 RAW8→RGB565 数字路径。两种图案由来宾校验完整帧与
+AE、AWB、AF 和直方图元数据。统计按 Bayer 2×2 样本计算。任意 ISP
+格式、完整 CCM/BF/降噪滤波、光学和曝光变化后的模拟量仍需单独验证。
 
 `DW-GDMA-BLOCK-TS` 的独立评审在 `28264c1f` 复现了源流控单拍截断。
 `TT_FC=4` 以 CSI 最后一笔请求（帧尾）终止，`BLOCK_TS` 不限制帧长。
@@ -418,21 +426,6 @@ CSI 当前覆盖单块连续传输。多块模式及传输中的 `BLOCK_TS` 进�
 [初次专项证据](evidence/2026-12-11-tab5-accuracy/summary.json) ·
 [独立评审](https://github.com/m5agent/agent-work-logs/blob/86077be5377bf954eaeabd0ac3d5ec32e739a429/records/m5stack-esp-emulator/2026-12-11-tab5-accuracy/followups/2026-12-11-independent-review/report.md) ·
 [修复后整帧复验](evidence/2026-12-11-tab5-accuracy/review-fix-summary.json)
-
-阻塞点的范围可以按来宾源码收紧。M5TabOS 0.9.2 的 Camera 走 esp_video
-2.0.1 的 `/dev/video0` V4L2 路径（[公开源码](https://github.com/cparadaa/M5TabOS-sistema/tree/6863ad1a28e1abf7637194445c773fb79606e3f2)，
-`main/hal/tab5_camera.cpp` 与 `main/app_camera/app_camera.cpp`）。启流由
-`esp_video` 的 `csi_video_start` 依次执行 CSI 控制器启动、`esp_video_isp_start_by_csi`
-和传感器 `S_STREAM`（esp_video 2.0.1 `src/device/esp_video_csi_device.c`）。
-来宾串口最后一条应用日志是 `VIDIOC_S_FMT` 返回后的 `capturando:`，
-之后 SCCB 没有 `0x0100=1`，因此卡点在上述三段之内，而不是 SCCB 初始化表
-或传感器探测。运行态证据只有按应用标签过滤后的串口行，不能区分
-“返回错误并打印”与“永久等待”，需一次不过滤的串口采集。模型侧
-`esp32p4/src/isp.rs` 只建模 `CNTL`/`FRAME_CFG` 和 0x64/0x68/0x70 读值，
-`0x500a1 "ISP" (isp) => []` 没有中断源，也没有 AE/AWB 统计寄存器，
-所以 ISP 流水线的启动和统计路径无法按原版完成。下一步用 esp_video 2.0.1
-夹具（同一 `esp_video_init` + `S_FMT` + `REQBUFS` + `STREAMON` 顺序）
-定位首个失败调用，再决定是否补 ISP 中断与统计面。
 
 ### ESP32-P4：SHA DMA 输入未接线
 

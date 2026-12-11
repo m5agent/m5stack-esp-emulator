@@ -212,6 +212,11 @@
       "test": "tests/firmware/tab5_csi/run_service.py",
       "evidence": "docs/evidence/2026-12-11-tab5-csi/summary.json"
     },
+    "tab5-csi-esp-video-isp": {
+      "device": "tab5",
+      "test": "tests/firmware/tab5_isp/run_service.py",
+      "evidence": "docs/evidence/2026-12-11-tab5-isp/summary.json"
+    },
     "tab5-sdmmc-slot0": {
       "device": "tab5",
       "test": "tests/firmware/tab5_sdmmc/verify_evidence.py",
@@ -813,6 +818,10 @@
     "tab5-csi-sc2356": [
       "sc2356"
     ],
+    "tab5-csi-esp-video-isp": [
+      "sc2356",
+      "esp32p4-isp"
+    ],
     "tab5-hosted-peripherals": [],
     "tab5-rs485": [],
     "tab5-peripheral-scenarios": [],
@@ -1398,6 +1407,7 @@
         "tab5-sdmmc-slot0",
         "tab5-usb-msc-device-service",
         "tab5-csi-sc2356",
+        "tab5-csi-esp-video-isp",
         "tab5-native-board-state",
         "tab5-native-audio",
         "tab5-native-sdmmc",
@@ -1416,6 +1426,7 @@
         "sd-card",
         "usb-host-p4-dwc",
         "sc2356",
+        "esp32p4-isp",
         "ina226",
         "rx8130",
         "bmi270",
@@ -1795,7 +1806,13 @@
     },
     "sc2356": {
       "external": [
-        "tab5-csi-sc2356"
+        "tab5-csi-sc2356",
+        "tab5-csi-esp-video-isp"
+      ]
+    },
+    "esp32p4-isp": {
+      "external": [
+        "tab5-csi-esp-video-isp"
       ]
     },
     "usb-otg-cdc-s3": {

@@ -18,7 +18,7 @@
         "review_by": "2026-12-31"
       },
       "tab5": {
-        "reason": "ESP-Hosted Bluetooth is disabled in the C6 sidecar. IP2326 is limited to digital charge state. Native UART1/SIT3088 RS-485 peer coverage is open. SC2356 capture is qualified in ISP bypass, with ISP interrupts and AE/AWB statistics open for the stock camera pipeline.",
+        "reason": "ESP-Hosted Bluetooth is disabled in the C6 sidecar. IP2326 is limited to digital charge state. Native UART1/SIT3088 RS-485 peer coverage is open. SC2356 RAW8 and ISP RGB565 capture are qualified on Tab5. The ISP model exercises digital frame statistics and gamma with the modeled sensor input.",
         "review_by": "2026-12-31"
       },
       "atoms3": {
@@ -1194,12 +1194,32 @@
       "injection": [
         "camera-image-artifact"
       ],
-      "data_plane": "Tab5 CAM_RST through PI4IOE P6, 16-bit SCCB registers on I2C1 GPIO31/32, and one-lane CSI-2 Bayer payload through the P4 CSI Bridge FIFO and source-handshaked DW-GDMA to guest PSRAM. Verified in ISP bypass. ISP IRQ and AE/AWB statistics for the stock camera pipeline remain open.",
+      "data_plane": "Tab5 CAM_RST through PI4IOE P6, 16-bit SCCB registers on I2C1 GPIO31/32, and one-lane CSI-2 Bayer payload through the P4 CSI Bridge FIFO and source-handshaked DW-GDMA to guest PSRAM. Verified in RAW8 bypass and through the RGB565 ISP pipeline used by M5TabOS 0.9.2.",
       "tested_devices": [
         "tab5"
       ],
       "evidence": [
-        "docs/validation-ledger.md#2026-12-11-tab5-sc2356-csi"
+        "docs/validation-ledger.md#2026-12-11-tab5-sc2356-csi",
+        "docs/validation-ledger.md#2026-12-11-tab5-isp-与-m5tabos-camera"
+      ]
+    },
+    "esp32p4-isp": {
+      "kind": "camera-controller",
+      "interface": "isp-mmio-mipi-csi",
+      "capabilities": [
+        "camera"
+      ],
+      "status": "simulated",
+      "injection": [
+        "camera-image-artifact"
+      ],
+      "data_plane": "Tab5 CSI RAW8 enters the P4 ISP. Bayer quad demosaic and the latched gamma LUT produce RGB565 at the CSI bridge FIFO for DW-GDMA. Frame-derived AE, AWB, AF and histogram results assert the ISP interrupt and reach esp_video V4L2 metadata. Scope is the verified digital preview path.",
+      "tested_devices": [
+        "tab5"
+      ],
+      "evidence": [
+        "docs/validation-ledger.md#2026-12-11-tab5-isp-与-m5tabos-camera",
+        "https://documentation.espressif.com/esp32-p4-chip-revision-v1.3_technical_reference_manual_en.pdf"
       ]
     },
     "camera-imx219": {
@@ -3386,6 +3406,12 @@
           "status": "simulated",
           "bus": "mipi-csi-1l-sccb",
           "address": "0x36"
+        },
+        {
+          "id": "camera-isp",
+          "model": "esp32p4-isp",
+          "status": "simulated",
+          "bus": "mipi-csi-1l"
         },
         {
           "id": "imu",

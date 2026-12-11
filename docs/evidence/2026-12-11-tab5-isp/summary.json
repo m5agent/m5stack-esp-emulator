@@ -1,0 +1,518 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-11",
+  "validation": "virtual-device validation",
+  "status": "PASS",
+  "scope": "Tab5 SC2356 RAW8 to P4 ISP gamma/RGB565, V4L2 frame statistics and stock Camera preview",
+  "runtime": {
+    "commit": "3f84855b0156b0f8b12d542885b71952d1b313fd",
+    "binary_sha256": "9b562cda2a7e46618052809090de39599c5c1937fba7d3e9f78c43ddfba24c83",
+    "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+    "board": "m5stack-tab5-auto",
+    "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7"
+  },
+  "fixture_build": {
+    "idf": "b774170ff46c393eeb5e495ea37936038d3f4f4f",
+    "idf_version": "v5.5.5-dirty",
+    "toolchain": "esp-14.2.0_20260121",
+    "esp_video": "2.0.1",
+    "component_lock_sha256": "98fe18b37947835fd64fb1905ec7ca4665ede5e1d65bcee52f08c73facf8f898",
+    "merged_sha256": "b45d5a7ae8f8131357894eb883eec8abfb72208a633946b6e5acec790297cc22",
+    "app_sha256": "2639f5c6d2e7d018e1320544e8aced33004264bc7203f379ee5167e56a38145d",
+    "elf_sha256": "11195e11202f000fa8c72757654de380afc3d47cb449324eaf6aac0e49adad78"
+  },
+  "baseline": {
+    "status": "FAIL (reproduced startup stall)",
+    "runtime": {
+      "commit": "8ddc8860e7532a93eb1564809084cd59e281ca47",
+      "binary_sha256": "89ae3e3ba6b5b94df3866d8faa22fa9cbac1f3d7d1176c97d85f438dc6b51c1b",
+      "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+      "board": "m5stack-tab5-auto",
+      "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7"
+    },
+    "firmware_sha256": "b45d5a7ae8f8131357894eb883eec8abfb72208a633946b6e5acec790297cc22",
+    "image_sha256": "50dfd1b38d55c3ae761238a52fd45043bdab9b3ec7314431134e9928c07713c0",
+    "observed_wall_seconds": 35,
+    "reset_count": 0,
+    "first_incomplete_call": "esp_isp_gamma_configure",
+    "guest_lines": [
+      "TAB5_ISP begin ioctl(meta_fd, VIDIOC_STREAMON, &meta_type)",
+      "TAB5_ISP end ioctl(meta_fd, VIDIOC_STREAMON, &meta_type) rc=0 errno=0",
+      "TAB5_ISP begin ioctl(fd, VIDIOC_STREAMON, &type)",
+      "TAB5_ISP begin esp_cam_ctlr_start",
+      "TAB5_ISP end esp_cam_ctlr_start rc=0",
+      "TAB5_ISP begin esp_isp_enable",
+      "TAB5_ISP end esp_isp_enable rc=0",
+      "TAB5_ISP begin esp_isp_awb_controller_start_continuous_statistics",
+      "TAB5_ISP end esp_isp_awb_controller_start_continuous_statistics rc=0",
+      "TAB5_ISP begin esp_isp_ae_controller_start_continuous_statistics",
+      "TAB5_ISP end esp_isp_ae_controller_start_continuous_statistics rc=0",
+      "TAB5_ISP begin esp_isp_hist_controller_start_continuous_statistics",
+      "TAB5_ISP end esp_isp_hist_controller_start_continuous_statistics rc=0",
+      "TAB5_ISP begin esp_isp_gamma_configure"
+    ],
+    "controller_lines": [],
+    "evidence_zip_sha256": "4ab0c69e83cd03cc11efb8d7a1b4374196b262284ee33e25878539df94cd3a99",
+    "cleanup": {
+      "state": "stopped",
+      "flash_retained": false,
+      "lease_active": false
+    }
+  },
+  "diagnostic_fixture_history": {
+    "initial_fixture_sha256": "cbc25d7e74f392c2beca840c319c41c6df21aa9ef66ff8cc9d5f9165bd3d6a7a",
+    "initial_failure": "Unconditional S_FMT returned EINVAL and the fixture assertion reset the guest. The stock app skips S_FMT when G_FMT already reports RGB565.",
+    "followup_observer_failure": "Read reset_count before the newly allocated lease launched. The receipt did not yet contain that field.",
+    "intermediate_stats": "On b4718377, the guest passed both RGB565 frame checks. The histogram oracle initially assumed equal widths and all 25 programmed weights. The final version derives IDF's trimmed subwindow sizes and preserves the low-byte reset value of ISP_HIST_WEIGHT_44."
+  },
+  "fixture_patterns": [
+    {
+      "result": "PASS",
+      "oracle": {
+        "image_sha256": "50dfd1b38d55c3ae761238a52fd45043bdab9b3ec7314431134e9928c07713c0",
+        "size": 3840000,
+        "frame_sha256": "7d40b65a46c682b9255330b73a8bcb7c6f27517bbc5ed2cfd0723500a0ea1d90",
+        "crc32": "b54da758",
+        "stats": {
+          "ae": 117,
+          "awb": [
+            691200,
+            84326400,
+            83635200,
+            64972800
+          ],
+          "af": [
+            141600,
+            226560000
+          ],
+          "hist": [
+            0,
+            0,
+            6834,
+            6915,
+            6855,
+            5802,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "reset_count": 0,
+      "evidence_zip_sha256": "a69d6f657dfe0e1b6f4ba91edde8fdd003f3bb762880e864eb51aa72af47296b",
+      "cleanup": {
+        "state": "stopped",
+        "flash_retained": false,
+        "lease_active": false
+      },
+      "guest_lines": [
+        "TAB5_ISP begin ioctl(meta_fd, VIDIOC_STREAMON, &meta_type)",
+        "TAB5_ISP end ioctl(meta_fd, VIDIOC_STREAMON, &meta_type) rc=0 errno=0",
+        "TAB5_ISP begin ioctl(fd, VIDIOC_STREAMON, &type)",
+        "TAB5_ISP begin esp_isp_gamma_configure",
+        "TAB5_ISP end esp_isp_gamma_configure rc=0",
+        "TAB5_ISP begin esp_isp_gamma_configure",
+        "TAB5_ISP end esp_isp_gamma_configure rc=0",
+        "TAB5_ISP begin esp_isp_gamma_configure",
+        "TAB5_ISP end esp_isp_gamma_configure rc=0",
+        "TAB5_ISP end ioctl(fd, VIDIOC_STREAMON, &type) rc=0 errno=0",
+        "TAB5_ISP_FRAME 1 bytes=3840000 crc32=b54da758 sha256=7d40b65a46c682b9255330b73a8bcb7c6f27517bbc5ed2cfd0723500a0ea1d90",
+        "TAB5_ISP_FRAME 2 bytes=3840000 crc32=b54da758 sha256=7d40b65a46c682b9255330b73a8bcb7c6f27517bbc5ed2cfd0723500a0ea1d90",
+        "TAB5_ISP_FRAME 3 bytes=3840000 crc32=b54da758 sha256=7d40b65a46c682b9255330b73a8bcb7c6f27517bbc5ed2cfd0723500a0ea1d90",
+        "TAB5_ISP_STATS flags=17 ae=117 awb=691200,84326400,83635200,64972800 af=141600,226560000 hist=0,0,6834,6915,6855,5802,0,0,0,0,0,0,0,0,0,0",
+        "TAB5_ISP_DONE"
+      ],
+      "controller_lines": [
+        "[isp] 1600x1200 stats=0x00003600",
+        "[csi] frame=1 1600x1200 dt=0x2a fifo_bytes=3840000 dw-gdma=complete",
+        "[isp] 1600x1200 stats=0x00003600",
+        "[csi] frame=2 1600x1200 dt=0x2a fifo_bytes=3840000 dw-gdma=complete",
+        "[isp] 1600x1200 stats=0x00003600",
+        "[csi] frame=3 1600x1200 dt=0x2a fifo_bytes=3840000 dw-gdma=complete",
+        "[isp] 1600x1200 stats=0x00003600",
+        "[csi] frame=4 1600x1200 dt=0x2a fifo_bytes=3840000 dw-gdma=complete",
+        "[isp] 1600x1200 stats=0x00003600",
+        "[csi] frame=5 1600x1200 dt=0x2a fifo_bytes=3840000 dw-gdma=complete",
+        "[isp] 1600x1200 stats=0x00003600",
+        "[csi] frame=6 1600x1200 dt=0x2a fifo_bytes=3840000 dw-gdma=complete"
+      ]
+    },
+    {
+      "result": "PASS",
+      "oracle": {
+        "image_sha256": "0940767366aeadf12d050798ea132bc925fcede3397285a94369f1fa2e353509",
+        "size": 3840000,
+        "frame_sha256": "ebf107c1430efdff3f16df5824132b2aacbf4c2e3a2a9fcac3dc09c8b0f2d233",
+        "crc32": "31ca0836",
+        "stats": {
+          "ae": 138,
+          "awb": [
+            691200,
+            85708800,
+            97804800,
+            111974400
+          ],
+          "af": [
+            129600,
+            264960000
+          ],
+          "hist": [
+            0,
+            0,
+            5802,
+            6855,
+            6915,
+            6834,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "reset_count": 0,
+      "evidence_zip_sha256": "d0224394fefe090be5b27a86f9653340af2f281ddb16cc4aa5382cdab6a3c2c7",
+      "cleanup": {
+        "state": "stopped",
+        "flash_retained": false,
+        "lease_active": false
+      },
+      "guest_lines": [
+        "TAB5_ISP begin ioctl(meta_fd, VIDIOC_STREAMON, &meta_type)",
+        "TAB5_ISP end ioctl(meta_fd, VIDIOC_STREAMON, &meta_type) rc=0 errno=0",
+        "TAB5_ISP begin ioctl(fd, VIDIOC_STREAMON, &type)",
+        "TAB5_ISP begin esp_isp_gamma_configure",
+        "TAB5_ISP end esp_isp_gamma_configure rc=0",
+        "TAB5_ISP begin esp_isp_gamma_configure",
+        "TAB5_ISP end esp_isp_gamma_configure rc=0",
+        "TAB5_ISP begin esp_isp_gamma_configure",
+        "TAB5_ISP end esp_isp_gamma_configure rc=0",
+        "TAB5_ISP end ioctl(fd, VIDIOC_STREAMON, &type) rc=0 errno=0",
+        "TAB5_ISP_FRAME 1 bytes=3840000 crc32=31ca0836 sha256=ebf107c1430efdff3f16df5824132b2aacbf4c2e3a2a9fcac3dc09c8b0f2d233",
+        "TAB5_ISP_FRAME 2 bytes=3840000 crc32=31ca0836 sha256=ebf107c1430efdff3f16df5824132b2aacbf4c2e3a2a9fcac3dc09c8b0f2d233",
+        "TAB5_ISP_FRAME 3 bytes=3840000 crc32=31ca0836 sha256=ebf107c1430efdff3f16df5824132b2aacbf4c2e3a2a9fcac3dc09c8b0f2d233",
+        "TAB5_ISP_STATS flags=17 ae=138 awb=691200,85708800,97804800,111974400 af=129600,264960000 hist=0,0,5802,6855,6915,6834,0,0,0,0,0,0,0,0,0,0",
+        "TAB5_ISP_DONE"
+      ],
+      "controller_lines": [
+        "[isp] 1600x1200 stats=0x00003600",
+        "[csi] frame=1 1600x1200 dt=0x2a fifo_bytes=3840000 dw-gdma=complete",
+        "[isp] 1600x1200 stats=0x00003600",
+        "[csi] frame=2 1600x1200 dt=0x2a fifo_bytes=3840000 dw-gdma=complete",
+        "[isp] 1600x1200 stats=0x00003600",
+        "[csi] frame=3 1600x1200 dt=0x2a fifo_bytes=3840000 dw-gdma=complete",
+        "[isp] 1600x1200 stats=0x00003600",
+        "[csi] frame=4 1600x1200 dt=0x2a fifo_bytes=3840000 dw-gdma=complete",
+        "[isp] 1600x1200 stats=0x00003600",
+        "[csi] frame=5 1600x1200 dt=0x2a fifo_bytes=3840000 dw-gdma=complete",
+        "[isp] 1600x1200 stats=0x00003600",
+        "[csi] frame=6 1600x1200 dt=0x2a fifo_bytes=3840000 dw-gdma=complete"
+      ]
+    }
+  ],
+  "stock_preview": [
+    {
+      "result": "PASS",
+      "stock_sha256": "f880f4cfa22242ce5e9dcce486666c4fd458b751ad94d071151dbb32c432b99b",
+      "padded_flash_sha256": "920071099e74e90f1b0bf26c57e8c2e4d0a7a0b99a1c706447e2182f00949f76",
+      "input_sha256": "5811f86e9caefdcee4fec1d0d9adc2dc8e688a6f3018c72cb0ce83aad5346443",
+      "input_tiles": [
+        36,
+        156,
+        92,
+        220
+      ],
+      "touches": [
+        [
+          530,
+          1140
+        ],
+        [
+          530,
+          1140
+        ],
+        [
+          360,
+          580
+        ],
+        [
+          530,
+          1140
+        ],
+        [
+          530,
+          1140
+        ],
+        [
+          270,
+          880
+        ]
+      ],
+      "frames": [
+        {
+          "preview_luma": [
+            73.0,
+            138.0,
+            190.0,
+            244.0
+          ],
+          "frame_png_sha256": "dde0ea49038dd2726cd5e7af568cf5ee80acea3ac882b2cf7e57b47af97731b5",
+          "crop_rgb_sha256": "0cc5dbd098dea3dd92b4ab8649754fd0ebd19c2e9716bf1c9eba17bd54f303e4"
+        },
+        {
+          "preview_luma": [
+            73.0,
+            138.0,
+            190.0,
+            244.0
+          ],
+          "frame_png_sha256": "dde0ea49038dd2726cd5e7af568cf5ee80acea3ac882b2cf7e57b47af97731b5",
+          "crop_rgb_sha256": "0cc5dbd098dea3dd92b4ab8649754fd0ebd19c2e9716bf1c9eba17bd54f303e4"
+        }
+      ],
+      "reset_count": 0,
+      "stream_writes": [
+        0,
+        1
+      ],
+      "dma_frames": 143,
+      "dma_first_last": [
+        "[csi] frame=1 1600x1200 dt=0x2a fifo_bytes=3840000 dw-gdma=complete",
+        "[csi] frame=143 1600x1200 dt=0x2a fifo_bytes=3840000 dw-gdma=complete"
+      ],
+      "serial": [
+        "I (11325) core: abrindo 'Camera'",
+        "I (11369) sc202cs: Detected Camera sensor PID=0xeb52",
+        "I (11396) tab5_camera: capturando: 1600x1200, fourcc 0x50424752",
+        "I (11397) tab5_camera: camera no ar (1600x1200, rotacao 3)",
+        "I (11400) tab5_camera: preview 720x1032: escala 0.6875, usa 1501x1047 do quadro",
+        "I (11400) app.camera: aberto (preview 720x1032)"
+      ],
+      "evidence_zip_sha256": "240192bd304cebb006680ebc0b48b38ac4b89cb8901a639a9dea811e907b36dd",
+      "cleanup": {
+        "state": "stopped",
+        "lease_active": false,
+        "flash_retained": false
+      }
+    },
+    {
+      "result": "PASS",
+      "stock_sha256": "f880f4cfa22242ce5e9dcce486666c4fd458b751ad94d071151dbb32c432b99b",
+      "padded_flash_sha256": "920071099e74e90f1b0bf26c57e8c2e4d0a7a0b99a1c706447e2182f00949f76",
+      "input_sha256": "4c261da1e5ef43c44a0199f2fee788d8b8faf7365959d5551d7901ffb6407359",
+      "input_tiles": [
+        208,
+        60,
+        168,
+        108
+      ],
+      "touches": [
+        [
+          530,
+          1140
+        ],
+        [
+          530,
+          1140
+        ],
+        [
+          360,
+          580
+        ],
+        [
+          530,
+          1140
+        ],
+        [
+          530,
+          1140
+        ],
+        [
+          270,
+          880
+        ]
+      ],
+      "frames": [
+        {
+          "preview_luma": [
+            236.0,
+            203.0,
+            100.0,
+            149.0
+          ],
+          "frame_png_sha256": "567e4dc4ef132924ab821684384f1cfd894cb7bc50cd6e1aa4aba451afe40f4d",
+          "crop_rgb_sha256": "fd05385cc4d2115e0f660ead0e9d27275170131576267279c0c85f6a361f1f33"
+        },
+        {
+          "preview_luma": [
+            236.0,
+            203.0,
+            100.0,
+            149.0
+          ],
+          "frame_png_sha256": "567e4dc4ef132924ab821684384f1cfd894cb7bc50cd6e1aa4aba451afe40f4d",
+          "crop_rgb_sha256": "fd05385cc4d2115e0f660ead0e9d27275170131576267279c0c85f6a361f1f33"
+        }
+      ],
+      "reset_count": 0,
+      "stream_writes": [
+        0,
+        1
+      ],
+      "dma_frames": 143,
+      "dma_first_last": [
+        "[csi] frame=1 1600x1200 dt=0x2a fifo_bytes=3840000 dw-gdma=complete",
+        "[csi] frame=143 1600x1200 dt=0x2a fifo_bytes=3840000 dw-gdma=complete"
+      ],
+      "serial": [
+        "I (11309) core: abrindo 'Camera'",
+        "I (11353) sc202cs: Detected Camera sensor PID=0xeb52",
+        "I (11380) tab5_camera: capturando: 1600x1200, fourcc 0x50424752",
+        "I (11381) tab5_camera: camera no ar (1600x1200, rotacao 3)",
+        "I (11384) tab5_camera: preview 720x1032: escala 0.6875, usa 1501x1047 do quadro",
+        "I (11384) app.camera: aberto (preview 720x1032)"
+      ],
+      "evidence_zip_sha256": "a7c4f12ace4f77c94016b92a9c3c8e83bd9542aaf138f777d0557943dba47d2f",
+      "cleanup": {
+        "state": "stopped",
+        "lease_active": false,
+        "flash_retained": false
+      }
+    }
+  ],
+  "csi_controls": {
+    "csi": [
+      {
+        "firmware_sha256": "3720fe7d864464c157787ee3f0ea37147ab9e19aa5288db872afb42d1348093d",
+        "oracle": {
+          "size": 921600,
+          "image_sha256": "85ec564d35212c6783465565a2360bfef8a35f7d7ce5eba7184059f6ad655570",
+          "crc32": "6ef5091c",
+          "frame_sha256": "668b0a4136236031ec958bd98f9066294fb09fb9fe0e3d2ef06a0de5f6aa7ca5"
+        },
+        "reset_count": 0,
+        "zip_sha256": "ceac9050328c627e049c0d684504851ecb0f8dea411d6605853120ef77916b1b",
+        "cleanup": {
+          "state": "stopped",
+          "lease_active": false,
+          "flash_retained": false
+        },
+        "frames": [
+          "TAB5_CSI_FRAME 1 bytes=921600 crc32=6ef5091c sha256=668b0a4136236031ec958bd98f9066294fb09fb9fe0e3d2ef06a0de5f6aa7ca5",
+          "TAB5_CSI_FRAME 2 bytes=921600 crc32=6ef5091c sha256=668b0a4136236031ec958bd98f9066294fb09fb9fe0e3d2ef06a0de5f6aa7ca5",
+          "TAB5_CSI_FRAME 3 bytes=921600 crc32=6ef5091c sha256=668b0a4136236031ec958bd98f9066294fb09fb9fe0e3d2ef06a0de5f6aa7ca5"
+        ]
+      },
+      {
+        "firmware_sha256": "3720fe7d864464c157787ee3f0ea37147ab9e19aa5288db872afb42d1348093d",
+        "oracle": {
+          "size": 921600,
+          "image_sha256": "25e372e9eae82559ab4672f513a8c337adc813a1ceaa9ac5d633cf1a8bcc3ec9",
+          "crc32": "7c9f530f",
+          "frame_sha256": "38d19b3b39c3e0885b14257b396a653e060146f340499c069499d65f4a877477"
+        },
+        "reset_count": 0,
+        "zip_sha256": "e97da41b5e51bdbb77ad54f7a6c0529f0f1f384a1c2ee955454bf95302a7458f",
+        "cleanup": {
+          "state": "stopped",
+          "lease_active": false,
+          "flash_retained": false
+        },
+        "frames": [
+          "TAB5_CSI_FRAME 1 bytes=921600 crc32=7c9f530f sha256=38d19b3b39c3e0885b14257b396a653e060146f340499c069499d65f4a877477",
+          "TAB5_CSI_FRAME 2 bytes=921600 crc32=7c9f530f sha256=38d19b3b39c3e0885b14257b396a653e060146f340499c069499d65f4a877477",
+          "TAB5_CSI_FRAME 3 bytes=921600 crc32=7c9f530f sha256=38d19b3b39c3e0885b14257b396a653e060146f340499c069499d65f4a877477"
+        ]
+      }
+    ],
+    "csi-accuracy": [
+      {
+        "firmware_sha256": "4e5697c87959eec01ea74cb988bf77650a026c88f990ba902f9388ea6b59b4cb",
+        "oracle": {
+          "size": 921600,
+          "image_sha256": "85ec564d35212c6783465565a2360bfef8a35f7d7ce5eba7184059f6ad655570",
+          "crc32": "6ef5091c",
+          "frame_sha256": "668b0a4136236031ec958bd98f9066294fb09fb9fe0e3d2ef06a0de5f6aa7ca5"
+        },
+        "reset_count": 0,
+        "zip_sha256": "1696483e07cec85d17f8fe3fcb85d349962ced127ce8732271dc202133665fc8",
+        "cleanup": {
+          "state": "stopped",
+          "lease_active": false,
+          "flash_retained": false
+        },
+        "frames": [
+          "TAB5_CSI_FRAME 1 bytes=921600 crc32=6ef5091c sha256=668b0a4136236031ec958bd98f9066294fb09fb9fe0e3d2ef06a0de5f6aa7ca5",
+          "TAB5_CSI_FRAME 2 bytes=921600 crc32=6ef5091c sha256=668b0a4136236031ec958bd98f9066294fb09fb9fe0e3d2ef06a0de5f6aa7ca5",
+          "TAB5_CSI_FRAME 3 bytes=921600 crc32=6ef5091c sha256=668b0a4136236031ec958bd98f9066294fb09fb9fe0e3d2ef06a0de5f6aa7ca5"
+        ]
+      },
+      {
+        "firmware_sha256": "4e5697c87959eec01ea74cb988bf77650a026c88f990ba902f9388ea6b59b4cb",
+        "oracle": {
+          "size": 921600,
+          "image_sha256": "25e372e9eae82559ab4672f513a8c337adc813a1ceaa9ac5d633cf1a8bcc3ec9",
+          "crc32": "7c9f530f",
+          "frame_sha256": "38d19b3b39c3e0885b14257b396a653e060146f340499c069499d65f4a877477"
+        },
+        "reset_count": 0,
+        "zip_sha256": "0b309428529a217bd0a8b2dd659d6c16cc434ab6940f608dd63cebaf1885272f",
+        "cleanup": {
+          "state": "stopped",
+          "lease_active": false,
+          "flash_retained": false
+        },
+        "frames": [
+          "TAB5_CSI_FRAME 1 bytes=921600 crc32=7c9f530f sha256=38d19b3b39c3e0885b14257b396a653e060146f340499c069499d65f4a877477",
+          "TAB5_CSI_FRAME 2 bytes=921600 crc32=7c9f530f sha256=38d19b3b39c3e0885b14257b396a653e060146f340499c069499d65f4a877477",
+          "TAB5_CSI_FRAME 3 bytes=921600 crc32=7c9f530f sha256=38d19b3b39c3e0885b14257b396a653e060146f340499c069499d65f4a877477"
+        ]
+      }
+    ]
+  },
+  "not_run": [
+    "Physical hardware",
+    "WASM guest",
+    "photo JPEG and SD save",
+    "long-duration camera soak"
+  ],
+  "stock_uiflow2_default": {
+    "status": "PASS",
+    "firmware_sha256": "979fb10cf27af7f3211e416531c255ffeaaa3415f22c35f41fa06811149733a8",
+    "normalized_sha256": "ac0e5824cd21c7b457faab0b70b7e0a08495ba222b4a2c39b92017f2dd99192e",
+    "reset_count": 0,
+    "cloud_egress": "granted",
+    "panel_scans": [
+      9,
+      440
+    ],
+    "frame_colors": {
+      "822e3a311bc34185394aeb709bb83310f1243089b95cdadc218eee179b1d6f78": 1,
+      "690b027fa57a99a59540cc81a75f751a0074e0e49a13fc08134bacfebffc1321": 1,
+      "19623f41934a5d875a75dbe8f29e28dacc416fe32ae80b4b2cce5a3b5b6f2c67": 272,
+      "873ad7d5e059c390840e0bb874752aa711d58b5c1a180d9dc7a49eab4f49e75f": 399,
+      "b965fd1b51454fc1cb492d65922f7412723703b1f0a0d1ddf9d04f145594f3dd": 563,
+      "ead3eac50be592dae1d10f92631dfb115fe908a6336dc3bc7056f4f723e7c5e5": 628,
+      "16a2acc33f34e5cae0a6273d6d32e845f9936236068da74e4d9c3064a0d67598": 598
+    },
+    "zip_sha256": "c5f15aa02c9c0e3c9e1421ed04f25b220a868ce81e1d0e37bab0298e6561aef7",
+    "cleanup": {
+      "state": "stopped",
+      "flash_retained": false,
+      "lease_active": false
+    }
+  }
+}

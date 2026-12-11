@@ -14,6 +14,35 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-12-11 Tab5 ISP 与 M5TabOS Camera
+
+**Virtual-device validation。** esp_video 2.0.1 夹具使用 ESP-IDF v5.5.5 和
+16 MiB 合并镜像 `b45d5a7ae8f8131357894eb883eec8abfb72208a633946b6e5acec790297cc22`。在 `8ddc8860` 上，
+CSI 启动和 ISP 统计控制器返回成功，首个未返回的调用为
+`esp_isp_gamma_configure`。35 秒内未发生 DW-GDMA 帧完成或来宾复位。
+[夹具构建与运行](../tests/firmware/tab5_isp/README.md)
+
+在 Tab5 auto 的 esp32sim `3f84855b0156b0f8b12d542885b71952d1b313fd` 上，P4 运行时
+SHA-256 为 `9b562cda2a7e46618052809090de39599c5c1937fba7d3e9f78c43ddfba24c83`。两张图案各三帧
+1600×1200 RGB565 通过完整缓冲区 CRC32 `b54da758` /
+`31ca0836` 和独立 SHA-256 检查。来宾通过
+`/dev/video20` 收到 AE、AWB、AF 和直方图，全部与图案及统计窗口的
+独立参考值一致。AE 中央块均值为 117 和 138。
+
+原版 M5TabOS 0.9.2 P4v1 镜像 `f880f4cfa22242ce5e9dcce486666c4fd458b751ad94d071151dbb32c432b99b` 在两次独立
+会话中运行。Camera 打开后观察到 SCCB `0x0100=1`、连续的
+143 / 143 笔 CSI DW-GDMA 帧完成，以及
+`camera no ar (1600x1200, rotacao 3)`。PPA 旋转和镜像后的预览保留
+四个亮度区块的相对位置，两次取证的 RGB 裁剪 SHA-256 分别为
+`0cc5dbd098dea3dd92b4ab8649754fd0ebd19c2e9716bf1c9eba17bd54f303e4` 和
+`fd05385cc4d2115e0f660ead0e9d27275170131576267279c0c85f6a361f1f33`。
+
+原 CSI RAW8 旁路和零 BLOCK_TS／SHA IRQ 夹具各用两张图案复跑通过。
+原版 UIFlow2 2.5.5 默认启动继续显示主页并报告 `cloud_egress=granted`。
+所有会话均零复位，先下载证据再以 `purge=0` 停机，已核对租约和
+可变 Flash 释放。实体相机、光学特性、WASM 来宾和长时采集为 NOT RUN。
+[固件、运行时、逐帧摘要和清场证据](evidence/2026-12-11-tab5-isp/summary.json)
+
 ## 2026-12-11 CoreS3 原生 GATT 与 StickS3 AirMouseS3 HID
 
 Virtual-device validation。CoreS3 的 ESP-IDF v5.5.4 NimBLE 例程经原控制器广播、
