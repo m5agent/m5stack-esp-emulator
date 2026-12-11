@@ -674,8 +674,15 @@ HID Report。S3 Data Length Update、配对、加密 ATT、其它内置 BLE 固�
 | 本轮通过（加密） | 固定测试 bond 在 NimBLE 初始化默认存储后注册。外设在 `LL_ENC_RSP` 后发明文 `LL_START_ENC_REQ`，中心与外设依次发加密的 `LL_START_ENC_RSP`，双方首帧 MIC 通过。TX 尾描述符完成后由来宾回收，空 PDU 只推进链路序号。Device Service 在同一连接取得加密的 ATT Read Request（`0x0a`）与 Read Response（`0x0b`），计数器均为 3，特征值为 `Hello World says Neil`。错 LTK 导致首帧 CCM DMA 校验失败，来宾以 `0x3D` 断开并恢复广播。 |
 | 链路层 CCM | `0x600A9400` CCM 内存搬运路径使用来宾写入的源地址、计数器、方向、IV 和 key。首个中心响应由来宾请求 AES DMA 校验，后续数据由链路控制器校验。Bluetooth Core Vol 6 Part C 的派生密钥与双向 CCM 向量通过，以 OpenSSL 对本次空口密文独立复算亦通过。 |
 | RFPLL 电荷泵 | 完整 BLE 模型中，按来宾启动写入与模拟周期完成 `rfpll_chgp_cal` 的 `0x62:0x0E[7]` 轮询。NanoC6 coex 从 100 次超时改为首次轮询完成，后续 Wi-Fi/ATT 通过。[校准前后证据](evidence/2026-12-11-c6-ble-irq-routes/summary.json) |
-| 当前缺口 | 固定 NanoC6、MeshCore、coex 与 Tab5 2.12.6 样本只清零源 5/6/9/10。后续需获取能配置 `BT_BB`、`BT_BB_NMI`、`BLE_TIMER` 或 `BLE_SEC` 的样本。[各源的配置与下一触发点](evidence/2026-12-11-c6-ble-irq-routes/README.md)。浏览器、SMP 配对、加密暂停及其他固件路径需要独立验证。 |
+| 当前缺口 | 固定 NanoC6、MeshCore、coex 与 Tab5 2.12.6 样本只清零源 5/6/9/10，四路保持 `OPEN`。后续需获取能配置 `BT_BB`、`BT_BB_NMI`、`BLE_TIMER` 或 `BLE_SEC` 的样本。[各源的配置与下一触发点](evidence/2026-12-11-c6-ble-irq-routes/README.md)。浏览器、SMP 配对、加密暂停及其他固件路径需要独立验证。 |
 | 证据 | [#415](https://github.com/m5agent/m5stack-esp-emulator/issues/415) · [广播证据](evidence/2026-12-09-c6-ble-advertising/summary.json) · [主动扫描与会话证据](evidence/2026-12-09-c6-ble-link-layer/summary.json) · [连接与会话证据](evidence/2026-12-10-c6-ble-connection/summary.json) · [加密会话证据](evidence/2026-12-10-c6-ble-encryption/summary.json) · [设备本地复现](../tests/firmware/nanoc6_ble_link/README.md) |
+
+C6 PHY 的公共 `rf_init` 调用电荷泵校准。完整 BLE 开关限定的是模拟器的
+校准模型覆盖。BLE-off 路径沿用原模型，校准完成语义与时序仍待验证。
+首版候选在 BLE-off 启用该握手后，ESP-Hosted SDIO 缓冲耗尽夹具未满足
+固定的 4,271 ms DHCP 串口断言。后续需用同镜像对照校准读回、SDIO
+TOKEN1 轮询与 DHCP 进度，并以可获得的硬件参考确认完成时序。
+[首版失败记录](evidence/2026-12-11-c6-ble-irq-routes/summary.json)
 
 关闭条件：
 
