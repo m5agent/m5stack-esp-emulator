@@ -174,6 +174,14 @@ Wi-Fi 时片从告警目标到 `timer_alarm_handler` 均为 0.750 µs，从 ISR
 该 MMIO 地址在 C6 模型中使用通用寄存器存储，当前轨迹中的相关读值为零。
 板上 TBTT 与该块的真实状态仍需要同镜像测量。
 
+无中央对照在关联后将 `coex_schm_interval_set` 设为 `0x400`（每单位
+1,024 µs）。停机读取 `coex_schm_env` 指向固定 ELF 的
+`coex_schm_ble_default_bt_idle_wifi_conn`，两相位权重各为 50，
+`g_pm+0x1b0` 读回 51,200 µs。库的名义周期为 102.4 ms，两相
+各为 51.2 ms。Wi-Fi 活动窗口的实际告警为 46.2 ms，比名义相位
+早 5.0 ms。新窗口的 105 ms 间距与 5 ms 发送节拍相容，未测真机
+TBTT 到实际出队的偏差。
+
 ESP-IDF v5.5.5 的 ESP32-C6 指南给出的已连接 STA 共存周期从 TBTT
 开始，超过 100 ms，Wi-Fi 与 BLE 均已连接的示例各占 50%。因此数十
 毫秒的队列等待符合分时的量级。广播态的具体分配、RTT 分布及硬件
