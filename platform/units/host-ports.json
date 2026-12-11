@@ -204,6 +204,11 @@
               "url": "https://docs.m5stack.com/en/core/Cardputer-ADV",
               "checked_at": "2026-10-26",
               "locator": "PinMap > HY2.0-4P (Black/Red/Yellow/White)"
+            },
+            {
+              "url": "https://github.com/m5stack/uiflow-micropython/blob/a61a29409f09f1f4bebae05e15c4bd6dcc4956b6/m5stack/boards/M5STACK_CardputerADV/mpconfigboard.h",
+              "checked_at": "2026-12-11",
+              "locator": "UIFlow2 2.5.5 MICROPY_HW_I2C0_SDA/SCL"
             }
           ],
           "limitations": []

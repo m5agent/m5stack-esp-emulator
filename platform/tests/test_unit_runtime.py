@@ -85,6 +85,21 @@ class UnitRuntimeContractTests(unittest.TestCase):
         }])
         self.assertEqual(attachment["unit_id"], "dof9")
 
+    def test_cardputer_adv_native_units_use_the_custom_connector(self):
+        units = [
+            {"id": unit_id, "unit_id": unit_id, "port_id": "custom"}
+            for unit_id in ("joystick2", "env-iii", "tof4m", "cardkb")
+        ]
+        inventory = {unit["id"]: unit for unit in self.registry.inventory("cardputer-adv")["units"]}
+        for attachment in self.registry.attachments("cardputer-adv", "esp32sim", units):
+            with self.subTest(unit=attachment["unit_id"]):
+                self.assertEqual(attachment["pins"], {"yellow": 2, "white": 1})
+                self.assertEqual(inventory[attachment["unit_id"]]["host_admission"]["port_ids"], ["custom"])
+        with self.assertRaises(UnitError) as caught:
+            self.registry.attachments("cardputer-adv", "esp32sim", [{**units[0], "port_id": "ext"}])
+        self.assertEqual((caught.exception.code, caught.exception.status), ("units_not_supported", 409))
+        self.assertIn("port_id=custom", str(caught.exception))
+
     def test_native_port_a_reservations_match_shared_nets(self):
         def port_a(host):
             port = next((row for row in host["ports"] if row["id"] == "port-a"), None)

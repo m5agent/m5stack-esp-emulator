@@ -187,6 +187,28 @@ Core2 AWS 原版的最终显示复验通过，但串口中的 BMI270 加速度/�
 
 ## 已关闭缺口
 
+### I2C-01：ACK 校验失败后缺少 STOP 完成
+
+**FIXED（virtual-device validation）。** 2026-12-11 的 Cardputer-ADV
+PORT.CUSTOM 复验发现 esp32sim 的 I²C 主控在 `ack_check_en` 的写入命令收到
+不匹配 ACK 时只置 `I2C_NACK_INT` 并中止命令队列，没有生成 ESP32-S3 TRM
+§27.4.9（`ack_check_en`）所述由控制器发出的 STOP，因此也没有该 STOP 的
+`TRANS_COMPLETE`（§27.6）。驱动看不到总线释放后的完成事件，残留的读事务
+状态会跨事务泄漏；CardKB v1.1 在同一条错地址读之后进入原版
+`i2c_master_probe()` 时触发 `StoreProhibited`（PC `0x4214edeb`，
+EXCVADDR `0x00200002`）。
+
+修复（esp32sim `1f556777`）：NACK 之后按 `SCL_STOP_SETUP`/`SCL_STOP_HOLD`
+的时延完成控制器自发的 STOP，期间 `BUS_BUSY` 保持，完成时释放已寻址设备
+并置 `TRANS_COMPLETE`；ACK 错误之后的数据命令不再执行。`esp-periph` 单测
+`checked_ack_mismatch_ends_the_sequence_with_a_stop` 覆盖 NACK 与完成位的
+时序分离，CLI 回归改为期望 `NACK | TRANS_COMPLETE`。原版 UIFlow2 v2.5.5
+的“错地址读 → `CardKBUnit` 扫描”重放通过（键码 65、版本 1，无复位）。
+上游 v5.5.5 `i2c_master` 的残留读状态缺陷与迟到的 `TRANS_COMPLETE` 跨核
+竞态仍由 `83b6b876` 记录，修补版固件与真机重现为 NOT RUN。
+[证据](evidence/2026-12-11-cardputer-adv-units/README.md) ·
+[台账](validation-ledger.md#2026-12-11-cardputer-adv-portcustom-unit)
+
 ### Tab5：PPA 填充输出格式
 
 **FIXED（virtual-device validation）。** 原版 M5TabOS 0.9.2 的 P4 PPA 自检在旧
