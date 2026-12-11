@@ -3,7 +3,7 @@
 The stock UIFlow2 2.5.5 app supplies the Unit drivers. The Device Service
 live-program bootstrap changes the filesystem to run the
 [guest probe](../../uiflow2/cardputer_adv_units/main.py) over USB Serial/JTAG.
-The [2.5.5 ADV board definition](https://github.com/m5stack/uiflow-micropython/blob/bc51a63d03ec50b9e0df1ecc4fdc509a218f6e92/m5stack/boards/M5STACK_CardputerADV/mpconfigboard.h)
+The [2.5.5 ADV board definition](https://github.com/m5stack/uiflow-micropython/blob/a61a29409f09f1f4bebae05e15c4bd6dcc4956b6/m5stack/boards/M5STACK_CardputerADV/mpconfigboard.h)
 maps hardware I2C0 to SDA G2 and SCL G1. The HY2.0-4P connector is PORT.CUSTOM.
 The EXT header on SDA G8 and SCL G9 shares the keyboard, IMU and codec bus.
 [Official pin map](https://docs.m5stack.com/en/core/Cardputer-Adv)
@@ -49,14 +49,11 @@ panel pixels, the firmware and runtime identities, ZIP capture before
 that probing from EXT leaves the four Grove Units unreachable while the
 onboard keyboard still ACKs on G8/G9.
 
-Do not use `readfrom()` at a missing address as the wrong-address negative
-control. The stock v2.5.5 image carries an ESP-IDF v5.5.5 `i2c_master`
-defect that leaves read state behind after an address NACK and then stores
-one FIFO byte through a stale stack pointer at the next completed
-transaction; espressif/esp-idf fixed it in
-[83b6b876](https://github.com/espressif/esp-idf/commit/83b6b87669e4caf54dde9f641d64f9afebc563c2).
-Zero-byte writes use `i2c_master_probe()` and keep that path out. The
-[evidence note](../../../docs/evidence/2026-12-11-cardputer-adv-units/README.md#首轮诊断)
-keeps the FAIL.
+The address-only checks exercise the stock `i2c_master_probe()` path. An
+earlier CardKB session faulted after a wrong-address read. The
+[evidence note](../../../docs/evidence/2026-12-11-cardputer-adv-units/README.md#首轮诊断与模型修正)
+records the missing I²C NACK STOP completion in the model, its TRM-based
+fix in the runtime, the now passing read-then-scan replay, and the upstream
+v5.5.5 driver weakness that remains a silicon-side `NOT RUN`.
 
 [Validation receipt](../../../docs/evidence/2026-12-11-cardputer-adv-units/summary.json)

@@ -37,27 +37,32 @@ Wi-Fi/BLE 共存对照均通过。另用锁定 ESP-IDF v5.5.5 STA ELF 验证 WPA
 
 **Virtual-device validation。** 官方 UIFlow2 v2.5.5 下载 SHA-256
 `4aec480e7253d11447dec99df56e60e1d79133cf7fc5ca3424357a67e738a0e7`，运行时
-`ec58826c8330997f28b0d880a8f8d42f4a928659`，二进制
-SHA-256 `77778eb238364956bdc700a7c9e55c9bb7218ba7248bb99570ea6df1971765eb`。
+`34b906aac13746f58440e2ad27d3a2b67a12da5c`，二进制
+SHA-256 `73e4d539f14bfb5aa8bf14498a9d0f5b609f033dc06f3db2b4a64913deb7c9c6`。
 官方驱动通过 I²C0、SDA G2/SCL G1 回读四种 Unit 的两组输入，共八个
 挂载会话。错地址和另一个无 Unit 会话的五个默认地址均得到探测
-NACK。四对面板帧的像素摘要随输入变化。九份 ZIP 均在 `purge=0`
-停机前取得，可变 Flash 均已释放。
+NACK。四对面板帧的像素摘要随输入变化。九个会话的 ZIP 均在
+`purge=0` 停机前取得，可变 Flash 均已释放。
 
-首轮 CardKB 两次皆在错地址读返回 `OSError(259)` 后、扫描到
-`0x5f` 的 ACK 探测完成时发生 `StoreProhibited` 并复位，该恢复
-路径仍为 FAIL。根因是原版 ESP-IDF v5.5.5 `i2c_master` 的残留读
-状态：读 NACK 后 `contains_read`、`read_buf_pos`、`read_len_static`
-未复位，而 `i2c_master_probe()` 只在栈上建立 START/STOP 两项
-`i2c_ops`，接收 ISR 的 `else` 分支仍按下标 2 越界取指针，经
-`i2c_ll_read_rxfifo()` 写入垃圾地址 `0x00200002`（`s8i a10, a8, 0`
-@ `0x4214edeb`）。上游 `83b6b87669e4caf54dde9f641d64f9afebc563c2`
-（2026-10-09）已修复，v5.5.5 标签不含。结论为 stock 固件驱动
-缺陷，不记运行时模型缺口；模拟 I²C0 只返回驱动请求的 NACK、ACK
-与 TRANS_COMPLETE，未伪造接收字节或完成状态。带修复固件的复跑
-与真机重现为 NOT RUN。实体硬件、浏览器来宾和实时 Unit 输入为
+首轮两个 CardKB 会话在错地址读返回 `OSError(259)` 后、扫描到
+`0x5f` 的 ACK 探测完成时发生 `StoreProhibited` 并复位
+（PC `0x4214edeb`，EXCVADDR `0x00200002`）。复验确认它由两层原因
+叠加：原版 ESP-IDF v5.5.5 `i2c_master` 读 NACK 后保留
+`contains_read`、`read_buf_pos`、`read_len_static`，而
+`i2c_master_probe()` 只在栈上建立 START/STOP 两项 `i2c_ops`，接收
+ISR 的 `else` 分支按下标越界取指针（上游 `83b6b876`，2026-10-09，
+在启用中断前清除残留 raw 中断和读状态；v5.5.5 不含）；同时模型在
+地址 NACK 时只置 `NACK_INT` 并中止命令队列，没有按 ESP32-S3 TRM
+§27.4.9 生成控制器自发的 STOP，因此缺少该 STOP 的
+`TRANS_COMPLETE`（§27.6），残留读状态才留到下一次探测。按 TRM 修正
+模型后（fork `1f556777`），`readfrom(0x60, 1)` 后运行官方
+`CardKBUnit` 的可重放会话通过：读到键码 65、版本 1，无 panic、无
+复位，`purge=0` 释放 Flash。故首轮 FAIL 记为已关闭的运行时模型
+缺口，不再作为原版固件在该路径必然失败的证据；上游 v5.5.5 缺陷与
+迟到的 `TRANS_COMPLETE` 跨核竞态仍由上游提交记录，修补版固件与
+真机重现为 NOT RUN。实体硬件、浏览器来宾和实时 Unit 输入为
 NOT RUN。
-[原版固件、I²C 收发、逐会话帧及失败根因](evidence/2026-12-11-cardputer-adv-units/README.md)
+[原版固件、I²C 收发、逐会话帧与模型缺口根因](evidence/2026-12-11-cardputer-adv-units/README.md)
 
 ## 2026-12-11 C6 BLE 路由与 RFPLL 电荷泵
 

@@ -16,13 +16,13 @@
     "url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000000936/2122949439364481025/bin/2122949439364481026.bin",
     "archive_sha256": "4aec480e7253d11447dec99df56e60e1d79133cf7fc5ca3424357a67e738a0e7",
     "idf_version": "v5.5.5-dirty",
-    "official_driver_source_commit": "bc51a63d03ec50b9e0df1ecc4fdc509a218f6e92",
+    "official_driver_source_commit": "a61a29409f09f1f4bebae05e15c4bd6dcc4956b6",
     "normalized_flash_sha256": "c3802c073f0549606bf7f4610cbfbb0c86d0effa4311477923d9ccf2d7baa81c",
     "live_program_bootstrap_flash_sha256": "5dd3dd2128f7d60a5a9191f5237fdf13e82ae8ba7d1165c1c5c01ce70b89f055"
   },
   "runtime": {
-    "runtime_commit": "ec58826c8330997f28b0d880a8f8d42f4a928659",
-    "runtime_binary_sha256": "77778eb238364956bdc700a7c9e55c9bb7218ba7248bb99570ea6df1971765eb",
+    "runtime_commit": "34b906aac13746f58440e2ad27d3a2b67a12da5c",
+    "runtime_binary_sha256": "73e4d539f14bfb5aa8bf14498a9d0f5b609f033dc06f3db2b4a64913deb7c9c6",
     "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
     "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7"
   },
@@ -42,12 +42,12 @@
       "device": "cardputer-adv",
       "unit": "joystick2",
       "verdict": "PASS",
-      "session_id_sha256": "243cd1635e60f97723e0e77622a8d8178046610138c4a9b7474cd1b056acb2c8",
+      "session_id_sha256": "212e1e4e23549df41911073ab126b62d68bd158b1fe730eb325f4ec8e4d999c6",
       "stock_flash_sha256": "c3802c073f0549606bf7f4610cbfbb0c86d0effa4311477923d9ccf2d7baa81c",
       "bootstrapped_flash_sha256": "5dd3dd2128f7d60a5a9191f5237fdf13e82ae8ba7d1165c1c5c01ce70b89f055",
       "program_source_sha256": "e9b6ff2e6276dee274feb5f68a062c7f55eeaf0c8852836704298a27a5f08105",
-      "runtime_commit": "ec58826c8330997f28b0d880a8f8d42f4a928659",
-      "runtime_binary_sha256": "77778eb238364956bdc700a7c9e55c9bb7218ba7248bb99570ea6df1971765eb",
+      "runtime_commit": "34b906aac13746f58440e2ad27d3a2b67a12da5c",
+      "runtime_binary_sha256": "73e4d539f14bfb5aa8bf14498a9d0f5b609f033dc06f3db2b4a64913deb7c9c6",
       "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
       "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
       "markers": [
@@ -101,11 +101,11 @@
       "nack_address_phase": [
         "0x64"
       ],
-      "serial_sha256": "a21a7b13a9c7b1a520ab3f4874e1fe5aca8ec46ce019c38feeccdb13abe5e01c",
-      "controller_log_sha256": "39f8424eb60faa8c16566f3bb3b104b15fcaf2640d4717747e89d5d735f6fc5b",
+      "serial_sha256": "b8696304217a5ed8612340bfb94980cd61da316a3438197759308cebcc346619",
+      "controller_log_sha256": "dc3d6849dbc29431e054b1a21a8efdb69ba18d27151b115c7872ed43fd39f2fb",
       "frame_sha256": "1904ba5f511aaaaecb0934bcc1bda5a773fb0f7f5461187da8a7ee041f170def",
       "frame_rgb_sha256": "36445a477867c13b738343f2ebd60002d36c98701ad04aa33f44917065748203",
-      "zip_sha256": "32d9b872182d3352ffbce49b973595b2854326b8ca7da77e4df222858c6b89f6",
+      "zip_sha256": "aa397c78c9499da9c51c22e273f52889cb146f3e5835f3648b7511635d333cab",
       "terminal_state": "stopped",
       "flash_retained": false,
       "guest_reset": false
@@ -120,12 +120,12 @@
       "device": "cardputer-adv",
       "unit": "joystick2",
       "verdict": "PASS",
-      "session_id_sha256": "6fdade782ad3b226745e0b77735cec6c029c0d6b815e6aaa9dd57bee59c2a240",
+      "session_id_sha256": "3f2ae59d66d970ea438608debb81ec580ccfb6a2e0b4a89e2584bbaaef8e0456",
       "stock_flash_sha256": "c3802c073f0549606bf7f4610cbfbb0c86d0effa4311477923d9ccf2d7baa81c",
       "bootstrapped_flash_sha256": "5dd3dd2128f7d60a5a9191f5237fdf13e82ae8ba7d1165c1c5c01ce70b89f055",
       "program_source_sha256": "22bf6cc2983934465ce59e2ba8a3c2b01696f035675f7edd0295eec9252aeb15",
-      "runtime_commit": "ec58826c8330997f28b0d880a8f8d42f4a928659",
-      "runtime_binary_sha256": "77778eb238364956bdc700a7c9e55c9bb7218ba7248bb99570ea6df1971765eb",
+      "runtime_commit": "34b906aac13746f58440e2ad27d3a2b67a12da5c",
+      "runtime_binary_sha256": "73e4d539f14bfb5aa8bf14498a9d0f5b609f033dc06f3db2b4a64913deb7c9c6",
       "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
       "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
       "markers": [
@@ -179,11 +179,11 @@
       "nack_address_phase": [
         "0x64"
       ],
-      "serial_sha256": "55fb8939e351de5572367254b49c80e3012245b6123436032d6274a7b5609bf9",
-      "controller_log_sha256": "b005f55dd91e90f5e3959a4c489f58c5d6dbc00c9d66d80015de69acd39e18ae",
+      "serial_sha256": "5dffa5ad089deb760a7e0a5a351a9c5e53133a6a1b7ad8850eb5b397ff4d51bb",
+      "controller_log_sha256": "20f585dfd1829cfdd6acb3c62164dfec97ebd0c3f4b9f1816303cadedf34603b",
       "frame_sha256": "2bb98510a01202f90573ba9f7b710257f47ba6b6a5fafd2a84fc42e83752b984",
       "frame_rgb_sha256": "3c7e49312b3754ae3a21b5bfa6af0892710af0c93a42a2b58a055de93cf81171",
-      "zip_sha256": "0f831eb1f9d18f9a4bb4f6973d50246ca195578967a8c50d56e2b766b9f4e4c7",
+      "zip_sha256": "c671bd0c4f8b5056849eeb6c569aec42a6b253a9d324a0fcf9b98f33f6c12193",
       "terminal_state": "stopped",
       "flash_retained": false,
       "guest_reset": false
@@ -198,12 +198,12 @@
       "device": "cardputer-adv",
       "unit": "env-iii",
       "verdict": "PASS",
-      "session_id_sha256": "025bfe45a3da944de470693934fff3490b31c26b5d8c7f8eadbd61c34222d4f5",
+      "session_id_sha256": "3e4eaf0d33e99bf264c7f261ce29088e6f25eb2bd591c9509351e1590277fcb6",
       "stock_flash_sha256": "c3802c073f0549606bf7f4610cbfbb0c86d0effa4311477923d9ccf2d7baa81c",
       "bootstrapped_flash_sha256": "5dd3dd2128f7d60a5a9191f5237fdf13e82ae8ba7d1165c1c5c01ce70b89f055",
       "program_source_sha256": "c3249e06b0ca2fb7f87571ef2403da4c39c3ac75d17af4176d3facc8f7e31d7e",
-      "runtime_commit": "ec58826c8330997f28b0d880a8f8d42f4a928659",
-      "runtime_binary_sha256": "77778eb238364956bdc700a7c9e55c9bb7218ba7248bb99570ea6df1971765eb",
+      "runtime_commit": "34b906aac13746f58440e2ad27d3a2b67a12da5c",
+      "runtime_binary_sha256": "73e4d539f14bfb5aa8bf14498a9d0f5b609f033dc06f3db2b4a64913deb7c9c6",
       "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
       "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
       "markers": [
@@ -264,11 +264,11 @@
         "0x45",
         "0x71"
       ],
-      "serial_sha256": "840a6ae4c2822ea0c6b7c3c5c21d3bc5f3471b3b3015799e52429fa293f9657b",
-      "controller_log_sha256": "4347f2806f6f6ac7baf5157b227a2535a615312054fc4c5683918e362bbb899b",
+      "serial_sha256": "6c33919dc6cbc5a9ee9186fc15769940eae5438782b801d0295c3df1af9a614a",
+      "controller_log_sha256": "d9727ba61c6db4f404c2a8a8b099473c8d4164e7f910bf66cc8fce4ed1886917",
       "frame_sha256": "9346645f0330da97c8e6bf92790dcf4855b6c16737f2734793d1cde395b9e33c",
       "frame_rgb_sha256": "378daed7b82f78dee8a755840bfe27dd17711d2a7509f227297be18d84fa4c8e",
-      "zip_sha256": "fce52db7d629df60821e6dc2a56228fac2d1861a8a9c7d457d4266f6b916b8d9",
+      "zip_sha256": "f015865f8babaefc1bb74982c955bae9cc74a8da1813ab0a432fc0ac607a9659",
       "terminal_state": "stopped",
       "flash_retained": false,
       "guest_reset": false
@@ -283,12 +283,12 @@
       "device": "cardputer-adv",
       "unit": "env-iii",
       "verdict": "PASS",
-      "session_id_sha256": "e07c0d53e39e74853213e2b546d2e0916c6affbf5c0d00d35556e3510fde70ac",
+      "session_id_sha256": "5996ce3414a2eb056833a30c559c4a17c7f66ff93b3cd8fe2777a6aa45a21f33",
       "stock_flash_sha256": "c3802c073f0549606bf7f4610cbfbb0c86d0effa4311477923d9ccf2d7baa81c",
       "bootstrapped_flash_sha256": "5dd3dd2128f7d60a5a9191f5237fdf13e82ae8ba7d1165c1c5c01ce70b89f055",
       "program_source_sha256": "1eb1cdbdf56b35ec8d63bd92a74e687114a4ccb95a5899d60c609f10c4a40406",
-      "runtime_commit": "ec58826c8330997f28b0d880a8f8d42f4a928659",
-      "runtime_binary_sha256": "77778eb238364956bdc700a7c9e55c9bb7218ba7248bb99570ea6df1971765eb",
+      "runtime_commit": "34b906aac13746f58440e2ad27d3a2b67a12da5c",
+      "runtime_binary_sha256": "73e4d539f14bfb5aa8bf14498a9d0f5b609f033dc06f3db2b4a64913deb7c9c6",
       "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
       "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
       "markers": [
@@ -349,11 +349,11 @@
         "0x45",
         "0x71"
       ],
-      "serial_sha256": "06ea9666e7ffbb7f1717a8117efa0a8e1e1ea98d0b41816b6eabd98b4701f0ad",
-      "controller_log_sha256": "f8774a78aaee50d510aa1e172bd6f2c9ddd9d115ad1cdc8f43ff23d84da4e001",
+      "serial_sha256": "685c8b6f3d91c8ac370661560c4e630b1f683aa09a1bc2ad3caafcf39aed1cf9",
+      "controller_log_sha256": "3bf34165bc8eed5876bd543dc7096dbc7eaf395b467cd7218049f233c66f283e",
       "frame_sha256": "f065e9d65256b0a14ac7873b8a9449c2ab7075a363bcb0a144ca2f6495ecab21",
       "frame_rgb_sha256": "e1ec086e841db40de6ba58b7b40009c06c56752fefb8ec96752200683d232780",
-      "zip_sha256": "099b36581bc48b262781cc256d0faa242aa855d8c9d60c9c6259cb76180da175",
+      "zip_sha256": "fc7f38611727a19e06b9c2abf31200624360865d9ebb62fdbbf1c1a1d34b850a",
       "terminal_state": "stopped",
       "flash_retained": false,
       "guest_reset": false
@@ -367,12 +367,12 @@
       "device": "cardputer-adv",
       "unit": "tof4m",
       "verdict": "PASS",
-      "session_id_sha256": "076854e16ad59c3045d8ec09b58cfbcdba41223816afa45053d8f7aa98b54b85",
+      "session_id_sha256": "d35aa73253a54c72cac2929521c8ff11a1396065f681569a7034410d63ac403a",
       "stock_flash_sha256": "c3802c073f0549606bf7f4610cbfbb0c86d0effa4311477923d9ccf2d7baa81c",
       "bootstrapped_flash_sha256": "5dd3dd2128f7d60a5a9191f5237fdf13e82ae8ba7d1165c1c5c01ce70b89f055",
       "program_source_sha256": "5a5f0542447f263dfd10d402babb2946a28a105f0fbe3a9618bbf2ff1f3ff1f6",
-      "runtime_commit": "ec58826c8330997f28b0d880a8f8d42f4a928659",
-      "runtime_binary_sha256": "77778eb238364956bdc700a7c9e55c9bb7218ba7248bb99570ea6df1971765eb",
+      "runtime_commit": "34b906aac13746f58440e2ad27d3a2b67a12da5c",
+      "runtime_binary_sha256": "73e4d539f14bfb5aa8bf14498a9d0f5b609f033dc06f3db2b4a64913deb7c9c6",
       "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
       "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
       "markers": [
@@ -442,11 +442,11 @@
         "0x2a",
         "0x29"
       ],
-      "serial_sha256": "ce605894b66e83a45b3debef4fa6b5e1e41fbad607d03342405b09b1a29a3432",
-      "controller_log_sha256": "f2a8857037a51430b5e9f00ef86832ecd6c4259eab5ee4e4c3a6a133a4be953f",
+      "serial_sha256": "33067053c01169b865cc32b11db12cfc371b26d68328f37e96afc549d10ae4b9",
+      "controller_log_sha256": "4606928a3744e2087625291ff9fa6a61d0e429771413150cd38318b020b239d1",
       "frame_sha256": "fb7b64607a95b45b5a93d649b6d41176ab8b68182a358b095659762ec8f4a995",
       "frame_rgb_sha256": "9e67aa6ed992ec3799e7b8493003995d210ea8efa0cba72cef2c49f2c585056a",
-      "zip_sha256": "8888eb670319ff5ccab63f066097af3faf3cb7ff9f649250c1614ae94bf31dff",
+      "zip_sha256": "a354dd892089dc115b4eaaf943d820d26f3be2416889daf2de08c0565727937d",
       "terminal_state": "stopped",
       "flash_retained": false,
       "guest_reset": false
@@ -460,12 +460,12 @@
       "device": "cardputer-adv",
       "unit": "tof4m",
       "verdict": "PASS",
-      "session_id_sha256": "b8ca6ac058cdfb596e43b170f871567f180e734e902f2829c1cb43ab79f4809d",
+      "session_id_sha256": "6b09a02358e21de84331a36f3294ab47715cc9c8f8f8c97eedad60ef3867fc9d",
       "stock_flash_sha256": "c3802c073f0549606bf7f4610cbfbb0c86d0effa4311477923d9ccf2d7baa81c",
       "bootstrapped_flash_sha256": "5dd3dd2128f7d60a5a9191f5237fdf13e82ae8ba7d1165c1c5c01ce70b89f055",
       "program_source_sha256": "36e77248ad4d2287848ff00e7a28ee76af2d23613c4d88a20c46def03ac2511d",
-      "runtime_commit": "ec58826c8330997f28b0d880a8f8d42f4a928659",
-      "runtime_binary_sha256": "77778eb238364956bdc700a7c9e55c9bb7218ba7248bb99570ea6df1971765eb",
+      "runtime_commit": "34b906aac13746f58440e2ad27d3a2b67a12da5c",
+      "runtime_binary_sha256": "73e4d539f14bfb5aa8bf14498a9d0f5b609f033dc06f3db2b4a64913deb7c9c6",
       "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
       "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
       "markers": [
@@ -535,11 +535,11 @@
         "0x2a",
         "0x29"
       ],
-      "serial_sha256": "35eb3f8ea8876691021d56ccf275d227de25ad5347cae90f8a7147391a10462a",
-      "controller_log_sha256": "45ee7deec7ff843bcd45f0ee252119be1b121ed1e5f69ba570314e225c703c71",
+      "serial_sha256": "4e91b6764c0c7c47e72aa8e3b7a189794330c7abd06f41947094772f044ecd8d",
+      "controller_log_sha256": "d68ada19aa55db182f132016980f783f25275ebdf25e0aeac122340b2720b76c",
       "frame_sha256": "18e79f98fc258f80c2a6671c9c8fb1faae8705db0c3d736defe998e301bb3ead",
       "frame_rgb_sha256": "be3f7d03bba4d95a9ae32013d18a511997838a3e396b799c44b5f714ca3e8c25",
-      "zip_sha256": "5fc99e9fc82ab48d07ad72b21b9c36eeec5ddbe396e7a8e5170d4f97ea1bccfd",
+      "zip_sha256": "1ce5bc8379ad85cf06bd93d8ef063e9bdc90b24dfaf57be290d50c7b372fb1b4",
       "terminal_state": "stopped",
       "flash_retained": false,
       "guest_reset": false
@@ -552,12 +552,12 @@
       "device": "cardputer-adv",
       "unit": "cardkb",
       "verdict": "PASS",
-      "session_id_sha256": "759fe4c96dd001b8674a8413e4610a9164096b159b9b79fc1f2eeedfe7b59c27",
+      "session_id_sha256": "ab5ea201c9332ef940b61eb0b484a1ddb15b3b95d35c3a986f7337b32298bd83",
       "stock_flash_sha256": "c3802c073f0549606bf7f4610cbfbb0c86d0effa4311477923d9ccf2d7baa81c",
       "bootstrapped_flash_sha256": "5dd3dd2128f7d60a5a9191f5237fdf13e82ae8ba7d1165c1c5c01ce70b89f055",
       "program_source_sha256": "87149b6d618b11f3382b04e99477428e56eb8957525d467c24947641c7babd10",
-      "runtime_commit": "ec58826c8330997f28b0d880a8f8d42f4a928659",
-      "runtime_binary_sha256": "77778eb238364956bdc700a7c9e55c9bb7218ba7248bb99570ea6df1971765eb",
+      "runtime_commit": "34b906aac13746f58440e2ad27d3a2b67a12da5c",
+      "runtime_binary_sha256": "73e4d539f14bfb5aa8bf14498a9d0f5b609f033dc06f3db2b4a64913deb7c9c6",
       "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
       "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
       "markers": [
@@ -599,11 +599,11 @@
       "nack_address_phase": [
         "0x60"
       ],
-      "serial_sha256": "19e4367d5b1c0842ef4eeb6f4d05614888125a8a42fa0ab3e6d5d29afd72becb",
-      "controller_log_sha256": "e5d44fc309c5badb63aef14d58d427d2d8132c995480220a214949c35fec23c3",
+      "serial_sha256": "c030bda863c4823986d48a8c1f31a7a695cd28789063af10c3da2e1355530730",
+      "controller_log_sha256": "c1be46d891d7b843584b098e531cd392301d639e23a1780430e00225cb951906",
       "frame_sha256": "58d201528ac28a6ca10c7546bd905b7ee58b5dbb25e9b8798dc4afa851d4546a",
       "frame_rgb_sha256": "17a4b4d62cdf7b845fcd45e984fe0c870e748c59517624de663346d383923657",
-      "zip_sha256": "8c9672a6e3047d71597476237b166eb84bdbe1b3461dfdcccdfe74e13b482374",
+      "zip_sha256": "3fd7c8c872636501828ea7a457d10f3b2e0bf12efbefcfe83ef0aa4419da3ac4",
       "terminal_state": "stopped",
       "flash_retained": false,
       "guest_reset": false
@@ -616,12 +616,12 @@
       "device": "cardputer-adv",
       "unit": "cardkb",
       "verdict": "PASS",
-      "session_id_sha256": "fce4b613b4146aabb0226e3bcb48019f0aa6190e3642e674ed8168ad77798ad5",
+      "session_id_sha256": "d3ef896740a0c700dfed120fcd46a30b30c2e86a8a1b90137037816b2748526b",
       "stock_flash_sha256": "c3802c073f0549606bf7f4610cbfbb0c86d0effa4311477923d9ccf2d7baa81c",
       "bootstrapped_flash_sha256": "5dd3dd2128f7d60a5a9191f5237fdf13e82ae8ba7d1165c1c5c01ce70b89f055",
       "program_source_sha256": "e845eee18295615cb6c94b54fa976404948abf0adb83dfe1d4ffd60c690e5cdc",
-      "runtime_commit": "ec58826c8330997f28b0d880a8f8d42f4a928659",
-      "runtime_binary_sha256": "77778eb238364956bdc700a7c9e55c9bb7218ba7248bb99570ea6df1971765eb",
+      "runtime_commit": "34b906aac13746f58440e2ad27d3a2b67a12da5c",
+      "runtime_binary_sha256": "73e4d539f14bfb5aa8bf14498a9d0f5b609f033dc06f3db2b4a64913deb7c9c6",
       "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
       "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
       "markers": [
@@ -663,11 +663,11 @@
       "nack_address_phase": [
         "0x60"
       ],
-      "serial_sha256": "ef9b01a9cef715ab281bca23f64e1ae42e695ec0dae63b3b90bf29969c48c2b2",
-      "controller_log_sha256": "885d798e7ce12864629d9ab6e7d31aaafc4cbd1e3d461a9bcf2c37c3294f8617",
+      "serial_sha256": "1ce19cc683f4e0718bf2f9425d6586231caf43f61e395c65b0fad74665c7d980",
+      "controller_log_sha256": "bf6a95682aab1132f99fe88b63f6f6575accea9e0748fbc305b354aca0bf3ea8",
       "frame_sha256": "e2f87daef307f2f1dd8ae2b46bab45b2462b0b722bd458182b9a22161cc6ca80",
       "frame_rgb_sha256": "cd8e9309015d5c1ef512951b419857f9c9ec47d40cdc971d09525747060e4436",
-      "zip_sha256": "f63c8568d0fca4af1123e5fd2aa152cce5a1dd96e048dfb7bd92a04358583c01",
+      "zip_sha256": "b9048eaad5f0863f9a6e87da7805b0e749e6e8d45d8ef1d6932f36face4c2661",
       "terminal_state": "stopped",
       "flash_retained": false,
       "guest_reset": false
@@ -678,12 +678,12 @@
       "device": "cardputer-adv",
       "unit": "detached",
       "verdict": "PASS",
-      "session_id_sha256": "cc95f7c2de998f3881d013e0166e3312f9a3751716381f0da44b632218fcbbde",
+      "session_id_sha256": "efd7236f68edfbcd4e419cee5bad606715829584a10124dd9f67430c9819e97f",
       "stock_flash_sha256": "c3802c073f0549606bf7f4610cbfbb0c86d0effa4311477923d9ccf2d7baa81c",
       "bootstrapped_flash_sha256": "5dd3dd2128f7d60a5a9191f5237fdf13e82ae8ba7d1165c1c5c01ce70b89f055",
       "program_source_sha256": "86a12e6558c3416bef06bd2201b7473489b392ad6f519aafb238b03e39a74d6e",
-      "runtime_commit": "ec58826c8330997f28b0d880a8f8d42f4a928659",
-      "runtime_binary_sha256": "77778eb238364956bdc700a7c9e55c9bb7218ba7248bb99570ea6df1971765eb",
+      "runtime_commit": "34b906aac13746f58440e2ad27d3a2b67a12da5c",
+      "runtime_binary_sha256": "73e4d539f14bfb5aa8bf14498a9d0f5b609f033dc06f3db2b4a64913deb7c9c6",
       "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
       "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
       "markers": [
@@ -704,11 +704,11 @@
         "0x63",
         "0x70"
       ],
-      "serial_sha256": "fb2a2c39b7b026b645c95839a2aaac71b715dfc541e82e5f7c8c1b7e222d3cc8",
-      "controller_log_sha256": "dc2a3edf7d0e76bc393eefe301f2a7e51b6ee0ecdb4101a33bb43bd446dc2ea2",
+      "serial_sha256": "4cd79f38c02ce6a942cd585148c930cdb0683e9820abe1b1e953a4876fea63ac",
+      "controller_log_sha256": "dce5f62ec29e28a588650a86764ccbf906bb17fedb32478153f5c1be27f92baa",
       "frame_sha256": "643b780253502f307db231bd122f1b5f9d9db0c0b2e5d70972b4edf032f98937",
       "frame_rgb_sha256": "980c240fcf10b151c029b271c63f222f914f2197bd54f49ab14bd6ee4519c487",
-      "zip_sha256": "9d9ad51d5883fb7256d2ea6206ea01c79c0464f65d7f2c895e06a4faec2ebf01",
+      "zip_sha256": "d7eea0e4e4b37fdf96bbfb86a8ad636207e1bde89cc8a818b8ef827f295b6498",
       "terminal_state": "stopped",
       "flash_retained": false,
       "guest_reset": false
@@ -836,28 +836,176 @@
     }
   ],
   "raw_read_nack_then_scan": {
-    "verdict": "FAIL",
-    "cases": [
-      "cardkb-1",
-      "cardkb-2"
+    "verdict": "model_gap_closed",
+    "earlier_failing_cases": [
+      {
+        "case": "cardkb-1",
+        "verdict": "FAIL",
+        "reason": "cardkb_read_nack_then_scan_panic",
+        "markers": [
+          "ADV_UNIT_NACK 0x60 259",
+          "Guru Meditation Error: Core  1 panic'ed (StoreProhibited). Exception was unhandled.",
+          "PC 4214edeb",
+          "EXCVADDR: 00200002"
+        ],
+        "session_id_sha256": "7cba31cba57fead2e4648bca06919e50d89afd04311356641b689aee7c7b0878",
+        "program_source_sha256": "d1f8ccd12e1ba7bfcca994d8b4f01c0c7d94138bc66870c6dd84a2948b3c0822",
+        "serial_sha256": "3214829aca52e018e9d05db3a46bf7a49f90c6ac4da2838cea2f72ee422733ed",
+        "zip_sha256": "09f6693430f34a35d77a516440005660079b74d9bc7506c6cc8fb55746375724"
+      },
+      {
+        "case": "cardkb-2",
+        "verdict": "FAIL",
+        "reason": "cardkb_read_nack_then_scan_panic",
+        "markers": [
+          "ADV_UNIT_NACK 0x60 259",
+          "Guru Meditation Error: Core  1 panic'ed (StoreProhibited). Exception was unhandled.",
+          "PC 4214edeb",
+          "EXCVADDR: 00200002"
+        ],
+        "session_id_sha256": "a6f10251600fda502e55fe7e4f501ef6cc4e8ce8648c9d7ae84d2db5e92167ca",
+        "program_source_sha256": "4a97d034b93098a1e8feb1c840c4c052d428f7561814885b129c2a05239a682e",
+        "serial_sha256": "cd42d8df661425f5e23f495aa8fa15fe64e6210eb0eb0828a68a7017db11ba3f",
+        "zip_sha256": "efa2e36e31352b3b2761d82a534aa64e0297884f49a72faac2d631daba883e80"
+      },
+      {
+        "case": "detached-1",
+        "verdict": "FAIL",
+        "reason": "host_artifact_hash_normalization",
+        "markers": [
+          "ADV_UNIT_NACK 0x29 259",
+          "ADV_UNIT_NACK 0x44 259",
+          "ADV_UNIT_NACK 0x5f 259",
+          "ADV_UNIT_NACK 0x63 259",
+          "ADV_UNIT_NACK 0x70 259",
+          "MATRIX_PASS"
+        ],
+        "session_id_sha256": "53461615c8fae419da0eb433d50ff1be65c2efd10e9e8e0904881cb0cc1520a7",
+        "program_source_sha256": "91df7583e7c977ef1debe71f24eb48694d677d682826a94f3f8933f517ebdbe9",
+        "serial_sha256": "d03dbfe78ca276810c9c2dd064a5952fb37a83ff45dc7cc957634b8dae9f6e07",
+        "zip_sha256": "919550ba9421b3f787aeaad70ebfa801ac1e77693011ecbba752f377588b5edf"
+      },
+      {
+        "case": "env-iii-1",
+        "verdict": "FAIL",
+        "reason": "syntax",
+        "markers": [
+          "SyntaxError: *x must be assignment target"
+        ],
+        "session_id_sha256": "73a82b2ec7d8bdd61e985ce722627d75a347f5e5fbbc23790dfec36351c179be",
+        "program_source_sha256": "58de3a984b8995944ca36d6bd3bfcda2def63f2997d9bd7d674004607c30c20e",
+        "serial_sha256": "f2811f61b720d16fdea542f384c99326afaef13917ee1ea13e8c691a16a9482e",
+        "zip_sha256": "a3d56786d5da77670218b2e235c84bdada224fd09ac2ac18b6597317316a4a93"
+      },
+      {
+        "case": "env-iii-2",
+        "verdict": "FAIL",
+        "reason": "nack_errno_expectation",
+        "markers": [
+          "AssertionError: (69, OSError(259,))"
+        ],
+        "session_id_sha256": "a42cbcc24a5573b1ee893368d18108b3c65b003744fdb5b7d2164f5eb87aea26",
+        "program_source_sha256": "3ab6b5c6dee1e4cbc669c4fc148b1df6ce24ff0c01a5d8750ab6686255471f7d",
+        "serial_sha256": "5f295899e9d92edd4b5c1ad55ef317173c20867f9af92b44cd8e23af1c8d5b59",
+        "zip_sha256": "d2cdcb8589d88ba58379d412ddd6646c393d8998c866bed39530a0e8ddc7267c"
+      },
+      {
+        "case": "joystick2-1",
+        "verdict": "FAIL",
+        "reason": "syntax",
+        "markers": [
+          "SyntaxError: *x must be assignment target"
+        ],
+        "session_id_sha256": "4857ee21ee6196089d7284bc4a5f26da59025d13ff6b99b794fb8240e06ae20a",
+        "program_source_sha256": "b31d7be42031deab8ba7534191379fba03a81ae9935a77a6f4290d1d56e5b8aa",
+        "serial_sha256": "d327a32a3bd9b6bfe89702fec6509a28d540778606dc385e9fd8dae25574eb6b",
+        "zip_sha256": "413d75afe53f1c68c0144dda8ea3388d9d04c399a17b9596d9114a0334888300"
+      },
+      {
+        "case": "joystick2-2",
+        "verdict": "FAIL",
+        "reason": "syntax",
+        "markers": [
+          "SyntaxError: *x must be assignment target"
+        ],
+        "session_id_sha256": "3e64eec0a635be6f68de9f276fe06ac13f746c5098da9fd78aa0ef83b0f3654b",
+        "program_source_sha256": "849ecae02a258eeb24291bac07cfb1ba93b6ba5df017776c4c31a12796e0c68a",
+        "serial_sha256": "69ac68ff0f5f3bedf9b92ce62901b6259c577a0c90ed0965a5b873b4fc8dcdb1",
+        "zip_sha256": "f5e7c19999e2960608773eb3a0554201f668ac598e522fc8c0585f675ef97eb6"
+      },
+      {
+        "case": "tof4m-1",
+        "verdict": "FAIL",
+        "reason": "nack_errno_expectation",
+        "markers": [
+          "AssertionError: (42, OSError(259,))"
+        ],
+        "session_id_sha256": "ef46671ce51d95d1f9cb8d3aa0e69be84463b324c4951c7ddf59659e02bbdbe2",
+        "program_source_sha256": "05830a39317caf765615f3ed42e61a2a1c7c21570dca2a1ea319aeb99e213596",
+        "serial_sha256": "2f3dde67832f924a30903f01a76bbc2e6ff5adab3aecec9cfe429146a20f8349",
+        "zip_sha256": "e344b021a996883e0fef59090d3cb269525cc89fc3f1ccc0fb65d430490d30b1"
+      },
+      {
+        "case": "tof4m-2",
+        "verdict": "FAIL",
+        "reason": "nack_errno_expectation",
+        "markers": [
+          "AssertionError: (42, OSError(259,))"
+        ],
+        "session_id_sha256": "811e3b5182f032c718013cec9ceadc7d628d05a1166c344827c640129a740ff2",
+        "program_source_sha256": "7c420b02a83fc9c5f9cc9736266c30b1a32fefa2a3039c1ae5d35f6735a87429",
+        "serial_sha256": "4129bfeb5310f877eb9f67e7e29e2acbd574cfa5ad705f995795cd8b55a20c5c",
+        "zip_sha256": "c37734a8cf9a28da2d6972a1719b776079c97d08b0df88c8e3b860bdba5bf21f"
+      }
     ],
-    "sequence": "readfrom(0x60, 1) returned 0x103, then CardKBUnit constructor scanned and ACKed 0x5f",
+    "earlier_runtime_commit": "ec58826c8330997f28b0d880a8f8d42f4a928659",
     "exception": "StoreProhibited",
     "pc": "0x4214edeb",
     "exception_address": "0x00200002",
     "app_irom_segment_sha256": "12fb1b45c0cf52c751e59232aaede4048da494ef97e7478d774d4acd5d1423c5",
-    "stock_instruction": "s8i a10, a8, 0 after an I2C FIFO read; A11 is the I2C0 base 0x60013000",
-    "root_cause": "stock ESP-IDF i2c_master leaves contains_read/read_buf_pos/read_len_static set after an address NACK; i2c_master_probe builds only START/STOP in a two-entry stack array, so the receive ISR's else branch indexes ops[2]/ops[3] out of bounds and copies one FIFO byte to a garbage data pointer",
-    "idf_source": "components/esp_driver_i2c/i2c_master.c at tag v5.5.5 (s_i2c_read_command, i2c_isr_receive_handler, i2c_master_probe)",
+    "driver_finding": "ESP-IDF v5.5.5 i2c_master keeps contains_read/read_buf_pos/read_len_static after an address NACK, and i2c_master_probe builds only START/STOP in a two-entry stack array.",
+    "model_gap": "esp32sim aborted the command list on a checked ACK mismatch with only NACK_INT. ESP32-S3 TRM 27.4.9 ack_check_en generates NACK_INT and a STOP condition, and TRM 27.6 raises TRANS_COMPLETE on STOP, so the missing completion left the stale read state for the next probe.",
+    "model_fix": "esp32sim 1f556777 completes the error STOP with STOP_SETUP/STOP_HOLD timing, keeps BUS_BUSY until it completes, releases the addressed peers and raises TRANS_COMPLETE",
+    "unit_test": "esp-periph/src/i2c.rs checked_ack_mismatch_ends_the_sequence_with_a_stop",
+    "replay_result": "cardkb-read-nack-then-scan",
     "upstream_fix": "83b6b87669e4caf54dde9f641d64f9afebc563c2",
     "upstream_fix_subject": "fix(i2c_master): clear stale raw interrupts before starting a transaction",
     "upstream_fix_date": "2026-10-09",
-    "gap_classification": "stock_firmware_defect_not_runtime_model_gap",
-    "scope": "The emulated I2C0 delivered only the NACK, ACK and TRANS_COMPLETE the driver requested and did not fabricate RX data or completion. A firmware carrying the upstream fix and a physical replay are NOT RUN."
+    "gap_classification": "runtime_model_gap_fixed; upstream_v5.5.5_weakness_documented_silicon_not_run",
+    "scope": "The earlier FAIL is attributed to the model gap and is no longer evidence that this stock firmware path necessarily faults. The upstream late-TRANS_COMPLETE cross-core race is recorded upstream only; a firmware carrying the fix and a physical replay are NOT RUN."
   },
   "not_run": [
     "physical hardware and electrical or optical measurements",
     "browser WASM guest",
-    "live Unit input and physical hot-plug"
-  ]
+    "live Unit input and physical hot-plug",
+    "firmware carrying the upstream 83b6b876 i2c_master fix",
+    "ESP32-S3 silicon reproduction of the late TRANS_COMPLETE race"
+  ],
+  "read_nack_replay": {
+    "case": "cardkb-read-nack-then-scan",
+    "sequence": "readfrom(0x60, 1) -> OSError(259), then the stock CardKBUnit constructor scans to 0x5f",
+    "verdict": "PASS",
+    "session_id_sha256": "3b6b7129327ef4d9533f0a79cc7e542e5ece190daf596b4ab770465de7ae1bb8",
+    "stock_flash_sha256": "4aec480e7253d11447dec99df56e60e1d79133cf7fc5ca3424357a67e738a0e7",
+    "bootstrapped_flash_sha256": "5dd3dd2128f7d60a5a9191f5237fdf13e82ae8ba7d1165c1c5c01ce70b89f055",
+    "program_source_sha256": "96100811d04dbc39579b7cf3197e16e6805859be0526397a1f281ba8b1d9d53a",
+    "runtime_commit": "34b906aac13746f58440e2ad27d3a2b67a12da5c",
+    "runtime_binary_sha256": "73e4d539f14bfb5aa8bf14498a9d0f5b609f033dc06f3db2b4a64913deb7c9c6",
+    "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+    "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+    "markers": [
+      "ADV_CRASH_BUS 24 I2C(0, scl=1, sda=2, freq=100000, timeout=50000)",
+      "ADV_CRASH_READ60_NACK 259",
+      "ADV_CRASH_ALIVE",
+      "ADV_CRASH_KEY 65",
+      "ADV_CRASH_FW 1",
+      "MATRIX_PASS"
+    ],
+    "serial_sha256": "fe8b9eb9a4e31535db0ef463817b389b81685fa83424c688648604da68077eb6",
+    "controller_log_sha256": "e16126b99b4f66d60320cde9d7dc98059248b208c668ed54a621137773a1ff53",
+    "zip_sha256": "f7bb54b535db9aa566cf950cc7bdc222429fc4c578d383dc902cfd38f4fcdd55",
+    "terminal_state": "stopped",
+    "flash_retained": false,
+    "guest_reset": false
+  }
 }

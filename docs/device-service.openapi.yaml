@@ -5825,7 +5825,8 @@ components:
           description: >
             With i2c-unit, esp32sim supports distinct-address modeled units on
             the Grove I2C route. Cardputer-ADV uses port_id custom with SDA G2
-            and SCL G1. Unit runtime profiles list supported connectors. With i2c-pahub,
+            and SCL G1. Requests with port_id ext return 409 units_not_supported.
+            Unit runtime profiles list supported connectors. With i2c-pahub,
             children on separate PaHub channels can share an address. Runtimes
             with only port-a-unit support a single attachment on Core2 or CoreS3.
             Address conflicts return 409. The Dual Kmeter variant is excluded.
