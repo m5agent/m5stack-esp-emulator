@@ -482,7 +482,7 @@
       "injection": [
         "device-service-input"
       ],
-      "data_plane": "Tab5 native ST7123 single-contact taps, holds and drags through HP I2C1 0x55 and GPIO23 interrupt, with guest reads of contact, motion, refresh and release reports",
+      "data_plane": "Tab5 native ST7123 single-contact press and release reach the guest through HP I2C1 address 0x55 and GPIO23 interrupt. Hold and drag evidence is retained for the historical backend.",
       "tested_devices": [
         "tab5"
       ],
@@ -730,14 +730,15 @@
       "status": "simulated",
       "injection": [
         "guest-i2c-expander-output",
+        "guest-i2c-rtc-alarm",
         "session-reset"
       ],
-      "data_plane": "Qualified ST7123 board only: HP I2C1 U7 P4 output asserts the virtual chip EN hold; session reset recreates the board with EN released. Native esp32sim also couples the 0x44 P4 standby output and RX8130 alarm to modeled SoC power; see the archived Arduino wakeup case.",
+      "data_plane": "Native esp32sim routes the HP I2C1 PI4IOE 0x44 port 4 standby output and RX8130 alarm through the modeled power latch. The archived Arduino timerSleep(rtc_time_t) case observes a power-on reset after the external RTC alarm. The ST7123 virtual EN hold/reset case belongs to the historical backend.",
       "tested_devices": [
         "tab5"
       ],
       "evidence": [
-        "https://github.com/m5agent/m5stack-firmware-archive/blob/9803a2ebb182082470cf9bc8485822e93bfd5a8e/devices/tab5/arduino-docs/wakeup-1/firmware.json"
+        "https://github.com/m5agent/m5stack-firmware-archive/blob/9803a2ebb182082470cf9bc8485822e93bfd5a8e/devices/tab5/arduino-docs/wakeup-2/firmware.json"
       ]
     },
     "ethernet-emac-ip101gri": {
@@ -3021,9 +3022,24 @@
         "https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/486/Sch_Core2_v1.1_2023-07-20.pdf"
       ],
       "components": [
-        {"id": "port-a-joystick2", "model": "unit-joystick2", "bus": "port-a", "compatibility": "Optional native session attachment"},
-        {"id": "port-a-ncir2", "model": "unit-ncir2", "bus": "port-a", "compatibility": "Optional native session attachment"},
-        {"id": "port-a-4relay", "model": "unit-4relay", "bus": "port-a", "compatibility": "Optional native session attachment"},
+        {
+          "id": "port-a-joystick2",
+          "model": "unit-joystick2",
+          "bus": "port-a",
+          "compatibility": "Optional native session attachment"
+        },
+        {
+          "id": "port-a-ncir2",
+          "model": "unit-ncir2",
+          "bus": "port-a",
+          "compatibility": "Optional native session attachment"
+        },
+        {
+          "id": "port-a-4relay",
+          "model": "unit-4relay",
+          "bus": "port-a",
+          "compatibility": "Optional native session attachment"
+        },
         {
           "id": "pmic",
           "model": "axp2101",

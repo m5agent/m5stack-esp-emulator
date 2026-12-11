@@ -64,4 +64,9 @@ cover the virtual digital data path. Sensor accuracy, IP2326 analog behavior,
 expander IRQ delivery and separately selected Tab5 panel variants need their
 own tests.
 
+The separate [archived wakeup-2 case](https://github.com/m5agent/m5stack-firmware-archive/blob/9803a2ebb182082470cf9bc8485822e93bfd5a8e/devices/tab5/arduino-docs/wakeup-2/firmware.json)
+pins its merged image, native runtime, board and replay command. Its oracle is
+a power-on reset at the next RX8130 minute alarm followed by a redraw of the
+original prompt. The dynamic RTC probe above exercises the calendar path.
+
 [archive]: https://github.com/m5agent/m5stack-firmware-archive/tree/9803a2ebb182082470cf9bc8485822e93bfd5a8e/devices/tab5/arduino-docs

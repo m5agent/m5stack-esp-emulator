@@ -297,6 +297,16 @@
       "test": "docs/evidence/2026-12-11-tab5-audio-sd/README.md",
       "evidence": "docs/evidence/2026-12-11-tab5-audio-sd/summary.json"
     },
+    "tab5-native-st7123": {
+      "device": "tab5",
+      "test": "docs/validation-ledger.md",
+      "evidence": "docs/evidence/2026-12-03-tab5-auto-panel/summary.json"
+    },
+    "tab5-native-standby-latch": {
+      "device": "tab5",
+      "test": "tests/firmware/tab5_native_board_state/README.md",
+      "evidence": "docs/validation-ledger.md"
+    },
     "tab5-native-gt911": {
       "device": "tab5",
       "test": "docs/validation-ledger.md",
@@ -854,6 +864,12 @@
     "tab5-native-sdmmc": [
       "sd-card"
     ],
+    "tab5-native-st7123": [
+      "touch-st7123"
+    ],
+    "tab5-native-standby-latch": [
+      "tab5-standby-latch"
+    ],
     "tab5-native-gt911": [
       "touch-gt911"
     ],
@@ -1367,6 +1383,8 @@
         "tab5-native-board-state",
         "tab5-native-audio",
         "tab5-native-sdmmc",
+        "tab5-native-st7123",
+        "tab5-native-standby-latch",
         "tab5-native-gt911",
         "tab5-native-hosted-wifi"
       ],
@@ -1714,7 +1732,8 @@
     "usb-host-p4-dwc": {"external": ["tab5-usb-msc-device-service"]},
     "tab5-standby-latch": {
       "external": [
-        "tab5-st7123-power-latch"
+        "tab5-st7123-power-latch",
+        "tab5-native-standby-latch"
       ]
     },
     "gpio-keyboard-matrix": {
@@ -2096,7 +2115,8 @@
     },
     "touch-st7123": {
       "external": [
-        "tab5-st7123"
+        "tab5-st7123",
+        "tab5-native-st7123"
       ]
     },
     "touch-gt911": {

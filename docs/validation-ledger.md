@@ -1659,6 +1659,14 @@ PaperS3 Factory V0.5 `d6733a0ca378f95335fa5fba4d4d992fb1dd97c17557b20e9aebfca08b
 均完成首帧、暂停/恢复与 Worker 回收。
 原生 15/15 与 11/11 记录属于独立执行路径。本次未部署正式文档或 Pages。
 
+## 2026-11-26 Tab5 原生待机锁存与 RTC 唤醒（归档补索引）
+
+Virtual-device validation。esp32sim `4e257b6b` 上的 Arduino
+`wakeup-2`（`40c88067…`）通过 HP I²C1 设置 RX8130 分钟闹钟，经 PI4IOE
+`0x44` P4 关断 P4，在 60.976 虚拟秒以 `POWERON` 重启并重绘提示。
+[固件和运行命令](https://github.com/m5agent/m5stack-firmware-archive/blob/9803a2ebb182082470cf9bc8485822e93bfd5a8e/devices/tab5/arduino-docs/wakeup-2/firmware.json) ·
+[闹钟、总线和复位记录](https://github.com/m5agent/agent-work-logs/blob/b2c5b12a4d45e63069a6d15e6393b0c60f72e1b6/records/esp32sim/2026-11-26-tab5-milestone-3/report.md#wake-paths)。
+
 ## 2026-11-26：Device Service 原生 esp32sim
 
 Virtual-device validation 使用 esp32sim `e374bdff519450cb3202b02cd5f40868a6961a38`，
