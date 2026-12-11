@@ -26,6 +26,13 @@ Wi-Fi/BLE 共存对照均通过。另用锁定 ESP-IDF v5.5.5 STA ELF 验证 WPA
 [固件、运行时、控制器、串口和抓包摘要](../tests/firmware/corematrix_backend_feasibility/native-station-summary.json) ·
 [复现命令](../tests/firmware/corematrix_backend_feasibility/README.md#native-wi-fi-sta)。
 
+独立复核在 `b13848b2` 重跑全部来宾与 C6 共存对照。目录共 45 款设备，
+其中 43 款支持默认受限 STA。CoreMatrix 和 NanoC6 在虚拟 AP 与保存的 SSID
+不匹配时均无 DHCP 租约，匹配后均完成四步 DHCP。已登记的 CoreMatrix v2.5.5
+原版镜像另在云策略开启的会话取得 `granted`，同一来宾收到匿名 MQTT CONNACK
+`20020005`。正式配对和云端下发待验。
+[独立复测摘要](../tests/firmware/corematrix_backend_feasibility/native-station-independent-summary.json)。
+
 ## 2026-12-11 C6 BLE 路由与 RFPLL 电荷泵
 
 Virtual-device validation。固定 NanoC6、原版 MeshCore Unit C6L、NanoC6
