@@ -204,8 +204,10 @@ stateful SSI 与 dual-SPI 回归。历史取证见[验证台账](validation-ledg
 
 ### NET-09 · 原生 UIFlow2 云端配对与运行
 
-使用 SHA-256 登记的官方镜像和官方启动流程验证 MQTT 认证、配对回复和云端
-运行输出。启用 WebREPL 的参考镜像另验证连接和实际输入输出。保留每个会话的
+CoreS3 v2.5.5 已通过 MQTT 路径显示六位 Access Code。
+[同会话证据](validation-ledger.md#2026-12-11-cores3-uiflow2-access-code)。
+用 SHA-256 登记的官方镜像继续验证其他设备的配对回复、账号绑定和云端运行输出。
+启用 WebREPL 的参考镜像另验证连接稳定性和实际输入输出。保留每个会话的
 固件及运行时身份、未登记镜像的默认拒绝和 DNS 故障的来宾响应。按
 [API 的隔离边界](device-service-api.md#native-default-wi-fi)保留退出负控，
 逐板验证执行区写入使租约切回本地模式，纯 VFS 保存跨复位保持授权。

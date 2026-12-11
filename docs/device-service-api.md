@@ -215,11 +215,14 @@ report `disabled`. The operator opt-out reports `disabled` with
 connectivity using same-guest DHCP, DNS and socket evidence.
 
 The [checked-in endpoints](../platform/tools/uiflow-cloud-egress.json) allow
-`uiflow2.m5stack.com:1883/TCP` for MQTT and `:80/TCP` for WebREPL on images
-that compile it. The trusted launcher resolves each configured name once per
-session and gives the native runtime only public routed IPv4 address, protocol
-and port tuples. For each name, the launcher tries resolvers in order and divides
-the remaining five-second budget among the remaining resolvers. The budget
+`uiflow2.m5stack.com:1883/TCP` for MQTT pairing and program
+commands. Images with the compiled `ws://uiflow2.m5stack.com/ws/realtime`
+URI also receive `:80/TCP` for WebREPL. [UIFlow2 v2.5.5 WebREPL source](https://github.com/m5stack/uiflow-micropython/blob/a61a29409f09f1f4bebae05e15c4bd6dcc4956b6/m5stack/components/webrepl/webrepl.c#L27).
+
+The trusted launcher resolves each configured name once per session and gives
+the native runtime only public routed IPv4 address, protocol and port tuples.
+For each name, the launcher tries resolvers in order and divides the remaining
+five-second budget among the remaining resolvers. The budget
 covers resolver hostname lookup, connect, TLS, response, and address checks.
 The first complete, usable answer wins. An unreachable resolver or an unusable
 answer moves the lookup to the next resolver. An HTTPS response supplies
@@ -232,7 +235,8 @@ guest access to external resolvers, IPv6, host loopback, LAN and metadata ranges
 
 Official UIFlow2 images can run user Python, which can exchange data with the
 single vendor host on the plaintext ports listed for the image. The vendor
-can send data on those guest-initiated connections.
+can send data on those guest-initiated connections. The stock policy denies
+TCP 443 and 8883, including for this vendor host, and grants no EZData endpoints.
 Host routing and the configured resolvers are trusted, and the IP/port policy
 cannot distinguish applications sharing an allowed address and port. The mode
 uses a session MAC and suppresses automatic payload capture. Operators can set
@@ -480,8 +484,12 @@ serial and framebuffer to verify its actual startup. Packet-based
 `uiflow_cloud_status` from retained legacy QEMU sessions can report pairing
 and WebREPL observations. New esp32sim cloud sessions report that packet
 observation as unavailable. Treat a running guest, an egress grant, pairing
-and account binding as separate observations. Keep access codes and persistent
+and account binding as separate observations. CoreS3 v2.5.5 displayed its
+six-digit Access Code while the WebREPL socket was repeatedly closed. Use the
+frame to verify the code. ESP-IDF can report `ESP_ERR_ESP_TLS_TCP_CLOSED_FIN`
+when the plaintext WebSocket receives TCP FIN. Keep access codes and persistent
 identifiers out of public evidence.
+[Same-session validation](validation-ledger.md#2026-12-11-cores3-uiflow2-access-code).
 
 ### Runtime ACL and execution policy
 
