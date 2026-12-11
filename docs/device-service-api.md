@@ -80,16 +80,20 @@ against the modeled Flash size before retaining it. Check `flash_retained`
 in the stop receipt. Export errors appear under `flash.retention_error`.
 
 Include `"ble": {}` on a native ESP32-C6 session with `c6-ble-link-layer`
-or a Tab5 session with `tab5-hosted-ble`. On Tab5, the option selects the
-pinned 2.12.6 Bluetooth-capable C6 sidecar, with the guest HCI carried over ESP-Hosted SDIO.
+or a Tab5 session with `tab5-hosted-ble`. On Tab5, the option selects a local
+rebuild of ESP-Hosted 2.12.6 with BLE modem sleep disabled, with guest HCI over SDIO.
+The service selects from the request, independently of any C6 image bundled
+with the uploaded P4 firmware.
 For 98TAB5 1.3.0, use `"ble": {"sidecar_version": "1.4.1"}`. The official
 1.4.1 image starts the controller on the C6 before the P4's initial HCI Reset.
 The 2.12.6 image starts it on request from the P4. Provision the
 [pinned 2.12.6 build](deployment.md) to enable that option.
 `sidecar_version` is Tab5-only. `GET /devices/{device_id}/capabilities` reports
 default admission in `fixtures.ble.admission` and each Tab5 image in
-`fixtures.ble.sidecar_versions`. Runtime identity reports the selected
-sidecar version and image SHA-256. For Tab5 the `hosted-hci` property at
+`fixtures.ble.sidecar_versions`. Both the session's `runtime_identity.coprocessor`
+and the evidence ZIP's `runtime/identity.json` report the selected version,
+image SHA-256, and BLE image origin (`esp-hosted-rebuild` or `m5stack-official`).
+The 2.12.6 rebuild reports `ble_modem_sleep: false`. For Tab5 the `hosted-hci` property at
 `/machine/soc/ble` includes HCI Reset and LE Scan Enable statuses observed
 on SDIO.
 Set `"ble": {"active_scan": true}` to make the virtual central request scan

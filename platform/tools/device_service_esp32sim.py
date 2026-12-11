@@ -309,7 +309,8 @@ class Installation:
             **({"service_features": lock["service_features"]} if "service_features" in lock else {}),
             **({"rom": rom, "coprocessor": {"esp_hosted_version": sidecar["version"],
                  "rom_sha256": observed[C6_ROM_NAME],
-                 "images_sha256": {k: row["sha256"] for k, row in sidecar["files"].items()}}}
+                 "images_sha256": {k: row["sha256"] for k, row in sidecar["files"].items()},
+                 **{key: sidecar[key] for key in ("image_origin", "ble_modem_sleep") if key in sidecar}}}
                if board.is_tab5 else {}),
         }
 

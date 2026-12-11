@@ -38,6 +38,8 @@
   },
   "tab5_c6_ble": {
     "version": "2.12.6",
+    "image_origin": "esp-hosted-rebuild",
+    "ble_modem_sleep": false,
     "build_recipe": "scripts/build-tab5-c6-ble.sh",
     "esp_idf_commit": "b774170ff46c393eeb5e495ea37936038d3f4f4f",
     "esp_hosted_commit": "f99ee55aea93ab671d9849bd962aa2f10d01f7d5",
@@ -50,6 +52,7 @@
   },
   "tab5_c6_ble_factory": {
     "version": "1.4.1",
+    "image_origin": "m5stack-official",
     "files": {
       "flash": {
         "path": "tab5-esp-hosted-1.4.1-c6.bin",

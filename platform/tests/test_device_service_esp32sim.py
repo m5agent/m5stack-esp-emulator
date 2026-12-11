@@ -597,7 +597,7 @@ class Esp32SimTests(unittest.TestCase):
                 asset.write_bytes(asset.name.encode())
                 if asset.suffix == ".elf":
                     pin["roms"][asset.name] = hashlib.sha256(asset.read_bytes()).hexdigest()
-            for mode in ("tab5_c6", "tab5_c6_ble"):
+            for mode in ("tab5_c6", "tab5_c6_ble", "tab5_c6_ble_factory"):
                 for asset in pin[mode]["files"].values():
                     asset["sha256"] = hashlib.sha256(Path(asset["path"]).name.encode()).hexdigest()
             lock = folder / "lock.json"
@@ -613,12 +613,21 @@ class Esp32SimTests(unittest.TestCase):
                 image.write_bytes(image.name.encode())
                 identity = installation.identity(board, ble={})
                 self.assertEqual(identity["coprocessor"]["esp_hosted_version"], pin["tab5_c6_ble"]["version"])
+                self.assertEqual(identity["coprocessor"]["image_origin"], "esp-hosted-rebuild")
+                self.assertIs(identity["coprocessor"]["ble_modem_sleep"], False)
                 self.assertEqual(identity["coprocessor"]["images_sha256"], {
                     "flash": pin["tab5_c6_ble"]["files"]["flash"]["sha256"],
                 })
                 image.write_bytes(b"incorrect image")
                 self.assertFalse(installation.ready(board, ble={}))
                 self.assertTrue(installation.ready(board))
+                factory = {"sidecar_version": "1.4.1"}
+                image = installation.tab5_c6_paths(pin, ble=factory)["flash"]
+                image.parent.mkdir()
+                image.write_bytes(image.name.encode())
+                coprocessor = installation.identity(board, ble=factory)["coprocessor"]
+                self.assertEqual(coprocessor["image_origin"], "m5stack-official")
+                self.assertNotIn("ble_modem_sleep", coprocessor)
 
     def test_usb_cdc_requires_serial_write_before_sending_bytes(self):
         session = Esp32SimDeviceSession.__new__(Esp32SimDeviceSession)

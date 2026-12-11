@@ -467,9 +467,14 @@ DMA 完成在卡住前已成立。关闭条件为在 P4 侧按 GDMA/AXI DMA 描�
 读。98TAB5 1.3.0 配官方 1.4.1 已收到 HCI Reset 和扫描启用成功回执。
 默认 2.0.13 从机通过原版 UIFlow2 Wi-Fi 自动关联与云 MQTT 复验。
 
-官方 2.12.6 C6 镜像启用 BLE modem sleep，能通过 Reset 与广播，连接时
-接收窗提前并最终超时。剩余验收要求复现原版 2.12.6 的低功耗时钟同步、
-完成 98TAB5 HID 配对及键鼠输入，以及验证 M5TabOS、UIFlow2 蓝牙实际行为。
+官方 M5Burner 2.12.6 C6 镜像（SHA-256 `38669a21…`）启用 BLE modem sleep。
+模拟器早期在等待 BLE RTC 同步时触发控制器看门狗。加入 RTC 模型后，HCI Reset
+与广播成功，连接时 C6 接收窗仍每个事件提前约 0.34 ms，最终超时。
+这是模拟器的低功耗时序缺陷。需验证 BLE 睡眠时钟源及分频、LP 定时器比较事件、
+RTC 到 MAC 的时钟同步和连接事件唤醒时刻，偏差根因仍待定位。
+关闭缺口需要官方原镜像在连续连接事件中保持接收窗对齐并完成 GATT 读。
+会话选用的 2.12.6 重建镜像会明确报告来源和 modem sleep 设置。
+98TAB5 HID 配对及键鼠输入、M5TabOS 和 UIFlow2 蓝牙实际行为分别验收。
 [复现与同会话证据](evidence/2026-12-11-tab5-hosted-ble/README.md)
 
 ### CoreMatrix C158：C61 官方固件运行边界

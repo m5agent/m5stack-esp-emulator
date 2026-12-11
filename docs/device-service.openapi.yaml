@@ -6926,6 +6926,13 @@ components:
                   type: string
                   enum: ["2.0.13", "2.12.6", "1.4.1"]
                   description: Pinned Tab5 sidecar version selected for this session.
+                image_origin:
+                  type: string
+                  enum: [esp-hosted-rebuild, m5stack-official]
+                  description: Provenance of the selected Tab5 BLE sidecar image.
+                ble_modem_sleep:
+                  type: boolean
+                  description: BLE controller modem-sleep setting when recorded in the sidecar build recipe.
                 rom_sha256: {type: string, pattern: "^[0-9a-f]{64}$"}
                 images_sha256:
                   type: object
