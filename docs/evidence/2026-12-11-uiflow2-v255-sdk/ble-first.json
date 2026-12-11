@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "validation": "virtual-device validation",
+  "hardware_validation": "NOT RUN",
+  "reports": [
+    {
+      "device": "stopwatch",
+      "lane": "stock",
+      "firmware_sha256": "2d97255a3f1429234606a5e7e68cbe16f5856068c310043979e9eb6c10507513",
+      "certificate_der_sha256": "de39380575ce1d32460059d0cf375b4755e520146d88c490a64e91060a6cb055",
+      "results": [],
+      "padded_base_sha256": "f268c9b118ee2476a0d2e760febbef07d780086a0fac20497ce8382797ea6675",
+      "app_partitions": {
+        "factory": "e1107b16f68f50df8c11b6fc340a85adf452d5abe53b509541f2a4093703e899"
+      },
+      "http_error_status": 409,
+      "runtime": {},
+      "peer_events": [],
+      "peer_isolation": {},
+      "cleanup": {
+        "state": null,
+        "pid_gone": null,
+        "peer_released": null
+      },
+      "execution_id": null,
+      "error": "HttpError: ble requires native ESP32-C6, CoreS3, StickS3 or Tab5"
+    },
+    {
+      "device": "sticks3",
+      "lane": "stock",
+      "firmware_sha256": "b6e024fe156b7d4d418b2d3674b94687d7d66fb88dcd7e4b2c8c3672b8b162eb",
+      "certificate_der_sha256": "de39380575ce1d32460059d0cf375b4755e520146d88c490a64e91060a6cb055",
+      "results": [
+        {
+          "api": "bleuart.ble_advertising.uuid32_advertised",
+          "value": [
+            "ValueError",
+            "buffer too small"
+          ],
+          "status": "ERROR"
+        },
+        {
+          "api": "m5ble.m5ble.uuid32_advertised",
+          "value": [
+            "ValueError",
+            "buffer too small"
+          ],
+          "status": "ERROR"
+        },
+        {
+          "api": "m5ble.Server.AD_payload",
+          "value": "0201060a094d3553444b4c494e4b050578563412",
+          "status": "PASS"
+        }
+      ],
+      "padded_base_sha256": "4ad41d8e2f45a3285d5a7d51549c9475fe0041301f8472946ebb32aa67561b3c",
+      "app_partitions": {
+        "factory": "e1d32489f5c3d0b63702bbbf61aa81a5d8f26fe6fb791d55f81c84c81123a9ef"
+      },
+      "session_id": "1fe179b44c5f4e0fbad2c1935a7abda4",
+      "session_firmware_sha256": "d483ac787fa89bd3bf72be2a844c28fe41455a764aa2c3028c7cc90bd28d40a0",
+      "ble_peer": {
+        "advertisement_hex": "0201060a094d3553444b4c494e4b050578563412",
+        "connect_sent": true,
+        "connected": true,
+        "read_sent": true,
+        "att_read_hex": "53444b5f424c455f56414c5545",
+        "disconnect_sent": true,
+        "advertising_resumed": true
+      },
+      "guest_source_sha256": "352cfd8fec7587384120ef824f1c3b2a469ff8b850d53e6b35093dc39135be81",
+      "guest_done": true,
+      "evidence_zip_sha256": "bdea13164924c90212dafa302ef96a15e81c7d004008338a8afa00634da22143",
+      "runtime": {
+        "runtime": "esp32sim",
+        "commit": "0a4a25b7161719c38fbcd5bd8e289bd8c8b24928",
+        "binary_sha256": "59158368297f72c3a94eeb49cd480528cb2a32ada88e77cb3edf902df6dcba43",
+        "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+        "board": "m5stack-sticks3",
+        "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+        "flash_bytes": 8388608
+      },
+      "peer_events": [],
+      "peer_isolation": {},
+      "cleanup": {
+        "state": "stopped",
+        "pid_gone": true,
+        "peer_released": null
+      },
+      "execution_id": null
+    }
+  ]
+}

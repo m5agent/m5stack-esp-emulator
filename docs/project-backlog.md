@@ -179,7 +179,7 @@ CoreS3 已通过原始 I2C 寄存器验证。后续以修正后的官方驱动�
 
 | 子项 | 关闭条件 | 证据 | 当前前置或阻塞 |
 | --- | --- | --- | --- |
-| `API-01-SDK` 原版 SDK 与绑定 | 逐条在所列 stock 版本验收 HTTP/requests2、Modbus transform/async、TLS epoch、BLE UUID32/get_client、Canvas triangle、Image float scale 与 Spinbox step。补齐所需 native build feature 再验收受影响绑定 | 每个 API 的调用、可观测成功与错误输入，SDK/构建配置、上游修复版本、原版/同版本重建/候选三组证据 | 现有通过主要覆盖候选修正。需要带修复的官方镜像、版本配对和可控 TLS 时钟、证书及协议对端 |
+| `API-01-SDK` 原版 SDK 与绑定 | 取得含 requests2、Modbus 转换及 TCP async、BLE UUID32/get_client、StopWatch Canvas triangle 修复的正式镜像并逐项复验。RTU async 坏 CRC 仍抛 `NoneType.data`，需修复后复跑。若 StickS3 宣布支持 M5UI，按实际 build feature 验收三项绑定 | [v2.5.5 逐项证据](evidence/2026-12-11-uiflow2-v255-sdk/README.md)保留原版、无补丁重建和候选的输入、负控、固件、运行时、帧及协议对端 | 两板正式原版 TLS 正确时钟与错钟拒绝通过，StopWatch Image float scale 与 Spinbox step 通过。上述正式待验项已有候选证据。StopWatch S3 BLE 等待会话准入；固件归档缺 Core2 v2.5.5 |
 | `API-01-CTRL` 未实现控制器与未选外设 | 逐设备补齐排定的控制器和外设，先用原固件验收 StopWatch/StickS3 内部 BLE，再逐项确认端点收发、DMA/FIFO、IRQ 与复位 | 同一会话的原驱动调用、注入、控制器轨迹和串口/应用输出，含缺失或错误输入负控 | 内部 BLE 的原版数据路径仍待证明。其余缺口先锁定原版触发器、规范和模型边界 |
 | `API-01-ADV-UNIT` Cardputer ADV Unit | 逐个登记待选 Unit、板级端口和地址；原版 ADV 驱动完成接入、读写和可观察状态变化，拔出或地址不匹配时有预期响应 | 每种 Unit 记录镜像 SHA、接线、总线收发、设备局部用例、帧/串口与清理 | 需要选定清单、原版驱动夹具以及 ADV 端口上的可观测模型，按 Unit 确认 |
 | `API-01-CORE2-REPL` Core2 legacy setup/REPL | 原版 UIFlow_Core2 v1.15.4 搭配 matching LittleFS2，在 esp32sim 正常 WDT 下进入 setup 并用原生控制确认，再以原串口取得 prompt 和命令结果；同镜像比较 AXP2101/AXP192 | 原版 SHA、配套 ELF/MAP 和 LittleFS2 版本，触摸/I2C、UART、SPI completion/LVGL flush、首帧及复位日志，Core2 UIFlow2 对照 | 需要同版 ELF/MAP 与匹配的 LittleFS2；旧 QEMU `0x40100049` 等待保留为历史，esp32sim 同路径待验 |

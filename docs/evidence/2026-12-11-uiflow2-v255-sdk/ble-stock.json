@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "validation": "virtual-device validation",
+  "hardware_validation": "NOT RUN",
+  "reports": [
+    {
+      "device": "sticks3",
+      "lane": "stock",
+      "firmware_sha256": "b6e024fe156b7d4d418b2d3674b94687d7d66fb88dcd7e4b2c8c3672b8b162eb",
+      "certificate_der_sha256": "de39380575ce1d32460059d0cf375b4755e520146d88c490a64e91060a6cb055",
+      "results": [
+        {
+          "api": "bleuart.ble_advertising.uuid32_advertised",
+          "value": [
+            "ValueError",
+            "buffer too small"
+          ],
+          "status": "ERROR"
+        },
+        {
+          "api": "m5ble.m5ble.uuid32_advertised",
+          "value": [
+            "ValueError",
+            "buffer too small"
+          ],
+          "status": "ERROR"
+        },
+        {
+          "api": "m5ble.Server.AD_payload",
+          "value": "0201060a094d3553444b4c494e4b050578563412",
+          "status": "PASS"
+        },
+        {
+          "api": "m5ble.Server.connect_callback",
+          "value": 1,
+          "status": "OBSERVED"
+        },
+        {
+          "api": "m5ble.Server.get_client",
+          "value": [
+            "TypeError",
+            "'set' object isn't subscriptable"
+          ],
+          "status": "ERROR"
+        },
+        {
+          "api": "m5ble.Server.get_client.out_of_range",
+          "value": [
+            "TypeError",
+            "'set' object isn't subscriptable"
+          ],
+          "status": "ERROR"
+        },
+        {
+          "api": "m5ble.Server.disconnect_callback",
+          "value": 1,
+          "status": "PASS"
+        },
+        {
+          "api": "m5ble.Server.get_client.after_disconnect",
+          "value": [
+            "TypeError",
+            "'set' object isn't subscriptable"
+          ],
+          "status": "ERROR"
+        }
+      ],
+      "padded_base_sha256": "4ad41d8e2f45a3285d5a7d51549c9475fe0041301f8472946ebb32aa67561b3c",
+      "app_partitions": {
+        "factory": "e1d32489f5c3d0b63702bbbf61aa81a5d8f26fe6fb791d55f81c84c81123a9ef"
+      },
+      "session_id": "d640677ee8844fc48ea186b2bec175dd",
+      "session_firmware_sha256": "d483ac787fa89bd3bf72be2a844c28fe41455a764aa2c3028c7cc90bd28d40a0",
+      "ble_peer": {
+        "advertisement_hex": "0201060a094d3553444b4c494e4b050578563412",
+        "connect_sent": true,
+        "connected": true,
+        "read_sent": true,
+        "att_read_hex": "53444b5f424c455f56414c5545",
+        "disconnect_sent": true,
+        "advertising_resumed": true
+      },
+      "guest_source_sha256": "afdc62a92a585ba93ab327ad578e1eec2beba99a71f758ff22e307b9e576cda4",
+      "guest_done": true,
+      "evidence_zip_sha256": "92e273b3f0148a745351bf1189eccd13f46cf3dc14d34c694353b6de7d853703",
+      "runtime": {
+        "runtime": "esp32sim",
+        "commit": "0a4a25b7161719c38fbcd5bd8e289bd8c8b24928",
+        "binary_sha256": "59158368297f72c3a94eeb49cd480528cb2a32ada88e77cb3edf902df6dcba43",
+        "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+        "board": "m5stack-sticks3",
+        "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+        "flash_bytes": 8388608
+      },
+      "peer_events": [],
+      "peer_isolation": {},
+      "cleanup": {
+        "state": "stopped",
+        "pid_gone": true,
+        "peer_released": null
+      },
+      "execution_id": null
+    }
+  ]
+}

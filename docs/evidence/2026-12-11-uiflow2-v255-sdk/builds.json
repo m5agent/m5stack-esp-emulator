@@ -1,0 +1,231 @@
+{
+  "sdk_commit": "2d611096d6fa7b8729d16129e175490e06b010c6",
+  "candidate_diff_sha256": "6a3ff26194fa3a3713cc6b010c4afb8d9fa5356b9db6886156c1fc5302482c8d",
+  "candidate_patches": [
+    "0001 (Canvas only)",
+    "0002",
+    "0021",
+    "0022",
+    "0023",
+    "0025"
+  ],
+  "source_files": [
+    {
+      "path": "m5stack/libs/bleuart/ble_advertising.py",
+      "preimage_sha256": "010f17d3a98abb2a4348ac47b735707aeb651d52298d7afc3f6798ce97697ac0",
+      "candidate_sha256": "cd794de3bb289723898c292da8300d45046e4174623266d4d854de9f4b188fed"
+    },
+    {
+      "path": "m5stack/libs/m5ble/m5ble.py",
+      "preimage_sha256": "18c449e6be47b1d311ffeb4320809d02d01a73e0af11630728c56a19d00ce180",
+      "candidate_sha256": "d82c1aec593de997d2d63f6bc409f6786a3b90e8b4b793c722cb9c61b8c82703"
+    },
+    {
+      "path": "m5stack/libs/m5ui/canvas.py",
+      "preimage_sha256": "a705a7dafb193ededd007d65d98aacaf3e4a70b1b0a941889197b8fb50246970",
+      "candidate_sha256": "e9c76bcc2589f8d07c6d0bba2da3eedc53b457e6ae057f289b40aac17d27ce65"
+    },
+    {
+      "path": "m5stack/libs/modbus/modbus/frame.py",
+      "preimage_sha256": "92d6383d874fe77e37ea62ece8306b039990ea23f6639238c325b65e8f55ffc1",
+      "candidate_sha256": "960dbe7c6ae1a0375124fa564f1f82c7ce0bde092cee8cfd114b03275d86052f"
+    },
+    {
+      "path": "m5stack/libs/modbus/modbus/master.py",
+      "preimage_sha256": "f2ea91863878bd0131d4431ce4091ae16bc60304858ae015e3fae98f3c2eab71",
+      "candidate_sha256": "5187e9c146ceabc5c30b753f3d6eb9cd308a4708582c75df685dc7e22e29e6f7"
+    },
+    {
+      "path": "m5stack/libs/requests2/__init__.py",
+      "preimage_sha256": "596ea24e516fd51c702e8fe3e108ea975a9d855624bdaa49d2cc59adca524078",
+      "candidate_sha256": "40d1a98d2413b379e14c1732b329004feb8b6675655ae2548931ef2dd16ba052"
+    }
+  ],
+  "sdk_version": "v2.5.5",
+  "esp_idf_commit": "b774170ff46c393eeb5e495ea37936038d3f4f4f",
+  "compiler": "xtensa-esp-elf GCC 14.2.0 esp-14.2.0_20260121",
+  "compiler_archive_sha256": "80ae10ce3d6c02e8c06213f03cac343c4ef6f0fbd89f28530b918f7a1006f1eb",
+  "complete_toolchain_binary_match": true,
+  "container_digest": "sha256:a9231d0697ab8f7517cc072e93b7c83e04907bfbfba80b6440d7dbbf90665cf2",
+  "cmake_version": "3.30.2",
+  "submodules": [
+    {
+      "commit": "01488579932e18c327a151c5b61efff38c9af880",
+      "path": "esp-adf"
+    },
+    {
+      "commit": "3472016c997e8ddbbb75ee67d2127becb0993942",
+      "path": "esp-adf/components/esp-adf-libs"
+    },
+    {
+      "commit": "8ecc462b44ee430bbdde6fd76ce2f956efdbd9be",
+      "path": "esp-adf/components/esp-sr"
+    },
+    {
+      "commit": "44f70b1e1adb087e00ea5d39fe45a0b0f3551646",
+      "path": "m5stack/cmodules/lv_binding_micropython"
+    },
+    {
+      "commit": "9c043167685fc08fbcd30ddf2c285ea1089be82d",
+      "path": "m5stack/cmodules/lv_binding_micropython/lvgl"
+    },
+    {
+      "commit": "3cf6bf5eb16f5eadd4a058e41596145c407a79ad",
+      "path": "m5stack/cmodules/lv_binding_micropython/pycparser"
+    },
+    {
+      "commit": "253cf549fe0b1aa932be68fe06a13c3077918d61",
+      "path": "m5stack/components/M5Unified/LGFX_Fonts"
+    },
+    {
+      "commit": "21213080fba00c675d5dcca0ef2abd4b349e3cef",
+      "path": "m5stack/components/M5Unified/M5GFX"
+    },
+    {
+      "commit": "e9a8e8985e4c8e45b207d576b9405a419dbcd177",
+      "path": "m5stack/components/M5Unified/M5Unified"
+    },
+    {
+      "commit": "d2c01ddd266132ff8c19f1aab1aa24e7a5b4d566",
+      "path": "m5stack/components/esp-code-scanner"
+    },
+    {
+      "commit": "b817e9b81041980608d1a3d3e0b08d86e3666382",
+      "path": "m5stack/components/esp32-camera"
+    },
+    {
+      "commit": "6c0b7a1c2eb954212fe7bec3d9843edc3a086d96",
+      "path": "m5stack/components/esp_dl"
+    },
+    {
+      "commit": "52dda1ffd9a543af94f32cbd5de17f42620259ee",
+      "path": "m5stack/components/esp_zigbee_host"
+    },
+    {
+      "commit": "78ff170de9e32c79db6e64d3e33d2bd60002bdcd",
+      "path": "micropython"
+    },
+    {
+      "commit": "0f3bb6947c2f57233916dccd7bb425d7bf86e5a6",
+      "path": "micropython/lib/berkeley-db-1.xx"
+    },
+    {
+      "commit": "6ae440a8a144233e6e703f6759b7e7a0afaa37a4",
+      "path": "micropython/lib/micropython-lib"
+    },
+    {
+      "commit": "aa0fc2e08f1c2dd6f026a431e8989357fbb4c5bf",
+      "path": "micropython/lib/tinyusb"
+    },
+    {
+      "commit": "70aa179fa7cfbf247e774ffd16175bacdbdc1e20",
+      "path": "tools/littlefs/mbed-littlefs"
+    }
+  ],
+  "builds": [
+    {
+      "lane": "unpatched",
+      "board": "M5STACK_StopWatch",
+      "artifacts": {
+        "config.env": {
+          "bytes": 6531,
+          "sha256": "6cd75ecd37518ab210facc4a8b7785438a09262f6c7ed5ea6e9589bf275e3b3e"
+        },
+        "micropython.elf": {
+          "bytes": 54546788,
+          "sha256": "6188ab8777eae4dc3bd30f652be59565af3fcb7f8c50ed4ba469612f71970c0d"
+        },
+        "sdkconfig": {
+          "bytes": 94719,
+          "sha256": "b124175170bcc791b11fafff86553d3fb0784e0fe34e1fc152afe0b18f10ef78"
+        },
+        "uiflow-2d61109-esp32s3-spiram-16mb-stopwatch-v2.5.5-20261211.bin": {
+          "bytes": 16773120,
+          "sha256": "791f889dbbdb5716daa4a04469f4b98ba94d25e782e1349e3e4d5dc38e6b6858"
+        },
+        "uiflow-2d61109.bin": {
+          "bytes": 16773120,
+          "sha256": "791f889dbbdb5716daa4a04469f4b98ba94d25e782e1349e3e4d5dc38e6b6858"
+        }
+      }
+    },
+    {
+      "lane": "unpatched",
+      "board": "M5STACK_StickS3",
+      "artifacts": {
+        "config.env": {
+          "bytes": 6527,
+          "sha256": "972082af06be6e5777d3138dea37ff55b9537c7a8ce468906961693c4e4a0bf7"
+        },
+        "micropython.elf": {
+          "bytes": 45625236,
+          "sha256": "fdab8cd0e0c049ad22e57dd5d2f38451444e17cf525813fa33963371cd43c5fd"
+        },
+        "sdkconfig": {
+          "bytes": 94716,
+          "sha256": "ba024be2f8f4c1ca0fd55ae092246150d1fc0e0c84d34fd1c9e6d8fbe735acf3"
+        },
+        "uiflow-2d61109-esp32s3-spiram-8mb-sticks3-v2.5.5-20261211.bin": {
+          "bytes": 8384512,
+          "sha256": "7e9c7f475ca0c7f7147dd911891f7f935cc25d573f92345c405160d511ecf3ce"
+        },
+        "uiflow-2d61109.bin": {
+          "bytes": 8384512,
+          "sha256": "7e9c7f475ca0c7f7147dd911891f7f935cc25d573f92345c405160d511ecf3ce"
+        }
+      }
+    },
+    {
+      "lane": "candidate",
+      "board": "M5STACK_StopWatch",
+      "artifacts": {
+        "config.env": {
+          "bytes": 6531,
+          "sha256": "6cd75ecd37518ab210facc4a8b7785438a09262f6c7ed5ea6e9589bf275e3b3e"
+        },
+        "micropython.elf": {
+          "bytes": 54547948,
+          "sha256": "e93abbdbcb79a571a0a40b28ed9e0e52ec730c82f718b90ace119fb3c6b42d1a"
+        },
+        "sdkconfig": {
+          "bytes": 94719,
+          "sha256": "b124175170bcc791b11fafff86553d3fb0784e0fe34e1fc152afe0b18f10ef78"
+        },
+        "uiflow-2d61109-esp32s3-spiram-16mb-stopwatch-v2.5.5-20261211.bin": {
+          "bytes": 16773120,
+          "sha256": "f050171ec250721dab53216983ff167e9f3a06deb03ec6d1ffca6fe6b3d5f654"
+        },
+        "uiflow-2d61109.bin": {
+          "bytes": 16773120,
+          "sha256": "f050171ec250721dab53216983ff167e9f3a06deb03ec6d1ffca6fe6b3d5f654"
+        }
+      }
+    },
+    {
+      "lane": "candidate",
+      "board": "M5STACK_StickS3",
+      "artifacts": {
+        "config.env": {
+          "bytes": 6527,
+          "sha256": "972082af06be6e5777d3138dea37ff55b9537c7a8ce468906961693c4e4a0bf7"
+        },
+        "micropython.elf": {
+          "bytes": 45626420,
+          "sha256": "e76e45e8cb5e8c289089b1f2a11839e7a45a494f92bb4b2e454104a7deff8f32"
+        },
+        "sdkconfig": {
+          "bytes": 94716,
+          "sha256": "ba024be2f8f4c1ca0fd55ae092246150d1fc0e0c84d34fd1c9e6d8fbe735acf3"
+        },
+        "uiflow-2d61109-esp32s3-spiram-8mb-sticks3-v2.5.5-20261211.bin": {
+          "bytes": 8384512,
+          "sha256": "105049221398623e93b0555ccae35b9d14d703bd353f37e4af7113dcb20688bf"
+        },
+        "uiflow-2d61109.bin": {
+          "bytes": 8384512,
+          "sha256": "105049221398623e93b0555ccae35b9d14d703bd353f37e4af7113dcb20688bf"
+        }
+      }
+    }
+  ]
+}

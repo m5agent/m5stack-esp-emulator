@@ -1,0 +1,1176 @@
+{
+  "schema_version": 1,
+  "validation": "virtual-device validation",
+  "hardware_validation": "NOT RUN",
+  "reports": [
+    {
+      "device": "stopwatch",
+      "lane": "stock",
+      "firmware_sha256": "2d97255a3f1429234606a5e7e68cbe16f5856068c310043979e9eb6c10507513",
+      "certificate_der_sha256": "de39380575ce1d32460059d0cf375b4755e520146d88c490a64e91060a6cb055",
+      "results": [
+        {
+          "api": "firmware.identity",
+          "value": [
+            "(name='micropython', version=(1, 27, 0, ''), _machine='M5STACK StopWatch with ESP32-S3R8', _mpy=11014, _build='M5STACK_StopWatch', _thread='GIL')",
+            "(sysname='esp32', nodename='esp32', release='1.27.0', version='v1.27.0-dirty on 2026-11-17', machine='M5STACK StopWatch with ESP32-S3R8')"
+          ],
+          "status": "OBSERVED"
+        },
+        {
+          "api": "modbus.transform.request",
+          "value": [
+            "ValueError",
+            "function code 0 is not supported"
+          ],
+          "status": "ERROR"
+        },
+        {
+          "api": "modbus.transform.response",
+          "value": [
+            "ValueError",
+            "function code 0 is not supported"
+          ],
+          "status": "ERROR"
+        },
+        {
+          "api": "modbus.transform.exception",
+          "value": [
+            "ValueError",
+            "function code 0 is not supported"
+          ],
+          "status": "ERROR"
+        },
+        {
+          "api": "modbus.rtu.crc_valid",
+          "value": 2,
+          "status": "PASS"
+        },
+        {
+          "api": "modbus.rtu.crc_bad",
+          "value": true,
+          "status": "PASS"
+        },
+        {
+          "api": "modbus.rtu.async",
+          "value": [
+            1000,
+            1001
+          ],
+          "status": "PASS",
+          "peer_or_frame_observed": true
+        },
+        {
+          "api": "modbus.rtu.async_bad_crc",
+          "value": [
+            "AttributeError",
+            "'NoneType' object has no attribute 'data'"
+          ],
+          "status": "ERROR"
+        },
+        {
+          "api": "modbus.rtu.async_timeout",
+          "value": [
+            [],
+            406
+          ],
+          "status": "PASS",
+          "peer_or_frame_observed": true
+        },
+        {
+          "api": "bleuart.ble_advertising.uuid16",
+          "value": true,
+          "status": "PASS"
+        },
+        {
+          "api": "bleuart.ble_advertising.uuid32",
+          "value": [
+            "ValueError",
+            "buffer too small"
+          ],
+          "status": "ERROR"
+        },
+        {
+          "api": "bleuart.ble_advertising.uuid_none",
+          "value": [],
+          "status": "PASS"
+        },
+        {
+          "api": "m5ble.m5ble.uuid16",
+          "value": true,
+          "status": "PASS"
+        },
+        {
+          "api": "m5ble.m5ble.uuid32",
+          "value": [
+            "ValueError",
+            "buffer too small"
+          ],
+          "status": "ERROR"
+        },
+        {
+          "api": "m5ble.m5ble.uuid_none",
+          "value": [],
+          "status": "PASS"
+        },
+        {
+          "api": "m5ui.canvas.triangle_degenerate",
+          "value": [
+            0,
+            0
+          ],
+          "status": "PASS"
+        },
+        {
+          "api": "m5ui.image.scale_two_axis",
+          "value": [
+            256,
+            256
+          ],
+          "status": "PASS"
+        },
+        {
+          "api": "m5ui.frame_baseline",
+          "value": [
+            468,
+            468
+          ],
+          "status": "OBSERVED"
+        },
+        {
+          "api": "m5ui.canvas.triangle",
+          "value": [
+            0,
+            0
+          ],
+          "status": "FAIL"
+        },
+        {
+          "api": "m5ui.image.scale_float",
+          "value": [
+            384,
+            384
+          ],
+          "status": "PASS",
+          "peer_or_frame_observed": true
+        },
+        {
+          "api": "m5ui.image.scale_bad_type",
+          "value": true,
+          "status": "PASS"
+        },
+        {
+          "api": "m5ui.spinbox.step",
+          "value": [
+            5,
+            15.0
+          ],
+          "status": "PASS",
+          "peer_or_frame_observed": true
+        },
+        {
+          "api": "m5ui.spinbox.step_bad_type",
+          "value": true,
+          "status": "PASS"
+        },
+        {
+          "api": "m5ui.frame_ready",
+          "value": [
+            468,
+            468
+          ],
+          "status": "OBSERVED"
+        },
+        {
+          "api": "wifi.dhcp",
+          "value": true,
+          "status": "PASS"
+        },
+        {
+          "api": "requests2.urlencode",
+          "value": "a&=中 +🚀",
+          "status": "FAIL"
+        },
+        {
+          "api": "requests2.urlencode_wrong_type",
+          "value": true,
+          "status": "PASS"
+        },
+        {
+          "api": "requests2.post.form",
+          "value": 200,
+          "status": "FAIL",
+          "peer_or_frame_observed": false
+        },
+        {
+          "api": "requests2.post.utf8",
+          "value": 200,
+          "status": "FAIL",
+          "peer_or_frame_observed": false
+        },
+        {
+          "api": "requests2.post.not_found",
+          "value": 404,
+          "status": "PASS",
+          "peer_or_frame_observed": true
+        },
+        {
+          "api": "modbus.tcp.sync",
+          "value": [
+            1000,
+            1001
+          ],
+          "status": "PASS",
+          "peer_or_frame_observed": true
+        },
+        {
+          "api": "modbus.tcp.read_coils_async",
+          "value": [
+            "AttributeError",
+            "type object 'Loop' has no attribute 'sock_recv'"
+          ],
+          "status": "ERROR"
+        },
+        {
+          "api": "modbus.tcp.read_discrete_inputs_async",
+          "value": [
+            "AttributeError",
+            "type object 'Loop' has no attribute 'sock_recv'"
+          ],
+          "status": "ERROR"
+        },
+        {
+          "api": "modbus.tcp.read_holding_registers_async",
+          "value": [
+            "AttributeError",
+            "type object 'Loop' has no attribute 'sock_recv'"
+          ],
+          "status": "ERROR"
+        },
+        {
+          "api": "modbus.tcp.read_input_registers_async",
+          "value": [
+            "AttributeError",
+            "type object 'Loop' has no attribute 'sock_recv'"
+          ],
+          "status": "ERROR"
+        },
+        {
+          "api": "modbus.tcp.write_single_coil_async",
+          "value": [
+            "AttributeError",
+            "type object 'Loop' has no attribute 'sock_recv'"
+          ],
+          "status": "ERROR"
+        },
+        {
+          "api": "modbus.tcp.write_single_register_async",
+          "value": [
+            "AttributeError",
+            "type object 'Loop' has no attribute 'sock_recv'"
+          ],
+          "status": "ERROR"
+        },
+        {
+          "api": "modbus.tcp.write_multiple_coils_async",
+          "value": [
+            "AttributeError",
+            "type object 'Loop' has no attribute 'sock_recv'"
+          ],
+          "status": "ERROR"
+        },
+        {
+          "api": "modbus.tcp.write_multiple_registers_async",
+          "value": [
+            "AttributeError",
+            "type object 'Loop' has no attribute 'sock_recv'"
+          ],
+          "status": "ERROR"
+        },
+        {
+          "api": "modbus.tcp.async_timeout",
+          "value": [
+            "AttributeError",
+            "type object 'Loop' has no attribute 'sock_recv'"
+          ],
+          "status": "ERROR"
+        },
+        {
+          "api": "tls.clock",
+          "value": [
+            [
+              1970,
+              1,
+              1,
+              0,
+              0,
+              0,
+              3,
+              1
+            ],
+            1767268800,
+            [
+              2026,
+              1,
+              1,
+              3,
+              12,
+              0,
+              0,
+              265
+            ]
+          ],
+          "status": "OBSERVED"
+        },
+        {
+          "api": "tls.context.correct_clock",
+          "value": true,
+          "status": "PASS",
+          "peer_or_frame_observed": true
+        },
+        {
+          "api": "tls.module.correct_clock",
+          "value": true,
+          "status": "PASS",
+          "peer_or_frame_observed": true
+        },
+        {
+          "api": "tls.clock",
+          "value": [
+            [
+              1970,
+              1,
+              1,
+              0,
+              0,
+              0,
+              3,
+              1
+            ],
+            2082801600,
+            [
+              2036,
+              1,
+              1,
+              1,
+              12,
+              0,
+              0,
+              261
+            ]
+          ],
+          "status": "OBSERVED"
+        },
+        {
+          "api": "tls.context.wrong_clock",
+          "value": [
+            "ValueError",
+            "\nThe certificate validity has expired\n"
+          ],
+          "status": "PASS",
+          "peer_or_frame_observed": true
+        },
+        {
+          "api": "tls.module.wrong_clock",
+          "value": [
+            "ValueError",
+            "\nThe certificate validity has expired\n"
+          ],
+          "status": "PASS",
+          "peer_or_frame_observed": true
+        }
+      ],
+      "padded_base_sha256": "f268c9b118ee2476a0d2e760febbef07d780086a0fac20497ce8382797ea6675",
+      "app_partitions": {
+        "factory": "e1107b16f68f50df8c11b6fc340a85adf452d5abe53b509541f2a4093703e899"
+      },
+      "session_id": "e7c0daf5305949d0b278f209844c970a",
+      "session_firmware_sha256": "7cda21f4c06b467cfd93d4b5c48af5db3285c894bc1796aace8434fbe4a7eaa9",
+      "uart1": [
+        {
+          "request_hex": "010300000002c40b",
+          "register": 0,
+          "response_hex": "01030403e803e9bb3d"
+        },
+        {
+          "request_hex": "01030008000245c9",
+          "register": 8,
+          "response_hex": "01030403e803e9bb3c"
+        },
+        {
+          "request_hex": "010300100002c5ce",
+          "register": 16,
+          "response_hex": ""
+        }
+      ],
+      "guest_source_sha256": "3606e3cf061f07e6acfe0c5855802cd72b88a49089421b0ba78234dfe8b995ca",
+      "baseline_frame": {
+        "dimensions": [
+          466,
+          466
+        ],
+        "triangle_sample": [
+          0,
+          0,
+          0
+        ],
+        "triangle_outside": [
+          0,
+          0,
+          0
+        ],
+        "image_magenta_bounds": [
+          280,
+          130,
+          299,
+          149
+        ],
+        "spinbox_region_sha256": "cb4c1926f93e0db8480b1e672690a00ad5634a39c94445c5eb920b0fea0955d1",
+        "sha256": "c2bd1fa00ae28bca76a382be80a9fcfea2ea1aa7ba322a7c4257167256158bb0"
+      },
+      "frame": {
+        "dimensions": [
+          466,
+          466
+        ],
+        "triangle_sample": [
+          0,
+          0,
+          0
+        ],
+        "triangle_outside": [
+          0,
+          0,
+          0
+        ],
+        "image_magenta_bounds": [
+          280,
+          130,
+          308,
+          158
+        ],
+        "spinbox_region_sha256": "74fca9c99873ac945532588670254d3b7fb8ec6490cabe407fb85cfbe6c123f5",
+        "sha256": "b6487c74ad91416d7ced22b918cf681ab41ef373d19bdf219515fbb4272a6563"
+      },
+      "guest_done": true,
+      "evidence_zip_sha256": "58e2bcd6a1561f0732b1c1b6cbac4f09964e16f564206adc45ac4c32c73cea52",
+      "pcap_sha256": "97297a16be660496041ae3cf5f796433c0bcc4be91db193c18540f01cbdf9185",
+      "runtime": {
+        "runtime": "esp32sim",
+        "commit": "0117a782376a7e91905c79df710de3fc90282528",
+        "binary_sha256": "5edf8c0d3c950053f3c8df13045c0952e14f76d238dee0fac76e091dcaf592ae",
+        "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+        "board": "stopwatch",
+        "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+        "flash_bytes": 16777216
+      },
+      "peer_events": [
+        {
+          "status": "PASS",
+          "type": "dhcp_lease"
+        },
+        {
+          "method": "POST",
+          "path": "/form",
+          "status": 200,
+          "request_body_bytes": 7,
+          "request_body_sha256": "4a457d17ace9952203a1f1421740e323c0c6a5eeedbdfefa171fc3b2361c4bc9",
+          "result": "PASS",
+          "type": "http_request"
+        },
+        {
+          "method": "POST",
+          "path": "/utf8",
+          "status": 200,
+          "request_body_bytes": 3,
+          "request_body_sha256": "a567bdaa11367f260f0708391f4d10766b5962f565d9e432f17981a3584fe1e2",
+          "result": "PASS",
+          "type": "http_request"
+        },
+        {
+          "method": "POST",
+          "path": "/missing",
+          "status": 404,
+          "request_body_bytes": 1,
+          "request_body_sha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+          "result": "FAIL",
+          "code": "http_status",
+          "type": "http_request"
+        },
+        {
+          "request_hex": "000100000006010300000002",
+          "response_hex": "00010000000701030403e803e9",
+          "code": 3,
+          "register": 0,
+          "stimulus": "response",
+          "type": "modbus_exchange"
+        },
+        {
+          "request_hex": "000100000006000100000002",
+          "response_hex": "00010000000400010102",
+          "code": 1,
+          "register": 0,
+          "stimulus": "response",
+          "type": "modbus_exchange"
+        },
+        {
+          "request_hex": "000100000006000200000002",
+          "response_hex": "00010000000400020102",
+          "code": 2,
+          "register": 0,
+          "stimulus": "response",
+          "type": "modbus_exchange"
+        },
+        {
+          "request_hex": "000100000006000300000002",
+          "response_hex": "00010000000700030403e803e9",
+          "code": 3,
+          "register": 0,
+          "stimulus": "response",
+          "type": "modbus_exchange"
+        },
+        {
+          "request_hex": "000100000006000400000002",
+          "response_hex": "00010000000700040403e803e9",
+          "code": 4,
+          "register": 0,
+          "stimulus": "response",
+          "type": "modbus_exchange"
+        },
+        {
+          "request_hex": "00010000000601050020ff00",
+          "response_hex": "00010000000601050020ff00",
+          "code": 5,
+          "register": 32,
+          "stimulus": "response",
+          "type": "modbus_exchange"
+        },
+        {
+          "request_hex": "0001000000060106002010e1",
+          "response_hex": "0001000000060106002010e1",
+          "code": 6,
+          "register": 32,
+          "stimulus": "response",
+          "type": "modbus_exchange"
+        },
+        {
+          "request_hex": "000100000008010f002000020101",
+          "response_hex": "000100000006010f00200002",
+          "code": 15,
+          "register": 32,
+          "stimulus": "response",
+          "type": "modbus_exchange"
+        },
+        {
+          "request_hex": "00010000000b0110002000020408350836",
+          "response_hex": "000100000006011000200002",
+          "code": 16,
+          "register": 32,
+          "stimulus": "response",
+          "type": "modbus_exchange"
+        },
+        {
+          "request_hex": "000100000006000300100002",
+          "response_hex": "",
+          "code": 3,
+          "register": 16,
+          "stimulus": "silent",
+          "type": "modbus_exchange"
+        },
+        {
+          "connection": 1,
+          "type": "tls_client_hello"
+        },
+        {
+          "result": "PASS",
+          "version": "TLSv1.2",
+          "connection": 1,
+          "type": "tls_handshake"
+        },
+        {
+          "request_sha256": "06be6518cfc3f0af09a428ce7d006a7e87c2e35fe383e1dbafdd36d7a0170093",
+          "result": "PASS",
+          "connection": 1,
+          "type": "tls_request"
+        },
+        {
+          "connection": 2,
+          "type": "tls_client_hello"
+        },
+        {
+          "result": "PASS",
+          "version": "TLSv1.2",
+          "connection": 2,
+          "type": "tls_handshake"
+        },
+        {
+          "request_sha256": "06be6518cfc3f0af09a428ce7d006a7e87c2e35fe383e1dbafdd36d7a0170093",
+          "result": "PASS",
+          "connection": 2,
+          "type": "tls_request"
+        },
+        {
+          "connection": 3,
+          "type": "tls_client_hello"
+        },
+        {
+          "result": "REJECTED",
+          "reason": "SSLV3_ALERT_CERTIFICATE_EXPIRED",
+          "connection": 3,
+          "type": "tls_handshake"
+        },
+        {
+          "connection": 4,
+          "type": "tls_client_hello"
+        },
+        {
+          "result": "REJECTED",
+          "reason": "SSLV3_ALERT_CERTIFICATE_EXPIRED",
+          "connection": 4,
+          "type": "tls_handshake"
+        }
+      ],
+      "peer_isolation": {
+        "isolation": "userspace-fixture-only",
+        "host_ip_backends": 0,
+        "dropped_egress_frames": 0,
+        "fixture_log_sha256": "f19d249d96a01746c23f27905a8c69d7fc0d67a531783f660f5dda60400be001"
+      },
+      "cleanup": {
+        "state": "stopped",
+        "pid_gone": true,
+        "peer_released": true
+      },
+      "execution_id": null
+    },
+    {
+      "device": "sticks3",
+      "lane": "stock",
+      "firmware_sha256": "b6e024fe156b7d4d418b2d3674b94687d7d66fb88dcd7e4b2c8c3672b8b162eb",
+      "certificate_der_sha256": "de39380575ce1d32460059d0cf375b4755e520146d88c490a64e91060a6cb055",
+      "results": [
+        {
+          "api": "firmware.identity",
+          "value": [
+            "(name='micropython', version=(1, 27, 0, ''), _machine='M5STACK StickS3 with ESP32-S3-PICO-1', _mpy=11014, _build='M5STACK_StickS3', _thread='GIL')",
+            "(sysname='esp32', nodename='esp32', release='1.27.0', version='v1.27.0-dirty on 2026-11-17', machine='M5STACK StickS3 with ESP32-S3-PICO-1')"
+          ],
+          "status": "OBSERVED"
+        },
+        {
+          "api": "modbus.transform.request",
+          "value": [
+            "ValueError",
+            "function code 0 is not supported"
+          ],
+          "status": "ERROR"
+        },
+        {
+          "api": "modbus.transform.response",
+          "value": [
+            "ValueError",
+            "function code 0 is not supported"
+          ],
+          "status": "ERROR"
+        },
+        {
+          "api": "modbus.transform.exception",
+          "value": [
+            "ValueError",
+            "function code 0 is not supported"
+          ],
+          "status": "ERROR"
+        },
+        {
+          "api": "modbus.rtu.crc_valid",
+          "value": 2,
+          "status": "PASS"
+        },
+        {
+          "api": "modbus.rtu.crc_bad",
+          "value": true,
+          "status": "PASS"
+        },
+        {
+          "api": "modbus.rtu.async",
+          "value": [
+            1000,
+            1001
+          ],
+          "status": "PASS",
+          "peer_or_frame_observed": true
+        },
+        {
+          "api": "modbus.rtu.async_bad_crc",
+          "value": [
+            "AttributeError",
+            "'NoneType' object has no attribute 'data'"
+          ],
+          "status": "ERROR"
+        },
+        {
+          "api": "modbus.rtu.async_timeout",
+          "value": [
+            [],
+            458
+          ],
+          "status": "PASS",
+          "peer_or_frame_observed": true
+        },
+        {
+          "api": "bleuart.ble_advertising.uuid16",
+          "value": true,
+          "status": "PASS"
+        },
+        {
+          "api": "bleuart.ble_advertising.uuid32",
+          "value": [
+            "ValueError",
+            "buffer too small"
+          ],
+          "status": "ERROR"
+        },
+        {
+          "api": "bleuart.ble_advertising.uuid_none",
+          "value": [],
+          "status": "PASS"
+        },
+        {
+          "api": "m5ble.m5ble.uuid16",
+          "value": true,
+          "status": "PASS"
+        },
+        {
+          "api": "m5ble.m5ble.uuid32",
+          "value": [
+            "ValueError",
+            "buffer too small"
+          ],
+          "status": "ERROR"
+        },
+        {
+          "api": "m5ble.m5ble.uuid_none",
+          "value": [],
+          "status": "PASS"
+        },
+        {
+          "api": "m5ui.exports",
+          "value": "no module named 'm5ui'",
+          "status": "NOT_EXPORTED"
+        },
+        {
+          "api": "wifi.dhcp",
+          "value": true,
+          "status": "PASS"
+        },
+        {
+          "api": "requests2.urlencode",
+          "value": "a&=中 +🚀",
+          "status": "FAIL"
+        },
+        {
+          "api": "requests2.urlencode_wrong_type",
+          "value": true,
+          "status": "PASS"
+        },
+        {
+          "api": "requests2.post.form",
+          "value": 200,
+          "status": "FAIL",
+          "peer_or_frame_observed": false
+        },
+        {
+          "api": "requests2.post.utf8",
+          "value": 200,
+          "status": "FAIL",
+          "peer_or_frame_observed": false
+        },
+        {
+          "api": "requests2.post.not_found",
+          "value": 404,
+          "status": "PASS",
+          "peer_or_frame_observed": true
+        },
+        {
+          "api": "modbus.tcp.sync",
+          "value": [
+            1000,
+            1001
+          ],
+          "status": "PASS",
+          "peer_or_frame_observed": true
+        },
+        {
+          "api": "modbus.tcp.read_coils_async",
+          "value": [
+            "AttributeError",
+            "type object 'Loop' has no attribute 'sock_recv'"
+          ],
+          "status": "ERROR"
+        },
+        {
+          "api": "modbus.tcp.read_discrete_inputs_async",
+          "value": [
+            "AttributeError",
+            "type object 'Loop' has no attribute 'sock_recv'"
+          ],
+          "status": "ERROR"
+        },
+        {
+          "api": "modbus.tcp.read_holding_registers_async",
+          "value": [
+            "AttributeError",
+            "type object 'Loop' has no attribute 'sock_recv'"
+          ],
+          "status": "ERROR"
+        },
+        {
+          "api": "modbus.tcp.read_input_registers_async",
+          "value": [
+            "AttributeError",
+            "type object 'Loop' has no attribute 'sock_recv'"
+          ],
+          "status": "ERROR"
+        },
+        {
+          "api": "modbus.tcp.write_single_coil_async",
+          "value": [
+            "AttributeError",
+            "type object 'Loop' has no attribute 'sock_recv'"
+          ],
+          "status": "ERROR"
+        },
+        {
+          "api": "modbus.tcp.write_single_register_async",
+          "value": [
+            "AttributeError",
+            "type object 'Loop' has no attribute 'sock_recv'"
+          ],
+          "status": "ERROR"
+        },
+        {
+          "api": "modbus.tcp.write_multiple_coils_async",
+          "value": [
+            "AttributeError",
+            "type object 'Loop' has no attribute 'sock_recv'"
+          ],
+          "status": "ERROR"
+        },
+        {
+          "api": "modbus.tcp.write_multiple_registers_async",
+          "value": [
+            "AttributeError",
+            "type object 'Loop' has no attribute 'sock_recv'"
+          ],
+          "status": "ERROR"
+        },
+        {
+          "api": "modbus.tcp.async_timeout",
+          "value": [
+            "AttributeError",
+            "type object 'Loop' has no attribute 'sock_recv'"
+          ],
+          "status": "ERROR"
+        },
+        {
+          "api": "tls.clock",
+          "value": [
+            [
+              1970,
+              1,
+              1,
+              0,
+              0,
+              0,
+              3,
+              1
+            ],
+            1767268800,
+            [
+              2026,
+              1,
+              1,
+              3,
+              12,
+              0,
+              0,
+              52
+            ]
+          ],
+          "status": "OBSERVED"
+        },
+        {
+          "api": "tls.context.correct_clock",
+          "value": true,
+          "status": "PASS",
+          "peer_or_frame_observed": true
+        },
+        {
+          "api": "tls.module.correct_clock",
+          "value": true,
+          "status": "PASS",
+          "peer_or_frame_observed": true
+        },
+        {
+          "api": "tls.clock",
+          "value": [
+            [
+              1970,
+              1,
+              1,
+              0,
+              0,
+              0,
+              3,
+              1
+            ],
+            2082801600,
+            [
+              2036,
+              1,
+              1,
+              1,
+              12,
+              0,
+              0,
+              47
+            ]
+          ],
+          "status": "OBSERVED"
+        },
+        {
+          "api": "tls.context.wrong_clock",
+          "value": [
+            "ValueError",
+            "\nThe certificate validity has expired\n"
+          ],
+          "status": "PASS",
+          "peer_or_frame_observed": true
+        },
+        {
+          "api": "tls.module.wrong_clock",
+          "value": [
+            "ValueError",
+            "\nThe certificate validity has expired\n"
+          ],
+          "status": "PASS",
+          "peer_or_frame_observed": true
+        }
+      ],
+      "padded_base_sha256": "4ad41d8e2f45a3285d5a7d51549c9475fe0041301f8472946ebb32aa67561b3c",
+      "app_partitions": {
+        "factory": "e1d32489f5c3d0b63702bbbf61aa81a5d8f26fe6fb791d55f81c84c81123a9ef"
+      },
+      "session_id": "983ed7e9cd924c389faa48b418b8d48f",
+      "session_firmware_sha256": "d483ac787fa89bd3bf72be2a844c28fe41455a764aa2c3028c7cc90bd28d40a0",
+      "uart1": [
+        {
+          "request_hex": "010300000002c40b",
+          "register": 0,
+          "response_hex": "01030403e803e9bb3d"
+        },
+        {
+          "request_hex": "01030008000245c9",
+          "register": 8,
+          "response_hex": "01030403e803e9bb3c"
+        },
+        {
+          "request_hex": "010300100002c5ce",
+          "register": 16,
+          "response_hex": ""
+        }
+      ],
+      "guest_source_sha256": "e72982463e8a3db190943c9f6ee9be16c4ee0ba9c71895a4c7b71bc5fa422103",
+      "guest_done": true,
+      "evidence_zip_sha256": "268febeadfc15af4fce30a5cf9de9baa5a8d047816525922906049cfc19efb1e",
+      "pcap_sha256": "1f0c72899869e559e3b9b370f510f24092f1aad728043cdb7fb985ef82649302",
+      "runtime": {
+        "runtime": "esp32sim",
+        "commit": "0117a782376a7e91905c79df710de3fc90282528",
+        "binary_sha256": "5edf8c0d3c950053f3c8df13045c0952e14f76d238dee0fac76e091dcaf592ae",
+        "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+        "board": "m5stack-sticks3",
+        "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+        "flash_bytes": 8388608
+      },
+      "peer_events": [
+        {
+          "status": "PASS",
+          "type": "dhcp_lease"
+        },
+        {
+          "method": "POST",
+          "path": "/form",
+          "status": 200,
+          "request_body_bytes": 7,
+          "request_body_sha256": "4a457d17ace9952203a1f1421740e323c0c6a5eeedbdfefa171fc3b2361c4bc9",
+          "result": "PASS",
+          "type": "http_request"
+        },
+        {
+          "method": "POST",
+          "path": "/utf8",
+          "status": 200,
+          "request_body_bytes": 3,
+          "request_body_sha256": "a567bdaa11367f260f0708391f4d10766b5962f565d9e432f17981a3584fe1e2",
+          "result": "PASS",
+          "type": "http_request"
+        },
+        {
+          "method": "POST",
+          "path": "/missing",
+          "status": 404,
+          "request_body_bytes": 1,
+          "request_body_sha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+          "result": "FAIL",
+          "code": "http_status",
+          "type": "http_request"
+        },
+        {
+          "request_hex": "000100000006010300000002",
+          "response_hex": "00010000000701030403e803e9",
+          "code": 3,
+          "register": 0,
+          "stimulus": "response",
+          "type": "modbus_exchange"
+        },
+        {
+          "request_hex": "000100000006000100000002",
+          "response_hex": "00010000000400010102",
+          "code": 1,
+          "register": 0,
+          "stimulus": "response",
+          "type": "modbus_exchange"
+        },
+        {
+          "request_hex": "000100000006000200000002",
+          "response_hex": "00010000000400020102",
+          "code": 2,
+          "register": 0,
+          "stimulus": "response",
+          "type": "modbus_exchange"
+        },
+        {
+          "request_hex": "000100000006000300000002",
+          "response_hex": "00010000000700030403e803e9",
+          "code": 3,
+          "register": 0,
+          "stimulus": "response",
+          "type": "modbus_exchange"
+        },
+        {
+          "request_hex": "000100000006000400000002",
+          "response_hex": "00010000000700040403e803e9",
+          "code": 4,
+          "register": 0,
+          "stimulus": "response",
+          "type": "modbus_exchange"
+        },
+        {
+          "request_hex": "00010000000601050020ff00",
+          "response_hex": "00010000000601050020ff00",
+          "code": 5,
+          "register": 32,
+          "stimulus": "response",
+          "type": "modbus_exchange"
+        },
+        {
+          "request_hex": "0001000000060106002010e1",
+          "response_hex": "0001000000060106002010e1",
+          "code": 6,
+          "register": 32,
+          "stimulus": "response",
+          "type": "modbus_exchange"
+        },
+        {
+          "request_hex": "000100000008010f002000020101",
+          "response_hex": "000100000006010f00200002",
+          "code": 15,
+          "register": 32,
+          "stimulus": "response",
+          "type": "modbus_exchange"
+        },
+        {
+          "request_hex": "00010000000b0110002000020408350836",
+          "response_hex": "000100000006011000200002",
+          "code": 16,
+          "register": 32,
+          "stimulus": "response",
+          "type": "modbus_exchange"
+        },
+        {
+          "request_hex": "000100000006000300100002",
+          "response_hex": "",
+          "code": 3,
+          "register": 16,
+          "stimulus": "silent",
+          "type": "modbus_exchange"
+        },
+        {
+          "connection": 1,
+          "type": "tls_client_hello"
+        },
+        {
+          "result": "PASS",
+          "version": "TLSv1.2",
+          "connection": 1,
+          "type": "tls_handshake"
+        },
+        {
+          "request_sha256": "06be6518cfc3f0af09a428ce7d006a7e87c2e35fe383e1dbafdd36d7a0170093",
+          "result": "PASS",
+          "connection": 1,
+          "type": "tls_request"
+        },
+        {
+          "connection": 2,
+          "type": "tls_client_hello"
+        },
+        {
+          "result": "PASS",
+          "version": "TLSv1.2",
+          "connection": 2,
+          "type": "tls_handshake"
+        },
+        {
+          "request_sha256": "06be6518cfc3f0af09a428ce7d006a7e87c2e35fe383e1dbafdd36d7a0170093",
+          "result": "PASS",
+          "connection": 2,
+          "type": "tls_request"
+        },
+        {
+          "connection": 3,
+          "type": "tls_client_hello"
+        },
+        {
+          "result": "REJECTED",
+          "reason": "SSLV3_ALERT_CERTIFICATE_EXPIRED",
+          "connection": 3,
+          "type": "tls_handshake"
+        },
+        {
+          "connection": 4,
+          "type": "tls_client_hello"
+        },
+        {
+          "result": "REJECTED",
+          "reason": "SSLV3_ALERT_CERTIFICATE_EXPIRED",
+          "connection": 4,
+          "type": "tls_handshake"
+        }
+      ],
+      "peer_isolation": {
+        "isolation": "userspace-fixture-only",
+        "host_ip_backends": 0,
+        "dropped_egress_frames": 0,
+        "fixture_log_sha256": "533d4fc31671dc6fcdc038fd0c5df9315e7abde2c4e289fa1da6ff5ea631c1e7"
+      },
+      "cleanup": {
+        "state": "stopped",
+        "pid_gone": true,
+        "peer_released": true
+      },
+      "execution_id": null
+    }
+  ]
+}
