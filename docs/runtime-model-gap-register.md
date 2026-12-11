@@ -673,12 +673,20 @@ HID Report。S3 Data Length Update、配对、加密 ATT、其它内置 BLE 固�
 | 本轮通过（连接与 ATT） | 虚拟中心在 30 ms 间隔、150 µs T_IFS 下按 CSA #1 跳频（`36→4→9→…`）与来宾交替收发。来宾应答 `LL_FEATURE_RSP`（opcode 9）与 `LL_VERSION_IND`（opcode 12），中心以 Find-By-Type-Value（ATT 0x06/0x07）、Read-By-Type（0x08/0x09）和 Read（0x0a/0x0b）取得特征值 `48656c6c6f20576f726c642073617973204e65696c`（"Hello World says Neil"）；`LL_TERMINATE_IND` 后来宾打印 `server: disconnected reason=531` 并重新广播。修复点：`0x600A1960`/`0x600A1964`/`0x600A1550[8]` 的实时信息寄存器（`r_ble_lll_sched_get_realtime_info`、`ble_hw_rst_soft_lc_wb`）；连接 RX 游标留在已交付描述符并把 `+20[27]` 解释为「无待收」的取反位；链路状态 `+0` 的 TX 游标按「已暂存缓冲」而非所有权位发送，SN/NESN 取控制器写回值 |
 | 本轮通过（加密） | 固定测试 bond 在 NimBLE 初始化默认存储后注册。外设在 `LL_ENC_RSP` 后发明文 `LL_START_ENC_REQ`，中心与外设依次发加密的 `LL_START_ENC_RSP`，双方首帧 MIC 通过。TX 尾描述符完成后由来宾回收，空 PDU 只推进链路序号。Device Service 在同一连接取得加密的 ATT Read Request（`0x0a`）与 Read Response（`0x0b`），计数器均为 3，特征值为 `Hello World says Neil`。错 LTK 导致首帧 CCM DMA 校验失败，来宾以 `0x3D` 断开并恢复广播。 |
 | 链路层 CCM | `0x600A9400` CCM 内存搬运路径使用来宾写入的源地址、计数器、方向、IV 和 key。首个中心响应由来宾请求 AES DMA 校验，后续数据由链路控制器校验。Bluetooth Core Vol 6 Part C 的派生密钥与双向 CCM 向量通过，以 OpenSSL 对本次空口密文独立复算亦通过。 |
-| 当前缺口 | 完整 BLE 基带与 PHY 事件及 `BT_BB`、`BT_BB_NMI`、`BLE_TIMER`、`BLE_SEC`（源 5/6/9/10）仍需同会话来宾证据。浏览器、SMP 配对、加密暂停及其他固件路径需要独立验证。 |
+| RFPLL 电荷泵 | 完整 BLE 模型中，按来宾启动写入与模拟周期完成 `rfpll_chgp_cal` 的 `0x62:0x0E[7]` 轮询。NanoC6 coex 从 100 次超时改为首次轮询完成，后续 Wi-Fi/ATT 通过。[校准前后证据](evidence/2026-12-11-c6-ble-irq-routes/summary.json) |
+| 当前缺口 | 固定 NanoC6、MeshCore、coex 与 Tab5 2.12.6 样本只清零源 5/6/9/10，四路保持 `OPEN`。后续需获取能配置 `BT_BB`、`BT_BB_NMI`、`BLE_TIMER` 或 `BLE_SEC` 的样本。[各源的配置与下一触发点](evidence/2026-12-11-c6-ble-irq-routes/README.md)。浏览器、SMP 配对、加密暂停及其他固件路径需要独立验证。 |
 | 证据 | [#415](https://github.com/m5agent/m5stack-esp-emulator/issues/415) · [广播证据](evidence/2026-12-09-c6-ble-advertising/summary.json) · [主动扫描与会话证据](evidence/2026-12-09-c6-ble-link-layer/summary.json) · [连接与会话证据](evidence/2026-12-10-c6-ble-connection/summary.json) · [加密会话证据](evidence/2026-12-10-c6-ble-encryption/summary.json) · [设备本地复现](../tests/firmware/nanoc6_ble_link/README.md) |
+
+C6 PHY 的公共 `rf_init` 调用电荷泵校准。完整 BLE 开关限定的是模拟器的
+校准模型覆盖。BLE-off 路径沿用原模型，校准完成语义与时序仍待验证。
+首版候选在 BLE-off 启用该握手后，ESP-Hosted SDIO 缓冲耗尽夹具未满足
+固定的 4,271 ms DHCP 串口断言。后续需用同镜像对照校准读回、SDIO
+TOKEN1 轮询与 DHCP 进度，并以可获得的硬件参考确认完成时序。
+[首版失败记录](evidence/2026-12-11-c6-ble-irq-routes/summary.json)
 
 关闭条件：
 
-1. 按 guest 驱动补齐基带与 PHY 的时钟、校准和握手，以及源 5 / 6 / 9 / 10 的中断事件，在同一会话验证控制器状态推进。
+1. 获取能路由源 5 / 6 / 9 / 10 的来宾镜像。按驱动及寄存器证据补齐实际使用的基带或 PHY 事件，在同一会话验证 pending、IRQ handler、清除与后继业务，以及屏蔽或无事件负控。
 2. ~~用同一原版控制器固件与受控对端验证主动扫描、连接和数据交换。~~（2026-12-10 两轮完成：扫描、连接、明文及加密 GATT 读取、断开）
 3. ~~用 Core CCM 测试向量或真实加密链路验证密文与 MIC。~~（2026-12-10 完成：双向握手、加密 ATT、错 LTK 负控）
 4. 物理 RF、时序和电气行为保持独立验证。

@@ -49,6 +49,7 @@
    加密启动和同链路 ATT 读取。双向 CCM 密文与 MIC 已验证，错 LTK 以 `0x3D`
    断开。继续补齐基带与 PHY 事件及 `BT_BB`、`BT_BB_NMI`、`BLE_TIMER`、
    `BLE_SEC`（源 5/6/9/10）的来宾证据。[加密会话证据](evidence/2026-12-10-c6-ble-encryption/summary.json)
+   · [路由取证与后续触发点](evidence/2026-12-11-c6-ble-irq-routes/README.md)
 
 以下 P0 验收等待外部前置。可独立验证的单机工作照常推进。
 
@@ -309,6 +310,11 @@ esp32sim 已验证同 Flash 冷启、重建 Worker 后再执行代码与 Stop �
 读取 `Hello World says Neil`，请求和响应的 MIC 均通过。错 LTK 因首个加密
 响应的 MIC 不匹配以 `0x3D` 断开，来宾恢复广播。继续验证基带、PHY 与四个独立
 中断源。[加密会话证据](evidence/2026-12-10-c6-ble-encryption/summary.json) · [控制器缺口](runtime-model-gap-register.md#runtime-11c6-ble-基带phy中断与链路层-ccm415)
+
+源 5/6 需要具备对应基带事件和 BB workaround 的镜像，源 9 需要能注册 timer
+compare ISR 的固件，源 10 需要启用安全单元完成 IRQ 的固件。取得相应样本后，
+在同一会话验证来宾路由、使能、事件、ISR、清除和后继控制器动作，并做 mask 或
+无事件对照。[寄存器、库符号与复现入口](evidence/2026-12-11-c6-ble-irq-routes/README.md)
 
 ### RUNTIME-10 StickS3 剩余路径
 

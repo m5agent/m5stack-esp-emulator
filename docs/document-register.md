@@ -6,6 +6,7 @@
 
 | 文档 | 职责 | 最近核对 | 范围 |
 | --- | --- | --- | --- |
+| [ESP32-C6 BLE IRQ 路由与 RFPLL 电荷泵](evidence/2026-12-11-c6-ble-irq-routes/README.md) | 证据摘要 | `2026-12-11` | 固定控制器源 5/6/9/10、共存校准轮询和原镜像回归 |
 | [ESP32-S3 原生 BLE](evidence/2026-12-11-s3-ble-link/README.md) | 证据摘要 | `2026-12-11` | CoreS3 NimBLE ATT 与 StickS3 AirMouseS3 HID 按键通知 |
 | [SVC-04 Device Service 退役路由收口](evidence/2026-12-11-svc-04-routing/README.md) | 证据摘要 | `2026-12-11` | 默认准入、原版云启动、StickS3 配网、C6 BLE 和租约负控 |
 | [Tab5 原版 98TAB5 与 M5TabOS 冷启动](evidence/2026-12-11-tab5-stock-98tab5-m5tabos/README.md) | 证据摘要 | `2026-12-11` | 原版身份、60 秒冷启动、DSI、触摸和 FAT16 证据及边界 |
