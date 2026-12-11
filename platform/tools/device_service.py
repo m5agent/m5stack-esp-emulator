@@ -13685,7 +13685,7 @@ class DeviceService:
     def _native_network_capabilities(self, spec: DeviceSpec, board, features, review_network: dict) -> tuple[dict, list[str]]:
         capabilities = {}
         profiles = []
-        if board and spec.id != "corematrix" and board.supports_default_station(features):
+        if board and board.supports_default_station(features):
             profiles.append("esp32sim-sta")
             capabilities["default_station"] = {
                 "profile": "esp32sim-sta", "mode": "restricted", "host_egress": "deny",
@@ -14530,7 +14530,7 @@ class DeviceService:
     def _native_session_network(self, spec, native_board, network_features, payload, uiflow_startup):
         requested_network = payload.get("network")
         default_native_station = False
-        if spec.id == "corematrix" and requested_network:
+        if spec.id == "corematrix" and requested_network and not native_board.supports_default_station(network_features):
             raise ServiceError("network_not_supported", "network is unavailable on CoreMatrix esp32sim", 409)
         restricted_supported = "net-restricted" in network_features
         if uiflow_startup:

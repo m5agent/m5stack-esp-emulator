@@ -1,0 +1,639 @@
+{
+  "validation": "virtual-device validation",
+  "catalog": {
+    "catalog_devices": 45,
+    "restricted_devices": 43,
+    "device_ids": [
+      "atom-echo",
+      "atom-echos3r",
+      "atom-lite",
+      "atom-matrix",
+      "atom-matrix-v11",
+      "atoms3",
+      "atoms3-lite",
+      "atoms3r",
+      "atoms3r-cam",
+      "atoms3r-m12",
+      "atoms3u",
+      "atomu",
+      "basic-v27",
+      "cardputer",
+      "cardputer-adv",
+      "chain-captain",
+      "core2",
+      "corematrix",
+      "cores3",
+      "dial",
+      "fire-v26",
+      "m5go-v26",
+      "m5paper",
+      "m5stick",
+      "nanoc6",
+      "nesso-n1",
+      "papercolor",
+      "paperdiy",
+      "papermono",
+      "papers3",
+      "stackchan",
+      "stamplc",
+      "stickc",
+      "stickc-plus",
+      "stickc-plus-se",
+      "stickc-plus2",
+      "sticks3",
+      "stickt2",
+      "stopwatch",
+      "tab5",
+      "timercamera",
+      "tough",
+      "unit-c6l"
+    ]
+  },
+  "sessions": {
+    "corematrix-sta/default": {
+      "device": "corematrix",
+      "firmware_sha256": "5771534cb16108d9333f62c2e249830f9b6e13811ece472a9f639e9371e3cf38",
+      "runtime_identity": {
+        "commit": "b13848b28550b281ea833767661e5d8cb157cbd5",
+        "binary_sha256": "a4c75b75d789fd7d463140c3d08f49e70e8ca300c70cd8d691e727fd9842ec14",
+        "rom_sha256": "c4ee94d3a8e335da4ef5f30a8a1ebb9691e639f1c773f484e9ba721aa1557c2e",
+        "board": "m5stack-corematrix"
+      },
+      "session_id_sha256": "770f5339f3142a461e7572642d3e4de661e48c4a427c5ad87b2cf441b504c03f",
+      "evidence_sha256": "9a0638bd2c78c89b63e78472fd8a375179bdb0ec9ee70e9ac84a8a0d5e13c4f4",
+      "passed": true,
+      "frame_sha256": "f8610ca3bdce3e03e66f45721659db00008eab7b707f63bcf3bff8b017d65ab3",
+      "controller": {
+        "tx_dma": 60,
+        "rx_dma": 614,
+        "irq_acks": 666
+      },
+      "pcap": {
+        "sha256": "1b273336c968a94ad9b05cc94cfed1ec625575a721693f655ce42f1c20b1651c",
+        "packets": 42,
+        "dhcp_message_types": {
+          "ack": 1,
+          "discover": 1,
+          "offer": 1,
+          "request": 1
+        },
+        "complete_dora": 1,
+        "probe_dns": true,
+        "probe_ntp": {
+          "request_sha256": "5a8cae1ed4dac13d9e2d094cf2003058b0a2acffe7eb907c72678e3cfd7e2963",
+          "reply_sha256": "9dfaba1aa6b3a14e2ee204397f45340ce4d2cb06aae10a0d1b0f8eecddbadd21"
+        }
+      },
+      "cleanup": "stopped, history retained, worker and Flash released",
+      "guest_markers": [
+        "NET08_NTP 48 LOCL net08ntp"
+      ],
+      "guest_connected": true,
+      "network": {
+        "mode": "restricted",
+        "status": "CONFIGURED"
+      },
+      "cloud_egress": {
+        "state": "disabled",
+        "reason": "operator_disabled"
+      }
+    },
+    "corematrix-sta/offline-save-reset": {
+      "device": "corematrix",
+      "firmware_sha256": "5771534cb16108d9333f62c2e249830f9b6e13811ece472a9f639e9371e3cf38",
+      "runtime_identity": {
+        "commit": "b13848b28550b281ea833767661e5d8cb157cbd5",
+        "binary_sha256": "a4c75b75d789fd7d463140c3d08f49e70e8ca300c70cd8d691e727fd9842ec14",
+        "rom_sha256": "c4ee94d3a8e335da4ef5f30a8a1ebb9691e639f1c773f484e9ba721aa1557c2e",
+        "board": "m5stack-corematrix"
+      },
+      "session_id_sha256": "5017c7c0841d344e8192fac3da39280678878eb5b2d29a7749aca401f1fe1760",
+      "evidence_sha256": "125f4a6f270d7ddfea57c80e12a97d173fa18ff5bfb1b963f26103f5c821677d",
+      "passed": true,
+      "frame_sha256": "f8610ca3bdce3e03e66f45721659db00008eab7b707f63bcf3bff8b017d65ab3",
+      "controller": {
+        "tx_dma": 277,
+        "rx_dma": 0,
+        "irq_acks": 277
+      },
+      "cleanup": "stopped, history retained, worker and Flash released",
+      "reset": {
+        "count_before": 0,
+        "count_after": 1,
+        "reason": 12,
+        "source": "machine.reset()"
+      },
+      "saved_nvs_sha256": "b18e934baece4d2df746d514c094d66571ed24ec1adcf2d81915447a9eacfdbc",
+      "guest_markers": [
+        "NET08_NVS True True"
+      ],
+      "guest_connected": false,
+      "network": {
+        "status": "DISABLED"
+      },
+      "cloud_egress": {
+        "state": "disabled"
+      }
+    },
+    "corematrix-sta/saved-precedence": {
+      "device": "corematrix",
+      "firmware_sha256": "cb6f8cad09f3f646795a32e8b9d210aa3311fadd43a25d701411bc1eb9b2692b",
+      "runtime_identity": {
+        "commit": "b13848b28550b281ea833767661e5d8cb157cbd5",
+        "binary_sha256": "a4c75b75d789fd7d463140c3d08f49e70e8ca300c70cd8d691e727fd9842ec14",
+        "rom_sha256": "c4ee94d3a8e335da4ef5f30a8a1ebb9691e639f1c773f484e9ba721aa1557c2e",
+        "board": "m5stack-corematrix"
+      },
+      "session_id_sha256": "170e8fd51bd1a101a3ee5c7a6f38475eb1243c991dfb9f7c0422ac76d48a0ea3",
+      "evidence_sha256": "6cedab0267c76901574cdf248b781d9361f36b134faf854cf234711958e1a69c",
+      "passed": true,
+      "frame_sha256": "f8610ca3bdce3e03e66f45721659db00008eab7b707f63bcf3bff8b017d65ab3",
+      "controller": {
+        "tx_dma": 276,
+        "rx_dma": 614,
+        "irq_acks": 890
+      },
+      "pcap": {
+        "sha256": "acc530668c8bc60b2d229281130b1899bfc81d70fdada5c34b3236c628f739c8",
+        "packets": 0,
+        "dhcp_message_types": {},
+        "complete_dora": 0,
+        "probe_dns": false
+      },
+      "cleanup": "stopped, history retained, worker and Flash released",
+      "guest_used_saved_ssid": true,
+      "guest_markers": [],
+      "network": {
+        "mode": "restricted",
+        "status": "CONFIGURED"
+      },
+      "cloud_egress": {
+        "state": "denied",
+        "reason": "unrecognized_image"
+      }
+    },
+    "nanoc6-sta/default": {
+      "device": "nanoc6",
+      "firmware_sha256": "7f7026279984787095c5a9d5a0d8dc77bcc8fa18f2c3919ef173ca7e825219b9",
+      "runtime_identity": {
+        "commit": "b13848b28550b281ea833767661e5d8cb157cbd5",
+        "binary_sha256": "a4c75b75d789fd7d463140c3d08f49e70e8ca300c70cd8d691e727fd9842ec14",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "board": "m5stack-nanoc6"
+      },
+      "session_id_sha256": "f20eb3e8b9e6e60d438034c3efc58809ef67138fd258310473a413a51ffced49",
+      "evidence_sha256": "bbcf17a45c50b863709b2266798f89cfcf81a928338ab5ee5a60bd15ec26223b",
+      "passed": true,
+      "pcap": {
+        "sha256": "3629f7e2db9aea6f96518f95b35ad54b99c89a55778ebd963a77717fab13d4cf",
+        "packets": 42,
+        "dhcp_message_types": {
+          "ack": 1,
+          "discover": 1,
+          "offer": 1,
+          "request": 1
+        },
+        "complete_dora": 1,
+        "probe_dns": true,
+        "probe_ntp": {
+          "request_sha256": "5a8cae1ed4dac13d9e2d094cf2003058b0a2acffe7eb907c72678e3cfd7e2963",
+          "reply_sha256": "ebcb057c6ef9b303fb4d40a689f09234503f6883f590647f6f8b7554703bb3d6"
+        }
+      },
+      "cleanup": "stopped, history retained, worker and Flash released",
+      "guest_markers": [
+        "NET08_NTP 48 LOCL net08ntp"
+      ],
+      "guest_connected": true,
+      "network": {
+        "mode": "restricted",
+        "status": "CONFIGURED"
+      },
+      "cloud_egress": {
+        "state": "disabled",
+        "reason": "operator_disabled"
+      }
+    },
+    "cloud": {
+      "device": "corematrix",
+      "firmware_sha256": "5771534cb16108d9333f62c2e249830f9b6e13811ece472a9f639e9371e3cf38",
+      "runtime_identity": {
+        "commit": "b13848b28550b281ea833767661e5d8cb157cbd5",
+        "binary_sha256": "a4c75b75d789fd7d463140c3d08f49e70e8ca300c70cd8d691e727fd9842ec14",
+        "rom_sha256": "c4ee94d3a8e335da4ef5f30a8a1ebb9691e639f1c773f484e9ba721aa1557c2e",
+        "board": "m5stack-corematrix"
+      },
+      "session_id_sha256": "331d2a43d006a8d765901a388c8a3713e5b98fdc12ae2816b8a951a39cd6060b",
+      "evidence_sha256": "7d45689527819f819f8594777b218eb6492317346afead2b69a56ae43987f81e",
+      "passed": true,
+      "frame_sha256": "8205081fc5c55f454edb3729a35fe337e9b85f21ea68cec6a26c50e043f0b394",
+      "controller": {
+        "tx_dma": 64,
+        "rx_dma": 106,
+        "irq_acks": 164
+      },
+      "cleanup": "stopped, history retained, worker and Flash released",
+      "guest_markers": [
+        "NET08_MQTT 20020005"
+      ],
+      "network": {
+        "mode": "allowlist",
+        "status": "CONFIGURED"
+      },
+      "cloud_egress": {
+        "state": "granted"
+      }
+    },
+    "saved-replay/corematrix-match": {
+      "device": "corematrix",
+      "firmware_sha256": "cb6f8cad09f3f646795a32e8b9d210aa3311fadd43a25d701411bc1eb9b2692b",
+      "runtime_identity": {
+        "commit": "b13848b28550b281ea833767661e5d8cb157cbd5",
+        "binary_sha256": "a4c75b75d789fd7d463140c3d08f49e70e8ca300c70cd8d691e727fd9842ec14",
+        "rom_sha256": "c4ee94d3a8e335da4ef5f30a8a1ebb9691e639f1c773f484e9ba721aa1557c2e",
+        "board": "m5stack-corematrix"
+      },
+      "session_id_sha256": "9929358bf93e5f4db25a3db1b009918c9e6312632900d9a6dba905561408927c",
+      "evidence_sha256": "df3071bbdede7cf9d00d4007461ac3d8a761b2ba24f391203e3e2bfe2f8e9493",
+      "passed": true,
+      "frame_sha256": "f8610ca3bdce3e03e66f45721659db00008eab7b707f63bcf3bff8b017d65ab3",
+      "controller": {
+        "tx_dma": 59,
+        "rx_dma": 611,
+        "irq_acks": 663
+      },
+      "pcap": {
+        "sha256": "21cb5719e8da60f312a3feac3e9ddcc15127b19685a52e23c8c31050e4c1685d",
+        "packets": 38,
+        "dhcp_message_types": {
+          "ack": 1,
+          "discover": 1,
+          "offer": 1,
+          "request": 1
+        },
+        "complete_dora": 1,
+        "probe_dns": false
+      },
+      "cleanup": "stopped, history retained, worker and Flash released",
+      "guest_used_saved_ssid": true,
+      "guest_markers": [],
+      "network": {
+        "mode": "restricted",
+        "status": "CONFIGURED"
+      },
+      "cloud_egress": {
+        "state": "disabled"
+      }
+    },
+    "saved-replay/nanoc6-mismatch": {
+      "device": "nanoc6",
+      "firmware_sha256": "c78e3a0fb7b1b79bf373bb2645dce8d0683bc605fdfef8012b0aa6389ddcc12d",
+      "runtime_identity": {
+        "commit": "b13848b28550b281ea833767661e5d8cb157cbd5",
+        "binary_sha256": "a4c75b75d789fd7d463140c3d08f49e70e8ca300c70cd8d691e727fd9842ec14",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "board": "m5stack-nanoc6"
+      },
+      "session_id_sha256": "003e45c7f1923864d6554bfd0a67766752e182f025ce8598a1319c4ccd13bd8f",
+      "evidence_sha256": "427d15605a27bba5c806c3e5db5b9cda9e23e37395d5a68548c2cb0e02747534",
+      "passed": true,
+      "pcap": {
+        "sha256": "acc530668c8bc60b2d229281130b1899bfc81d70fdada5c34b3236c628f739c8",
+        "packets": 0,
+        "dhcp_message_types": {},
+        "complete_dora": 0,
+        "probe_dns": false
+      },
+      "cleanup": "stopped, history retained, worker and Flash released",
+      "guest_used_saved_ssid": true,
+      "guest_markers": [],
+      "network": {
+        "mode": "restricted",
+        "status": "CONFIGURED"
+      },
+      "cloud_egress": {
+        "state": "denied",
+        "reason": "unrecognized_image"
+      }
+    },
+    "saved-replay/nanoc6-match": {
+      "device": "nanoc6",
+      "firmware_sha256": "c78e3a0fb7b1b79bf373bb2645dce8d0683bc605fdfef8012b0aa6389ddcc12d",
+      "runtime_identity": {
+        "commit": "b13848b28550b281ea833767661e5d8cb157cbd5",
+        "binary_sha256": "a4c75b75d789fd7d463140c3d08f49e70e8ca300c70cd8d691e727fd9842ec14",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "board": "m5stack-nanoc6"
+      },
+      "session_id_sha256": "64397a942bc4722b97d5f15d2d36309c9024604e8d490b6d0c7c42191e9e7daa",
+      "evidence_sha256": "274c97110abb7d113dab20b437f7443b3bf14af70a0298438d74ec0d0f7162ab",
+      "passed": true,
+      "pcap": {
+        "sha256": "892f26df4968c4b3ddecc7a5c34b6de2ba991781e4b929dada2e1654f0e54f26",
+        "packets": 36,
+        "dhcp_message_types": {
+          "ack": 1,
+          "discover": 1,
+          "offer": 1,
+          "request": 1
+        },
+        "complete_dora": 1,
+        "probe_dns": false
+      },
+      "cleanup": "stopped, history retained, worker and Flash released",
+      "guest_used_saved_ssid": true,
+      "guest_markers": [],
+      "network": {
+        "mode": "restricted",
+        "status": "CONFIGURED"
+      },
+      "cloud_egress": {
+        "state": "disabled"
+      }
+    }
+  },
+  "stock_254": {
+    "firmware_sha256": "0bfbe5a4acb467d93a7ded2186a4f73adea37511869328b563c15ab73163a018",
+    "session_id_sha256": "e76f4e55c5a00e83ec53eb77092e387c522337e3950920885628656951cb746f",
+    "evidence_sha256": "2bb40af677b7754b4a4bceb84dc4b96e7f6b5d635a4e03160157d472efeca18d",
+    "usb_tx": {
+      "payload_bytes": 216,
+      "payload_sha256": "650e7ae860976fe12955162581e0e362cefb7b29521c7005929ac250a9868404",
+      "next_program_completed": true
+    },
+    "stop_state": "stopped",
+    "lease_released": true,
+    "flash_released": true,
+    "frames": {
+      "boot_frame": {
+        "sha256": "f8610ca3bdce3e03e66f45721659db00008eab7b707f63bcf3bff8b017d65ab3",
+        "width": 16,
+        "height": 16,
+        "lit_pixels": 36
+      },
+      "program_frame": {
+        "sha256": "1cc6e03073113931be94493d2f1dddcc2846e42a2ba074a180679b4b095e0dd7",
+        "width": 16,
+        "height": 16,
+        "lit_pixels": 12
+      },
+      "quickstart_frame": {
+        "sha256": "13ec11b1bfcebaa388cd594669b06f63f4459f0543ea0e60353604200920cf93",
+        "width": 16,
+        "height": 16,
+        "lit_pixels": 38
+      }
+    },
+    "button_cases": 9,
+    "runtime_identity": {
+      "commit": "b13848b28550b281ea833767661e5d8cb157cbd5",
+      "binary_sha256": "a4c75b75d789fd7d463140c3d08f49e70e8ca300c70cd8d691e727fd9842ec14",
+      "rom_sha256": "c4ee94d3a8e335da4ef5f30a8a1ebb9691e639f1c773f484e9ba721aa1557c2e",
+      "board": "m5stack-corematrix"
+    }
+  },
+  "coexistence": [
+    {
+      "device": "nanoc6",
+      "mode": "coex",
+      "passed": true,
+      "firmware_sha256": "eefdd3d44e238f3c95d776a7a4b4af94ac6cf573cc041184e0c99fc811d705ff",
+      "elf_sha256": "0ba1e0038bbd6a6618dc2df6e37a841d7b904363ed8e6fe8fe581ffb5429d344",
+      "runtime_identity": {
+        "commit": "b13848b28550b281ea833767661e5d8cb157cbd5",
+        "binary_sha256": "a4c75b75d789fd7d463140c3d08f49e70e8ca300c70cd8d691e727fd9842ec14",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "board": "m5stack-nanoc6"
+      },
+      "pcap_sha256": "dec92ac802c0e18c36e119fd0009aa920e7f0a049da03d5e821834803756a5c4",
+      "zip_sha256": "81494204a6be2d0f2663efb4c393e96d1e6953ffe35857123c76e2b8e5971df4",
+      "ping_totals": [
+        4,
+        4
+      ],
+      "checks": {
+        "wpa2_association": true,
+        "dhcp": true,
+        "icmp": true,
+        "icmp_pcap": true,
+        "advertising": true,
+        "connection": true,
+        "att_read": true,
+        "disconnect": true,
+        "single_boot_no_crash": true,
+        "interleaving": true,
+        "firmware_binding": true,
+        "peer_configuration": true,
+        "runtime_identity": true,
+        "pcap_available": true,
+        "zip_before_stop": true,
+        "stopped_with_history": true
+      },
+      "session_id_sha256": "ed4e23c550bd32916235b5dee7fc9bfa18248de17e9652435b2297cfa456756b"
+    },
+    {
+      "device": "nanoc6",
+      "mode": "no-ble",
+      "passed": true,
+      "firmware_sha256": "eefdd3d44e238f3c95d776a7a4b4af94ac6cf573cc041184e0c99fc811d705ff",
+      "elf_sha256": "0ba1e0038bbd6a6618dc2df6e37a841d7b904363ed8e6fe8fe581ffb5429d344",
+      "runtime_identity": {
+        "commit": "b13848b28550b281ea833767661e5d8cb157cbd5",
+        "binary_sha256": "a4c75b75d789fd7d463140c3d08f49e70e8ca300c70cd8d691e727fd9842ec14",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "board": "m5stack-nanoc6"
+      },
+      "pcap_sha256": "4e256bff2349490ea2f9392ff54f6608add03915d9d52bb6253f84e4be003628",
+      "zip_sha256": "781781b5eb3a56c4953031c789ec1ee5b81d1896d3f9d18447ce3bcc15aac484",
+      "ping_totals": [
+        4,
+        4
+      ],
+      "checks": {
+        "wpa2_association": true,
+        "dhcp": true,
+        "icmp": true,
+        "icmp_pcap": true,
+        "advertising": true,
+        "connection": true,
+        "att_read": true,
+        "disconnect": true,
+        "single_boot_no_crash": true,
+        "firmware_binding": true,
+        "peer_configuration": true,
+        "runtime_identity": true,
+        "pcap_available": true,
+        "zip_before_stop": true,
+        "stopped_with_history": true
+      },
+      "session_id_sha256": "9e5d293e4ea4e40688bbdbd9d539965881144ed22e307059014e2a4bbc357c43"
+    },
+    {
+      "device": "nanoc6",
+      "mode": "no-wifi",
+      "passed": true,
+      "firmware_sha256": "eefdd3d44e238f3c95d776a7a4b4af94ac6cf573cc041184e0c99fc811d705ff",
+      "elf_sha256": "0ba1e0038bbd6a6618dc2df6e37a841d7b904363ed8e6fe8fe581ffb5429d344",
+      "runtime_identity": {
+        "commit": "b13848b28550b281ea833767661e5d8cb157cbd5",
+        "binary_sha256": "a4c75b75d789fd7d463140c3d08f49e70e8ca300c70cd8d691e727fd9842ec14",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "board": "m5stack-nanoc6"
+      },
+      "pcap_sha256": null,
+      "zip_sha256": "b4af0ef937febbfc48c096e91998e33ba51ef812b2601b0c4f4f8cb5aa082383",
+      "ping_totals": [
+        0,
+        0
+      ],
+      "checks": {
+        "wpa2_association": true,
+        "dhcp": true,
+        "icmp": true,
+        "icmp_pcap": true,
+        "advertising": true,
+        "connection": true,
+        "att_read": true,
+        "disconnect": true,
+        "single_boot_no_crash": true,
+        "firmware_binding": true,
+        "peer_configuration": true,
+        "runtime_identity": true,
+        "pcap_available": true,
+        "zip_before_stop": true,
+        "stopped_with_history": true
+      },
+      "session_id_sha256": "a83551779934d72aca94fe6b62b69685a0fa0ec78e5c88aeb7e62959e1464354"
+    }
+  ],
+  "offline_parity": {
+    "emulated_seconds": 30,
+    "pairs_per_chip": 5,
+    "base_commit": "0a4a25b7161719c38fbcd5bd8e289bd8c8b24928",
+    "base_binary_sha256": "5c232e5bc395559546a079345ab9ad064e4d055a6b81a63d3980304a707203df",
+    "candidate_runtime": {
+      "commit": "c979de9d73222de72043055cc6f80e650573a200",
+      "binary_sha256": "4fe3d28bf2e3d03103e66d9afd792f54e42305ee74b8ade05788a5cd64c04370",
+      "rom_sha256": "c4ee94d3a8e335da4ef5f30a8a1ebb9691e639f1c773f484e9ba721aa1557c2e",
+      "board": "m5stack-corematrix"
+    },
+    "results": {
+      "s3": {
+        "guest_identity": [
+          9803092,
+          7200000000,
+          27229,
+          6034,
+          "b79e809aee36472aee9b9b029126fd1cdba3c049905a64fc5940f64b8b2f5d3a"
+        ],
+        "samples_user_seconds": {
+          "base": [
+            0.34,
+            0.34,
+            0.34,
+            0.33,
+            0.34
+          ],
+          "candidate": [
+            0.33,
+            0.34,
+            0.33,
+            0.33,
+            0.33
+          ]
+        },
+        "median_user_seconds": {
+          "base": 0.34,
+          "candidate": 0.33
+        }
+      },
+      "c3": {
+        "guest_identity": [
+          4800000000,
+          4800000000,
+          0,
+          3028,
+          "c68ea631349c9e61da1c4d41abd38b81f7bc6b846d30bea06c74e9861155b967"
+        ],
+        "samples_user_seconds": {
+          "base": [
+            3.41,
+            3.42,
+            3.39,
+            3.42,
+            3.4
+          ],
+          "candidate": [
+            3.48,
+            3.47,
+            3.48,
+            3.46,
+            3.42
+          ]
+        },
+        "median_user_seconds": {
+          "base": 3.41,
+          "candidate": 3.47
+        }
+      },
+      "c6": {
+        "guest_identity": [
+          4800000000,
+          4800000000,
+          0,
+          3031,
+          "41f5610c02b2f696b32541444c5f613a367462d7abee584d43db24279f79502a"
+        ],
+        "samples_user_seconds": {
+          "base": [
+            1.92,
+            1.91,
+            1.93,
+            1.91,
+            1.91
+          ],
+          "candidate": [
+            1.93,
+            1.95,
+            1.93,
+            1.91,
+            1.95
+          ]
+        },
+        "median_user_seconds": {
+          "base": 1.91,
+          "candidate": 1.93
+        }
+      },
+      "c61": {
+        "guest_identity": [
+          4800000000,
+          4800000000,
+          0,
+          245082,
+          "31ffb662a174e91b846c176cb0c66b07ecb20c29a830a201e631917a9d359446"
+        ],
+        "samples_user_seconds": {
+          "base": [
+            7.54,
+            7.53,
+            7.55,
+            7.53,
+            7.65
+          ],
+          "candidate": [
+            7.4,
+            7.4,
+            7.26,
+            7.36,
+            7.33
+          ]
+        },
+        "median_user_seconds": {
+          "base": 7.54,
+          "candidate": 7.36
+        }
+      }
+    }
+  }
+}

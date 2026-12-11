@@ -220,7 +220,8 @@ updates the INA226 stimulus. The model implements digital charge status.
 
 When `GET /devices` advertises `native_network.default_station`, an esp32sim
 session with omitted `network` starts an open virtual AP named `esp32sim`.
-This covers the modeled ESP32, S3 and C6 radios and Tab5's ESP-Hosted C6 sidecar.
+This covers the modeled ESP32, S3 and C6 radios, CoreMatrix with
+`c61-wifi-sta`, and Tab5's ESP-Hosted C6 sidecar.
 Set `network: null` to start offline. The Device Service workbench exposes the
 same choice as **连接虚拟 Wi-Fi**. An absent capability indicates that this
 default is unavailable for the selected runtime.
@@ -330,6 +331,11 @@ and can require guest-side Wi-Fi setup.
 For an alternate virtual SSID and optional WPA2 password, send
 `network={"profile":"esp32sim-sta","mode":"restricted","ssid":"example","psk":"example-pass"}`.
 The same values are used for the AP and eligible UIFlow2 session settings.
+If stock UIFlow2 tries a saved SSID that the virtual AP does not advertise,
+the guest cannot associate or obtain a DHCP lease. This also applies to
+CoreMatrix. Keep the saved settings by configuring a virtual AP with the
+matching SSID and password, or start a new session from the unmodified stock
+image with blank factory Wi-Fi settings to use the default AP.
 Restricted mode accepts no host policy. Explicit NAT still requires
 `network={"profile":"esp32sim-sta","policy":{"isolation":"trusted-host"}}`.
 Use trusted firmware for that existing opt-in mode. Namespace and legacy
