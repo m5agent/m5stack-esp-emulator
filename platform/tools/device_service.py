@@ -11714,7 +11714,8 @@ class Esp32SimDeviceSession(DeviceSession):
 
     def _launch(self):
         installation = self.spec.esp32sim_installation
-        identity = installation.identity(self.board, self.virtual_flash)
+        sidecar_ble = {"ble": self._ble_config} if self.board.is_tab5 and self._ble_config is not None else {}
+        identity = installation.identity(self.board, self.virtual_flash, **sidecar_ble)
         no_jit = os.environ.get("M5_ESP32SIM_NO_JIT") == "1"
         if no_jit:
             identity["cpu_execution"] = "interpreter"
@@ -13883,6 +13884,19 @@ class DeviceService:
                         "unavailable" if board else "not_applicable")
         review_network = self._review_sta_capability(spec, native_ready=ready)
         native_network, profiles = self._native_network_capabilities(spec, board, native_features, review_network)
+        ble_feature = esp32sim.ble_feature(board)
+        ble = None
+        if ble_feature in native_features:
+            hosted = board.is_tab5
+            ble = {"admission": "eligible", "interface": "esp-hosted-sdio" if hosted else "native-c6"}
+            if hosted:
+                installation = spec.esp32sim_installation
+                versions = {
+                    version: ("eligible" if installation.ready(board, ble={"sidecar_version": version})
+                              else "backend_unavailable")
+                    for version in esp32sim.TAB5_BLE_SIDECARS
+                }
+                ble.update(admission=versions[esp32sim.DEFAULT_TAB5_BLE_SIDECAR], sidecar_versions=versions)
         sd = {"admission": "unsupported"}
         if spec.id in esp32sim.SD_DEVICES:
             sd = {"admission": "backend_unavailable"}
@@ -13922,6 +13936,7 @@ class DeviceService:
             },
             "fixtures": {
                 "sd": sd,
+                **({"ble": ble} if ble else {}),
                 **({"esp32sim_audio": {
                     "runtime": esp32sim.RUNTIME,
                     "microphone": {
@@ -14717,8 +14732,11 @@ class DeviceService:
                                    409, field="uiflow_startup")
             if usb_msc_artifact_id and esp32sim.USB_MSC_FEATURE not in native_features:
                 raise ServiceError("not_supported_on_runtime", "The pinned runtime lacks Tab5 USB MSC", 409)
-            if ble_config is not None and esp32sim.BLE_LINK_FEATURE not in native_features:
-                raise ServiceError("not_supported_on_runtime", "ble requires a pinned runtime with C6 BLE link-layer support", 409)
+            if ble_config is not None:
+                if esp32sim.ble_feature(native_board) not in native_features:
+                    raise ServiceError("not_supported_on_runtime", "The pinned runtime lacks BLE support for this board", 409)
+                if native_board.is_tab5:
+                    spec.esp32sim_installation.identity(native_board, ble=ble_config)
             if units and device_id in {"corep4x", "nesso-n1", "tab5"} and "i2c-p4-c6" not in native_features:
                 raise ServiceError("units_not_supported", "Runtime lacks native Port A support on this chip", 409)
             if any(unit["unit_id"] in {"pahub-v20", "pahub-v21"} for unit in units) and (

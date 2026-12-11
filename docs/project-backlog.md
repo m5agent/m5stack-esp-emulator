@@ -362,10 +362,12 @@ Tab5 板型。PPA 填充已有[原版及探针证据](validation-ledger.md#2026-
 
 - **原生 RS-485**：补齐 UART1 G20/G21、方向 GPIO34 到 SIT3088 半双工宿主
   对端的路径，复验双向字节及发送完成。原 esp-emu 结果保留于台账。
-- **ESP-Hosted Bluetooth**：为 Tab5 C6 sidecar 启用 Bluetooth 并接通 P4↔C6 HCI
-  数据面。验收同时绑定原版 P4 与 C6 镜像，验证 98TAB5 的 BLE HID 枚举及输入、
-  M5TabOS 的 BLE 扫描或连接，以及已验证 Hosted Wi-Fi 的回归。
-  [当前 sidecar 边界](runtime-model-gap-register.md#tab5esp-hosted-bluetooth)
+- **ESP-Hosted Bluetooth**：已接通 P4↔C6 SDIO HCI。2.12.6 固定构建通过
+  NimBLE 广播、连接和 GATT 读，98TAB5 配官方 1.4.1 确认开始扫描，默认
+  UIFlow2 的 Wi-Fi 和云 MQTT 已复验。剩余验收为官方 2.12.6 modem sleep
+  接收窗、98TAB5 的 BLE HID 键鼠配对与输入、M5TabOS 扫描或连接、UIFlow2 BLE。
+  [同路径证据](evidence/2026-12-11-tab5-hosted-ble/summary.json)
+  · [剩余缺口](runtime-model-gap-register.md#tab5esp-hosted-bluetooth)
 - `TAB5-01-ISP`：M5TabOS Camera 的 esp_video 2.0.1 启流段（CSI 启动 →
   `esp_video_isp_start_by_csi` → 传感器 `S_STREAM`）内阻塞。P4 ISP 模型
   缺中断源与 AE/AWB 统计。验收：esp_video 2.0.1 夹具定位首个失败调用，

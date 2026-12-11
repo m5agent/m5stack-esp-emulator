@@ -1,7 +1,7 @@
 {
   "repository": "https://github.com/m5agent/esp32sim.git",
-  "ref": "67156ebf7c54f71d004cda109c0f76cfa68565bd",
-  "commit": "67156ebf7c54f71d004cda109c0f76cfa68565bd",
+  "ref": "93a1dac1066ae2081e9b3a5e3aa62d341d02ffa0",
+  "commit": "93a1dac1066ae2081e9b3a5e3aa62d341d02ffa0",
   "roms": {
     "esp32s3_rev0_rom.elf": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
     "esp32p4_rev0_rom.elf": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
@@ -34,6 +34,31 @@
     "archive": {
       "url": "https://github.com/m5agent/esp32sim/releases/download/m5-device-service-20261127/tab5-esp-hosted-2.0.13-c6.zip",
       "sha256": "73fba21169b8a518b7cc9f46681446f8a1e1b769a9084301d7501a2347b487c2"
+    }
+  },
+  "tab5_c6_ble": {
+    "version": "2.12.6",
+    "image_origin": "esp-hosted-rebuild",
+    "ble_modem_sleep": false,
+    "build_recipe": "scripts/build-tab5-c6-ble.sh",
+    "esp_idf_commit": "b774170ff46c393eeb5e495ea37936038d3f4f4f",
+    "esp_hosted_commit": "f99ee55aea93ab671d9849bd962aa2f10d01f7d5",
+    "files": {
+      "flash": {
+        "path": "tab5-c6-ble-2.12.6.bin",
+        "sha256": "6a87275ca3833a78f90339df8f052f24a50553f9e20fd5790ef13ed0c3b8149b"
+      }
+    }
+  },
+  "tab5_c6_ble_factory": {
+    "version": "1.4.1",
+    "image_origin": "m5stack-official",
+    "files": {
+      "flash": {
+        "path": "tab5-esp-hosted-1.4.1-c6.bin",
+        "url": "https://raw.githubusercontent.com/m5stack/M5Tab5-UserDemo/fe8aa051beb9385468f7e46b909e764169df3f7a/platforms/tab5/wifi_c6_fw/ESP32C6-WiFi-SDIO-Interface-V1.4.1-96bea3a_0x0.bin",
+        "sha256": "1173bf86ab86c8dbd3f9863d10b15c2e46f57000b2b77c803e2b79bd0a3fa38e"
+      }
     }
   },
   "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
@@ -82,6 +107,7 @@
     "i2c-port-a-sensors",
     "i2c-port-a-instruments",
     "c6-ble-link-layer",
+    "tab5-hosted-ble",
     "net-allowlist-measured-flash",
     "usb-otg-cdc",
     "sticks3-monitor-probe",

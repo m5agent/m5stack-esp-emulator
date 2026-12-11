@@ -462,11 +462,20 @@ DMA 完成在卡住前已成立。关闭条件为在 P4 侧按 GDMA/AXI DMA 描�
 
 ### Tab5：ESP-Hosted Bluetooth
 
-**OPEN。** 当前 ESP-Hosted 2.0.13 C6 sidecar 构建显式关闭 `CONFIG_BT_ENABLED`。
-98TAB5 BLE HID 与 M5TabOS BLE 应用需要经 P4↔C6 Hosted 传输访问 C6 控制器。
-关闭条件包括在有 Bluetooth 的 sidecar 上记录双向 HCI 及原版的键盘事件或
-BLE 扫描/连接结果，并复验 Hosted Wi-Fi。
-[sidecar 构建配置](https://github.com/m5agent/esp32sim/blob/7dfcf70e49b823fc0df33ba2ea5f3861b94b54bf/tools/tab5/build-c6-wlan.sh) · [原版冷启动范围](evidence/2026-12-11-tab5-stock-98tab5-m5tabos/README.md)
+**PARTIAL。** Tab5 可按会话选择 BLE 从机。ESP-Hosted 2.12.6 固定构建
+（关闭 BLE modem sleep）经 P4 SDIO HCI 通过 NimBLE 广播、连接、GATT
+读。98TAB5 1.3.0 配官方 1.4.1 已收到 HCI Reset 和扫描启用成功回执。
+默认 2.0.13 从机通过原版 UIFlow2 Wi-Fi 自动关联与云 MQTT 复验。
+
+官方 M5Burner 2.12.6 C6 镜像（SHA-256 `38669a21…`）启用 BLE modem sleep。
+模拟器早期在等待 BLE RTC 同步时触发控制器看门狗。加入 RTC 模型后，HCI Reset
+与广播成功，连接时 C6 接收窗仍每个事件提前约 0.34 ms，最终超时。
+这是模拟器的低功耗时序缺陷。需验证 BLE 睡眠时钟源及分频、LP 定时器比较事件、
+RTC 到 MAC 的时钟同步和连接事件唤醒时刻，偏差根因仍待定位。
+关闭缺口需要官方原镜像在连续连接事件中保持接收窗对齐并完成 GATT 读。
+会话选用的 2.12.6 重建镜像会明确报告来源和 modem sleep 设置。
+98TAB5 HID 配对及键鼠输入、M5TabOS 和 UIFlow2 蓝牙实际行为分别验收。
+[复现与同会话证据](evidence/2026-12-11-tab5-hosted-ble/README.md)
 
 ### CoreMatrix C158：C61 官方固件运行边界
 

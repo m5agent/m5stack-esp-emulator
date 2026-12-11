@@ -1,0 +1,260 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-11",
+  "validation": "virtual-device validation",
+  "runtime": "esp32sim",
+  "device": "tab5",
+  "transport": "P4 SDMMC slot 1 to C6 SDIO slave",
+  "cases": {
+    "nimble_peripheral": {
+      "status": "PASS",
+      "source_firmware_sha256": "011e18e8b3a34d887d87c9d47357fc451c9ebc4e3d038912db7d5785801ecc20",
+      "session_flash_sha256": "5a4f97eb19682d636a80b2281de28174bc3ac01d3b613c17f111da4c89350d7e",
+      "runtime_commit": "dce1af8609f2f9fd0101363146d7c5ab014a4dee",
+      "runtime_p4_sha256": "6b51b6b6ede83330d328123f4f4816fb430462bc132eafb2d6ed4d7b69ac52e8",
+      "runtime_service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+      "board": "m5stack-tab5-auto",
+      "p4_rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+      "coprocessor": {
+        "esp_hosted_version": "2.12.6",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "images_sha256": {
+          "flash": "6a87275ca3833a78f90339df8f052f24a50553f9e20fd5790ef13ed0c3b8149b"
+        }
+      },
+      "evidence_zip_sha256": "f9a552f6818f7d91bbee146611f82adbf7c330e3ae9cbbf076a32ccfcf994b40",
+      "cleanup": {
+        "state": "stopped",
+        "flash_retained": false,
+        "lease_active": false
+      },
+      "sidecar_builds_byte_identical": 2,
+      "hosted_hci": {
+        "reset-requested": true,
+        "reset-status": 0,
+        "scan-enable-status": null
+      },
+      "firmware_build": {
+        "esp_hosted": "2.12.6",
+        "esp_hosted_commit": "f99ee55aea93ab671d9849bd962aa2f10d01f7d5",
+        "esp_idf_commit": "b774170ff46c393eeb5e495ea37936038d3f4f4f",
+        "riscv_toolchain": "esp-14.2.0_20260121"
+      },
+      "advertisement": {
+        "name": "nimble-bleprph",
+        "legacy_access_address": "8e89bed6"
+      },
+      "api_input": [
+        {
+          "kind": "ble",
+          "action": "connect"
+        },
+        {
+          "kind": "ble",
+          "action": "read-uuid",
+          "service": "59462f12-9543-9999-12c8-58b459a2712d",
+          "characteristic": "33333333-2222-2222-1111-111100000000"
+        }
+      ],
+      "att_value_hex": "00",
+      "guest_serial": [
+        "connection established; status=0",
+        "Characteristic read; conn_handle="
+      ]
+    },
+    "98tab5_1_3_0": {
+      "status": "PARTIAL",
+      "source_firmware_sha256": "ea4fb0889e4a2c68d472947137908c52c25a663152d3ff78262ce2605440dc6d",
+      "session_flash_sha256": "35c636324ea1fcebd12f4752e458936c2ac151a9d171a67f1d624d944b96b0ff",
+      "runtime_commit": "dce1af8609f2f9fd0101363146d7c5ab014a4dee",
+      "runtime_p4_sha256": "6b51b6b6ede83330d328123f4f4816fb430462bc132eafb2d6ed4d7b69ac52e8",
+      "runtime_service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+      "board": "m5stack-tab5-auto",
+      "p4_rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+      "coprocessor": {
+        "esp_hosted_version": "1.4.1",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "images_sha256": {
+          "flash": "1173bf86ab86c8dbd3f9863d10b15c2e46f57000b2b77c803e2b79bd0a3fa38e"
+        }
+      },
+      "evidence_zip_sha256": "482d8aef239a775f3bad52a9a6cd46489412fc90834b5fcdcaf01322f335c362",
+      "cleanup": {
+        "state": "stopped",
+        "flash_retained": false,
+        "lease_active": false
+      },
+      "controller_initialization": "PASS",
+      "hci_over_sdio": {
+        "reset-requested": true,
+        "reset-status": 0,
+        "scan-enable-status": 0
+      },
+      "hid_pairing": "NOT RUN: virtual peer is a central; no HID peripheral fixture"
+    },
+    "uiflow2_2_5_5_default_wifi": {
+      "status": "PASS",
+      "source_firmware_sha256": "979fb10cf27af7f3211e416531c255ffeaaa3415f22c35f41fa06811149733a8",
+      "session_flash_sha256": "c6406f9fedffe18a418501b31c758a405f34f4b9cd26fb9d577832d85e732fd1",
+      "runtime_commit": "dce1af8609f2f9fd0101363146d7c5ab014a4dee",
+      "runtime_p4_sha256": "6b51b6b6ede83330d328123f4f4816fb430462bc132eafb2d6ed4d7b69ac52e8",
+      "runtime_service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+      "board": "m5stack-tab5-auto",
+      "p4_rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+      "coprocessor": {
+        "esp_hosted_version": "2.0.13",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "images_sha256": {
+          "bootloader": "f15f13d257f14c8c132a116bb65a52ab5c149082d0d53c92684850129008e425",
+          "ptable": "0241fa0d2e573dee86756e39fb4181e61ff7218087619cab565b602df55954d6",
+          "otadata": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f",
+          "app": "33d0e47ad5b8802e4f3c0c2feed5a7445e2553b5789b3770153e55fbe2f90a8b"
+        }
+      },
+      "evidence_zip_sha256": "374139bc05f39337cf3cac966ce50606950d2afe6d6bfe417dbc8d53a61973a6",
+      "cleanup": {
+        "state": "stopped",
+        "flash_retained": false,
+        "lease_active": false
+      },
+      "normalized_firmware_sha256": "ac0e5824cd21c7b457faab0b70b7e0a08495ba222b4a2c39b92017f2dd99192e",
+      "cloud_egress": "granted",
+      "program_source_sha256": "8c3861b1d8511b1d1af27be50b2d9cde56fbd4ac42bcb738100136b511a5a884",
+      "guest_serial": [
+        "TAB5_WIFI True",
+        "TAB5_MQTT_REPLY 20020005"
+      ]
+    }
+  },
+  "earlier_trials": [
+    {
+      "status": "FAIL",
+      "source_firmware_sha256": "011e18e8b3a34d887d87c9d47357fc451c9ebc4e3d038912db7d5785801ecc20",
+      "session_flash_sha256": "5a4f97eb19682d636a80b2281de28174bc3ac01d3b613c17f111da4c89350d7e",
+      "runtime_commit": "7f374003f0597e8a1ee44a7f42aea68e89878115",
+      "runtime_p4_sha256": "f3ea8c4c00f58ff40717db21abfc48a7d165bc783e0fc7ed2ae78e3d3ec3ec9f",
+      "runtime_service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+      "board": "m5stack-tab5-auto",
+      "p4_rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+      "coprocessor": {
+        "esp_hosted_version": "2.12.6",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "images_sha256": {
+          "flash": "38669a215f8b290ec53bbbaeda154a77c8ab276c5deeb6beb85248e95986d554"
+        }
+      },
+      "evidence_zip_sha256": "c2c4885b6c754438e7cdb6df1806cb1318cfaaa912953880fe2c05ed0970a54d",
+      "cleanup": {
+        "state": "stopped",
+        "flash_retained": false,
+        "lease_active": false
+      },
+      "observation": "C6 ble_ll_task watchdog while polling BLE RTC; P4 HCI Reset timed out"
+    },
+    {
+      "status": "FAIL",
+      "source_firmware_sha256": "011e18e8b3a34d887d87c9d47357fc451c9ebc4e3d038912db7d5785801ecc20",
+      "session_flash_sha256": "5a4f97eb19682d636a80b2281de28174bc3ac01d3b613c17f111da4c89350d7e",
+      "runtime_commit": "f9db76804e8d1414e32320a42718e718745f7cdc",
+      "runtime_p4_sha256": "aaff02e666b7bf5137a27dae595322d5a3de64c53b3b650b37098d4d0d6f8487",
+      "runtime_service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+      "board": "m5stack-tab5-auto",
+      "p4_rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+      "coprocessor": {
+        "esp_hosted_version": "2.12.6",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "images_sha256": {
+          "flash": "38669a215f8b290ec53bbbaeda154a77c8ab276c5deeb6beb85248e95986d554"
+        }
+      },
+      "evidence_zip_sha256": "1570fb4204af34aa01b40a8b614448c34919bc0363d4a5d7f77b6c782342061a",
+      "cleanup": {
+        "state": "stopped",
+        "flash_retained": false,
+        "lease_active": false
+      },
+      "observation": "HCI Reset status 0 and a named advertisement; LE data windows ran about 0.37 ms early per event"
+    },
+    {
+      "status": "FAIL",
+      "source_firmware_sha256": "ea4fb0889e4a2c68d472947137908c52c25a663152d3ff78262ce2605440dc6d",
+      "session_flash_sha256": "35c636324ea1fcebd12f4752e458936c2ac151a9d171a67f1d624d944b96b0ff",
+      "runtime_commit": "f9db76804e8d1414e32320a42718e718745f7cdc",
+      "runtime_p4_sha256": "aaff02e666b7bf5137a27dae595322d5a3de64c53b3b650b37098d4d0d6f8487",
+      "runtime_service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+      "board": "m5stack-tab5-auto",
+      "p4_rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+      "coprocessor": {
+        "esp_hosted_version": "2.12.6",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "images_sha256": {
+          "flash": "38669a215f8b290ec53bbbaeda154a77c8ab276c5deeb6beb85248e95986d554"
+        }
+      },
+      "evidence_zip_sha256": "e83a536f683dff139ffdfc0eac895a5ea71c2d35a4a53ca6ffc66a7838631b5d",
+      "cleanup": {
+        "state": "stopped",
+        "flash_retained": false,
+        "lease_active": false
+      },
+      "observation": "98TAB5 sent HCI Reset; 2.12.6 sidecar gave no response without controller startup RPC"
+    },
+    {
+      "status": "FAIL",
+      "source_firmware_sha256": "ea4fb0889e4a2c68d472947137908c52c25a663152d3ff78262ce2605440dc6d",
+      "session_flash_sha256": "35c636324ea1fcebd12f4752e458936c2ac151a9d171a67f1d624d944b96b0ff",
+      "runtime_commit": "f9db76804e8d1414e32320a42718e718745f7cdc",
+      "runtime_p4_sha256": "aaff02e666b7bf5137a27dae595322d5a3de64c53b3b650b37098d4d0d6f8487",
+      "runtime_service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+      "board": "m5stack-tab5-auto",
+      "p4_rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+      "coprocessor": {
+        "esp_hosted_version": "2.12.0",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "images_sha256": {
+          "flash": "7fcdf6560484d8c96f88f89d4b422a6b0eda82c860e3715dff1507c77e6c4d8d"
+        }
+      },
+      "evidence_zip_sha256": "8a8f21bece930456a74bc94f9905948d4258739baa49ff5171a844411943741e",
+      "cleanup": {
+        "state": "stopped",
+        "flash_retained": false,
+        "lease_active": false
+      },
+      "observation": "98TAB5 sent HCI Reset; 2.12.0 sidecar gave no response"
+    },
+    {
+      "status": "FAIL",
+      "source_firmware_sha256": "979fb10cf27af7f3211e416531c255ffeaaa3415f22c35f41fa06811149733a8",
+      "session_flash_sha256": "c6406f9fedffe18a418501b31c758a405f34f4b9cd26fb9d577832d85e732fd1",
+      "runtime_commit": "f9db76804e8d1414e32320a42718e718745f7cdc",
+      "runtime_p4_sha256": "aaff02e666b7bf5137a27dae595322d5a3de64c53b3b650b37098d4d0d6f8487",
+      "runtime_service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+      "board": "m5stack-tab5-auto",
+      "p4_rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+      "coprocessor": {
+        "esp_hosted_version": "2.0.13",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "images_sha256": {
+          "bootloader": "f15f13d257f14c8c132a116bb65a52ab5c149082d0d53c92684850129008e425",
+          "ptable": "0241fa0d2e573dee86756e39fb4181e61ff7218087619cab565b602df55954d6",
+          "otadata": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f",
+          "app": "33d0e47ad5b8802e4f3c0c2feed5a7445e2553b5789b3770153e55fbe2f90a8b"
+        }
+      },
+      "evidence_zip_sha256": "04b3788c07ddf203c4be30bbfe1fd9f751db17128b8523b67a5cf4db9f39f671",
+      "cleanup": {
+        "state": "stopped",
+        "flash_retained": false,
+        "lease_active": false
+      },
+      "observation": "Injected Wi-Fi connect raced stock automatic connection; C6 later associated with virtual AP"
+    }
+  ],
+  "not_run": [
+    "M5TabOS 0.9.2 Bluetooth",
+    "UIFlow2 BLE",
+    "physical hardware",
+    "browser WASM Tab5 BLE"
+  ]
+}

@@ -4475,6 +4475,21 @@ components:
           additionalProperties: false
           required: [sd]
           properties:
+            ble:
+              type: object
+              additionalProperties: false
+              required: [admission, interface]
+              properties:
+                admission: {enum: [eligible, backend_unavailable]}
+                interface: {enum: [native-c6, esp-hosted-sdio]}
+                sidecar_versions:
+                  description: Admission of each pinned Tab5 BLE sidecar.
+                  type: object
+                  additionalProperties: false
+                  required: ["2.12.6", "1.4.1"]
+                  properties:
+                    "2.12.6": {enum: [eligible, backend_unavailable]}
+                    "1.4.1": {enum: [eligible, backend_unavailable]}
             unit_audio:
               type: object
               additionalProperties: false
@@ -5944,7 +5959,7 @@ components:
           description: >
             Omission uses the advertised native default virtual AP when available.
             Set null to start without it. Legacy network profiles return a
-            409 naming network.profile. C6 BLE uses the separate ble field.
+            409 naming network.profile. Native C6 and Tab5 Hosted BLE use the separate ble field.
           anyOf:
             - $ref: "#/components/schemas/Esp32SimNetworkExecution"
             - type: object
@@ -5979,14 +5994,25 @@ components:
       additionalProperties: false
       description: >-
         Enable the ESP32-C6 original controller with an isolated virtual LE 1M
-        radio on runtime esp32sim. Omit ble to disable it. Bad fields return
-        400 invalid_ble. Other chips, backends and runtime builds without the
-        feature return 409 not_supported_on_runtime.
+        radio on esp32sim. Tab5 uses the C6 sidecar over ESP-Hosted SDIO and
+        requires a pinned BLE sidecar image. Omit ble to disable it.
+        Bad fields return 400 invalid_ble. Unsupported board/runtime builds
+        return 409 not_supported_on_runtime. Missing or mismatched Tab5 BLE
+        assets return 503 backend_not_ready.
       properties:
         active_scan:
           type: boolean
           default: false
           description: Send SCAN_REQ in response to legacy scannable advertising.
+        sidecar_version:
+          type: string
+          enum: ["2.12.6", "1.4.1"]
+          description: >-
+            Tab5 only. Omitting this property selects 2.12.6 for firmware that
+            initializes the controller via ESP-Hosted RPC. It requires the
+            locally built C6 image with Bluetooth modem sleep disabled.
+            The official 1.4.1
+            image starts the controller at boot for firmware such as 98TAB5 1.3.0.
     StorageExecution:
       type: object
       additionalProperties: false
@@ -6824,8 +6850,8 @@ components:
         ble:
           $ref: "#/components/schemas/C6BleExecution"
           description: >-
-            Echo of the opt-in C6 BLE link-layer configuration for esp32sim
-            C6 sessions; absent when BLE is off.
+            Echo of the opt-in BLE link-layer configuration for esp32sim C6
+            and Tab5 sessions; absent when BLE is off.
         session_id:
           type: string
         device_id:
@@ -6896,7 +6922,17 @@ components:
             coprocessor:
               type: object
               properties:
-                esp_hosted_version: {const: "2.0.13"}
+                esp_hosted_version:
+                  type: string
+                  enum: ["2.0.13", "2.12.6", "1.4.1"]
+                  description: Pinned Tab5 sidecar version selected for this session.
+                image_origin:
+                  type: string
+                  enum: [esp-hosted-rebuild, m5stack-official]
+                  description: Provenance of the selected Tab5 BLE sidecar image.
+                ble_modem_sleep:
+                  type: boolean
+                  description: BLE controller modem-sleep setting when recorded in the sidecar build recipe.
                 rom_sha256: {type: string, pattern: "^[0-9a-f]{64}$"}
                 images_sha256:
                   type: object

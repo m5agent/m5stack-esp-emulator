@@ -96,8 +96,10 @@ class RuntimeInterfaceTests(unittest.TestCase):
             {"m5stackchan"},
         )
         tab5 = self.payload["devices"]["tab5"]
-        self.assertEqual(len(tab5["external"]), 16)
-        self.assertIn("tab5-usb-msc-device-service", {case["id"] for case in tab5["external"]})
+        self.assertEqual(len(tab5["external"]), 17)
+        external_cases = {case["id"] for case in tab5["external"]}
+        self.assertIn("tab5-usb-msc-device-service", external_cases)
+        self.assertIn("tab5-native-hosted-ble", external_cases)
         self.assertEqual(tab5["case_models"]["tab5-usb-msc-device-service"], ["usb-host-p4-dwc"])
         self.assertEqual(tab5["case_models"]["tab5-csi-sc2356"], ["sc2356"])
         self.assertEqual(tab5["case_models"]["tab5-native-board-state"],
