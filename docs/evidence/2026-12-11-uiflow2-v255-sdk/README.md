@@ -109,4 +109,31 @@ StickS3 候选 BLE 有 7 项 PASS、1 项连接后状态观测。全部六个新
 收到 guest 完成标记、先下载证据 ZIP 再停止，进程均已退出。
 StickS3 三份镜像均未导出 M5UI。StopWatch 的端到端 BLE 与
 `get_client` 因准入 409 为 `NOT RUN`，固定 UUID32 字节测试已执行。
-候选修复仍待 UIFlow2 SDK 维护者交付正式镜像。RTU 坏 CRC 返回仍待修复。
+候选修复仍待 UIFlow2 SDK 维护者交付正式镜像。未修复候选的 RTU 坏 CRC 异常
+保留在上表；修复候选见独立复核。
+
+## 独立复核（评审方）
+
+评审者在自己的 Device Service 实例上，用平台 `57177407`（#471 后 main）锁定的 esp32sim
+`b34c768a…`、可执行文件 SHA-256 `15a74ae5…`、S3 ROM `c0ce0f33…` 重跑
+StopWatch 原版与候选、StickS3 候选，以及两个候选的 BLE 会话。普通会话经
+`unix-socketpair` 的 `review-sta`（`host_ip_backends=0`，host egress
+`deny`）和模拟 UART1 对端；全部会话先下载 evidence ZIP，再以 `purge=0`
+停止，进程均已退出。
+
+| 复核项 | 观测 |
+| --- | --- |
+| requests2 表单与 UTF-8 POST | 原版仍为未转义表单，对端只收到 7 与 3 字节（FAIL）；候选对端收到 30 与 10 字节，SHA-256 与请求体一致（PASS）。404 对照通过 |
+| Modbus TCP→RTU | 原版 function 03 三帧均 `function code 0 is not supported`；候选 `010300000002c40b`、`01030403e803e9bb3d`、`018302c0f1` |
+| Modbus TCP async | 候选同步与异步读写、静默超时通过，对端保留 MBAP 请求 |
+| Canvas triangle | 原版样点 `[0,0]`、帧内黑色；候选 `[65280,0]`、帧内 RGB `[0,255,0]`，外部与退化三角形为黑 |
+| RTU async 坏 CRC | 原版与未修复候选抛 `NoneType.data`，随后有效读回 `[1000,1001]`；0027 候选返回空列表并继续有效读回，静默返回空列表 |
+| StickS3 / StopWatch BLE | 两板候选从实际广告 `0201060a094d3553444b4c494e4b050578563412` 解码 UUID32，连接回调句柄 1，`get_client(0)` 同对象，越界与断开后 `IndexError`，中央读回 `53444b5f424c455f56414c5545`，断开后恢复广播 |
+
+StopWatch 的首轮 409 来自 #468 的 `S3_BLE_BOARDS` 只列 CoreS3 与 StickS3；
+本分支补入 StopWatch 后，同一 UUID32 端到端会话通过。RTU 修复候选额外应用
+`0027`，StopWatch BIN SHA-256 为
+`79b95acaa72a6e2ea26e045bc405df94ae2acd78898e34100cb05000b2008346`，其余工具链、ELF、sdkconfig
+与 config.env 见[构建凭据](rtu-fix-build.json)。[复核摘要](independent-review-summary.json)
+保留每个会话、执行 ID、固件、运行时、ZIP、UART 对端行和帧 SHA-256。物理
+设备、RF 与浏览器 WASM 仍未复核。

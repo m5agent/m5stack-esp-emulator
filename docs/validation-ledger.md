@@ -127,6 +127,17 @@ Modbus 保留转换、八个 TCP async 和 RTU 错 CRC 异常，BLE 两个 UUID3
 StopWatch 409 准入、Core2 固件缺件、初始夹具失败及全部会话身份见
 [证据](evidence/2026-12-11-uiflow2-v255-sdk/README.md)。
 
+同一日独立复核在平台 `57177407`（#471 后 main）锁定的 esp32sim `b34c768a`
+（可执行 `15a74ae5`）上重跑 StopWatch 原版与候选、StickS3 候选及两板候选 BLE。
+requests2 原版仍只交付 7/3 字节，候选为 30/10 字节且对端 SHA-256 一致；
+Modbus TCP→RTU 候选三帧为 `010300000002c40b`、`01030403e803e9bb3d`、
+`018302c0f1`；Canvas 三角形原版 `[0,0]`、候选 `[65280,0]`。两板候选均从
+实际 UUID32 广告连接、读回 `53444b5f424c455f56414c5545` 并在断开后恢复广播，
+`get_client(0)` 与回调句柄同为 1。RTU async 坏 CRC 在未修复候选仍抛
+`NoneType.data`；另行应用 0027 重建的 StopWatch 候选返回空列表，随后有效
+读回 `[1000,1001]`。全部会话先下载证据 ZIP 再以 `purge=0` 停止。
+[复核摘要](evidence/2026-12-11-uiflow2-v255-sdk/independent-review-summary.json)。
+
 ## 2026-12-11 Tab5 官方 2.12.6 BLE modem sleep
 
 Virtual-device validation。P4 NimBLE 探针经 SDIO 驱动官方 2.12.6 从机。
