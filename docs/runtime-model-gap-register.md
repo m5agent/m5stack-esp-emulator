@@ -736,7 +736,9 @@ TOKEN1 轮询与 DHCP 进度，并以可获得的硬件参考确认完成时序�
 | esp32sim 复验 | C6 MAC 四组 multipan bank 提供两个 extended-address 字的 MMIO 回读、写入与 RX 过滤。原版关联源地址、MAC 字及 ZDO IEEE 响应一致。双租约通过加入、On/Off、ZDO Mgmt_Leave、重入及 GPIO20 WS2812 蓝灯验证。[同固件证据](evidence/2026-12-09-nanoc6-zigbee/summary.json) |
 | 共存 R1 | ESP-IDF v5.5.5 在同一 NanoC6 会话取得 DHCP、四个 ICMP 回包、BLE 连接和零 ATT 错误的读取。校正轮以 pcap 的 DHCP ACK 校验串口租约和 ping 网关，主试验及两路负控 PASS。原 `192.168.4.2` 判据 FAIL 保留为夹具判据错误。[夹具和探针](evidence/2026-12-11-c6-wifi-ble-coex/README.md) |
 | 待验证的共存控制器路径 | `0x600AF008` 和 `0x600AF018` 经寄存器 RAM 写入及回读，`0x600AF024` 无访问。来宾写入 `0x600AF400–0x600AF4D8` COEX 区间并对四组定时器字段执行读改写。Wi-Fi 时片和优先级访问落在 `0x600A4CA8`、`0x600A4DD8` 和 `0x600AD000`。本夹具的协议收发无需新增模型，定时器到期和共享时隙的语义仍待验证。 |
-| 共存中断 | 已观察 Wi-Fi MAC 和 BT MAC 的收发及中断。源 5/6/8/9/10 的矩阵写入只见启动时清零，相应中断投递未观察到。 |
+| 共存 R2 | 固定 NanoC6 负载把 Wi-Fi MAC 描述符时间戳、UDP pcap 和 LE 1M PDU 对齐。COEX 时钟开启时，ROM 定时器写入两种装载，取消控制可读回。到期、grant/release 和 Wi-Fi 时长仍缺可执行参考，仲裁保持 `OPEN`。[量测与复现](evidence/2026-12-12-c6-coex-r2/README.md) |
+| C6 STA 软件共存发送排队 | 双栈 R2 的来宾提交 600 次，仅 TX DMA 598 次，缺固定尾部事务 598/599。所有已捕获请求取得回复。来宾 RTT 中位/p95 约 10.25/51.22 ms，Wi-Fi 单路为 0.260/0.264 ms。启用 NimBLE 时，分时对照在 BLE 连接前已出现约 60 ms 的 TX DMA 间隙和随后的成批发送。无中央对照的固定库方案为名义 102.4 ms 周期与 50/50 相位。来宾每约 105 ms 开一轮 Wi-Fi 窗口，`ets_timer` 实际装载 46.2 ms 的单次告警。超时回调清除活动标志，来宾随后把 TX 留在软件队列，距下一轮约 58.8 ms。加上窗口边缘的发包间隔，出现约 60.06 ms 的 DMA 间隙。分时组 29 次告警由源 59 → CPU IRQ 5 进入 ISR，目标到 ISR 仅 0.75 µs。软件回调先于 COEX 组 0 名义到期。回放按已知尾部签名和已收到请求的 RTT 分布报告 `EXPECTED-FAIL`，600 TX 与 RTT p95 ≤ 1 ms 的严格检查仍为 FAIL。待用同一 NanoC6 镜像验证真机广告和连接两种状态的 TBTT、`0x600AD000` 电源/TSF 读数及尾包出队。[时片时序与复跑](evidence/2026-12-12-c6-coex-r2/README.md#第二次独立复核) |
+| 共存中断 | Wi-Fi MAC 和 BT MAC 的收发及中断已有证据。源 8 在 R1 和 R2 的矩阵写入只有启动清零，pending、投递和应答待使用该路由的实际来宾。源 5/6/9/10 见 RUNTIME-11。 |
 | 证据 | [`cross-vendor-runtime-model-gaps.json`](../tests/firmware/evidence-2026-10-24-cross-vendor-runtime-model-gaps.json)、[`c6-zigbee-thread-sim-feasibility.json`](../tests/firmware/evidence-2026-10-24-c6-zigbee-thread-sim-feasibility.json) |
 
 关闭条件仍以真实来宾驱动和控制器数据面为准。新固件须按实际需要验证 MAC/基带、

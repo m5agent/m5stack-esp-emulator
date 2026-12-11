@@ -1,6 +1,6 @@
 # 验证证据台账
 
-日期：`2026-12-11`
+日期：`2026-12-12`
 
 Unit 历史原始归档未迁入精简源码分支。下方外部链接固定到旧提交，记录中的
 PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证据说明](evidence-retention.md)。
@@ -13,6 +13,26 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 所有未明确标为 hardware validation 的结果都是 virtual-device validation。
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
+
+## 2026-12-12 NanoC6 COEX R2 固定负载
+
+Virtual-device validation。R1 使用原合并镜像及 runner 通过三组回归。
+R2 使用 ESP-IDF v5.5.5 原生驱动，在同一来宾时间轴上记录 UDP、ATT、BLE
+通知、Wi-Fi DMA 和 COEX 定时器。打开 COEX 时钟后，5,120 / 20,480 µs
+装载得到 4,096 / 16,384 ticks，1 ms 后取消读回 `+08/+0C = 0/1`。
+两个未取消样本均越过各自的预期到期时间，未观察到到期动作。
+INTMTX 源 8 仍只见启动清零。共享占用和 grant/release 的语义保持开放。
+独立复核在基线与候选上均重现来宾软件共存启用时 DMA 前的发送排队。
+无中央连接和扫描的对照中，三个运行的 598 个 pcap 请求均收到回复，
+缺失事务固定为末尾两笔。600 个请求进入 TX DMA 的独立验收为 FAIL。
+固定 ELF 的 Wi-Fi 时片回调走 `ets_timer`，分时组首次回调早于组 0
+的名义到期。固定负载回放将尾部两笔和来宾 RTT 的已知偏差标为
+`EXPECTED-FAIL`，同时保留失败的单项检查。
+第二次独立复核在分时组测得 29 次 ETS 单次告警从目标到 ISR
+均为 0.75 µs，轮次间隔约 105 ms，软件回调至下一轮约 58.8 ms。
+同序号 TX 位移 p95 为 50.123 ms，进入 DMA 后的 pcap RTT p95
+为 0.336 ms。R2 保持 OPEN。
+[载荷、精确执行身份、对照及早期失败](evidence/2026-12-12-c6-coex-r2/README.md)。
 
 ## 2026-12-11 CoreMatrix 原生 Wi-Fi STA
 
