@@ -1,0 +1,1595 @@
+{
+  "validation": "virtual-device validation",
+  "candidate_runtime_commit": "693a47184b964e2fcb4b941ff21cd8d47690aa1e",
+  "baseline_cli_runtime_commit": "0117a782376a7e91905c79df710de3fc90282528",
+  "device_service_platform_base_commit": "daba1b3d1943734fb2a05c1dbfa50601916bd538",
+  "irq_routing_outcome": "No non-zero route or positive ISR evidence for 5, 6, 9, or 10 under these stimuli.",
+  "intmtx_sources": [
+    5,
+    6,
+    9,
+    10
+  ],
+  "diagnostic_cli": {
+    "baseline_coex": {
+      "status": "FAIL",
+      "check": "rfpll_chgp_cal completes before timeout",
+      "runtime_commit": "0117a782376a7e91905c79df710de3fc90282528",
+      "binary_sha256": "5edf8c0d3c950053f3c8df13045c0952e14f76d238dee0fac76e091dcaf592ae",
+      "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+      "firmware_sha256": "eefdd3d44e238f3c95d776a7a4b4af94ac6cf573cc041184e0c99fc811d705ff",
+      "elf_sha256": "0ba1e0038bbd6a6618dc2df6e37a841d7b904363ed8e6fe8fe581ffb5429d344",
+      "board": "m5stack-nanoc6",
+      "guest_seconds": 9,
+      "route_writes": {
+        "4": [
+          0,
+          13
+        ],
+        "5": [
+          0
+        ],
+        "6": [
+          0
+        ],
+        "7": [
+          0,
+          12
+        ],
+        "9": [
+          0
+        ],
+        "10": [
+          0
+        ]
+      },
+      "cpu_interrupts": {
+        "BT_MAC_source4": 286,
+        "LP_TIMER_source7": 0
+      },
+      "calibration": {
+        "poll_attempts": 100,
+        "extra_trim_reads": 1,
+        "status_readback": "0x04000e62",
+        "poll_mmio": "0x600af804",
+        "poll_read_pc": "0x420de67a",
+        "timeout_count": 1
+      },
+      "guest_progress": {
+        "icmp_echo_replies": 4,
+        "att_value": "00",
+        "exceptions": 0,
+        "disconnect_reason": 531
+      },
+      "raw_trace": {
+        "sha256": "386087093cfd540926310f867d7b2d193ed5cf96b1a19fb0a823d03bc3390856",
+        "bytes": 74910813
+      },
+      "serial": {
+        "sha256": "82f8d80ccfe6c769bd25bf2992d65e62204ce913dc97959720e8e491fab4a76b",
+        "bytes": 7852
+      }
+    },
+    "baseline-mmio": {
+      "tab5": {
+        "returncode": 0,
+        "firmware_sha256": "011e18e8b3a34d887d87c9d47357fc451c9ebc4e3d038912db7d5785801ecc20",
+        "binary_sha256": "950d5b5d6657a56d1ffdc7901a8e26d641fa36ecc07e47656185a5400c4216c2",
+        "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+        "route_writes": {
+          "0": [
+            "0x00000000"
+          ],
+          "4": [
+            "0x00000000",
+            "0x0000000d"
+          ],
+          "5": [
+            "0x00000000"
+          ],
+          "6": [
+            "0x00000000"
+          ],
+          "7": [
+            "0x00000000",
+            "0x0000000c"
+          ],
+          "8": [
+            "0x00000000"
+          ],
+          "9": [
+            "0x00000000"
+          ],
+          "10": [
+            "0x00000000"
+          ]
+        },
+        "sidecar_sha256": "38669a215f8b290ec53bbbaeda154a77c8ab276c5deeb6beb85248e95986d554",
+        "sidecar_rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "trace_sha256": "8f3d704d9e3856a29b45aa50076bb9dfaf48562f039875c87db1e5a2eb7c9f25",
+        "trace_bytes": 39509,
+        "serial_sha256": "a2ec47d233f8df7d30b3e95a7cb16c55672e9067abe994afd8b9be7244c9d871",
+        "mmio": [
+          {
+            "kind": "wr",
+            "address_or_source": "0x600af804",
+            "value": "0x04000f62",
+            "count": 7
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x04000f62",
+            "count": 12
+          },
+          {
+            "kind": "wr",
+            "address_or_source": "0x600af804",
+            "value": "0x05000f62",
+            "count": 3
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x05000f62",
+            "count": 4
+          },
+          {
+            "kind": "wr",
+            "address_or_source": "0x600af804",
+            "value": "0x05200f62",
+            "count": 1
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x05200f62",
+            "count": 1
+          },
+          {
+            "kind": "wr",
+            "address_or_source": "0x600af804",
+            "value": "0x04000e62",
+            "count": 101
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x04000e62",
+            "count": 202
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x04200f62",
+            "count": 3
+          },
+          {
+            "kind": "wr",
+            "address_or_source": "0x600af804",
+            "value": "0x05600f62",
+            "count": 1
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x05600f62",
+            "count": 1
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x04600f62",
+            "count": 3
+          },
+          {
+            "kind": "wr",
+            "address_or_source": "0x600af804",
+            "value": "0x05690f62",
+            "count": 1
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x05690f62",
+            "count": 1
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x04690f62",
+            "count": 3
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600a94c4",
+            "value": "0x00000001",
+            "count": 1
+          },
+          {
+            "kind": "wr",
+            "address_or_source": "0x600af804",
+            "value": "0x01690f62",
+            "count": 166
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x01690f62",
+            "count": 166
+          }
+        ],
+        "chgp_timeout_count": 1,
+        "protocol_markers": {
+          "SCAN_RSP": 0,
+          "Hello World says Neil": 0,
+          "value=00 ": 1,
+          "MIC verified": 0
+        }
+      },
+      "nano-scan": {
+        "returncode": 0,
+        "firmware_sha256": "f862f4a370b9a71d9e329ca64efc568aef9ea075908a0e9137cae44d259cdeb5",
+        "binary_sha256": "5edf8c0d3c950053f3c8df13045c0952e14f76d238dee0fac76e091dcaf592ae",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "route_writes": {
+          "0": [
+            "0x00000000"
+          ],
+          "4": [
+            "0x00000000",
+            "0x0000000c"
+          ],
+          "5": [
+            "0x00000000"
+          ],
+          "6": [
+            "0x00000000"
+          ],
+          "7": [
+            "0x00000000",
+            "0x0000000b"
+          ],
+          "8": [
+            "0x00000000"
+          ],
+          "9": [
+            "0x00000000"
+          ],
+          "10": [
+            "0x00000000"
+          ]
+        },
+        "trace_sha256": "1ffebdd5b010a4e6a0eb029e8e919946de39f2ef01edb67b154cf6a6d724d215",
+        "trace_bytes": 39765,
+        "serial_sha256": "fa8497173a46022653ce9531c1e467a3bcc161d8e36cf3fb7639eca513fffa7b",
+        "mmio": [
+          {
+            "kind": "wr",
+            "address_or_source": "0x600af804",
+            "value": "0x04000f62",
+            "count": 7
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x04000f62",
+            "count": 12
+          },
+          {
+            "kind": "wr",
+            "address_or_source": "0x600af804",
+            "value": "0x05000f62",
+            "count": 3
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x05000f62",
+            "count": 4
+          },
+          {
+            "kind": "wr",
+            "address_or_source": "0x600af804",
+            "value": "0x05200f62",
+            "count": 1
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x05200f62",
+            "count": 1
+          },
+          {
+            "kind": "wr",
+            "address_or_source": "0x600af804",
+            "value": "0x04000e62",
+            "count": 101
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x04000e62",
+            "count": 202
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x04200f62",
+            "count": 3
+          },
+          {
+            "kind": "wr",
+            "address_or_source": "0x600af804",
+            "value": "0x05600f62",
+            "count": 1
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x05600f62",
+            "count": 1
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x04600f62",
+            "count": 3
+          },
+          {
+            "kind": "wr",
+            "address_or_source": "0x600af804",
+            "value": "0x05690f62",
+            "count": 1
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x05690f62",
+            "count": 1
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x04690f62",
+            "count": 3
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600a94c4",
+            "value": "0x00000001",
+            "count": 1
+          }
+        ],
+        "chgp_timeout_count": 1,
+        "protocol_markers": {
+          "SCAN_RSP": 0,
+          "Hello World says Neil": 0,
+          "value=00 ": 0,
+          "MIC verified": 0
+        }
+      },
+      "meshcore": {
+        "returncode": 0,
+        "firmware_sha256": "6570eb6f3953d96b6510e531a219fd610aebe655e360c888a139bf56343585a2",
+        "binary_sha256": "5edf8c0d3c950053f3c8df13045c0952e14f76d238dee0fac76e091dcaf592ae",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "route_writes": {
+          "0": [
+            "0x00000000"
+          ],
+          "4": [
+            "0x00000000",
+            "0x0000000f"
+          ],
+          "5": [
+            "0x00000000"
+          ],
+          "6": [
+            "0x00000000"
+          ],
+          "7": [
+            "0x00000000",
+            "0x0000000e"
+          ],
+          "8": [
+            "0x00000000"
+          ],
+          "9": [
+            "0x00000000"
+          ],
+          "10": [
+            "0x00000000"
+          ]
+        },
+        "trace_sha256": "e67f71b575aac53f5261b4c23c6731c95d42d0dbccd29243639fe983db0eb09d",
+        "trace_bytes": 31111,
+        "serial_sha256": "0f29db66a3a803f662880f03ade216418b348964c8e208c0f3d10bfafbc26cbb",
+        "mmio": [
+          {
+            "kind": "wr",
+            "address_or_source": "0x600af804",
+            "value": "0x04000f62",
+            "count": 7
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x04000f62",
+            "count": 12
+          },
+          {
+            "kind": "wr",
+            "address_or_source": "0x600af804",
+            "value": "0x05000f62",
+            "count": 3
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x05000f62",
+            "count": 4
+          },
+          {
+            "kind": "wr",
+            "address_or_source": "0x600af804",
+            "value": "0x05200f62",
+            "count": 1
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x05200f62",
+            "count": 1
+          },
+          {
+            "kind": "wr",
+            "address_or_source": "0x600af804",
+            "value": "0x04000e62",
+            "count": 101
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x04000e62",
+            "count": 202
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x04200f62",
+            "count": 3
+          },
+          {
+            "kind": "wr",
+            "address_or_source": "0x600af804",
+            "value": "0x05600f62",
+            "count": 1
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x05600f62",
+            "count": 1
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x04600f62",
+            "count": 3
+          },
+          {
+            "kind": "wr",
+            "address_or_source": "0x600af804",
+            "value": "0x05690f62",
+            "count": 1
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x05690f62",
+            "count": 1
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x04690f62",
+            "count": 3
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600a94c4",
+            "value": "0x00000001",
+            "count": 1
+          }
+        ],
+        "chgp_timeout_count": 0,
+        "protocol_markers": {
+          "SCAN_RSP": 0,
+          "Hello World says Neil": 0,
+          "value=00 ": 0,
+          "MIC verified": 0
+        }
+      }
+    },
+    "candidate-mmio": {
+      "tab5": {
+        "returncode": 0,
+        "firmware_sha256": "011e18e8b3a34d887d87c9d47357fc451c9ebc4e3d038912db7d5785801ecc20",
+        "binary_sha256": "ffc2c6bfcf397d27e0b974376e6be98d115e31f5960ee9d0ae780dd7fd53971e",
+        "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+        "route_writes": {
+          "0": [
+            "0x00000000"
+          ],
+          "4": [
+            "0x00000000",
+            "0x0000000d"
+          ],
+          "5": [
+            "0x00000000"
+          ],
+          "6": [
+            "0x00000000"
+          ],
+          "7": [
+            "0x00000000",
+            "0x0000000c"
+          ],
+          "8": [
+            "0x00000000"
+          ],
+          "9": [
+            "0x00000000"
+          ],
+          "10": [
+            "0x00000000"
+          ]
+        },
+        "sidecar_sha256": "38669a215f8b290ec53bbbaeda154a77c8ab276c5deeb6beb85248e95986d554",
+        "sidecar_rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "trace_sha256": "a0d07c19058e715fb1a0a58e7dc6f22b37f9c94f5f12cf460ca99347bd9ca9f4",
+        "trace_bytes": 39299,
+        "serial_sha256": "ad0825506b2495ff608e04049ba00aa61ac5d78eafcaf8273fa0b59cd6a9137e",
+        "mmio": [
+          {
+            "kind": "wr",
+            "address_or_source": "0x600af804",
+            "value": "0x04000f62",
+            "count": 7
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x04000f62",
+            "count": 12
+          },
+          {
+            "kind": "wr",
+            "address_or_source": "0x600af804",
+            "value": "0x05000f62",
+            "count": 3
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x05000f62",
+            "count": 4
+          },
+          {
+            "kind": "wr",
+            "address_or_source": "0x600af804",
+            "value": "0x05200f62",
+            "count": 1
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x05200f62",
+            "count": 1
+          },
+          {
+            "kind": "wr",
+            "address_or_source": "0x600af804",
+            "value": "0x04000e62",
+            "count": 2
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x04800e62",
+            "count": 4
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x04200f62",
+            "count": 3
+          },
+          {
+            "kind": "wr",
+            "address_or_source": "0x600af804",
+            "value": "0x05600f62",
+            "count": 1
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x05600f62",
+            "count": 1
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x04600f62",
+            "count": 3
+          },
+          {
+            "kind": "wr",
+            "address_or_source": "0x600af804",
+            "value": "0x05690f62",
+            "count": 1
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x05690f62",
+            "count": 1
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x04690f62",
+            "count": 3
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600a94c4",
+            "value": "0x00000001",
+            "count": 1
+          },
+          {
+            "kind": "wr",
+            "address_or_source": "0x600af804",
+            "value": "0x01690f62",
+            "count": 166
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x01690f62",
+            "count": 166
+          }
+        ],
+        "chgp_timeout_count": 0,
+        "protocol_markers": {
+          "SCAN_RSP": 0,
+          "Hello World says Neil": 0,
+          "value=00 ": 1,
+          "MIC verified": 0
+        }
+      },
+      "nano-scan": {
+        "returncode": 0,
+        "firmware_sha256": "f862f4a370b9a71d9e329ca64efc568aef9ea075908a0e9137cae44d259cdeb5",
+        "binary_sha256": "65996d86fbbcf2cd70bea906d70c51909c02c35f9c7606909bb5ece167bb2798",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "route_writes": {
+          "0": [
+            "0x00000000"
+          ],
+          "4": [
+            "0x00000000",
+            "0x0000000c"
+          ],
+          "5": [
+            "0x00000000"
+          ],
+          "6": [
+            "0x00000000"
+          ],
+          "7": [
+            "0x00000000",
+            "0x0000000b"
+          ],
+          "8": [
+            "0x00000000"
+          ],
+          "9": [
+            "0x00000000"
+          ],
+          "10": [
+            "0x00000000"
+          ]
+        },
+        "trace_sha256": "ad172be758c77dbd22335df1c6ac498f33ba0db9dd1730de5bf447a8f6faef76",
+        "trace_bytes": 38619,
+        "serial_sha256": "ece1c99a1d5a89f693ee1740fe309fac27dc6cff6adc4b0ba496eecabdb7ad27",
+        "mmio": [
+          {
+            "kind": "wr",
+            "address_or_source": "0x600af804",
+            "value": "0x04000f62",
+            "count": 7
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x04000f62",
+            "count": 12
+          },
+          {
+            "kind": "wr",
+            "address_or_source": "0x600af804",
+            "value": "0x05000f62",
+            "count": 3
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x05000f62",
+            "count": 4
+          },
+          {
+            "kind": "wr",
+            "address_or_source": "0x600af804",
+            "value": "0x05200f62",
+            "count": 1
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x05200f62",
+            "count": 1
+          },
+          {
+            "kind": "wr",
+            "address_or_source": "0x600af804",
+            "value": "0x04000e62",
+            "count": 2
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x04800e62",
+            "count": 4
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x04200f62",
+            "count": 3
+          },
+          {
+            "kind": "wr",
+            "address_or_source": "0x600af804",
+            "value": "0x05600f62",
+            "count": 1
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x05600f62",
+            "count": 1
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x04600f62",
+            "count": 3
+          },
+          {
+            "kind": "wr",
+            "address_or_source": "0x600af804",
+            "value": "0x05690f62",
+            "count": 1
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x05690f62",
+            "count": 1
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x04690f62",
+            "count": 3
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600a94c4",
+            "value": "0x00000001",
+            "count": 1
+          }
+        ],
+        "chgp_timeout_count": 0,
+        "protocol_markers": {
+          "SCAN_RSP": 0,
+          "Hello World says Neil": 0,
+          "value=00 ": 0,
+          "MIC verified": 0
+        }
+      },
+      "nano-encrypted": {
+        "returncode": 0,
+        "firmware_sha256": "f862f4a370b9a71d9e329ca64efc568aef9ea075908a0e9137cae44d259cdeb5",
+        "binary_sha256": "65996d86fbbcf2cd70bea906d70c51909c02c35f9c7606909bb5ece167bb2798",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "route_writes": {
+          "0": [
+            "0x00000000"
+          ],
+          "4": [
+            "0x00000000",
+            "0x0000000c"
+          ],
+          "5": [
+            "0x00000000"
+          ],
+          "6": [
+            "0x00000000"
+          ],
+          "7": [
+            "0x00000000",
+            "0x0000000b"
+          ],
+          "8": [
+            "0x00000000"
+          ],
+          "9": [
+            "0x00000000"
+          ],
+          "10": [
+            "0x00000000"
+          ]
+        },
+        "trace_sha256": "539ad0895f27292adc7666007f35f7b75a3beb207005a26a4f8ea0441b6062de",
+        "trace_bytes": 39071,
+        "serial_sha256": "f93ef9c810151c95c5b670911ecd9ae4f899db491d6823ad011b04492081d1fd",
+        "mmio": [
+          {
+            "kind": "wr",
+            "address_or_source": "0x600af804",
+            "value": "0x04000f62",
+            "count": 7
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x04000f62",
+            "count": 12
+          },
+          {
+            "kind": "wr",
+            "address_or_source": "0x600af804",
+            "value": "0x05000f62",
+            "count": 3
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x05000f62",
+            "count": 4
+          },
+          {
+            "kind": "wr",
+            "address_or_source": "0x600af804",
+            "value": "0x05200f62",
+            "count": 1
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x05200f62",
+            "count": 1
+          },
+          {
+            "kind": "wr",
+            "address_or_source": "0x600af804",
+            "value": "0x04000e62",
+            "count": 2
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x04800e62",
+            "count": 4
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x04200f62",
+            "count": 3
+          },
+          {
+            "kind": "wr",
+            "address_or_source": "0x600af804",
+            "value": "0x05600f62",
+            "count": 1
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x05600f62",
+            "count": 1
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x04600f62",
+            "count": 3
+          },
+          {
+            "kind": "wr",
+            "address_or_source": "0x600af804",
+            "value": "0x05690f62",
+            "count": 1
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x05690f62",
+            "count": 1
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x04690f62",
+            "count": 3
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600a94c4",
+            "value": "0x00000001",
+            "count": 2
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600a94c0",
+            "value": "0x00000001",
+            "count": 1
+          }
+        ],
+        "chgp_timeout_count": 0,
+        "protocol_markers": {
+          "SCAN_RSP": 0,
+          "Hello World says Neil": 1,
+          "value=00 ": 0,
+          "MIC verified": 9
+        }
+      },
+      "meshcore": {
+        "returncode": 0,
+        "firmware_sha256": "6570eb6f3953d96b6510e531a219fd610aebe655e360c888a139bf56343585a2",
+        "binary_sha256": "65996d86fbbcf2cd70bea906d70c51909c02c35f9c7606909bb5ece167bb2798",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "route_writes": {
+          "0": [
+            "0x00000000"
+          ],
+          "4": [
+            "0x00000000",
+            "0x0000000f"
+          ],
+          "5": [
+            "0x00000000"
+          ],
+          "6": [
+            "0x00000000"
+          ],
+          "7": [
+            "0x00000000",
+            "0x0000000e"
+          ],
+          "8": [
+            "0x00000000"
+          ],
+          "9": [
+            "0x00000000"
+          ],
+          "10": [
+            "0x00000000"
+          ]
+        },
+        "trace_sha256": "ce42e95a66378f2bfb67fb3465298f69b99db31ada7995a8186007ac815c5e41",
+        "trace_bytes": 30901,
+        "serial_sha256": "0f29db66a3a803f662880f03ade216418b348964c8e208c0f3d10bfafbc26cbb",
+        "mmio": [
+          {
+            "kind": "wr",
+            "address_or_source": "0x600af804",
+            "value": "0x04000f62",
+            "count": 7
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x04000f62",
+            "count": 12
+          },
+          {
+            "kind": "wr",
+            "address_or_source": "0x600af804",
+            "value": "0x05000f62",
+            "count": 3
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x05000f62",
+            "count": 4
+          },
+          {
+            "kind": "wr",
+            "address_or_source": "0x600af804",
+            "value": "0x05200f62",
+            "count": 1
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x05200f62",
+            "count": 1
+          },
+          {
+            "kind": "wr",
+            "address_or_source": "0x600af804",
+            "value": "0x04000e62",
+            "count": 2
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x04800e62",
+            "count": 4
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x04200f62",
+            "count": 3
+          },
+          {
+            "kind": "wr",
+            "address_or_source": "0x600af804",
+            "value": "0x05600f62",
+            "count": 1
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x05600f62",
+            "count": 1
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x04600f62",
+            "count": 3
+          },
+          {
+            "kind": "wr",
+            "address_or_source": "0x600af804",
+            "value": "0x05690f62",
+            "count": 1
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x05690f62",
+            "count": 1
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x04690f62",
+            "count": 3
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600a94c4",
+            "value": "0x00000001",
+            "count": 1
+          }
+        ],
+        "chgp_timeout_count": 0,
+        "protocol_markers": {
+          "SCAN_RSP": 0,
+          "Hello World says Neil": 0,
+          "value=00 ": 0,
+          "MIC verified": 0
+        }
+      },
+      "coex": {
+        "returncode": 0,
+        "firmware_sha256": "eefdd3d44e238f3c95d776a7a4b4af94ac6cf573cc041184e0c99fc811d705ff",
+        "binary_sha256": "65996d86fbbcf2cd70bea906d70c51909c02c35f9c7606909bb5ece167bb2798",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "route_writes": {
+          "0": [
+            "0x00000000",
+            "0x00000001"
+          ],
+          "4": [
+            "0x00000000",
+            "0x0000000d"
+          ],
+          "5": [
+            "0x00000000"
+          ],
+          "6": [
+            "0x00000000"
+          ],
+          "7": [
+            "0x00000000",
+            "0x0000000c"
+          ],
+          "8": [
+            "0x00000000"
+          ],
+          "9": [
+            "0x00000000"
+          ],
+          "10": [
+            "0x00000000"
+          ]
+        },
+        "trace_sha256": "ff03b0da39f5aff9c320c675be2eba81e8e7019cfe23e93f843b066b68873bdd",
+        "trace_bytes": 74549,
+        "serial_sha256": "7b7ac33550a2b218fb68829c2eb2c0d4d666b54e4b721ad9dc84c585c1fe95f9",
+        "mmio": [
+          {
+            "kind": "wr",
+            "address_or_source": "0x600af804",
+            "value": "0x04000f62",
+            "count": 7
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x04000f62",
+            "count": 12
+          },
+          {
+            "kind": "wr",
+            "address_or_source": "0x600af804",
+            "value": "0x05000f62",
+            "count": 3
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x05000f62",
+            "count": 4
+          },
+          {
+            "kind": "wr",
+            "address_or_source": "0x600af804",
+            "value": "0x05200f62",
+            "count": 1
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x05200f62",
+            "count": 1
+          },
+          {
+            "kind": "wr",
+            "address_or_source": "0x600af804",
+            "value": "0x04000e62",
+            "count": 2
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x04800e62",
+            "count": 4
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x04200f62",
+            "count": 3
+          },
+          {
+            "kind": "wr",
+            "address_or_source": "0x600af804",
+            "value": "0x05600f62",
+            "count": 1
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x05600f62",
+            "count": 1
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x04600f62",
+            "count": 3
+          },
+          {
+            "kind": "wr",
+            "address_or_source": "0x600af804",
+            "value": "0x05690f62",
+            "count": 1
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x05690f62",
+            "count": 1
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x04690f62",
+            "count": 3
+          },
+          {
+            "kind": "wr",
+            "address_or_source": "0x600af804",
+            "value": "0x01690f62",
+            "count": 5
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600af804",
+            "value": "0x01690f62",
+            "count": 5
+          },
+          {
+            "kind": "rd",
+            "address_or_source": "0x600a94c4",
+            "value": "0x00000001",
+            "count": 1
+          }
+        ],
+        "chgp_timeout_count": 0,
+        "protocol_markers": {
+          "SCAN_RSP": 0,
+          "Hello World says Neil": 0,
+          "value=00 ": 1,
+          "MIC verified": 0
+        }
+      }
+    }
+  },
+  "device_service": {
+    "nano-scan": {
+      "device": "nanoc6",
+      "firmware_sha256": "f862f4a370b9a71d9e329ca64efc568aef9ea075908a0e9137cae44d259cdeb5",
+      "zip_sha256": "cea9dcc670736371be1cf52b3ea401ec7e4d35773a535f8bda54c40475e70e62",
+      "serial_sha256": "6e0878f40bc24925882d6c345b972c50cdc789722503ab0b15f4f75f92fbb64a",
+      "scan_counts": {
+        "37": 1,
+        "38": 1,
+        "39": 1
+      },
+      "scan_ifs_us": 150,
+      "guest_markers": [
+        "ble controller commit:[4adb29e,7f63735]",
+        "server: advertising"
+      ],
+      "returncode": 0,
+      "runtime": {
+        "commit": "693a47184b964e2fcb4b941ff21cd8d47690aa1e",
+        "binary_sha256": "65996d86fbbcf2cd70bea906d70c51909c02c35f9c7606909bb5ece167bb2798",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "board": "m5stack-nanoc6",
+        "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+        "flash_bytes": 4194304,
+        "psram_bytes": 0
+      },
+      "cleanup": {
+        "state": "stopped",
+        "flash_retained": false,
+        "lease_active": false
+      },
+      "session_identity_sha256": "912a858f1e0c4c7c365bc50bc22e1aab3672112daaafb2a50bea1e13ac767074",
+      "connection": {
+        "status": "not_run"
+      },
+      "chgp_timeout_count": 0
+    },
+    "nano-plaintext": {
+      "device": "nanoc6",
+      "firmware_sha256": "f862f4a370b9a71d9e329ca64efc568aef9ea075908a0e9137cae44d259cdeb5",
+      "zip_sha256": "c42ce5aa4a0be3cc43975feb9470de092533d5e575abc9f8766be3210c7b7dc6",
+      "serial_sha256": "345588d481fe9d6968e7ecd7f32b6f319c305c951fa42879dfcb6eb87fd50d65",
+      "scan_counts": {
+        "37": 2,
+        "38": 2,
+        "39": 2
+      },
+      "scan_ifs_us": 150,
+      "guest_markers": [
+        "ble controller commit:[4adb29e,7f63735]",
+        "server: advertising",
+        "server: connect status=0",
+        "server: characteristic read"
+      ],
+      "returncode": 0,
+      "runtime": {
+        "commit": "693a47184b964e2fcb4b941ff21cd8d47690aa1e",
+        "binary_sha256": "65996d86fbbcf2cd70bea906d70c51909c02c35f9c7606909bb5ece167bb2798",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "board": "m5stack-nanoc6",
+        "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+        "flash_bytes": 4194304,
+        "psram_bytes": 0
+      },
+      "cleanup": {
+        "state": "stopped",
+        "flash_retained": false,
+        "lease_active": false
+      },
+      "session_identity_sha256": "8a7124826fb16c0ba7f9e940f09b69708e1ca629d5c8467d19217c2f1d9c61c5",
+      "connection": {
+        "status": "gatt_read",
+        "gatt_value": true,
+        "disconnect_reason": 531,
+        "advertising_resumed": true
+      },
+      "chgp_timeout_count": 0
+    },
+    "nano-encrypted": {
+      "device": "nanoc6",
+      "firmware_sha256": "f862f4a370b9a71d9e329ca64efc568aef9ea075908a0e9137cae44d259cdeb5",
+      "zip_sha256": "adb313086b393be02667dd2fdcd53d57fd64929f65e373c93afec4643772b513",
+      "serial_sha256": "29da02a0069d9fc914f8cda97ae6a48c181b102304ffc1a90dfe619494a9eea8",
+      "scan_counts": {
+        "37": 1,
+        "38": 1,
+        "39": 1
+      },
+      "scan_ifs_us": 150,
+      "guest_markers": [
+        "ble controller commit:[4adb29e,7f63735]",
+        "server: advertising",
+        "server: connect status=0",
+        "server: characteristic read"
+      ],
+      "returncode": 0,
+      "runtime": {
+        "commit": "693a47184b964e2fcb4b941ff21cd8d47690aa1e",
+        "binary_sha256": "65996d86fbbcf2cd70bea906d70c51909c02c35f9c7606909bb5ece167bb2798",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "board": "m5stack-nanoc6",
+        "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+        "flash_bytes": 4194304,
+        "psram_bytes": 0
+      },
+      "cleanup": {
+        "state": "stopped",
+        "flash_retained": false,
+        "lease_active": false
+      },
+      "session_identity_sha256": "0afcd77ceeba03aab1e7bb42b6c2463db6a72f674b727d1ba5510f03b363356d",
+      "connection": {
+        "status": "encrypted_gatt_read",
+        "gatt_value": true,
+        "guest_markers": [
+          "server: connect status=0",
+          "server: test bond matched",
+          "server: encryption status=0",
+          "server: characteristic read"
+        ],
+        "link_markers": [
+          "[ble-ccm] controller DMA MIC verified counter=0",
+          "[ble-encryption] started peer START_ENC_RSP MIC verified counter=0",
+          "[ble-ccm] controller MIC verified counter=3 llid=2 opcode=0a",
+          "[ble-att] value=48656c6c6f20576f726c642073617973204e65696c text=\"Hello World says Neil\" MIC verified counter=3"
+        ]
+      },
+      "chgp_timeout_count": 0
+    },
+    "nano-mismatch": {
+      "device": "nanoc6",
+      "firmware_sha256": "f862f4a370b9a71d9e329ca64efc568aef9ea075908a0e9137cae44d259cdeb5",
+      "zip_sha256": "f08980168517ae830e490ca860d7bcea6c21b00c1f9ea6ec1a45888797124371",
+      "serial_sha256": "78835e262a3820679d4452b8d0a7d436eb8e3392d2a632b83f04641207ac3e2c",
+      "scan_counts": {
+        "37": 2,
+        "38": 2,
+        "39": 2
+      },
+      "scan_ifs_us": 150,
+      "guest_markers": [
+        "ble controller commit:[4adb29e,7f63735]",
+        "server: advertising",
+        "server: connect status=0"
+      ],
+      "returncode": 0,
+      "runtime": {
+        "commit": "693a47184b964e2fcb4b941ff21cd8d47690aa1e",
+        "binary_sha256": "65996d86fbbcf2cd70bea906d70c51909c02c35f9c7606909bb5ece167bb2798",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "board": "m5stack-nanoc6",
+        "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+        "flash_bytes": 4194304,
+        "psram_bytes": 0
+      },
+      "cleanup": {
+        "state": "stopped",
+        "flash_retained": false,
+        "lease_active": false
+      },
+      "session_identity_sha256": "23604573fb4bf7e606048388debbc9add252adb853c86c01470fd0cffe063102",
+      "connection": {
+        "status": "mismatched_key_rejected",
+        "gatt_value": false,
+        "guest_markers": [
+          "server: connect status=0",
+          "server: test bond matched",
+          "server: disconnected reason=573"
+        ],
+        "link_markers": [
+          "[ble-ccm] controller DMA MIC failure counter=0"
+        ]
+      },
+      "chgp_timeout_count": 0
+    },
+    "meshcore": {
+      "firmware_sha256": "6570eb6f3953d96b6510e531a219fd610aebe655e360c888a139bf56343585a2",
+      "zip_sha256": "eecdf2c56ba1fc78d010a9914e480d863078903bf473ab3787a0863adcd76758",
+      "serial_sha256": "f817930cbf9c533ecf003bd5cb01ff2e35f7184b7f67bf02f8e1ae312f599017",
+      "cleanup": {
+        "state": "stopped",
+        "flash_retained": false,
+        "lease_active": false
+      },
+      "returncode": 0,
+      "runtime": {
+        "commit": "693a47184b964e2fcb4b941ff21cd8d47690aa1e",
+        "binary_sha256": "65996d86fbbcf2cd70bea906d70c51909c02c35f9c7606909bb5ece167bb2798",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "board": "m5stack-unit-c6l",
+        "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+        "flash_bytes": 16777216,
+        "psram_bytes": 0
+      },
+      "session_identity_sha256": "3e74468f71a8da0447542369b43cc0655da2fd18890c608b1efb29becef5fafc",
+      "advertising_by_channel": {
+        "37": 3,
+        "38": 3,
+        "39": 3
+      },
+      "chgp_timeout_count": 0
+    },
+    "coex": {
+      "device": "nanoc6",
+      "mode": "coex",
+      "firmware_sha256": "eefdd3d44e238f3c95d776a7a4b4af94ac6cf573cc041184e0c99fc811d705ff",
+      "elf_sha256": "0ba1e0038bbd6a6618dc2df6e37a841d7b904363ed8e6fe8fe581ffb5429d344",
+      "zip_sha256": "40fff189f572a6897a585ed275cccffa462e5fe87f4613bf2c21a6e2f3ea5655",
+      "passed": true,
+      "ping_totals": [
+        4,
+        4
+      ],
+      "pcap_sha256": "dec92ac802c0e18c36e119fd0009aa920e7f0a049da03d5e821834803756a5c4",
+      "returncode": 0,
+      "runtime": {
+        "commit": "693a47184b964e2fcb4b941ff21cd8d47690aa1e",
+        "binary_sha256": "65996d86fbbcf2cd70bea906d70c51909c02c35f9c7606909bb5ece167bb2798",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "board": "m5stack-nanoc6"
+      },
+      "session_identity_sha256": "1e41b67aabf059a007e15e2454543eb343505af36907f569cf85b01d1c3f500e",
+      "cleanup": {
+        "state": "stopped",
+        "flash_retained": false,
+        "lease_active": false
+      },
+      "chgp_timeout_count": 0
+    },
+    "no-ble": {
+      "device": "nanoc6",
+      "mode": "no-ble",
+      "firmware_sha256": "eefdd3d44e238f3c95d776a7a4b4af94ac6cf573cc041184e0c99fc811d705ff",
+      "elf_sha256": "0ba1e0038bbd6a6618dc2df6e37a841d7b904363ed8e6fe8fe581ffb5429d344",
+      "zip_sha256": "fbcafcff5c4a7740dff562d270784c4026602fceb4e8fd9bf86e3a47b246ab6c",
+      "passed": true,
+      "ping_totals": [
+        4,
+        4
+      ],
+      "pcap_sha256": "4e256bff2349490ea2f9392ff54f6608add03915d9d52bb6253f84e4be003628",
+      "returncode": 0,
+      "runtime": {
+        "commit": "693a47184b964e2fcb4b941ff21cd8d47690aa1e",
+        "binary_sha256": "65996d86fbbcf2cd70bea906d70c51909c02c35f9c7606909bb5ece167bb2798",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "board": "m5stack-nanoc6"
+      },
+      "session_identity_sha256": "7c5ebf1227fe01502864b94da968a548c0a495dc4a3a03019c96eb39e4a7bb64",
+      "cleanup": {
+        "state": "stopped",
+        "flash_retained": false,
+        "lease_active": false
+      },
+      "chgp_timeout_count": 1
+    },
+    "no-wifi": {
+      "device": "nanoc6",
+      "mode": "no-wifi",
+      "firmware_sha256": "eefdd3d44e238f3c95d776a7a4b4af94ac6cf573cc041184e0c99fc811d705ff",
+      "elf_sha256": "0ba1e0038bbd6a6618dc2df6e37a841d7b904363ed8e6fe8fe581ffb5429d344",
+      "zip_sha256": "e8b3945067aabbe7ab8ecb802fc88414153b92291ec89219e5ce791095b14540",
+      "passed": true,
+      "ping_totals": [
+        0,
+        0
+      ],
+      "pcap_sha256": null,
+      "returncode": 0,
+      "runtime": {
+        "commit": "693a47184b964e2fcb4b941ff21cd8d47690aa1e",
+        "binary_sha256": "65996d86fbbcf2cd70bea906d70c51909c02c35f9c7606909bb5ece167bb2798",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "board": "m5stack-nanoc6"
+      },
+      "session_identity_sha256": "f23ba047a1df2753ac973849a8d54d1847e78231b59d6b25f20e2bbc310fbb6a",
+      "cleanup": {
+        "state": "stopped",
+        "flash_retained": false,
+        "lease_active": false
+      },
+      "chgp_timeout_count": 0
+    },
+    "tab5": {
+      "device": "tab5",
+      "firmware_sha256": "5a4f97eb19682d636a80b2281de28174bc3ac01d3b613c17f111da4c89350d7e",
+      "firmware_artifact_sha256": "011e18e8b3a34d887d87c9d47357fc451c9ebc4e3d038912db7d5785801ecc20",
+      "cleanup": {
+        "state": "stopped",
+        "flash_retained": false,
+        "lease_active": false
+      },
+      "evidence_zip_sha256": "6b470bdb1ce29d176ad9b7653027e5801dffcb86cde79bd89312ddaa219fdc4d",
+      "serial_markers": [
+        "connection established; status=0",
+        "Characteristic read; conn_handle="
+      ],
+      "returncode": 0,
+      "runtime": {
+        "commit": "693a47184b964e2fcb4b941ff21cd8d47690aa1e",
+        "binary_sha256": "ffc2c6bfcf397d27e0b974376e6be98d115e31f5960ee9d0ae780dd7fd53971e",
+        "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+        "board": "m5stack-tab5-auto",
+        "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+        "flash_bytes": 16777216,
+        "psram_bytes": 33554432,
+        "coprocessor": {
+          "esp_hosted_version": "2.12.6",
+          "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+          "images_sha256": {
+            "flash": "38669a215f8b290ec53bbbaeda154a77c8ab276c5deeb6beb85248e95986d554"
+          },
+          "image_origin": "m5stack-official",
+          "ble_modem_sleep": true
+        }
+      },
+      "gatt_read_value": "00",
+      "held_us": 60300000,
+      "gatt_read_after_hold": {
+        "value": "00",
+        "time_us": 62668246,
+        "channel": 36
+      },
+      "chgp_timeout_count": 0
+    }
+  },
+  "rejected_candidate": {
+    "commit": "1f94c2b9e9b5076bc4a45240182c8ce589b6cbf3",
+    "base_commit": "0117a782376a7e91905c79df710de3fc90282528",
+    "status": "FAIL",
+    "check": "fault_exhausted_slave_buffers_hold_the_host_back",
+    "observed": "half a second late",
+    "reason": "The first candidate scheduled charge-pump calibration with full BLE disabled."
+  }
+}

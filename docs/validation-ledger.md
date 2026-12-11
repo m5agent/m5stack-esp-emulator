@@ -14,6 +14,18 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-12-11 C6 BLE 路由与 RFPLL 电荷泵
+
+Virtual-device validation。固定 NanoC6、原版 MeshCore Unit C6L、NanoC6
+Wi-Fi/BLE 共存及 Tab5 官方 2.12.6 sidecar 的 C6 INTMTX 源 5/6/9/10
+仅有清零写入。源 4 承载 BT MAC，源 7 承载低功耗 RTC。
+CLI 加密重放的控制器在 `0x600A94C0[0]` 轮询 DMA 完成。
+共存基线的 `rfpll_chgp_cal` 轮询 100 次超时。候选在来宾启动校准后
+置模拟 I²C 从设备 `0x62:0x0E[7]`，首轮轮询完成，后续 ping/ATT 通过。
+首个候选的 BLE-off ESP-Hosted 时序失败仍保留。
+[路由判据、后续触发点及复现](evidence/2026-12-11-c6-ble-irq-routes/README.md)
+· [执行摘要](evidence/2026-12-11-c6-ble-irq-routes/summary.json)
+
 ## 2026-12-11 Tab5 ISP 与 M5TabOS Camera
 
 **Virtual-device validation。** esp_video 2.0.1 夹具使用 ESP-IDF v5.5.5 和
