@@ -415,11 +415,15 @@ RAW8 旁路。旧版运行时中的原版 Camera 能选择 1600×1200 RGB565，�
 P4 模拟的是已验证的 RAW8→RGB565 数字路径。来宾按两种图案校验完整帧与
 AE、AWB、锐化旁路 AF 和 Y 模式直方图。统计按 Bayer 2×2 样本计算。
 
-**AF 锐化数据面仍开放。** 锐化旁路取 gamma 后亮度，锐度使用横向差分近似。
-合法 AF 窗口最大为 1024×1024，模拟器对超限窗口返回零统计。启用锐化后，
-AF 维持完成中断节奏并保留上次统计寄存器值。关闭该缺口需要用来宾配置
-滤波模板与阈值，并独立验证锐化输出和三个窗口的 AF 结果。AF 场景监测、
-CCM 后 AWB、其它直方图模式、完整 CCM/BF/降噪滤波及相机光学仍待验证。
+**AF 锐化数据面仍开放。** 锐化旁路按 Bayer 2×2 样本计算 gamma 后亮度，
+以横向差分近似锐度。TRM 规定单个窗口最大为 1024×1024。ESP-IDF v5.5.5
+只校验坐标范围和端点顺序，仍会写入坐标有效的超限窗口。旁路模式下，模拟器对
+超限或端点反序的窗口返回零，这是模拟器定义的行为。启用锐化后，模型仍发出 AF
+完成中断，读取结果寄存器会得到上次值。关闭该缺口需要用来宾配置滤波模板与阈值，
+并独立验证锐化输出、梯度最大值和三个窗口的 AF 结果。AE 亮度监测、AF 场景监测、
+CCM 后 AWB、Y 以外的直方图模式、完整 CCM/BF/降噪滤波及相机光学仍待验证。
+[TRM AF 配置](https://documentation.espressif.com/esp32-p4-chip-revision-v1.3_technical_reference_manual_en.pdf#page=1576) ·
+[ESP-IDF AF 坐标校验](https://github.com/espressif/esp-idf/blob/b774170ff46c393eeb5e495ea37936038d3f4f4f/components/esp_driver_isp/src/isp_af.c#L89-L100)。
 
 `DW-GDMA-BLOCK-TS` 的独立评审在 `28264c1f` 复现了源流控单拍截断。
 `TT_FC=4` 以 CSI 最后一笔请求（帧尾）终止，`BLOCK_TS` 不限制帧长。
