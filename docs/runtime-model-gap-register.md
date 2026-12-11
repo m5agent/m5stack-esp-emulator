@@ -339,6 +339,13 @@ esp32sim 已通过 Tab5 DWC2 的 USB MSC 枚举、SCSI READ(10) 扇区对比和�
 镜像通过会话 artifact 绑定，运行中可拔插。原版 MSC 应用、USB device 模式及
 实体接口仍需各自取证。[固定固件和运行时证据](evidence/2026-12-11-tab5-usb-msc/summary.json)。
 
+`USB-MSC-WRITE-PROTECT` 已通过定向虚拟设备验证。历史 WRITE(10) 在 CBW 阶段
+STALL，取不到 CSW 或 DATA PROTECT。候选在接收数据后返回 CSW status 1、
+residue 512，REQUEST SENSE 返回 `07/27/00`。同一来宾重新读取 LBA 4，
+完整镜像的 4096 字节哈希在停机后也一致。WRITE(6) 由模型单测覆盖。
+[本轮证据](evidence/2026-12-11-tab5-accuracy/summary.json) ·
+[复审复验](evidence/2026-12-11-tab5-accuracy/review-fix-summary.json)。
+
 ### Tab5：最新原版应用的旧 P4 CLIC 与 DSI PHY
 
 [11 月 16 日同原版复验](evidence/2026-11-16-tab5-original-startup/README.md)在 0.50.0 确认 CarPlay 板型探测和 M5TabOS USB DWC 断言。两份原版在 1.0.0 的同 CSR 单步进入异常向量。新版 I2C part 可扩展板级器件，闭环仍需兼容旧 P4 CSR 的后端。USB device 模型及独立的触摸读取错误修复均未提供本路径所需的 guest USB host 或 BSP 探测数据面。
@@ -401,6 +408,17 @@ RAW8 旁路。两张图各三帧经 DW-GDMA 写入来宾 PSRAM，CRC32 与 SHA-2
 关闭条件为同一原版 BIN 启用传感器并持续完成 DMA，同时显示预览。
 [两条路径的证据](evidence/2026-12-11-tab5-csi/summary.json)
 
+`DW-GDMA-BLOCK-TS` 的独立评审在 `28264c1f` 复现了源流控单拍截断。
+`TT_FC=4` 以 CSI 最后一笔请求（帧尾）终止，`BLOCK_TS` 不限制帧长。
+DesignWare 的外设流控硬件计数可饱和，传输仍继续到最后一次握手。
+`TT_FC=2` 以 `BLOCK_TS + 1` 个源传输拍终止，64 位宽时每拍 8 字节。总线单测覆盖
+单拍、跨帧计数与 DMA 可写范围检查。源流控的 DAR 只提供目的地址，来宾
+负责分配完整帧缓冲区。模型在写前检查目标范围的每个 DMA 可写映射。
+CSI 当前覆盖单块连续传输。多块模式及传输中的 `BLOCK_TS` 进度读回待相应 SDK 用例。
+[初次专项证据](evidence/2026-12-11-tab5-accuracy/summary.json) ·
+[独立评审](https://github.com/m5agent/agent-work-logs/blob/86077be5377bf954eaeabd0ac3d5ec32e739a429/records/m5stack-esp-emulator/2026-12-11-tab5-accuracy/followups/2026-12-11-independent-review/report.md) ·
+[修复后整帧复验](evidence/2026-12-11-tab5-accuracy/review-fix-summary.json)
+
 阻塞点的范围可以按来宾源码收紧。M5TabOS 0.9.2 的 Camera 走 esp_video
 2.0.1 的 `/dev/video0` V4L2 路径（[公开源码](https://github.com/cparadaa/M5TabOS-sistema/tree/6863ad1a28e1abf7637194445c773fb79606e3f2)，
 `main/hal/tab5_camera.cpp` 与 `main/app_camera/app_camera.cpp`）。启流由
@@ -429,6 +447,25 @@ DMA 完成在卡住前已成立。关闭条件为在 P4 侧按 GDMA/AXI DMA 描�
 链实现 SHA DMA 输入并清除 `SHA_BUSY`，再用同一硬件 SHA 夹具取得与
 软件摘要一致的 32 字节结果。当前夹具因此改用软件 SHA-256
 （`# CONFIG_MBEDTLS_HARDWARE_SHA is not set`）。
+
+2026-12-11，`P4-SHA-DMA` 用同一历史硬件 SHA 镜像复验通过。P4 SHA 接入
+AXI-GDMA OUT 触发器 5，硬件摘要与软件参考值一致。新增硬件 SHA 夹具还覆盖
+PSRAM 的 0、1、63、64、65 和 4097 字节。短描述符链、DMA_CONTINUE 和 BUSY
+状态由总线单测覆盖。[初次专项证据](evidence/2026-12-11-tab5-accuracy/summary.json)
+
+独立评审同时确认 `28264c1f` 启用 SHA 中断后回调计数为 0。补齐
+`ETS_SHA_INTR_SOURCE=70` 和 `SHA_CLEAR_IRQ` 写 1 清除后，成功的
+DMA_START/DMA_CONTINUE 会经 P4 中断矩阵报告完成。短描述符链沿用
+AXI-GDMA 描述符错误。模型仍同步处理 DMA，硅片缓存可见性和中断时延待验证。
+[ISR 等待与摘要复验](evidence/2026-12-11-tab5-accuracy/review-fix-summary.json)
+
+`SHA_DMA_START`（0x1c）与 `SHA_DMA_CONTINUE`（0x20）是写 1 命令：
+ESP-IDF v5.5.5 P4 `sha_reg.h` 把它们声明为 WO、bitpos 0，`sha_ll_start_dma`
+与 `sha_ll_continue_dma` 只写 1。模型忽略 bit0 为 0 的写入，总线单测先写 0、
+再写非零高位，确认 `SHA_BUSY` 保持 0，随后写 1 启动。来宾探针在描述符就绪后
+向两个寄存器写 0 并等待一个 tick，要求回调计数不变、SHA 空闲；同一镜像在
+`f6f95e2b` 的负控以 `ESP_ERR_INVALID_RESPONSE` 复现写 0 启动。
+[写 1 命令探针与负控](evidence/2026-12-11-tab5-accuracy/review-fix-summary.json)
 
 ### Tab5：原版 Flash 可见性、跨核暂停与等待
 

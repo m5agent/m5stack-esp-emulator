@@ -1,0 +1,230 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-11",
+  "validation": "virtual-device validation",
+  "device": "Tab5",
+  "board": "m5stack-tab5-auto",
+  "runtime": {
+    "commit": "28264c1f98085e7e101e6a05d41ce04174e2c02a",
+    "binary_sha256": "80c93e92b4224fcc94830e55e7173c2d6c33c72777eba0c54e2c26aef8e01c73",
+    "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+    "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+    "rust": "1.100.1"
+  },
+  "csi": {
+    "csi-software": {
+      "firmware_sha256": "3720fe7d864464c157787ee3f0ea37147ab9e19aa5288db872afb42d1348093d",
+      "padded_flash_sha256": "3720fe7d864464c157787ee3f0ea37147ab9e19aa5288db872afb42d1348093d",
+      "patterns": [
+        {
+          "input_sha256": "85ec564d35212c6783465565a2360bfef8a35f7d7ce5eba7184059f6ad655570",
+          "guest_lines": [
+            "TAB5_CSI_SCCB_RESET_NACK",
+            "TAB5_CSI_SCCB_ID=0xeb52",
+            "TAB5_CSI_FRAME 1 bytes=921600 crc32=6ef5091c sha256=668b0a4136236031ec958bd98f9066294fb09fb9fe0e3d2ef06a0de5f6aa7ca5",
+            "TAB5_CSI_FRAME 2 bytes=921600 crc32=6ef5091c sha256=668b0a4136236031ec958bd98f9066294fb09fb9fe0e3d2ef06a0de5f6aa7ca5",
+            "TAB5_CSI_FRAME 3 bytes=921600 crc32=6ef5091c sha256=668b0a4136236031ec958bd98f9066294fb09fb9fe0e3d2ef06a0de5f6aa7ca5",
+            "TAB5_CSI_DONE"
+          ],
+          "controller_lines": [
+            "[csi] frame=1 1280x720 dt=0x2a fifo_bytes=921600 dw-gdma=complete",
+            "[csi] frame=2 1280x720 dt=0x2a fifo_bytes=921600 dw-gdma=complete",
+            "[csi] frame=3 1280x720 dt=0x2a fifo_bytes=921600 dw-gdma=complete"
+          ],
+          "reset_count": 0,
+          "evidence_zip_sha256": "62c5bb9f1e9ec81fd2c71f4dc17ec033a63836b344ec0ba0d506874d49a838c8",
+          "cleanup": {
+            "state": "stopped",
+            "lease_active": false,
+            "flash_retained": false
+          }
+        },
+        {
+          "input_sha256": "25e372e9eae82559ab4672f513a8c337adc813a1ceaa9ac5d633cf1a8bcc3ec9",
+          "guest_lines": [
+            "TAB5_CSI_SCCB_RESET_NACK",
+            "TAB5_CSI_SCCB_ID=0xeb52",
+            "TAB5_CSI_FRAME 1 bytes=921600 crc32=7c9f530f sha256=38d19b3b39c3e0885b14257b396a653e060146f340499c069499d65f4a877477",
+            "TAB5_CSI_FRAME 2 bytes=921600 crc32=7c9f530f sha256=38d19b3b39c3e0885b14257b396a653e060146f340499c069499d65f4a877477",
+            "TAB5_CSI_FRAME 3 bytes=921600 crc32=7c9f530f sha256=38d19b3b39c3e0885b14257b396a653e060146f340499c069499d65f4a877477",
+            "TAB5_CSI_DONE"
+          ],
+          "controller_lines": [
+            "[csi] frame=1 1280x720 dt=0x2a fifo_bytes=921600 dw-gdma=complete",
+            "[csi] frame=2 1280x720 dt=0x2a fifo_bytes=921600 dw-gdma=complete",
+            "[csi] frame=3 1280x720 dt=0x2a fifo_bytes=921600 dw-gdma=complete"
+          ],
+          "reset_count": 0,
+          "evidence_zip_sha256": "7cd950c2ec8d421a86e4e1875ef5e9f415d2f60e3b4562733ee7851e2eab7ef6",
+          "cleanup": {
+            "state": "stopped",
+            "lease_active": false,
+            "flash_retained": false
+          }
+        }
+      ]
+    },
+    "csi-original-hardware": {
+      "firmware_sha256": "8d555850409c547dbf00c0ff0e824d3407a2f58eb0bcf0bb41488316d70cce79",
+      "padded_flash_sha256": "8d555850409c547dbf00c0ff0e824d3407a2f58eb0bcf0bb41488316d70cce79",
+      "patterns": [
+        {
+          "input_sha256": "85ec564d35212c6783465565a2360bfef8a35f7d7ce5eba7184059f6ad655570",
+          "guest_lines": [
+            "TAB5_CSI_SCCB_RESET_NACK",
+            "TAB5_CSI_SCCB_ID=0xeb52",
+            "TAB5_CSI_FRAME 1 bytes=921600 crc32=6ef5091c sha256=668b0a4136236031ec958bd98f9066294fb09fb9fe0e3d2ef06a0de5f6aa7ca5",
+            "TAB5_CSI_FRAME 2 bytes=921600 crc32=6ef5091c sha256=668b0a4136236031ec958bd98f9066294fb09fb9fe0e3d2ef06a0de5f6aa7ca5",
+            "TAB5_CSI_FRAME 3 bytes=921600 crc32=6ef5091c sha256=668b0a4136236031ec958bd98f9066294fb09fb9fe0e3d2ef06a0de5f6aa7ca5",
+            "TAB5_CSI_DONE"
+          ],
+          "controller_lines": [
+            "[csi] frame=1 1280x720 dt=0x2a fifo_bytes=921600 dw-gdma=complete",
+            "[csi] frame=2 1280x720 dt=0x2a fifo_bytes=921600 dw-gdma=complete",
+            "[csi] frame=3 1280x720 dt=0x2a fifo_bytes=921600 dw-gdma=complete"
+          ],
+          "reset_count": 0,
+          "evidence_zip_sha256": "c9df24d57b57ee1084439e09c91231f5f8e34f7cf5dd4bab3e0bae890560ac1c",
+          "cleanup": {
+            "state": "stopped",
+            "lease_active": false,
+            "flash_retained": false
+          }
+        },
+        {
+          "input_sha256": "25e372e9eae82559ab4672f513a8c337adc813a1ceaa9ac5d633cf1a8bcc3ec9",
+          "guest_lines": [
+            "TAB5_CSI_SCCB_RESET_NACK",
+            "TAB5_CSI_SCCB_ID=0xeb52",
+            "TAB5_CSI_FRAME 1 bytes=921600 crc32=7c9f530f sha256=38d19b3b39c3e0885b14257b396a653e060146f340499c069499d65f4a877477",
+            "TAB5_CSI_FRAME 2 bytes=921600 crc32=7c9f530f sha256=38d19b3b39c3e0885b14257b396a653e060146f340499c069499d65f4a877477",
+            "TAB5_CSI_FRAME 3 bytes=921600 crc32=7c9f530f sha256=38d19b3b39c3e0885b14257b396a653e060146f340499c069499d65f4a877477",
+            "TAB5_CSI_DONE"
+          ],
+          "controller_lines": [
+            "[csi] frame=1 1280x720 dt=0x2a fifo_bytes=921600 dw-gdma=complete",
+            "[csi] frame=2 1280x720 dt=0x2a fifo_bytes=921600 dw-gdma=complete",
+            "[csi] frame=3 1280x720 dt=0x2a fifo_bytes=921600 dw-gdma=complete"
+          ],
+          "reset_count": 0,
+          "evidence_zip_sha256": "f276e1cf163da916a4f2ed129dc70d9c222759b9ec69dc616760ab8612aa6e21",
+          "cleanup": {
+            "state": "stopped",
+            "lease_active": false,
+            "flash_retained": false
+          }
+        }
+      ]
+    },
+    "csi-hardware": {
+      "firmware_sha256": "6f29e70301048e582ed83794fa14e6aaf3a21964b2c2f274b02d9ff9c7e0871c",
+      "padded_flash_sha256": "6f29e70301048e582ed83794fa14e6aaf3a21964b2c2f274b02d9ff9c7e0871c",
+      "patterns": [
+        {
+          "input_sha256": "85ec564d35212c6783465565a2360bfef8a35f7d7ce5eba7184059f6ad655570",
+          "guest_lines": [
+            "TAB5_CSI_SCCB_RESET_NACK",
+            "TAB5_CSI_SCCB_ID=0xeb52",
+            "TAB5_CSI_FRAME 1 bytes=921600 crc32=6ef5091c sha256=668b0a4136236031ec958bd98f9066294fb09fb9fe0e3d2ef06a0de5f6aa7ca5",
+            "TAB5_CSI_FRAME 2 bytes=921600 crc32=6ef5091c sha256=668b0a4136236031ec958bd98f9066294fb09fb9fe0e3d2ef06a0de5f6aa7ca5",
+            "TAB5_CSI_FRAME 3 bytes=921600 crc32=6ef5091c sha256=668b0a4136236031ec958bd98f9066294fb09fb9fe0e3d2ef06a0de5f6aa7ca5",
+            "TAB5_CSI_SHA_PSRAM bytes=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "TAB5_CSI_SHA_PSRAM bytes=1 sha256=ca358758f6d27e6cf45272937977a748fd88391db679ceda7dc7bf1f005ee879",
+            "TAB5_CSI_SHA_PSRAM bytes=63 sha256=bfb702913b0eabf76eb88475599bd4932114c08fce4e205593d6b7a34eb85a2e",
+            "TAB5_CSI_SHA_PSRAM bytes=64 sha256=e7a402f6bfefa6ff48bc1fe1bb5b77e5c9c24ca9185937a8cf07a8fdaf2424f0",
+            "TAB5_CSI_SHA_PSRAM bytes=65 sha256=d1c3eeb9bcf3d1593eaddd2664f0adb6f4a9c0dc048012780e4b098d4c0aaca8",
+            "TAB5_CSI_SHA_PSRAM bytes=4097 sha256=1c33f7415ff963382f8b53da1b7c03352ab29641f939b0e47acdc99c1274e1f3",
+            "TAB5_CSI_DONE"
+          ],
+          "controller_lines": [
+            "[csi] frame=1 1280x720 dt=0x2a fifo_bytes=921600 dw-gdma=complete",
+            "[csi] frame=2 1280x720 dt=0x2a fifo_bytes=921600 dw-gdma=complete",
+            "[csi] frame=3 1280x720 dt=0x2a fifo_bytes=921600 dw-gdma=complete"
+          ],
+          "reset_count": 0,
+          "evidence_zip_sha256": "fab0342cd30bc705bdd7ed940b1be7b644d68d8f4c0410f7b5b6fb76c8b21ccb",
+          "cleanup": {
+            "state": "stopped",
+            "lease_active": false,
+            "flash_retained": false
+          }
+        },
+        {
+          "input_sha256": "25e372e9eae82559ab4672f513a8c337adc813a1ceaa9ac5d633cf1a8bcc3ec9",
+          "guest_lines": [
+            "TAB5_CSI_SCCB_RESET_NACK",
+            "TAB5_CSI_SCCB_ID=0xeb52",
+            "TAB5_CSI_FRAME 1 bytes=921600 crc32=7c9f530f sha256=38d19b3b39c3e0885b14257b396a653e060146f340499c069499d65f4a877477",
+            "TAB5_CSI_FRAME 2 bytes=921600 crc32=7c9f530f sha256=38d19b3b39c3e0885b14257b396a653e060146f340499c069499d65f4a877477",
+            "TAB5_CSI_FRAME 3 bytes=921600 crc32=7c9f530f sha256=38d19b3b39c3e0885b14257b396a653e060146f340499c069499d65f4a877477",
+            "TAB5_CSI_SHA_PSRAM bytes=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "TAB5_CSI_SHA_PSRAM bytes=1 sha256=ca358758f6d27e6cf45272937977a748fd88391db679ceda7dc7bf1f005ee879",
+            "TAB5_CSI_SHA_PSRAM bytes=63 sha256=bfb702913b0eabf76eb88475599bd4932114c08fce4e205593d6b7a34eb85a2e",
+            "TAB5_CSI_SHA_PSRAM bytes=64 sha256=e7a402f6bfefa6ff48bc1fe1bb5b77e5c9c24ca9185937a8cf07a8fdaf2424f0",
+            "TAB5_CSI_SHA_PSRAM bytes=65 sha256=d1c3eeb9bcf3d1593eaddd2664f0adb6f4a9c0dc048012780e4b098d4c0aaca8",
+            "TAB5_CSI_SHA_PSRAM bytes=4097 sha256=1c33f7415ff963382f8b53da1b7c03352ab29641f939b0e47acdc99c1274e1f3",
+            "TAB5_CSI_DONE"
+          ],
+          "controller_lines": [
+            "[csi] frame=1 1280x720 dt=0x2a fifo_bytes=921600 dw-gdma=complete",
+            "[csi] frame=2 1280x720 dt=0x2a fifo_bytes=921600 dw-gdma=complete",
+            "[csi] frame=3 1280x720 dt=0x2a fifo_bytes=921600 dw-gdma=complete"
+          ],
+          "reset_count": 0,
+          "evidence_zip_sha256": "a8cd0ddbb26af299f578d10f7145826708033fbace146d00e5288b62bdd63c7e",
+          "cleanup": {
+            "state": "stopped",
+            "lease_active": false,
+            "flash_retained": false
+          }
+        }
+      ]
+    }
+  },
+  "usb_msc": {
+    "status": "PASS",
+    "firmware_artifact_sha256": "a51d621e520f8dce4e3a4d0342048fa03140b7c61fe8d6e71c688b24fd853d4a",
+    "firmware_sha256": "a51d621e520f8dce4e3a4d0342048fa03140b7c61fe8d6e71c688b24fd853d4a",
+    "image_sha256": "5bd764d0b98ca3dc138871bcb2c6b55833eaed74515b636a2c578cc1e9c401c3",
+    "image_bytes": 4096,
+    "sector_4_sha256": "44e995c3d190d2333a86c96d9c089050039119d1a941caf3d33237eb0da7506b",
+    "input": [
+      {
+        "kind": "usb-msc",
+        "action": "attach"
+      },
+      {
+        "kind": "usb-msc",
+        "action": "detach"
+      }
+    ],
+    "serial_markers": [
+      "MSC_PROBE_READY",
+      "MSC_ENUMERATED",
+      "MSC_READ_SECTOR_4_OK",
+      "MSC_WRITE_PROTECTED csw=1 residue=512 sense=07/27/00",
+      "MSC_READ_AFTER_WRITE_UNCHANGED",
+      "MSC_REMOVED"
+    ],
+    "controller_transfers": [
+      "[usb-hcd] addr=1 ep=2 out 31/31 bytes",
+      "[usb-hcd] addr=1 ep=1 in 512/512 bytes",
+      "[usb-hcd] addr=1 ep=1 in 13/512 bytes",
+      "[usb-hcd] addr=1 ep=2 out 512/512 bytes",
+      "[usb-hcd] addr=1 ep=1 in 18/512 bytes"
+    ],
+    "evidence_zip_sha256": "fa45906e743935be2b83610006b5fb461449b562588c07f54222934c8028b7d6",
+    "cleanup": {
+      "stopped": true,
+      "flash_retained": false,
+      "lease_active": false
+    },
+    "image_sha256_after": "5bd764d0b98ca3dc138871bcb2c6b55833eaed74515b636a2c578cc1e9c401c3"
+  },
+  "limits": {
+    "physical_hardware": "NOT RUN",
+    "browser_wasm_guest": "NOT RUN",
+    "stock_m5tabos_camera_preview": "NOT RUN",
+    "csi_linked_list_mode": "NOT RUN (SDK driver uses contiguous blocks)"
+  }
+}

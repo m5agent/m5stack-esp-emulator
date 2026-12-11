@@ -17,6 +17,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "platform" / "tools
 from user_firmware_matrix import request_bytes, request_json
 
 FRAME = re.compile(r"^TAB5_CSI_FRAME (\d+) bytes=(\d+) crc32=([0-9a-f]{8}) sha256=([0-9a-f]{64})$")
+SHA_PREFIX = "TAB5_CSI_SHA_PSRAM bytes="
+SHA_LENGTHS = (0, 1, 63, 64, 65, 4097)
+SHA_IRQ_PREFIX = "TAB5_CSI_SHA_IRQ bytes="
+SHA_IRQ_LENGTHS = (55, 56, 64, 119, 120)
+BLOCK_TS_ZERO = "TAB5_CSI_BLOCK_TS tt_fc=4 original=115199 programmed=0"
 
 
 def require(condition, detail):
@@ -24,7 +29,8 @@ def require(condition, detail):
         raise RuntimeError(detail)
 
 
-def capture(base, headers, image, expected, out, runtime_commit):
+def capture(base, headers, image, expected, out, runtime_commit, *, sha_lengths=False,
+            zero_block_ts=False, sha_irq=False):
     def call(endpoint, **kwargs):
         return request_json(base + endpoint, headers=headers, **kwargs)
 
@@ -75,6 +81,25 @@ def capture(base, headers, image, expected, out, runtime_commit):
         expected_rows = [(str(i), str(oracle["size"]), oracle["crc32"], oracle["frame_sha256"])
                          for i in range(1, 4)]
         require([FRAME.fullmatch(line).groups() for line in matched] == expected_rows, "DMA SHA/CRC mismatch")
+        if zero_block_ts:
+            require([line for line in lines if line.startswith("TAB5_CSI_BLOCK_TS ")] == [BLOCK_TS_ZERO],
+                    "missing first-frame BLOCK_TS readback")
+            matched.append(BLOCK_TS_ZERO)
+        if sha_lengths:
+            psram = bytes((i * 29 + 7) & 255 for i in range(max(SHA_LENGTHS)))
+            expected_sha = [f"{SHA_PREFIX}{n} sha256={sha256(psram[:n]).hexdigest()}" for n in SHA_LENGTHS]
+            require([line for line in lines if line.startswith(SHA_PREFIX)] == expected_sha,
+                    "Missing or incorrect PSRAM SHA-256 vector")
+            matched += expected_sha
+        if sha_irq:
+            data = bytes((i * 29 + 7) & 255 for i in range(max(SHA_IRQ_LENGTHS)))
+            expected_irq = [
+                f"{SHA_IRQ_PREFIX}{n} desc={2 if n == 120 else 1} callbacks={i} sha256={sha256(data[:n]).hexdigest()}"
+                for i, n in enumerate(SHA_IRQ_LENGTHS, 1)
+            ]
+            require([line for line in lines if line.startswith(SHA_IRQ_PREFIX)] == expected_irq,
+                    "missing or incorrect SHA DMA interrupt receipt")
+            matched += expected_irq
         report["guest_lines"] = [line for line in lines if line.startswith("TAB5_CSI_")]
     finally:
         (out / "console.log").write_text(present)
@@ -97,7 +122,7 @@ def capture(base, headers, image, expected, out, runtime_commit):
                 stderr = archive.read("qemu.stderr").decode(errors="replace")
                 controller = [line for line in stderr.splitlines() if line.startswith("[csi]")]
                 report["controller_lines"] = controller
-                if len(matched) == 3:
+                if matched:
                     completions = [line for line in controller
                                    if f"fifo_bytes={oracle['size']} dw-gdma=complete" in line]
                     require(len(completions) == 3 and not any("FIFO stall" in line for line in controller),
@@ -124,6 +149,9 @@ def main():
     parser.add_argument("--firmware", required=True, type=Path)
     parser.add_argument("--runtime-commit", required=True)
     parser.add_argument("--out", required=True, type=Path)
+    parser.add_argument("--sha-lengths", action="store_true", help="Require the hardware-SHA firmware's PSRAM vectors")
+    parser.add_argument("--zero-block-ts", action="store_true", help="Require the first-frame BLOCK_TS=0 readback")
+    parser.add_argument("--sha-irq", action="store_true", help="Require SHA DMA IRQ counts and digest vectors")
     args = parser.parse_args()
     url = urlsplit(args.service)
     if (url.scheme != "http" or url.hostname != "127.0.0.1" or url.port not in range(19100, 19300)
@@ -135,7 +163,8 @@ def main():
     require(device["runtimes"]["esp32sim"]["backend_ready"], "pinned Tab5 runtime is unavailable")
     image = args.firmware.read_bytes()
     for variant in (0, 1):
-        capture(base, headers, image, fixture(variant), args.out / f"pattern-{variant}", args.runtime_commit)
+        capture(base, headers, image, fixture(variant), args.out / f"pattern-{variant}", args.runtime_commit,
+                sha_lengths=args.sha_lengths, zero_block_ts=args.zero_block_ts, sha_irq=args.sha_irq)
 
 
 if __name__ == "__main__":

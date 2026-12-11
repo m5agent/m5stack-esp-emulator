@@ -15,7 +15,41 @@
 #include "mbedtls/sha256.h"
 #include "sc202cs.h"
 
+#ifdef TAB5_CSI_ZERO_BLOCK_TS
+#include <string.h>
+#include "hal/dw_gdma_ll.h"
+#endif
+
 enum { WIDTH = 1280, HEIGHT = 720, FRAME_SIZE = WIDTH * HEIGHT, FRAME_COUNT = 3 };
+
+#ifdef TAB5_CSI_SHA_IRQ
+void check_sha_dma_irq(void);
+#endif
+
+#ifdef TAB5_CSI_ZERO_BLOCK_TS
+/* Change just the first channel programming, while the sensor is still stopped.
+ * The original driver's ISR re-arms subsequent frames with its normal size. */
+static void zero_first_block_ts(void)
+{
+    dw_gdma_dev_t *dma = DW_GDMA_LL_GET_HW(0);
+    for (unsigned channel = 0; channel < DW_GDMA_LL_CHANNELS_PER_GROUP; ++channel) {
+        const dmac_chn_cfg1_reg_t cfg = {.val = dma->ch[channel].cfg1.val};
+        if (!(dma->chen0.val & BIT(channel)) || cfg.tt_fc != DW_GDMA_LL_FLOW_P2M_SRC ||
+            cfg.hs_sel_src || cfg.src_per != DW_GDMA_LL_HW_HANDSHAKE_PERIPH_CSI) {
+            continue;
+        }
+        const uint32_t normal = dma->ch[channel].block_ts0.block_ts;
+        ESP_ERROR_CHECK(normal == FRAME_SIZE / 8 - 1 ? ESP_OK : ESP_ERR_INVALID_SIZE);
+        dw_gdma_ll_channel_enable(dma, channel, false);
+        dw_gdma_ll_channel_set_trans_block_size(dma, channel, 1);
+        ESP_ERROR_CHECK(dma->ch[channel].block_ts0.block_ts == 0 ? ESP_OK : ESP_ERR_INVALID_RESPONSE);
+        dw_gdma_ll_channel_enable(dma, channel, true);
+        printf("TAB5_CSI_BLOCK_TS tt_fc=4 original=%" PRIu32 " programmed=0\n", normal);
+        return;
+    }
+    ESP_ERROR_CHECK(ESP_ERR_NOT_FOUND);
+}
+#endif
 
 static void *buffers[FRAME_COUNT + 1];
 static unsigned current_buffer;
@@ -50,18 +84,38 @@ static void write_ioe(i2c_master_dev_handle_t ioe, uint8_t reg, uint8_t value)
     ESP_ERROR_CHECK(i2c_master_transmit(ioe, bytes, sizeof(bytes), 100));
 }
 
-static void print_frame(unsigned index, const esp_cam_ctlr_trans_t *trans)
+static void sha256_hex(const void *bytes, size_t size, char hex[65])
 {
-    const uint8_t *bytes = trans->buffer;
     uint8_t digest[32];
-    ESP_ERROR_CHECK(mbedtls_sha256(bytes, trans->received_size, digest, 0));
-    char hex[65];
+    ESP_ERROR_CHECK(mbedtls_sha256(bytes, size, digest, 0));
     for (unsigned i = 0; i < sizeof(digest); ++i) {
         snprintf(hex + i * 2, 3, "%02x", digest[i]);
     }
+}
+
+static void print_frame(unsigned index, const esp_cam_ctlr_trans_t *trans)
+{
+    const uint8_t *bytes = trans->buffer;
+    char hex[65];
+    sha256_hex(bytes, trans->received_size, hex);
     printf("TAB5_CSI_FRAME %u bytes=%zu crc32=%08" PRIx32 " sha256=%s\n",
            index + 1, trans->received_size, esp_rom_crc32_le(0, bytes, trans->received_size), hex);
 }
+
+#if CONFIG_MBEDTLS_HARDWARE_SHA
+static void check_sha_psram_lengths(uint8_t *bytes)
+{
+    const size_t lengths[] = {0, 1, 63, 64, 65, 4097};
+    for (size_t i = 0; i < lengths[5]; ++i) {
+        bytes[i] = (uint8_t)(i * 29 + 7);
+    }
+    for (size_t i = 0; i < sizeof(lengths) / sizeof(lengths[0]); ++i) {
+        char hex[65];
+        sha256_hex(bytes, lengths[i], hex);
+        printf("TAB5_CSI_SHA_PSRAM bytes=%zu sha256=%s\n", lengths[i], hex);
+    }
+}
+#endif
 
 void app_main(void)
 {
@@ -116,6 +170,9 @@ void app_main(void)
     for (unsigned i = 0; i < FRAME_COUNT + 1; ++i) {
         buffers[i] = esp_cam_ctlr_alloc_buffer(camera, FRAME_SIZE, MALLOC_CAP_SPIRAM | MALLOC_CAP_DMA);
         ESP_ERROR_CHECK(buffers[i] ? ESP_OK : ESP_ERR_NO_MEM);
+#ifdef TAB5_CSI_ZERO_BLOCK_TS
+        memset(buffers[i], 0xa5, FRAME_SIZE);
+#endif
     }
     frames = xQueueCreate(FRAME_COUNT, sizeof(esp_cam_ctlr_trans_t));
     ESP_ERROR_CHECK(frames ? ESP_OK : ESP_ERR_NO_MEM);
@@ -125,6 +182,9 @@ void app_main(void)
     ESP_ERROR_CHECK(esp_cam_ctlr_register_event_callbacks(camera, &callbacks, NULL));
     ESP_ERROR_CHECK(esp_cam_ctlr_enable(camera));
     ESP_ERROR_CHECK(esp_cam_ctlr_start(camera));
+#ifdef TAB5_CSI_ZERO_BLOCK_TS
+    zero_first_block_ts();
+#endif
     int stream = 1;
     ESP_ERROR_CHECK(esp_cam_sensor_ioctl(sensor, ESP_CAM_SENSOR_IOC_S_STREAM, &stream));
 
@@ -142,5 +202,11 @@ void app_main(void)
     for (unsigned i = 0; i < FRAME_COUNT; ++i) {
         print_frame(i, &received[i]);
     }
+#if CONFIG_MBEDTLS_HARDWARE_SHA
+    check_sha_psram_lengths(buffers[FRAME_COUNT]);
+#endif
+#ifdef TAB5_CSI_SHA_IRQ
+    check_sha_dma_irq();
+#endif
     puts("TAB5_CSI_DONE");
 }

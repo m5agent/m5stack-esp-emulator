@@ -63,3 +63,37 @@ python3 tests/firmware/tab5_csi/run_service.py \
 
 可用同一镜像和主图案运行 fork 的 `external_tab5_csi_dw_gdma` golden。
 它核对串口与三次 FIFO 完成，且要求 `--debug csi` 无 FIFO stall。
+
+验证 P4 硬件 SHA 时，将复制出来的 `sdkconfig.defaults` 中
+`# CONFIG_MBEDTLS_HARDWARE_SHA is not set` 改为 `CONFIG_MBEDTLS_HARDWARE_SHA=y`，
+用新的构建目录执行上面的构建命令。运行 `run_service.py` 时增加
+`--sha-lengths`。每张图案仍校验三帧 RAW8 的 CRC32 和 SHA-256，并额外
+比较 PSRAM 中 0、1、63、64、65、4097 字节的 SHA-256 与宿主软件参考值。
+
+### 首帧 BLOCK_TS 和 SHA 完成中断
+
+用上面的硬件 SHA 配置，在新的构建目录启用两项探针。首帧在传感器开始
+输出前将 `TT_FC=4` 通道的 `BLOCK_TS` 从 `115199` 改为 `0` 并读回。
+原版驱动随后以正常块长重新装载第二、三帧。运行器比较三个缓冲区的完整
+CRC32/SHA-256，并核对控制器记录中的帧大小与完成状态。
+
+```sh
+export SOURCE_DATE_EPOCH=1796947200
+cmake -S "$probe/source" -B "$probe/review-build" -G Ninja -DIDF_TARGET=esp32p4 \
+  -DTAB5_CSI_ZERO_BLOCK_TS=ON -DTAB5_CSI_SHA_IRQ=ON
+ninja -C "$probe/review-build" -j4
+idf.py -C "$probe/source" -B "$probe/review-build" merge-bin --fill-flash-size 16MB
+python3 tests/firmware/tab5_csi/run_service.py \
+  --service "$SERVICE_URL" --token-file "$SERVICE_TOKEN_FILE" \
+  --firmware "$probe/review-build/merged-binary.bin" \
+  --runtime-commit "$(python3 -c 'import json;print(json.load(open("scripts/esp32sim-runtime.lock.json"))["commit"])')" \
+  --out "$probe/review-results" --zero-block-ts --sha-lengths --sha-irq
+```
+
+ESP-IDF v5.5.5 的 mbedTLS SHA DMA 驱动轮询 `SHA_BUSY`。中断探针通过同一
+crypto AXI-GDMA 路径提交预填充的 SHA-256 数据，使用 `ETS_SHA_INTR_SOURCE`
+的任务通知等待 ISR。描述符就绪后先向 `SHA_DMA_START` 与 `SHA_DMA_CONTINUE`
+写 0 并检查 SHA 空闲、回调计数不增加。写 1 启动后，ISR 对
+`SHA_CLEAR_IRQ` 写 1。每笔传输需恰好一次回调，
+并分别核对 55、56、64、119、120 字节的摘要。120 字节向量跨两个 DMA 描述符。
+[IDF SHA 实现](https://github.com/espressif/esp-idf/blob/b774170ff46c393eeb5e495ea37936038d3f4f4f/components/mbedtls/port/sha/core/sha.c)

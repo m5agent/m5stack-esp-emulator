@@ -39,13 +39,16 @@ In the isolated service, run the directional Bulk-Only Transport test.
 ```sh
 python3 tests/firmware/tab5_usb_msc/run_service.py \
   --url "$DEVICE_SERVICE" --token-file "$TOKEN_FILE" \
-  --firmware "$PROBE_BUILD/msc_sector.ino.merged.bin" --out "$EVIDENCE_DIR"
+  --firmware "$PROBE_BUILD/msc_sector.ino.merged.bin" --out "$EVIDENCE_DIR" --write-protect
 ```
 
 The runner uploads a deterministic eight-sector image, checks the session
 artifact binding, waits for the guest USB host stack, and attaches the stick.
-It compares all 512 guest bytes of LBA 4 with the source image. It then detaches
-the stick and requires the ESP-IDF device-gone event. The session ZIP contains
+It compares all 512 guest bytes of LBA 4 with the source image. With
+`--write-protect` it also requires WRITE(10) to return CSW status 1 with
+512 bytes of residue, REQUEST SENSE to return 07/27/00, and the same guest to
+read the unchanged sector afterwards. It then detaches the stick and requires
+the ESP-IDF device-gone event. The session ZIP contains
 the CBW, data and CSW transfer lengths from DWC2 and the guest's serial
 markers. The runner downloads the ZIP before stopping with `purge=0` and
 checks that the worker lease and Flash are released.

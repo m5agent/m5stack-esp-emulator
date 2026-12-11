@@ -21,7 +21,10 @@ def wait_for(observe, description, timeout=90):
     raise TimeoutError(description)
 
 
-def run(api, firmware, out):
+WRITE_PROTECT_MARKERS = ("MSC_WRITE_PROTECTED csw=1 residue=512 sense=07/27/00", "MSC_READ_AFTER_WRITE_UNCHANGED")
+
+
+def run(api, firmware, out, *, write_protect=False):
     # Make the readback distinguishable from esp32sim's built-in example medium.
     image = b"".join(sha256(bytes([i])).digest() for i in range(128))
     disk_sha = sha256(image).hexdigest()
@@ -61,6 +64,13 @@ def run(api, firmware, out):
         sector = wait_for(lambda: re.search(r"MSC_SECTOR_4 ([0-9a-f]{1024})", serial()),
                           "Guest did not return a complete sector")
         assert bytes.fromhex(sector[1]) == image[2048:2560]
+        if write_protect:
+            def write_completed():
+                log = serial()
+                assert "MSC_WRITE_PROTECT_FAILED" not in log, "Guest write protection or sector re-read failed"
+                return all(marker in log for marker in WRITE_PROTECT_MARKERS)
+
+            wait_for(write_completed, "Guest did not confirm WRITE(10) failure and unchanged sector")
         detach = {"kind": "usb-msc", "action": "detach"}
         receipt = api(path + "/input", "POST", detach)
         assert receipt["accepted"] and receipt["input"]["op"] == "usb-unplug"
@@ -78,8 +88,12 @@ def run(api, firmware, out):
         log = bundle.read("serial.log").decode(errors="replace")
         controller = bundle.read("qemu.stderr").decode(errors="replace")
     markers = ("MSC_PROBE_READY", "MSC_ENUMERATED", "MSC_READ_SECTOR_4_OK", "MSC_REMOVED")
+    if write_protect:
+        markers = (*markers[:-1], *WRITE_PROTECT_MARKERS, markers[-1])
     assert all(marker in log for marker in markers)
     transfers = ("ep=2 out 31/31", "ep=1 in 512/512", "ep=1 in 13/512")
+    if write_protect:
+        transfers += ("ep=2 out 512/512", "ep=1 in 18/512")
     assert all(transfer in controller for transfer in transfers)
     return {
         "status": "PASS", "device": "tab5", "validation": "virtual-device validation",
@@ -102,6 +116,7 @@ def main():
     parser.add_argument("--token-file", type=Path, required=True)
     parser.add_argument("--firmware", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--write-protect", action="store_true", help="Require failed WRITE(10), sense and unchanged readback")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     token = args.token_file.read_text().strip()
@@ -119,7 +134,7 @@ def main():
             data = response.read()
         return data if raw else json.loads(data)
 
-    summary = run(api, args.firmware.read_bytes(), args.out)
+    summary = run(api, args.firmware.read_bytes(), args.out, write_protect=args.write_protect)
     (args.out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
 
 
