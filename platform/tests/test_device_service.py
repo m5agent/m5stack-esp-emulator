@@ -8134,7 +8134,12 @@ class DeviceServiceHttpTests(unittest.TestCase):
                          ]})
         self.assertEqual(components["camera"]["device_status"], "simulated")
         self.assertEqual(components["camera"]["evidence"],
-                         {"status": "case_registered", "case_ids": ["tab5-csi-sc2356"]})
+                         {"status": "case_registered", "case_ids": [
+                             "tab5-csi-sc2356", "tab5-csi-esp-video-isp",
+                         ]})
+        self.assertEqual(components["camera-isp"]["device_status"], "simulated")
+        self.assertEqual(components["camera-isp"]["evidence"],
+                         {"status": "case_registered", "case_ids": ["tab5-csi-esp-video-isp"]})
         _, disabled = self.request("/api/v1/devices/cardputer-zero/capabilities")
         self.assertEqual(disabled["model_status"], "unsupported")
         self.assertEqual(disabled["runtime"]["local_status"], "not_applicable")
