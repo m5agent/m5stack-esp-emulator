@@ -65,12 +65,24 @@ UDP 净载荷以三秒的发送窗口计。ATT 单字节读值和四字节通知
 
 名义 2.5 ms 的 UDP 改相在该来宾中多表现为约 2 ms 的 TX 平移。在保持
 UDP 调度的情况下，改用稍后的广播建立 BLE 连接，得到 33 个 UDP TX DMA
-点及 33 个 RX DMA 点落入 BLE PDU 区间，两次重放一致。首例的 UDP pcap
+点及 33 个 RX DMA 点落入 BLE PDU 区间，两次重放一致。首次重放的 33 个
+RX DMA 点包含 32 个 DNS 回包与一个 beacon。首例的 UDP pcap
 与 TX DMA 同为 `4007839` µs，落在 BLE PDU 的 `[4007810, 4007890)` µs。
 分时对照的 UDP 数据没有此类交叠。完整仲裁验收还需要可测的 Wi-Fi
 占用窗口及 grant/release 边沿。
-双路及分时负载中有两次送交来宾套接字的请求未出现在 Ethernet pcap 中，
-低于 600 个请求均通过 MAC 的预设门槛。已记录的请求均取得回复，原因未定位。
+双路及分时负载的尾部两个 UDP 事务（从零起算的序号 598、599）未到达
+TX DMA 或 Ethernet pcap。预设要求 600 个请求均经过 TX DMA，因此该项
+为 FAIL。已捕获的 598 个请求均取得回复。
+
+独立复核在没有中央连接或扫描的条件下，分别运行基线
+`34b906aac13746f58440e2ad27d3a2b67a12da5c` 和候选
+`64da7b96b7391d624fbf8e124cf9115179173104`。候选关闭和开启 COEX/DMA
+追踪各运行一次。三轮串口和 Ethernet pcap 的 SHA-256 一致，均缺同样
+两个尾部事务，来宾 RTT 中位数和 p95 为 10,255 / 51,217 µs。
+分时对照中，4.0471 s 进入来宾 `pm_coex_slice_timeout_process`，
+该段的 `ppTxPkt` 走软件排队分支。第一个 TX 间隙为 60,058 µs，
+随后来宾集中提交积压帧。实际硬件在同一负载下的时序仍待对照。
+[缺口登记](../../runtime-model-gap-register.md#runtime-02c6-zigbee802154-身份与生命周期)。
 
 ## 复跑与失败保留
 

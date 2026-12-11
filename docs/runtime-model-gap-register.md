@@ -737,6 +737,7 @@ TOKEN1 轮询与 DHCP 进度，并以可获得的硬件参考确认完成时序�
 | 共存 R1 | ESP-IDF v5.5.5 在同一 NanoC6 会话取得 DHCP、四个 ICMP 回包、BLE 连接和零 ATT 错误的读取。校正轮以 pcap 的 DHCP ACK 校验串口租约和 ping 网关，主试验及两路负控 PASS。原 `192.168.4.2` 判据 FAIL 保留为夹具判据错误。[夹具和探针](evidence/2026-12-11-c6-wifi-ble-coex/README.md) |
 | 待验证的共存控制器路径 | `0x600AF008` 和 `0x600AF018` 经寄存器 RAM 写入及回读，`0x600AF024` 无访问。来宾写入 `0x600AF400–0x600AF4D8` COEX 区间并对四组定时器字段执行读改写。Wi-Fi 时片和优先级访问落在 `0x600A4CA8`、`0x600A4DD8` 和 `0x600AD000`。本夹具的协议收发无需新增模型，定时器到期和共享时隙的语义仍待验证。 |
 | 共存 R2 | 固定 NanoC6 负载把 Wi-Fi MAC 描述符时间戳、UDP pcap 和 LE 1M PDU 对齐。COEX 时钟开启时，ROM 定时器写入两种装载，取消控制可读回。到期、grant/release 和 Wi-Fi 时长仍缺可执行参考，仲裁保持 `OPEN`。[量测与复现](evidence/2026-12-12-c6-coex-r2/README.md) |
+| C6 STA 软件共存发送排队 | R2 来宾提交 600 个 UDP 请求。启用 NimBLE 时，分时对照在 BLE 连接前已出现约 60 ms 的 TX DMA 间隙和随后的成批发送，两个末尾事务在观察窗口内未进入 TX DMA。已捕获请求全部取得回复。间隙内的 `ppTxPkt` 排队分支与来宾 `pm_coex_slice_timeout_process` 可追溯。待以同一 NanoC6 镜像对照 Wi-Fi 单路、BLE 广播与已连接状态，核对 Wi-Fi 电源/TSF 块 `0x600AD000` 的回读和尾包出队。 |
 | 共存中断 | Wi-Fi MAC 和 BT MAC 的收发及中断已有证据。源 8 在 R1 和 R2 的矩阵写入只有启动清零，pending、投递和应答待使用该路由的实际来宾。源 5/6/9/10 见 RUNTIME-11。 |
 | 证据 | [`cross-vendor-runtime-model-gaps.json`](../tests/firmware/evidence-2026-10-24-cross-vendor-runtime-model-gaps.json)、[`c6-zigbee-thread-sim-feasibility.json`](../tests/firmware/evidence-2026-10-24-c6-zigbee-thread-sim-feasibility.json) |
 
