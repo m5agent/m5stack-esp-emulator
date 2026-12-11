@@ -215,7 +215,7 @@
     "tab5-csi-esp-video-isp": {
       "device": "tab5",
       "test": "tests/firmware/tab5_isp/run_service.py",
-      "evidence": "docs/evidence/2026-12-11-tab5-isp/summary.json"
+      "evidence": "docs/evidence/2026-12-11-tab5-isp/review-fix-summary.json"
     },
     "tab5-sdmmc-slot0": {
       "device": "tab5",

@@ -26,8 +26,9 @@ CSI 启动和 ISP 统计控制器返回成功，首个未返回的调用为
 SHA-256 为 `9b562cda2a7e46618052809090de39599c5c1937fba7d3e9f78c43ddfba24c83`。两张图案各三帧
 1600×1200 RGB565 通过完整缓冲区 CRC32 `b54da758` /
 `31ca0836` 和独立 SHA-256 检查。来宾通过
-`/dev/video20` 收到 AE、AWB、AF 和直方图，全部与图案及统计窗口的
-独立参考值一致。AE 中央块均值为 117 和 138。
+`/dev/video20` 收到 AE、AWB、AF 和直方图，数值与当时的参考值一致。
+独立复核发现其中 AF 参考沿用了 gamma 前取样与超限窗口，AWB 也会在未
+重新触发时置位。AE 中央块均值为 117 和 138。
 
 原版 M5TabOS 0.9.2 P4v1 镜像 `f880f4cfa22242ce5e9dcce486666c4fd458b751ad94d071151dbb32c432b99b` 在两次独立
 会话中运行。Camera 打开后观察到 SCCB `0x0100=1`、连续的
@@ -42,6 +43,28 @@ SHA-256 为 `9b562cda2a7e46618052809090de39599c5c1937fba7d3e9f78c43ddfba24c83`�
 所有会话均零复位，先下载证据再以 `purge=0` 停机，已核对租约和
 可变 Flash 释放。实体相机、光学特性、WASM 来宾和长时采集为 NOT RUN。
 [固件、运行时、逐帧摘要和清场证据](evidence/2026-12-11-tab5-isp/summary.json)
+
+### 独立复核修订
+
+**Virtual-device validation。** 平台 `40b0d66443cd30df539561998220a353bdbede68` 和运行时
+`4857c1361cd48bc3a4abb4e94a3c8592b4b3172e`，P4 二进制 SHA-256
+`d7995d3380fba4c9177325c942177c60fcc08d312e1217266ff1331e730020f9`。修订版 16 MiB 夹具
+`a8cb1eaafb38d56cbd04c85b532b8e90bb3c9d2110d7bafbcaab702a64d5e2da` 的两张图案各通过三帧 RGB565 CRC32
+`b54da758` / `31ca0836` 与逐帧 SHA-256。两次会话各读到
+两个完整 V4L2 元数据缓冲区，锐化旁路 AF 的锐度／亮度为
+`60416,61603840` 和
+`55296,71827456`。定向 MMIO 测试确认清除
+AWB 完成中断后保持使能或重复写 1 均不产生新统计，0→1 重新触发。
+
+原版 M5TabOS 0.9.2 在两张图案上都写 SC2356 `0x0100=1`，CSI 分别
+完成 141 和 142 帧，旋转镜像预览的亮度顺序吻合。
+RAW8 夹具的两个 CRC32 为 `6ef5091c` /
+`7c9f530f`。原版 UIFlow2 2.5.5 默认会话报告
+`cloud_egress=granted`，官方 ESP-Hosted 2.12.6 同一连接两次读到
+`00`，间隔来宾时间 60.300 秒。八个会话均在停机前取得 ZIP，
+已核对成员摘要及停机后的租约和可变 Flash 释放。启用锐化时的 AF
+数据面保留为[模型缺口](runtime-model-gap-register.md#tab5sc2356-csi-与原版-camera)。
+[固件、预览与会话摘要](evidence/2026-12-11-tab5-isp/review-fix-summary.json)
 
 ## 2026-12-11 CoreS3 原生 GATT 与 StickS3 AirMouseS3 HID
 
