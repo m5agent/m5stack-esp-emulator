@@ -1,0 +1,217 @@
+{
+  "validation": "virtual-device validation",
+  "reviewed_runtime_commit": "8e4f1e8e088212b5047d77adfb29465ece2fa7e3",
+  "cases": {
+    "nimble": {
+      "case": "CoreS3 NimBLE",
+      "firmware_sha256": "ac5f6af8ee460d271e67d830d410dc83e391fb25059c4435c8066ab7a57cbac0",
+      "runtime_binary_sha256": "ada5a68a92c53ea3d9e15df113abd365d453f1f3bf1876e1356724eba56a793b",
+      "runtime_board": "m5stack-cores3",
+      "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+      "evidence_zip_sha256": "0fa47d963f9de9b65a2bb76f9314a0412a21553dd9e723099fc7a47759cd51af",
+      "flash_sha256": "ac5f6af8ee460d271e67d830d410dc83e391fb25059c4435c8066ab7a57cbac0",
+      "att_request_hex": "0a1000",
+      "att_response_hex": "0b48656c6c6f20576f726c642073617973204e65696c",
+      "frame_sha256": "57580743a08a3f4ebdf57240cbcc997002ef63b7234531f946127f1495973f43",
+      "session_after_stop": "stopped",
+      "peer_ll_features_hex": "0000000000000000",
+      "nimble_hci_error": "0x21A",
+      "guest_markers": [
+        "server: advertising",
+        "server: connect status=0",
+        "server: disconnected reason=531"
+      ]
+    },
+    "stock": {
+      "case": "StickS3 AirMouseS3 v1.0",
+      "firmware_sha256": "bdb567de990ef5c2a0fd113c033b259acd17e49717c9fdb5e9cc9d3776b208d8",
+      "runtime_binary_sha256": "ada5a68a92c53ea3d9e15df113abd365d453f1f3bf1876e1356724eba56a793b",
+      "runtime_board": "m5stack-sticks3",
+      "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+      "evidence_zip_sha256": "f067947b0a9bb8533b1dcf7cb18d299d4a58fd0f4edf2b9fe3b4d1a2adaeba93",
+      "flash_sha256": "08d4806570618bc41ab73a481d6a9d7f1e95833af735dc075344427950d8a03a",
+      "att_request_hex": "121e000100",
+      "att_response_hex": "13",
+      "frame_sha256": "cf2dc5f129235e4fec6fc765aca2b108b2330b62d600b5da810841f04c5c0241",
+      "session_after_stop": "stopped",
+      "hid_service": "0x1812",
+      "notifications_before_input": 0,
+      "input": [
+        "BtnA down",
+        "BtnA up"
+      ],
+      "guest_att_notifications_hex": [
+        "1b1d0001000000",
+        "1b1d0000000000"
+      ]
+    },
+    "test-bond": {
+      "case": "NanoC6 encrypted ATT",
+      "firmware_sha256": "f862f4a370b9a71d9e329ca64efc568aef9ea075908a0e9137cae44d259cdeb5",
+      "runtime_binary_sha256": "ada5a68a92c53ea3d9e15df113abd365d453f1f3bf1876e1356724eba56a793b",
+      "runtime_board": "m5stack-nanoc6",
+      "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+      "evidence_zip_sha256": "791f2bed2d489311bdceecbb51fdcd4ce6d89650892038198c9047a83faad1f5",
+      "connection": {
+        "status": "encrypted_gatt_read",
+        "gatt_value": true,
+        "reply": "[ble-att] value=48656c6c6f20576f726c642073617973204e65696c text=\"Hello World says Neil\" MIC verified counter=3",
+        "guest_markers": [
+          "server: connect status=0",
+          "server: test bond matched",
+          "server: encryption status=0",
+          "server: characteristic read"
+        ],
+        "link_markers": [
+          "[ble-ccm] controller DMA MIC verified counter=0",
+          "[ble-encryption] started peer START_ENC_RSP MIC verified counter=0",
+          "[ble-ccm] controller MIC verified counter=3 llid=2 opcode=0a",
+          "[ble-att] value=48656c6c6f20576f726c642073617973204e65696c text=\"Hello World says Neil\" MIC verified counter=3"
+        ]
+      }
+    },
+    "mismatch": {
+      "case": "NanoC6 mismatched LTK",
+      "firmware_sha256": "f862f4a370b9a71d9e329ca64efc568aef9ea075908a0e9137cae44d259cdeb5",
+      "runtime_binary_sha256": "ada5a68a92c53ea3d9e15df113abd365d453f1f3bf1876e1356724eba56a793b",
+      "runtime_board": "m5stack-nanoc6",
+      "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+      "evidence_zip_sha256": "ce90973d456a910932dbc50423bc3995473c56335b53ed906092f1d7e873f61d",
+      "connection": {
+        "status": "mismatched_key_rejected",
+        "gatt_value": false,
+        "reply": null,
+        "guest_markers": [
+          "server: connect status=0",
+          "server: test bond matched",
+          "server: disconnected reason=573"
+        ],
+        "link_markers": [
+          "[ble-ccm] controller DMA MIC failure counter=0"
+        ]
+      }
+    },
+    "coex": {
+      "case": "NanoC6 coex",
+      "firmware_sha256": "eefdd3d44e238f3c95d776a7a4b4af94ac6cf573cc041184e0c99fc811d705ff",
+      "runtime_binary_sha256": "ada5a68a92c53ea3d9e15df113abd365d453f1f3bf1876e1356724eba56a793b",
+      "runtime_board": "m5stack-nanoc6",
+      "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+      "evidence_zip_sha256": "5779194c6cae0d294c215517feb21b8c002de411239974d3ff3b0a274f073948",
+      "elf_sha256": "0ba1e0038bbd6a6618dc2df6e37a841d7b904363ed8e6fe8fe581ffb5429d344",
+      "pcap_sha256": "cb8b9f4eb2bf21223d73902f6c3782a996f505ef813d29a7130001fbf58f516d",
+      "ping_totals": [
+        4,
+        4
+      ],
+      "checks": {
+        "wpa2_association": true,
+        "dhcp": true,
+        "icmp": true,
+        "icmp_pcap": true,
+        "advertising": true,
+        "connection": true,
+        "att_read": true,
+        "disconnect": true,
+        "single_boot_no_crash": true,
+        "interleaving": true,
+        "firmware_binding": true,
+        "peer_configuration": true,
+        "runtime_identity": true,
+        "pcap_available": true,
+        "zip_before_stop": true,
+        "stopped_with_history": true
+      }
+    },
+    "no-ble": {
+      "case": "NanoC6 no-ble",
+      "firmware_sha256": "eefdd3d44e238f3c95d776a7a4b4af94ac6cf573cc041184e0c99fc811d705ff",
+      "runtime_binary_sha256": "ada5a68a92c53ea3d9e15df113abd365d453f1f3bf1876e1356724eba56a793b",
+      "runtime_board": "m5stack-nanoc6",
+      "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+      "evidence_zip_sha256": "850f4d0f535cb2d402eb94f0fd4f0d5a85466f547ae20f8cb00854df1274d066",
+      "elf_sha256": "0ba1e0038bbd6a6618dc2df6e37a841d7b904363ed8e6fe8fe581ffb5429d344",
+      "pcap_sha256": "4e256bff2349490ea2f9392ff54f6608add03915d9d52bb6253f84e4be003628",
+      "ping_totals": [
+        4,
+        4
+      ],
+      "checks": {
+        "wpa2_association": true,
+        "dhcp": true,
+        "icmp": true,
+        "icmp_pcap": true,
+        "advertising": true,
+        "connection": true,
+        "att_read": true,
+        "disconnect": true,
+        "single_boot_no_crash": true,
+        "firmware_binding": true,
+        "peer_configuration": true,
+        "runtime_identity": true,
+        "pcap_available": true,
+        "zip_before_stop": true,
+        "stopped_with_history": true
+      }
+    },
+    "no-wifi": {
+      "case": "NanoC6 no-wifi",
+      "firmware_sha256": "eefdd3d44e238f3c95d776a7a4b4af94ac6cf573cc041184e0c99fc811d705ff",
+      "runtime_binary_sha256": "ada5a68a92c53ea3d9e15df113abd365d453f1f3bf1876e1356724eba56a793b",
+      "runtime_board": "m5stack-nanoc6",
+      "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+      "evidence_zip_sha256": "52db3c26c7bd0d35c7a4306be03a8eda55d91a173f3559e96403794d989bed40",
+      "elf_sha256": "0ba1e0038bbd6a6618dc2df6e37a841d7b904363ed8e6fe8fe581ffb5429d344",
+      "pcap_sha256": null,
+      "ping_totals": [
+        0,
+        0
+      ],
+      "checks": {
+        "wpa2_association": true,
+        "dhcp": true,
+        "icmp": true,
+        "icmp_pcap": true,
+        "advertising": true,
+        "connection": true,
+        "att_read": true,
+        "disconnect": true,
+        "single_boot_no_crash": true,
+        "firmware_binding": true,
+        "peer_configuration": true,
+        "runtime_identity": true,
+        "pcap_available": true,
+        "zip_before_stop": true,
+        "stopped_with_history": true
+      }
+    },
+    "tab5": {
+      "case": "Tab5 hosted BLE 2.12.6",
+      "firmware_sha256": "011e18e8b3a34d887d87c9d47357fc451c9ebc4e3d038912db7d5785801ecc20",
+      "runtime_binary_sha256": "5badcbd8cdb3b69b362f0996e9ce7e9707aa0a9de7f05cccefbc2abe924ecbc7",
+      "runtime_board": "m5stack-tab5-auto",
+      "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+      "evidence_zip_sha256": "0de592ce7d6ff91626c8996a9a7fccd4ef93e3a9d7ecb8e09808a84c01261312",
+      "flash_sha256": "5a4f97eb19682d636a80b2281de28174bc3ac01d3b613c17f111da4c89350d7e",
+      "coprocessor": {
+        "esp_hosted_version": "2.12.6",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "images_sha256": {
+          "flash": "38669a215f8b290ec53bbbaeda154a77c8ab276c5deeb6beb85248e95986d554"
+        },
+        "image_origin": "m5stack-official",
+        "ble_modem_sleep": true
+      },
+      "att_values_hex": [
+        "00",
+        "00"
+      ],
+      "reread_interval_guest_us": 60300000,
+      "cleanup": {
+        "state": "stopped",
+        "flash_retained": false,
+        "lease_active": false
+      }
+    }
+  }
+}

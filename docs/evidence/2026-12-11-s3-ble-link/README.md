@@ -13,11 +13,21 @@ AirMouseS3 v1.0 分别运行在独立 Device Service 会话中。
 首次候选 CoreS3 已收到完整 ATT 值，但脚本错把仅 C6 构建打印的
 `server: characteristic read` 设为验收门槛，因而返回 FAIL。同一 CoreS3
 镜像复跑以实际 ATT PDU 与来宾连接和断开标记验证。
-CoreS3 来宾还记录了 HCI `OGF 0x08 / OCF 0x0022 / hci_err 0x21A`（远端功能不支持）。
+CoreS3 来宾在 HCI LE Set Data Length（`0x2022`）记录 `0x21A`。
+同一连接的 LL Feature Response 中，虚拟 central 的 LE Data Packet Length
+Extension 位为 0。NimBLE 将本地控制器的 Unsupported Remote Feature
+（`0x1A`）编码为 `0x21A`。随后来宾以默认 ATT MTU 完成读取。
 
 S3 和 C3 的 RWBLE 交换内存映射及控制结构由两颗芯片各自的 ROM 核对。
 S3 原控制器路径采用 rev0 ROM 和应用内控制器库，不加载应用 ELF 或替换 HCI。
 公开摘要移除了广播地址和原始广播 PDU。会话在请求证据 ZIP 后停止并保留记录。
 
-S3 加密 ATT、SMP 配对、其它固件、IMU、物理 RF、真机及浏览器 WASM 为 NOT RUN。
+独立复核从评审修订版构建运行时，复跑 CoreS3 和 StickS3 及 NanoC6 的加密、
+错误 LTK 与三个共存用例。Tab5 使用启用 modem sleep 的官方 ESP-Hosted 2.12.6，
+在同一连接相隔 60.3 个来宾秒两次读回 `00`。
+[运行时、固件、ATT 与 ZIP SHA-256](independent-review-summary.json)
+
+此 central 订阅一个支持 Notify 的 HID Report。S3 的 Data Length Update、
+SMP 配对、加密 ATT 以及完整的 HOGP 主机仍属于模型缺口。
+其它 S3 固件、IMU、物理 RF、真机及浏览器 WASM 为 NOT RUN。
 [重放命令与输入](../../../tests/firmware/s3_ble_link/README.md)

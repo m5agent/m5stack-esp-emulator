@@ -165,7 +165,7 @@
 | `RUNTIME-07` | 已退役（QEMU-WASM） | 2026-12-09 退役原多指令 TB 硬复位 PIF 调查 |
 | `RUNTIME-08` | 已退役（QEMU-WASM） | 2026-12-09 退役 ADV 原 WASM OOB trap 调查 |
 | `RUNTIME-09` | 已退役（QEMU-WASM） | 2026-12-09 退役 AtomS3 Lite 原启动/复位 PIF 调查 |
-| `RUNTIME-10` | 首条复验完成，剩余路径开放 | 其它内置 BLE 构建、BLE 配对与 IMU、PM1 IAP、USB CDC、受保护 Wi-Fi RX 与高吞吐捕获 |
+| `RUNTIME-10` | 单帧 Probe Sniffing 与 BtnA HID 已验收，剩余路径开放 | 其它内置 BLE 构建、BLE Data Length Update、配对与加密 ATT、IMU、PM1 IAP、USB CDC、受保护 Wi-Fi RX 与高吞吐捕获 |
 | `RUNTIME-13` | 部分完成（S3、C6） | 按 TRM 补齐 P4/classic 的主机 `RST_POWERON` 断电域 |
 | `RUNTIME-11` | 进行中 | 补齐 C6 基带、PHY 及源 5/6/9/10 的来宾验证 |
 | `RUNTIME-12` | 部分完成（重关联及 DHCP 已验证） | 用授权测试凭据补做 NanoC6 复位后的云端应用会话 |
@@ -195,7 +195,7 @@
 
 - `tests/`：`199` 个可执行 Python 测试文件，分布在 `98` 个目录；`253` 个 evidence JSON。
 - `patches/`：`17` 个补丁组，`386` 个 patch 文件。
-- 文档：`814` 个 Markdown 页面；除本生成页外共 `89584` 行。
+- 文档：`814` 个 Markdown 页面；除本生成页外共 `89600` 行。
 
 ## 文档与测试
 

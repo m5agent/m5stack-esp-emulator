@@ -631,7 +631,7 @@ MemTxResult、命中region、TLB、TB恢复元数据与双核IRQ/复位时序，
 
 | 字段 | 当前值 |
 | --- | --- |
-| 状态 | `PARTIAL`（esp32sim 已验原版 Evil-StickS3 单帧 Probe Sniffing 和 AirMouseS3 BtnA HID，配对、IMU、其它 Wi-Fi 收发、PM1 IAP 与 USB CDC 仍开放） |
+| 状态 | `PARTIAL`（esp32sim 已验原版 Evil-StickS3 单帧 Probe Sniffing 和 AirMouseS3 BtnA HID。BLE Data Length Update、配对、加密 ATT、IMU、其它 Wi-Fi 收发、PM1 IAP 与 USB CDC 仍开放） |
 
 下表保存 StickS3 的旧后端证据。2026-12-09 退役 QEMU 专属 TCG、VHCI hook 和 monitor 夹具条件。未验证的同固件对端功能先在 esp32sim 复验。矩阵对尚缺专用
 验收的样本返回 `PARTIAL/runtime_model_gap`，保留启动、帧和输入证据。
@@ -642,7 +642,9 @@ MemTxResult、命中region、TLB、TB恢复元数据与双核IRQ/复位时序，
 2026-12-11 新模型通过 S3 RWBLE 调度、交换内存及中断源 8 完成原版固件广播、
 连接、HID 服务发现和 CCCD 订阅。BtnA 按下和松开产生通知
 `01000000` 和 `00000000`。CoreS3 ESP-IDF v5.5.4 NimBLE 例程在同模型上
-完成明文 ATT 读取。S3 配对、加密 ATT、其它内置 BLE 固件和 IMU 操作仍待验证。
+完成明文 ATT 读取。虚拟 central 以默认 ATT MTU 运行，仅订阅一个支持 Notify 的
+HID Report。S3 Data Length Update、配对、加密 ATT、其它内置 BLE 固件和 IMU
+操作仍待验证。
 [基线阻断](evidence/2026-12-10-sticks3-monitor/summary.json) ·
 [新路径复现](../tests/firmware/s3_ble_link/README.md)
 

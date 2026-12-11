@@ -24,6 +24,9 @@ Device Service 会话执行。S3 配对、加密 ATT、IMU、物理 RF、真机�
 待独立验收。[复现](../tests/firmware/s3_ble_link/README.md) ·
 [CoreS3 摘要](evidence/2026-12-11-s3-ble-link/cores3-summary.json) ·
 [StickS3 摘要](evidence/2026-12-11-s3-ble-link/sticks3-summary.json)。
+独立复核重放两条路径，并在同一构建上复验 NanoC6 加密和共存、
+Tab5 官方 ESP-Hosted 2.12.6 的 60.3 秒 GATT 长连接。
+[独立复核摘要](evidence/2026-12-11-s3-ble-link/independent-review-summary.json)。
 
 ## 2026-12-11 Tab5 官方 2.12.6 BLE modem sleep
 
