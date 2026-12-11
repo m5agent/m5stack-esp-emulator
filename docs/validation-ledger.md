@@ -14,6 +14,16 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-12-11 Tab5 官方 2.12.6 BLE modem sleep
+
+Virtual-device validation。P4 NimBLE 探针经 SDIO 驱动官方 2.12.6 从机。
+基线记录 67 次接收窗错过且未读出特征。C6 MAC 时间改为在 MODEM ETM
+收到 RTC 边沿时锁存和恢复后，同一连接两次读回 `00`，间隔来宾时间
+60.300 秒。候选记录 6 次错过，连接继续传输。会话报告
+`image_origin=m5stack-official`、`ble_modem_sleep=true`。
+[时序、复现及边界](evidence/2026-12-11-tab5-hosted-ble/modem-sleep.md)
+· [固件、运行时及 ZIP SHA-256](evidence/2026-12-11-tab5-hosted-ble/modem-sleep-summary.json)
+
 ## 2026-12-11 Tab5 ESP-Hosted BLE
 
 Virtual-device validation。原生 Device Service 经 P4↔C6 SDIO HCI

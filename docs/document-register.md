@@ -9,6 +9,7 @@
 | [SVC-04 Device Service 退役路由收口](evidence/2026-12-11-svc-04-routing/README.md) | 证据摘要 | `2026-12-11` | 默认准入、原版云启动、StickS3 配网、C6 BLE 和租约负控 |
 | [Tab5 原版 98TAB5 与 M5TabOS 冷启动](evidence/2026-12-11-tab5-stock-98tab5-m5tabos/README.md) | 证据摘要 | `2026-12-11` | 原版身份、60 秒冷启动、DSI、触摸和 FAT16 证据及边界 |
 | [NanoC6 Wi-Fi/BLE 共存 R1](evidence/2026-12-11-c6-wifi-ble-coex/README.md) | 证据摘要 | `2026-12-11` | 同会话 DHCP ACK、网关 ICMP 与 ATT、旧判据错误、控制器探针和两路负控 |
+| [Tab5 官方 2.12.6 BLE modem sleep](evidence/2026-12-11-tab5-hosted-ble/modem-sleep.md) | 证据摘要 | `2026-12-11` | RTC 事件及 MAC 捕获、官方从机持续连接和 NanoC6 回归 |
 | [Tab5 ESP-Hosted BLE](evidence/2026-12-11-tab5-hosted-ble/README.md) | 证据摘要 | `2026-12-11` | 固定从机的 HCI、虚拟 GATT、98TAB5 扫描及 UIFlow2 默认云 MQTT |
 | [Tab5 原生动态 I²C](evidence/2026-12-11-tab5-native-board-state/README.md) | 证据摘要 | `2026-12-11` | INA226、RTC、IMU、PI4IOE 的同会话串口及 I²C 回读 |
 | [Tab5 原生音频、SDMMC 与默认路由](evidence/2026-12-11-tab5-audio-sd/README.md) | 证据摘要 | `2026-12-11` | I2S 播放、麦克风回放与同卡 SPI→SDMMC 数据面 |
