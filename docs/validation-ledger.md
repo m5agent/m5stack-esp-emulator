@@ -6285,3 +6285,18 @@ SHA-256 `9b6ad2c4ea4cc0d68f375af93ed93e6d1ccf8d718311b55a3159bfc7fa038927`）。
 `reset_count=0`，云授权为 `granted`，截图 SHA-256 `449ef0a9…`，会话 `89b7d40c33b74f1ab3c2224e12e28c39`。
 会话与 ZIP 哈希见[证据摘要](evidence/2026-12-11-tab5-csi/summary.json)。
 真机 DPHY、光学、ISP 画质与 M5TabOS 首帧仍为 `NOT RUN`/`PARTIAL`。
+
+## 2026-12-11 Tab5 SHA DMA、CSI 块长与 USB MSC 写保护
+
+`virtual-device validation`。同一 Tab5 `m5stack-tab5-auto` 候选运行时复跑历史
+硬件 SHA 和软件 SHA 镜像，两个图案各三帧匹配独立 CRC32/SHA-256。新版
+ESP-IDF v5.5.5 硬件 SHA 夹具另校验六个 PSRAM 缓冲长度。历史
+`sha_hal_wait_idle` 卡死仍在上文保留。连续块的截断和两个控制器的中断状态
+由总线单测确认，Tab5 驱动夹具复验了完整帧传输。
+
+Arduino 来宾经 DWC2 完成 WRITE(10) 数据阶段，得到 `csw=1 residue=512
+sense=07/27/00`，接着读取原 LBA 4 并收到拔盘事件。停机后重新计算完整介质
+SHA-256，与上传摘要一致。CSI 和 MSC 取证后均以 `purge=0` 停机，释放租约。
+实机、浏览器 WASM 来宾和原版 M5TabOS Camera 预览为 NOT RUN。
+
+[固件、运行时、串口、控制器与证据 ZIP 哈希](evidence/2026-12-11-tab5-accuracy/summary.json)

@@ -63,3 +63,9 @@ python3 tests/firmware/tab5_csi/run_service.py \
 
 可用同一镜像和主图案运行 fork 的 `external_tab5_csi_dw_gdma` golden。
 它核对串口与三次 FIFO 完成，且要求 `--debug csi` 无 FIFO stall。
+
+验证 P4 硬件 SHA 时，将复制出来的 `sdkconfig.defaults` 中
+`# CONFIG_MBEDTLS_HARDWARE_SHA is not set` 改为 `CONFIG_MBEDTLS_HARDWARE_SHA=y`，
+用新的构建目录执行上面的构建命令。运行 `run_service.py` 时增加
+`--sha-lengths`。每张图案仍校验三帧 RAW8 的 CRC32 和 SHA-256，并额外
+比较 PSRAM 中 0、1、63、64、65、4097 字节的 SHA-256 与宿主软件参考值。

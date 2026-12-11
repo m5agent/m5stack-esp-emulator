@@ -50,18 +50,38 @@ static void write_ioe(i2c_master_dev_handle_t ioe, uint8_t reg, uint8_t value)
     ESP_ERROR_CHECK(i2c_master_transmit(ioe, bytes, sizeof(bytes), 100));
 }
 
-static void print_frame(unsigned index, const esp_cam_ctlr_trans_t *trans)
+static void sha256_hex(const void *bytes, size_t size, char hex[65])
 {
-    const uint8_t *bytes = trans->buffer;
     uint8_t digest[32];
-    ESP_ERROR_CHECK(mbedtls_sha256(bytes, trans->received_size, digest, 0));
-    char hex[65];
+    ESP_ERROR_CHECK(mbedtls_sha256(bytes, size, digest, 0));
     for (unsigned i = 0; i < sizeof(digest); ++i) {
         snprintf(hex + i * 2, 3, "%02x", digest[i]);
     }
+}
+
+static void print_frame(unsigned index, const esp_cam_ctlr_trans_t *trans)
+{
+    const uint8_t *bytes = trans->buffer;
+    char hex[65];
+    sha256_hex(bytes, trans->received_size, hex);
     printf("TAB5_CSI_FRAME %u bytes=%zu crc32=%08" PRIx32 " sha256=%s\n",
            index + 1, trans->received_size, esp_rom_crc32_le(0, bytes, trans->received_size), hex);
 }
+
+#if CONFIG_MBEDTLS_HARDWARE_SHA
+static void check_sha_psram_lengths(uint8_t *bytes)
+{
+    const size_t lengths[] = {0, 1, 63, 64, 65, 4097};
+    for (size_t i = 0; i < lengths[5]; ++i) {
+        bytes[i] = (uint8_t)(i * 29 + 7);
+    }
+    for (size_t i = 0; i < sizeof(lengths) / sizeof(lengths[0]); ++i) {
+        char hex[65];
+        sha256_hex(bytes, lengths[i], hex);
+        printf("TAB5_CSI_SHA_PSRAM bytes=%zu sha256=%s\n", lengths[i], hex);
+    }
+}
+#endif
 
 void app_main(void)
 {
@@ -142,5 +162,8 @@ void app_main(void)
     for (unsigned i = 0; i < FRAME_COUNT; ++i) {
         print_frame(i, &received[i]);
     }
+#if CONFIG_MBEDTLS_HARDWARE_SHA
+    check_sha_psram_lengths(buffers[FRAME_COUNT]);
+#endif
     puts("TAB5_CSI_DONE");
 }
