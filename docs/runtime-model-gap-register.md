@@ -343,7 +343,8 @@ esp32sim 已通过 Tab5 DWC2 的 USB MSC 枚举、SCSI READ(10) 扇区对比和�
 STALL，取不到 CSW 或 DATA PROTECT。候选在接收数据后返回 CSW status 1、
 residue 512，REQUEST SENSE 返回 `07/27/00`。同一来宾重新读取 LBA 4，
 完整镜像的 4096 字节哈希在停机后也一致。WRITE(6) 由模型单测覆盖。
-[本轮证据](evidence/2026-12-11-tab5-accuracy/summary.json).
+[本轮证据](evidence/2026-12-11-tab5-accuracy/summary.json) ·
+[复审复验](evidence/2026-12-11-tab5-accuracy/review-fix-summary.json)。
 
 ### Tab5：最新原版应用的旧 P4 CLIC 与 DSI PHY
 
@@ -457,6 +458,14 @@ PSRAM 的 0、1、63、64、65 和 4097 字节。短描述符链、DMA_CONTINUE 
 DMA_START/DMA_CONTINUE 会经 P4 中断矩阵报告完成。短描述符链沿用
 AXI-GDMA 描述符错误。模型仍同步处理 DMA，硅片缓存可见性和中断时延待验证。
 [ISR 等待与摘要复验](evidence/2026-12-11-tab5-accuracy/review-fix-summary.json)
+
+`SHA_DMA_START`（0x1c）与 `SHA_DMA_CONTINUE`（0x20）是写 1 命令：
+ESP-IDF v5.5.5 P4 `sha_reg.h` 把它们声明为 WO、bitpos 0，`sha_ll_start_dma`
+与 `sha_ll_continue_dma` 只写 1。模型忽略 bit0 为 0 的写入，总线单测先写 0、
+再写非零高位，确认 `SHA_BUSY` 保持 0，随后写 1 启动。来宾探针在描述符就绪后
+向两个寄存器写 0 并等待一个 tick，要求回调计数不变、SHA 空闲；同一镜像在
+`f6f95e2b` 的负控以 `ESP_ERR_INVALID_RESPONSE` 复现写 0 启动。
+[写 1 命令探针与负控](evidence/2026-12-11-tab5-accuracy/review-fix-summary.json)
 
 ### Tab5：原版 Flash 可见性、跨核暂停与等待
 

@@ -6305,8 +6305,9 @@ SHA-256，与上传摘要一致。CSI 和 MSC 取证后均以 `purge=0` 停机�
 
 `virtual-device validation`。独立评审在 `28264c1f` 记录 CSI 首帧只写入
 8 字节、CRC32 `5f32653d` 和 FIFO stall，以及 SHA IRQ 回调为 0。修复后
-复跑同一诊断镜像，首帧为 921,600 字节，CRC32 `6ef5091c`。十个 SHA 向量
-完成 11 次回调，4097 字节向量经 IDF 分成两次 DMA。
+复跑同一诊断镜像，首帧为 921,600 字节，CRC32 `6ef5091c`。六个 PSRAM
+缓冲长度与五笔中断向量（55、56、64、119、120 字节）的摘要均匹配软件参考，
+中断向量各收到一次回调，4097 字节向量经 IDF 分成两次 DMA。
 
 源流控 `TT_FC=4` 分别使用驱动块长和首帧 `BLOCK_TS=0`。两种镜像各用
 两个图案，每个图案三帧，921,600 字节的来宾 CRC32 和 SHA-256 均匹配宿主
@@ -6318,5 +6319,14 @@ MSC 同会话复验失败 CSW、`residue=512`、sense `07/27/00`、LBA 4 写后
 原版 Tab5 UIFlow2 v2.5.5 默认启动显示主界面，`cloud_egress=granted`，
 会话零复位。所有会话取证后停机并释放租约。实机、WASM 来宾、CSI 链表、
 原版 M5TabOS Camera 预览和常驻部署为 NOT RUN。
+
+第二轮评审在 `a81ba40e` 重建运行时并复跑同一批夹具。描述符就绪后向
+`SHA_DMA_START`/`SHA_DMA_CONTINUE` 写 0 不再启动 DMA：两个图案各三帧
+921,600 字节的 CRC32 `6ef5091c`/`7c9f530f` 与 SHA-256 不变，五笔中断
+向量仍各收到一次回调，随后写 1 的摘要与软件参考一致。同一探针镜像在
+`f6f95e2b` 的负控以 `ESP_ERR_INVALID_RESPONSE` 失败。MSC 写保护、
+MODE SENSE 和原版 UIFlow2 默认路由在同一运行时复验通过。重放基线已含
+合并的 Tab5 Hosted BLE，另跑一次 P4 NimBLE 连接与特征读取（值 `00`），
+会话零复位并释放租约。
 
 [同会话固件、运行时、CRC、回调及清理证据](evidence/2026-12-11-tab5-accuracy/review-fix-summary.json)
