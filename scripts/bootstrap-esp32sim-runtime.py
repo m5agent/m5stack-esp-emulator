@@ -59,6 +59,21 @@ def stage_tab5_c6(lock, destination, local_build):
                 (destination / path).write_bytes(bundle.read(name))
 
 
+def stage_tab5_c6_ble(lock, destination, local_image):
+    image = lock["files"]["flash"]
+    path = destination / image["path"]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if local_image:
+        stage_asset(local_image, path, image["sha256"])
+        return
+    limit = 4 << 20
+    with urlopen(image["url"], timeout=60) as response:
+        data = response.read(limit + 1)
+    if len(data) > limit or hashlib.sha256(data).hexdigest() != image["sha256"]:
+        raise ValueError("Tab5 C6 BLE image size or SHA-256 mismatch")
+    path.write_bytes(data)
+
+
 def main():
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir", type=Path, default=ROOT / ".work/esp32sim-runtime")
@@ -73,7 +88,11 @@ def main():
     tab5.add_argument("--with-tab5", action="store_true", help="fetch the pinned Tab5 C6 asset archive")
     tab5.add_argument("--tab5-c6-build", type=Path,
                       help="ESP-Hosted 2.0.13 SDIO build directory matching the Tab5 asset lock")
+    parser.add_argument("--tab5-c6-ble-image", type=Path,
+                        help="local official Tab5 C6 BLE image matching the asset lock")
     args = parser.parse_args()
+    if args.tab5_c6_ble_image and not (args.with_tab5 or args.tab5_c6_build):
+        parser.error("--tab5-c6-ble-image requires --with-tab5 or --tab5-c6-build")
     lock = json.loads((ROOT / "scripts/esp32sim-runtime.lock.json").read_text())
     output = args.output_dir.resolve()
     output.mkdir(parents=True, exist_ok=True)
@@ -98,6 +117,8 @@ def main():
             stage_asset(args.rom_dir / name, staged / "roms" / name, lock["roms"][name])
         if with_tab5:
             stage_tab5_c6(lock["tab5_c6"], staged / "tab5-c6", args.tab5_c6_build)
+            if args.with_tab5 or args.tab5_c6_ble_image:
+                stage_tab5_c6_ble(lock["tab5_c6_ble"], staged / "tab5-c6-ble", args.tab5_c6_ble_image)
         git = ["git", "-C", directory]
         subprocess.run([*git, "init", "--quiet"], check=True)
         repository = args.source or lock["repository"]

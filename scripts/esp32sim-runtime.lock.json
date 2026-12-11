@@ -1,7 +1,7 @@
 {
   "repository": "https://github.com/m5agent/esp32sim.git",
-  "ref": "67156ebf7c54f71d004cda109c0f76cfa68565bd",
-  "commit": "67156ebf7c54f71d004cda109c0f76cfa68565bd",
+  "ref": "7f374003f0597e8a1ee44a7f42aea68e89878115",
+  "commit": "7f374003f0597e8a1ee44a7f42aea68e89878115",
   "roms": {
     "esp32s3_rev0_rom.elf": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
     "esp32p4_rev0_rom.elf": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
@@ -34,6 +34,16 @@
     "archive": {
       "url": "https://github.com/m5agent/esp32sim/releases/download/m5-device-service-20261127/tab5-esp-hosted-2.0.13-c6.zip",
       "sha256": "73fba21169b8a518b7cc9f46681446f8a1e1b769a9084301d7501a2347b487c2"
+    }
+  },
+  "tab5_c6_ble": {
+    "version": "2.12.6",
+    "files": {
+      "flash": {
+        "path": "tab5-esp-hosted-2.12.6-c6.bin",
+        "url": "https://m5burner-cdn.m5stack.com/firmware/56f899501ecd1b536a1fd17f95634b3f.bin",
+        "sha256": "38669a215f8b290ec53bbbaeda154a77c8ab276c5deeb6beb85248e95986d554"
+      }
     }
   },
   "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
@@ -82,6 +92,7 @@
     "i2c-port-a-sensors",
     "i2c-port-a-instruments",
     "c6-ble-link-layer",
+    "tab5-hosted-ble",
     "net-allowlist-measured-flash",
     "usb-otg-cdc",
     "sticks3-monitor-probe",

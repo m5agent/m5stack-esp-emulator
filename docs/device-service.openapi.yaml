@@ -4475,6 +4475,13 @@ components:
           additionalProperties: false
           required: [sd]
           properties:
+            ble:
+              type: object
+              additionalProperties: false
+              required: [admission, interface]
+              properties:
+                admission: {enum: [eligible, backend_unavailable]}
+                interface: {enum: [native-c6, esp-hosted-sdio]}
             unit_audio:
               type: object
               additionalProperties: false
@@ -5944,7 +5951,7 @@ components:
           description: >
             Omission uses the advertised native default virtual AP when available.
             Set null to start without it. Legacy network profiles return a
-            409 naming network.profile. C6 BLE uses the separate ble field.
+            409 naming network.profile. Native C6 and Tab5 Hosted BLE use the separate ble field.
           anyOf:
             - $ref: "#/components/schemas/Esp32SimNetworkExecution"
             - type: object
@@ -5979,9 +5986,11 @@ components:
       additionalProperties: false
       description: >-
         Enable the ESP32-C6 original controller with an isolated virtual LE 1M
-        radio on runtime esp32sim. Omit ble to disable it. Bad fields return
-        400 invalid_ble. Other chips, backends and runtime builds without the
-        feature return 409 not_supported_on_runtime.
+        radio on esp32sim. Tab5 uses the C6 sidecar over ESP-Hosted SDIO and
+        requires the pinned BLE sidecar image. Omit ble to disable it.
+        Bad fields return 400 invalid_ble. Unsupported board/runtime builds
+        return 409 not_supported_on_runtime. Missing or mismatched Tab5 BLE
+        assets return 503 backend_not_ready.
       properties:
         active_scan:
           type: boolean
@@ -6824,8 +6833,8 @@ components:
         ble:
           $ref: "#/components/schemas/C6BleExecution"
           description: >-
-            Echo of the opt-in C6 BLE link-layer configuration for esp32sim
-            C6 sessions; absent when BLE is off.
+            Echo of the opt-in BLE link-layer configuration for esp32sim C6
+            and Tab5 sessions; absent when BLE is off.
         session_id:
           type: string
         device_id:
@@ -6896,7 +6905,10 @@ components:
             coprocessor:
               type: object
               properties:
-                esp_hosted_version: {const: "2.0.13"}
+                esp_hosted_version:
+                  type: string
+                  enum: ["2.0.13", "2.12.6"]
+                  description: Pinned Tab5 sidecar version selected for this session.
                 rom_sha256: {type: string, pattern: "^[0-9a-f]{64}$"}
                 images_sha256:
                   type: object

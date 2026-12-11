@@ -85,7 +85,8 @@ S3 板型使用 ESP32-S3 ROM。为经典 ESP32 加上 `--with-classic`，
 以及 [ESP-Hosted 2.0.13 SDIO 从机](https://components.espressif.com/components/espressif/esp_hosted/versions/2.0.13)
 的固定构建。该构建使用 ESP-IDF 5.4.2 并禁用 C6 Bluetooth。使用
 `--with-tab5` 从 [esp32sim 固定运行时发布](https://github.com/m5agent/esp32sim/releases/tag/m5-device-service-20261127)
-下载已验收的从机资产：
+下载默认 Wi-Fi 从机资产及官方 M5Burner 的 ESP-Hosted 2.12.6 BLE 从机镜像。
+会话指定 `ble` 时选择 BLE 镜像：
 
 ```sh
 python3 scripts/bootstrap-esp32sim-runtime.py --rom-dir "$ESP32SIM_ROM_DIR" --with-tab5
@@ -93,7 +94,9 @@ python3 scripts/bootstrap-esp32sim-runtime.py --rom-dir "$ESP32SIM_ROM_DIR" --wi
 
 离线安装可用 `--tab5-c6-build "$TAB5_C6_WLAN_BUILD"` 替代
 `--with-tab5`，指向精确匹配的 bootloader、partition table、OTA data 与 app
-构建目录。构建来源见 [Tab5 验证配方](https://github.com/m5agent/agent-work-logs/tree/main/records/esp32sim/2026-11-26-tab5-milestone-3/code)。
+构建目录。需要离线安装 Bluetooth 镜像时，追加
+`--tab5-c6-ble-image "$TAB5_C6_BLE_FLASH"` 并提供与锁一致的官方镜像。
+构建来源见 [Tab5 验证配方](https://github.com/m5agent/agent-work-logs/tree/main/records/esp32sim/2026-11-26-tab5-milestone-3/code)。
 
 [运行资产锁](../scripts/esp32sim-runtime.lock.json)校验此版本使用的精确 ELF 和
 C6 构建文件。ESP-IDF 构建时间会改变二进制摘要，因此资产目录必须匹配锁内

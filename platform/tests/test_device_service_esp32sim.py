@@ -557,6 +557,62 @@ class Esp32SimTests(unittest.TestCase):
                 session.validate_input(request)
             self.assertEqual(invalid.exception.code, "invalid_input")
 
+    def test_tab5_ble_selects_a_separate_pinned_sidecar(self):
+        board = runtime.TAB5_PANELS["auto"]
+        flash = Path("/session/flash")
+        installation = runtime.Installation(Path("/asset/esp32sim"), Path("/asset/roms") / runtime.ROM_NAME,
+                                            Path("/asset/runtime.json"))
+        with patch.object(runtime, "p4_rom_name", return_value=runtime.P4_ROM_NAME):
+            default = runtime.spawn_command(installation, board, 12, flash)
+            config = runtime.parse_ble_execution({"active_scan": True}, board=board)
+            enabled = runtime.spawn_command(installation, board, 12, flash, ble=config)
+        self.assertNotIn("--ble", default)
+        default_sidecar = default[default.index("--coproc") + 1]
+        self.assertIn("app=/asset/tab5-c6/network_adapter.bin", default_sidecar)
+        enabled_sidecar = enabled[enabled.index("--coproc") + 1]
+        self.assertIn(",flash=/asset/tab5-c6-ble/", enabled_sidecar)
+        self.assertIn("--ble-scan", enabled)
+        self.assertEqual(runtime.ble_feature(board), runtime.TAB5_BLE_FEATURE)
+        self.assertIsNone(runtime.ble_feature(runtime.BOARDS["corep4x"]))
+
+    def test_tab5_ble_asset_mismatch_does_not_disable_the_wifi_sidecar(self):
+        board = runtime.TAB5_PANELS["auto"]
+        pin = json.loads(runtime.LOCK.read_text())
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            installation = runtime.Installation(folder / "esp32sim", folder / "roms" / runtime.ROM_NAME,
+                                                folder / "runtime.json")
+            binary, *assets = installation.runtime_paths(board, pin)
+            binary.write_bytes(b"P4 executable")
+            binary.chmod(0o700)
+            for asset in assets:
+                asset.parent.mkdir(parents=True, exist_ok=True)
+                asset.write_bytes(asset.name.encode())
+                if asset.suffix == ".elf":
+                    pin["roms"][asset.name] = hashlib.sha256(asset.read_bytes()).hexdigest()
+            for mode in ("tab5_c6", "tab5_c6_ble"):
+                for asset in pin[mode]["files"].values():
+                    asset["sha256"] = hashlib.sha256(Path(asset["path"]).name.encode()).hexdigest()
+            lock = folder / "lock.json"
+            lock.write_text(json.dumps(pin))
+            installation.manifest.write_text(json.dumps({
+                **pin, "p4_binary_sha256": hashlib.sha256(binary.read_bytes()).hexdigest(),
+            }))
+            with patch.object(runtime, "LOCK", lock):
+                self.assertTrue(installation.ready(board))
+                self.assertFalse(installation.ready(board, ble=True))
+                image = installation.tab5_c6_paths(pin, ble=True)["flash"]
+                image.parent.mkdir()
+                image.write_bytes(image.name.encode())
+                identity = installation.identity(board, ble=True)
+                self.assertEqual(identity["coprocessor"]["esp_hosted_version"], pin["tab5_c6_ble"]["version"])
+                self.assertEqual(identity["coprocessor"]["images_sha256"], {
+                    "flash": pin["tab5_c6_ble"]["files"]["flash"]["sha256"],
+                })
+                image.write_bytes(b"incorrect image")
+                self.assertFalse(installation.ready(board, ble=True))
+                self.assertTrue(installation.ready(board))
+
     def test_usb_cdc_requires_serial_write_before_sending_bytes(self):
         session = Esp32SimDeviceSession.__new__(Esp32SimDeviceSession)
         session.spec = SimpleNamespace(id="cores3")

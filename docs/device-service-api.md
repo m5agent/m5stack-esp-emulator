@@ -79,11 +79,13 @@ Stopping with `purge=0&retain_flash=1` requests a final export and checks it
 against the modeled Flash size before retaining it. Check `flash_retained`
 in the stop receipt. Export errors appear under `flash.retention_error`.
 
-On native ESP32-C6 sessions with the `c6-ble-link-layer` feature, include
-`"ble": {}` to enable the original guest controller and its virtual radio.
+Include `"ble": {}` on a native ESP32-C6 session with `c6-ble-link-layer`
+or a Tab5 session with `tab5-hosted-ble`. On Tab5, the option selects the
+pinned Bluetooth-capable C6 sidecar, with the guest HCI carried over ESP-Hosted SDIO.
+`GET /devices/{device_id}/capabilities` reports admission in `fixtures.ble`.
 Set `"ble": {"active_scan": true}` to make the virtual central request scan
-responses. BLE is off when the field is omitted. The isolated peer has no
-physical Bluetooth adapter or HCI bridge to the guest.
+responses. BLE is off when the field is omitted. The isolated virtual peer
+exchanges link-layer frames with the modeled C6 radio.
 
 Send `{"kind":"ble","action":"connect"}` to the session input endpoint.
 The optional `read-uuid` action takes `service` and `characteristic` 128-bit

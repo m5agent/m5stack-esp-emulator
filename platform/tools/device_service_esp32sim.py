@@ -245,14 +245,19 @@ class Installation:
     def binary_for(self, board):
         return self.binary.with_name("esp32sim-p4") if board.is_p4 else self.binary
 
-    def runtime_paths(self, board, lock):
+    def runtime_paths(self, board, lock, *, ble=False):
         if not board.is_tab5:
             return [self.binary_for(board), self.board_rom(board)]
         return [
             self.binary_for(board),
             *(self.rom.with_name(name) for name in (P4_ROM_NAME, P4_REV3_ROM_NAME, C6_ROM_NAME)),
-            *(self.manifest.parent / "tab5-c6" / item["path"] for item in lock["tab5_c6"]["files"].values()),
+            *self.tab5_c6_paths(lock, ble=ble).values(),
         ]
+
+    def tab5_c6_paths(self, lock, *, ble):
+        key = "tab5_c6_ble" if ble else "tab5_c6"
+        folder = self.manifest.parent / key.replace("_", "-")
+        return {role: folder / row["path"] for role, row in lock[key]["files"].items()}
 
     def board_rom(self, board):
         return self.rom if board.rom_name == ROM_NAME else self.rom.with_name(board.rom_name)
@@ -261,11 +266,11 @@ class Installation:
         lock = json.loads(LOCK.read_text())
         return [path for path in [self.manifest, *self.runtime_paths(board, lock)] if not path.is_file()]
 
-    def identity(self, board, flash=None):
+    def identity(self, board, flash=None, *, ble=False):
         try:
             lock = json.loads(LOCK.read_text())
             manifest = json.loads(self.manifest.read_text())
-            binary, *assets = self.runtime_paths(board, lock)
+            binary, *assets = self.runtime_paths(board, lock, ble=ble)
             digest = asset_sha(binary)
             expected_binary = manifest["p4_binary_sha256" if board.is_p4 else "binary_sha256"]
             if (manifest["commit"] != lock["commit"] or expected_binary != digest
@@ -276,8 +281,9 @@ class Installation:
             observed = {path.name: asset_sha(path) for path in assets}
             expected = {path.name: lock["roms"][path.name] for path in assets if path.suffix == ".elf"}
             if board.is_tab5:
+                sidecar = lock["tab5_c6_ble" if ble else "tab5_c6"]
                 expected.update({Path(row["path"]).name: row["sha256"]
-                                 for row in lock["tab5_c6"]["files"].values()})
+                                 for row in sidecar["files"].values()})
             if observed != expected:
                 raise ValueError("esp32sim ROM or co-processor asset differs from runtime lock")
         except (OSError, ValueError, KeyError, TypeError) as error:
@@ -291,15 +297,15 @@ class Installation:
             "service_patch_sha256": lock["service_patch_sha256"],
             "flash_bytes": board.flash, "psram_bytes": board.psram,
             **({"service_features": lock["service_features"]} if "service_features" in lock else {}),
-            **({"rom": rom, "coprocessor": {"esp_hosted_version": lock["tab5_c6"]["version"],
+            **({"rom": rom, "coprocessor": {"esp_hosted_version": sidecar["version"],
                  "rom_sha256": observed[C6_ROM_NAME],
-                 "images_sha256": {k: row["sha256"] for k, row in lock["tab5_c6"]["files"].items()}}}
+                 "images_sha256": {k: row["sha256"] for k, row in sidecar["files"].items()}}}
                if board.is_tab5 else {}),
         }
 
-    def ready(self, board):
+    def ready(self, board, *, ble=False):
         try:
-            self.identity(board)
+            self.identity(board, **({"ble": True} if ble else {}))
         except ServiceError:
             return False
         return True
@@ -622,16 +628,26 @@ MAX_USB_MSC_BYTES = 64 << 20
 
 
 BLE_LINK_FEATURE = "c6-ble-link-layer"
+TAB5_BLE_FEATURE = "tab5-hosted-ble"
 BLE_LINK_PATH = "/machine/soc/ble"
 BLE_UUID = re.compile(r"(?:[0-9a-fA-F]{32}|[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12})")
+
+
+def ble_feature(board):
+    if board is not None:
+        if board.is_tab5:
+            return TAB5_BLE_FEATURE
+        if board.chip_id == 13:
+            return BLE_LINK_FEATURE
+    return None
 
 
 def parse_ble_execution(value, *, board):
     if (not isinstance(value, dict) or value.keys() - {"active_scan"}
             or type(value.get("active_scan", False)) is not bool):
         raise ServiceError("invalid_ble", "ble must be an object with optional boolean active_scan", 400)
-    if board is None or board.chip_id != 13:
-        raise ServiceError("not_supported_on_runtime", "ble requires a native ESP32-C6 session", 409)
+    if ble_feature(board) is None:
+        raise ServiceError("not_supported_on_runtime", "ble requires native ESP32-C6 or Tab5", 409)
     return {"active_scan": value.get("active_scan", False)}
 
 
@@ -713,16 +729,16 @@ def spawn_command(installation, board, fd, flash, *, sd=None, cam=None, mic=None
     if chip == "c61":
         command += ["--psram-mb", str(board.psram >> 20)]
     if board.is_tab5:
-        lock = json.loads(LOCK.read_text())["tab5_c6"]
+        lock = json.loads(LOCK.read_text())
+        sidecar = lock["tab5_c6_ble" if ble is not None else "tab5_c6"]
         paths = {"rom": installation.rom.with_name(C6_ROM_NAME)}
-        paths.update({key: installation.manifest.parent / "tab5-c6" / row["path"]
-                      for key, row in lock["files"].items()})
+        paths.update(installation.tab5_c6_paths(lock, ble=ble is not None))
         if any("," in str(path) for path in paths.values()):
             raise ServiceError("backend_not_ready", "Tab5 co-processor asset paths cannot contain commas", 503)
         options = [f"{key}={path}" for key, path in paths.items()]
-        # This ESP-Hosted 2.0.13 build needs the baseband calibration shim
-        # used by the upstream Tab5 WLAN regression fixture.
-        options.append(f"stub={lock['bb_init']}=0")
+        if "bb_init" in sidecar:
+            # Shim for the pinned WLAN baseband calibration routine.
+            options.append(f"stub={sidecar['bb_init']}=0")
         command += ["--coproc", "c6:" + ",".join(options)]
     for flag, path in (("--sd-rw", sd), ("--cam-image", cam), ("--mic-wav", mic),
                        ("--usb-msc-image", usb_msc_image)):
