@@ -1,0 +1,1756 @@
+{
+  "date": "2026-12-12",
+  "status": "OPEN",
+  "fixture": "PARTIAL",
+  "validation": "virtual-device validation",
+  "esp_idf_commit": "b774170ff46c393eeb5e495ea37936038d3f4f4f",
+  "libcoexist_sha256": "e194a500726fdb14307d03a6bc9d77e6b1cc1682e2e304c7c445bd7d3c5a0c40",
+  "r1_before_change": {
+    "coex": {
+      "firmware_sha256": "eefdd3d44e238f3c95d776a7a4b4af94ac6cf573cc041184e0c99fc811d705ff",
+      "runtime": {
+        "board": "m5stack-nanoc6",
+        "commit": "34b906aac13746f58440e2ad27d3a2b67a12da5c",
+        "binary_sha256": "b01b359f7376859cf950dfd84be0f66127cc5fbd495c9a58cdb4e780541495b9",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "esp_hosted_version": null,
+        "sidecar_rom_sha256": null,
+        "sidecar_asset_hashes": null
+      },
+      "zip_sha256": "8a9a5ee08242a2f1bfe86d30484b77a3899bba5528ede2e2a39188de9dd14a70",
+      "elf_sha256": "0ba1e0038bbd6a6618dc2df6e37a841d7b904363ed8e6fe8fe581ffb5429d344",
+      "session_id_sha256": "e1608733ceff8784385661ed7427058da1d48dd9a480431e5bf40aa091508e89",
+      "status": "PASS",
+      "checks": {
+        "wpa2_association": true,
+        "dhcp": true,
+        "icmp": true,
+        "icmp_pcap": true,
+        "advertising": true,
+        "connection": true,
+        "att_read": true,
+        "disconnect": true,
+        "single_boot_no_crash": true,
+        "interleaving": true,
+        "firmware_binding": true,
+        "peer_configuration": true,
+        "runtime_identity": true,
+        "pcap_available": true,
+        "zip_before_stop": true,
+        "stopped_with_history": true
+      },
+      "ping_totals": [
+        4,
+        4
+      ],
+      "att": [
+        "[ble-att] value=00 text=\"\\0\""
+      ],
+      "pcap_sha256": "dec92ac802c0e18c36e119fd0009aa920e7f0a049da03d5e821834803756a5c4"
+    },
+    "no-ble": {
+      "firmware_sha256": "eefdd3d44e238f3c95d776a7a4b4af94ac6cf573cc041184e0c99fc811d705ff",
+      "runtime": {
+        "board": "m5stack-nanoc6",
+        "commit": "34b906aac13746f58440e2ad27d3a2b67a12da5c",
+        "binary_sha256": "b01b359f7376859cf950dfd84be0f66127cc5fbd495c9a58cdb4e780541495b9",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "esp_hosted_version": null,
+        "sidecar_rom_sha256": null,
+        "sidecar_asset_hashes": null
+      },
+      "zip_sha256": "dfbeda1b4b004d948ea19df155fbb146b0d06819fe6d78bfde94c71a2763f424",
+      "elf_sha256": "0ba1e0038bbd6a6618dc2df6e37a841d7b904363ed8e6fe8fe581ffb5429d344",
+      "session_id_sha256": "38ceefc455961538cd37ee5f3e0c5b72349e93eb5fbe00a1d21e65ed676167a1",
+      "status": "PASS",
+      "checks": {
+        "wpa2_association": true,
+        "dhcp": true,
+        "icmp": true,
+        "icmp_pcap": true,
+        "advertising": true,
+        "connection": true,
+        "att_read": true,
+        "disconnect": true,
+        "single_boot_no_crash": true,
+        "firmware_binding": true,
+        "peer_configuration": true,
+        "runtime_identity": true,
+        "pcap_available": true,
+        "zip_before_stop": true,
+        "stopped_with_history": true
+      },
+      "ping_totals": [
+        4,
+        4
+      ],
+      "att": [],
+      "pcap_sha256": "4e256bff2349490ea2f9392ff54f6608add03915d9d52bb6253f84e4be003628"
+    },
+    "no-wifi": {
+      "firmware_sha256": "eefdd3d44e238f3c95d776a7a4b4af94ac6cf573cc041184e0c99fc811d705ff",
+      "runtime": {
+        "board": "m5stack-nanoc6",
+        "commit": "34b906aac13746f58440e2ad27d3a2b67a12da5c",
+        "binary_sha256": "b01b359f7376859cf950dfd84be0f66127cc5fbd495c9a58cdb4e780541495b9",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "esp_hosted_version": null,
+        "sidecar_rom_sha256": null,
+        "sidecar_asset_hashes": null
+      },
+      "zip_sha256": "271ab13f6ebbcb251cbaa6d62d6dec2295ef3f23ca459fe94251b3e9f35c75cc",
+      "elf_sha256": "0ba1e0038bbd6a6618dc2df6e37a841d7b904363ed8e6fe8fe581ffb5429d344",
+      "session_id_sha256": "0674612f81055f3f82524e2cda468e2a3825b2a5bdf4e4bf3c95d11834878950",
+      "status": "PASS",
+      "checks": {
+        "wpa2_association": true,
+        "dhcp": true,
+        "icmp": true,
+        "icmp_pcap": true,
+        "advertising": true,
+        "connection": true,
+        "att_read": true,
+        "disconnect": true,
+        "single_boot_no_crash": true,
+        "firmware_binding": true,
+        "peer_configuration": true,
+        "runtime_identity": true,
+        "pcap_available": true,
+        "zip_before_stop": true,
+        "stopped_with_history": true
+      },
+      "ping_totals": [
+        0,
+        0
+      ],
+      "att": [
+        "[ble-att] value=00 text=\"\\0\""
+      ],
+      "pcap_sha256": null
+    }
+  },
+  "fixed_load": {
+    "dual": {
+      "validation": "virtual-device validation",
+      "mode": "dual",
+      "checks": {
+        "mode": true,
+        "guest_completed": true,
+        "udp": false,
+        "dhcp": true,
+        "udp_phase": true,
+        "udp_tx_controller": true,
+        "ble": true,
+        "source8_traced": true
+      },
+      "traffic_passed": false,
+      "source8_map_writes": [
+        0
+      ],
+      "coex_function_entries": {
+        "coex_hw_timer_freq_set": 1,
+        "coex_wifi_release": 274,
+        "coex_hw_timer_disable": 110,
+        "pp_coex_tx_request": 652,
+        "pp_coex_tx_release": 652,
+        "coex_wifi_request": 65,
+        "coex_hw_timer_set": 31,
+        "coex_hw_timer_tick_get": 62,
+        "coex_hw_timer_enable": 31,
+        "r_ble_lll_conn_coex_dpc_update_on_event_scheduled": 128,
+        "pm_coex_slice_timeout_process": 30
+      },
+      "coex_mmio_events": 4468,
+      "dhcp_message_sequences": [
+        [
+          "DISCOVER",
+          "OFFER",
+          "REQUEST",
+          "ACK"
+        ]
+      ],
+      "udp": {
+        "tx": 598,
+        "replies": 598,
+        "duplicate_packets": 0,
+        "tx_payload_Bps": 5382.0,
+        "rx_payload_Bps": 8571.333333333334,
+        "rtt_us": {
+          "min": 0,
+          "median": 1.0,
+          "p95": 336,
+          "max": 400
+        },
+        "first_tx_us": 4001375,
+        "last_tx_us": 6985839,
+        "pcap_epoch": "guest microseconds",
+        "guest_received": 598,
+        "guest_loss": 2,
+        "TX_DMA_matches": 598,
+        "guest_rtt_us": {
+          "min": 254,
+          "median": 10253.5,
+          "p95": 51216,
+          "max": 56434
+        }
+      },
+      "ble": {
+        "read_requests": 20,
+        "read_retries": 0,
+        "reads": 20,
+        "read_payload_Bps": 6.666666666666667,
+        "read_loss": 0,
+        "read_latency_us": {
+          "min": 30230,
+          "median": 30230.0,
+          "p95": 30230,
+          "max": 30230
+        },
+        "att_errors": 0,
+        "notifications": 50,
+        "notification_payload_Bps": 66.66666666666667,
+        "notifications_total": 53,
+        "notify_guest_enqueued": 53,
+        "notify_guest_rejected": 0,
+        "notify_loss": 0,
+        "pdu_occupancy_us": 22480,
+        "pdu_occupancy_ratio": 0.007493333333333334
+      },
+      "timeline": {
+        "ble_window_us": [
+          4000000,
+          7000000
+        ],
+        "wifi_descriptor_points_in_ble_pdus": {},
+        "udp_tx_points_in_ble_pdus": 0,
+        "first_udp_coincidences": []
+      },
+      "timer": null,
+      "wifi_airtime": null,
+      "grants": null,
+      "defers": null,
+      "pcap_sha256": "9e079bb1196ff50c81ae8696e9bcd6a89b52edcce31d2240bbd14651f7f273ca",
+      "serial_sha256": "007b35118ddf858bbf6c6f6be0a85e82fc15a439a3a7828f20d896ef7dd9e9e3",
+      "trace_sha256": "273f992688e26114ce47572e6bc92f2ffca9e03296b0345b0df682f713195c04",
+      "identity": {
+        "board": "m5stack-nanoc6",
+        "runtime_commit": "e456a479400dc5b8441513c2310e389381655cc8",
+        "runtime_sha256": "b4a9f0060969242f80a37879dc6d6585a6bb18311c919d34057d170902948142",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "image_sha256": "ecb06663f0e24b9cee8b139a579207ad253bd54ae87f042412c112d664f6e868",
+        "elf_sha256": "bacb997bc982bf27e7b6268b3694d733abeb1572e5187e4aa6c4917bbc708ebf",
+        "exit_code": 0
+      }
+    },
+    "shifted": {
+      "validation": "virtual-device validation",
+      "mode": "shifted",
+      "checks": {
+        "mode": true,
+        "guest_completed": true,
+        "udp": false,
+        "dhcp": true,
+        "udp_phase": true,
+        "udp_tx_controller": true,
+        "ble": true,
+        "source8_traced": true
+      },
+      "traffic_passed": false,
+      "source8_map_writes": [
+        0
+      ],
+      "coex_function_entries": {
+        "coex_hw_timer_freq_set": 1,
+        "coex_wifi_release": 274,
+        "coex_hw_timer_disable": 110,
+        "pp_coex_tx_request": 652,
+        "pp_coex_tx_release": 652,
+        "coex_wifi_request": 65,
+        "coex_hw_timer_set": 31,
+        "coex_hw_timer_tick_get": 62,
+        "coex_hw_timer_enable": 31,
+        "r_ble_lll_conn_coex_dpc_update_on_event_scheduled": 128,
+        "pm_coex_slice_timeout_process": 30
+      },
+      "coex_mmio_events": 4468,
+      "dhcp_message_sequences": [
+        [
+          "DISCOVER",
+          "OFFER",
+          "REQUEST",
+          "ACK"
+        ]
+      ],
+      "udp": {
+        "tx": 598,
+        "replies": 598,
+        "duplicate_packets": 0,
+        "tx_payload_Bps": 5382.0,
+        "rx_payload_Bps": 8571.333333333334,
+        "rtt_us": {
+          "min": 0,
+          "median": 1.0,
+          "p95": 336,
+          "max": 400
+        },
+        "first_tx_us": 4003375,
+        "last_tx_us": 6987839,
+        "pcap_epoch": "guest microseconds",
+        "guest_received": 598,
+        "guest_loss": 2,
+        "TX_DMA_matches": 598,
+        "guest_rtt_us": {
+          "min": 254,
+          "median": 10254.0,
+          "p95": 51216,
+          "max": 56434
+        }
+      },
+      "ble": {
+        "read_requests": 20,
+        "read_retries": 0,
+        "reads": 20,
+        "read_payload_Bps": 6.666666666666667,
+        "read_loss": 0,
+        "read_latency_us": {
+          "min": 30230,
+          "median": 30230.0,
+          "p95": 30230,
+          "max": 30230
+        },
+        "att_errors": 0,
+        "notifications": 50,
+        "notification_payload_Bps": 66.66666666666667,
+        "notifications_total": 53,
+        "notify_guest_enqueued": 53,
+        "notify_guest_rejected": 0,
+        "notify_loss": 0,
+        "pdu_occupancy_us": 22480,
+        "pdu_occupancy_ratio": 0.007493333333333334
+      },
+      "timeline": {
+        "ble_window_us": [
+          4000000,
+          7000000
+        ],
+        "wifi_descriptor_points_in_ble_pdus": {},
+        "udp_tx_points_in_ble_pdus": 0,
+        "first_udp_coincidences": []
+      },
+      "timer": null,
+      "wifi_airtime": null,
+      "grants": null,
+      "defers": null,
+      "pcap_sha256": "eb7e8d9d223dec7865ffb753f461073a0fdd145b6dbb2e6c96ce0e87c862a6f1",
+      "serial_sha256": "bc306c5968357c3e62f090a7caac92ef5574b4474d4496323896621739a9203a",
+      "trace_sha256": "08fd554c99a07314cba72c3c7bc5cafcb365d5892e2b084cb5f0ef2756f3a1a0",
+      "identity": {
+        "board": "m5stack-nanoc6",
+        "runtime_commit": "e456a479400dc5b8441513c2310e389381655cc8",
+        "runtime_sha256": "b4a9f0060969242f80a37879dc6d6585a6bb18311c919d34057d170902948142",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "image_sha256": "ecb06663f0e24b9cee8b139a579207ad253bd54ae87f042412c112d664f6e868",
+        "elf_sha256": "bacb997bc982bf27e7b6268b3694d733abeb1572e5187e4aa6c4917bbc708ebf",
+        "exit_code": 0
+      }
+    },
+    "aligned": {
+      "validation": "virtual-device validation",
+      "mode": "aligned",
+      "checks": {
+        "mode": true,
+        "guest_completed": true,
+        "udp": false,
+        "dhcp": true,
+        "udp_phase": true,
+        "udp_tx_controller": true,
+        "ble": true,
+        "source8_traced": true
+      },
+      "traffic_passed": false,
+      "source8_map_writes": [
+        0
+      ],
+      "coex_function_entries": {
+        "coex_hw_timer_freq_set": 1,
+        "coex_wifi_release": 274,
+        "coex_hw_timer_disable": 110,
+        "pp_coex_tx_request": 652,
+        "pp_coex_tx_release": 652,
+        "coex_wifi_request": 65,
+        "coex_hw_timer_set": 31,
+        "coex_hw_timer_tick_get": 62,
+        "coex_hw_timer_enable": 31,
+        "r_ble_lll_conn_coex_dpc_update_on_event_scheduled": 119,
+        "pm_coex_slice_timeout_process": 30
+      },
+      "coex_mmio_events": 4468,
+      "dhcp_message_sequences": [
+        [
+          "DISCOVER",
+          "OFFER",
+          "REQUEST",
+          "ACK"
+        ]
+      ],
+      "udp": {
+        "tx": 598,
+        "replies": 598,
+        "duplicate_packets": 0,
+        "tx_payload_Bps": 5382.0,
+        "rx_payload_Bps": 8571.333333333334,
+        "rtt_us": {
+          "min": 0,
+          "median": 1.0,
+          "p95": 336,
+          "max": 400
+        },
+        "first_tx_us": 4003377,
+        "last_tx_us": 6987839,
+        "pcap_epoch": "guest microseconds",
+        "guest_received": 598,
+        "guest_loss": 2,
+        "TX_DMA_matches": 598,
+        "guest_rtt_us": {
+          "min": 254,
+          "median": 10255.0,
+          "p95": 51216,
+          "max": 56433
+        }
+      },
+      "ble": {
+        "read_requests": 20,
+        "read_retries": 0,
+        "reads": 20,
+        "read_payload_Bps": 6.666666666666667,
+        "read_loss": 0,
+        "read_latency_us": {
+          "min": 30230,
+          "median": 30230.0,
+          "p95": 30230,
+          "max": 30230
+        },
+        "att_errors": 0,
+        "notifications": 50,
+        "notification_payload_Bps": 66.66666666666667,
+        "notifications_total": 53,
+        "notify_guest_enqueued": 54,
+        "notify_guest_rejected": 0,
+        "notify_loss": 1,
+        "pdu_occupancy_us": 22480,
+        "pdu_occupancy_ratio": 0.007493333333333334
+      },
+      "timeline": {
+        "ble_window_us": [
+          4000000,
+          7000000
+        ],
+        "wifi_descriptor_points_in_ble_pdus": {
+          "TX": 33,
+          "RX": 33
+        },
+        "udp_tx_points_in_ble_pdus": 33,
+        "first_udp_coincidences": [
+          {
+            "udp_tx_dma_us": 4007839,
+            "ble_pdu_span_us": [
+              4007810,
+              4007890
+            ],
+            "wifi_function_entries_rounded_us": [
+              [
+                4007800,
+                "pp_coex_tx_request"
+              ],
+              [
+                4007900,
+                "pp_coex_tx_release"
+              ]
+            ]
+          },
+          {
+            "udp_tx_dma_us": 4037839,
+            "ble_pdu_span_us": [
+              4037754,
+              4037882
+            ],
+            "wifi_function_entries_rounded_us": [
+              [
+                4037800,
+                "pp_coex_tx_request"
+              ],
+              [
+                4037900,
+                "pp_coex_tx_release"
+              ]
+            ]
+          },
+          {
+            "udp_tx_dma_us": 4217839,
+            "ble_pdu_span_us": [
+              4217754,
+              4217922
+            ],
+            "wifi_function_entries_rounded_us": [
+              [
+                4217800,
+                "pp_coex_tx_request"
+              ],
+              [
+                4217900,
+                "pp_coex_tx_release"
+              ]
+            ]
+          },
+          {
+            "udp_tx_dma_us": 4337839,
+            "ble_pdu_span_us": [
+              4337754,
+              4337882
+            ],
+            "wifi_function_entries_rounded_us": [
+              [
+                4337800,
+                "pp_coex_tx_request"
+              ],
+              [
+                4337900,
+                "pp_coex_tx_release"
+              ]
+            ]
+          },
+          {
+            "udp_tx_dma_us": 4457839,
+            "ble_pdu_span_us": [
+              4457810,
+              4457978
+            ],
+            "wifi_function_entries_rounded_us": [
+              [
+                4457800,
+                "pp_coex_tx_request"
+              ],
+              [
+                4457900,
+                "pp_coex_tx_release"
+              ]
+            ]
+          }
+        ]
+      },
+      "timer": null,
+      "wifi_airtime": null,
+      "grants": null,
+      "defers": null,
+      "pcap_sha256": "a0b6569cad1a2564556618927387f406c7640faf7ca0a9a5e27043826dcf8975",
+      "serial_sha256": "3f0375290d725193dc323f9033ae71f37be1530d88071d532beb9cdc611455d0",
+      "trace_sha256": "f2c45d3024069740d82408efa58d03d4728f31edb13769432d1cbecb3046f3c1",
+      "identity": {
+        "board": "m5stack-nanoc6",
+        "runtime_commit": "e456a479400dc5b8441513c2310e389381655cc8",
+        "runtime_sha256": "b4a9f0060969242f80a37879dc6d6585a6bb18311c919d34057d170902948142",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "image_sha256": "ecb06663f0e24b9cee8b139a579207ad253bd54ae87f042412c112d664f6e868",
+        "elf_sha256": "bacb997bc982bf27e7b6268b3694d733abeb1572e5187e4aa6c4917bbc708ebf",
+        "exit_code": 0
+      }
+    },
+    "wifi-only": {
+      "validation": "virtual-device validation",
+      "mode": "wifi-only",
+      "checks": {
+        "mode": true,
+        "guest_completed": true,
+        "udp": true,
+        "dhcp": true,
+        "udp_phase": true,
+        "udp_tx_controller": true,
+        "ble": true,
+        "source8_traced": true
+      },
+      "traffic_passed": true,
+      "source8_map_writes": [
+        0
+      ],
+      "coex_function_entries": {
+        "coex_hw_timer_freq_set": 1,
+        "coex_wifi_release": 130,
+        "coex_hw_timer_disable": 23,
+        "pp_coex_tx_request": 626,
+        "pp_coex_tx_release": 626,
+        "coex_wifi_request": 6
+      },
+      "coex_mmio_events": 3262,
+      "dhcp_message_sequences": [
+        [
+          "DISCOVER",
+          "OFFER",
+          "REQUEST",
+          "ACK"
+        ]
+      ],
+      "udp": {
+        "tx": 600,
+        "replies": 600,
+        "duplicate_packets": 0,
+        "tx_payload_Bps": 5400.0,
+        "rx_payload_Bps": 8600.0,
+        "rtt_us": {
+          "min": 0,
+          "median": 0.0,
+          "p95": 1,
+          "max": 343
+        },
+        "first_tx_us": 4001585,
+        "last_tx_us": 6995839,
+        "pcap_epoch": "guest microseconds",
+        "guest_received": 600,
+        "guest_loss": 0,
+        "TX_DMA_matches": 600,
+        "guest_rtt_us": {
+          "min": 254,
+          "median": 260.0,
+          "p95": 264,
+          "max": 205033
+        }
+      },
+      "ble": {
+        "read_requests": 0,
+        "read_retries": 0,
+        "reads": 0,
+        "read_payload_Bps": 0.0,
+        "read_loss": null,
+        "read_latency_us": null,
+        "att_errors": 0,
+        "notifications": 0,
+        "notification_payload_Bps": 0.0,
+        "notifications_total": 0,
+        "notify_guest_enqueued": null,
+        "notify_guest_rejected": null,
+        "notify_loss": null,
+        "pdu_occupancy_us": 0,
+        "pdu_occupancy_ratio": 0.0
+      },
+      "timeline": {
+        "ble_window_us": [
+          4000000,
+          7000000
+        ],
+        "wifi_descriptor_points_in_ble_pdus": {},
+        "udp_tx_points_in_ble_pdus": 0,
+        "first_udp_coincidences": []
+      },
+      "timer": null,
+      "wifi_airtime": null,
+      "grants": null,
+      "defers": null,
+      "pcap_sha256": "6dc37483f4e81ef69dcc2541e2105979508326734f7a902c1c8255a19900b469",
+      "serial_sha256": "f2aaf9d9bbbb86131fef0e61900bf079bd20996a977e2032327fea311a088f18",
+      "trace_sha256": "555221e2b46390c17f44bcbfb64ce5ca837e81646eae3a54820c647b6b562f4c",
+      "identity": {
+        "board": "m5stack-nanoc6",
+        "runtime_commit": "e456a479400dc5b8441513c2310e389381655cc8",
+        "runtime_sha256": "b4a9f0060969242f80a37879dc6d6585a6bb18311c919d34057d170902948142",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "image_sha256": "ecb06663f0e24b9cee8b139a579207ad253bd54ae87f042412c112d664f6e868",
+        "elf_sha256": "bacb997bc982bf27e7b6268b3694d733abeb1572e5187e4aa6c4917bbc708ebf",
+        "exit_code": 0
+      }
+    },
+    "ble-only": {
+      "validation": "virtual-device validation",
+      "mode": "ble-only",
+      "checks": {
+        "mode": true,
+        "guest_completed": true,
+        "udp": true,
+        "dhcp": true,
+        "udp_phase": true,
+        "udp_tx_controller": true,
+        "ble": true,
+        "source8_traced": true
+      },
+      "traffic_passed": true,
+      "source8_map_writes": [
+        0
+      ],
+      "coex_function_entries": {
+        "coex_hw_timer_freq_set": 1,
+        "r_ble_lll_conn_coex_dpc_update_on_event_scheduled": 139
+      },
+      "coex_mmio_events": 170,
+      "dhcp_message_sequences": [],
+      "udp": null,
+      "ble": {
+        "read_requests": 20,
+        "read_retries": 0,
+        "reads": 20,
+        "read_payload_Bps": 6.666666666666667,
+        "read_loss": 0,
+        "read_latency_us": {
+          "min": 30230,
+          "median": 30230.0,
+          "p95": 30230,
+          "max": 30230
+        },
+        "att_errors": 0,
+        "notifications": 50,
+        "notification_payload_Bps": 66.66666666666667,
+        "notifications_total": 53,
+        "notify_guest_enqueued": 53,
+        "notify_guest_rejected": 0,
+        "notify_loss": 0,
+        "pdu_occupancy_us": 22480,
+        "pdu_occupancy_ratio": 0.007493333333333334
+      },
+      "timeline": {
+        "ble_window_us": [
+          4000000,
+          7000000
+        ],
+        "wifi_descriptor_points_in_ble_pdus": {},
+        "udp_tx_points_in_ble_pdus": 0,
+        "first_udp_coincidences": []
+      },
+      "timer": null,
+      "wifi_airtime": null,
+      "grants": null,
+      "defers": null,
+      "pcap_sha256": null,
+      "serial_sha256": "bb165ace06abd2ee713cf7e38aa18a55676cf97f5c1bb73d8a31383cb97c8e3d",
+      "trace_sha256": "3fdb0e525e248a362ff349371d3947b9eb17735abb350f5bbc765cb95df90ed4",
+      "identity": {
+        "board": "m5stack-nanoc6",
+        "runtime_commit": "e456a479400dc5b8441513c2310e389381655cc8",
+        "runtime_sha256": "b4a9f0060969242f80a37879dc6d6585a6bb18311c919d34057d170902948142",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "image_sha256": "ecb06663f0e24b9cee8b139a579207ad253bd54ae87f042412c112d664f6e868",
+        "elf_sha256": "bacb997bc982bf27e7b6268b3694d733abeb1572e5187e4aa6c4917bbc708ebf",
+        "exit_code": 0
+      }
+    },
+    "separated": {
+      "validation": "virtual-device validation",
+      "mode": "separated",
+      "checks": {
+        "mode": true,
+        "guest_completed": true,
+        "udp": false,
+        "dhcp": true,
+        "udp_phase": true,
+        "udp_tx_controller": true,
+        "ble": true,
+        "source8_traced": true
+      },
+      "traffic_passed": false,
+      "source8_map_writes": [
+        0
+      ],
+      "coex_function_entries": {
+        "coex_hw_timer_freq_set": 1,
+        "coex_wifi_release": 274,
+        "coex_hw_timer_disable": 110,
+        "pp_coex_tx_request": 652,
+        "pp_coex_tx_release": 652,
+        "coex_wifi_request": 65,
+        "coex_hw_timer_set": 31,
+        "coex_hw_timer_tick_get": 62,
+        "coex_hw_timer_enable": 31,
+        "pm_coex_slice_timeout_process": 30,
+        "r_ble_lll_conn_coex_dpc_update_on_event_scheduled": 125
+      },
+      "coex_mmio_events": 4468,
+      "dhcp_message_sequences": [
+        [
+          "DISCOVER",
+          "OFFER",
+          "REQUEST",
+          "ACK"
+        ]
+      ],
+      "udp": {
+        "tx": 598,
+        "replies": 598,
+        "duplicate_packets": 0,
+        "tx_payload_Bps": 5382.0,
+        "rx_payload_Bps": 8571.333333333334,
+        "rtt_us": {
+          "min": 0,
+          "median": 65.0,
+          "p95": 336,
+          "max": 400
+        },
+        "first_tx_us": 4001378,
+        "last_tx_us": 6985839,
+        "pcap_epoch": "guest microseconds",
+        "guest_received": 598,
+        "guest_loss": 2,
+        "TX_DMA_matches": 598,
+        "guest_rtt_us": {
+          "min": 256,
+          "median": 10255.0,
+          "p95": 51217,
+          "max": 56437
+        }
+      },
+      "ble": {
+        "read_requests": 20,
+        "read_retries": 0,
+        "reads": 20,
+        "read_payload_Bps": 6.666666666666667,
+        "read_loss": 0,
+        "read_latency_us": {
+          "min": 30230,
+          "median": 30230.0,
+          "p95": 30230,
+          "max": 30230
+        },
+        "att_errors": 0,
+        "notifications": 50,
+        "notification_payload_Bps": 66.66666666666667,
+        "notifications_total": 53,
+        "notify_guest_enqueued": 54,
+        "notify_guest_rejected": 0,
+        "notify_loss": 1,
+        "pdu_occupancy_us": 22480,
+        "pdu_occupancy_ratio": 0.007493333333333334
+      },
+      "timeline": {
+        "ble_window_us": [
+          8000000,
+          11000000
+        ],
+        "wifi_descriptor_points_in_ble_pdus": {
+          "RX": 1
+        },
+        "udp_tx_points_in_ble_pdus": 0,
+        "first_udp_coincidences": []
+      },
+      "timer": null,
+      "wifi_airtime": null,
+      "grants": null,
+      "defers": null,
+      "pcap_sha256": "1bd38b24db0ca20c7ef1afc88fa5a5666a8b724cb1fab503f57b6e64d3d162f2",
+      "serial_sha256": "521d5344843527d36a227e2ec2739de4463148b84e18895f4cc20a97b2d3435e",
+      "trace_sha256": "af1317d2993dfb667b1b95430c0cfff849cdc36aa63f794523530804b488525c",
+      "identity": {
+        "board": "m5stack-nanoc6",
+        "runtime_commit": "e456a479400dc5b8441513c2310e389381655cc8",
+        "runtime_sha256": "b4a9f0060969242f80a37879dc6d6585a6bb18311c919d34057d170902948142",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "image_sha256": "ecb06663f0e24b9cee8b139a579207ad253bd54ae87f042412c112d664f6e868",
+        "elf_sha256": "bacb997bc982bf27e7b6268b3694d733abeb1572e5187e4aa6c4917bbc708ebf",
+        "exit_code": 0
+      }
+    },
+    "timer": {
+      "validation": "virtual-device validation",
+      "mode": "timer",
+      "checks": {
+        "mode": true,
+        "guest_completed": true,
+        "udp": true,
+        "dhcp": true,
+        "udp_phase": true,
+        "udp_tx_controller": true,
+        "ble": true,
+        "source8_traced": true,
+        "timer_stimuli": true
+      },
+      "traffic_passed": true,
+      "source8_map_writes": [
+        0
+      ],
+      "coex_function_entries": {
+        "coex_hw_timer_freq_set": 1,
+        "coex_wifi_release": 130,
+        "coex_hw_timer_disable": 30,
+        "pp_coex_tx_request": 626,
+        "pp_coex_tx_release": 626,
+        "coex_wifi_request": 6,
+        "coex_hw_timer_set": 3,
+        "coex_hw_timer_tick_get": 6,
+        "coex_hw_timer_enable": 3
+      },
+      "coex_mmio_events": 3387,
+      "dhcp_message_sequences": [
+        [
+          "DISCOVER",
+          "OFFER",
+          "REQUEST",
+          "ACK"
+        ]
+      ],
+      "udp": {
+        "tx": 600,
+        "replies": 600,
+        "duplicate_packets": 0,
+        "tx_payload_Bps": 5400.0,
+        "rx_payload_Bps": 8600.0,
+        "rtt_us": {
+          "min": 0,
+          "median": 0.0,
+          "p95": 1,
+          "max": 343
+        },
+        "first_tx_us": 4001585,
+        "last_tx_us": 6995839,
+        "pcap_epoch": "guest microseconds",
+        "guest_received": 600,
+        "guest_loss": 0,
+        "TX_DMA_matches": 600,
+        "guest_rtt_us": {
+          "min": 254,
+          "median": 260.0,
+          "p95": 264,
+          "max": 205033
+        }
+      },
+      "ble": {
+        "read_requests": 0,
+        "read_retries": 0,
+        "reads": 0,
+        "read_payload_Bps": 0.0,
+        "read_loss": null,
+        "read_latency_us": null,
+        "att_errors": 0,
+        "notifications": 0,
+        "notification_payload_Bps": 0.0,
+        "notifications_total": 0,
+        "notify_guest_enqueued": null,
+        "notify_guest_rejected": null,
+        "notify_loss": null,
+        "pdu_occupancy_us": 0,
+        "pdu_occupancy_ratio": 0.0
+      },
+      "timeline": {
+        "ble_window_us": [
+          4000000,
+          7000000
+        ],
+        "wifi_descriptor_points_in_ble_pdus": {},
+        "udp_tx_points_in_ble_pdus": 0,
+        "first_udp_coincidences": []
+      },
+      "timer": {
+        "clock_held_at_samples": true,
+        "stimuli": [
+          [
+            5120,
+            4096,
+            1,
+            0
+          ],
+          [
+            20480,
+            16384,
+            1,
+            0
+          ],
+          [
+            20480,
+            16384,
+            0,
+            1
+          ]
+        ],
+        "samples": [
+          "R2 timer sample=armed duration=5120 us=11400755 clock=00000003 load=15001000 second=00000000 enable=00000001 disable=00000000",
+          "R2 timer sample=12ms duration=5120 us=11413745 clock=00000003 load=15001000 second=00000000 enable=00000001 disable=00000000",
+          "R2 timer sample=28ms duration=5120 us=11429745 clock=00000003 load=15001000 second=00000000 enable=00000001 disable=00000000",
+          "R2 timer sample=armed duration=20480 us=11429917 clock=00000003 load=15004000 second=00000000 enable=00000001 disable=00000000",
+          "R2 timer sample=12ms duration=20480 us=11442745 clock=00000003 load=15004000 second=00000000 enable=00000001 disable=00000000",
+          "R2 timer sample=28ms duration=20480 us=11458745 clock=00000003 load=15004000 second=00000000 enable=00000001 disable=00000000",
+          "R2 timer sample=cancelled duration=20480 us=11459919 clock=00000003 load=15004000 second=00000000 enable=00000000 disable=00000001",
+          "R2 timer sample=12ms duration=20480 us=11471745 clock=00000003 load=15004000 second=00000000 enable=00000000 disable=00000001",
+          "R2 timer sample=28ms duration=20480 us=11487745 clock=00000003 load=15004000 second=00000000 enable=00000000 disable=00000001"
+        ]
+      },
+      "wifi_airtime": null,
+      "grants": null,
+      "defers": null,
+      "pcap_sha256": "6dc37483f4e81ef69dcc2541e2105979508326734f7a902c1c8255a19900b469",
+      "serial_sha256": "16cf6ef35425114ef2a61ba737395da06d557e2a6a6dd7ce701be40effd07142",
+      "trace_sha256": "42054b1157f4071aa32d0830615e437829f264f8ffdf28d79c7fec1163ca7a06",
+      "identity": {
+        "board": "m5stack-nanoc6",
+        "runtime_commit": "e456a479400dc5b8441513c2310e389381655cc8",
+        "runtime_sha256": "b4a9f0060969242f80a37879dc6d6585a6bb18311c919d34057d170902948142",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "image_sha256": "ecb06663f0e24b9cee8b139a579207ad253bd54ae87f042412c112d664f6e868",
+        "elf_sha256": "bacb997bc982bf27e7b6268b3694d733abeb1572e5187e4aa6c4917bbc708ebf",
+        "exit_code": 0
+      }
+    },
+    "dual-repeat": {
+      "validation": "virtual-device validation",
+      "mode": "dual",
+      "checks": {
+        "mode": true,
+        "guest_completed": true,
+        "udp": false,
+        "dhcp": true,
+        "udp_phase": true,
+        "udp_tx_controller": true,
+        "ble": true,
+        "source8_traced": true
+      },
+      "traffic_passed": false,
+      "source8_map_writes": [
+        0
+      ],
+      "coex_function_entries": {
+        "coex_hw_timer_freq_set": 1,
+        "coex_wifi_release": 274,
+        "coex_hw_timer_disable": 110,
+        "pp_coex_tx_request": 652,
+        "pp_coex_tx_release": 652,
+        "coex_wifi_request": 65,
+        "coex_hw_timer_set": 31,
+        "coex_hw_timer_tick_get": 62,
+        "coex_hw_timer_enable": 31,
+        "r_ble_lll_conn_coex_dpc_update_on_event_scheduled": 128,
+        "pm_coex_slice_timeout_process": 30
+      },
+      "coex_mmio_events": 4468,
+      "dhcp_message_sequences": [
+        [
+          "DISCOVER",
+          "OFFER",
+          "REQUEST",
+          "ACK"
+        ]
+      ],
+      "udp": {
+        "tx": 598,
+        "replies": 598,
+        "duplicate_packets": 0,
+        "tx_payload_Bps": 5382.0,
+        "rx_payload_Bps": 8571.333333333334,
+        "rtt_us": {
+          "min": 0,
+          "median": 1.0,
+          "p95": 336,
+          "max": 400
+        },
+        "first_tx_us": 4001375,
+        "last_tx_us": 6985839,
+        "pcap_epoch": "guest microseconds",
+        "guest_received": 598,
+        "guest_loss": 2,
+        "TX_DMA_matches": 598,
+        "guest_rtt_us": {
+          "min": 254,
+          "median": 10253.5,
+          "p95": 51216,
+          "max": 56434
+        }
+      },
+      "ble": {
+        "read_requests": 20,
+        "read_retries": 0,
+        "reads": 20,
+        "read_payload_Bps": 6.666666666666667,
+        "read_loss": 0,
+        "read_latency_us": {
+          "min": 30230,
+          "median": 30230.0,
+          "p95": 30230,
+          "max": 30230
+        },
+        "att_errors": 0,
+        "notifications": 50,
+        "notification_payload_Bps": 66.66666666666667,
+        "notifications_total": 53,
+        "notify_guest_enqueued": 53,
+        "notify_guest_rejected": 0,
+        "notify_loss": 0,
+        "pdu_occupancy_us": 22480,
+        "pdu_occupancy_ratio": 0.007493333333333334
+      },
+      "timeline": {
+        "ble_window_us": [
+          4000000,
+          7000000
+        ],
+        "wifi_descriptor_points_in_ble_pdus": {},
+        "udp_tx_points_in_ble_pdus": 0,
+        "first_udp_coincidences": []
+      },
+      "timer": null,
+      "wifi_airtime": null,
+      "grants": null,
+      "defers": null,
+      "pcap_sha256": "9e079bb1196ff50c81ae8696e9bcd6a89b52edcce31d2240bbd14651f7f273ca",
+      "serial_sha256": "007b35118ddf858bbf6c6f6be0a85e82fc15a439a3a7828f20d896ef7dd9e9e3",
+      "trace_sha256": "80f49ee3b668074ec9fd2b5fad67208aaeb04a8039a765d6082361544d1126e3",
+      "identity": {
+        "board": "m5stack-nanoc6",
+        "runtime_commit": "e456a479400dc5b8441513c2310e389381655cc8",
+        "runtime_sha256": "b4a9f0060969242f80a37879dc6d6585a6bb18311c919d34057d170902948142",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "image_sha256": "ecb06663f0e24b9cee8b139a579207ad253bd54ae87f042412c112d664f6e868",
+        "elf_sha256": "bacb997bc982bf27e7b6268b3694d733abeb1572e5187e4aa6c4917bbc708ebf",
+        "exit_code": 0
+      },
+      "same_guest_output": {
+        "identity": true,
+        "checks": true,
+        "coex_function_entries": true,
+        "udp": true,
+        "ble": true,
+        "timeline": true,
+        "pcap_sha256": true,
+        "serial_sha256": true
+      }
+    },
+    "shifted-repeat": {
+      "validation": "virtual-device validation",
+      "mode": "shifted",
+      "checks": {
+        "mode": true,
+        "guest_completed": true,
+        "udp": false,
+        "dhcp": true,
+        "udp_phase": true,
+        "udp_tx_controller": true,
+        "ble": true,
+        "source8_traced": true
+      },
+      "traffic_passed": false,
+      "source8_map_writes": [
+        0
+      ],
+      "coex_function_entries": {
+        "coex_hw_timer_freq_set": 1,
+        "coex_wifi_release": 274,
+        "coex_hw_timer_disable": 110,
+        "pp_coex_tx_request": 652,
+        "pp_coex_tx_release": 652,
+        "coex_wifi_request": 65,
+        "coex_hw_timer_set": 31,
+        "coex_hw_timer_tick_get": 62,
+        "coex_hw_timer_enable": 31,
+        "r_ble_lll_conn_coex_dpc_update_on_event_scheduled": 128,
+        "pm_coex_slice_timeout_process": 30
+      },
+      "coex_mmio_events": 4468,
+      "dhcp_message_sequences": [
+        [
+          "DISCOVER",
+          "OFFER",
+          "REQUEST",
+          "ACK"
+        ]
+      ],
+      "udp": {
+        "tx": 598,
+        "replies": 598,
+        "duplicate_packets": 0,
+        "tx_payload_Bps": 5382.0,
+        "rx_payload_Bps": 8571.333333333334,
+        "rtt_us": {
+          "min": 0,
+          "median": 1.0,
+          "p95": 336,
+          "max": 400
+        },
+        "first_tx_us": 4003375,
+        "last_tx_us": 6987839,
+        "pcap_epoch": "guest microseconds",
+        "guest_received": 598,
+        "guest_loss": 2,
+        "TX_DMA_matches": 598,
+        "guest_rtt_us": {
+          "min": 254,
+          "median": 10254.0,
+          "p95": 51216,
+          "max": 56434
+        }
+      },
+      "ble": {
+        "read_requests": 20,
+        "read_retries": 0,
+        "reads": 20,
+        "read_payload_Bps": 6.666666666666667,
+        "read_loss": 0,
+        "read_latency_us": {
+          "min": 30230,
+          "median": 30230.0,
+          "p95": 30230,
+          "max": 30230
+        },
+        "att_errors": 0,
+        "notifications": 50,
+        "notification_payload_Bps": 66.66666666666667,
+        "notifications_total": 53,
+        "notify_guest_enqueued": 53,
+        "notify_guest_rejected": 0,
+        "notify_loss": 0,
+        "pdu_occupancy_us": 22480,
+        "pdu_occupancy_ratio": 0.007493333333333334
+      },
+      "timeline": {
+        "ble_window_us": [
+          4000000,
+          7000000
+        ],
+        "wifi_descriptor_points_in_ble_pdus": {},
+        "udp_tx_points_in_ble_pdus": 0,
+        "first_udp_coincidences": []
+      },
+      "timer": null,
+      "wifi_airtime": null,
+      "grants": null,
+      "defers": null,
+      "pcap_sha256": "eb7e8d9d223dec7865ffb753f461073a0fdd145b6dbb2e6c96ce0e87c862a6f1",
+      "serial_sha256": "bc306c5968357c3e62f090a7caac92ef5574b4474d4496323896621739a9203a",
+      "trace_sha256": "54f61ffa9294cf643d48509ef3a475c3407f86b44837cdd390e74ff5ca2f640d",
+      "identity": {
+        "board": "m5stack-nanoc6",
+        "runtime_commit": "e456a479400dc5b8441513c2310e389381655cc8",
+        "runtime_sha256": "b4a9f0060969242f80a37879dc6d6585a6bb18311c919d34057d170902948142",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "image_sha256": "ecb06663f0e24b9cee8b139a579207ad253bd54ae87f042412c112d664f6e868",
+        "elf_sha256": "bacb997bc982bf27e7b6268b3694d733abeb1572e5187e4aa6c4917bbc708ebf",
+        "exit_code": 0
+      },
+      "same_guest_output": {
+        "identity": true,
+        "checks": true,
+        "coex_function_entries": true,
+        "udp": true,
+        "ble": true,
+        "timeline": true,
+        "pcap_sha256": true,
+        "serial_sha256": true
+      }
+    },
+    "aligned-repeat": {
+      "validation": "virtual-device validation",
+      "mode": "aligned",
+      "checks": {
+        "mode": true,
+        "guest_completed": true,
+        "udp": false,
+        "dhcp": true,
+        "udp_phase": true,
+        "udp_tx_controller": true,
+        "ble": true,
+        "source8_traced": true
+      },
+      "traffic_passed": false,
+      "source8_map_writes": [
+        0
+      ],
+      "coex_function_entries": {
+        "coex_hw_timer_freq_set": 1,
+        "coex_wifi_release": 274,
+        "coex_hw_timer_disable": 110,
+        "pp_coex_tx_request": 652,
+        "pp_coex_tx_release": 652,
+        "coex_wifi_request": 65,
+        "coex_hw_timer_set": 31,
+        "coex_hw_timer_tick_get": 62,
+        "coex_hw_timer_enable": 31,
+        "r_ble_lll_conn_coex_dpc_update_on_event_scheduled": 119,
+        "pm_coex_slice_timeout_process": 30
+      },
+      "coex_mmio_events": 4468,
+      "dhcp_message_sequences": [
+        [
+          "DISCOVER",
+          "OFFER",
+          "REQUEST",
+          "ACK"
+        ]
+      ],
+      "udp": {
+        "tx": 598,
+        "replies": 598,
+        "duplicate_packets": 0,
+        "tx_payload_Bps": 5382.0,
+        "rx_payload_Bps": 8571.333333333334,
+        "rtt_us": {
+          "min": 0,
+          "median": 1.0,
+          "p95": 336,
+          "max": 400
+        },
+        "first_tx_us": 4003377,
+        "last_tx_us": 6987839,
+        "pcap_epoch": "guest microseconds",
+        "guest_received": 598,
+        "guest_loss": 2,
+        "TX_DMA_matches": 598,
+        "guest_rtt_us": {
+          "min": 254,
+          "median": 10255.0,
+          "p95": 51216,
+          "max": 56433
+        }
+      },
+      "ble": {
+        "read_requests": 20,
+        "read_retries": 0,
+        "reads": 20,
+        "read_payload_Bps": 6.666666666666667,
+        "read_loss": 0,
+        "read_latency_us": {
+          "min": 30230,
+          "median": 30230.0,
+          "p95": 30230,
+          "max": 30230
+        },
+        "att_errors": 0,
+        "notifications": 50,
+        "notification_payload_Bps": 66.66666666666667,
+        "notifications_total": 53,
+        "notify_guest_enqueued": 54,
+        "notify_guest_rejected": 0,
+        "notify_loss": 1,
+        "pdu_occupancy_us": 22480,
+        "pdu_occupancy_ratio": 0.007493333333333334
+      },
+      "timeline": {
+        "ble_window_us": [
+          4000000,
+          7000000
+        ],
+        "wifi_descriptor_points_in_ble_pdus": {
+          "TX": 33,
+          "RX": 33
+        },
+        "udp_tx_points_in_ble_pdus": 33,
+        "first_udp_coincidences": [
+          {
+            "udp_tx_dma_us": 4007839,
+            "ble_pdu_span_us": [
+              4007810,
+              4007890
+            ],
+            "wifi_function_entries_rounded_us": [
+              [
+                4007800,
+                "pp_coex_tx_request"
+              ],
+              [
+                4007900,
+                "pp_coex_tx_release"
+              ]
+            ]
+          },
+          {
+            "udp_tx_dma_us": 4037839,
+            "ble_pdu_span_us": [
+              4037754,
+              4037882
+            ],
+            "wifi_function_entries_rounded_us": [
+              [
+                4037800,
+                "pp_coex_tx_request"
+              ],
+              [
+                4037900,
+                "pp_coex_tx_release"
+              ]
+            ]
+          },
+          {
+            "udp_tx_dma_us": 4217839,
+            "ble_pdu_span_us": [
+              4217754,
+              4217922
+            ],
+            "wifi_function_entries_rounded_us": [
+              [
+                4217800,
+                "pp_coex_tx_request"
+              ],
+              [
+                4217900,
+                "pp_coex_tx_release"
+              ]
+            ]
+          },
+          {
+            "udp_tx_dma_us": 4337839,
+            "ble_pdu_span_us": [
+              4337754,
+              4337882
+            ],
+            "wifi_function_entries_rounded_us": [
+              [
+                4337800,
+                "pp_coex_tx_request"
+              ],
+              [
+                4337900,
+                "pp_coex_tx_release"
+              ]
+            ]
+          },
+          {
+            "udp_tx_dma_us": 4457839,
+            "ble_pdu_span_us": [
+              4457810,
+              4457978
+            ],
+            "wifi_function_entries_rounded_us": [
+              [
+                4457800,
+                "pp_coex_tx_request"
+              ],
+              [
+                4457900,
+                "pp_coex_tx_release"
+              ]
+            ]
+          }
+        ]
+      },
+      "timer": null,
+      "wifi_airtime": null,
+      "grants": null,
+      "defers": null,
+      "pcap_sha256": "a0b6569cad1a2564556618927387f406c7640faf7ca0a9a5e27043826dcf8975",
+      "serial_sha256": "3f0375290d725193dc323f9033ae71f37be1530d88071d532beb9cdc611455d0",
+      "trace_sha256": "bfa12eecbb69b725f1c75ae80d5f2be09d856d595c859edc3a8fb420d9300498",
+      "identity": {
+        "board": "m5stack-nanoc6",
+        "runtime_commit": "e456a479400dc5b8441513c2310e389381655cc8",
+        "runtime_sha256": "b4a9f0060969242f80a37879dc6d6585a6bb18311c919d34057d170902948142",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "image_sha256": "ecb06663f0e24b9cee8b139a579207ad253bd54ae87f042412c112d664f6e868",
+        "elf_sha256": "bacb997bc982bf27e7b6268b3694d733abeb1572e5187e4aa6c4917bbc708ebf",
+        "exit_code": 0
+      },
+      "same_guest_output": {
+        "identity": true,
+        "checks": true,
+        "coex_function_entries": true,
+        "udp": true,
+        "ble": true,
+        "timeline": true,
+        "pcap_sha256": true,
+        "serial_sha256": true
+      }
+    }
+  },
+  "earlier_failures": {
+    "r1_original_subnet_assumption": "Retained in the separate R1 evidence directory.",
+    "first_dual_cli": {
+      "identity": {
+        "board": "m5stack-nanoc6",
+        "runtime_commit": "2ca542be451a8df4343b829aa972f560395f3607",
+        "runtime_sha256": "fd2c6604ae897df39d2ea4d52df18209ac69c663ebf5e0f98169a980a5087611",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "image_sha256": "0a7c967dd7d3e4b79de3cc008fde0bdfa702d209abf727c0d60f3aefb3c25c69",
+        "elf_sha256": "c6fec0b4a913691e8bc790adb72787bff351b6a17ef6887d977b70c3247c88bc",
+        "exit_code": 2
+      },
+      "trace_sha256": "d5a82330c7339f13a10db1cf6915ce18b48f40ec4bf34545e4a623ec1ebf6246",
+      "error": "unsupported C6 full BLE command"
+    },
+    "first_timer_clock_gated": {
+      "identity": {
+        "board": "m5stack-nanoc6",
+        "runtime_commit": "2ca542be451a8df4343b829aa972f560395f3607",
+        "runtime_sha256": "fd2c6604ae897df39d2ea4d52df18209ac69c663ebf5e0f98169a980a5087611",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "image_sha256": "0a7c967dd7d3e4b79de3cc008fde0bdfa702d209abf727c0d60f3aefb3c25c69",
+        "elf_sha256": "c6fec0b4a913691e8bc790adb72787bff351b6a17ef6887d977b70c3247c88bc",
+        "exit_code": 0
+      },
+      "trace_sha256": "a7be2c3936ee5bdec27cc078fe5572b0e2c83efa4d62194f5a2ee18f4d34fe38",
+      "samples": [
+        "R2 timer sample=armed duration=5120 us=11400746 clock=00000001 load=15001000 second=00000000 enable=00000001 disable=00000000",
+        "R2 timer sample=12ms duration=5120 us=11413742 clock=00000001 load=15001000 second=00000000 enable=00000001 disable=00000000",
+        "R2 timer sample=28ms duration=5120 us=11429742 clock=00000001 load=15001000 second=00000000 enable=00000001 disable=00000000",
+        "R2 timer sample=armed duration=20480 us=11429913 clock=00000001 load=15004000 second=00000000 enable=00000001 disable=00000000",
+        "R2 timer sample=12ms duration=20480 us=11442742 clock=00000001 load=15004000 second=00000000 enable=00000001 disable=00000000",
+        "R2 timer sample=28ms duration=20480 us=11458742 clock=00000001 load=15004000 second=00000000 enable=00000001 disable=00000000",
+        "R2 timer sample=cancelled duration=20480 us=11459915 clock=00000001 load=15004000 second=00000000 enable=00000000 disable=00000001",
+        "R2 timer sample=12ms duration=20480 us=11471742 clock=00000001 load=15004000 second=00000000 enable=00000000 disable=00000001",
+        "R2 timer sample=28ms duration=20480 us=11487742 clock=00000001 load=15004000 second=00000000 enable=00000000 disable=00000001"
+      ]
+    },
+    "uuid_discovery_load": {
+      "identity": {
+        "board": "m5stack-nanoc6",
+        "runtime_commit": "c0dcb106a948f4c89d70bf3860320019fb31f399",
+        "runtime_sha256": "689ae64404dc44a8c2571d401fbce4e9a8e3a9b8d2bed53080670fe124a899f1",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "image_sha256": "ecb06663f0e24b9cee8b139a579207ad253bd54ae87f042412c112d664f6e868",
+        "elf_sha256": "bacb997bc982bf27e7b6268b3694d733abeb1572e5187e4aa6c4917bbc708ebf",
+        "exit_code": 0
+      },
+      "udp": {
+        "tx": 598,
+        "replies": 598,
+        "duplicate_packets": 0,
+        "tx_payload_Bps": 5382.0,
+        "rx_payload_Bps": 8571.333333333334,
+        "rtt_us": {
+          "min": 0,
+          "median": 1.0,
+          "p95": 336,
+          "max": 400
+        },
+        "first_tx_us": 4001375,
+        "last_tx_us": 6985839,
+        "pcap_epoch": "guest microseconds",
+        "guest_received": 598,
+        "guest_loss": 2,
+        "TX_DMA_matches": 598,
+        "guest_rtt_us": {
+          "min": 253,
+          "median": 10253.0,
+          "p95": 51216,
+          "max": 56444
+        }
+      },
+      "ble": {
+        "read_requests": 6,
+        "read_retries": 0,
+        "reads": 6,
+        "read_payload_Bps": 2.0,
+        "read_loss": 14,
+        "read_latency_us": {
+          "min": 30230,
+          "median": 30230.0,
+          "p95": 30230,
+          "max": 30230
+        },
+        "att_errors": 0,
+        "notifications": 50,
+        "notification_payload_Bps": 66.66666666666667,
+        "notifications_total": 52,
+        "notify_guest_enqueued": 53,
+        "notify_guest_rejected": 0,
+        "notify_loss": 1,
+        "pdu_occupancy_us": 23720,
+        "pdu_occupancy_ratio": 0.007906666666666666
+      },
+      "trace_sha256": "47cfaa2699be3fdc7f9ba05600bb4d66c6022fd9a88b2d4b493f314c333e8d5f",
+      "pending_att_rejections": 13
+    },
+    "separated_preflight": "The earlier control connected before the UDP sender had drained; the final control connects after the drain interval.",
+    "early_default_wifi_preflight": "HTTP 503 while the service installation and working-tree runtime lock were at different commits."
+  },
+  "not_run": [
+    "COEX source 8 pending/IRQ/ack (guest has no nonzero mapping)",
+    "physical RF",
+    "browser R2 guest"
+  ],
+  "regressions": {
+    "r1": {
+      "coex": {
+        "firmware_sha256": "eefdd3d44e238f3c95d776a7a4b4af94ac6cf573cc041184e0c99fc811d705ff",
+        "runtime": {
+          "board": "m5stack-nanoc6",
+          "commit": "e456a479400dc5b8441513c2310e389381655cc8",
+          "binary_sha256": "b4a9f0060969242f80a37879dc6d6585a6bb18311c919d34057d170902948142",
+          "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+          "esp_hosted_version": null,
+          "sidecar_rom_sha256": null,
+          "sidecar_asset_hashes": null
+        },
+        "zip_sha256": "762b270f95f723698db11010d3c400431b4133c41d17dc7ba8ed11b96cae34f8",
+        "elf_sha256": "0ba1e0038bbd6a6618dc2df6e37a841d7b904363ed8e6fe8fe581ffb5429d344",
+        "session_id_sha256": "787644bd0af071e9bf66089bb136b87aaf2e11e8866387e8fee1d6dccbbcdd52",
+        "status": "PASS",
+        "checks": {
+          "wpa2_association": true,
+          "dhcp": true,
+          "icmp": true,
+          "icmp_pcap": true,
+          "advertising": true,
+          "connection": true,
+          "att_read": true,
+          "disconnect": true,
+          "single_boot_no_crash": true,
+          "interleaving": true,
+          "firmware_binding": true,
+          "peer_configuration": true,
+          "runtime_identity": true,
+          "pcap_available": true,
+          "zip_before_stop": true,
+          "stopped_with_history": true
+        },
+        "ping_totals": [
+          4,
+          4
+        ],
+        "att": [
+          "[ble-att] value=00 text=\"\\0\""
+        ],
+        "pcap_sha256": "dec92ac802c0e18c36e119fd0009aa920e7f0a049da03d5e821834803756a5c4"
+      },
+      "no-ble": {
+        "firmware_sha256": "eefdd3d44e238f3c95d776a7a4b4af94ac6cf573cc041184e0c99fc811d705ff",
+        "runtime": {
+          "board": "m5stack-nanoc6",
+          "commit": "e456a479400dc5b8441513c2310e389381655cc8",
+          "binary_sha256": "b4a9f0060969242f80a37879dc6d6585a6bb18311c919d34057d170902948142",
+          "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+          "esp_hosted_version": null,
+          "sidecar_rom_sha256": null,
+          "sidecar_asset_hashes": null
+        },
+        "zip_sha256": "b2ea25d43142c1d7db742ae008be7ab532ac95335f3ecac6ff59fddcdaf16813",
+        "elf_sha256": "0ba1e0038bbd6a6618dc2df6e37a841d7b904363ed8e6fe8fe581ffb5429d344",
+        "session_id_sha256": "90e4c8145eb6d0405f25077985e07459e27bdef3c1221d394a269b0e01e8ae3e",
+        "status": "PASS",
+        "checks": {
+          "wpa2_association": true,
+          "dhcp": true,
+          "icmp": true,
+          "icmp_pcap": true,
+          "advertising": true,
+          "connection": true,
+          "att_read": true,
+          "disconnect": true,
+          "single_boot_no_crash": true,
+          "firmware_binding": true,
+          "peer_configuration": true,
+          "runtime_identity": true,
+          "pcap_available": true,
+          "zip_before_stop": true,
+          "stopped_with_history": true
+        },
+        "ping_totals": [
+          4,
+          4
+        ],
+        "att": [],
+        "pcap_sha256": "4e256bff2349490ea2f9392ff54f6608add03915d9d52bb6253f84e4be003628"
+      },
+      "no-wifi": {
+        "firmware_sha256": "eefdd3d44e238f3c95d776a7a4b4af94ac6cf573cc041184e0c99fc811d705ff",
+        "runtime": {
+          "board": "m5stack-nanoc6",
+          "commit": "e456a479400dc5b8441513c2310e389381655cc8",
+          "binary_sha256": "b4a9f0060969242f80a37879dc6d6585a6bb18311c919d34057d170902948142",
+          "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+          "esp_hosted_version": null,
+          "sidecar_rom_sha256": null,
+          "sidecar_asset_hashes": null
+        },
+        "zip_sha256": "c13df0686fe3f872e801ab5846db5c4290189d7b356d47900cb8a4ecf99da0cb",
+        "elf_sha256": "0ba1e0038bbd6a6618dc2df6e37a841d7b904363ed8e6fe8fe581ffb5429d344",
+        "session_id_sha256": "d729501bb8cb8399e097cd2ebee3c1cb85c66b9d9f725482cc8a75e1e5815a97",
+        "status": "PASS",
+        "checks": {
+          "wpa2_association": true,
+          "dhcp": true,
+          "icmp": true,
+          "icmp_pcap": true,
+          "advertising": true,
+          "connection": true,
+          "att_read": true,
+          "disconnect": true,
+          "single_boot_no_crash": true,
+          "firmware_binding": true,
+          "peer_configuration": true,
+          "runtime_identity": true,
+          "pcap_available": true,
+          "zip_before_stop": true,
+          "stopped_with_history": true
+        },
+        "ping_totals": [
+          0,
+          0
+        ],
+        "att": [
+          "[ble-att] value=00 text=\"\\0\""
+        ],
+        "pcap_sha256": null
+      }
+    },
+    "nano-test-bond": {
+      "firmware_sha256": "f862f4a370b9a71d9e329ca64efc568aef9ea075908a0e9137cae44d259cdeb5",
+      "runtime": {
+        "board": "m5stack-nanoc6",
+        "commit": "e456a479400dc5b8441513c2310e389381655cc8",
+        "binary_sha256": "b4a9f0060969242f80a37879dc6d6585a6bb18311c919d34057d170902948142",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "esp_hosted_version": null,
+        "sidecar_rom_sha256": null,
+        "sidecar_asset_hashes": null
+      },
+      "zip_sha256": "979569888e76c20300c94f5882b81237be2a158d79243b1d1d9f14e509470ec4",
+      "status": "encrypted_gatt_read",
+      "gatt_value": true,
+      "link_markers": [
+        "[ble-ccm] controller DMA MIC verified counter=0",
+        "[ble-encryption] started peer START_ENC_RSP MIC verified counter=0",
+        "[ble-ccm] controller MIC verified counter=3 llid=2 opcode=0a",
+        "[ble-att] value=48656c6c6f20576f726c642073617973204e65696c text=\"Hello World says Neil\" MIC verified counter=3"
+      ]
+    },
+    "nano-mismatch": {
+      "firmware_sha256": "f862f4a370b9a71d9e329ca64efc568aef9ea075908a0e9137cae44d259cdeb5",
+      "runtime": {
+        "board": "m5stack-nanoc6",
+        "commit": "e456a479400dc5b8441513c2310e389381655cc8",
+        "binary_sha256": "b4a9f0060969242f80a37879dc6d6585a6bb18311c919d34057d170902948142",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "esp_hosted_version": null,
+        "sidecar_rom_sha256": null,
+        "sidecar_asset_hashes": null
+      },
+      "zip_sha256": "7c57e8f634db2253e1df7221c86636f551ff4b9037a54fc4ce93bc708b541935",
+      "status": "mismatched_key_rejected",
+      "gatt_value": false,
+      "link_markers": [
+        "[ble-ccm] controller DMA MIC failure counter=0"
+      ]
+    },
+    "tab5-ble": {
+      "firmware_sha256": "5a4f97eb19682d636a80b2281de28174bc3ac01d3b613c17f111da4c89350d7e",
+      "runtime": {
+        "board": "m5stack-tab5-auto",
+        "commit": "e456a479400dc5b8441513c2310e389381655cc8",
+        "binary_sha256": "cd295c5049f50450ec4c6d2ac2b8d4f9d2c12b3a3c7347193441eae467bcb92f",
+        "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+        "esp_hosted_version": "2.12.6",
+        "sidecar_rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "sidecar_asset_hashes": {
+          "flash": "38669a215f8b290ec53bbbaeda154a77c8ab276c5deeb6beb85248e95986d554"
+        }
+      },
+      "zip_sha256": "eec1d3134ba1fea7cf0b08058437839564bbdd9b6a6ee1eb7dfc01576ca7622a",
+      "status": "PASS",
+      "held_us": 60300000,
+      "read_values": [
+        "00",
+        "00"
+      ]
+    },
+    "nano-default-wifi": {
+      "firmware_sha256": "ada8734d28a3ba8d7950e9c44a682bc26d903af57bf3c1fe0ff56033b5f6ca9e",
+      "runtime": {
+        "board": "m5stack-nanoc6",
+        "commit": "e456a479400dc5b8441513c2310e389381655cc8",
+        "binary_sha256": "b4a9f0060969242f80a37879dc6d6585a6bb18311c919d34057d170902948142",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "esp_hosted_version": null,
+        "sidecar_rom_sha256": null,
+        "sidecar_asset_hashes": null
+      },
+      "zip_sha256": "113a56399d4c73090b702f090cc270a174ed809e6a6669d633b301fe2a28918d",
+      "status": "PASS",
+      "source_sha256": "7f7026279984787095c5a9d5a0d8dc77bcc8fa18f2c3919ef173ca7e825219b9",
+      "dhcp_sequence": [
+        "DISCOVER",
+        "OFFER",
+        "REQUEST",
+        "ACK"
+      ],
+      "pcap_sha256": "f7869c101ba23ec61885ab29ac2e77f6a52b5b140af54a4d95b50f2105c78fff",
+      "stopped": true
+    }
+  }
+}

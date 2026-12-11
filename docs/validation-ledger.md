@@ -1,6 +1,6 @@
 # 验证证据台账
 
-日期：`2026-12-11`
+日期：`2026-12-12`
 
 Unit 历史原始归档未迁入精简源码分支。下方外部链接固定到旧提交，记录中的
 PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证据说明](evidence-retention.md)。
@@ -13,6 +13,16 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 所有未明确标为 hardware validation 的结果都是 virtual-device validation。
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
+
+## 2026-12-12 NanoC6 COEX R2 固定负载
+
+Virtual-device validation。R1 使用原合并镜像及 runner 通过三组回归。
+R2 使用 ESP-IDF v5.5.5 原生驱动，在同一来宾时间轴上记录 UDP、ATT、BLE
+通知、Wi-Fi DMA 和 COEX 定时器。打开 COEX 时钟后，5,120 / 20,480 µs
+装载得到 4,096 / 16,384 ticks，1 ms 后取消读回 `+08/+0C = 0/1`。
+两个未取消样本均越过各自的预期到期时间，未观察到到期动作。
+INTMTX 源 8 仍只见启动清零。共享占用和 grant/release 的语义保持开放。
+[载荷、精确执行身份、对照及早期失败](evidence/2026-12-12-c6-coex-r2/README.md)。
 
 ## 2026-12-11 CoreMatrix 原生 Wi-Fi STA
 

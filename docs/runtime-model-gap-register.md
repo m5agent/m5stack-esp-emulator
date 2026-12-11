@@ -736,7 +736,8 @@ TOKEN1 轮询与 DHCP 进度，并以可获得的硬件参考确认完成时序�
 | esp32sim 复验 | C6 MAC 四组 multipan bank 提供两个 extended-address 字的 MMIO 回读、写入与 RX 过滤。原版关联源地址、MAC 字及 ZDO IEEE 响应一致。双租约通过加入、On/Off、ZDO Mgmt_Leave、重入及 GPIO20 WS2812 蓝灯验证。[同固件证据](evidence/2026-12-09-nanoc6-zigbee/summary.json) |
 | 共存 R1 | ESP-IDF v5.5.5 在同一 NanoC6 会话取得 DHCP、四个 ICMP 回包、BLE 连接和零 ATT 错误的读取。校正轮以 pcap 的 DHCP ACK 校验串口租约和 ping 网关，主试验及两路负控 PASS。原 `192.168.4.2` 判据 FAIL 保留为夹具判据错误。[夹具和探针](evidence/2026-12-11-c6-wifi-ble-coex/README.md) |
 | 待验证的共存控制器路径 | `0x600AF008` 和 `0x600AF018` 经寄存器 RAM 写入及回读，`0x600AF024` 无访问。来宾写入 `0x600AF400–0x600AF4D8` COEX 区间并对四组定时器字段执行读改写。Wi-Fi 时片和优先级访问落在 `0x600A4CA8`、`0x600A4DD8` 和 `0x600AD000`。本夹具的协议收发无需新增模型，定时器到期和共享时隙的语义仍待验证。 |
-| 共存中断 | 已观察 Wi-Fi MAC 和 BT MAC 的收发及中断。源 5/6/8/9/10 的矩阵写入只见启动时清零，相应中断投递未观察到。 |
+| 共存 R2 | 固定 NanoC6 负载把 Wi-Fi MAC 描述符时间戳、UDP pcap 和 LE 1M PDU 对齐。COEX 时钟开启时，ROM 定时器写入两种装载，取消控制可读回。到期、grant/release 和 Wi-Fi 时长仍缺可执行参考，仲裁保持 `OPEN`。[量测与复现](evidence/2026-12-12-c6-coex-r2/README.md) |
+| 共存中断 | Wi-Fi MAC 和 BT MAC 的收发及中断已有证据。源 8 在 R1 和 R2 的矩阵写入只有启动清零，pending、投递和应答待使用该路由的实际来宾。源 5/6/9/10 见 RUNTIME-11。 |
 | 证据 | [`cross-vendor-runtime-model-gaps.json`](../tests/firmware/evidence-2026-10-24-cross-vendor-runtime-model-gaps.json)、[`c6-zigbee-thread-sim-feasibility.json`](../tests/firmware/evidence-2026-10-24-c6-zigbee-thread-sim-feasibility.json) |
 
 关闭条件仍以真实来宾驱动和控制器数据面为准。新固件须按实际需要验证 MAC/基带、
