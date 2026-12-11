@@ -406,11 +406,12 @@
         "wifi",
         "ble"
       ],
-      "status": "simulated",
+      "status": "partial",
       "injection": [
         "session-virtual-wifi"
       ],
       "data_plane": "Tab5 esp32sim couples P4 SDMMC slot 1 to the C6 SDIO slave and runs the C6 ESP-Hosted sidecar firmware. The modeled Wi-Fi path carries association, DHCP and IP traffic. Hosted HCI is unavailable on the Tab5 sidecar.",
+      "blocker": "Tab5 has an ESP-Hosted Wi-Fi data plane. The sidecar firmware disables Bluetooth and lacks a qualified Hosted HCI path.",
       "tested_devices": [
         "tab5"
       ],

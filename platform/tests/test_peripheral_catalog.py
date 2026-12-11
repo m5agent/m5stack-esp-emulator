@@ -60,6 +60,7 @@ class PeripheralCatalogTests(unittest.TestCase):
         cardputer_zero = catalog["devices"]["cardputer-zero"]
         stackchan = catalog["devices"]["stackchan"]
         self.assertEqual(tab5["peripheral_status"], "partial")
+        self.assertEqual(catalog["models"]["esp32c6-hosted"]["status"], "partial")
         self.assertEqual(cardputer_zero["peripheral_status"], "simulated")
         self.assertEqual(stackchan["peripheral_status"], "simulated")
         self.assertEqual(stackchan["peripheral_blockers"], [])

@@ -796,9 +796,7 @@
     "tab5-csi-sc2356": [
       "sc2356"
     ],
-    "tab5-hosted-peripherals": [
-      "esp32c6-hosted"
-    ],
+    "tab5-hosted-peripherals": [],
     "tab5-rs485": [],
     "tab5-peripheral-scenarios": [],
     "tab5-st7123": [
@@ -873,9 +871,7 @@
     "tab5-native-gt911": [
       "touch-gt911"
     ],
-    "tab5-native-hosted-wifi": [
-      "esp32c6-hosted"
-    ]
+    "tab5-native-hosted-wifi": []
   },
   "device_case_groups": {
     "corep4x": {"external": ["corep4x-display", "corep4x-touch", "corep4x-imu", "corep4x-battery", "corep4x-rtc", "corep4x-multi-touch", "corep4x-user-demo", "corep4x-port-a-joystick2"], "models": ["corep4x-cst3530", "corep4x-lsm6ds3tr-c", "corep4x-m5pm1-battery", "corep4x-st7102", "rx8130", "unit-joystick2"]},
@@ -1776,12 +1772,6 @@
     "sc2356": {
       "external": [
         "tab5-csi-sc2356"
-      ]
-    },
-    "esp32c6-hosted": {
-      "external": [
-        "tab5-hosted-peripherals",
-        "tab5-native-hosted-wifi"
       ]
     },
     "usb-otg-cdc-s3": {
