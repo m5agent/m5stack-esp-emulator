@@ -36,7 +36,6 @@
 
 | 目标 | 缺口 | 关闭条件 |
 | --- | --- | --- |
-| CoreMatrix | C61 原生板型当前无 Wi-Fi 数据面。会话拒绝显式网络配置。 | 通过实际驱动访问 MAC、DMA 和 IRQ，记录关联、DHCP、DNS 与关闭负控 |
 | Core P4X | 标准配置无无线模块。选配的 C6 及板级 SDIO/复位/ESP-Hosted 未接入。 | 绑定正确的选配模块固件及 P4↔C6 数据路径，复验官方固件与关闭负控 |
 | CardputerZero | CM0 有 Wi-Fi。该设备仍是独立 Linux 目标，主服务未接入；既有以太网验证不覆盖无线。 | 通过 Linux 原驱动和虚拟无线数据面获取租约，完成同会话证据 |
 
@@ -536,7 +535,13 @@ esp32sim 候选通过同一原版固件的 Device Service 和浏览器验收。
 记录 32 KiB 写读通过及 1 MiB `MemoryError`。
 
 原生来宾已验证 PM1 定时断电及重启、BMI270 唤醒、microSD 文件读写和数字蜂鸣器输出。
-剩余验收覆盖 Wi-Fi 实际收发和浏览器硬复位、存储、音频与断电重启。正式发布依赖完整回归。
+官方 UIFlow2 v2.5.5 经 C61 MAC、DMA 和 CLIC 中断完成原生 STA 关联、DHCP、
+DNS 与受控 SNTP 往返。显式关闭网络与保存的 NVS 配置均已复验。
+[原生 STA 摘要](../tests/firmware/corematrix_backend_feasibility/native-station-summary.json)
+记录本次 NET-08 关闭范围。剩余验收覆盖 BLE、云端配对、物理 RF，以及浏览器的
+联网、硬复位、存储、音频与断电重启。
+`machine.reset()` 经 ROM 的 LP_AON CPU 复位位触发重启。修复前，该寄存器的完整
+地址误与 4 KiB 对齐地址比较，导致复位分支不可达。
 
 ## 已退役专项
 

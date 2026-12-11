@@ -14,6 +14,18 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-12-11 CoreMatrix 原生 Wi-Fi STA
+
+Virtual-device validation。官方 UIFlow2 v2.5.5 在默认 Device Service 会话经 C61
+MAC、DMA 和 CLIC 中断关联虚拟 AP，完成四步 DHCP、来宾 DNS 和受控 SNTP。
+`network: null` 时没有租约或捕获，来宾保存 NVS 后调用 `machine.reset()`，
+由 LP_AON 触发 CPU 复位，来宾仍读回原值。后续默认会话
+优先使用保存的 SSID。v2.5.4 离线点阵和 USB REPL、NanoC6 默认联网及 C6
+Wi-Fi/BLE 共存对照均通过。另用锁定 ESP-IDF v5.5.5 STA ELF 验证 WPA2 与 DMA。
+修复 LP_AON 完整地址匹配前的 `machine.reset()` 与直接寄存器写入超时回执均保留。
+[固件、运行时、控制器、串口和抓包摘要](../tests/firmware/corematrix_backend_feasibility/native-station-summary.json) ·
+[复现命令](../tests/firmware/corematrix_backend_feasibility/README.md#native-wi-fi-sta)。
+
 ## 2026-12-11 C6 BLE 路由与 RFPLL 电荷泵
 
 Virtual-device validation。固定 NanoC6、原版 MeshCore Unit C6L、NanoC6

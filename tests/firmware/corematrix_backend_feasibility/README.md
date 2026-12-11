@@ -41,7 +41,9 @@ official UIFlow2 v2.5.5 images under
 checks the exact reference image, then uses its original startup to join the
 virtual AP. It observes DHCP in the Ethernet capture and tests DNS and SNTP
 through the guest's socket API. CoreMatrix additionally checks `network: null`,
-guest NVS writes and reset, and saved settings in a subsequent default session.
+guest NVS writes, `machine.reset()` and saved settings in a subsequent default
+session. The UART log and runtime counter verify a warm reset through the C61
+LP_AON CPU reset bit used by the ROM.
 
 Start an isolated Device Service on an owned port and set
 `M5_ESP32SIM_UIFLOW_CLOUD=0` for the restricted capture. Production cloud
@@ -81,6 +83,9 @@ Keep the ELF alongside the merged binary. Use `--elf` for symbol attribution,
 MAC offsets and descriptor layout are cross-checked against C61 `libpp.a`
 and the rev100 ROM. See Espressif's [C61 TRM](https://documentation.espressif.com/esp32-c61_technical_reference_manual_en.pdf)
 for the SoC memory and interrupt routing.
+The recorded SDK checkout reported `v5.5.5-dirty` because of an unrelated BT
+submodule working-tree change. The C61 STA example and Wi-Fi library matched
+the pinned source revisions.
 
 ## QEMU feasibility
 

@@ -155,7 +155,7 @@
 | `RUNTIME-03` | 已完成（virtual-device stock startup） | stock startup 已完成；setup/REPL 与任意 legacy application 由 `API-01` 跟踪 |
 | `RUNTIME-06` | 已完成（virtual-device） | virtual-device ESP-NOW 已完成；物理 controller/RF 边界不继承 |
 | `NET-04` | 阻塞（跨主机） | 在第二台物理执行主机就绪后验证 esp32sim executor/reattach 与 evidence 复制 |
-| `NET-08` | 进行中 | 补 CoreMatrix、Core P4X 对应的无线模型并验证无 UIFlow2 参考镜像机型 |
+| `NET-08` | 进行中 | 补 Core P4X 选配无线模块的数据路径并验证无 UIFlow2 参考镜像机型 |
 | `NET-09` | 待验收 | 原生 UIFlow2 官方配对与云端运行程序 |
 | `CORE2-02` | 已退役（QEMU） | 2026-12-09 退役。物理测量边界仍包括 `PSRAM/cache timing` |
 | `FW-01` | 进行中 | guest filesystem 运行态 ACL、完整源码/依赖许可和法律审批 |
@@ -182,7 +182,7 @@
 
 ## 代码与文档规模
 
-- `platform/tools`：`106` 个 Python 模块，`65223` 行；规模最大的模块如下。
+- `platform/tools`：`106` 个 Python 模块，`65227` 行；规模最大的模块如下。
 
 | 模块 | 行数 |
 | --- | ---: |
@@ -193,13 +193,13 @@
 | `serve.py` | 2042 |
 | `firmware_filesystems.py` | 1532 |
 
-- `tests/`：`201` 个可执行 Python 测试文件，分布在 `99` 个目录；`253` 个 evidence JSON。
+- `tests/`：`202` 个可执行 Python 测试文件，分布在 `99` 个目录；`253` 个 evidence JSON。
 - `patches/`：`17` 个补丁组，`386` 个 patch 文件。
-- 文档：`816` 个 Markdown 页面；除本生成页外共 `89880` 行。
+- 文档：`816` 个 Markdown 页面；除本生成页外共 `89951` 行。
 
 ## 文档与测试
 
-- 平台测试：`2699` 项。
+- 平台测试：`2700` 项。
 - Docs 新鲜度登记：`310` 行；其中非历史页 `289` 行，历史固定页 `21` 行。
 - 文档职责分布：待办 `3`，契约 `9`，证据/差异 `153`，历史固定 `21`，实现/设计 `15`，参考 `103`，工作流/导航 `6`。
 - 全量文档盘点：`816` 个 Markdown 页面；职责分布：权威/专题页 `310`，设备档案 `50`，示例 `1`，治理/入口 `9`，文档导航 `1`，其他 `10`，补丁说明 `22`，平台说明 `26`，仓内历史记录 `5`，测试/用例说明 `274`，未登记 docs 页面 `4`，第三方来源说明 `104`。

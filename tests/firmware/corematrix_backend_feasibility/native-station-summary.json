@@ -1,0 +1,1220 @@
+{
+  "schema": 1,
+  "date": "2026-12-11",
+  "validation": "virtual-device validation",
+  "platform_execution_commit": "f1d831a75d6afd153aac74175c2f41239e295a6a",
+  "runtime_identity": {
+    "commit": "df769da4994bd1ac09cebb70176b2f23cc311ed6",
+    "binary_sha256": "17716f6924297219f59a3a25d24a3b66af468b7b2f5d6bd80de22ef7e32f1d92",
+    "rom_sha256": "c4ee94d3a8e335da4ef5f30a8a1ebb9691e639f1c773f484e9ba721aa1557c2e",
+    "board": "m5stack-corematrix"
+  },
+  "runtime_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+  "network_boundary": "M5_ESP32SIM_UIFLOW_CLOUD=0; emulator-local restricted AP. Registry denied the saved-NVS uploaded variant.",
+  "corematrix_uiflow2_v255": {
+    "session_id_sha256": "afa221065668004623c7a49a7b221bf4e50f5cf06f1c909b56de8fdb5b456a2e",
+    "device": "corematrix",
+    "firmware_sha256": "5771534cb16108d9333f62c2e249830f9b6e13811ece472a9f639e9371e3cf38",
+    "passed": true,
+    "runtime_identity": {
+      "commit": "df769da4994bd1ac09cebb70176b2f23cc311ed6",
+      "binary_sha256": "17716f6924297219f59a3a25d24a3b66af468b7b2f5d6bd80de22ef7e32f1d92",
+      "rom_sha256": "c4ee94d3a8e335da4ef5f30a8a1ebb9691e639f1c773f484e9ba721aa1557c2e",
+      "board": "m5stack-corematrix"
+    },
+    "network": {
+      "status": "CONFIGURED",
+      "runtime": "esp32sim",
+      "profile": "esp32sim-sta",
+      "policy": {
+        "isolation": "emulator",
+        "egress": "deny-all",
+        "dns": "emulated"
+      },
+      "mode": "restricted",
+      "cloud_egress": {
+        "state": "disabled",
+        "reason": "operator_disabled"
+      },
+      "pcap_available": true
+    },
+    "dhcp_acks_before_program": 1,
+    "guest_markers": [
+      "NET08_STA True <virtual-ip>",
+      "NET08_DNS <virtual-ip>",
+      "NET08_NTP 48 LOCL net08ntp"
+    ],
+    "evidence_sha256": "23063027dabd17ea46ad65750a36fc690093c2e63bb1fe03721f95b97a50eefe",
+    "frame_sha256": "f8610ca3bdce3e03e66f45721659db00008eab7b707f63bcf3bff8b017d65ab3",
+    "controller": {
+      "tx_dma": 60,
+      "rx_dma": 615,
+      "irq_acks": 667
+    },
+    "pcap": {
+      "sha256": "a41081c08c12efed03c899bb9e8b00185bc209f9d9fc357e0673f0be51feced2",
+      "packets": 42,
+      "dhcp_message_types": {
+        "ack": 1,
+        "discover": 1,
+        "offer": 1,
+        "request": 1
+      },
+      "complete_dora": 1,
+      "probe_dns": true,
+      "probe_ntp": {
+        "request_sha256": "5a8cae1ed4dac13d9e2d094cf2003058b0a2acffe7eb907c72678e3cfd7e2963",
+        "reply_sha256": "be3a76f487deb413f881e697b5a14cf363aef8a0dbab3e61b2f125f5a2bd9cf8"
+      },
+      "dhcp_message_sequence": [
+        "DISCOVER",
+        "OFFER",
+        "REQUEST",
+        "ACK"
+      ],
+      "controlled_reply": "Bidirectional UDP/123. Guest verified peer, 48 bytes, mode 4, LOCL and echoed nonce."
+    },
+    "cleanup": "stopped, history retained, worker and Flash released",
+    "evidence_bytes": 12610,
+    "captured_at": "2026-12-11T11:43:22.455116+00:00",
+    "boot_flash_sha256": "a57cab7fe288e57f1ed57870d84b0dabb916fba0ca83c44b9fc8b4cd87e19da9",
+    "boot_nvs_overlay_sha256": "01feba597e8c4dfc4f447f0d29000cf6607c12ffd0ee8489e596d08c57070d1c",
+    "serial_bytes": 1083,
+    "serial_sha256": "d475b2eaa181b6ad69477f36d2c570aa282f223f28b57fe86b420a82ece88a29",
+    "serial_excerpt": [
+      "rst:0x1 (POWERON),boot:0x1c (SPI_FAST_FLASH_BOOT)",
+      "Connecting to esp32sim ............................................................ ",
+      "[NET]: STAT_GOT_IP | [MQTT]: DISCONNECT"
+    ]
+  },
+  "corematrix_network_null_save_reset": {
+    "session_id_sha256": "be9441ccb9ea13a526ffc173a95394e04c9898f75a9e45d18c4ea93cf21c401c",
+    "device": "corematrix",
+    "firmware_sha256": "5771534cb16108d9333f62c2e249830f9b6e13811ece472a9f639e9371e3cf38",
+    "passed": true,
+    "runtime_identity": {
+      "commit": "df769da4994bd1ac09cebb70176b2f23cc311ed6",
+      "binary_sha256": "17716f6924297219f59a3a25d24a3b66af468b7b2f5d6bd80de22ef7e32f1d92",
+      "rom_sha256": "c4ee94d3a8e335da4ef5f30a8a1ebb9691e639f1c773f484e9ba721aa1557c2e",
+      "board": "m5stack-corematrix"
+    },
+    "network": {
+      "status": "DISABLED",
+      "runtime": "esp32sim",
+      "cloud_egress": {
+        "state": "disabled"
+      }
+    },
+    "reset": {
+      "count_before": 0,
+      "count_after": 1,
+      "reason": 12,
+      "source": "machine.reset()"
+    },
+    "guest_markers": [
+      "NET08_STA False 0.0.0.0",
+      "NET08_NVS True True"
+    ],
+    "evidence_sha256": "4a2421e258aa6416751947763db21c5730f32ba70943005e1afc37615c45c238",
+    "frame_sha256": "f8610ca3bdce3e03e66f45721659db00008eab7b707f63bcf3bff8b017d65ab3",
+    "controller": {
+      "tx_dma": 277,
+      "rx_dma": 0,
+      "irq_acks": 277
+    },
+    "saved_nvs_sha256": "b18e934baece4d2df746d514c094d66571ed24ec1adcf2d81915447a9eacfdbc",
+    "cleanup": "stopped, history retained, worker and Flash released",
+    "evidence_bytes": 16007,
+    "captured_at": "2026-12-11T11:44:25.425266+00:00",
+    "serial_bytes": 2243,
+    "serial_sha256": "0faa5a62e16458738bce329766b96247ec7e6147e1f9ae41368c1f4c95183eb1",
+    "serial_excerpt": [
+      "rst:0x1 (POWERON),boot:0x1c (SPI_FAST_FLASH_BOOT)",
+      "NET08_SAVED",
+      "NET08_RESET_NOW",
+      "rst:0xc (SW_CPU),boot:0x1c (SPI_FAST_FLASH_BOOT)",
+      "Connecting to net08-saved ............................................................ ",
+      "[NET]: STAT_NO_AP_FOUND | [MQTT]: STANDBY"
+    ]
+  },
+  "corematrix_saved_nvs_precedence": {
+    "session_id_sha256": "5700834cc766e990cdd7e10495a493d43de4243a5db25b36cde994569130c01e",
+    "device": "corematrix",
+    "firmware_sha256": "cb6f8cad09f3f646795a32e8b9d210aa3311fadd43a25d701411bc1eb9b2692b",
+    "passed": true,
+    "runtime_identity": {
+      "commit": "df769da4994bd1ac09cebb70176b2f23cc311ed6",
+      "binary_sha256": "17716f6924297219f59a3a25d24a3b66af468b7b2f5d6bd80de22ef7e32f1d92",
+      "rom_sha256": "c4ee94d3a8e335da4ef5f30a8a1ebb9691e639f1c773f484e9ba721aa1557c2e",
+      "board": "m5stack-corematrix"
+    },
+    "network": {
+      "status": "CONFIGURED",
+      "runtime": "esp32sim",
+      "profile": "esp32sim-sta",
+      "policy": {
+        "isolation": "emulator",
+        "egress": "deny-all",
+        "dns": "emulated"
+      },
+      "mode": "restricted",
+      "cloud_egress": {
+        "state": "denied",
+        "reason": "unrecognized_image"
+      },
+      "pcap_available": true
+    },
+    "evidence_sha256": "ab04015d4efb76b4c959cbb8d1bb32a73d188689ae9b0f6a58d11590ff6e412d",
+    "frame_sha256": "f8610ca3bdce3e03e66f45721659db00008eab7b707f63bcf3bff8b017d65ab3",
+    "controller": {
+      "tx_dma": 276,
+      "rx_dma": 614,
+      "irq_acks": 890
+    },
+    "pcap": {
+      "sha256": "acc530668c8bc60b2d229281130b1899bfc81d70fdada5c34b3236c628f739c8",
+      "packets": 0,
+      "dhcp_message_types": {},
+      "complete_dora": 0,
+      "probe_dns": false
+    },
+    "guest_used_saved_ssid": true,
+    "cleanup": "stopped, history retained, worker and Flash released",
+    "evidence_bytes": 8194,
+    "captured_at": "2026-12-11T11:45:26.861534+00:00",
+    "serial_bytes": 1078,
+    "serial_sha256": "2be2a73b833e06d73caefe0782180ca345ffccc466f3fc4674c842ac709c6cc8",
+    "serial_excerpt": [
+      "rst:0x1 (POWERON),boot:0x1c (SPI_FAST_FLASH_BOOT)",
+      "rst:0x1 (POWERON),boot:0x1c (SPI_FAST_FLASH_BOOT)",
+      "Connecting to net08-saved ............................................................ ",
+      "[NET]: STAT_NO_AP_FOUND | [MQTT]: STANDBY"
+    ]
+  },
+  "corematrix_uiflow2_v254_offline": {
+    "validation": "virtual-device validation",
+    "board": "CoreMatrix C158",
+    "machine": "m5stack-corematrix",
+    "runtime": "esp32sim",
+    "runtime_identity": {
+      "runtime": "esp32sim",
+      "commit": "df769da4994bd1ac09cebb70176b2f23cc311ed6",
+      "binary_sha256": "17716f6924297219f59a3a25d24a3b66af468b7b2f5d6bd80de22ef7e32f1d92",
+      "rom_sha256": "c4ee94d3a8e335da4ef5f30a8a1ebb9691e639f1c773f484e9ba721aa1557c2e",
+      "board": "m5stack-corematrix",
+      "control_protocol": 1,
+      "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+      "flash_bytes": 16777216,
+      "psram_bytes": 8388608
+    },
+    "firmware_sha256": "0bfbe5a4acb467d93a7ded2186a4f73adea37511869328b563c15ab73163a018",
+    "session_id_sha256": "35607a553cf1cd163b14a0ed6a2af1d02afe48c1779522a0d1b71d7ff6f1696d",
+    "boot_markers": [
+      "V2.5.4",
+      "WiFi initialized",
+      "SSID: Not Found",
+      "M5Stack CoreMatrix with ESP32-C61HR8",
+      ">>>"
+    ],
+    "board_marker": "CM_BOARD 152 16 16",
+    "heap_marker": "CM_HEAP 8600999",
+    "usb_tx": {
+      "payload_bytes": 216,
+      "payload_sha256": "650e7ae860976fe12955162581e0e362cefb7b29521c7005929ac250a9868404",
+      "next_program_completed": true
+    },
+    "boot_frame": {
+      "sha256": "f8610ca3bdce3e03e66f45721659db00008eab7b707f63bcf3bff8b017d65ab3",
+      "width": 16,
+      "height": 16,
+      "lit_pixels": 36
+    },
+    "program_frame": {
+      "sha256": "1cc6e03073113931be94493d2f1dddcc2846e42a2ba074a180679b4b095e0dd7",
+      "width": 16,
+      "height": 16,
+      "lit_pixels": 12
+    },
+    "cases": [
+      {
+        "key": null,
+        "action": null,
+        "marker": "CM_BUTTONS False False False",
+        "pm1_gpio": 15
+      },
+      {
+        "key": "a",
+        "action": "down",
+        "marker": "CM_BUTTONS True False False",
+        "pm1_gpio": 14
+      },
+      {
+        "key": "a",
+        "action": "up",
+        "marker": "CM_BUTTONS False False False",
+        "pm1_gpio": 15
+      },
+      {
+        "key": "b",
+        "action": "down",
+        "marker": "CM_BUTTONS False True False",
+        "pm1_gpio": 13
+      },
+      {
+        "key": "b",
+        "action": "up",
+        "marker": "CM_BUTTONS False False False",
+        "pm1_gpio": 15
+      },
+      {
+        "key": "c",
+        "action": "down",
+        "marker": "CM_BUTTONS False False True",
+        "pm1_gpio": 11
+      },
+      {
+        "key": "a",
+        "action": "down",
+        "marker": "CM_BUTTONS True False True",
+        "pm1_gpio": 10
+      },
+      {
+        "key": "c",
+        "action": "up",
+        "marker": "CM_BUTTONS True False False",
+        "pm1_gpio": 14
+      },
+      {
+        "key": "a",
+        "action": "up",
+        "marker": "CM_BUTTONS False False False",
+        "pm1_gpio": 15
+      }
+    ],
+    "quickstart_frame": {
+      "sha256": "13ec11b1bfcebaa388cd594669b06f63f4459f0543ea0e60353604200920cf93",
+      "width": 16,
+      "height": 16,
+      "lit_pixels": 38
+    },
+    "evidence_sha256": "1892962e8c1ac6b1a538cb43f22f676514d92b0acf7be3a68cec5a373ba3d735",
+    "stock_only_admission": false,
+    "stop_state": "stopped",
+    "lease_released": true,
+    "flash_released": true
+  },
+  "nanoc6_uiflow2_v255": {
+    "session_id_sha256": "551de4783ec1d848e9c1c9dbf58bb988c2bb0a9f3193bc1bb3a88506867d187c",
+    "device": "nanoc6",
+    "firmware_sha256": "7f7026279984787095c5a9d5a0d8dc77bcc8fa18f2c3919ef173ca7e825219b9",
+    "passed": true,
+    "runtime_identity": {
+      "commit": "df769da4994bd1ac09cebb70176b2f23cc311ed6",
+      "binary_sha256": "17716f6924297219f59a3a25d24a3b66af468b7b2f5d6bd80de22ef7e32f1d92",
+      "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+      "board": "m5stack-nanoc6"
+    },
+    "network": {
+      "status": "CONFIGURED",
+      "runtime": "esp32sim",
+      "profile": "esp32sim-sta",
+      "policy": {
+        "isolation": "emulator",
+        "egress": "deny-all",
+        "dns": "emulated"
+      },
+      "mode": "restricted",
+      "cloud_egress": {
+        "state": "disabled",
+        "reason": "operator_disabled"
+      },
+      "pcap_available": true
+    },
+    "dhcp_acks_before_program": 1,
+    "guest_markers": [
+      "NET08_STA True <virtual-ip>",
+      "NET08_DNS <virtual-ip>",
+      "NET08_NTP 48 LOCL net08ntp"
+    ],
+    "evidence_sha256": "49573b6572401c5751bfcb74396bbe0512a700b47f28ccec562764ec7182aaeb",
+    "pcap": {
+      "sha256": "7796f966e99b3645d6f4d45b2b1449b5d1b892ff23395816b30ec0ff2ed75651",
+      "packets": 42,
+      "dhcp_message_types": {
+        "ack": 1,
+        "discover": 1,
+        "offer": 1,
+        "request": 1
+      },
+      "complete_dora": 1,
+      "probe_dns": true,
+      "probe_ntp": {
+        "request_sha256": "5a8cae1ed4dac13d9e2d094cf2003058b0a2acffe7eb907c72678e3cfd7e2963",
+        "reply_sha256": "648987f2dd9e292e96c924e07f5a389ace0c9bda4cf5f407cb9287fa9433b67d"
+      },
+      "dhcp_message_sequence": [
+        "DISCOVER",
+        "OFFER",
+        "REQUEST",
+        "ACK"
+      ],
+      "controlled_reply": "Bidirectional UDP/123. Guest verified peer, 48 bytes, mode 4, LOCL and echoed nonce."
+    },
+    "cleanup": "stopped, history retained, worker and Flash released",
+    "evidence_bytes": 12970,
+    "captured_at": "2026-12-11T11:46:33.189999+00:00",
+    "boot_flash_sha256": "c1895fc4547029c660dc4fceab2e2a9168cfffa18026ac1f4a8e6e1857b5b967",
+    "boot_nvs_overlay_sha256": "01feba597e8c4dfc4f447f0d29000cf6607c12ffd0ee8489e596d08c57070d1c",
+    "serial_bytes": 1084,
+    "serial_sha256": "42a59d9f0b0346ca5701a8ab4cfd606764e7135050c4b717a4ce1085bf6ab354",
+    "serial_excerpt": [
+      "rst:0x1 (POWERON),boot:0xf (SPI_FAST_FLASH_BOOT)",
+      "Connecting to esp32sim ............................................................ ",
+      "[NET]: STAT_GOT_IP | [MQTT]: DISCONNECT"
+    ]
+  },
+  "c6_coexistence": {
+    "coex": {
+      "checks": {
+        "wpa2_association": true,
+        "dhcp": true,
+        "icmp": true,
+        "icmp_pcap": true,
+        "advertising": true,
+        "connection": true,
+        "att_read": true,
+        "disconnect": true,
+        "single_boot_no_crash": true,
+        "interleaving": true,
+        "firmware_binding": true,
+        "peer_configuration": true,
+        "runtime_identity": true,
+        "pcap_available": true,
+        "zip_before_stop": true,
+        "stopped_with_history": true
+      },
+      "icmp_sequences": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "ping_totals": [
+        4,
+        4
+      ],
+      "att_errors": [],
+      "serial_excerpt": [
+        "rst:0x1 (POWERON),boot:0xf (SPI_FAST_FLASH_BOOT)",
+        "I (5) boot: ESP-IDF v5.5.5 2nd stage bootloader",
+        "I (852) wifi:security: WPA2-PSK, phy: bg, rssi: -40, cipher(pairwise:0x3, group:0x3), pmf:0",
+        "I (1862) wifi_prph_coex: got ip:<virtual-ip>",
+        "64bytes from <virtual-ip> icmp_seq=1 ttl=64 time=0ms",
+        "I (2062) wifi_prph_coex: connection established; status=0 ",
+        "64bytes from <virtual-ip> icmp_seq=2 ttl=64 time=0ms",
+        "64bytes from <virtual-ip> icmp_seq=3 ttl=64 time=0ms",
+        "64bytes from <virtual-ip> icmp_seq=4 ttl=64 time=0ms",
+        "4packets transmitted, 4 received, 0% packet loss, time 0ms",
+        "I (5962) wifi_prph_coex: disconnect; reason=531 "
+      ],
+      "att_excerpt": [
+        "[ble-att] value=00 text=\"\\0\""
+      ],
+      "validation": "virtual-device validation",
+      "physical_rf": "NOT RUN",
+      "device": "nanoc6",
+      "mode": "coex",
+      "firmware_sha256": "eefdd3d44e238f3c95d776a7a4b4af94ac6cf573cc041184e0c99fc811d705ff",
+      "elf_sha256": "0ba1e0038bbd6a6618dc2df6e37a841d7b904363ed8e6fe8fe581ffb5429d344",
+      "runtime_identity": {
+        "commit": "df769da4994bd1ac09cebb70176b2f23cc311ed6",
+        "binary_sha256": "17716f6924297219f59a3a25d24a3b66af468b7b2f5d6bd80de22ef7e32f1d92",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "board": "m5stack-nanoc6"
+      },
+      "virtual_ap": true,
+      "virtual_ble": true,
+      "inputs": [
+        "connect",
+        "read-uuid",
+        "disconnect"
+      ],
+      "pcap_sha256": "cb8b9f4eb2bf21223d73902f6c3782a996f505ef813d29a7130001fbf58f516d",
+      "zip_sha256": "ed6ce98157adba3b7031d9e92aebcd397ae829a8fa77d9f9ef149ee3b2682b65",
+      "failures": [],
+      "passed": true,
+      "session_id_sha256": "1e620bba840dc4609f1e14e35a38bc414df0cb3a96ecfbfea78b3b04ed77e14b"
+    },
+    "no-ble": {
+      "checks": {
+        "wpa2_association": true,
+        "dhcp": true,
+        "icmp": true,
+        "icmp_pcap": true,
+        "advertising": true,
+        "connection": true,
+        "att_read": true,
+        "disconnect": true,
+        "single_boot_no_crash": true,
+        "firmware_binding": true,
+        "peer_configuration": true,
+        "runtime_identity": true,
+        "pcap_available": true,
+        "zip_before_stop": true,
+        "stopped_with_history": true
+      },
+      "icmp_sequences": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "ping_totals": [
+        4,
+        4
+      ],
+      "att_errors": [],
+      "serial_excerpt": [
+        "rst:0x1 (POWERON),boot:0xf (SPI_FAST_FLASH_BOOT)",
+        "I (5) boot: ESP-IDF v5.5.5 2nd stage bootloader",
+        "I (862) wifi:security: WPA2-PSK, phy: bg, rssi: -40, cipher(pairwise:0x3, group:0x3), pmf:0",
+        "I (1872) wifi_prph_coex: got ip:<virtual-ip>",
+        "64bytes from <virtual-ip> icmp_seq=1 ttl=64 time=0ms",
+        "64bytes from <virtual-ip> icmp_seq=2 ttl=64 time=0ms",
+        "64bytes from <virtual-ip> icmp_seq=3 ttl=64 time=0ms",
+        "64bytes from <virtual-ip> icmp_seq=4 ttl=64 time=0ms",
+        "4packets transmitted, 4 received, 0% packet loss, time 0ms"
+      ],
+      "att_excerpt": [],
+      "validation": "virtual-device validation",
+      "physical_rf": "NOT RUN",
+      "device": "nanoc6",
+      "mode": "no-ble",
+      "firmware_sha256": "eefdd3d44e238f3c95d776a7a4b4af94ac6cf573cc041184e0c99fc811d705ff",
+      "elf_sha256": "0ba1e0038bbd6a6618dc2df6e37a841d7b904363ed8e6fe8fe581ffb5429d344",
+      "runtime_identity": {
+        "commit": "df769da4994bd1ac09cebb70176b2f23cc311ed6",
+        "binary_sha256": "17716f6924297219f59a3a25d24a3b66af468b7b2f5d6bd80de22ef7e32f1d92",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "board": "m5stack-nanoc6"
+      },
+      "virtual_ap": true,
+      "virtual_ble": false,
+      "inputs": [],
+      "pcap_sha256": "4e256bff2349490ea2f9392ff54f6608add03915d9d52bb6253f84e4be003628",
+      "zip_sha256": "46f090d82c3c088b4e8ef458c9e76677d3244b17f91eb9cfba76f5cd8ff5772d",
+      "failures": [],
+      "passed": true,
+      "session_id_sha256": "14b010550d96986f9d7a0dc8e2410b3e9bc768cb70b3954daea81ce594154161"
+    },
+    "no-wifi": {
+      "checks": {
+        "wpa2_association": true,
+        "dhcp": true,
+        "icmp": true,
+        "icmp_pcap": true,
+        "advertising": true,
+        "connection": true,
+        "att_read": true,
+        "disconnect": true,
+        "single_boot_no_crash": true,
+        "firmware_binding": true,
+        "peer_configuration": true,
+        "runtime_identity": true,
+        "pcap_available": true,
+        "zip_before_stop": true,
+        "stopped_with_history": true
+      },
+      "icmp_sequences": [],
+      "ping_totals": [
+        0,
+        0
+      ],
+      "att_errors": [],
+      "serial_excerpt": [
+        "rst:0x1 (POWERON),boot:0xf (SPI_FAST_FLASH_BOOT)",
+        "I (5) boot: ESP-IDF v5.5.5 2nd stage bootloader",
+        "I (14772) wifi_prph_coex: connection established; status=0 ",
+        "I (15312) wifi_prph_coex: disconnect; reason=531 ",
+        "0packets transmitted, 0 received, 4294967295% packet loss, time 4000ms"
+      ],
+      "att_excerpt": [
+        "[ble-att] value=00 text=\"\\0\""
+      ],
+      "validation": "virtual-device validation",
+      "physical_rf": "NOT RUN",
+      "device": "nanoc6",
+      "mode": "no-wifi",
+      "firmware_sha256": "eefdd3d44e238f3c95d776a7a4b4af94ac6cf573cc041184e0c99fc811d705ff",
+      "elf_sha256": "0ba1e0038bbd6a6618dc2df6e37a841d7b904363ed8e6fe8fe581ffb5429d344",
+      "runtime_identity": {
+        "commit": "df769da4994bd1ac09cebb70176b2f23cc311ed6",
+        "binary_sha256": "17716f6924297219f59a3a25d24a3b66af468b7b2f5d6bd80de22ef7e32f1d92",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "board": "m5stack-nanoc6"
+      },
+      "virtual_ap": false,
+      "virtual_ble": true,
+      "inputs": [
+        "connect",
+        "read-uuid",
+        "disconnect"
+      ],
+      "pcap_sha256": null,
+      "zip_sha256": "95d54e5dcda1076c1f38a4b36f38ece1ef0de77dac35be031f467d19391de3cc",
+      "failures": [],
+      "passed": true,
+      "session_id_sha256": "2489294287e2a5fd11c834fc93ee69e6267b7dc9ca87c1aab658d504a3b6e080"
+    }
+  },
+  "official_idf_wpa2_station": {
+    "sdk_version": "v5.5.5",
+    "sdk_banner": "v5.5.5-dirty (unrelated BT submodule)",
+    "compiler": "esp-14.2.0_20260121",
+    "sdk_commit": "b774170ff46c393eeb5e495ea37936038d3f4f4f",
+    "wifi_libraries_commit": "22bb3517b08760ed43b889013f8a122db0d46da0",
+    "elf_sha256": "5a2d30229cda304c4f19c9c7465c6b2f86a8e96a7b2f499a9b8dc6b592f13704",
+    "image_sha256": "4dff25ebf6ece5cf3a1d8621737c754e56f419883e4ff2db07be6446a65618e3",
+    "libpp_sha256": "e31752c9ac31d9ba189700bc386a047df3f9c79d2a611ef41caa9114849d2172",
+    "serial_trace_sha256": "2d5d96b86cdf0f94150dcdafecae5fc2e3eb9342b8be9e80f592e4293398852c",
+    "pcap_sha256": "f56783db617fd49672c6ec1d3f03ee09946afb5af4cf67ba9f293e8a9687a526",
+    "ethernet_packets": 7,
+    "controller": {
+      "tx_dma": 19,
+      "rx_dma": 29,
+      "irq_acks": 47
+    },
+    "serial_excerpt": [
+      "I (896) wifi:security: WPA2-PSK, phy: bg, rsI (896) wifi:security: WPA2-PSK, phy: bg, rssi: -40, cipher(pairwise:0x3, group:0x3), pmf:0",
+      "I (1916) wifi station: got ip:<virtual-ip>",
+      "I (1916) wifi station: got ip:<virtual-ip>"
+    ],
+    "driver_path": "hal_init, hal_mac_txq_enable, wDev_ProcessFiq, hal_mac_rx_get_last_dscr executed"
+  },
+  "history": {
+    "old_runtime_mmio_trace": {
+      "status": "PARTIAL",
+      "runtime_commit": "0117a782376a7e91905c79df710de3fc90282528",
+      "runtime_binary_sha256": "5edf8c0d3c950053f3c8df13045c0952e14f76d238dee0fac76e091dcaf592ae",
+      "serial_sha256": "71dc5ff37fb39cf360917e3ef45c0ab5f32316c9eb9af2d2132415c8dbfac1e3",
+      "observation": "Official UIFlow2 v2.5.5 reached Startup with network type: WIFI. The MMIO trace used its 18 s wall budget at 0.610 s of guest time."
+    },
+    "direct_candidate_before_rebase": {
+      "validation": "virtual-device validation",
+      "runtime_commit": "04dad609e92eccd1fb85a66fb368969b7612d1a4",
+      "runtime_binary_sha256": "e05e0f2e459485e1d0a469e442beb44e5f49223e00eb8e78d8d52ccb40beb1a9",
+      "rom_sha256": "c4ee94d3a8e335da4ef5f30a8a1ebb9691e639f1c773f484e9ba721aa1557c2e",
+      "corematrix": {
+        "stock_sha256": "5771534cb16108d9333f62c2e249830f9b6e13811ece472a9f639e9371e3cf38",
+        "flash_with_factory_nvs_overlay_sha256": "a57cab7fe288e57f1ed57870d84b0dabb916fba0ca83c44b9fc8b4cd87e19da9",
+        "serial_trace_sha256": "e8954f53d71c2711f1fb52aac1a6847bb5e6c582f007401bf5574cd88319a9a4",
+        "controller": {
+          "tx_dma": "87",
+          "rx_dma": "1585",
+          "irq_acks": "1657"
+        },
+        "pcap": {
+          "sha256": "f784a7e35c396ddd2d613a437f94f0cd93b07e687b16c8c4a00a74b88d479faf",
+          "packets": 65,
+          "dhcp": [
+            [
+              "DISCOVER",
+              "OFFER",
+              "REQUEST",
+              "ACK"
+            ]
+          ],
+          "malformed_records": 0,
+          "truncated_records": 0
+        },
+        "observations": [
+          "probe request and response",
+          "open authentication and association",
+          "DISCOVER/OFFER/REQUEST/ACK",
+          "CLI observation ended at the configured 40 s wall bound"
+        ]
+      },
+      "idf_sta": {
+        "sdk_commit": "b774170ff46c393eeb5e495ea37936038d3f4f4f",
+        "wifi_libraries_commit": "22bb3517b08760ed43b889013f8a122db0d46da0",
+        "elf_sha256": "5a2d30229cda304c4f19c9c7465c6b2f86a8e96a7b2f499a9b8dc6b592f13704",
+        "image_sha256": "4dff25ebf6ece5cf3a1d8621737c754e56f419883e4ff2db07be6446a65618e3",
+        "serial_trace_sha256": "394a6d95b5317e0d20dfc04ebc89f2d72df59b40b940ed4921a7ef82b13ef26a",
+        "controller": {
+          "tx_dma": "19",
+          "rx_dma": "29",
+          "irq_acks": "47"
+        },
+        "pcap": {
+          "sha256": "f56783db617fd49672c6ec1d3f03ee09946afb5af4cf67ba9f293e8a9687a526",
+          "packets": 7,
+          "dhcp": [
+            [
+              "DISCOVER",
+              "OFFER",
+              "REQUEST",
+              "ACK"
+            ]
+          ],
+          "malformed_records": 0,
+          "truncated_records": 0
+        },
+        "observations": [
+          "HAL_MAC_ESP32AX_762_ECO3",
+          "WPA2-PSK",
+          "wifi station: got ip:<guest-ip>",
+          "hal_init, hal_mac_txq_enable, wDev_ProcessFiq, hal_mac_rx_get_last_dscr executed"
+        ]
+      }
+    },
+    "first_service_replay": {
+      "corematrix": {
+        "session_id_sha256": "5d57a1e187a43d4074bfc4c9b7afb73c85eb43621dea4b80f508b60143ddba63",
+        "device": "corematrix",
+        "firmware_sha256": "5771534cb16108d9333f62c2e249830f9b6e13811ece472a9f639e9371e3cf38",
+        "passed": false,
+        "runtime_identity": {
+          "commit": "9440d0ce83bfa8a24c76f76cf5d7d52d63887fcf",
+          "binary_sha256": "df09caef75f4d56766df46c0f203dfce4842a07bf566efdd8994334c99ad7030",
+          "rom_sha256": "c4ee94d3a8e335da4ef5f30a8a1ebb9691e639f1c773f484e9ba721aa1557c2e",
+          "board": "m5stack-corematrix"
+        },
+        "network": {
+          "status": "CONFIGURED",
+          "runtime": "esp32sim",
+          "profile": "esp32sim-sta",
+          "policy": {
+            "isolation": "emulator",
+            "egress": "deny-all",
+            "dns": "emulated"
+          },
+          "mode": "restricted",
+          "cloud_egress": {
+            "state": "disabled",
+            "reason": "operator_disabled"
+          },
+          "pcap_available": true
+        },
+        "dhcp_acks_before_program": 1,
+        "failure": "Observer sent Ctrl-C immediately after the DHCP ACK; the guest still reported disconnected. Observer then stopped on the asynchronous POST receipt while the UART program was running.",
+        "evidence_sha256": "a51b133ca5dc2ba02502156a453156de43d17a6cbf92827b7f758862f206d26b",
+        "frame_sha256": "885b8aa28f8bc2e3bca55e5502d133a2f087d2cc1f4ba71f62d156dbcf88a0d5",
+        "controller": {
+          "tx_dma": 14,
+          "rx_dma": 19,
+          "irq_acks": 33
+        },
+        "pcap": {
+          "sha256": "5960fb2f0afb5a82db9d536f93192bb979a68308bd90a33f2637efd351abd37c",
+          "packets": 6,
+          "dhcp_message_types": {
+            "ack": 1,
+            "discover": 1,
+            "offer": 1,
+            "request": 1
+          },
+          "complete_dora": 1,
+          "probe_dns": false
+        },
+        "cleanup": "stopped, history retained, worker and Flash released"
+      },
+      "nanoc6": {
+        "session_id_sha256": "1ef4b70454545e293fe30c39498c3012f0afbf45fee0f6631480c03c9010938e",
+        "device": "nanoc6",
+        "firmware_sha256": "7f7026279984787095c5a9d5a0d8dc77bcc8fa18f2c3919ef173ca7e825219b9",
+        "passed": false,
+        "runtime_identity": {
+          "commit": "9440d0ce83bfa8a24c76f76cf5d7d52d63887fcf",
+          "binary_sha256": "df09caef75f4d56766df46c0f203dfce4842a07bf566efdd8994334c99ad7030",
+          "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+          "board": "m5stack-nanoc6"
+        },
+        "network": {
+          "status": "CONFIGURED",
+          "runtime": "esp32sim",
+          "profile": "esp32sim-sta",
+          "policy": {
+            "isolation": "emulator",
+            "egress": "deny-all",
+            "dns": "emulated"
+          },
+          "mode": "restricted",
+          "cloud_egress": {
+            "state": "disabled",
+            "reason": "operator_disabled"
+          },
+          "pcap_available": true
+        },
+        "dhcp_acks_before_program": 1,
+        "failure": "Observer sent Ctrl-C immediately after the DHCP ACK; the guest still reported disconnected. Observer then stopped on the asynchronous POST receipt while the UART program was running.",
+        "evidence_sha256": "621f314ec8ae71985561c48f5b4d9572fd6c4c348dca07b4c11b1f92eb7f1ef8",
+        "pcap": {
+          "sha256": "f7869c101ba23ec61885ab29ac2e77f6a52b5b140af54a4d95b50f2105c78fff",
+          "packets": 6,
+          "dhcp_message_types": {
+            "ack": 1,
+            "discover": 1,
+            "offer": 1,
+            "request": 1
+          },
+          "complete_dora": 1,
+          "probe_dns": false
+        },
+        "cleanup": "stopped, history retained, worker and Flash released"
+      }
+    },
+    "second_service_replay": {
+      "corematrix": {
+        "session_id_sha256": "3a413cb428cf33dd94bf5b87b513d34fea46b23e343eed1263aa137acfdcbb0a",
+        "device": "corematrix",
+        "firmware_sha256": "5771534cb16108d9333f62c2e249830f9b6e13811ece472a9f639e9371e3cf38",
+        "passed": false,
+        "runtime_identity": {
+          "commit": "9440d0ce83bfa8a24c76f76cf5d7d52d63887fcf",
+          "binary_sha256": "8ecf6e7e1423fcb22bc821bdcb536f8a7e581aac32d5d6a564327b6c7057a205",
+          "rom_sha256": "c4ee94d3a8e335da4ef5f30a8a1ebb9691e639f1c773f484e9ba721aa1557c2e",
+          "board": "m5stack-corematrix"
+        },
+        "network": {
+          "status": "CONFIGURED",
+          "runtime": "esp32sim",
+          "profile": "esp32sim-sta",
+          "policy": {
+            "isolation": "emulator",
+            "egress": "deny-all",
+            "dns": "emulated"
+          },
+          "mode": "restricted",
+          "cloud_egress": {
+            "state": "disabled",
+            "reason": "operator_disabled"
+          },
+          "pcap_available": true
+        },
+        "dhcp_acks_before_program": 1,
+        "guest_markers": [
+          "NET08_STA True <virtual-ip>",
+          "NET08_DNS <virtual-ip>",
+          "NET08_NTP 48 LOCL net08ntp"
+        ],
+        "evidence_sha256": "37f653fd9bb40ec7245dac2bea7989c529a6e128c331a33f1db27eaaf171062e",
+        "frame_sha256": "f8610ca3bdce3e03e66f45721659db00008eab7b707f63bcf3bff8b017d65ab3",
+        "controller": {
+          "tx_dma": 60,
+          "rx_dma": 615,
+          "irq_acks": 667
+        },
+        "pcap": {
+          "sha256": "82c05f84fab933c57fdc5058f0e2acb457a4ef6110f2e222ae45bbabdf7231df",
+          "packets": 42,
+          "dhcp_message_types": {
+            "ack": 1,
+            "discover": 1,
+            "offer": 1,
+            "request": 1
+          },
+          "complete_dora": 1,
+          "probe_dns": false,
+          "probe_dns_verified_after_run": true
+        },
+        "failure": "The capture parser reports fully qualified DNS names with a trailing dot; the observer compared the bare name.",
+        "cleanup": "stopped, history retained, worker and Flash released"
+      },
+      "nanoc6": {
+        "session_id_sha256": "1d48bc405797ec709893258d8f6583ab60fb2486117b8e934050563b63a4eefa",
+        "device": "nanoc6",
+        "firmware_sha256": "7f7026279984787095c5a9d5a0d8dc77bcc8fa18f2c3919ef173ca7e825219b9",
+        "passed": false,
+        "runtime_identity": {
+          "commit": "9440d0ce83bfa8a24c76f76cf5d7d52d63887fcf",
+          "binary_sha256": "8ecf6e7e1423fcb22bc821bdcb536f8a7e581aac32d5d6a564327b6c7057a205",
+          "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+          "board": "m5stack-nanoc6"
+        },
+        "network": {
+          "status": "CONFIGURED",
+          "runtime": "esp32sim",
+          "profile": "esp32sim-sta",
+          "policy": {
+            "isolation": "emulator",
+            "egress": "deny-all",
+            "dns": "emulated"
+          },
+          "mode": "restricted",
+          "cloud_egress": {
+            "state": "disabled",
+            "reason": "operator_disabled"
+          },
+          "pcap_available": true
+        },
+        "dhcp_acks_before_program": 1,
+        "guest_markers": [
+          "NET08_STA True <virtual-ip>",
+          "NET08_DNS <virtual-ip>",
+          "NET08_NTP 48 LOCL net08ntp"
+        ],
+        "evidence_sha256": "680518f177bb6bbb5a8aecda3713886f2db78ce0c94c678265d829efe58b6090",
+        "pcap": {
+          "sha256": "0a8af55c6cc78161223a2c2ebcfc80bd49c6edca83aaa535f4daccafe24c02cf",
+          "packets": 42,
+          "dhcp_message_types": {
+            "ack": 1,
+            "discover": 1,
+            "offer": 1,
+            "request": 1
+          },
+          "complete_dora": 1,
+          "probe_dns": false,
+          "probe_dns_verified_after_run": true
+        },
+        "failure": "The capture parser reports fully qualified DNS names with a trailing dot; the observer compared the bare name.",
+        "cleanup": "stopped, history retained, worker and Flash released"
+      }
+    },
+    "sixth_service_replay": {
+      "corematrix_offline_save_reset": {
+        "session_id_sha256": "882ed107fc5e71afee4f982007b043e5d2be6bcb35ddc3d102bcea724b5d84af",
+        "device": "corematrix",
+        "firmware_sha256": "5771534cb16108d9333f62c2e249830f9b6e13811ece472a9f639e9371e3cf38",
+        "passed": true,
+        "runtime_identity": {
+          "commit": "df769da4994bd1ac09cebb70176b2f23cc311ed6",
+          "binary_sha256": "17716f6924297219f59a3a25d24a3b66af468b7b2f5d6bd80de22ef7e32f1d92",
+          "rom_sha256": "c4ee94d3a8e335da4ef5f30a8a1ebb9691e639f1c773f484e9ba721aa1557c2e",
+          "board": "m5stack-corematrix"
+        },
+        "network": {
+          "status": "DISABLED",
+          "runtime": "esp32sim",
+          "cloud_egress": {
+            "state": "disabled"
+          }
+        },
+        "reset": {
+          "count_before": 0,
+          "count_after": 1,
+          "reason": 12,
+          "source": "machine.reset()"
+        },
+        "guest_markers": [
+          "NET08_STA False 0.0.0.0",
+          "NET08_NVS True True"
+        ],
+        "evidence_sha256": "46ee802edce296219848377eb86b4d13bea9f3478b8f57c4f7382de4c343a9dc",
+        "frame_sha256": "f8610ca3bdce3e03e66f45721659db00008eab7b707f63bcf3bff8b017d65ab3",
+        "controller": {
+          "tx_dma": 277,
+          "rx_dma": 0,
+          "irq_acks": 277
+        },
+        "saved_nvs_sha256": "b18e934baece4d2df746d514c094d66571ed24ec1adcf2d81915447a9eacfdbc",
+        "cleanup": "stopped, history retained, worker and Flash released",
+        "evidence_bytes": 16007,
+        "captured_at": "2026-12-11T11:39:40.434115+00:00",
+        "serial_bytes": 2243,
+        "serial_sha256": "da55dc2ffd1b0af8afd30f7773dd95af1c472978f4f5a1fe7015f197e5744eb8",
+        "serial_excerpt": [
+          "rst:0x1 (POWERON),boot:0x1c (SPI_FAST_FLASH_BOOT)",
+          "NET08_SAVED",
+          "NET08_RESET_NOW",
+          "rst:0xc (SW_CPU),boot:0x1c (SPI_FAST_FLASH_BOOT)",
+          "Connecting to net08-saved ............................................................ ",
+          "[NET]: STAT_NO_AP_FOUND | [MQTT]: STANDBY"
+        ]
+      },
+      "saved_precedence_failure": {
+        "reason": "The runner initially compared the unpadded uploaded SHA to the admitted Flash SHA.",
+        "uploaded_bytes": 16773120,
+        "uploaded_sha256": "d44a60d5de8180a91e6446d984b180f3c2f40c1122640389c77f406fa52d5f74",
+        "canonical_flash_sha256": "cb6f8cad09f3f646795a32e8b9d210aa3311fadd43a25d701411bc1eb9b2692b",
+        "canonical_flash_bytes": 16777216
+      }
+    },
+    "fifth_service_replay": {
+      "offline_lp_aon_write": {
+        "session_id_sha256": "44e09510cc68397c16d5970b2034febafb4c03e16a856951679ef6e0aa4088be",
+        "device": "corematrix",
+        "firmware_sha256": "5771534cb16108d9333f62c2e249830f9b6e13811ece472a9f639e9371e3cf38",
+        "passed": false,
+        "runtime_identity": {
+          "commit": "9440d0ce83bfa8a24c76f76cf5d7d52d63887fcf",
+          "binary_sha256": "8ecf6e7e1423fcb22bc821bdcb536f8a7e581aac32d5d6a564327b6c7057a205",
+          "rom_sha256": "c4ee94d3a8e335da4ef5f30a8a1ebb9691e639f1c773f484e9ba721aa1557c2e",
+          "board": "m5stack-corematrix"
+        },
+        "network": {
+          "status": "DISABLED",
+          "runtime": "esp32sim",
+          "cloud_egress": {
+            "state": "disabled"
+          }
+        },
+        "failure": "Timed out waiting for booted_with_saved_ssid",
+        "evidence_sha256": "c7906d74b05f2451933f15f838e11f7fd8a0c116cab903bf22f13722665ee7a1",
+        "frame_sha256": "f8610ca3bdce3e03e66f45721659db00008eab7b707f63bcf3bff8b017d65ab3",
+        "controller": {
+          "tx_dma": 0,
+          "rx_dma": 0,
+          "irq_acks": 0
+        },
+        "cleanup": "stopped, history retained, worker and Flash released",
+        "guest_progress_after_lp_aon_write": {
+          "schema_version": 1,
+          "source": "runtime",
+          "kind": "retired_instructions",
+          "value": 762061370,
+          "cores": [
+            {
+              "id": 0,
+              "retired": 762061370
+            }
+          ],
+          "virtual_time_ns": 103040000000,
+          "reset_count": 0,
+          "last_reset_reason": null
+        },
+        "serial_sha256": "d913de936d1ef4a8d07ef77fa262bacab94aad101e02f37ad24c2027baae34ec",
+        "serial_excerpt": [
+          "NET08_STA False 0.0.0.0",
+          "NET08_SAVED",
+          "NET08_RESET_LP_AON"
+        ],
+        "root_cause": "The peripheral dispatcher matched 4 KiB-aligned blocks against unaligned LP_AON register literals."
+      },
+      "late_c6_admission": "The lock changed while this diagnostic service still had the prior runtime. C6 session creation returned backend_not_ready. C6 was replayed with the matching final runtime."
+    },
+    "fourth_service_replay": {
+      "corematrix_default": {
+        "session_id_sha256": "64ab7dbb109bbbb454cf9c603494fe2fc3cb13fa3ab629c256bc08f41ff80ef0",
+        "device": "corematrix",
+        "firmware_sha256": "5771534cb16108d9333f62c2e249830f9b6e13811ece472a9f639e9371e3cf38",
+        "passed": true,
+        "runtime_identity": {
+          "commit": "9440d0ce83bfa8a24c76f76cf5d7d52d63887fcf",
+          "binary_sha256": "8ecf6e7e1423fcb22bc821bdcb536f8a7e581aac32d5d6a564327b6c7057a205",
+          "rom_sha256": "c4ee94d3a8e335da4ef5f30a8a1ebb9691e639f1c773f484e9ba721aa1557c2e",
+          "board": "m5stack-corematrix"
+        },
+        "network": {
+          "status": "CONFIGURED",
+          "runtime": "esp32sim",
+          "profile": "esp32sim-sta",
+          "policy": {
+            "isolation": "emulator",
+            "egress": "deny-all",
+            "dns": "emulated"
+          },
+          "mode": "restricted",
+          "cloud_egress": {
+            "state": "disabled",
+            "reason": "operator_disabled"
+          },
+          "pcap_available": true
+        },
+        "dhcp_acks_before_program": 1,
+        "guest_markers": [
+          "NET08_STA True <virtual-ip>",
+          "NET08_DNS <virtual-ip>",
+          "NET08_NTP 48 LOCL net08ntp"
+        ],
+        "evidence_sha256": "275e401d586d0b325260967756153a2b3e37ba314598ed84c661aa4717b9d283",
+        "frame_sha256": "f8610ca3bdce3e03e66f45721659db00008eab7b707f63bcf3bff8b017d65ab3",
+        "controller": {
+          "tx_dma": 60,
+          "rx_dma": 615,
+          "irq_acks": 667
+        },
+        "pcap": {
+          "sha256": "25ca4d2da44090bc866e303954f33c2f472c7643a13474fc6f1ffda3310bf6ae",
+          "packets": 42,
+          "dhcp_message_types": {
+            "ack": 1,
+            "discover": 1,
+            "offer": 1,
+            "request": 1
+          },
+          "complete_dora": 1,
+          "probe_dns": true,
+          "probe_ntp": {
+            "request_sha256": "5a8cae1ed4dac13d9e2d094cf2003058b0a2acffe7eb907c72678e3cfd7e2963",
+            "reply_sha256": "27bf4ca9e2c19309f7cec0e7ed351ea18d9344bafd180bfddbf32d0cdc0f8c08"
+          }
+        },
+        "cleanup": "stopped, history retained, worker and Flash released",
+        "evidence_bytes": 12628,
+        "captured_at": "2026-12-11T11:29:37.323318+00:00",
+        "boot_flash_sha256": "a57cab7fe288e57f1ed57870d84b0dabb916fba0ca83c44b9fc8b4cd87e19da9",
+        "boot_nvs_overlay_sha256": "01feba597e8c4dfc4f447f0d29000cf6607c12ffd0ee8489e596d08c57070d1c",
+        "serial_bytes": 1083,
+        "serial_sha256": "8f6159edf89dfc7dd984518f75273c6bd3d5c41836e76f383aebc7893d868860",
+        "serial_excerpt": [
+          "rst:0x1 (POWERON),boot:0x1c (SPI_FAST_FLASH_BOOT)",
+          "Connecting to esp32sim ............................................................ ",
+          "[NET]: STAT_GOT_IP | [MQTT]: DISCONNECT"
+        ]
+      },
+      "offline_machine_reset": {
+        "session_id_sha256": "a6825d35763aeb5d4dcbede5bb0b9bb9df34229120f1b761ac84cedafb554cda",
+        "device": "corematrix",
+        "firmware_sha256": "5771534cb16108d9333f62c2e249830f9b6e13811ece472a9f639e9371e3cf38",
+        "passed": false,
+        "runtime_identity": {
+          "commit": "9440d0ce83bfa8a24c76f76cf5d7d52d63887fcf",
+          "binary_sha256": "8ecf6e7e1423fcb22bc821bdcb536f8a7e581aac32d5d6a564327b6c7057a205",
+          "rom_sha256": "c4ee94d3a8e335da4ef5f30a8a1ebb9691e639f1c773f484e9ba721aa1557c2e",
+          "board": "m5stack-corematrix"
+        },
+        "network": {
+          "status": "DISABLED",
+          "runtime": "esp32sim",
+          "cloud_egress": {
+            "state": "disabled"
+          }
+        },
+        "failure": "Timed out waiting for booted_with_saved_ssid",
+        "evidence_sha256": "2f5c3b0274a1ac4d5f804da6602bcfb839c3f7e9c93f8a4e719084160ba23d0e",
+        "frame_sha256": "f8610ca3bdce3e03e66f45721659db00008eab7b707f63bcf3bff8b017d65ab3",
+        "controller": {
+          "tx_dma": 0,
+          "rx_dma": 0,
+          "irq_acks": 0
+        },
+        "cleanup": "stopped, history retained, worker and Flash released",
+        "guest_progress_after_machine_reset": {
+          "schema_version": 1,
+          "source": "runtime",
+          "kind": "retired_instructions",
+          "value": 17917911024,
+          "cores": [
+            {
+              "id": 0,
+              "retired": 17917911024
+            }
+          ],
+          "virtual_time_ns": 112760000000,
+          "reset_count": 0,
+          "last_reset_reason": null
+        },
+        "serial_sha256": "7a4cbdcc6e5e24a80273f7e92f447499ef7cbca567cb3a6e54ca45461c9e333f",
+        "serial_excerpt": [
+          "NET08_STA False 0.0.0.0",
+          "NET08_SAVED",
+          "NET08_RESET_NOW"
+        ],
+        "result_scope": "The UIFlow2 machine.reset() checkpoint did not reach a modeled reset within the observation window."
+      }
+    },
+    "third_service_replay": {
+      "corematrix_default": {
+        "session_id_sha256": "8636fceb1e755dfc74a8f1cb004265e11580542d17ba94ad99c65a7d4948d0f8",
+        "device": "corematrix",
+        "firmware_sha256": "5771534cb16108d9333f62c2e249830f9b6e13811ece472a9f639e9371e3cf38",
+        "passed": true,
+        "runtime_identity": {
+          "commit": "9440d0ce83bfa8a24c76f76cf5d7d52d63887fcf",
+          "binary_sha256": "8ecf6e7e1423fcb22bc821bdcb536f8a7e581aac32d5d6a564327b6c7057a205",
+          "rom_sha256": "c4ee94d3a8e335da4ef5f30a8a1ebb9691e639f1c773f484e9ba721aa1557c2e",
+          "board": "m5stack-corematrix"
+        },
+        "network": {
+          "status": "CONFIGURED",
+          "runtime": "esp32sim",
+          "profile": "esp32sim-sta",
+          "policy": {
+            "isolation": "emulator",
+            "egress": "deny-all",
+            "dns": "emulated"
+          },
+          "mode": "restricted",
+          "cloud_egress": {
+            "state": "disabled",
+            "reason": "operator_disabled"
+          },
+          "pcap_available": true
+        },
+        "dhcp_acks_before_program": 1,
+        "guest_markers": [
+          "NET08_STA True <virtual-ip>",
+          "NET08_DNS <virtual-ip>",
+          "NET08_NTP 48 LOCL net08ntp"
+        ],
+        "evidence_sha256": "1950c8c238690e75972c40fbb726584baa66fc827cb3d057903fc2e6447fa34d",
+        "frame_sha256": "f8610ca3bdce3e03e66f45721659db00008eab7b707f63bcf3bff8b017d65ab3",
+        "controller": {
+          "tx_dma": 60,
+          "rx_dma": 615,
+          "irq_acks": 667
+        },
+        "pcap": {
+          "sha256": "20d71961c5dd26e058cfa7ffd43a30e9633254d8d7b6fd3118f887c554134a3c",
+          "packets": 42,
+          "dhcp_message_types": {
+            "ack": 1,
+            "discover": 1,
+            "offer": 1,
+            "request": 1
+          },
+          "complete_dora": 1,
+          "probe_dns": true,
+          "probe_ntp": {
+            "request_sha256": "5a8cae1ed4dac13d9e2d094cf2003058b0a2acffe7eb907c72678e3cfd7e2963",
+            "reply_sha256": "1e36a74f5404fce63633dec9ee2c7a94b6a3aa2a6045dfce306df4c8e9f0667f"
+          }
+        },
+        "cleanup": "stopped, history retained, worker and Flash released",
+        "evidence_bytes": 12628,
+        "captured_at": "2026-12-11T10:56:18.090182+00:00",
+        "boot_flash_sha256": "a57cab7fe288e57f1ed57870d84b0dabb916fba0ca83c44b9fc8b4cd87e19da9",
+        "boot_nvs_overlay_sha256": "01feba597e8c4dfc4f447f0d29000cf6607c12ffd0ee8489e596d08c57070d1c",
+        "serial_bytes": 1083,
+        "serial_sha256": "3323f44858509523186e78c21090899402b1caa5e7c09e4a74c0f80859161ba5",
+        "serial_excerpt": [
+          "rst:0x1 (POWERON),boot:0x1c (SPI_FAST_FLASH_BOOT)",
+          "Connecting to esp32sim ............................................................ ",
+          "[NET]: STAT_GOT_IP | [MQTT]: DISCONNECT"
+        ]
+      },
+      "offline_timer_reset": {
+        "session_id_sha256": "24efd0560bb3a2f77a8bd6094d76fd7b465c9e94cfb773e0d7a6dd57ec8ebe83",
+        "device": "corematrix",
+        "firmware_sha256": "5771534cb16108d9333f62c2e249830f9b6e13811ece472a9f639e9371e3cf38",
+        "passed": false,
+        "runtime_identity": {
+          "commit": "9440d0ce83bfa8a24c76f76cf5d7d52d63887fcf",
+          "binary_sha256": "8ecf6e7e1423fcb22bc821bdcb536f8a7e581aac32d5d6a564327b6c7057a205",
+          "rom_sha256": "c4ee94d3a8e335da4ef5f30a8a1ebb9691e639f1c773f484e9ba721aa1557c2e",
+          "board": "m5stack-corematrix"
+        },
+        "network": {
+          "status": "DISABLED",
+          "runtime": "esp32sim",
+          "cloud_egress": {
+            "state": "disabled"
+          }
+        },
+        "failure": "Timed out waiting for booted_with_saved_ssid",
+        "evidence_sha256": "cc0c6fa1058a99f25f0d1df1823df5df516fc9e42f52855e69a0addfdd65ab64",
+        "frame_sha256": "f8610ca3bdce3e03e66f45721659db00008eab7b707f63bcf3bff8b017d65ab3",
+        "controller": {
+          "tx_dma": 0,
+          "rx_dma": 0,
+          "irq_acks": 0
+        },
+        "cleanup": "stopped, history retained, worker and Flash released",
+        "serial_sha256": "c73c99c1a8364c0005147ba2b703d8c98ae12ea5976f6371473cee247ce634c7",
+        "serial_excerpt": [
+          "NET08_STA False 0.0.0.0",
+          "NET08_SAVED",
+          "NET08_RESET_ARMED"
+        ],
+        "result_scope": "NVS save succeeded. The scheduled timer callback did not produce the required new boot and readback markers."
+      }
+    }
+  },
+  "not_run": [
+    "physical hardware and RF",
+    "CoreMatrix BLE",
+    "CoreMatrix browser Wi-Fi",
+    "CoreMatrix official cloud pairing"
+  ]
+}
