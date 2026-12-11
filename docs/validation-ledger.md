@@ -6495,3 +6495,17 @@ MODE SENSE 和原版 UIFlow2 默认路由在同一运行时复验通过。重放
 会话零复位并释放租约。
 
 [同会话固件、运行时、CRC、回调及清理证据](evidence/2026-12-11-tab5-accuracy/review-fix-summary.json)
+
+## 2026-12-12 NET-08 Core P4X A172 与经典 STA
+
+原生 Device Service 虚拟设备验证使用 esp32sim `81ab63e2`。Core P4X
+UserDemo `858b1c21…` 通过所选 A172 重建镜像 `4f480808…` 完成 G42
+复位、CMD52/53、来宾 SDIO 中断接收和原版扫描。官方 Arduino 示例加入 DNS/SNTP
+探针后通过 STA、DHCP、DNS 和 48 字节 SNTP 往返。去掉模块与显式关网负控通过。
+Tab5 UIFlow2 v2.5.5 的原有 ESP-Hosted 默认 STA 完成 DHCP 与虚拟 DNS。
+
+TimerCamera 官方 Arduino STA 示例通过 DHCP、DNS 和 SNTP，保存 Flash 的两次
+冷启动复验保持 NVS 摘要一致，关网未关联。TimerCam v1.2 原版在相机探测报
+`0x20004`，TimerCamRTSP v1.0 原版在 STA 前 panic。M5Stick 与 StickT2
+工厂镜像启动通过，板型匹配的公开 STA 样本仍待取得。
+[逐会话哈希、复现命令及关闭负控](evidence/2026-12-12-net08-a172-classic/README.md)

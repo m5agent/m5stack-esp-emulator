@@ -14530,6 +14530,11 @@ class DeviceService:
     def _native_session_network(self, spec, native_board, network_features, payload, uiflow_startup):
         requested_network = payload.get("network")
         default_native_station = False
+        if spec.id == "corep4x" and requested_network is not None:
+            if native_board.coprocessor != "a172":
+                raise ServiceError("network_not_supported", "Core P4X Wi-Fi requires runtime_variant=a172", 409)
+            if not native_board.supports_default_station(network_features):
+                raise ServiceError("network_not_supported", "Core P4X A172 Wi-Fi requires the pinned runtime", 409)
         if spec.id == "corematrix" and requested_network and not native_board.supports_default_station(network_features):
             raise ServiceError("network_not_supported", "network is unavailable on CoreMatrix esp32sim", 409)
         restricted_supported = "net-restricted" in network_features

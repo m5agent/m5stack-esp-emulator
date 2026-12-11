@@ -1,7 +1,7 @@
 {
   "repository": "https://github.com/m5agent/esp32sim.git",
-  "ref": "34b906aac13746f58440e2ad27d3a2b67a12da5c",
-  "commit": "34b906aac13746f58440e2ad27d3a2b67a12da5c",
+  "ref": "b5a2d1b75479f1c52f79df804f78782b4be37446",
+  "commit": "b5a2d1b75479f1c52f79df804f78782b4be37446",
   "roms": {
     "esp32s3_rev0_rom.elf": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
     "esp32p4_rev0_rom.elf": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
@@ -111,6 +111,18 @@
     "usb-otg-cdc",
     "sticks3-monitor-probe",
     "tab5-usb-msc",
-    "s3-ble-link-layer"
-  ]
+    "s3-ble-link-layer",
+    "corep4x-a172"
+  ],
+  "corep4x_a172": {
+    "module": "a172",
+    "version": "2.12.9",
+    "image_origin": "esp-hosted-rebuild",
+    "files": {
+      "flash": {
+        "path": "corep4x-a172-2.12.9.bin",
+        "sha256": "4f480808ff63260cb2c9c29be98cbdd4877057ef24c8831628ca923f69df3e00"
+      }
+    }
+  }
 }

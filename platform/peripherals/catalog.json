@@ -447,12 +447,14 @@
         "session-virtual-wifi",
         "session-virtual-ble"
       ],
-      "data_plane": "Tab5 esp32sim couples P4 SDMMC slot 1 to the C6 SDIO slave. The default sidecar carries Wi-Fi association, DHCP and IP. Opt-in Hosted HCI reaches the C6 BLE controller and session-local virtual air. The pinned 2.12.6 build with BLE modem sleep disabled advertises, connects and serves a characteristic. The official 1.4.1 image answers 98TAB5 HCI Reset and LE Scan Enable.",
+      "data_plane": "Tab5 esp32sim couples P4 SDMMC slot 1 to the C6 SDIO slave. The default sidecar carries Wi-Fi association, DHCP and IP. Opt-in Hosted HCI reaches the C6 BLE controller and session-local virtual air. The pinned 2.12.6 build with BLE modem sleep disabled advertises, connects and serves a characteristic. The official 1.4.1 image answers 98TAB5 HCI Reset and LE Scan Enable. Core P4X uses the same co-simulation with optional A172 on its own slot 1 GPIO matrix wiring. UserDemo scans and the Arduino STA probe completes DHCP, DNS and SNTP through the 2.12.9 rebuilt image.",
       "blocker": "The official 2.12.6 image misses LE receive windows with modem sleep enabled. BLE HID pairing and input, M5TabOS and UIFlow2 Bluetooth are unqualified.",
       "tested_devices": [
-        "tab5"
+        "tab5",
+        "corep4x"
       ],
       "evidence": [
+        "docs/evidence/2026-12-12-net08-a172-classic/summary.json",
         "docs/validation-ledger.md#2026-12-10-原生-device-service-默认-wi-fi",
         "docs/evidence/2026-12-11-tab5-hosted-ble/summary.json",
         "docs/runtime-model-gap-register.md#tab5esp-hosted-bluetooth"
@@ -3321,7 +3323,8 @@
         {
           "id": "esp32c6-hosted",
           "model": "esp32c6-hosted",
-          "status": "planned"
+          "status": "partial",
+          "compatibility": "Optional runtime_variant=a172. Wi-Fi only."
         },
         {
           "id": "es8311",
@@ -3368,7 +3371,7 @@
         },
         {
           "model": "esp32c6-hosted",
-          "reason": "Optional C6 module and host transport are absent"
+          "reason": "A172 stock image and BLE are unqualified. Factory UserDemo exposes scan, with STA tested using the Arduino example."
         },
         {
           "model": "es8311",

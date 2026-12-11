@@ -43,6 +43,7 @@ P4_REV3_ROM_NAME = "esp32p4_rev300_rom.elf"
 COREP4X_FACTORY_SHA256 = "858b1c2194a9be201731c141ce87f4887149affef36b343cbc9761fddb278970"
 C6_ROM_NAME = "esp32c6_rev0_rom.elf"
 C61_ROM_NAME = "esp32c61_rev100_rom.elf"
+COREP4X_A172_FEATURE = "corep4x-a172"
 MAX_PCM_BYTES = 16 * 1024 * 1024
 CARDPUTER_SOFTAP_DEVICE = "cardputer-adv"
 DUAL_KMETER_BOARD = "m5stack-cores3+dual-kmeter"
@@ -69,6 +70,7 @@ class Board:
     repl: str = "uart0"
     uiflow2: bool = False
     needs_uart_dupterm: bool = False
+    coprocessor: str | None = None
 
     @property
     def control_name(self):
@@ -88,7 +90,12 @@ class Board:
         return self.chip_id in {0, 9, 13}
 
     def supports_default_station(self, features):
+        # The classic radio is shared, but these boards lack same-board STA evidence.
+        if self.name in {"m5stack-m5stick", "m5stack-stickt2"}:
+            return False
         radio = self.has_review_sta_radio or self.is_tab5 or (
+            self.coprocessor == "a172" and COREP4X_A172_FEATURE in features
+        ) or (
             self.chip_id == 0x14 and C61_STATION_FEATURE in features
         )
         return radio and "net-restricted" in features
@@ -131,7 +138,8 @@ def _load_boards():
         if native.get("variants"):
             variants[device_id] = {
                 name: replace(board, name=values.get("board", board.name),
-                              flash=values.get("flash_bytes", board.flash))
+                              flash=values.get("flash_bytes", board.flash),
+                              coprocessor=values.get("coprocessor"))
                 for name, values in native["variants"].items()
             }
     return boards, variants
@@ -244,6 +252,12 @@ def tab5_c6_asset_key(ble):
     return TAB5_BLE_SIDECARS[ble.get("sidecar_version", DEFAULT_TAB5_BLE_SIDECAR)]
 
 
+def c6_asset_key(board, ble):
+    if board.is_tab5:
+        return tab5_c6_asset_key(ble)
+    return "corep4x_a172" if board.coprocessor == "a172" else None
+
+
 @dataclass(frozen=True)
 class Installation:
     binary: Path
@@ -260,18 +274,22 @@ class Installation:
         return self.binary.with_name("esp32sim-p4") if board.is_p4 else self.binary
 
     def runtime_paths(self, board, lock, *, ble=None):
-        if not board.is_tab5:
+        key = c6_asset_key(board, ble)
+        if key is None:
             return [self.binary_for(board), self.board_rom(board)]
+        p4_roms = (P4_ROM_NAME, P4_REV3_ROM_NAME) if board.is_tab5 else (board.rom_name,)
         return [
             self.binary_for(board),
-            *(self.rom.with_name(name) for name in (P4_ROM_NAME, P4_REV3_ROM_NAME, C6_ROM_NAME)),
-            *self.tab5_c6_paths(lock, ble=ble).values(),
+            *(self.rom.with_name(name) for name in (*p4_roms, C6_ROM_NAME)),
+            *self.c6_paths(lock, key).values(),
         ]
 
-    def tab5_c6_paths(self, lock, *, ble):
-        key = tab5_c6_asset_key(ble)
+    def c6_paths(self, lock, key):
         folder = self.manifest.parent / key.replace("_", "-")
         return {role: folder / row["path"] for role, row in lock[key]["files"].items()}
+
+    def tab5_c6_paths(self, lock, *, ble):
+        return self.c6_paths(lock, tab5_c6_asset_key(ble))
 
     def board_rom(self, board):
         return self.rom if board.rom_name == ROM_NAME else self.rom.with_name(board.rom_name)
@@ -294,8 +312,9 @@ class Installation:
             rom = p4_rom_name(flash) if board.is_tab5 and flash is not None else assets[0].name
             observed = {path.name: asset_sha(path) for path in assets}
             expected = {path.name: lock["roms"][path.name] for path in assets if path.suffix == ".elf"}
-            if board.is_tab5:
-                sidecar = lock[tab5_c6_asset_key(ble)]
+            key = c6_asset_key(board, ble)
+            if key is not None:
+                sidecar = lock[key]
                 expected.update({Path(row["path"]).name: row["sha256"]
                                  for row in sidecar["files"].values()})
             if observed != expected:
@@ -314,8 +333,8 @@ class Installation:
             **({"rom": rom, "coprocessor": {"esp_hosted_version": sidecar["version"],
                  "rom_sha256": observed[C6_ROM_NAME],
                  "images_sha256": {k: row["sha256"] for k, row in sidecar["files"].items()},
-                 **{key: sidecar[key] for key in ("image_origin", "ble_modem_sleep") if key in sidecar}}}
-               if board.is_tab5 else {}),
+                 **{field: sidecar[field] for field in ("module", "image_origin", "ble_modem_sleep")
+                    if field in sidecar}}} if key is not None else {}),
         }
 
     def ready(self, board, *, ble=None):
@@ -753,15 +772,15 @@ def spawn_command(installation, board, fd, flash, *, sd=None, cam=None, mic=None
         command += ["--flash-mb", str(board.flash >> 20), "--psram-mb", str(board.psram >> 20)]
     if chip == "c61":
         command += ["--psram-mb", str(board.psram >> 20)]
-    if board.is_tab5:
+    if key := c6_asset_key(board, ble):
         lock = json.loads(LOCK.read_text())
-        sidecar = lock[tab5_c6_asset_key(ble)]
+        sidecar = lock[key]
         paths = {"rom": installation.rom.with_name(C6_ROM_NAME)}
-        paths.update(installation.tab5_c6_paths(lock, ble=ble))
+        paths.update(installation.c6_paths(lock, key))
         if any("," in str(path) for path in paths.values()):
-            raise ServiceError("backend_not_ready", "Tab5 co-processor asset paths cannot contain commas", 503)
+            raise ServiceError("backend_not_ready", "Co-processor asset paths cannot contain commas", 503)
         options = [f"{key}={path}" for key, path in paths.items()]
-        if "bb_init" in sidecar:
+        if board.is_tab5 and "bb_init" in sidecar:
             # Shim for the pinned WLAN baseband calibration routine.
             options.append(f"stub={sidecar['bb_init']}=0")
         command += ["--coproc", "c6:" + ",".join(options)]

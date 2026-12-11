@@ -347,6 +347,16 @@ Restricted mode accepts no host policy. Explicit NAT still requires
 Use trusted firmware for that existing opt-in mode. Namespace and legacy
 network fixtures require their advertised runtimes.
 
+Core P4X uses the optional A172 module when the session specifies
+`runtime_variant="a172"`. The variant requires the separately pinned
+[C6 assets](deployment.md#部署-esp32sim-设备服务) and defaults to restricted STA.
+Omitting the variant leaves the module absent and rejects Wi-Fi requests.
+With the module attached, `network: null` leaves the SDIO device attached
+and disables the virtual access point.
+
+TimerCamera defaults to restricted STA. M5Stick and StickT2 start with Wi-Fi
+off when the request omits `network`.
+
 NanoC6 and Nesso N1 also accept `network={"profile":"esp32sim-softap",
 "mode":"restricted","ssid":"guest-ap","psk":"example-pass"}` on the
 same pinned runtimes. The emulator station joins the guest's access point.

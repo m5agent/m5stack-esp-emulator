@@ -36,11 +36,16 @@
 
 | 目标 | 缺口 | 关闭条件 |
 | --- | --- | --- |
-| Core P4X | 标准配置无无线模块。选配的 C6 及板级 SDIO/复位/ESP-Hosted 未接入。 | 绑定正确的选配模块固件及 P4↔C6 数据路径，复验官方固件与关闭负控 |
+| Core P4X | 选配 A172 的 ESP-Hosted 2.12.9 重建镜像通过槽位 1 SDIO、复位及 STA。原版 UserDemo 验到扫描，无连接入口。 | 取得厂配 A172 镜像，并用可配置 STA 的匹配原版复验。 |
+| M5Stick、StickT2 | 原厂应用已启动，缺少验证对应板型 STA 的公开样本。 | 使用同型号固件实测 DHCP、DNS 和关闭负控。 |
+| TimerCamera legacy SCCB | TimerCam v1.2 和 TimerCamRTSP v1.0 的旧探测访问 `0x00`、`0x01` 后便向 `0x01` 发送寄存器索引 `0x02`，未到 OV3660 的 `0x3c`，两者均报 `0x20004`。同板官方 Arduino STA 示例从 `0x3c` 读到 `0x3660` 并完成默认 STA。旧 ESP-IDF 控制器兼容缺口已复现，具体 FIFO、NACK 和 STOP/IRQ 的时序尚待定位。 | 对照旧驱动的 NACK 与完成中断，确认空地址探测继续到 `0x3c`，两份原版镜像分别复验相机初始化和 STA。 |
 | CardputerZero | CM0 有 Wi-Fi。该设备仍是独立 Linux 目标，主服务未接入；既有以太网验证不覆盖无线。 | 通过 Linux 原驱动和虚拟无线数据面获取租约，完成同会话证据 |
 
 Tab5 的原生默认 STA 使用板载 C6 的 ESP-Hosted SDIO。该结果只覆盖本次
 基本联网，其他 P4 外设及 Tab5 整机覆盖仍见 TAB5-01。[样本与边界](evidence/2026-12-10-default-wifi/README.md)。
+[A172 和经典设备复验](evidence/2026-12-12-net08-a172-classic/README.md)记录固定镜像、关闭负控与保留的早期失败。
+TimerCamRTSP v1.0 的 `LoadProhibited` 是探测失败后的固件错误处理。该镜像在
+`0x400d1367` 从空 sensor 指针读取偏移 `0x74`，触发地址 `0x00000074` 的异常。
 
 ## NET-09 · 原生 UIFlow2 云端
 

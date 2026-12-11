@@ -5953,6 +5953,7 @@ components:
             Explicit esp32sim board or Flash variant from the device's
             runtimes.esp32sim.variants. CoreS3 dual-kmeter attaches the
             modeled MBUS Dual Kmeter at I²C address 0x11.
+            Core P4X a172 attaches the optional ESP32-C6 SDIO Wi-Fi module.
         ble:
           $ref: "#/components/schemas/C6BleExecution"
         wifi_monitor_fixture:

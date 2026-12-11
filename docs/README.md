@@ -21,6 +21,7 @@
 | 本地服务安装 | [部署与运行时资产](deployment.md) · [macOS 托管 Linux 审核 Worker](macos-linux-review-worker.md) |
 | 创建会话、输入、取帧和取证 | [Device Service API](device-service-api.md) · [OpenAPI](device-service.openapi.yaml) · [后端迁移](esp32sim-migration.md) · [Arduino 文档和库缺陷](arduino-docs-defects-2026-11-27.md) · [虚拟设备功能测试](device-functional-test-workflow.md) |
 | 默认虚拟 Wi-Fi | [设备审计与验证](evidence/2026-12-10-default-wifi/README.md) · [UIFlow2 云端出站](evidence/2026-12-10-native-uiflow-cloud/README.md) |
+| 复验 Core P4X A172 与经典 STA | [SDIO、Wi-Fi 样本与关闭负控](evidence/2026-12-12-net08-a172-classic/README.md) |
 | 复验 Tab5 ESP-Hosted BLE | [SDIO HCI、GATT 和默认 Wi-Fi](evidence/2026-12-11-tab5-hosted-ble/README.md) |
 | 复验 Tab5 动态 I²C | [来宾读回、总线证据与夹具](evidence/2026-12-11-tab5-native-board-state/README.md) |
 | 复验 Tab5 原版 98TAB5 与 M5TabOS | [冷启动、DSI、触摸和 FAT16 证据](evidence/2026-12-11-tab5-stock-98tab5-m5tabos/README.md) |
