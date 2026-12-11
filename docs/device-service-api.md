@@ -331,6 +331,11 @@ and can require guest-side Wi-Fi setup.
 For an alternate virtual SSID and optional WPA2 password, send
 `network={"profile":"esp32sim-sta","mode":"restricted","ssid":"example","psk":"example-pass"}`.
 The same values are used for the AP and eligible UIFlow2 session settings.
+If stock UIFlow2 tries a saved SSID that the virtual AP does not advertise,
+the guest cannot associate or obtain a DHCP lease. This also applies to
+CoreMatrix. Keep the saved settings by configuring a virtual AP with the
+matching SSID and password, or start a new session from the unmodified stock
+image with blank factory Wi-Fi settings to use the default AP.
 Restricted mode accepts no host policy. Explicit NAT still requires
 `network={"profile":"esp32sim-sta","policy":{"isolation":"trusted-host"}}`.
 Use trusted firmware for that existing opt-in mode. Namespace and legacy

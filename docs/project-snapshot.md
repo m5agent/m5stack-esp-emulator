@@ -53,7 +53,7 @@
 | StickC Plus2 (`stickc-plus2`) | ESP32-PICO-V3-02 | `qemu-esp32lx6` | `partial` | `2026-10-29` / `native-display-buttons-imu-rtc-pass` | Device-local display, A/B/PWR, MPU6886 vectors and RTC real-I2C write/read/tick passed. Audio, IR/LED, battery ADC, power hold/wake and broader peripheral behavior remain open. |
 | Tab5 (`tab5`) | ESP32-P4NRW32 | `esp-emulator-native` | `partial` | `2026-10-22` / `display-touch-rs485-pass-peripherals-partial` | SC2356 MIPI CSI-2 controller/frame path missing from esp-emu 0.50.0; ES8388/ES7210 I2S register and PCM endpoints missing from esp-emu 0.50.0; ESP32-P4 USB Host initializes on esp-emu 1.1.0. Endpoint attachment and transfers remain unverified.; Tab5 ST7123 touch is currently a firmware GDB mailbox rather than an I2C chip model; Tab5 SDIO storage is not wired to a host block backend; Tab5 INA226 register preload reaches Power as 8000 mV/1248 mA/87%, direct machine.I2C write/read reaches RX8130 registers, and PI4IOE CHG_STAT/CHG_EN reach Power.isCharging() in both charging and discharging scenarios, but RTC progression, dynamic I2C/time injection and IP2326 analog current/termination behavior remain partial; BMI270 identity also remains partial |
 | Chain Captain (`chain-captain`) | ESP32-S3R8 | `esp32sim-esp32s3` | `partial` | `unknown` / `unknown` | On-board peripheral qualification beyond the UserDemo startup path requires device-local probes.; IR and analog audio paths lack device-local validation. |
-| CoreMatrix (`corematrix`) | ESP32-C61HR8 | `esp32sim-esp32c61` | `partial` | `unknown` / `unknown` | Wi-Fi/BLE 数据面与硬件 RF 未验证。; 原生来宾已验证 microSD、BMI270 中断与唤醒、数字蜂鸣器和 PM1。浏览器的存储、音频及断电重启尚未验收。 |
+| CoreMatrix (`corematrix`) | ESP32-C61HR8 | `esp32sim-esp32c61` | `partial` | `unknown` / `unknown` | 原生 STA 已通过虚拟 AP。BLE、硬件 RF 和浏览器联网待验证。; 原生来宾已验证 microSD、BMI270 中断与唤醒、数字蜂鸣器和 PM1。浏览器的存储、音频及断电重启尚未验收。 |
 | Core P4X (`corep4x`) | ESP32-P4NRW32X | `esp32sim-esp32p4` | `partial` | `unknown` / `unknown` | EMAC DMA and PHY link are absent; Optional C6 module and host transport are absent; I2S PCM and codec audio are absent; SDMMC media path is absent; USB host controller and endpoints are absent; CSI and JPEG paths are absent; IR board routing and waveform input are unverified; Board power-button state machine is absent; I/O expander coverage is limited to factory startup |
 | Fire v2.6 (`fire-v26`) | ESP32-D0WDQ6-V3 | `esp32sim-esp32lx6` | `partial` | `unknown` / `unknown` | 无登记 blocker |
 | M5GO v2.6 (`m5go-v26`) | ESP32-D0WDQ6-V3 | `esp32sim-esp32lx6` | `partial` | `unknown` / `unknown` | 无登记 blocker |
@@ -195,7 +195,7 @@
 
 - `tests/`：`202` 个可执行 Python 测试文件，分布在 `99` 个目录；`253` 个 evidence JSON。
 - `patches/`：`17` 个补丁组，`386` 个 patch 文件。
-- 文档：`816` 个 Markdown 页面；除本生成页外共 `89951` 行。
+- 文档：`816` 个 Markdown 页面；除本生成页外共 `89956` 行。
 
 ## 文档与测试
 
