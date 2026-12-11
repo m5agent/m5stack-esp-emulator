@@ -49,7 +49,7 @@ runtime names. Legacy examples in this document describe those older versions.
 | --- | --- |
 | `uiflow_startup` | [Pinned stock UIFlow2 cloud startup](#official-uiflow2-cloud-startup) |
 | `network.profile` | Native station, supported SoftAP, `review-sta` and the [board-scoped fixtures](#native-sticks3-provisioning-and-papercolor-unified-profiles). Legacy selectors return a field-specific 409, including `nanoc6-hci-ble` and `nesso-unified`. |
-| `ble` | Native ESP32-C6 link-layer sessions with the pinned BLE feature. Use the native BLE input and reports on NanoC6. |
+| `ble` | Native link-layer sessions with the pinned BLE feature on NanoC6, CoreS3 and StickS3. Tab5 uses a pinned C6 sidecar. |
 | `wifi_monitor_fixture` | 409. The independent `monitor-probe` QOM input applies to the pinned StickS3 image in an offline session. |
 | `runtime_env` or `device_identity` | 409 for overrides or explicit identity selectors. |
 | `nvs` | 409 for custom images except the exact saved StopWatch fixture on its pinned `review-sta` firmware. The service can generate its own UIFlow2 and review station overlays. |
@@ -79,9 +79,10 @@ Stopping with `purge=0&retain_flash=1` requests a final export and checks it
 against the modeled Flash size before retaining it. Check `flash_retained`
 in the stop receipt. Export errors appear under `flash.retention_error`.
 
-Include `"ble": {}` on a native ESP32-C6 session with `c6-ble-link-layer`
-or a Tab5 session with `tab5-hosted-ble`. On Tab5, the option selects the official
-M5Burner ESP-Hosted 2.12.6 image with BLE modem sleep enabled and guest HCI over SDIO.
+Include `"ble": {}` on native NanoC6 with `c6-ble-link-layer`, CoreS3 or
+StickS3 with `s3-ble-link-layer`, or Tab5 with `tab5-hosted-ble`. On Tab5, the
+option selects the official M5Burner ESP-Hosted 2.12.6 image with BLE modem
+sleep enabled and guest HCI over SDIO.
 The service selects from the request, independently of any C6 image bundled
 with the uploaded P4 firmware.
 For 98TAB5 1.3.0, use `"ble": {"sidecar_version": "1.4.1"}`. The official
@@ -98,17 +99,20 @@ image SHA-256, and BLE image origin. Official 2.12.6 reports
 on SDIO.
 Set `"ble": {"active_scan": true}` to make the virtual central request scan
 responses. BLE is off when the field is omitted. The isolated virtual peer
-exchanges link-layer frames with the modeled C6 radio.
+exchanges link-layer frames with the modeled radio.
 
 Send `{"kind":"ble","action":"connect"}` to the session input endpoint.
+On CoreS3 and StickS3, send `{"kind":"ble","action":"subscribe-hid"}` after
+connection to find the HID service and subscribe to its input report. The BLE
+events property reports the subscription and received notification bytes.
 The optional `read-uuid` action takes `service` and `characteristic` 128-bit
-UUIDs. After the peripheral connects, `{"kind":"ble","action":"encrypt-test-bond"}`
-starts Link Layer encryption with the public NanoC6 fixture bond. Wait for
+UUIDs. With a C6 controller, `{"kind":"ble","action":"encrypt-test-bond"}` starts
+Link Layer encryption with the public NanoC6 fixture bond after connection. Wait for
 `[ble-encryption] started` before submitting `read-uuid` for an encrypted read.
 Setting `"mismatch": true` selects a different LTK for a MIC-failure check.
 `disconnect` sends a Link Layer termination command. `central-stop`
 suspends peer transmission to exercise guest supervision timeout. Read the
-latest 128 air observations with
+recent air observations with
 `GET /sessions/{session_id}/qom?path=/machine/soc/ble&property=events`.
 The same node reports `dropped`, the cumulative count of older events omitted
 from the ring. Input acknowledgement confirms command submission. Check the

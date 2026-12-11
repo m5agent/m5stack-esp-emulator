@@ -1,0 +1,61 @@
+{
+  "mode": "nimble",
+  "device": "cores3",
+  "input_sha256": "ac5f6af8ee460d271e67d830d410dc83e391fb25059c4435c8066ab7a57cbac0",
+  "status": "PASS",
+  "flash_sha256": "ac5f6af8ee460d271e67d830d410dc83e391fb25059c4435c8066ab7a57cbac0",
+  "advertising": "[ble-air] hus=98125 channel=37 type=ADV_IND service=4fafc201-1fb5-459e-8fcc-c5c9c331914b flags=0x06",
+  "connected": "[ble-state] connected interval_us=30000 csa=1",
+  "att": "[ble-att] value=48656c6c6f20576f726c642073617973204e65696c text=\"Hello World says Neil\"",
+  "att_exchange": [
+    [
+      "central",
+      "060100ffff00284b9131c3c9c5cc8f9e45b51f01c2af4f"
+    ],
+    [
+      "air",
+      "070e001000"
+    ],
+    [
+      "central",
+      "080e0010000328"
+    ],
+    [
+      "air",
+      "09150f00021000a8261b3607eaf5b78846e1363e48b5be"
+    ],
+    [
+      "central",
+      "0a1000"
+    ],
+    [
+      "air",
+      "0b48656c6c6f20576f726c642073617973204e65696c"
+    ]
+  ],
+  "disconnect": "[ble-state] disconnected advertising_resumed hus=1080000",
+  "guest_markers": [
+    "server: advertising",
+    "server: connect status=0",
+    "server: disconnected reason=531"
+  ],
+  "serial.json_sha256": "b6ca4d142fd25f80f4cb461dec26fd97ac05bba2e7730a98c2f19ace1a010291",
+  "events.json_sha256": "2ef3470c1b74d33bb63e9ac9ccfdec08f51be4f3bf3c915b0fc9beae5b323a8c",
+  "frame.png_sha256": "57580743a08a3f4ebdf57240cbcc997002ef63b7234531f946127f1495973f43",
+  "session.zip_sha256": "b556dbe8601168686f28b833d21481b864f2aee4c02feec2a2fdb1e22b540ca7",
+  "cleanup": "stopped",
+  "runtime": {
+    "commit": "c727cfd6139aaa5fc4399ad4d56b040844c8629e",
+    "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+    "binary_sha256": "d69557918d8bfe047709ce467d191ca830cb3bde0a0c46cb79ac9d0f68a27d3a",
+    "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+    "board": "m5stack-cores3"
+  },
+  "validation": "virtual-device validation",
+  "date": "2026-12-11",
+  "esp_idf_commit": "735507283d5b2f9fb363a1901172dbd9e847945d",
+  "elf_sha256": "dc48298a3412ac1f7e94e72a64e9aae0d09bda50a6b0d6e2fa90f825af09dfb8",
+  "guest_hci": [
+    "I (302) NimBLE: ogf=0x08, ocf=0x0022, hci_err=0x21A : BLE_ERR_UNSUPP_REM_FEATURE (Unsupported Remote Feature / Unsupported LMP Feature)"
+  ]
+}

@@ -134,6 +134,15 @@
     "not-applicable"
   ],
   "models": {
+    "ble-link-s3": {
+      "kind": "ble",
+      "interface": "soc-mmio",
+      "capabilities": [],
+      "status": "simulated",
+      "injection": ["Virtual central legacy BLE link-layer PDUs"],
+      "data_plane": "The original S3 controller schedules RWBLE events and transfers advertising and data PDUs through guest exchange-memory descriptors and interrupt source 8. An isolated central exchanges plaintext ATT and receives guest HID notifications.",
+      "tested_devices": ["cores3", "sticks3"]
+    },
     "ble-advertising-c6": {
       "kind": "ble",
       "interface": "soc-mmio",
@@ -2211,6 +2220,7 @@
         "https://docs.m5stack.com/en/core/StickS3"
       ],
       "components": [
+        {"id": "ble-link", "model": "ble-link-s3", "qom_path": "/machine/soc/ble", "compatibility": "Opt-in esp32sim BLE session with one legacy LE 1M peripheral link and default ATT MTU"},
         {
           "id": "pmic",
           "model": "m5pm1",
@@ -2352,6 +2362,7 @@
         "https://docs.m5stack.com/en/core/CoreS3"
       ],
       "components": [
+        {"id": "ble-link", "model": "ble-link-s3", "qom_path": "/machine/soc/ble", "compatibility": "Opt-in esp32sim BLE session with one legacy LE 1M peripheral link and default ATT MTU"},
         {"id": "port-a-roller485", "model": "unit-roller485", "bus": "port-a", "compatibility": "Optional native session attachment"},
         {"id": "port-a-roller485-lite", "model": "unit-roller485-lite", "bus": "port-a", "compatibility": "Optional native session attachment"},
         {"id": "port-a-rollercan", "model": "unit-rollercan", "bus": "port-a", "compatibility": "Optional native session attachment"},

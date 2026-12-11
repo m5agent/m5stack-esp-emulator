@@ -3251,9 +3251,11 @@ paths:
         endpoints and reports guest duration after one contact, five moves,
         and release are consumed by the guest. The same timeout code covers
         missing drag readback.
-        C6 esp32sim sessions created with ble accept kind=ble. Read-uuid takes
-        service and characteristic 128-bit UUID strings. Encrypt-test-bond
-        starts Link Layer encryption with the public NanoC6 test bond.
+        Native C6, CoreS3, StickS3 and Tab5 esp32sim sessions created with
+        ble accept kind=ble. On CoreS3 and StickS3, subscribe-hid discovers
+        and subscribes to a HID input report characteristic. Read-uuid takes
+        service and characteristic 128-bit UUID strings. On C6 controllers,
+        encrypt-test-bond starts Link Layer encryption with the public NanoC6 test bond.
         Optional mismatch=true selects the wrong-key fixture. An accepted input is
         queued for the virtual central. Read the observed exchange with GET
         qom, path=/machine/soc/ble and property=events.
@@ -4481,7 +4483,7 @@ components:
               required: [admission, interface]
               properties:
                 admission: {enum: [eligible, backend_unavailable]}
-                interface: {enum: [native-c6, esp-hosted-sdio]}
+                interface: {enum: [native-c6, esp-hosted-sdio, native-s3]}
                 sidecar_versions:
                   description: Admission of each pinned Tab5 BLE sidecar.
                   type: object
@@ -5993,8 +5995,8 @@ components:
       type: object
       additionalProperties: false
       description: >-
-        Enable the ESP32-C6 original controller with an isolated virtual LE 1M
-        radio on esp32sim. Tab5 uses the C6 sidecar over ESP-Hosted SDIO and
+        Enable the original C6 or S3 controller with an isolated virtual LE 1M
+        radio on NanoC6, CoreS3 and StickS3. Tab5 uses the C6 sidecar over ESP-Hosted SDIO and
         requires a pinned BLE sidecar image. Omit ble to disable it.
         Bad fields return 400 invalid_ble. Unsupported board/runtime builds
         return 409 not_supported_on_runtime. Missing or mismatched Tab5 BLE
@@ -6850,8 +6852,8 @@ components:
         ble:
           $ref: "#/components/schemas/C6BleExecution"
           description: >-
-            Echo of the opt-in BLE link-layer configuration for esp32sim C6
-            and Tab5 sessions; absent when BLE is off.
+            Echo of the opt-in BLE link-layer configuration for esp32sim C6,
+            CoreS3, StickS3 and Tab5 sessions. Absent when BLE is off.
         session_id:
           type: string
         device_id:
@@ -7537,7 +7539,7 @@ components:
           required: [kind, action]
           properties:
             kind: {const: ble}
-            action: {enum: [connect, disconnect, central-stop, read-uuid, encrypt-test-bond]}
+            action: {enum: [connect, disconnect, central-stop, read-uuid, encrypt-test-bond, subscribe-hid]}
             mismatch: {type: boolean, default: false}
             service: {type: string, pattern: '^(?:[0-9A-Fa-f]{32}|[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12})$'}
             characteristic: {type: string, pattern: '^(?:[0-9A-Fa-f]{32}|[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12})$'}

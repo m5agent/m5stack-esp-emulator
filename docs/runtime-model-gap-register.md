@@ -631,20 +631,28 @@ MemTxResult、命中region、TLB、TB恢复元数据与双核IRQ/复位时序，
 
 | 字段 | 当前值 |
 | --- | --- |
-| 状态 | `PARTIAL`（esp32sim 已验原版 Evil-StickS3 单帧 Probe Sniffing，其他收发、PM1 IAP、USB CDC 及 BLE HID 路径开放） |
+| 状态 | `PARTIAL`（esp32sim 已验原版 Evil-StickS3 单帧 Probe Sniffing 和 AirMouseS3 BtnA HID。BLE Data Length Update、配对、加密 ATT、IMU、其它 Wi-Fi 收发、PM1 IAP 与 USB CDC 仍开放） |
 
 下表保存 StickS3 的旧后端证据。2026-12-09 退役 QEMU 专属 TCG、VHCI hook 和 monitor 夹具条件。未验证的同固件对端功能先在 esp32sim 复验。矩阵对尚缺专用
 验收的样本返回 `PARTIAL/runtime_model_gap`，保留启动、帧和输入证据。
 固件身份以实际上传的 SHA-256 为准。
 
 2026-12-10 的 esp32sim 复验确认原版 Evil-StickS3 v1.5.1-beta 在隔离虚拟电台的单帧 Probe Request 后，用 USB Serial/JTAG 报告 `Found: m5-fixture-07` 并在画面显示同一 SSID。无注入对照保持空列表。RX DMA 已写入而应用未报告的早期失败保留在证据中。同一固件验证了 RX 头 word 0 第 31 位控制驱动的嗅探接收分支。
-AirMouseS3 v1.0 原版启动已观察到。esp32sim 的 `ble` 准入只支持 C6，StickS3 的原版 HID 配对、订阅和 BtnA 报告仍缺少执行路径。[本轮身份、对照和复现](evidence/2026-12-10-sticks3-monitor/summary.json)。
+2026-12-10 的基线观察到原版 AirMouseS3 v1.0 启动，原生 BLE 准入返回 409。
+2026-12-11 新模型通过 S3 RWBLE 调度、交换内存及中断源 8 完成原版固件广播、
+连接、HID 服务发现和 CCCD 订阅。BtnA 按下和松开产生通知
+`01000000` 和 `00000000`。CoreS3 ESP-IDF v5.5.4 NimBLE 例程在同模型上
+完成明文 ATT 读取。虚拟 central 以默认 ATT MTU 运行，仅订阅一个支持 Notify 的
+HID Report。S3 Data Length Update、配对、加密 ATT、其它内置 BLE 固件和 IMU
+操作仍待验证。
+[基线阻断](evidence/2026-12-10-sticks3-monitor/summary.json) ·
+[新路径复现](../tests/firmware/s3_ble_link/README.md)
 
 | Issue | 缺口代码与观测条件 | 模型或验证路径关闭条件 |
 | --- | --- | --- |
 | [#201](https://github.com/m5agent/m5stack-esp-emulator/issues/201) | 旧运行时停在 `FD 1A`。新原生运行时执行 PM1 I²C 升级并从 USB Serial/JTAG 采集 guest 完成标记。长按 PWR 进入 ESP32-S3 ROM 下载，短按恢复 Flash 启动。 | [原固件、坏 CRC 负控与 BOOT_OUT 复验](../tests/firmware/sticks3_pm1/evidence-summary.json)。[固定 CDC 捕获](../tests/firmware/sticks3_pm1/terminal-cdc-evidence-summary.json)把 IN 事务与 SOF 分开，采用统一虚拟时钟；8 个独立原版会话均输出完成标记。墙钟控制组仍有缺失，早期 TCG/guest 失败保留 |
 | [#202](https://github.com/m5agent/m5stack-esp-emulator/issues/202) | 旧运行时 TinyUSB 初始化失败。新原生运行时的 Bit Pirate 完成 guest 描述符枚举、CDC 控制传输和 bulk 终端交换。 | [原固件 USB 复验](../tests/firmware/sticks3_usb_otg/README.md)。HID/MSC 交换、主机模式与电气行为需单独验证 |
-| [#203](https://github.com/m5agent/m5stack-esp-emulator/issues/203) | 原版 AirMouseS3 v1.0 在 `qemu-ble / sticks3-native-hid` 经 S3 VHCI 完成配对、HID 服务发现和 BtnA 两条报告。默认 UI 矩阵未运行该专用路径，仍提示结构化缺口 | [四次原版会话、控制器计数与 NUS 回归](../tests/firmware/sticks3_native_hid/evidence-summary.json)。其他固件构建、运动输入和物理 BLE 待单独验证 |
+| [#203](https://github.com/m5agent/m5stack-esp-emulator/issues/203) | 原版 AirMouseS3 v1.0 在 `qemu-ble / sticks3-native-hid` 经 S3 VHCI 完成配对、HID 服务发现和 BtnA 两条报告。默认 UI 矩阵仍保留结构化缺口，原生 BLE 由独立用例验收 | [四次原版会话、控制器计数与 NUS 回归](../tests/firmware/sticks3_native_hid/evidence-summary.json)。其他固件构建、运动输入和物理 BLE 待单独验证 |
 | [#204](https://github.com/m5agent/m5stack-esp-emulator/issues/204) | `sticks3_wifi_monitor_not_modeled`。默认矩阵保留原判定 | [隔离夹具](../tests/firmware/sticks3_wifi_monitor/README.md)验证原版扫描及 Evil Probe Sniffing、受控 Action/QoS RX 与有界 TX 捕获。受保护帧、无界捕获与物理 RF 待验 |
 
 原厂 PM1 MCU 指令执行、物理升级与电气、USB PHY、BLE RF 和 Wi-Fi RF

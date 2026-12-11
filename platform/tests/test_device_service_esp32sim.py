@@ -527,13 +527,44 @@ class Esp32SimTests(unittest.TestCase):
             with self.assertRaises(ServiceError) as invalid:
                 runtime.parse_ble_execution(bad, board=board)
             self.assertEqual(invalid.exception.code, "invalid_ble")
-        for unsupported in (None, runtime.BOARDS["cores3"]):
+        for unsupported in (None, runtime.BOARDS["dial"]):
             with self.assertRaises(ServiceError) as mismatch:
                 runtime.parse_ble_execution({}, board=unsupported)
             self.assertEqual(mismatch.exception.code, "not_supported_on_runtime")
 
+    def test_s3_ble_is_opt_in_on_cores3_and_sticks3(self):
+        installation = runtime.Installation(Path("/asset/esp32sim"), Path("/asset/rom"), Path("/asset/manifest"))
+        for device in ("cores3", "sticks3"):
+            with self.subTest(device=device):
+                board = runtime.BOARDS[device]
+                self.assertEqual(runtime.ble_feature(board), runtime.S3_BLE_LINK_FEATURE)
+                ble = runtime.parse_ble_execution({"active_scan": True}, board=board)
+                flash = Path("/session/flash")
+                default = runtime.spawn_command(installation, board, 12, flash)
+                self.assertNotIn("--ble", default)
+                self.assertEqual(runtime.spawn_command(installation, board, 12, flash, ble=ble),
+                                 default + ["--ble", "full", "--ble-observe", "--ble-scan"])
+
+    def test_hid_command_is_only_available_in_s3_ble_sessions(self):
+        session = Esp32SimDeviceSession.__new__(Esp32SimDeviceSession)
+        session._ble_config = {}
+        request = {"kind": "ble", "action": "subscribe-hid"}
+        session.board = runtime.BOARDS["cores3"]
+        self.assertEqual(session.validate_input(request)["args"], ["subscribe-hid"])
+        with self.assertRaises(ServiceError) as invalid:
+            session.validate_input(request | {"extra": True})
+        self.assertEqual(invalid.exception.code, "invalid_input")
+        with self.assertRaises(ServiceError) as unsupported_encryption:
+            session.validate_input({"kind": "ble", "action": "encrypt-test-bond"})
+        self.assertEqual(unsupported_encryption.exception.code, "unsupported_input")
+        session.board = runtime.BOARDS["nanoc6"]
+        with self.assertRaises(ServiceError) as unsupported:
+            session.validate_input(request)
+        self.assertEqual(unsupported.exception.code, "unsupported_input")
+
     def test_c6_ble_input_requires_opt_in_and_validates_command_before_runtime(self):
         session = Esp32SimDeviceSession.__new__(Esp32SimDeviceSession)
+        session.board = runtime.BOARDS["nanoc6"]
         session._ble_config = None
         with self.assertRaises(ServiceError) as disabled:
             session.validate_input({"kind": "ble", "action": "connect"})
