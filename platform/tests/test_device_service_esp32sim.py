@@ -26,8 +26,10 @@ class Esp32SimTests(unittest.TestCase):
         webrepl = b"ws://uiflow2.m5stack.com/ws/realtime?role=device\0"
         other_transports = (
             b"wss://uiflow2.m5stack.com/ws/realtime\0"
+            b"https://uiflow2.m5stack.com/\0"
             b"mqtts://uiflow2.m5stack.com:8883\0"
             b"wss://ezdata2.m5stack.com/ws\0"
+            b"https://ezdata2.m5stack.com/api/v2/device/registerMac\0"
             b"ws://example.org/ws/realtime\0"
         )
         image = mqtt + other_transports + webrepl
