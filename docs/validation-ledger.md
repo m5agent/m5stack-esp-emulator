@@ -14,6 +14,17 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-12-11 CoreS3 原生 GATT 与 StickS3 AirMouseS3 HID
+
+Virtual-device validation。CoreS3 的 ESP-IDF v5.5.4 NimBLE 例程经原控制器广播、
+连接并回送 ATT Read Response `Hello World says Neil`。StickS3 原版 AirMouseS3 v1.0
+广播 HID UUID `0x1812`，虚拟中心完成服务与报告特征发现、CCCD 写入。按键前
+零报告，BtnA 按下和松开分别收到 `01000000` 与 `00000000`。两条路径按独立
+Device Service 会话执行。S3 配对、加密 ATT、IMU、物理 RF、真机和浏览器 WASM
+待独立验收。[复现](../tests/firmware/s3_ble_link/README.md) ·
+[CoreS3 摘要](evidence/2026-12-11-s3-ble-link/cores3-summary.json) ·
+[StickS3 摘要](evidence/2026-12-11-s3-ble-link/sticks3-summary.json)。
+
 ## 2026-12-11 Tab5 官方 2.12.6 BLE modem sleep
 
 Virtual-device validation。P4 NimBLE 探针经 SDIO 驱动官方 2.12.6 从机。

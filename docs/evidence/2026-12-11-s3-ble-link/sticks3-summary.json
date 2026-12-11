@@ -1,0 +1,86 @@
+{
+  "mode": "stock",
+  "device": "sticks3",
+  "input_sha256": "bdb567de990ef5c2a0fd113c033b259acd17e49717c9fdb5e9cc9d3776b208d8",
+  "status": "PASS",
+  "flash_sha256": "08d4806570618bc41ab73a481d6a9d7f1e95833af735dc075344427950d8a03a",
+  "advertising": "[ble-air] hus=7272500 channel=37 type=ADV_IND name=\"AirStick\" service=1812 flags=0x06",
+  "connected": "[ble-state] connected interval_us=30000 csa=1",
+  "report_handle": "0x001d",
+  "notifications_before_input": 0,
+  "reports": [
+    "01000000",
+    "00000000"
+  ],
+  "att_exchange": [
+    [
+      "central",
+      "060100ffff00281218"
+    ],
+    [
+      "air",
+      "0713001f00"
+    ],
+    [
+      "central",
+      "0813001f000328"
+    ],
+    [
+      "air",
+      "090714000215004a2a16000217004b2a18000419004c2a"
+    ],
+    [
+      "central",
+      "0819001f000328"
+    ],
+    [
+      "air",
+      "09071a00061b004e2a1c00121d004d2a"
+    ],
+    [
+      "central",
+      "041e001f00"
+    ],
+    [
+      "air",
+      "05011e0002291f000829"
+    ],
+    [
+      "central",
+      "121e000100"
+    ],
+    [
+      "air",
+      "13"
+    ],
+    [
+      "air",
+      "1b1d0001000000"
+    ],
+    [
+      "air",
+      "1b1d0000000000"
+    ]
+  ],
+  "disconnect": "[ble-state] disconnected advertising_resumed hus=9286250",
+  "guest_markers": [
+    "auto detect board:26"
+  ],
+  "serial.json_sha256": "568c07447e052cc73d1a00dcfb1574aedec330aaeb2695872f663ae8d00f3580",
+  "events.json_sha256": "a9918e4c0c404a085b18c0575eaa4373b8212ce86f84e567311c596d07cc8271",
+  "frame.png_sha256": "cf2dc5f129235e4fec6fc765aca2b108b2330b62d600b5da810841f04c5c0241",
+  "session.zip_sha256": "3e969f2f639eb73b78a4f60d6b9edcc2614fd2d3059540bc77ac6d42e618765b",
+  "cleanup": "stopped",
+  "runtime": {
+    "commit": "c727cfd6139aaa5fc4399ad4d56b040844c8629e",
+    "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+    "binary_sha256": "d69557918d8bfe047709ce467d191ca830cb3bde0a0c46cb79ac9d0f68a27d3a",
+    "service_patch_sha256": "61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7",
+    "board": "m5stack-sticks3"
+  },
+  "validation": "virtual-device validation",
+  "date": "2026-12-11",
+  "source": "https://github.com/Teapot174/AirMouseS3/releases/tag/v1.0",
+  "source_commit": "f98e61b07746ff60b5567c4c216db73243310b3f",
+  "esp_idf_version": "v4.4.7-dirty"
+}

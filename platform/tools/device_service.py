@@ -12242,8 +12242,13 @@ class Esp32SimDeviceSession(DeviceSession):
         if isinstance(payload, dict) and payload.get("kind") == "ble":
             if self._ble_config is None:
                 raise ServiceError("unsupported_input", "This session has no virtual BLE radio", 409)
-            return {"kind": "ble", "op": "ble-command", "args": esp32sim.ble_input_command(payload),
-                    "settle_seconds": 0}
+            args = esp32sim.ble_input_command(payload)
+            native_s3 = self.board.name in esp32sim.S3_BLE_BOARDS
+            if args[0] == "subscribe-hid" and not native_s3:
+                raise ServiceError("unsupported_input", "subscribe-hid requires native CoreS3 or StickS3 BLE", 409)
+            if args[0] == "encrypt-test-bond" and native_s3:
+                raise ServiceError("unsupported_input", "encrypt-test-bond requires a C6 BLE controller", 409)
+            return {"kind": "ble", "op": "ble-command", "args": args, "settle_seconds": 0}
         if (self.spec.id in KEYBOARD_BOARDS and isinstance(payload, dict)
                 and payload.get("kind") in ("key", "keyboard")):
             key = payload.get("key")
@@ -13887,9 +13892,13 @@ class DeviceService:
         ble_feature = esp32sim.ble_feature(board)
         ble = None
         if ble_feature in native_features:
-            hosted = board.is_tab5
-            ble = {"admission": "eligible", "interface": "esp-hosted-sdio" if hosted else "native-c6"}
-            if hosted:
+            interface = {
+                esp32sim.TAB5_BLE_FEATURE: "esp-hosted-sdio",
+                esp32sim.BLE_LINK_FEATURE: "native-c6",
+                esp32sim.S3_BLE_LINK_FEATURE: "native-s3",
+            }[ble_feature]
+            ble = {"admission": "eligible", "interface": interface}
+            if board.is_tab5:
                 installation = spec.esp32sim_installation
                 versions = {
                     version: ("eligible" if installation.ready(board, ble={"sidecar_version": version})

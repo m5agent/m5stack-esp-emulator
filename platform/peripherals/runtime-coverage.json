@@ -102,6 +102,16 @@
       "test": "tests/firmware/c6_coex/run_service.py",
       "evidence": "docs/evidence/2026-12-11-c6-wifi-ble-coex/summary.json"
     },
+    "cores3-native-ble-gatt": {
+      "device": "cores3",
+      "test": "tests/firmware/s3_ble_link/run_service.py",
+      "evidence": "docs/evidence/2026-12-11-s3-ble-link/cores3-summary.json"
+    },
+    "sticks3-native-ble-hid": {
+      "device": "sticks3",
+      "test": "tests/firmware/s3_ble_link/run_service.py",
+      "evidence": "docs/evidence/2026-12-11-s3-ble-link/sticks3-summary.json"
+    },
     "nanoc6-native-ble-advertising": {
       "device": "nanoc6",
       "test": "tests/firmware/esp32c6_ble_advertising/run_probe.py",
@@ -795,6 +805,8 @@
     "nanoc6-wifi-ble-coex": [
       "ble-advertising-c6"
     ],
+    "cores3-native-ble-gatt": ["ble-link-s3"],
+    "sticks3-native-ble-hid": ["ble-link-s3"],
     "nanoc6-native-ble-advertising": [
       "ble-advertising-c6"
     ],
@@ -904,6 +916,7 @@
         "sticks3-ir-rx"
       ],
       "external": [
+        "sticks3-native-ble-hid",
         "sticks3-unified",
         "sticks3-esp32sim-monitor",
         "sticks3-rtc-gpio-light-sleep",
@@ -911,6 +924,7 @@
         "sticks3-rtc-slow-clock"
       ],
       "models": [
+        "ble-link-s3",
         "m5pm1",
         "bmi270",
         "es8311",
@@ -978,6 +992,7 @@
         "cores3-aw9523-full"
       ],
       "external": [
+        "cores3-native-ble-gatt",
         "cores3-warm-reboot",
         "cores3-stock-repl",
         "cores3-native-roller",
@@ -1011,6 +1026,7 @@
         "cores3-unified"
       ],
       "models": [
+        "ble-link-s3",
         "usb-otg-cdc-s3",
         "unit-roller485",
         "unit-roller485-lite",
@@ -1631,6 +1647,7 @@
     }
   },
   "models": {
+    "ble-link-s3": {"external": ["cores3-native-ble-gatt", "sticks3-native-ble-hid"]},
     "ble-advertising-c6": {"external": ["nanoc6-native-ble-advertising", "nanoc6-wifi-ble-coex"]},
     "unit-roller485": {"external": ["cores3-native-roller", "core2-native-roller"]},
     "unit-roller485-lite": {"external": ["cores3-native-roller"]},
