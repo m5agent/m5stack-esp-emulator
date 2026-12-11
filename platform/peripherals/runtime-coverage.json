@@ -297,6 +297,11 @@
       "test": "tests/firmware/corematrix_backend_feasibility/run_stock_service.py",
       "evidence": "tests/firmware/corematrix_backend_feasibility/native-stock-summary.json"
     },
+    "corematrix-native-station": {
+      "device": "corematrix",
+      "test": "tests/firmware/corematrix_backend_feasibility/run_station_service.py",
+      "evidence": "tests/firmware/corematrix_backend_feasibility/native-station-summary.json"
+    },
     "tab5-native-board-state": {
       "device": "tab5",
       "test": "tests/firmware/tab5_native_board_state/run_service.py",
@@ -873,6 +878,9 @@
     "corematrix-native-stock": [
       "corematrix-keys",
       "corematrix-tm1680"
+    ],
+    "corematrix-native-station": [
+      "esp32c61-wifi-sta"
     ],
     "tab5-native-board-state": [
       "ina226",
@@ -1629,11 +1637,13 @@
     "corematrix": {
       "matrix": [],
       "external": [
-        "corematrix-native-stock"
+        "corematrix-native-stock",
+        "corematrix-native-station"
       ],
       "models": [
         "corematrix-keys",
-        "corematrix-tm1680"
+        "corematrix-tm1680",
+        "esp32c61-wifi-sta"
       ]
     },
     "fire-v26": {
@@ -2171,6 +2181,11 @@
       "matrix": [],
       "external": [
         "corematrix-native-stock"
+      ]
+    },
+    "esp32c61-wifi-sta": {
+      "external": [
+        "corematrix-native-station"
       ]
     },
     "es8388": {

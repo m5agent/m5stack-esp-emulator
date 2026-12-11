@@ -20,7 +20,7 @@
 | 重量 | 45.1 g |
 | 显示 | 16×16 white-led-matrix，尺寸未确认，TM1680，无触摸 |
 | 控制 | A, B, C, PWR |
-| 外设 | battery:m5pm1, charger:m5ioe1, io-expander:m5ioe1, imu:bmi270, buzzer, storage:microsd |
+| 外设 | battery:m5pm1, charger:m5ioe1, io-expander:m5ioe1, imu:bmi270, buzzer, storage:microsd, wireless:esp32c61 |
 
 ## 模拟状态
 
@@ -32,7 +32,7 @@ reference-ready：真实固件、画面和输入已打通。
 
 ## 未完成的板级数据面
 
-- Wi-Fi/BLE 数据面与硬件 RF 未验证。
+- 原生 STA 通过虚拟 AP。BLE、硬件 RF 和浏览器联网待验证。
 - 原生来宾已验证 microSD、BMI270 中断与唤醒、数字蜂鸣器和 PM1。浏览器的存储、音频及断电重启尚未验收。
 
 ## 文件

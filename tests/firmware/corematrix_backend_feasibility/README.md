@@ -11,7 +11,8 @@ python3 tests/firmware/corematrix_backend_feasibility/run_stock_service.py \
     --runtime esp32sim --firmware "$COREMATRIX_STOCK" --out-dir "$NATIVE_OUTPUT"
 ```
 
-The native test omits the runtime in its session request to check the default.
+The native test omits the runtime in its session request to check the default
+and explicitly disables Wi-Fi to check the original offline startup.
 The [summary](native-stock-summary.json) binds the guest and frame evidence
 to the accepted image, board and runtime. The hardware I²C probe explicitly
 clears the IOE1 IO4 high-impedance bit before asserting the matrix rail.
@@ -31,6 +32,55 @@ cross, nine interaction frames and the 38-pixel “Hi” layout from the
 [UIFlow2 quickstart](https://docs.m5stack.com/en/uiflow2/corematrix/program)
 against the live 3D device texture. The two user programs run in the same
 stock USB REPL session.
+
+## Native Wi-Fi STA
+
+Install the pinned runtime with `--with-c61 --with-c6`. Cache the catalog's
+official UIFlow2 v2.5.5 images under
+`platform/.cache/firmware/{corematrix,nanoc6}/uiflow2.bin`. The STA runner
+checks the exact reference image, then uses its original startup to join the
+virtual AP. It observes DHCP in the Ethernet capture and tests DNS and SNTP
+through the guest's socket API. CoreMatrix additionally checks `network: null`,
+guest NVS writes and reset, and saved settings in a subsequent default session.
+
+Start an isolated Device Service on an owned port and set
+`M5_ESP32SIM_UIFLOW_CLOUD=0` for the restricted capture. Production cloud
+admission continues to use the official image registry.
+
+```sh
+python3 tests/firmware/corematrix_backend_feasibility/run_station_service.py \
+    --base-url "$SERVICE_URL" --token-file "$TOKEN_FILE" \
+    --firmware "$COREMATRIX_255" --output "$STATION_OUTPUT"
+```
+
+For a driver-level diagnostic, build the unmodified
+[ESP-IDF station example](https://github.com/espressif/esp-idf/tree/b774170ff46c393eeb5e495ea37936038d3f4f4f/examples/wifi/getting_started/station)
+for `esp32c61` at v5.5.5, commit
+`b774170ff46c393eeb5e495ea37936038d3f4f4f`, with its pinned Wi-Fi library
+submodule `22bb3517b08760ed43b889013f8a122db0d46da0` and RISC-V GCC
+`esp-14.2.0_20260121`. From an activated SDK environment:
+
+```sh
+cp -R "$IDF_PATH/examples/wifi/getting_started/station" "$STA_SOURCE"
+cd "$STA_SOURCE"
+cat >> sdkconfig.defaults <<'EOF'
+CONFIG_ESP_WIFI_SSID="esp32sim"
+CONFIG_ESP_WIFI_PASSWORD="esp32sim-pass"
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+CONFIG_APP_REPRODUCIBLE_BUILD=y
+EOF
+idf.py --preview -DIDF_TARGET=esp32c61 -DPROJECT_VER=corematrix-sta-v1 reconfigure
+cmake --build build --parallel 4
+idf.py --preview merge-bin --fill-flash-size 16MB
+shasum -a 256 build/wifi_station.elf build/merged-binary.bin
+```
+
+Keep the ELF alongside the merged binary. Use `--elf` for symbol attribution,
+`--debug mmio,wifi-frames,net` for register and frame logs, and
+`--net restricted --pcap` for the IP capture.
+MAC offsets and descriptor layout are cross-checked against C61 `libpp.a`
+and the rev100 ROM. See Espressif's [C61 TRM](https://documentation.espressif.com/esp32-c61_technical_reference_manual_en.pdf)
+for the SoC memory and interrupt routing.
 
 ## QEMU feasibility
 

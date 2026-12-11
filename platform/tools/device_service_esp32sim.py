@@ -48,6 +48,7 @@ CARDPUTER_SOFTAP_DEVICE = "cardputer-adv"
 DUAL_KMETER_BOARD = "m5stack-cores3+dual-kmeter"
 DUAL_KMETER_PATH = "/board/dual-kmeter"
 CLOUD_EGRESS_FEATURE = "net-allowlist-measured-flash"
+C61_STATION_FEATURE = "c61-wifi-sta"
 CLOUD_EGRESS_POLICY = Path(__file__).with_name("uiflow-cloud-egress.json")
 MAX_CLOUD_GRANTS = 32
 CLOUD_DNS_DEADLINE_SECONDS = 5
@@ -87,7 +88,10 @@ class Board:
         return self.chip_id in {0, 9, 13}
 
     def supports_default_station(self, features):
-        return (self.has_review_sta_radio or self.is_tab5) and "net-restricted" in features
+        radio = self.has_review_sta_radio or self.is_tab5 or (
+            self.chip_id == 0x14 and C61_STATION_FEATURE in features
+        )
+        return radio and "net-restricted" in features
 
     @property
     def repl_console(self):

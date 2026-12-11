@@ -220,7 +220,8 @@ updates the INA226 stimulus. The model implements digital charge status.
 
 When `GET /devices` advertises `native_network.default_station`, an esp32sim
 session with omitted `network` starts an open virtual AP named `esp32sim`.
-This covers the modeled ESP32, S3 and C6 radios and Tab5's ESP-Hosted C6 sidecar.
+This covers the modeled ESP32, S3 and C6 radios, CoreMatrix with
+`c61-wifi-sta`, and Tab5's ESP-Hosted C6 sidecar.
 Set `network: null` to start offline. The Device Service workbench exposes the
 same choice as **连接虚拟 Wi-Fi**. An absent capability indicates that this
 default is unavailable for the selected runtime.

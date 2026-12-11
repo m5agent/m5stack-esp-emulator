@@ -69,7 +69,7 @@ def validate(base: str, token: str, output: Path, reference_sha: str, *, runtime
     payload = {"device_id": "corematrix", "runtime": runtime}
     if native:
         del payload["runtime"]
-        payload.update(program_transport="uart-repl", ready_marker='Type "help()" for more information.')
+        payload.update(network=None, program_transport="uart-repl", ready_marker='Type "help()" for more information.')
     else:
         try:
             request("/sessions", {"device_id": "corematrix", "firmware_id": FIRMWARE_SHA256})
@@ -221,6 +221,7 @@ def main() -> None:
     parser.add_argument("--rom-dir", type=Path)
     parser.add_argument("--firmware", type=Path, required=True)
     parser.add_argument("--out-dir", type=Path, required=True)
+    parser.add_argument("--port", type=int, default=0, help="loopback Device Service port")
     args = parser.parse_args()
     if args.firmware.stat().st_size != FIRMWARE_SIZE or sha256(args.firmware) != FIRMWARE_SHA256:
         parser.error("firmware must match the pinned CoreMatrix UIFlow2 v2.5.4 image")
@@ -253,7 +254,7 @@ def main() -> None:
     service.raw_matrix = {"devices": [{"id": spec.id, "backend": spec.backend}]}
     QuietHandler.service = service
     QuietHandler.api_token = token
-    with ServiceHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=str(ROOT))) as server:
+    with ServiceHTTPServer(("127.0.0.1", args.port), partial(QuietHandler, directory=str(ROOT))) as server:
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:

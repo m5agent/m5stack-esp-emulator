@@ -251,6 +251,20 @@ class Esp32SimTests(unittest.TestCase):
                 self.assertFalse(board.supports_default_station([]))
         self.assertEqual(runtime.parse_network(None, restricted_supported=True), {})
 
+    def test_corematrix_station_admits_default_and_explicit_offline_with_c61_feature(self):
+        service = DeviceService.__new__(DeviceService)
+        spec = SimpleNamespace(id="corematrix")
+        board = runtime.BOARDS[spec.id]
+        features = ["net-restricted", runtime.C61_STATION_FEATURE]
+        self.assertFalse(board.has_review_sta_radio)
+        self.assertFalse(board.supports_default_station(features[1:]))
+        policy, default = service._native_session_network(spec, board, features, {}, False)
+        self.assertTrue(default)
+        self.assertEqual(policy["mode"], "restricted")
+        self.assertEqual(service._native_session_network(spec, board, features, {"network": None}, False), ({}, False))
+        with self.assertRaisesRegex(ServiceError, "network is unavailable on CoreMatrix"):
+            service._native_session_network(spec, board, features[:1], {"network": {"mode": "restricted"}}, False)
+
     def test_native_unit_admission_preflight(self):
         service = DeviceService.__new__(DeviceService)
         service._stop = threading.Event()

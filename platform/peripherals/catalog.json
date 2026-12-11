@@ -106,7 +106,7 @@
         "review_by": "2026-12-31"
       },
       "corematrix": {
-        "reason": "The stock matrix and A/B/C keys have device-local evidence. Power, SD, IMU interrupt and PWM need separate guest cases.",
+        "reason": "The stock matrix, A/B/C keys and native Wi-Fi STA have device-local evidence. BLE, power, SD, IMU interrupt and PWM have open coverage.",
         "review_by": "2026-12-31"
       },
       "fire-v26": {
@@ -407,6 +407,33 @@
         "cardputer-zero",
         "papermono"
       ]
+    },
+    "esp32c61-wifi-sta": {
+      "kind": "wireless-controller",
+      "interface": "on-chip-wifi",
+      "capabilities": [
+        "wifi"
+      ],
+      "status": "simulated",
+      "injection": [
+        "session-virtual-wifi"
+      ],
+      "data_plane": "Native C61 station exchanges 802.11 frames over the MAC queues and SRAM DMA ring with CLIC Wi-Fi interrupts. The restricted virtual access point provides association, DHCP, DNS and SNTP.",
+      "tested_devices": [
+        "corematrix"
+      ]
+    },
+    "esp32c61-ble": {
+      "kind": "wireless-controller",
+      "interface": "on-chip-ble",
+      "capabilities": [
+        "ble"
+      ],
+      "status": "planned",
+      "injection": [
+        "session-virtual-ble"
+      ],
+      "blocker": "C61 BLE link-controller registers, DMA and interrupts are unmodeled."
     },
     "esp32c6-hosted": {
       "kind": "wireless-coprocessor",
@@ -5229,6 +5256,14 @@
       ],
       "components": [
         {
+          "id": "wifi",
+          "model": "esp32c61-wifi-sta"
+        },
+        {
+          "id": "ble",
+          "model": "esp32c61-ble"
+        },
+        {
           "id": "keys",
           "model": "corematrix-keys"
         },
@@ -5283,6 +5318,10 @@
         {
           "model": "buzzer",
           "reason": "The original Arduino sketch produces ordered digital PWM tones. Browser audio and physical acoustics remain unverified."
+        },
+        {
+          "model": "esp32c61-ble",
+          "reason": "C61 BLE link-controller registers, DMA and interrupts are unmodeled."
         }
       ]
     },

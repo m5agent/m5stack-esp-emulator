@@ -2139,7 +2139,7 @@
         "execution": "native-esp32sim",
         "peripheral_status": "partial",
         "blockers": [
-          "Wi-Fi/BLE 数据面与硬件 RF 未验证。",
+          "原生 STA 通过虚拟 AP。BLE、硬件 RF 和浏览器联网待验证。",
           "原生来宾已验证 microSD、BMI270 中断与唤醒、数字蜂鸣器和 PM1。浏览器的存储、音频及断电重启尚未验收。"
         ],
         "esp32sim": {
