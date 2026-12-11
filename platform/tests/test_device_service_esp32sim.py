@@ -21,15 +21,29 @@ from device_service_specs import load_device_specs
 
 class Esp32SimTests(unittest.TestCase):
     def test_cloud_endpoints_follow_compiled_uiflow_transports(self):
-        mqtt = b"mqtt://uiflow2.m5stack.com:1883"
-        webrepl = b"ws://uiflow2.m5stack.com/ws/realtime"
-        image = mqtt + webrepl
+        vendor = "uiflow2.m5stack.com"
+        mqtt = b"mqtt://uiflow2.m5stack.com:1883\0"
+        webrepl = b"ws://uiflow2.m5stack.com/ws/realtime?role=device\0"
+        other_transports = (
+            b"wss://uiflow2.m5stack.com/ws/realtime\0"
+            b"https://uiflow2.m5stack.com/\0"
+            b"mqtts://uiflow2.m5stack.com:8883\0"
+            b"wss://ezdata2.m5stack.com/ws\0"
+            b"https://ezdata2.m5stack.com/api/v2/device/registerMac\0"
+            b"ws://example.org/ws/realtime\0"
+        )
+        image = mqtt + other_transports + webrepl
+        app_size = len(mqtt) + len(other_transports)
         self.assertEqual(runtime.cloud_egress_endpoints(image, [
-            {"type": 0, "offset": 0, "size": len(mqtt)},
-            {"type": 1, "offset": len(mqtt), "size": len(webrepl)},
-        ]), [{"name": "uiflow2.m5stack.com", "protocol": "tcp", "port": 1883}])
-        endpoints = runtime.cloud_egress_endpoints(image, [{"type": 0, "offset": 0, "size": len(image)}])
-        self.assertEqual({endpoint["port"] for endpoint in endpoints}, {80, 1883})
+            {"type": 0, "offset": 0, "size": app_size},
+            {"type": 1, "offset": app_size, "size": len(webrepl)},
+        ]), [{"name": vendor, "protocol": "tcp", "port": 1883}])
+        self.assertCountEqual(runtime.cloud_egress_endpoints(image, [
+            {"type": 0, "offset": 0, "size": len(image)},
+        ]), [
+            {"name": vendor, "protocol": "tcp", "port": 1883},
+            {"name": vendor, "protocol": "tcp", "port": 80},
+        ])
 
     def test_an_operator_stamped_policy_is_the_only_admission_source(self):
         policy = json.loads(runtime.CLOUD_EGRESS_POLICY.read_text())

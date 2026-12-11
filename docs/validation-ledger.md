@@ -14,6 +14,56 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-12-11 CoreS3 UIFlow2 Access Code
+
+Virtual-device validation。隔离 Device Service 执行平台 `70b8f574`、esp32sim
+`67156ebf` 和原版 UIFlow2 v2.5.5。CoreS3 省略 `network`，提交
+`uiflow_startup.mode=cloud` 和设备详情公布的固定参考镜像 SHA。启动只应用
+会话 NVS，没有注入触摸、串口命令或应用代码。采样发现：
+
+- `cloud_egress=granted`，运行时进程的公网 TCP socket 观察到 1883 和 80
+  已建立。进入 running 后 6.45 秒时 Access Code 栏为空，9.66 秒的 320×240
+  帧出现六位数字，54.46 秒时仍显示。原帧 SHA-256
+  `9ce044a2265133095c32ffab619403a38cf5626444d13a1ea6bfbdcd43d02e17`。
+- 同会话 UART0 仍报 `transport_ws: Error read data(-1)` 和
+  `ESP_ERR_ESP_TLS_TCP_CLOSED_FIN`，其中 `tls_error_code=0`。
+  WebREPL 稳定性为 FAIL。该错误来自 WebSocket 读到 TCP 关闭。
+- NanoC6 和 Tab5 原版 v2.5.5 省略 `network` 启动均获 `granted`。
+  NanoC6 授权 TCP 1883，Tab5 授权 TCP 1883 和 80。
+  Tab5 只验证默认授权状态。
+- CoreS3 和 NanoC6 的独立 `uiflow-live` 来宾负控已关联 AP，连接厂商
+  TCP 1883 成功。对同一已钉住地址和另一个公网地址发起 TCP 443 连接，
+  四次均返回 `ECONNRESET (104)`。
+
+官方 tag `2.5.5` 的 NVS 设置 broker 主机 `uiflow2.m5stack.com`；
+三份原版应用分区均含 `mqtt://uiflow2.m5stack.com:1883`。
+CoreS3 的 Develop 页从 `M5Things.accesscode()` 更新配对码。
+WebREPL 使用同一域名的明文 `ws://…/ws/realtime`（TCP 80）。
+Tab5 的 EZData 另使用 `ezdata2.m5stack.com` 的 WSS 和 HTTPS。
+默认配对白名单继续只授予 1883 和已编入 WebREPL 的 80。三个镜像还含
+`URL_RUN` 标记，该路径的 HTTPS 下载目标来自云端消息。本轮未执行云端程序下行。
+[官方 NVS](https://github.com/m5stack/uiflow-micropython/blob/a61a29409f09f1f4bebae05e15c4bd6dcc4956b6/m5stack/partition_nvs.csv#L2-L20) ·
+[CoreS3 Develop 页](https://github.com/m5stack/uiflow-micropython/blob/a61a29409f09f1f4bebae05e15c4bd6dcc4956b6/m5stack/modules/startup/cores3/apps/dev.py#L167-L175) ·
+[WebREPL URI](https://github.com/m5stack/uiflow-micropython/blob/a61a29409f09f1f4bebae05e15c4bd6dcc4956b6/m5stack/components/webrepl/webrepl.c#L27) ·
+[Tab5 EZData](https://github.com/m5stack/uiflow-micropython/blob/a61a29409f09f1f4bebae05e15c4bd6dcc4956b6/m5stack/modules/startup/tab5/launcher/common/ezdata.py#L65-L78)。
+
+所有会话在停机前下载证据 ZIP，以 `purge=0` 停机后租约为零。
+账号绑定、云端下行程序执行、已绑定 WebREPL、物理硬件和浏览器来宾为 NOT RUN。
+[固件、运行时、帧及 ZIP 的脱敏摘要](evidence/2026-12-11-cores3-uiflow2-access-code/summary.json)。
+
+独立复核（平台 `f5f64f46`，同原版固件和运行时）。原版启动会话在首次读到
+`running` 并读取网络状态后 9.39 秒拍到六位码。取证 ZIP 包含该会话的
+320×240 屏幕帧和 UART0，运行时 PID 对固定厂商地址的 TCP 1883、80 均建立过连接。
+NanoC6 原版省略 `network` 获准并建立 TCP 1883。其独立 `uiflow-live` 负控也能
+连接厂商 1883，访问厂商固定地址和另一个公网地址的 TCP 443 均返回 `ECONNRESET`。
+
+同固件、同策略另做一次私有运行时抓包。MQTT 收到 CONNACK 和六位码回包，同会话
+屏幕显示六位码。8 条 WebREPL 连接都在 `uiflow2.m5stack.com:80` 的
+`/ws/realtime` 收到 HTTP 101，随后均由对端方向先发 FIN，与 UART0 的 8 次
+`ESP_ERR_ESP_TLS_TCP_CLOSED_FIN` 对应。28 秒窗口内 TCP 443 SYN 为零。
+WebREPL 稳定性仍为 FAIL。原始帧和抓包留存于私有归档，四个复核会话结束后活动
+租约为零。[独立复核脱敏摘要](evidence/2026-12-11-cores3-uiflow2-access-code/independent-review-summary.json)。
+
 ## 2026-12-11 Device Service SVC-04 退役路由收口
 
 Virtual-device validation。隔离 Device Service 省略运行时启动 CoreS3、StickS3

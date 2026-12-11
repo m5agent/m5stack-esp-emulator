@@ -1,0 +1,208 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-11",
+  "validation": "virtual-device validation",
+  "platform_source": "f5f64f46a4a7e229abef875a74b91ccbcf5ff484",
+  "author_evidence_cross_checked": {
+    "summary_bytes": 7963,
+    "same_session_zip_sha256": "6dc1a4a667d7ec883a4e3140fdb175f480d9bb8c0e7e321df69c5ec3f97e9ab4",
+    "frames": [
+      {
+        "seconds_from_running": 6.45,
+        "sha256": "1b6bf8957b3a6f46d62a71c6205a9d9a8780084cdcddcadc171de2615a838a2d",
+        "access_code_digits": 0,
+        "bytes": 16223
+      },
+      {
+        "seconds_from_running": 9.66,
+        "sha256": "9ce044a2265133095c32ffab619403a38cf5626444d13a1ea6bfbdcd43d02e17",
+        "access_code_digits": 6,
+        "bytes": 16928
+      },
+      {
+        "seconds_from_running": 54.46,
+        "sha256": "9ce044a2265133095c32ffab619403a38cf5626444d13a1ea6bfbdcd43d02e17",
+        "access_code_digits": 6,
+        "bytes": 16928
+      }
+    ]
+  },
+  "stock_cores3": {
+    "reference_sha256": "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833",
+    "device": "cores3",
+    "firmware_sha256": "9867ac7fc10f1a419a932c8369c80dbae2aa88faa2d53f22e66dfb2c9620f091",
+    "runtime": {
+      "commit": "67156ebf7c54f71d004cda109c0f76cfa68565bd",
+      "binary_sha256": "d45d9568ce849f47b6abd97a8faa6145d30f7639046033d481df22b3bb74d9bd",
+      "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+      "board": "m5stack-cores3"
+    },
+    "mode": "allowlist",
+    "cloud_egress": "granted",
+    "pinned_tcp_ports": [
+      80,
+      1883
+    ],
+    "host_established_pinned_tcp_ports": [
+      80,
+      1883
+    ],
+    "same_session_zip_sha256": "4fbb2bc3b5bbcd6dfb7dc1d68d0f32ac80accb34dfc1ce6da04130dca75a9689",
+    "same_session_zip_bytes": 28406,
+    "terminal_state": "stopped",
+    "first_code_frame": {
+      "seconds_after_running_poll": 9.39,
+      "sha256": "cbcf582e60b59b07a6ff55183fe15f633c80fa7c5f0b934b1b789ccf9911c82d",
+      "bytes": 16910,
+      "access_code_digits": 6
+    },
+    "bundled_code_frame_sha256": "916994a6df8b14120e557c0f7d6dfbd6690dc87a1d3b768334745e46b7faf79f",
+    "uart0_websocket_tcp_fin_count": 16,
+    "webrepl_stability": "FAIL"
+  },
+  "stock_nanoc6": {
+    "reference_sha256": "7f7026279984787095c5a9d5a0d8dc77bcc8fa18f2c3919ef173ca7e825219b9",
+    "device": "nanoc6",
+    "firmware_sha256": "ada8734d28a3ba8d7950e9c44a682bc26d903af57bf3c1fe0ff56033b5f6ca9e",
+    "runtime": {
+      "commit": "67156ebf7c54f71d004cda109c0f76cfa68565bd",
+      "binary_sha256": "d45d9568ce849f47b6abd97a8faa6145d30f7639046033d481df22b3bb74d9bd",
+      "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+      "board": "m5stack-nanoc6"
+    },
+    "mode": "allowlist",
+    "cloud_egress": "granted",
+    "pinned_tcp_ports": [
+      1883
+    ],
+    "host_established_pinned_tcp_ports": [
+      1883
+    ],
+    "same_session_zip_sha256": "1d0532b21fad2d13c78d0a2686b7eca5c7e15bf2208111442b8a3c1f89a7ba89",
+    "same_session_zip_bytes": 9209,
+    "terminal_state": "stopped"
+  },
+  "nanoc6_tcp_negative_control": {
+    "device": "nanoc6",
+    "firmware_sha256": "48071928567eed0d067d5d2cca3c95b652811a332f9d81fe681505099b68f43d",
+    "runtime": {
+      "commit": "67156ebf7c54f71d004cda109c0f76cfa68565bd",
+      "binary_sha256": "d45d9568ce849f47b6abd97a8faa6145d30f7639046033d481df22b3bb74d9bd",
+      "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+      "board": "m5stack-nanoc6"
+    },
+    "mode": "allowlist",
+    "cloud_egress": "granted",
+    "pinned_tcp_ports": [
+      1883
+    ],
+    "host_established_pinned_tcp_ports": [],
+    "same_session_zip_sha256": "1ce626c2119f049967271cd2a1cb0f6d82adf08d69da088da632abff59d8127e",
+    "same_session_zip_bytes": 16937,
+    "serial_markers": [
+      "PORT_CONTROL_STA True",
+      "PORT_CONTROL_VENDOR_1883 CONNECTED",
+      "PORT_CONTROL_VENDOR_443 ERRNO 104",
+      "PORT_CONTROL_OTHER_443 ERRNO 104",
+      "PORT_CONTROL_DONE"
+    ],
+    "terminal_state": "stopped",
+    "reference_sha256": "7f7026279984787095c5a9d5a0d8dc77bcc8fa18f2c3919ef173ca7e825219b9"
+  },
+  "diagnostic_cores3": {
+    "reference_sha256": "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833",
+    "device": "cores3",
+    "firmware_sha256": "9867ac7fc10f1a419a932c8369c80dbae2aa88faa2d53f22e66dfb2c9620f091",
+    "runtime": {
+      "commit": "67156ebf7c54f71d004cda109c0f76cfa68565bd",
+      "binary_sha256": "d45d9568ce849f47b6abd97a8faa6145d30f7639046033d481df22b3bb74d9bd",
+      "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+      "board": "m5stack-cores3"
+    },
+    "mode": "allowlist",
+    "cloud_egress": "granted",
+    "pinned_tcp_ports": [
+      80,
+      1883
+    ],
+    "host_established_pinned_tcp_ports": [
+      80,
+      1883
+    ],
+    "same_session_zip_sha256": "ca63b114d18d1747d2c1cdbbac2f7f8cd979d1ada66172dd6bc294ca6ff8a504",
+    "same_session_zip_bytes": 28157,
+    "terminal_state": "stopped",
+    "first_code_frame": {
+      "seconds_after_running_poll": 9.36,
+      "sha256": "4f61df7b1865f60cc82652e429fecd09fbfa8c71eccd1f1741f08c9e08c5444f",
+      "bytes": 16754,
+      "access_code_digits": 6
+    },
+    "bundled_code_frame_sha256": "4f61df7b1865f60cc82652e429fecd09fbfa8c71eccd1f1741f08c9e08c5444f",
+    "uart0_websocket_tcp_fin_count": 8,
+    "webrepl_stability": "FAIL",
+    "capture_method": "private esp32sim --pcap added to isolated launch only; stock Device Service API and allowlist unchanged",
+    "protocol": {
+      "pcap_bytes": 17081,
+      "pcap_sha256": "247e9c4b3e11cf33519da8654a98c3a1aae9f8e33db4b130e631a700db6bbb56",
+      "webrepl_host": "uiflow2.m5stack.com",
+      "webrepl_port": 80,
+      "webrepl_path": "/ws/realtime",
+      "webrepl_flows": [
+        {
+          "http_101": true,
+          "first_fin_direction": "remote_to_guest",
+          "first_fin_seconds_after_flow_start": 0.295
+        },
+        {
+          "http_101": true,
+          "first_fin_direction": "remote_to_guest",
+          "first_fin_seconds_after_flow_start": 0.296
+        },
+        {
+          "http_101": true,
+          "first_fin_direction": "remote_to_guest",
+          "first_fin_seconds_after_flow_start": 0.306
+        },
+        {
+          "http_101": true,
+          "first_fin_direction": "remote_to_guest",
+          "first_fin_seconds_after_flow_start": 0.971
+        },
+        {
+          "http_101": true,
+          "first_fin_direction": "remote_to_guest",
+          "first_fin_seconds_after_flow_start": 0.282
+        },
+        {
+          "http_101": true,
+          "first_fin_direction": "remote_to_guest",
+          "first_fin_seconds_after_flow_start": 0.563
+        },
+        {
+          "http_101": true,
+          "first_fin_direction": "remote_to_guest",
+          "first_fin_seconds_after_flow_start": 0.309
+        },
+        {
+          "http_101": true,
+          "first_fin_direction": "remote_to_guest",
+          "first_fin_seconds_after_flow_start": 0.301
+        }
+      ],
+      "guest_syn_to_tcp_443": 0,
+      "mqtt_connack": true,
+      "mqtt_nonempty_six_digit_code_fields": 1,
+      "guest_udp_port_123_observed": true
+    }
+  },
+  "active_leases_after_cleanup": 0,
+  "redactions": [
+    "pairing code",
+    "virtual MAC",
+    "MQTT credentials",
+    "session identifiers",
+    "raw framebuffer",
+    "packet payloads"
+  ]
+}

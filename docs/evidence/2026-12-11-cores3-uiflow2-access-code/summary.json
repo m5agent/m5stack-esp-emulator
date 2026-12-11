@@ -1,0 +1,229 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-11",
+  "validation": "virtual-device validation",
+  "platform_commit": "70b8f57492b1af437870ecf6470ad1a07c2c43a3",
+  "upstream_uiflow2": {
+    "tag": "2.5.5",
+    "commit": "a61a29409f09f1f4bebae05e15c4bd6dcc4956b6"
+  },
+  "stock_sessions": [
+    {
+      "device": "cores3",
+      "firmware_release": "v2.5.5",
+      "reference_sha256": "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833",
+      "firmware_sha256": "9867ac7fc10f1a419a932c8369c80dbae2aa88faa2d53f22e66dfb2c9620f091",
+      "runtime": {
+        "commit": "67156ebf7c54f71d004cda109c0f76cfa68565bd",
+        "binary_sha256": "d45d9568ce849f47b6abd97a8faa6145d30f7639046033d481df22b3bb74d9bd",
+        "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+        "board": "m5stack-cores3"
+      },
+      "request": {
+        "device_id": "cores3",
+        "uiflow_startup": {
+          "mode": "cloud",
+          "reference_sha256": "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833"
+        }
+      },
+      "network": {
+        "cloud_egress": "granted",
+        "allowed_tcp_ports": [
+          80,
+          1883
+        ],
+        "resolver_index": 1,
+        "pcap": false
+      },
+      "host_tcp_established_ports": [
+        1883,
+        80
+      ],
+      "evidence_zip_sha256": "6dc1a4a667d7ec883a4e3140fdb175f480d9bb8c0e7e321df69c5ec3f97e9ab4",
+      "terminal_state": "stopped",
+      "factory_partition_has_url_run": true,
+      "factory_partition_uri_markers": [
+        "mqtt://uiflow2.m5stack.com:1883",
+        "ws://uiflow2.m5stack.com/ws/realtime",
+        "https://ezdata2.m5stack.com"
+      ],
+      "guest_input": "stock boot; no touch, console command, injected application, or account interaction",
+      "frame_check_method": "OCR of the digits below Access Code; values omitted",
+      "frame_checks": [
+        {
+          "seconds_from_running": 6.45,
+          "sha256": "1b6bf8957b3a6f46d62a71c6205a9d9a8780084cdcddcadc171de2615a838a2d",
+          "access_code_digits": 0
+        },
+        {
+          "seconds_from_running": 9.66,
+          "sha256": "9ce044a2265133095c32ffab619403a38cf5626444d13a1ea6bfbdcd43d02e17",
+          "access_code_digits": 6
+        },
+        {
+          "seconds_from_running": 54.46,
+          "sha256": "9ce044a2265133095c32ffab619403a38cf5626444d13a1ea6bfbdcd43d02e17",
+          "access_code_digits": 6
+        }
+      ],
+      "serial_excerpt": "E (3292) websocket_client: esp_transport_read() failed with -1, transport_error=ESP_ERR_ESP_TLS_TCP_CLOSED_FIN, tls_error_code=0, tls_flags=0, errno=128",
+      "serial_fin_count": 16,
+      "result": {
+        "pairing_code_display": "PASS",
+        "webrepl_stability": "FAIL"
+      }
+    },
+    {
+      "device": "nanoc6",
+      "firmware_release": "v2.5.5",
+      "reference_sha256": "7f7026279984787095c5a9d5a0d8dc77bcc8fa18f2c3919ef173ca7e825219b9",
+      "firmware_sha256": "ada8734d28a3ba8d7950e9c44a682bc26d903af57bf3c1fe0ff56033b5f6ca9e",
+      "runtime": {
+        "commit": "67156ebf7c54f71d004cda109c0f76cfa68565bd",
+        "binary_sha256": "d45d9568ce849f47b6abd97a8faa6145d30f7639046033d481df22b3bb74d9bd",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "board": "m5stack-nanoc6"
+      },
+      "request": {
+        "device_id": "nanoc6"
+      },
+      "network": {
+        "cloud_egress": "granted",
+        "allowed_tcp_ports": [
+          1883
+        ],
+        "resolver_index": 1,
+        "pcap": false
+      },
+      "host_tcp_established_ports": [
+        1883
+      ],
+      "evidence_zip_sha256": "bc34ac5815bc97ebbb3b4b6a0b67b156bad1549940001f1188b3c0bc7d7016b7",
+      "terminal_state": "stopped",
+      "factory_partition_has_url_run": true,
+      "factory_partition_uri_markers": [
+        "mqtt://uiflow2.m5stack.com:1883",
+        "https://ezdata2.m5stack.com"
+      ],
+      "result": {
+        "default_cloud_egress": "PASS"
+      }
+    },
+    {
+      "device": "tab5",
+      "firmware_release": "v2.5.5",
+      "reference_sha256": "979fb10cf27af7f3211e416531c255ffeaaa3415f22c35f41fa06811149733a8",
+      "firmware_sha256": "ac0e5824cd21c7b457faab0b70b7e0a08495ba222b4a2c39b92017f2dd99192e",
+      "runtime": {
+        "commit": "67156ebf7c54f71d004cda109c0f76cfa68565bd",
+        "binary_sha256": "d83eef091b9650b91a1b98694ab29266b2a793060a6e45e829237928e217cc08",
+        "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+        "board": "m5stack-tab5-auto"
+      },
+      "request": {
+        "device_id": "tab5"
+      },
+      "network": {
+        "cloud_egress": "granted",
+        "allowed_tcp_ports": [
+          80,
+          1883
+        ],
+        "resolver_index": 1,
+        "pcap": false
+      },
+      "host_tcp_established_ports": [],
+      "evidence_zip_sha256": "734226aba5f27a3df084bdf0a35610eb99e82e449edc6e908dc11b59e894d378",
+      "terminal_state": "stopped",
+      "factory_partition_has_url_run": true,
+      "factory_partition_uri_markers": [
+        "mqtt://uiflow2.m5stack.com:1883",
+        "ws://uiflow2.m5stack.com/ws/realtime",
+        "wss://ezdata2.m5stack.com",
+        "https://ezdata2.m5stack.com"
+      ],
+      "result": {
+        "default_cloud_egress": "PASS"
+      }
+    }
+  ],
+  "guest_controls": [
+    {
+      "device": "cores3",
+      "entry": "uiflow-live",
+      "unlisted_control_ipv4": "1.1.1.1",
+      "firmware_sha256": "e6dbb1cf5c027462c83398c3f69ceabf71c73a1708c629c1eac50e849c3b1a2c",
+      "runtime": {
+        "commit": "67156ebf7c54f71d004cda109c0f76cfa68565bd",
+        "binary_sha256": "d45d9568ce849f47b6abd97a8faa6145d30f7639046033d481df22b3bb74d9bd",
+        "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+        "board": "m5stack-cores3"
+      },
+      "network": {
+        "cloud_egress": "granted",
+        "allowed_tcp_ports": [
+          80,
+          1883
+        ],
+        "resolver_index": 1,
+        "pcap": false
+      },
+      "serial_markers": [
+        "PORT_CONTROL_STA True",
+        "PORT_CONTROL_VENDOR_1883 CONNECTED",
+        "PORT_CONTROL_VENDOR_443 ERRNO 104",
+        "PORT_CONTROL_OTHER_443 ERRNO 104",
+        "PORT_CONTROL_DONE"
+      ],
+      "evidence_zip_sha256": "2ed1d2dc1477bd421874b0f94dbbc90308937d02e86e568bc83cd719e56b9524"
+    },
+    {
+      "device": "nanoc6",
+      "entry": "uiflow-live",
+      "unlisted_control_ipv4": "1.1.1.1",
+      "firmware_sha256": "48071928567eed0d067d5d2cca3c95b652811a332f9d81fe681505099b68f43d",
+      "runtime": {
+        "commit": "67156ebf7c54f71d004cda109c0f76cfa68565bd",
+        "binary_sha256": "d45d9568ce849f47b6abd97a8faa6145d30f7639046033d481df22b3bb74d9bd",
+        "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+        "board": "m5stack-nanoc6"
+      },
+      "network": {
+        "cloud_egress": "granted",
+        "allowed_tcp_ports": [
+          1883
+        ],
+        "resolver_index": 1,
+        "pcap": false
+      },
+      "serial_markers": [
+        "PORT_CONTROL_STA True",
+        "PORT_CONTROL_VENDOR_1883 CONNECTED",
+        "PORT_CONTROL_VENDOR_443 ERRNO 104",
+        "PORT_CONTROL_OTHER_443 ERRNO 104",
+        "PORT_CONTROL_DONE"
+      ],
+      "evidence_zip_sha256": "1346fb33ab28c605a1f5043a05273c82b67b732538f00fe9f8db46637c10c290"
+    }
+  ],
+  "attempts": [
+    {
+      "check": "guest TCP control, first attempt",
+      "status": "NOT RUN",
+      "reason": "HTTP 400 rejected a timeout above 30 seconds"
+    },
+    {
+      "check": "guest TCP control, second attempt",
+      "status": "PARTIAL",
+      "reason": "read serial after raw-paste acknowledgement before waiting for guest completion"
+    }
+  ],
+  "not_run": [
+    "account binding",
+    "cloud program downlink execution",
+    "registered WebREPL session",
+    "guest TLS on TCP 443 (outside official pairing path)",
+    "physical hardware",
+    "browser WASM"
+  ]
+}

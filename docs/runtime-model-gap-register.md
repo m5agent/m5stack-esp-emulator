@@ -45,16 +45,37 @@ Tab5 的原生默认 STA 使用板载 C6 的 ESP-Hosted SDIO。该结果只覆�
 
 ## NET-09 · 原生 UIFlow2 云端
 
-传输层验收绑定 CoreS3 和 NanoC6 的参考镜像。完整配对、云端运行用户程序和
-WebREPL 交互仍需逐设备验证。默认授权要求对应设备登记的官方镜像或组装基底
+传输层验收绑定 CoreS3 和 NanoC6 的参考镜像。CoreS3 v2.5.5 原版启动已显示
+六位 Access Code，同会话 WebREPL 仍记录对端关闭。账号绑定、云端运行用户程序和
+WebREPL 交互仍需逐设备验证。[同会话证据](validation-ledger.md#2026-12-11-cores3-uiflow2-access-code)。
+该关闭发生在 `ws://uiflow2.m5stack.com/ws/realtime` 的 TCP 80
+明文连接。UART0 的 `ESP_ERR_ESP_TLS_TCP_CLOSED_FIN`（`tls_error_code=0`）
+是 WebSocket 传输层报告的读 EOF。开放 TCP 443 无法修复这条连接。
+
+两个独立的 HTTPS 功能待验证：
+
+- Tab5 EZData 设备注册和实时连接使用 `ezdata2.m5stack.com:443`。
+  仅在验证注册和 WSS 数据往返后，考虑为登记的 Tab5 官方镜像按功能显式启用该端点。
+- MQTT `URL_RUN` 下载使用云消息中的 HTTPS URL。先用受控账号实际执行一次下发，
+  确认厂商下载域名、端口及是否使用共享 CDN。只有确认实际使用
+  `uiflow2.m5stack.com:443` 时才考虑该条目。如果使用专用下载域名，
+  评估该确切域名的 TCP 443 条目。不得按消息动态授权域名或放开 CDN 网段。
+
+如果厂商可提供专用端点，沿用官方镜像 SHA、会话 IPv4 固定、精确 TCP 端口和
+可执行 Flash 测量及写入撤权。共享 IP 的站点在 IP/端口层互不可分，
+来宾 Python 同样可以访问获准地址。端点共享时需要先设计主机名或应用层约束，
+再评估授权。默认允许范围维持 MQTT 1883 和按镜像启用的 WebREPL 80。
+
+默认授权要求对应设备登记的官方镜像或组装基底
 SHA-256，并校验会话的启动区与全部应用槽（含空闲 OTA 槽）。OTA 选择扇区属于
 启动状态而非可执行字节：它只在已测量的应用槽之间选择，因此无 factory 分区的
 ESP-Hosted C6 首次启动时由 bootloader 写入选择（IDF v5.4.2
 `set_actual_ota_seq`）不撤权；对启动区或任一应用槽的擦除/编程仍立即撤权，
 运行时复位重新测量，普通 VFS 写入可保留授权。官方 UIFlow2 的
-用户 Python 仍可向同一厂商主机的列明明文端口发送数据。宿主路由和 DNS 解析器
-属于信任边界。HTTPS DNS 只采纳查询名 CNAME 链终点的 A 记录，五秒期限内解析
-失败时该名称返回 NXDOMAIN。核心板卡（经典 ESP32、S3、C6）的 Flash 写入已覆盖
+用户 Python 仍可向同一厂商主机列明的明文端口发送数据（MQTT TCP 1883、
+WebREPL TCP 80）。默认策略拒绝该厂商主机的 TCP 443 和 8883，也拒绝 EZData。
+宿主路由和 DNS 解析器属于信任边界。HTTPS DNS 只采纳查询名 CNAME 链终点
+的 A 记录，五秒期限内解析失败时该名称返回 NXDOMAIN。核心板卡（经典 ESP32、S3、C6）的 Flash 写入已覆盖
 SPI 控制器程序/擦除与映射加载器两条路径；Tab5 的 P4 与 ESP-Hosted C6 共享同一
 租约，侧车 bootloader 的选择写入、来宾写 P4 空闲 OTA 槽和 CoreS3/NanoC6 默认
 会话已复测。[Tab5 OTA 选择与撤权证据](evidence/2026-12-10-tab5-cloud-grant/README.md)。
