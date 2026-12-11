@@ -40,16 +40,21 @@ def catalog_validation_errors(registry, source):
             "profiles generated_at must match devices/catalog.source.json"
         )
     catalog = {
-        device["id"]: device.get("runtime", {}).get("validation", {})
+        device["id"]: device.get("runtime", {})
         for device in source.get("devices", [])
     }
     for row in registry["devices"]:
         if not row["backend"].startswith(("qemu-esp32", "esp-emulator")):
             continue
-        expected = catalog.get(row["id"])
-        if expected is None:
+        runtime = catalog.get(row["id"])
+        if runtime is None:
             errors.append(f"{row['id']}: missing from devices/catalog.source.json")
             continue
+        # The legacy Tab5 profile retains its own dated validation after the
+        # device catalog switches to the esp32sim backend.
+        if row["backend"] == "esp-emulator-native" and runtime.get("backend") == "esp32sim":
+            continue
+        expected = runtime.get("validation", {})
         validation = row.get("validation", {})
         for field in ("date", "status"):
             if validation.get(field) != expected.get(field):

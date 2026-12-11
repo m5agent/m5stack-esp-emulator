@@ -159,6 +159,25 @@ WASM 为 NOT RUN。
 写保护 sense（`review_rerun.write_attempt`）。实体 USB、浏览器来宾与 USB device
 模式为 `NOT RUN`。
 
+## 2026-12-11 Tab5 动态 I2C
+
+Virtual-device validation。独立 Device Service 以平台 `70b8f574`、esp32sim
+`67156ebf`（P4 二进制 `d83eef09…`）及 `m5stack-tab5-auto` 运行三份
+Arduino 夹具。上电基线、注入、应用串口与 HP I²C1 均绑定同一会话。
+
+- `power-1` 加串口观测（`990c96f8…`）。设 7800 mV / 420 mA，来宾读
+  `7799 mV / 419 mA`，INA226 总线寄存器读到 `1860` / `e51f`。
+  PI4IOE `0x43`/`0x44` 输出寄存器写回 `7c`/`8b`，宿主状态吻合。
+  热切换 `charging` 后，来宾读到 `CHG_STAT=0` 和 `1`。
+- 原归档 `rtc-1`（`15b6a61f…`）从自行设置的 2021 年时间切换至
+  `2026/10/22 01:02:03`，再走到 `01:02:04`。
+- `imu-1` 加串口观测（`14cfade3…`），经 BMI270 读回
+  加速度 `0.50,-0.25,0.75` g 与角速度 `125.00,-62.50,31.25` °/s。
+
+第二轮以同一镜像与运行时复跑三例，串口及 I²C 字节断言均通过。先取证 ZIP 再保留历史停机，Flash 和租约释放。实体板卡、浏览器来宾、
+传感器精度、电气、IP2326 模拟调节、RTC 唤醒及外设 IRQ 为 `NOT RUN`。
+[复现及完整身份](evidence/2026-12-11-tab5-native-board-state/README.md)。
+
 ## 2026-12-11 Tab5 原生音频、SDMMC 与默认路由
 
 Virtual-device validation。9 个独立 Device Service 来宾会话省略 `runtime`，

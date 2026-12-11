@@ -96,10 +96,13 @@ class RuntimeInterfaceTests(unittest.TestCase):
             {"m5stackchan"},
         )
         tab5 = self.payload["devices"]["tab5"]
-        self.assertEqual(len(tab5["external"]), 9)
+        self.assertEqual(len(tab5["external"]), 14)
         self.assertIn("tab5-usb-msc-device-service", {case["id"] for case in tab5["external"]})
         self.assertEqual(tab5["case_models"]["tab5-usb-msc-device-service"], ["usb-host-p4-dwc"])
         self.assertEqual(tab5["case_models"]["tab5-csi-sc2356"], ["sc2356"])
+        self.assertEqual(tab5["case_models"]["tab5-native-board-state"],
+                         ["ina226", "rx8130", "bmi270", "pi4ioe5v6408"])
+        self.assertEqual(tab5["case_models"]["tab5-native-audio"], ["es7210", "es8388", "ns4150b"])
         self.assertEqual(tab5["case_models"]["tab5-native-port-a-units"],
                          ["unit-joystick2", "unit-ncir2", "unit-4relay"])
         self.assertEqual(tab5["case_models"]["tab5-sdmmc-slot0"], ["sd-card"])

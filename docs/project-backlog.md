@@ -352,12 +352,16 @@ Tab5 CSI 数字旁路已由官方 SC202CS 驱动夹具通过；M5TabOS 0.9.2 Cam
 仍停在打开阶段，继续对照同一原版定位首个 DMA 完成前的阻塞，
 [CSI 证据](evidence/2026-12-11-tab5-csi/summary.json)。
 98TAB5 与 M5TabOS 的普通冷启见[本轮证据](evidence/2026-12-11-tab5-stock-98tab5-m5tabos/README.md)。
-继续同原版验收动态 I2C/RTC/IMU/INA226/PI4IOE/IP2326、其它原版 I2S/PCM 和 SD
-应用、USB MSC、SDIO 与 P4↔C6 ESP-Hosted 网络，继续原版 Camera、ESP-NOW
-和其他 Tab5 板型路径。
+动态 I²C 子项已在同一来宾内经 [Arduino 电源、RTC、IMU 与 PI4IOE](validation-ledger.md#2026-12-11-tab5-动态-i2c)
+关闭，IP2326 已覆盖热切换数字 CHG_STAT。继续验证其它原版 I2S/PCM 和 SD
+应用、原版 USB MSC 与设备模式、扩展 ESP-Hosted 网络（含 ESP-NOW）及其它
+Tab5 板型。PPA 填充已有[原版及探针证据](validation-ledger.md#2026-12-11-tab5-ppa-填充输出格式)。
+更广的转换/混合组合、PI4IOE 和 BMI270 IRQ、IP2326 电流调节与终止待验。
 冻结 esp-emu 的 CLIC/DSI PHY、Part 回填和 DWC 子路径于 2026-12-09 退役。
 [同固件复验](esp32sim-backend-benchmark-2026-11-27.md#旧问题复验)
 
+- **原生 RS-485**：补齐 UART1 G20/G21、方向 GPIO34 到 SIT3088 半双工宿主
+  对端的路径，复验双向字节及发送完成。原 esp-emu 结果保留于台账。
 - **ESP-Hosted Bluetooth**：为 Tab5 C6 sidecar 启用 Bluetooth 并接通 P4↔C6 HCI
   数据面。验收同时绑定原版 P4 与 C6 镜像，验证 98TAB5 的 BLE HID 枚举及输入、
   M5TabOS 的 BLE 扫描或连接，以及已验证 Hosted Wi-Fi 的回归。
