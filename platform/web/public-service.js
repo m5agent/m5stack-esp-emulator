@@ -3,7 +3,7 @@ import { FirmwareUploadClient } from './firmware-upload.js';
 
 // This contract must be explicitly advertised. Cloud startup or an API version
 // alone cannot establish that a service applies identity selectors.
-export function deviceIdentityCapability(device, runtime = 'qemu') {
+export function deviceIdentityCapability(device, runtime = device?.runtime) {
   const value = device?.device_identity;
   return value?.schema_version === 1 && Array.isArray(value.selectors)
     && Array.isArray(value.runtimes) && value.runtimes.includes(runtime) ? value : null;
@@ -80,8 +80,9 @@ export class PublicDeviceService {
 
   create({deviceId, firmwareId, uiflowStartup, deviceIdentity, network, units = [], idempotencyKey, signal}) {
     if (deviceIdentity !== undefined) {
-      const capability = deviceIdentityCapability(this.deviceCatalog.find(row => row?.device_id === deviceId),
-        uiflowStartup?.mode === 'cloud' ? 'qemu-wifi' : 'qemu');
+      const device = this.deviceCatalog.find(row => row?.device_id === deviceId);
+      const capability = deviceIdentityCapability(device, uiflowStartup?.mode === 'cloud'
+        ? device?.uiflow_startup?.runtime : device?.runtime);
       const selectors = deviceIdentity && typeof deviceIdentity === 'object' ? Object.keys(deviceIdentity) : [];
       if (selectors.length !== 1 || !['key', 'mac'].includes(selectors[0]))
         return Promise.reject(Object.assign(new Error('设备身份必须指定一个 MAC 或持久身份名称。'), {status: 400, code: 'invalid_device_identity'}));

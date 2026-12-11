@@ -59,11 +59,10 @@ may be useful within an explicitly tested subset, but retain their blockers.
 PIR, touch, image, audio and other fixtures are synthetic virtual inputs, not
 physical measurements. A read-only output must never become an injection input.
 
-QEMU board/radio profiles can establish same-guest serial, frame, input, QOM
-and selected network data planes. A separate `runtime=network` session cannot
-be spliced together with another board session to claim one-device success.
-Select profiles with their real firmware/ELF prerequisites; a matching symbol
-name does not make an ELF from another build safe for hooks.
+Bind board and network results to one esp32sim session and its admitted
+profile. Check the guest driver, controller and actual transport observations.
+Retained QEMU or esp-emu records establish only the behavior measured by
+those earlier versions.
 
 Tab5 is a partial backend: missing dynamic/controller-level paths remain
 blockers where relevant. CardputerZero uses an independent Linux backend and

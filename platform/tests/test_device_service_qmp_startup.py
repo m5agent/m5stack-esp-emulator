@@ -53,6 +53,7 @@ class StartupQMPTests(unittest.TestCase):
 
     def setUp(self):
         self.fixture = service_tests.DeviceServiceUnitTests(methodName="runTest")
+        self.addCleanup(self.fixture.doCleanups)
         self.fixture.setUp()
         self.session = self.fixture._stopped_session()
         self.audio_fixture = mock.patch.object(

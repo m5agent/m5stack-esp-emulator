@@ -359,9 +359,9 @@ async function testWorkbench() {
     }
     let body;
     if (candidate && candidateMode === 'offline') body = {error:{message:'fixture offline'}};
-    else if (url.pathname.endsWith('/devices')) body = {devices:candidate && candidateMode === 'invalid' ? {} : [{device_id:'cores3', creatable:true, program_modes:[],
-      ...(fixtureCloudStartup?{uiflow_startup:{modes:['cloud'],runtime:'qemu-wifi',reference_sha256:'f'.repeat(64)},
-        ...(fixtureIdentityCapability?{device_identity:{schema_version:1,selectors:['key','mac'],runtimes:['qemu','qemu-wifi'],cloud_default:'persistent-key'}}:{})}:{})}]};
+    else if (url.pathname.endsWith('/devices')) body = {devices:candidate && candidateMode === 'invalid' ? {} : [{device_id:'cores3', runtime:'esp32sim', creatable:true, runtimes:{esp32sim:{backend_ready:true}}, program_modes:[],
+      ...(fixtureCloudStartup?{uiflow_startup:{modes:['cloud'],runtime:'esp32sim',reference_sha256:'f'.repeat(64)},
+        ...(fixtureIdentityCapability?{device_identity:{schema_version:1,selectors:['key','mac'],runtimes:['esp32sim'],cloud_default:'persistent-key'}}:{})}:{})}]};
     else if (url.pathname.endsWith('/units')) body = serviceFixture;
     else if (fixtureCloudStartup && url.pathname.endsWith('/sessions') && method === 'POST') {
       const request=route.request().postDataJSON();fixtureCreates.push(request);

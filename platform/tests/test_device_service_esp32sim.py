@@ -248,7 +248,7 @@ class Esp32SimTests(unittest.TestCase):
         request = {"device_id": "cores3", "units": [row]}
         for extra, message in (
             ({"runtime_variant": "dual-kmeter"}, "Dual Kmeter"),
-            ({"units": [row | {"unit_id": "pir"}]}, "Pass runtime explicitly"),
+            ({"units": [row | {"unit_id": "pir"}]}, "units"),
         ):
             with self.subTest(extra=extra), self.assertRaisesRegex(ServiceError, message) as caught:
                 service.create_session(request | extra)
@@ -431,8 +431,12 @@ class Esp32SimTests(unittest.TestCase):
         service.tab5_dsi_emulator = ""
         with patch.object(runtime.Installation, "ready", return_value=True):
             self.assertEqual(service.get_device("tab5")["program_features"]["runtimes"], ["esp32sim"])
-            service._legacy_review_catalog = True
-            self.assertEqual(service.get_device("tab5")["program_modes"], [])
+            with patch.dict("os.environ", {"M5_SERVICE_LEGACY_REVIEW_CATALOG": "1"}):
+                row = service.get_device("tab5")
+                self.assertEqual(row["runtime"], "esp32sim")
+                self.assertEqual(row["program_modes"], ["uiflow-live"])
+                self.assertEqual(set(row["runtimes"]), {"esp32sim"})
+                self.assertEqual(service.get_device_capabilities("tab5")["runtime"]["default_mode"], "esp32sim")
 
     def test_catalog_selects_native_runtime_only_for_the_migrated_boards(self):
         selected = {name: spec.default_runtime for name, spec in load_device_specs().items()}
@@ -454,7 +458,6 @@ class Esp32SimTests(unittest.TestCase):
         service.specs = load_device_specs()
         for dev in ("m5stick", "stickt2", "corematrix", "tough"):
             with self.subTest(device=dev), patch.object(runtime.Installation, "ready", return_value=True):
-                service._legacy_review_catalog = False
                 row = service.get_device(dev)
                 self.assertTrue(row["creatable"])
                 self.assertIsNone(row["reason"])
@@ -463,31 +466,36 @@ class Esp32SimTests(unittest.TestCase):
                 caps = service.get_device_capabilities(dev)
                 self.assertEqual(caps["model_status"], "supported")
                 self.assertEqual(caps["runtime"]["default_mode"], "esp32sim")
-                service._legacy_review_catalog = True
-                row = service.get_device(dev)
-                self.assertEqual(row["creatable"], dev == "tough")
-                self.assertEqual(row["features"]["flash"], dev == "tough")
-                self.assertEqual(service.get_device_capabilities(dev)["model_status"],
-                                 "supported" if dev == "tough" else "unsupported")
 
-    def test_stopwatch_default_leaves_legacy_network_selection_intact(self):
+    def test_provisioning_requests_reach_native_for_both_boards(self):
         service = DeviceService.__new__(DeviceService)
         service._stop = threading.Event()
-        installation = Mock()
-        installation.identity.side_effect = ServiceError("native_selected", "test preflight", 409)
-        service.specs = {"stopwatch": SimpleNamespace(
-            default_runtime="esp32sim", supported=True, backend_ready=False,
-            missing_backend_files=[Path("/missing/qemu")], esp32sim_installation=installation,
-        )}
-        payload = {"device_id": "stopwatch"}
-        with self.assertRaises(ServiceError) as ordinary:
-            service.create_session(payload)
-        self.assertEqual(ordinary.exception.code, "native_selected")
-        for options in ({"network": {}}, {"runtime": "qemu-wifi"}):
-            with self.subTest(options=options), self.assertRaises(ServiceError) as legacy:
-                service.create_session(payload | options)
-            self.assertEqual(legacy.exception.code, "backend_not_ready")
-        installation.identity.assert_called_once_with(runtime.BOARDS["stopwatch"])
+        service.specs = load_device_specs()
+        for device, profile in (("sticks3", runtime.STICKS3_PROVISION_PROFILE),
+                                ("stopwatch", runtime.STOPWATCH_PROVISION_PROFILE)):
+            with self.subTest(device=device), patch.object(runtime.Installation, "identity",
+                    side_effect=ServiceError("native_selected", "test preflight", 503)) as identity:
+                with self.assertRaises(ServiceError) as ordinary:
+                    service.create_session({"device_id": device, "network": {"profile": profile}})
+                self.assertEqual(ordinary.exception.code, "native_selected")
+                identity.assert_called_once_with(runtime.BOARDS[device])
+
+    def test_saved_stopwatch_nvs_admits_its_default_partition_label(self):
+        from device_service import STOPWATCH_SAVED_NVS_FIXTURE
+
+        service = DeviceService.__new__(DeviceService)
+        service._stop = threading.Event()
+        service.specs = load_device_specs()
+        with patch.object(runtime.Installation, "identity",
+                          side_effect=ServiceError("native_selected", "test preflight", 503)) as identity:
+            with self.assertRaises(ServiceError) as ordinary:
+                service.create_session({
+                    "device_id": "stopwatch",
+                    "network": {"profile": "review-sta"},
+                    "nvs": {"image_artifact_id": STOPWATCH_SAVED_NVS_FIXTURE["image_artifact_id"]},
+                })
+            self.assertEqual(ordinary.exception.code, "native_selected")
+            identity.assert_called_once_with(runtime.BOARDS["stopwatch"])
 
     def test_native_c6_ble_is_opt_in_and_bound_to_the_installed_runtime(self):
         board = runtime.BOARDS["nanoc6"]
@@ -1128,24 +1136,6 @@ class Esp32SimTests(unittest.TestCase):
                 }), self.assertRaisesRegex(ServiceError, "Flash|flash"):
             runtime.validate_memory(core, b"firmware", 0)
 
-    def test_sticks3_default_leaves_legacy_network_selection_intact(self):
-        service = DeviceService.__new__(DeviceService)
-        service._stop = threading.Event()
-        installation = Mock()
-        installation.identity.side_effect = ServiceError("native_selected", "test preflight", 409)
-        service.specs = {"sticks3": SimpleNamespace(
-            default_runtime="esp32sim", supported=True, backend_ready=False,
-            missing_backend_files=[Path("/missing/qemu")], esp32sim_installation=installation,
-        )}
-        payload = {"device_id": "sticks3"}
-        with self.assertRaises(ServiceError) as ordinary:
-            service.create_session(payload)
-        self.assertEqual(ordinary.exception.code, "native_selected")
-        for options in ({"network": {}}, {"runtime": "qemu-wifi"}, {"wifi_monitor_fixture": "beacon"}):
-            with self.subTest(options=options), self.assertRaises(ServiceError) as legacy:
-                service.create_session(payload | options)
-            self.assertEqual(legacy.exception.code, "backend_not_ready")
-        installation.identity.assert_called_once_with(runtime.BOARDS["sticks3"])
 
     def test_evidence_identity_is_bound_to_pin_and_binary_bytes(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -1195,7 +1185,7 @@ class Esp32SimTests(unittest.TestCase):
             ({"usb_msc_image_artifact_id": None}, "invalid_usb_msc_image", 400),
             ({"usb_msc_image_artifact_id": "../disk.img"}, "invalid_usb_msc_image", 400),
             ({"device_id": "corep4x"}, "not_supported_on_runtime", 409),
-            ({"runtime": "qemu"}, "not_supported_on_runtime", 409),
+            ({"runtime": "qemu"}, "retired_runtime", 409),
             ({}, "invalid_usb_msc_image", 400),
         )
         with patch.object(runtime.Installation, "identity", return_value={"service_features": [runtime.USB_MSC_FEATURE]}):
@@ -1296,7 +1286,7 @@ class Esp32SimTests(unittest.TestCase):
                 self.assertEqual(caps["runtime"]["local_status"], "ready" if ready else "files_missing")
                 if ready:
                     self.assertEqual(caps["fixtures"]["sd"], {
-                        "admission": "eligible", "interface": "sdmmc", "write_stamp": True,
+                        "admission": "eligible", "interface": "sdmmc", "hotplug": True, "write_stamp": True,
                     })
                 else:
                     self.assertEqual(caps["fixtures"]["sd"], {"admission": "backend_unavailable"})

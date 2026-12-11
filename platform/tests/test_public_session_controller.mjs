@@ -33,7 +33,7 @@ function fakeService() {
 {
   const calls = [];
   const service = new PublicDeviceService('https://service.example/lab', {token: 'test-only', fetchImpl: async (url, options) => {
-    calls.push({url, options}); return Response.json({devices: [{device_id:'cores3',device_identity:{schema_version:1,selectors:['key','mac'],runtimes:['qemu','qemu-wifi'],cloud_default:'persistent-key'}}]});
+    calls.push({url, options}); return Response.json({devices: [{device_id:'cores3',uiflow_startup:{runtime:'qemu-wifi'},device_identity:{schema_version:1,selectors:['key','mac'],runtimes:['qemu','qemu-wifi'],cloud_default:'persistent-key'}}]});
   }});
   await service.devices();
   assert.equal(calls[0].url, 'https://service.example/lab/api/v1/devices');
@@ -847,7 +847,7 @@ function identityClient({capability=identityCapability, receipt, failStop=false,
   const calls=[];let posts=0,stops=0;
   const service=new PublicDeviceService('https://identity.example',{fetchImpl:async(url,options)=>{
     const method=options.method||'GET';calls.push({method,body:options.body&&JSON.parse(options.body),path:new URL(url).pathname});
-    if(url.endsWith('/devices'))return Response.json({devices:[{device_id:'cores3',creatable:true,
+    if(url.endsWith('/devices'))return Response.json({devices:[{device_id:'cores3',runtime:'qemu',creatable:true,
       uiflow_startup:{modes:['cloud'],runtime:'qemu-wifi',reference_sha256:'a'.repeat(64)},
       ...(capability===null?{}:{device_identity:capability})}]});
     if(method==='POST'){

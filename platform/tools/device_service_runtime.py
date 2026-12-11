@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from device_service_errors import ServiceError
+
 
 PRIVATE_RUNTIME_ENV = frozenset({
     "M5SW_ESPNOW_PEER_LMK",
@@ -14,6 +16,20 @@ _CORE2_NATIVE_CONTROLLER_PROFILES = frozenset({
     "core2-native-vhci",
     "core2-native-hci",
 })
+
+
+def session_runtime(payload: dict) -> str:
+    runtime = payload.get("runtime", "esp32sim")
+    if isinstance(runtime, str) and (
+        runtime in {"esp-emu", "network"} or runtime.startswith("qemu")
+    ):
+        raise ServiceError(
+            "retired_runtime", f"runtime={runtime} uses a retired backend. Use esp32sim.", 409,
+            field="runtime",
+        )
+    if runtime != "esp32sim":
+        raise ServiceError("unsupported_runtime", "runtime must be esp32sim", 400)
+    return runtime
 
 
 def redacted_runtime_env(

@@ -1,0 +1,512 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-11",
+  "validation": "virtual-device validation",
+  "platform_base_commit": "f8419d1c2e0ee3df6df8d4ee6d514321b43c9692",
+  "core_s3_cloud_initial": {
+    "request": {
+      "device_id": "cores3",
+      "uiflow_startup": {
+        "mode": "cloud",
+        "reference_sha256": "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833"
+      },
+      "ttl_seconds": 240
+    },
+    "runtime_identity": {
+      "commit": "505246cfd0cc42090f537bedc526004b29769efb",
+      "binary_sha256": "95c610cf7a642cd5adf9cf67274bd2c104fc123b630776839a5e2941f9e0ebdc",
+      "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+      "board": "m5stack-cores3"
+    },
+    "normalized_sha256": "9867ac7fc10f1a419a932c8369c80dbae2aa88faa2d53f22e66dfb2c9620f091",
+    "cloud_egress": "granted",
+    "frame_sha256": "d503bb57e449a84199049f0f35cb117dc7118f78c35ce7b59613f65b0ce0c068",
+    "evidence_zip_sha256": "a5f4f83d93d3d732dd27a2fb63b8933bb55e6087834e335083832b3c5d38f7ab",
+    "observations": [
+      "UIFlow 2",
+      "Access Code visible",
+      "ESP_ERR_ESP_TLS_TCP_CLOSED_FIN on WebSocket"
+    ],
+    "stopped": "stopped",
+    "active_leases_after_stop": 0
+  },
+  "stick_s3_provision_initial": {
+    "request": {
+      "device_id": "sticks3",
+      "firmware_id": "9627c7bc4a313841b5e30477030af7c68d0b76c1172b7a46072938322ba3ec70",
+      "network": {
+        "profile": "sticks3-open-softap-provisioning"
+      },
+      "ttl_seconds": 240
+    },
+    "runtime_identity": {
+      "commit": "505246cfd0cc42090f537bedc526004b29769efb",
+      "binary_sha256": "95c610cf7a642cd5adf9cf67274bd2c104fc123b630776839a5e2941f9e0ebdc",
+      "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+      "board": "m5stack-sticks3"
+    },
+    "firmware_sha256": "9627c7bc4a313841b5e30477030af7c68d0b76c1172b7a46072938322ba3ec70",
+    "frame_sha256": "ea5023a68f3f67cac58d2152f8bb625f835fe10e8212d605a5e3e11a4a37a687",
+    "evidence_zip_sha256": "02a64a999928c2bd4965a34e1baba0c44d98cfb125ad80b7c8363f9c18a577ac",
+    "fixture_status": "PASS",
+    "observations": {
+      "released": true,
+      "dhcp": true,
+      "arp": true,
+      "http": true,
+      "save_http": true,
+      "station_dhcp": true,
+      "station_arp": true
+    },
+    "stopped": "stopped",
+    "active_leases_after_stop": 0
+  },
+  "nano_c6_ble_initial": {
+    "request": {
+      "device_id": "nanoc6",
+      "ble": {
+        "active_scan": true
+      },
+      "network": {
+        "mode": "restricted",
+        "profile": "esp32sim-sta"
+      }
+    },
+    "firmware_sha256": "eefdd3d44e238f3c95d776a7a4b4af94ac6cf573cc041184e0c99fc811d705ff",
+    "elf_sha256": "0ba1e0038bbd6a6618dc2df6e37a841d7b904363ed8e6fe8fe581ffb5429d344",
+    "runtime_identity": {
+      "commit": "505246cfd0cc42090f537bedc526004b29769efb",
+      "binary_sha256": "95c610cf7a642cd5adf9cf67274bd2c104fc123b630776839a5e2941f9e0ebdc",
+      "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+      "board": "m5stack-nanoc6"
+    },
+    "inputs": [
+      "connect",
+      "read-uuid",
+      "disconnect"
+    ],
+    "att_errors": [],
+    "checks": {
+      "wpa2_association": true,
+      "dhcp": true,
+      "icmp": true,
+      "icmp_pcap": true,
+      "advertising": true,
+      "connection": true,
+      "att_read": true,
+      "disconnect": true,
+      "single_boot_no_crash": true,
+      "interleaving": true,
+      "firmware_binding": true,
+      "peer_configuration": true,
+      "runtime_identity": true,
+      "pcap_available": true,
+      "zip_before_stop": true,
+      "stopped_with_history": true
+    },
+    "pcap_sha256": "cb8b9f4eb2bf21223d73902f6c3782a996f505ef813d29a7130001fbf58f516d",
+    "zip_sha256": "9a2ff5ef2ba28b1a43eade6fe196b25fd8d98d672c075e03f217b8fb350ff965",
+    "passed": true
+  },
+  "rejected_before_lease": [
+    {
+      "device": "sticks3",
+      "field": "runtime_env",
+      "http": 409,
+      "code": "not_supported_on_runtime",
+      "leases": 0
+    },
+    {
+      "device": "cores3",
+      "field": "device_identity",
+      "http": 409,
+      "code": "not_supported_on_runtime",
+      "leases": 0
+    },
+    {
+      "device": "cores3",
+      "field": "nvs",
+      "http": 409,
+      "code": "nvs_not_supported",
+      "leases": 0
+    },
+    {
+      "device": "tab5",
+      "field": "storage.filesystem",
+      "http": 409,
+      "code": "filesystem_fixture_not_supported",
+      "leases": 0
+    },
+    {
+      "device": "sticks3",
+      "field": "wifi_monitor_fixture",
+      "http": 409,
+      "code": "not_supported_on_runtime",
+      "leases": 0
+    },
+    {
+      "device": "sticks3",
+      "field": "network.profile",
+      "http": 409,
+      "code": "not_supported_on_runtime",
+      "leases": 0
+    },
+    {
+      "device": "stopwatch",
+      "field": "network.profile",
+      "http": 409,
+      "code": "not_supported_on_runtime",
+      "leases": 0
+    },
+    {
+      "device": "nanoc6",
+      "field": "network.profile",
+      "http": 409,
+      "code": "not_supported_on_runtime",
+      "leases": 0
+    },
+    {
+      "device": "nesso-n1",
+      "field": "network.profile",
+      "http": 409,
+      "code": "not_supported_on_runtime",
+      "leases": 0
+    },
+    {
+      "device": "tab5",
+      "field": "runtime",
+      "http": 409,
+      "code": "retired_runtime",
+      "leases": 0
+    },
+    {
+      "device": "tab5",
+      "field": "runtime",
+      "http": 409,
+      "code": "retired_runtime",
+      "leases": 0
+    },
+    {
+      "device": "tab5",
+      "field": "runtime",
+      "http": 409,
+      "code": "retired_runtime",
+      "leases": 0
+    },
+    {
+      "device": "tab5",
+      "field": "runtime",
+      "http": 409,
+      "code": "retired_runtime",
+      "leases": 0
+    },
+    {
+      "device": "tab5",
+      "field": "runtime",
+      "http": 409,
+      "code": "retired_runtime",
+      "leases": 0
+    },
+    {
+      "device": "tab5",
+      "field": "runtime",
+      "http": 409,
+      "code": "retired_runtime",
+      "leases": 0
+    }
+  ],
+  "not_run": [
+    "physical hardware",
+    "browser guests",
+    "account binding",
+    "resident rollout"
+  ],
+  "core_s3_cloud_replay": {
+    "source_head": "3918c68b2eb0a7130382757552e079ec2801fe96",
+    "request": {
+      "device_id": "cores3",
+      "uiflow_startup": {
+        "mode": "cloud",
+        "reference_sha256": "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833"
+      },
+      "ttl_seconds": 240
+    },
+    "firmware_sha256": "9867ac7fc10f1a419a932c8369c80dbae2aa88faa2d53f22e66dfb2c9620f091",
+    "runtime_identity": {
+      "commit": "505246cfd0cc42090f537bedc526004b29769efb",
+      "binary_sha256": "95c610cf7a642cd5adf9cf67274bd2c104fc123b630776839a5e2941f9e0ebdc",
+      "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+      "board": "m5stack-cores3"
+    },
+    "cloud_egress": "granted",
+    "visible_nonzero_six_digit_access_code": true,
+    "frame_sha256": "7492f5617068ac70773c7b58bec3ac79e1699b81f1cac101044a2c3db52f5989",
+    "zip_sha256": "3a2643db9182b32b49033061e35f652e837b4509726be412d31f993c66238898",
+    "zip_bytes": 29209,
+    "stopped": "stopped",
+    "active_leases_after_stop": 0
+  },
+  "stick_s3_provision_replay": {
+    "request": {
+      "device_id": "sticks3",
+      "firmware_id": "9627c7bc4a313841b5e30477030af7c68d0b76c1172b7a46072938322ba3ec70",
+      "network": {
+        "profile": "sticks3-open-softap-provisioning"
+      },
+      "ttl_seconds": 240
+    },
+    "firmware_sha256": "9627c7bc4a313841b5e30477030af7c68d0b76c1172b7a46072938322ba3ec70",
+    "runtime_identity": {
+      "commit": "505246cfd0cc42090f537bedc526004b29769efb",
+      "binary_sha256": "95c610cf7a642cd5adf9cf67274bd2c104fc123b630776839a5e2941f9e0ebdc",
+      "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+      "board": "m5stack-sticks3"
+    },
+    "profile_status": "PASS",
+    "peer_checks": {
+      "released": true,
+      "dhcp": true,
+      "arp": true,
+      "http": true,
+      "save_http": true,
+      "station_dhcp": true,
+      "station_arp": true
+    },
+    "frame_sha256": "ea5023a68f3f67cac58d2152f8bb625f835fe10e8212d605a5e3e11a4a37a687",
+    "zip_sha256": "a010309a8911747ff0be7e01b09a2812fd61aa7c67e4c31105fb5d6d459d1165",
+    "zip_bytes": 12260,
+    "stopped": "stopped",
+    "active_leases_after_stop": 0
+  },
+  "nano_c6_ble_replay": {
+    "runtime": "esp32sim",
+    "firmware_sha256": "eefdd3d44e238f3c95d776a7a4b4af94ac6cf573cc041184e0c99fc811d705ff",
+    "elf_sha256": "0ba1e0038bbd6a6618dc2df6e37a841d7b904363ed8e6fe8fe581ffb5429d344",
+    "runtime_identity": {
+      "commit": "505246cfd0cc42090f537bedc526004b29769efb",
+      "binary_sha256": "95c610cf7a642cd5adf9cf67274bd2c104fc123b630776839a5e2941f9e0ebdc",
+      "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+      "board": "m5stack-nanoc6"
+    },
+    "inputs": [
+      "connect",
+      "read-uuid",
+      "disconnect"
+    ],
+    "att_errors": [],
+    "checks": {
+      "wpa2_association": true,
+      "dhcp": true,
+      "icmp": true,
+      "icmp_pcap": true,
+      "advertising": true,
+      "connection": true,
+      "att_read": true,
+      "disconnect": true,
+      "single_boot_no_crash": true,
+      "interleaving": true,
+      "firmware_binding": true,
+      "peer_configuration": true,
+      "runtime_identity": true,
+      "pcap_available": true,
+      "zip_before_stop": true,
+      "stopped_with_history": true
+    },
+    "pcap_sha256": "cb8b9f4eb2bf21223d73902f6c3782a996f505ef813d29a7130001fbf58f516d",
+    "zip_sha256": "3e1dd146004d26e07db2c75800eb84a9d3b579d54b6fb1fef3604e50af34b3ec",
+    "passed": true,
+    "zip_bytes": 17979,
+    "stopped": "stopped",
+    "lease_active_after_stop": false
+  },
+  "http_audit": {
+    "inventory_sha256": "0f6577e7d528d8760dae32d52c31df9c832cdb2fcd67be58788867c5bd06bef5",
+    "status": "PASS",
+    "operations": 107,
+    "safe_cases_session_allocation": "PASS",
+    "cases": 131,
+    "active_sessions_before": 0,
+    "active_sessions_after": 0
+  },
+  "rejected_before_lease_replay": [
+    {
+      "device": "sticks3",
+      "field": "runtime_env",
+      "http": 409,
+      "code": "not_supported_on_runtime",
+      "leases": 0
+    },
+    {
+      "device": "cores3",
+      "field": "device_identity",
+      "http": 409,
+      "code": "not_supported_on_runtime",
+      "leases": 0
+    },
+    {
+      "device": "cores3",
+      "field": "nvs",
+      "http": 409,
+      "code": "nvs_not_supported",
+      "leases": 0
+    },
+    {
+      "device": "tab5",
+      "field": "storage.filesystem",
+      "http": 409,
+      "code": "filesystem_fixture_not_supported",
+      "leases": 0
+    },
+    {
+      "device": "sticks3",
+      "field": "wifi_monitor_fixture",
+      "http": 409,
+      "code": "not_supported_on_runtime",
+      "leases": 0
+    },
+    {
+      "device": "sticks3",
+      "field": "network.profile",
+      "http": 409,
+      "code": "not_supported_on_runtime",
+      "leases": 0,
+      "selection": "sticks3-open-softap-portal"
+    },
+    {
+      "device": "stopwatch",
+      "field": "network.profile",
+      "http": 409,
+      "code": "not_supported_on_runtime",
+      "leases": 0,
+      "selection": "uiflow2-stopwatch-unified"
+    },
+    {
+      "device": "nanoc6",
+      "field": "network.profile",
+      "http": 409,
+      "code": "not_supported_on_runtime",
+      "leases": 0,
+      "selection": "nanoc6-hci-ble"
+    },
+    {
+      "device": "nesso-n1",
+      "field": "network.profile",
+      "http": 409,
+      "code": "not_supported_on_runtime",
+      "leases": 0,
+      "selection": "nesso-unified"
+    },
+    {
+      "device": "tab5",
+      "field": "uiflow_startup",
+      "http": 409,
+      "code": "not_supported_on_runtime",
+      "leases": 0
+    },
+    {
+      "device": "tab5",
+      "field": "runtime",
+      "http": 409,
+      "code": "retired_runtime",
+      "leases": 0,
+      "selection": "esp-emu"
+    },
+    {
+      "device": "tab5",
+      "field": "runtime",
+      "http": 409,
+      "code": "retired_runtime",
+      "leases": 0,
+      "selection": "qemu"
+    },
+    {
+      "device": "tab5",
+      "field": "runtime",
+      "http": 409,
+      "code": "retired_runtime",
+      "leases": 0,
+      "selection": "qemu-wifi"
+    },
+    {
+      "device": "tab5",
+      "field": "runtime",
+      "http": 409,
+      "code": "retired_runtime",
+      "leases": 0,
+      "selection": "qemu-ble"
+    },
+    {
+      "device": "tab5",
+      "field": "runtime",
+      "http": 409,
+      "code": "retired_runtime",
+      "leases": 0,
+      "selection": "qemu-unified"
+    },
+    {
+      "device": "tab5",
+      "field": "runtime",
+      "http": 409,
+      "code": "retired_runtime",
+      "leases": 0,
+      "selection": "network"
+    }
+  ],
+  "source_services": {
+    "platform/tools/device_service.py": "70019f13b7fffe68ea76798e13827a0347a47632cc05feec75e87323be83c308",
+    "platform/tools/preview_service.py": "2bed36427d3e7318a731a225e5ab5355bbc29f1ad9dbab0630dc372b86e7d24c",
+    "platform/tools/uiflow_cloud_startup.py": "77cc999e133962c67f3c9574dca40e723216a4a5d1643923f7dc57583ff17f99",
+    "platform/tools/device_service_esp32sim.py": "5bfd994defb63a155f97810e1c6f985ecd8034496c70a80b9587905551cdf4d2"
+  },
+  "source_head": "73b05e7eb9f0daf19ec60632295075e2736dd9f5",
+  "retained_first_attempts": {
+    "first_filesystem_runner_attempt": "NOT RUN. The source composer rejected the fixture runner's non-.py input before HTTP admission.",
+    "filesystem_http_retry_without_verifier": "HTTP 503 before guest on the host Python without the LittleFS verifier. The same request was admitted with the project's Python verifier installed.",
+    "platform_suite_grouped_regression": "FAIL: 2691 tests, one order-dependent Tab5 assertion and eleven skips. The standalone assertion passed. The archived-QMP fixture was leaving its runtime mock installed, and the grouped regression passed after cleanup was registered.",
+    "first_platform_suite": "FAIL. The initial checkout test run used an environment missing CI Python dependencies and still had legacy default assertions."
+  },
+  "catalog": {
+    "legacy_catalog_env_set": true,
+    "tab5_runtime": "esp32sim",
+    "tab5_backend_ready": false,
+    "tab5_default_mode": "esp32sim",
+    "sticks3_review_runtimes": [
+      "esp32sim"
+    ],
+    "active_leases": 0
+  },
+  "core_s3_filesystem": {
+    "status": "PASS",
+    "runtime": "esp32sim",
+    "request": {
+      "device_id": "cores3",
+      "network": null,
+      "storage": {
+        "filesystem": {
+          "partition_label": "vfs",
+          "format": "littlefs",
+          "image_artifact_id": "20553b239b920691e2a47a11d0e0b8f0a5271e95045609755721a9b7f92bbbbf"
+        }
+      },
+      "ttl_seconds": 180
+    },
+    "firmware_sha256": "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833",
+    "runtime_identity": {
+      "commit": "505246cfd0cc42090f537bedc526004b29769efb",
+      "binary_sha256": "95c610cf7a642cd5adf9cf67274bd2c104fc123b630776839a5e2941f9e0ebdc",
+      "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+      "board": "m5stack-cores3"
+    },
+    "guest_serial_read_marker_observed": false,
+    "guest_serial_sync_marker_observed": false,
+    "guest_receipt_existed_in_source": false,
+    "guest_receipt_path": "/receipt.txt",
+    "guest_receipt_sha256": "72b58543796f5f66e2ddf9ee92830e037643732bcf84a977bab3490e33b5a71b",
+    "guest_receipt_matches_expected_contents": true,
+    "readback_sha256": "e0fc85b486b37d5b426dd04a447977a15c9aa0575c8daf53a19405203b58475a",
+    "zip_sha256": "2a5b483df587246138a48b4acc7f7f4e05ebf574bb008dc15d59435fb3d19f65",
+    "zip_bytes": 10269,
+    "stopped": "stopped",
+    "active_leases_after_stop": 0
+  }
+}

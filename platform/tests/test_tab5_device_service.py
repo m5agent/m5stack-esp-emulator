@@ -701,30 +701,21 @@ class Tab5ServiceTests(unittest.TestCase):
             self.assertEqual(session.sd_card_image.read_bytes(), written)
         self.assertEqual(self.service.artifacts.read(artifact), seed)
 
-    def test_tab5_sd_admission_rejects_legacy_elf_and_invalid_capacity_before_lease(self):
-        backend = self.root / "qualified-esp-emu"
-        self.service.tab5_dsi_emulator = str(backend)
-        self.service.tab5_dsi_board = "st7123"
-        self.service.tab5_dsi_firmware_sha256s = {"e" * 64}
+    def test_tab5_sd_admission_rejects_legacy_runtime_and_invalid_capacity_before_lease(self):
         supported_media = self.service.upload_artifact(b"F" * (512 * 1024))["artifact_id"]
         misaligned_media = self.service.upload_artifact(b"G" * (512 * 1024 + 512))["artifact_id"]
         firmware = {"device_id": "tab5", "sha256": self.image_sha, "source": {}}
-        request = {"device_id": "tab5", "firmware_id": self.image_sha, "runtime": "qemu"}
+        request = {"device_id": "tab5", "firmware_id": self.image_sha}
         with (
-            mock.patch.object(type(self.spec), "backend_ready", new_callable=mock.PropertyMock, return_value=True),
+            mock.patch.object(service_module.esp32sim.Installation, "identity", return_value={"service_features": ["sd-media"]}),
             mock.patch.object(self.service.firmware, "get", return_value=firmware),
             mock.patch.object(self.service.firmware, "path", return_value=self.image),
-            mock.patch.object(service_module, "tab5_dsi_runtime", return_value=backend),
-            mock.patch.object(service_module.Tab5DeviceSession, "start") as start,
+            mock.patch.object(service_module.Esp32SimDeviceSession, "start") as start,
         ):
-            with self.assertRaises(service_module.ServiceError) as unlisted:
-                self.service.create_session({**request, "storage": {"sd_image_artifact_id": supported_media}})
-            self.assertEqual((unlisted.exception.status, unlisted.exception.code), (409, "storage_not_supported"))
-            self.service.tab5_dsi_firmware_sha256s = {self.image_sha}
             with self.assertRaises(service_module.ServiceError) as legacy:
-                self.service.create_session({**request, "storage": {"sd_image_artifact_id": supported_media}})
-            self.assertEqual((legacy.exception.status, legacy.exception.code), (409, "storage_not_supported"))
-            self.elf.write_bytes(b"unrelated reference ELF")
+                self.service.create_session({**request, "runtime": "qemu",
+                                             "storage": {"sd_image_artifact_id": supported_media}})
+            self.assertEqual((legacy.exception.status, legacy.exception.code), (409, "retired_runtime"))
             with self.assertRaises(service_module.ServiceError) as misaligned:
                 self.service.create_session({**request, "storage": {"sd_image_artifact_id": misaligned_media}})
             self.assertEqual((misaligned.exception.status, misaligned.exception.code), (400, "invalid_storage_image"))
@@ -751,11 +742,6 @@ class Tab5ServiceTests(unittest.TestCase):
             mock.patch.object(type(self.spec), "backend_ready", new_callable=mock.PropertyMock, return_value=True),
         ):
             self.provision(session)
-            with mock.patch.object(self.service, "_legacy_review_catalog", True):
-                self.assertEqual(
-                    self.service.get_device_capabilities("tab5")["fixtures"]["sd"],
-                    {"admission": "eligible", "interface": "sdmmc", "write_stamp": True},
-                )
             with self.assertRaises(service_module.ServiceError) as missing_process:
                 session.sd_write_stamp()
             self.assertEqual(missing_process.exception.code, "sd_session_not_running")

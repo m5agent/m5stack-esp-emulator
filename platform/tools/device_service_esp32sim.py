@@ -573,14 +573,18 @@ def parse_network(value, *, restricted_supported=False, softap_supported=False, 
             if config[key] and ("," in config[key] or not config[key].isprintable()):
                 raise ServiceError("invalid_network", "esp32sim AP settings must be printable and comma-free", 400)
         return {**config, "mode": "restricted", "ssid": config["wifi_ssid"], "psk": config["wifi_password"]}
-    if not isinstance(value, dict) or set(value) - {"profile", "ssid", "psk", "policy", "mode"}:
-        raise ServiceError("invalid_network", "esp32sim accepts profile, ssid, psk, policy and mode", 400)
+    if not isinstance(value, dict):
+        raise ServiceError("invalid_network", "network must be an object", 400)
+    if unsupported := sorted(set(value) - {"profile", "ssid", "psk", "policy", "mode"}):
+        field = f"network.{unsupported[0]}"
+        raise ServiceError("not_supported_on_runtime", f"{field} is unavailable on esp32sim-sta/softap",
+                           409, field=field)
     profile = value.get("profile", "esp32sim-sta")
     if profile == "esp32sim-softap":
         if not softap_supported or value.get("mode") != "restricted" or "policy" in value:
             raise ServiceError("not_supported_on_runtime", "esp32sim-softap requires a supported board, restricted mode and no host policy", 409)
     elif profile != "esp32sim-sta":
-        raise ServiceError("not_supported_on_runtime", "Unsupported esp32sim network profile", 409)
+        raise ServiceError("not_supported_on_runtime", "Unsupported esp32sim network.profile", 409)
     request_policy = value.get("policy")
     mode = value.get("mode", "nat")
     if mode == "restricted":
@@ -595,7 +599,7 @@ def parse_network(value, *, restricted_supported=False, softap_supported=False, 
                 or request_policy.get("isolation") != "trusted-host"
                 or policy.isolation != "trusted-host" or policy.egress != "native"
                 or policy.allowed_hosts or policy.allowed_domains or policy.allowed_endpoints):
-            raise ServiceError("not_supported_on_runtime", "esp32sim NAT requires explicit trusted-host native policy", 409)
+            raise ServiceError("not_supported_on_runtime", "network.policy for esp32sim NAT requires explicit trusted-host native policy", 409)
         policy_evidence = policy.evidence()
     else:
         raise ServiceError("invalid_network", "esp32sim network mode must be nat or restricted", 400)

@@ -237,12 +237,12 @@ class UnitRuntimeContractTests(unittest.TestCase):
         self.assertTrue(env["admitted"])
         self.assertEqual(env["port_ids"], ["port-a"])
         ports = {port["port_id"]: port for port in env["ports"]}
-        self.assertEqual(ports["port-b"]["error"]["code"], "unit_port_not_supported")
-        self.assertIn("accessory", ports["port-c"]["error"]["message"])
-        self.assertEqual(cores3["8servos"]["host_admission"]["port_ids"], ["port-a", "port-b"])
+        self.assertEqual(ports["port-b"]["error"]["code"], "units_not_supported")
+        self.assertFalse(ports["port-c"]["admitted"])
+        self.assertEqual(cores3["8servos"]["host_admission"]["port_ids"], ["port-a"])
         servo_ports = {port["port_id"]: port for port in cores3["8servos"]["host_admission"]["ports"]}
         self.assertEqual(servo_ports["port-a"]["runtime"], "esp32sim")
-        self.assertEqual(servo_ports["port-b"]["runtime"], "qemu")
+        self.assertEqual(servo_ports["port-b"]["runtime"], "esp32sim")
         cardputer = {unit["id"]: unit for unit in self.registry.inventory("cardputer-adv")["units"]}
         step16 = cardputer["step16"]["host_admission"]
         self.assertTrue(step16["admitted"])
@@ -260,7 +260,7 @@ class UnitRuntimeContractTests(unittest.TestCase):
         env = next(unit for unit in self.registry.inventory("cores3")["units"] if unit["id"] == "env-iii")
         self.assertFalse(env["host_admission"]["admitted"])
         self.assertEqual(env["host_admission"]["ports"][0]["error"], {
-            "code": "runtime_model_gap", "message": "missing controller",
+            "code": "units_not_supported", "message": "Unit has no native Port A model on this board",
         })
 
     def test_dial_audioplayer_media_is_scoped_and_creation_only(self):
@@ -268,9 +268,9 @@ class UnitRuntimeContractTests(unittest.TestCase):
         admitted = {
             unit["id"]: unit["host_admission"]["port_ids"]
             for unit in inventory["units"]
-            if unit["host_admission"]["admitted"] and unit["host_admission"]["runtime"] == "qemu"
+            if unit["host_admission"]["admitted"]
         }
-        self.assertEqual(admitted, {"audioplayer": ["port-a", "port-b"]})
+        self.assertNotIn("audioplayer", admitted)
         attachment = self.registry.attachments("dial", "qemu", [{
             "id": "player", "unit_id": "audioplayer", "port_id": "port-b",
             "initial": {"media-track-count": 7},

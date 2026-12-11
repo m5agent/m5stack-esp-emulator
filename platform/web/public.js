@@ -276,10 +276,10 @@ function serviceDefaultStation(deviceId) {
 }
 function serviceCloudStartup(id=state.selected?.id) {
   const row=state.serviceDevices.find(row=>row.device_id===id&&row.creatable), startup=row?.uiflow_startup;
-  return startup?.modes?.includes('cloud')&&startup.runtime==='qemu-wifi'&&/^[a-f0-9]{64}$/.test(startup.reference_sha256||'') ? startup : null;
+  return startup?.modes?.includes('cloud')&&startup.runtime==='esp32sim'&&/^[a-f0-9]{64}$/.test(startup.reference_sha256||'') ? startup : null;
 }
 function serviceCloudIdentity(id=state.selected?.id) {
-  const capability=deviceIdentityCapability(state.serviceDevices.find(row=>row.device_id===id&&row.creatable),'qemu-wifi');
+  const capability=deviceIdentityCapability(state.serviceDevices.find(row=>row.device_id===id&&row.creatable));
   return capability?.selectors.includes('key')&&capability.selectors.includes('mac')&&capability.cloud_default==='persistent-key';
 }
 function updateReferenceDefault() {
@@ -2455,8 +2455,8 @@ function unitAvailability(id) {
   if (!unit.runtime.hosts?.includes(deviceId) || unit.host_admission?.admitted === false) return '本机未接入';
   const device = state.serviceDevices.find(row => row.device_id === deviceId);
   if (!state.service || !device?.creatable ||
-      !(device.runtimes?.qemu?.backend_ready ?? (device.runtime === 'qemu' && device.backend_ready))) {
-    return '需可用的 QEMU 服务';
+      !device.runtimes?.esp32sim?.backend_ready) {
+    return '需可用的 esp32sim 服务';
   }
   return '本机可运行';
 }

@@ -150,7 +150,9 @@ python3 platform/tools/user_firmware_matrix.py \
   --out-dir /tmp/m5-user-firmware-review
 ```
 
-Example:
+Historical QEMU expectation and its captured evidence are shown below. For a new
+run, construct the expectation from the device's esp32sim capabilities and the
+[active Device Service contract](device-service-api.md#native-esp32sim-sessions).
 
 ```json
 {

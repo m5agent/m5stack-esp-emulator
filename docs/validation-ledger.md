@@ -14,6 +14,14 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-12-11 Device Service SVC-04 退役路由收口
+
+Virtual-device validation。隔离 Device Service 省略运行时启动 CoreS3、StickS3
+与 NanoC6。CoreS3 原版 UIFlow2 云出站获准并显示 Access Code，WebSocket
+仍观察到对端关闭。StickS3 同会话完成门户和 STA 配网。NanoC6 保持 Wi-Fi
+收发时完成 BLE ATT 读取。旧字段负控全部在分配租约前返回 409。
+[逐路径请求、哈希、验收与边界](evidence/2026-12-11-svc-04-routing/README.md)。
+
 ## 2026-12-11 Tab5 原版 98TAB5 与 M5TabOS 冷启动
 
 Virtual-device validation。原生 Device Service 基线 `b389de28`，Tab5 自动面板

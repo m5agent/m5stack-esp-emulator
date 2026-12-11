@@ -38,6 +38,10 @@ class CloudNvsTests(unittest.TestCase):
 class CloudStartupTests(unittest.TestCase):
     def setUp(self):
         fixtures.DeviceServiceUnitTests.setUp(self)
+        from device_service_runtime import session_runtime
+        selector = mock.patch.object(service_module, "session_runtime", session_runtime)
+        selector.start()
+        self.addCleanup(selector.stop)
         self.image = fixtures.build_flash_with_nvs_partition()
         self.reference = Path(self.tmp.name) / "stock-reference.bin"
         self.reference.write_bytes(self.image)
@@ -47,6 +51,18 @@ class CloudStartupTests(unittest.TestCase):
         self.admission = mock.patch.dict(cloud.CLOUD_REFERENCE_SHA256, {"cores3": self.sha})
         self.admission.start()
         self.addCleanup(self.admission.stop)
+        features = ["net-restricted", service_module.esp32sim.CLOUD_EGRESS_FEATURE]
+        for patcher in (
+            mock.patch.object(service_module.esp32sim.Installation, "ready", return_value=True),
+            mock.patch.object(service_module.esp32sim.Installation, "identity", return_value={"service_features": features}),
+            mock.patch.object(service_module.esp32sim, "recognizes_cloud_image",
+                              side_effect=lambda device, *digests: device == "cores3" and self.sha in digests),
+            mock.patch.object(service_module.esp32sim, "cloud_egress_endpoints",
+                              return_value=[{"name": "uiflow2.m5stack.com", "port": 1883, "protocol": "tcp"}]),
+            mock.patch.dict("os.environ", {"M5_ESP32SIM_UIFLOW_CLOUD": "1"}),
+        ):
+            patcher.start()
+            self.addCleanup(patcher.stop)
 
     def tearDown(self):
         fixtures.DeviceServiceUnitTests.tearDown(self)
@@ -55,32 +71,8 @@ class CloudStartupTests(unittest.TestCase):
         return {"device_id": "cores3", "uiflow_startup": {"mode": "cloud", "reference_sha256": self.sha}, **extra}
 
     def create(self, **extra):
-        with mock.patch.object(service_module.DeviceSession, "start"):
+        with mock.patch.object(service_module.Esp32SimDeviceSession, "start"):
             return self.service.create_session(self.request(**extra))
-
-    def test_cloud_snapshot_observes_capture_and_refreshes_terminal_tail(self):
-        from test_uiflow_cloud_status import Flow, pcap, request, response, ws
-        row = self.create()
-        session = self.service.get_session(row["session_id"])
-        self.assertEqual(row["uiflow_cloud_status"]["state"], "unavailable")
-        flow = Flow()
-        packets = [flow.send(request()), flow.send(response(), server=True)]
-        session.network_pcap.write_bytes(pcap(*packets))
-        session._cloud_observation_next_check = 0
-        snapshot = session.snapshot()
-        self.assertEqual(snapshot["uiflow_cloud_status"]["webrepl"]["state"], "handshake_observed")
-        snapshot["uiflow_cloud_status"]["webrepl"]["state"] = "forged"
-        self.assertEqual(session.snapshot()["uiflow_cloud_status"]["webrepl"]["state"], "handshake_observed")
-        packets.append(flow.send(ws('{"type":"error","payload":"mac has not been bound to a deviceId"}'), server=True))
-        session.network_pcap.write_bytes(pcap(*packets))
-        session._cloud_observation_next_check = float("inf")
-        session.state = "running"
-        self.assertEqual(session.snapshot()["uiflow_cloud_status"]["webrepl"]["state"], "handshake_observed")
-        session.state = "stopped"
-        final = session.snapshot()["uiflow_cloud_status"]
-        self.assertEqual(final["webrepl"]["state"], "identity_rejected")
-        self.assertEqual(final["webrepl"]["reason"], "mac_not_bound")
-        self.assertIn("observed_at", final)
 
     def test_cloud_capture_disabled_never_reports_a_positive_observation(self):
         row = self.create(network={"capture_pcap": False})
@@ -99,19 +91,15 @@ class CloudStartupTests(unittest.TestCase):
 
     def test_capability_is_hash_bound_and_not_a_generic_device_claim(self):
         row = self.service.get_device("cores3")
-        self.assertEqual(row["uiflow_startup"], {"modes": ["cloud"], "reference_sha256": self.sha, "runtime": "qemu-wifi"})
+        self.assertEqual(row["uiflow_startup"], {"modes": ["cloud"], "reference_sha256": self.sha, "runtime": "esp32sim"})
         self.assertEqual(self.service.get_device("atoms3")["uiflow_startup"], {"modes": []})
         self.reference.write_bytes(self.image + b"changed")
         self.assertEqual(self.service.get_device("cores3")["uiflow_startup"], {"modes": []})
 
-    def test_core2_cloud_capability_requires_the_radio_runtime(self):
-        spec = replace(self.service.specs["core2"], reference_path=self.reference)
-        unavailable = service_module.ServiceError("qemu_wifi_backend_unavailable", "test missing radio", 503)
-        with mock.patch.dict(cloud.CLOUD_REFERENCE_SHA256, {"core2": self.sha}), mock.patch.object(cloud, "core2_radio_qemu_path", side_effect=unavailable):
-            self.assertEqual(cloud.cloud_startup_capability(spec), {"modes": []})
-            with self.assertRaises(service_module.ServiceError) as caught:
-                cloud.verified_cloud_reference(spec, self.sha)
-            self.assertEqual(caught.exception.code, "qemu_wifi_backend_unavailable")
+    def test_operator_cloud_disable_removes_capability_and_rejects_before_create(self):
+        with mock.patch.dict("os.environ", {"M5_ESP32SIM_UIFLOW_CLOUD": "0"}):
+            self.assertEqual(self.service.get_device("cores3")["uiflow_startup"], {"modes": []})
+            self.assert_rejected(self.request(), "uiflow_startup_unavailable")
 
     def test_pin_and_mode_conflicts_fail_before_side_effects(self):
         for value in (None, {}, {"mode": "cloud", "reference_sha256": "bad"},
@@ -122,39 +110,25 @@ class CloudStartupTests(unittest.TestCase):
         for field in ("program_mode", "program_transport", "firmware_id", "source", "nvs", "base_firmware_id", "expected_base_sha256", "uiflow_source_sha256"):
             with self.subTest(field=field):
                 self.assert_rejected(self.request(**{field: None}), "uiflow_startup_conflict")
-        self.assert_rejected(self.request(runtime="qemu"), "uiflow_startup_conflict")
+        self.assert_rejected(self.request(runtime="qemu"), "retired_runtime")
         self.assert_rejected(self.request(network={"wifi_ssid": "another-ap"}), "uiflow_startup_conflict")
         self.assert_rejected(self.request(network={"http_fixture": True}), "uiflow_startup_conflict")
         for key in ("M5SW_WIFI_SSID", "M5SW_S3_WIFI_TRACE", "M5SW_CLASSIC_WIFI_AP"):
             with self.subTest(runtime_env=key):
-                self.assert_rejected(self.request(runtime_env={key: "override"}), "uiflow_startup_conflict")
+                self.assert_rejected(self.request(runtime_env={key: "override"}), "not_supported_on_runtime")
 
-    def test_existing_network_policy_is_enforced_without_fallback(self):
-        self.assert_rejected(self.request(network={"policy": {"isolation": "trusted-host", "egress": "allowlist"}}), "invalid_network_policy")
-        deny = {"isolation": "namespace", "egress": "deny-all", "dns": "deny"}
-        with mock.patch.object(service_module, "namespace_capability", return_value={"status": "UNAVAILABLE", "errors": ["test unavailable"], "checks": {}}):
-            self.assert_rejected(self.request(network={"policy": deny}), "network_isolation_unavailable")
-
-    def test_legal_restricted_policies_are_not_relaxed_for_cloud(self):
-        policies = [
-            {"isolation": "namespace", "egress": "deny-all", "dns": "deny"},
-            {"isolation": "namespace", "egress": "allowlist", "dns": "deny",
-             "allowed_endpoints": [{"protocol": "tcp", "address": "8.8.8.8", "port": 1883}]},
-        ]
-        for policy in policies:
-            with self.subTest(policy=policy), mock.patch.object(service_module, "namespace_capability", return_value={"status": "PASS", "checks": {}, "errors": []}), mock.patch.object(service_module, "egress_capability", return_value={"status": "PASS", "checks": {}, "errors": []}):
-                result = self.create(network={"policy": policy})
-                session = self.service.get_session(result["session_id"])
-                for key, value in policy.items():
-                    self.assertEqual(session.network_config["policy"][key], value)
-                self.assertFalse(session.network_config["http_fixture"])
-                session.stop()
+    def test_cloud_network_policy_cannot_be_overridden(self):
+        for network in ({"policy": {"isolation": "trusted-host", "egress": "native"}},
+                        {"policy": {"isolation": "namespace", "egress": "deny-all"}},
+                        {"capture_pcap": True}):
+            with self.subTest(network=network):
+                self.assert_rejected(self.request(network=network), "uiflow_startup_conflict")
 
     def test_idempotency_keeps_original_pin_and_reuses_generated_fixture(self):
         body = self.request(idempotency_key="original-cloud-body")
-        with mock.patch.object(service_module.DeviceSession, "start"):
+        with mock.patch.object(service_module.Esp32SimDeviceSession, "start"):
             first = self.service.create_session(body)
-            second = self.service.create_session(self.request(device_identity={"key": "second-cloud-device"}))
+            second = self.service.create_session(self.request())
             self.assertEqual(first["source_artifacts"], second["source_artifacts"])
             self.reference.unlink()
             replay = self.service.create_session(body)
@@ -165,7 +139,7 @@ class CloudStartupTests(unittest.TestCase):
 
     def test_stock_pin_and_normalization_survive_history_reload(self):
         body = self.request(idempotency_key="cloud-history")
-        with mock.patch.object(service_module.DeviceSession, "start"):
+        with mock.patch.object(service_module.Esp32SimDeviceSession, "start"):
             original = self.service.create_session(body)
         session = self.service.get_session(original["session_id"])
         session.state = "stopped"
@@ -178,7 +152,7 @@ class CloudStartupTests(unittest.TestCase):
             self.assertTrue(restored["restored"])
             self.assertEqual(restored["uiflow_startup"], original["uiflow_startup"])
             self.assertEqual(restored["firmware_provenance"], original["firmware_provenance"])
-            with mock.patch.object(service_module.DeviceSession, "start") as start:
+            with mock.patch.object(service_module.Esp32SimDeviceSession, "start") as start:
                 replay = restored_service.create_session(body)
             start.assert_not_called()
             self.assertEqual(replay["session_id"], session.id)
@@ -227,10 +201,10 @@ class CloudStartupTests(unittest.TestCase):
         self.assertEqual(metadata_path.read_bytes(), metadata_before)
         self.assertEqual(firmware_path.read_bytes(), firmware_before)
 
-    def test_cloud_startup_changes_only_session_nvs_and_retains_identity(self):
+    def test_cloud_startup_changes_only_session_nvs(self):
         body = self.request(idempotency_key="cloud-request-original", storage=None)
         body_before = json.loads(json.dumps(body))
-        with mock.patch.object(service_module.DeviceSession, "start") as start:
+        with mock.patch.object(service_module.Esp32SimDeviceSession, "start") as start:
             result = self.service.create_session(body)
             replay = self.service.create_session(body)
         start.assert_called_once()
@@ -250,14 +224,15 @@ class CloudStartupTests(unittest.TestCase):
             "normalization": "trailing-ff-padding",
         })
         self.assertEqual(result["firmware_source"], "reference")
-        self.assertEqual(result["runtime"], "qemu-wifi")
+        self.assertEqual(result["runtime"], "esp32sim")
         self.assertIsNone(session.program_transport)
         self.assertFalse(session.program_bootstrap)
-        self.assertFalse(session.network_config["http_fixture"])
-        self.assertTrue(session.network_config["capture_pcap"])
-        self.assertEqual(session.network_config["wifi_ssid"], "myssid")
-        self.assertEqual(session.network_config["wifi_password"], "")
-        self.assertEqual(session.network_config["policy"]["isolation"], "trusted-host")
+        self.assertNotIn("device_identity", result)
+        self.assertFalse(session.network_config.get("capture_pcap", False))
+        self.assertEqual(session.network_config["ssid"], "myssid")
+        self.assertEqual(session.network_config["psk"], "")
+        self.assertEqual(session.network_config["policy"]["isolation"], "emulator")
+        self.assertEqual(session.network_config["policy"]["egress"], "allowlist")
         self.assertEqual(session._session_record()["uiflow_startup"], body["uiflow_startup"])
         self.assertEqual(len(session.source_artifacts), 3)
         self.assertEqual(session.source_artifacts[0], self.sha)
@@ -275,13 +250,6 @@ class CloudStartupTests(unittest.TestCase):
         self.assertEqual(actual[0xf000:], padded[0xf000:])
         self.assertEqual(self.reference.read_bytes(), self.image)
         self.assertFalse(session.nvs_info["source_artifact_modified"])
-
-    def test_explicit_capture_opt_out_and_policy_survive(self):
-        result = self.create(network={"capture_pcap": False, "policy": {"isolation": "trusted-host", "egress": "native", "dns": "slirp"}})
-        session = self.service.get_session(result["session_id"])
-        self.assertFalse(session.network_config["capture_pcap"])
-        self.assertEqual(session.network_config["policy"]["egress"], "native")
-
 
 if __name__ == "__main__":
     unittest.main()

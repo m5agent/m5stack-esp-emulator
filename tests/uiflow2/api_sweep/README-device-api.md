@@ -41,8 +41,11 @@ It releases the full retained Flash after the explicit snapshot/retention
 checks. The original `report.json` and independent `report-with-receipts.json`
 remain distinct; only the latter can supply complete artifact-bound acceptance.
 
-The first runner performs safe reads and invalid/missing-resource admission
-checks; it never creates a session. The second uses the production HTTP Handler
+The first runner performs safe reads and rejected admissions. Runtime
+retirement checks assert the HTTP 409, error code, named request field and
+unchanged active session set. The checks cover retired runtime selection,
+legacy network profiles, Wi-Fi monitor, runtime environment, device identity,
+NVS, and the Tab5 filesystem option. The second uses the production HTTP Handler
 and stores in a newly owned, ephemeral-port service. It exercises actual artifact,
 package, firmware, worker HMAC, job-lease and retention operations without a guest
 or mocked store. It does not mutate the shared service's worker or history.
@@ -58,8 +61,9 @@ detach inputs. It checks an exact SCSI sector and the guest's removal event.
 The safe sweep checks rejection of a malformed artifact ID without creating
 a session.
 
-For the [device-capabilities receipt](device-capabilities-summary.json), use a
-fresh owned authenticated service for each backend configuration. Query the
+The [historical device-capabilities receipt](device-capabilities-summary.json)
+describes the retired QEMU worker configurations. For current sessions inspect
+the esp32sim board, fixture and review-sta fields in the device catalog. Query the
 device detail and capabilities endpoints with a valid Xtensa backend, a missing
 executable, and an executable that lacks the required `m5cardputer` machine.
 Confirm the local status, `Cache-Control: no-store`, and zero sessions and

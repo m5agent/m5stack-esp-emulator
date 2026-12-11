@@ -199,11 +199,48 @@ class AIFlowSimulatorSkillTests(unittest.TestCase):
             status, result = self.invoke(path, "create", "--device", "cores3", "--wait", "0")
             self.assertEqual(status, 0)
             self.assertTrue(result["ready"])
+        self.assertEqual(admissions[0]["body"]["runtime"], "esp32sim")
         self.assertEqual(admissions[0]["body"], admissions[1]["body"])
         self.assertEqual(admissions[0]["headers"]["Idempotency-Key"], admissions[1]["headers"]["Idempotency-Key"])
         self.assertNotIn("pending", json.loads(path.read_text(encoding="utf-8")))
         self.assertNotIn(TOKEN, path.read_text(encoding="utf-8"))
         self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+
+    def test_retired_pending_create_keeps_body_and_key_then_allows_native_create(self):
+        legacy = {"device_id": "cores3", "runtime": "qemu", "units": [], "ttl_seconds": 900}
+        key = "3d8c517b-5326-4ace-85e3-af4623d09c1f"
+        path = self.root / "state.json"
+        path.write_text(json.dumps({
+            "schema_version": 1,
+            "base_url": "placeholder",
+            "pending": {"kind": "create", "request": legacy, "key": key},
+        }), encoding="utf-8")
+        writes = []
+
+        def callback(request):
+            if request["method"] == "POST":
+                writes.append(request)
+                if len(writes) == 1:
+                    return 409, {"error": {"code": "retired_runtime"}}, {}
+                return 202, preview(generation=0, active_run_id=None), {}
+            return 200, preview(generation=0, active_run_id=None), {}
+
+        with recording_server(callback) as (_server, base):
+            self.configure(base, path)
+            command = ("create", "--device", "cores3", "--ttl", "900", "--wait", "0")
+            status, result = self.invoke(path, *command)
+            self.assertEqual((status, result["error"]["code"]), (2, "retired_runtime"))
+            journal = json.loads(path.read_text(encoding="utf-8"))
+            self.assertNotIn("pending", journal)
+            self.assertEqual(journal["last_rejected_operation"]["request"], legacy)
+            status, result = self.invoke(path, *command)
+            self.assertEqual(status, 0)
+            self.assertTrue(result["ready"])
+
+        self.assertEqual(writes[0]["body"], legacy)
+        self.assertEqual(writes[0]["headers"]["Idempotency-Key"], key)
+        self.assertEqual(writes[1]["body"], {**legacy, "runtime": "esp32sim"})
+        self.assertNotEqual(writes[1]["headers"]["Idempotency-Key"], key)
 
     def test_complete_package_run_replay_preserves_binary_resources_and_owner_fence(self):
         path = self.state()

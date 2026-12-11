@@ -32,9 +32,8 @@ helper supports an operation merely because it appears here.
    Units, also read `GET /units?device_id={device_id}`. Its `units[]` use `id`,
    `inputs`, `outputs`, `runtime` and `host_admission`; wiring is in
    `hosts[].ports`. A physical connector or a rendered Unit is not admission.
-   `host_admission` describes standalone/default-initial `runtime=qemu`
-   placement; another runtime, initial fixture or HUB topology still needs
-   full create-time admission.
+   `host_admission` describes standalone placement on esp32sim. The service
+   validates initial settings and hub topology again during creation.
 3. Record the intended chip/board, flash and effective PSRAM, image layout,
    firmware SHA, security mode, runtime/profile, Units, fixtures and expected
    behavior before allocating the guest. Do not substitute a similar board.
@@ -119,7 +118,7 @@ POST /sessions
 Content-Type: application/json
 
 {"device_id":"<device>","firmware_id":"<stored-firmware-id>",
- "runtime":"qemu","ttl_seconds":600,
+ "runtime":"esp32sim","ttl_seconds":600,
  "idempotency_key":"<persisted-random-create-key>",
  "owner":"agent-test"}
 ```
@@ -150,34 +149,20 @@ insufficient. `GET /sessions/{id}/serial?offset=0&limit=65536` returns
 not character length. Keep windows for each test action. Read `/logs`,
 `/events`, `/device-state`, `/frame.png` and `/units` where supported.
 
-| Runtime | Selection and evidence boundary |
-| --- | --- |
-| `qemu` | Board execution; use the exact compatible profile and model coverage. Radio behavior is not inferred. |
-| `qemu-unified` | Same guest board plus radio, with a device-admitted `network.profile` and that profile's firmware/ELF/peer prerequisites. |
-| `qemu-wifi` / `qemu-ble` | Selected radio paths; whole-device coverage depends on the actual profile. |
-| `network` | Separate diagnostic/provisioning lane. No same-guest framebuffer, board input or QOM, and no QEMU pcap path. |
-
-For a QEMU radio session add a verified `network` object, for example
-`{"profile":"<device-admitted-profile>","capture_pcap":true}` with the
-required firmware/ELF and fixture fields from the current contract. Some
-profiles need specially built HCI firmware; a profile name does not make an
-arbitrary binary compatible. Core2 `core2-native-hci` requires
-`network.elf_artifact_id` from the exact firmware build; legacy native-VHCI is
-a diagnostic compatibility path.
-
-For an explicitly diagnostic generic image, `runtime:"network"` can use
-`network:{"profile":"generic-observe","timeout_seconds":60,
-"expected_markers":["APP_READY"],"net_mode":"user,restrict=yes"}` when
-that target admits it. Without meaningful assertions it remains observational
-PARTIAL. Do not combine this session with a second board session to claim one
-device passed. Restricted user networking is not an untrusted-firmware sandbox.
+Use the device's advertised esp32sim network profile and its associated
+firmware and fixture requirements. `network: null` disables default Wi-Fi.
+Read `network-capabilities` for the isolated `review-sta` peer. StickS3 and
+StopWatch have board-specific provisioning profiles. For supported C6
+devices, use `ble: {"active_scan": true}` and validate the actual link and
+guest observations. Current service versions reject `qemu*`, `esp-emu`
+and `network` as runtime selectors with `409 retired_runtime`.
 
 ## Inputs, Units and data planes
 
 Configure Units at creation, for example only after that host/port is admitted:
 
 ```json
-{"units":[{"id":"motion","unit_id":"pir","port_id":"<admitted-port>"}]}
+{"units":[{"id":"joystick1","unit_id":"joystick2","port_id":"<admitted-port>"}]}
 ```
 
 Merge this field into the session request. Read returned frozen `units[].pins`
@@ -193,7 +178,7 @@ fields belong in attachment `initial`, not live writes. Then read
 `GET /sessions/{id}/units` and verify actual guest consumption in serial,
 screen or controller observations. Injection success alone is not a PASS.
 
-Board controls use `POST /sessions/{id}/input`: a supported QEMU key is
+Board controls use `POST /sessions/{id}/input`: an admitted key event is
 `{"kind":"key","key":"<supported-qcode>","action":"tap"}`; a supported
 touch target accepts `{"kind":"touch","x":20,"y":20,"settle_seconds":0.3}`.
 Use actual board mapping and frame coordinates. Held `down` requires matching
@@ -254,11 +239,11 @@ ordinary-session mutation route.
 
 ## Network, storage and Flash evidence
 
-`GET /sessions/{id}/network` gives the same session's network evidence. On QEMU
-radio paths, pcap is normally captured and finalized on stop; evidence includes
-`network/capture.pcap` and `network/pcap-summary.json`. Do not invent a `/pcap`
-download endpoint. The `packet_capture` summary reports observed flow/DNS/DHCP
-evidence; it does not grant RF or whole-device success.
+Read `GET /sessions/{id}/network` for the same session's transport result.
+If the admitted profile captures packets, check its finalized packet report
+and fetch the network member from the evidence ZIP. Cloud allowlist
+sessions expose the grant state and guest observations without packet capture.
+Use separate controller and application checks for claims beyond transport.
 
 An authorized reconnect test uses `POST /sessions/{id}/network-fault` with
 `{"target":"radio","action":"down"}`, followed by the corresponding
@@ -268,11 +253,11 @@ delivery; a successful control call does not establish reconnect PASS.
 
 For a target with `features.storage`, upload a prepared raw SD image and add
 `storage:{"sd_image_artifact_id":"<artifact-id>"}` at session creation.
-Its filesystem/partition layout must match the firmware. For a QEMU guest,
-an exact-sized NVS partition fixture can use
-`nvs:{"partition_label":"nvs","image_artifact_id":"<artifact-id>"}`.
-These are isolated writable copies/overlays, not permission to use real
-credentials or proof that arbitrary filesystem content is supported.
+Match the medium layout to the firmware. A supported `storage.filesystem`
+fixture binds a Flash data partition and requires the pinned `flash-snapshot`
+feature. Caller-supplied `nvs` is reserved for the exact saved StopWatch
+fixture on its pinned `review-sta` request. Stock cloud startup and supported
+review station presets generate their own overlays.
 
 While the owned guest's mutable Flash exists:
 

@@ -9,7 +9,7 @@ import hashlib
 import re
 
 from device_service_errors import ServiceError
-from device_service_specs import core2_radio_qemu_path
+import device_service_esp32sim as esp32sim
 from nvs_image import NvsU8, build_nvs_image
 
 
@@ -25,6 +25,11 @@ CLOUD_REFERENCE_SHA256 = {
 }
 
 
+NATIVE_CLOUD_REFERENCES = {
+    "cores3": "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833",
+}
+
+
 def parse_uiflow_startup(payload: dict) -> dict | None:
     if "uiflow_startup" not in payload:
         return None
@@ -37,39 +42,40 @@ def parse_uiflow_startup(payload: dict) -> dict | None:
     conflicts = {"program_mode", "program_transport", "firmware_id", "source", "nvs",
                  "base_firmware_id", "expected_base_sha256", "uiflow_source_sha256",
                  "wifi_monitor_fixture"}
-    if conflicts.intersection(payload) or payload.get("runtime", "qemu-wifi") != "qemu-wifi":
-        raise ServiceError("uiflow_startup_conflict", "cloud startup requires the stock reference, qemu-wifi and its own NVS configuration", 409)
-    env = payload.get("runtime_env", {})
-    if isinstance(env, dict) and any(str(key).startswith(("M5SW_WIFI_", "M5SW_S3_WIFI_", "M5SW_CLASSIC_WIFI_")) for key in env):
-        raise ServiceError("uiflow_startup_conflict", "cloud startup Wi-Fi configuration cannot be overridden", 409)
+    if fields := sorted(conflicts.intersection(payload)):
+        raise ServiceError("uiflow_startup_conflict",
+                           f"uiflow_startup uses stock firmware and its own NVS. Omit {', '.join(fields)}.",
+                           409)
     return dict(value)
 
 
-def verified_cloud_reference(spec, expected_sha256: str | None = None) -> dict:
-    admitted = CLOUD_REFERENCE_SHA256.get(spec.id)
-    if not admitted or not spec.reference_path or not spec.supported or not spec.backend_ready:
-        raise ServiceError("uiflow_startup_unavailable", "stock UIFlow cloud startup is unavailable for this device", 409)
-    if spec.id == "core2":
-        core2_radio_qemu_path()
+def verified_cloud_reference(spec, expected_sha256: str | None = None, *, flash_size: int) -> dict:
+    if not spec.reference_path:
+        raise ServiceError("uiflow_startup_unavailable", "uiflow_startup requires a stock UIFlow2 reference", 409)
     try:
         with spec.reference_path.open("rb") as handle:
-            data = handle.read(spec.flash_size + 1)
+            data = handle.read(flash_size + 1)
     except OSError as error:
-        raise ServiceError("uiflow_startup_unavailable", "stock UIFlow reference is not readable", 409) from error
+        raise ServiceError("uiflow_startup_unavailable", "uiflow_startup reference is not readable", 409) from error
     digest = hashlib.sha256(data).hexdigest()
-    if digest != admitted or len(data) > spec.flash_size:
-        raise ServiceError("uiflow_startup_unavailable", "cached image is not an admitted stock UIFlow reference", 409)
+    if (len(data) > flash_size
+            or digest not in {CLOUD_REFERENCE_SHA256.get(spec.id), NATIVE_CLOUD_REFERENCES.get(spec.id)}
+            or not esp32sim.recognizes_cloud_image(spec.id, digest)):
+        raise ServiceError("uiflow_startup_unavailable", "uiflow_startup requires an admitted stock UIFlow2 reference", 409)
     if expected_sha256 is not None and expected_sha256 != digest:
-        raise ServiceError("uiflow_startup_reference_mismatch", "UIFlow reference differs from the advertised caller pin", 409)
+        raise ServiceError("uiflow_startup_reference_mismatch", "uiflow_startup reference differs from the caller pin", 409)
     return {"firmware_id": digest, "sha256": digest, "size": len(data), "path": spec.reference_path, "data": data}
 
 
-def cloud_startup_capability(spec) -> dict:
+def cloud_startup_capability(spec, board, features) -> dict:
+    if not (board and not board.is_tab5 and board.uiflow2
+            and board.supports_default_station(features) and esp32sim.cloud_egress_enabled(features)):
+        return {"modes": []}
     try:
-        reference = verified_cloud_reference(spec)
+        reference = verified_cloud_reference(spec, flash_size=board.flash)
     except ServiceError:
         return {"modes": []}
-    return {"modes": ["cloud"], "reference_sha256": reference["sha256"], "runtime": "qemu-wifi"}
+    return {"modes": ["cloud"], "reference_sha256": reference["sha256"], "runtime": esp32sim.RUNTIME}
 
 
 def prepare_cloud_reference(service, spec, reference: dict, *, pad_image) -> dict:
@@ -91,17 +97,16 @@ def prepare_cloud_reference(service, spec, reference: dict, *, pad_image) -> dic
     }
 
 
-def cloud_network_request(value) -> dict:
-    if value is None:
-        value = {}
+def validate_cloud_network(value) -> None:
     if not isinstance(value, dict):
-        raise ServiceError("invalid_network", "network must be an object", 400)
-    fixed = {"wifi_ssid": "myssid", "wifi_password": "", "wifi_auth": "open", "http_fixture": False}
-    if any(key in value and (type(value[key]) is not type(expected) or value[key] != expected)
-           for key, expected in fixed.items()):
-        raise ServiceError("uiflow_startup_conflict", "cloud startup requires its matching virtual AP and no HTTP fixture", 409)
-    # Existing policy parsing and capability enforcement remain authoritative.
-    return {"capture_pcap": True, **fixed, **value}
+        raise ServiceError("invalid_network", "network must be an object for uiflow_startup", 400)
+    fixed = {"wifi_ssid": "myssid", "wifi_password": "", "wifi_auth": "open",
+             "http_fixture": False, "capture_pcap": False}
+    for key, item in value.items():
+        if key not in fixed or type(item) is not type(fixed[key]) or item != fixed[key]:
+            raise ServiceError("uiflow_startup_conflict",
+                               f"network.{key} cannot override the esp32sim uiflow_startup profile",
+                               409, field=f"network.{key}")
 
 
 def cloud_nvs_image(partition_size: int) -> bytes:

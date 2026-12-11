@@ -105,6 +105,10 @@ def run(args):
                 reasons.append("error is not structured code/message")
             if case.get("error_codes") and (not isinstance(error,dict) or error.get("code") not in case["error_codes"]):
                 reasons.append("unexpected error code")
+            field = case.get("error_field")
+            if field and (not isinstance(error, dict) or error.get("field") != field
+                          or field not in error.get("message", "")):
+                reasons.append("missing rejected request field")
             row = {"case_id": case["case_id"], "operation_id": case["operation_id"],
                    "coverage": case["coverage"], "status": "FAIL" if reasons else "PASS",
                    "http_status": record["status"], "error_code": error.get("code") if isinstance(error,dict) else None,

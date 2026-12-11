@@ -18,7 +18,8 @@ from device_service import ServiceError, _is_sha256, _require_live_package_entry
 from program_packages import ProgramPackageError
 from preview_store import PreviewStore, PreviewStoreError, LOCAL_OWNER
 import device_service_esp32sim as esp32sim
-from uiflow_runtime import QEMU_LIVE_PROGRAM_DEVICES, UIFlowRuntimeError
+from device_service_runtime import session_runtime
+from uiflow_runtime import UIFlowRuntimeError
 from uiflow_package_runtime import validate_mpy
 from unit_runtime import UnitRegistry, UnitError
 from uiflow_main_loader import main_loader_verified
@@ -143,15 +144,14 @@ class PreviewService:
         if "base_firmware_id" in payload and not all(isinstance(payload[key], str) and _is_sha256(payload[key])
                                                      for key in ("base_firmware_id", "expected_base_sha256")):
             raise ServiceError("invalid_program_base", "base_firmware_id and expected_base_sha256 must be lowercase SHA256 strings", 400)
-        device_id, runtime, ttl = payload.get("device_id"), payload.get("runtime", "qemu"), payload.get("ttl_seconds", 300)
-        if not isinstance(device_id, str) or not isinstance(runtime, str):
-            raise ServiceError("invalid_preview_request", "device_id and runtime must be strings", 400)
-        native = runtime == esp32sim.RUNTIME and device_id in esp32sim.REPL_DEVICES
-        legacy = runtime == "qemu" and device_id in QEMU_LIVE_PROGRAM_DEVICES
-        if not (native or legacy):
-            raise ServiceError("unsupported_preview_target", "an admitted UIFlow reference device and runtime are required", 409)
-        if "network" in payload and (not native or payload["network"] is not None):
-            raise ServiceError("invalid_preview_request", "network can only be null on an esp32sim Preview", 400)
+        device_id, ttl = payload.get("device_id"), payload.get("ttl_seconds", 300)
+        runtime = session_runtime(payload)
+        if not isinstance(device_id, str):
+            raise ServiceError("invalid_preview_request", "device_id must be a string", 400)
+        if device_id not in esp32sim.REPL_DEVICES:
+            raise ServiceError("unsupported_preview_target", "device_id requires an admitted UIFlow2 esp32sim model", 409)
+        if "network" in payload and payload["network"] is not None:
+            raise ServiceError("invalid_preview_request", "network can only be null on a Preview", 400)
         if type(ttl) is not int or not 30 <= ttl <= 3600:
             raise ServiceError("invalid_preview_request", "ttl_seconds must be an integer between 30 and 3600", 400)
         request = {"device_id": device_id, "runtime": runtime, "units": payload.get("units", []), "ttl_seconds": ttl}
@@ -173,8 +173,7 @@ class PreviewService:
         spec = self.service.specs.get(device_id)
         if spec is None:
             raise ServiceError("backend_not_ready", "Preview runtime is unavailable", 503)
-        ready = (spec.esp32sim_installation.ready(esp32sim.BOARDS[device_id]) if native
-                 else spec.supported and spec.backend_ready)
+        ready = spec.esp32sim_installation.ready(esp32sim.BOARDS[device_id])
         if not ready:
             raise ServiceError("backend_not_ready", "Preview runtime is unavailable", 503)
         with self._allocation_guard():

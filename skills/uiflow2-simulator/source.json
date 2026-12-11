@@ -14,7 +14,8 @@
     "Portable operator examples preserve the current upstream Agent-mode two-task confirmation gate.",
     "The helper requires an explicit service origin instead of a shared-port default.",
     "Includes this repository MIT notice for standalone distribution.",
-    "Adds schema-driven ENV III initial/live environment scenarios and same-Run guest/UI/recovery checks to the instructions; helper behavior is unchanged."
+    "Adds schema-driven ENV III initial/live environment scenarios and same-Run guest/UI/recovery checks to the instructions.",
+    "Routes new Preview creates to esp32sim and preserves the frozen body and key for a journaled legacy create."
   ],
   "maintenance": "Compare the three upstream hashes and the AIFlow runtime mode/skill-selection policy before refreshing; preserve explicit endpoint configuration and rerun the package recording-server tests."
 }

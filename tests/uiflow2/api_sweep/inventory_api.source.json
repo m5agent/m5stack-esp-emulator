@@ -2,8 +2,8 @@
   "schema_version": 1,
   "scope": "Every documented Device Service HTTP operation; positive functionality and rejection-only coverage are distinct.",
   "contract": "docs/device-service.openapi.yaml",
-  "contract_version": "1.105.0",
-  "contract_sha256": "d949e256517c4559fa2f7de092f21bdd62e4702c6c7d669e69f8e8656f05422b",
+  "contract_version": "1.106.0",
+  "contract_sha256": "f2546e6dda1a54c2cb9499c2099af8959ae5ff2a9df36fafdec2bb7c76456000",
   "validation_category": "virtual-device and live HTTP; hardware NOT RUN",
   "operation_id_format": "METHOD /OpenAPI/path/{parameter}",
   "operations": [
@@ -901,7 +901,15 @@
       "case_ids": [
         "POST /sessions invalid-admission",
         "POST /sessions invalid-usb-msc-image-id",
-        "POST /sessions Tab5 legacy option rejected"
+        "POST /sessions Tab5 legacy option rejected",
+        "POST /sessions retired runtime",
+        "POST /sessions legacy StickS3 monitor",
+        "POST /sessions legacy NanoC6 HCI profile",
+        "POST /sessions legacy Nesso unified profile",
+        "POST /sessions runtime_env override",
+        "POST /sessions device_identity selector",
+        "POST /sessions custom NVS",
+        "POST /sessions Tab5 filesystem"
       ],
       "positive_status": "NOT RUN"
     },
@@ -2222,6 +2230,163 @@
         "device_id": "tab5",
         "firmware_id": "0000000000000000000000000000000000000000000000000000000000000000",
         "audio_capture": true
+      }
+    },
+    {
+      "case_id": "POST /sessions retired runtime",
+      "operation_id": "POST /sessions",
+      "method": "POST",
+      "path": "/sessions",
+      "coverage": "rejection-only",
+      "expected_status": [
+        409
+      ],
+      "error_codes": [
+        "retired_runtime"
+      ],
+      "error_field": "runtime",
+      "payload": {
+        "device_id": "tab5",
+        "runtime": "esp-emu"
+      }
+    },
+    {
+      "case_id": "POST /sessions legacy StickS3 monitor",
+      "operation_id": "POST /sessions",
+      "method": "POST",
+      "path": "/sessions",
+      "coverage": "rejection-only",
+      "expected_status": [
+        409
+      ],
+      "error_codes": [
+        "not_supported_on_runtime"
+      ],
+      "error_field": "wifi_monitor_fixture",
+      "payload": {
+        "device_id": "sticks3",
+        "wifi_monitor_fixture": "raw"
+      }
+    },
+    {
+      "case_id": "POST /sessions legacy NanoC6 HCI profile",
+      "operation_id": "POST /sessions",
+      "method": "POST",
+      "path": "/sessions",
+      "coverage": "rejection-only",
+      "expected_status": [
+        409
+      ],
+      "error_codes": [
+        "not_supported_on_runtime"
+      ],
+      "error_field": "network.profile",
+      "payload": {
+        "device_id": "nanoc6",
+        "network": {
+          "profile": "nanoc6-hci-ble"
+        }
+      }
+    },
+    {
+      "case_id": "POST /sessions legacy Nesso unified profile",
+      "operation_id": "POST /sessions",
+      "method": "POST",
+      "path": "/sessions",
+      "coverage": "rejection-only",
+      "expected_status": [
+        409
+      ],
+      "error_codes": [
+        "not_supported_on_runtime"
+      ],
+      "error_field": "network.profile",
+      "payload": {
+        "device_id": "nesso-n1",
+        "network": {
+          "profile": "nesso-unified"
+        }
+      }
+    },
+    {
+      "case_id": "POST /sessions runtime_env override",
+      "operation_id": "POST /sessions",
+      "method": "POST",
+      "path": "/sessions",
+      "coverage": "rejection-only",
+      "expected_status": [
+        409
+      ],
+      "error_codes": [
+        "not_supported_on_runtime"
+      ],
+      "error_field": "runtime_env",
+      "payload": {
+        "device_id": "sticks3",
+        "runtime_env": {
+          "M5SW_WIFI_TRACE": "1"
+        }
+      }
+    },
+    {
+      "case_id": "POST /sessions device_identity selector",
+      "operation_id": "POST /sessions",
+      "method": "POST",
+      "path": "/sessions",
+      "coverage": "rejection-only",
+      "expected_status": [
+        409
+      ],
+      "error_codes": [
+        "not_supported_on_runtime"
+      ],
+      "error_field": "device_identity",
+      "payload": {
+        "device_id": "cores3",
+        "device_identity": {
+          "key": "audit-fixture"
+        }
+      }
+    },
+    {
+      "case_id": "POST /sessions custom NVS",
+      "operation_id": "POST /sessions",
+      "method": "POST",
+      "path": "/sessions",
+      "coverage": "rejection-only",
+      "expected_status": [
+        409
+      ],
+      "error_codes": [
+        "nvs_not_supported"
+      ],
+      "error_field": "nvs",
+      "payload": {
+        "device_id": "cores3",
+        "nvs": {
+          "partition_label": "nvs",
+          "image_artifact_id": "0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "case_id": "POST /sessions Tab5 filesystem",
+      "operation_id": "POST /sessions",
+      "method": "POST",
+      "path": "/sessions",
+      "coverage": "rejection-only",
+      "expected_status": [
+        409
+      ],
+      "error_codes": [
+        "filesystem_fixture_not_supported"
+      ],
+      "error_field": "storage.filesystem",
+      "payload": {
+        "device_id": "tab5",
+        "storage": {
+          "filesystem": {}
+        }
       }
     },
     {
