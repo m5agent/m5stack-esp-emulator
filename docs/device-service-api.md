@@ -174,7 +174,8 @@ accept a P6 PPM or BMP camera fixture through `camera_image_artifact_id`.
 On Tab5, the model uses the picture as the SC2356 sensor input. Guest firmware
 releases CAM_RST over the internal I²C expander, starts the sensor through SCCB,
 and arms P4 CSI and DW-GDMA. Tab5 supports Bayer RAW8 in ISP bypass and
-ISP-processed RGB565 with frame-derived statistics. The stock M5TabOS Camera
+ISP-processed RGB565 with frame-derived statistics. With sharpening bypassed,
+AF uses post-gamma luma in windows up to 1024×1024. The stock M5TabOS Camera
 uses the RGB565 path for live preview.
 [Tab5 CSI validation](validation-ledger.md#2026-12-11-tab5-sc2356-csi) ·
 [Tab5 ISP and stock Camera](validation-ledger.md#2026-12-11-tab5-isp-与-m5tabos-camera).

@@ -80,12 +80,12 @@ def run(base, headers, firmware, out, runtime_commit, variant, baseline):
             expected = [(str(i), str(oracle["size"]), oracle["crc32"], oracle["frame_sha256"])
                         for i in range(1, 4)]
             require(rows == expected, "CSI-DMA RGB565 bytes differ from the oracle")
-            stats = next((match.groups() for line in lines if (match := STATS.fullmatch(line))), None)
-            require(stats is not None, "V4L2 metadata lacks AE, AWB, AF or histogram")
-            ae, *values = stats
-            actual = {"ae": int(ae), "awb": list(map(int, values[:4])),
-                      "af": list(map(int, values[4:6])), "hist": list(map(int, values[6].split(",")))}
-            require(actual == oracle["stats"], f"V4L2 statistics differ from tile oracle: {actual}")
+            stats = [match.groups() for line in lines if (match := STATS.fullmatch(line))]
+            require(len(stats) == 2, "expected two V4L2 metadata buffers with AE, AWB, AF and histogram")
+            for ae, *values in stats:
+                actual = {"ae": int(ae), "awb": list(map(int, values[:4])),
+                          "af": list(map(int, values[4:6])), "hist": list(map(int, values[6].split(",")))}
+                require(actual == oracle["stats"], f"V4L2 statistics differ from tile oracle: {actual}")
             verdict = "PASS"
     finally:
         (out / "console.log").write_text(serial)

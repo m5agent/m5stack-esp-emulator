@@ -1213,7 +1213,7 @@
       "injection": [
         "camera-image-artifact"
       ],
-      "data_plane": "Tab5 CSI RAW8 enters the P4 ISP. Bayer quad demosaic and the latched gamma LUT produce RGB565 at the CSI bridge FIFO for DW-GDMA. Frame-derived AE, AWB, AF and histogram results assert the ISP interrupt and reach esp_video V4L2 metadata. Scope is the verified digital preview path.",
+      "data_plane": "Tab5 CSI RAW8 enters the P4 ISP. Bayer quad demosaic and the latched gamma LUT produce RGB565 at the CSI bridge FIFO for DW-GDMA. Frame-derived AE, edge-triggered AWB, sharpen-bypass AF and luma histogram results reach esp_video V4L2 metadata through ISP interrupts. Filtered AF remains a model gap.",
       "tested_devices": [
         "tab5"
       ],

@@ -45,7 +45,7 @@ static void configure_isp(int fd)
     esp_video_isp_af_t af = {
         .enable = true, .edge_thresh = 1,
         .windows = {
-            {.top_left = {.x = 0, .y = 0}, .btm_right = {.x = 1599, .y = 1199}},
+            {.top_left = {.x = 288, .y = 88}, .btm_right = {.x = 1311, .y = 1111}}, /* Centered 1024x1024 */
             {.top_left = {.x = 0, .y = 0}, .btm_right = {.x = 799, .y = 599}},
             {.top_left = {.x = 800, .y = 600}, .btm_right = {.x = 1599, .y = 1199}},
         },
@@ -172,20 +172,23 @@ void app_main(void)
         CHECK(ioctl(fd, VIDIOC_QBUF, &buffer));
     }
 
-    struct v4l2_buffer metadata = {.type = meta_type, .memory = meta_request.memory};
-    CHECK(ioctl(meta_fd, VIDIOC_DQBUF, &metadata));
-    ESP_ERROR_CHECK(metadata.index < 2 && metadata.bytesused == sizeof(esp_video_isp_stats_t)
-                    ? ESP_OK : ESP_ERR_INVALID_SIZE);
-    const esp_video_isp_stats_t *data = stats[metadata.index];
-    printf("TAB5_ISP_STATS flags=%02" PRIx32 " ae=%d awb=%" PRIu32 ",%" PRIu32 ",%" PRIu32 ",%" PRIu32
-           " af=%d,%d hist=", data->flags, data->ae.ae_result.luminance[2][2],
-           data->awb.awb_result.white_patch_num, data->awb.awb_result.sum_r,
-           data->awb.awb_result.sum_g, data->awb.awb_result.sum_b,
-           data->af.af_result.definition[0], data->af.af_result.luminance[0]);
-    for (unsigned i = 0; i < ISP_HIST_SEGMENT_NUMS; ++i) {
-        printf("%s%" PRIu32, i ? "," : "", data->hist.hist_result.hist_value[i]);
+    /* Two metadata buffers require the driver's continuous AWB ISR to re-arm. */
+    for (unsigned index = 0; index < meta_request.count; ++index) {
+        struct v4l2_buffer metadata = {.type = meta_type, .memory = meta_request.memory};
+        CHECK(ioctl(meta_fd, VIDIOC_DQBUF, &metadata));
+        ESP_ERROR_CHECK(metadata.index < 2 && metadata.bytesused == sizeof(esp_video_isp_stats_t)
+                        ? ESP_OK : ESP_ERR_INVALID_SIZE);
+        const esp_video_isp_stats_t *data = stats[metadata.index];
+        printf("TAB5_ISP_STATS flags=%02" PRIx32 " ae=%d awb=%" PRIu32 ",%" PRIu32 ",%" PRIu32 ",%" PRIu32
+               " af=%d,%d hist=", data->flags, data->ae.ae_result.luminance[2][2],
+               data->awb.awb_result.white_patch_num, data->awb.awb_result.sum_r,
+               data->awb.awb_result.sum_g, data->awb.awb_result.sum_b,
+               data->af.af_result.definition[0], data->af.af_result.luminance[0]);
+        for (unsigned i = 0; i < ISP_HIST_SEGMENT_NUMS; ++i) {
+            printf("%s%" PRIu32, i ? "," : "", data->hist.hist_result.hist_value[i]);
+        }
+        putchar('\n');
     }
-    putchar('\n');
     CHECK(ioctl(fd, VIDIOC_STREAMOFF, &type));
     CHECK(ioctl(meta_fd, VIDIOC_STREAMOFF, &meta_type));
     for (unsigned i = 0; i < 2; ++i) {

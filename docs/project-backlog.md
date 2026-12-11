@@ -363,6 +363,9 @@ Tab5 板型。PPA 填充已有[原版及探针证据](validation-ledger.md#2026-
 冻结 esp-emu 的 CLIC/DSI PHY、Part 回填和 DWC 子路径于 2026-12-09 退役。
 [同固件复验](esp32sim-backend-benchmark-2026-11-27.md#旧问题复验)
 
+- **ISP 统计**：补齐锐化数据面及开启锐化时的 AF 统计、AF 场景监测、
+  CCM 后 AWB 和其它直方图取样，逐模式对照来宾驱动和独立参考。
+  [剩余缺口](runtime-model-gap-register.md#tab5sc2356-csi-与原版-camera)。
 - **原生 RS-485**：补齐 UART1 G20/G21、方向 GPIO34 到 SIT3088 半双工宿主
   对端的路径，复验双向字节及发送完成。原 esp-emu 结果保留于台账。
 - **ESP-Hosted Bluetooth**：已接通 P4↔C6 SDIO HCI。官方 2.12.6 启用

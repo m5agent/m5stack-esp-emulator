@@ -50,11 +50,16 @@ def statistics_oracle(tiles):
             for intensity, area in zip(gamma, areas(row, col)):
                 histogram[intensity // 16] += area * weight
     center = areas(2, 2)
+    # Window A is a centered 1024x1024 crop. Each tile contributes
+    # 512x512 pixels. At 2x2 granularity each horizontal boundary
+    # contributes twice per row when weighted back to full pixels.
+    half_window = 512
+    af_edges = 2 * half_window * (abs(gamma[0] - gamma[1]) + abs(gamma[2] - gamma[3]))
+    af_luma = half_window ** 2 * sum(gamma)
     return {
         "ae": sum(lum * count for lum, count in zip(raw, center)) // sum(center),
         "awb": [4 * awb_pixels] + [sum(channel) * awb_pixels for channel in zip(*tiles)],
-        "af": [HEIGHT * (abs(raw[0] - raw[1]) + abs(raw[2] - raw[3])),
-               WIDTH * HEIGHT // 4 * sum(raw)],
+        "af": [af_edges, af_luma],
         "hist": [weighted_count // 256 for weighted_count in histogram],
     }
 
