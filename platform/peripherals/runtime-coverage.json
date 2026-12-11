@@ -281,6 +281,41 @@
       "device": "corematrix",
       "test": "tests/firmware/corematrix_backend_feasibility/run_stock_service.py",
       "evidence": "tests/firmware/corematrix_backend_feasibility/native-stock-summary.json"
+    },
+    "tab5-native-board-state": {
+      "device": "tab5",
+      "test": "tests/firmware/tab5_native_board_state/run_service.py",
+      "evidence": "docs/evidence/2026-12-11-tab5-native-board-state/summary.json"
+    },
+    "tab5-native-audio": {
+      "device": "tab5",
+      "test": "docs/evidence/2026-12-11-tab5-audio-sd/README.md",
+      "evidence": "docs/evidence/2026-12-11-tab5-audio-sd/summary.json"
+    },
+    "tab5-native-sdmmc": {
+      "device": "tab5",
+      "test": "docs/evidence/2026-12-11-tab5-audio-sd/README.md",
+      "evidence": "docs/evidence/2026-12-11-tab5-audio-sd/summary.json"
+    },
+    "tab5-native-st7123": {
+      "device": "tab5",
+      "test": "docs/validation-ledger.md",
+      "evidence": "docs/evidence/2026-12-03-tab5-auto-panel/summary.json"
+    },
+    "tab5-native-standby-latch": {
+      "device": "tab5",
+      "test": "tests/firmware/tab5_native_board_state/README.md",
+      "evidence": "docs/validation-ledger.md"
+    },
+    "tab5-native-gt911": {
+      "device": "tab5",
+      "test": "docs/validation-ledger.md",
+      "evidence": "docs/evidence/2026-12-09-tab5-dsi-rx/summary.json"
+    },
+    "tab5-native-hosted-wifi": {
+      "device": "tab5",
+      "test": "docs/evidence/2026-12-10-default-wifi/README.md",
+      "evidence": "docs/evidence/2026-12-10-default-wifi/summary.json"
     }
   },
   "case_models": {
@@ -761,12 +796,8 @@
     "tab5-csi-sc2356": [
       "sc2356"
     ],
-    "tab5-hosted-peripherals": [
-      "esp32c6-hosted"
-    ],
-    "tab5-rs485": [
-      "rs485"
-    ],
+    "tab5-hosted-peripherals": [],
+    "tab5-rs485": [],
     "tab5-peripheral-scenarios": [],
     "tab5-st7123": [
       "touch-st7123"
@@ -816,7 +847,31 @@
     "corematrix-native-stock": [
       "corematrix-keys",
       "corematrix-tm1680"
-    ]
+    ],
+    "tab5-native-board-state": [
+      "ina226",
+      "rx8130",
+      "bmi270",
+      "pi4ioe5v6408"
+    ],
+    "tab5-native-audio": [
+      "es7210",
+      "es8388",
+      "ns4150b"
+    ],
+    "tab5-native-sdmmc": [
+      "sd-card"
+    ],
+    "tab5-native-st7123": [
+      "touch-st7123"
+    ],
+    "tab5-native-standby-latch": [
+      "tab5-standby-latch"
+    ],
+    "tab5-native-gt911": [
+      "touch-gt911"
+    ],
+    "tab5-native-hosted-wifi": []
   },
   "device_case_groups": {
     "corep4x": {"external": ["corep4x-display", "corep4x-touch", "corep4x-imu", "corep4x-battery", "corep4x-rtc", "corep4x-multi-touch", "corep4x-user-demo", "corep4x-port-a-joystick2"], "models": ["corep4x-cst3530", "corep4x-lsm6ds3tr-c", "corep4x-m5pm1-battery", "corep4x-st7102", "rx8130", "unit-joystick2"]},
@@ -1320,19 +1375,32 @@
         "tab5-st7123-power-latch",
         "tab5-sdmmc-slot0",
         "tab5-usb-msc-device-service",
-        "tab5-csi-sc2356"
+        "tab5-csi-sc2356",
+        "tab5-native-board-state",
+        "tab5-native-audio",
+        "tab5-native-sdmmc",
+        "tab5-native-st7123",
+        "tab5-native-standby-latch",
+        "tab5-native-gt911",
+        "tab5-native-hosted-wifi"
       ],
       "models": [
         "unit-joystick2",
         "unit-ncir2",
         "unit-4relay",
-        "esp32c6-hosted",
-        "rs485",
         "touch-st7123",
         "tab5-standby-latch",
         "sd-card",
         "usb-host-p4-dwc",
-        "sc2356"
+        "sc2356",
+        "ina226",
+        "rx8130",
+        "bmi270",
+        "pi4ioe5v6408",
+        "es7210",
+        "es8388",
+        "ns4150b",
+        "touch-gt911"
       ]
     },
     "cardputer-zero": {
@@ -1660,7 +1728,8 @@
     "usb-host-p4-dwc": {"external": ["tab5-usb-msc-device-service"]},
     "tab5-standby-latch": {
       "external": [
-        "tab5-st7123-power-latch"
+        "tab5-st7123-power-latch",
+        "tab5-native-standby-latch"
       ]
     },
     "gpio-keyboard-matrix": {
@@ -1703,11 +1772,6 @@
     "sc2356": {
       "external": [
         "tab5-csi-sc2356"
-      ]
-    },
-    "esp32c6-hosted": {
-      "external": [
-        "tab5-hosted-peripherals"
       ]
     },
     "usb-otg-cdc-s3": {
@@ -1765,10 +1829,16 @@
       "matrix": [
         "nesso-peripherals",
         "nesso-gpio-irq"
+      ],
+      "external": [
+        "tab5-native-board-state"
       ]
     },
     "rx8130": {
-      "external": ["corep4x-rtc"],
+      "external": [
+        "corep4x-rtc",
+        "tab5-native-board-state"
+      ],
       "matrix": [
         "stopwatch-peripherals"
       ]
@@ -1781,6 +1851,9 @@
     "bmi270": {
       "matrix": [
         "sticks3-peripherals"
+      ],
+      "external": [
+        "tab5-native-board-state"
       ]
     },
     "bmm150": {
@@ -1801,6 +1874,9 @@
     "es7210": {
       "matrix": [
         "cores3-mic"
+      ],
+      "external": [
+        "tab5-native-audio"
       ]
     },
     "es8389": {
@@ -1851,6 +1927,9 @@
     "ns4150b": {
       "matrix": [
         "cardputer-adv-audio"
+      ],
+      "external": [
+        "tab5-native-audio"
       ]
     },
     "camera-imx219": {
@@ -1876,6 +1955,9 @@
     "ina226": {
       "matrix": [
         "stackchan-peripherals"
+      ],
+      "external": [
+        "tab5-native-board-state"
       ]
     },
     "ina3221": {
@@ -1974,7 +2056,8 @@
         "papermono-peripherals"
       ],
       "external": [
-        "tab5-sdmmc-slot0"
+        "tab5-sdmmc-slot0",
+        "tab5-native-sdmmc"
       ]
     },
     "sd-card-spi": {
@@ -2022,12 +2105,14 @@
     },
     "touch-st7123": {
       "external": [
-        "tab5-st7123"
+        "tab5-st7123",
+        "tab5-native-st7123"
       ]
     },
     "touch-gt911": {
       "external": [
-        "papers3-et047-factory"
+        "papers3-et047-factory",
+        "tab5-native-gt911"
       ]
     },
     "usb-serial-jtag-c6": {
@@ -2045,6 +2130,11 @@
       "matrix": [],
       "external": [
         "corematrix-native-stock"
+      ]
+    },
+    "es8388": {
+      "external": [
+        "tab5-native-audio"
       ]
     }
   }

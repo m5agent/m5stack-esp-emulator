@@ -26,16 +26,16 @@
 
 reference-ready：真实固件、画面和输入已打通。
 
-- 验证：`display-touch-rs485-pass-peripherals-partial` (2026-10-22)
+- 验证：`esp32sim-native-peripherals-partial` (2026-12-11)
 - 本页只保留设备档案、验证状态和当前边界；逐项能力、运行流水与不可继承边界见 [项目当前状态](../../../docs/project-status.md)、[验证证据台账](../../../docs/validation-ledger.md) 和 [项目 Backlog](../../../docs/project-backlog.md)。
 - 复现入口与 evidence 路径见 [代码与验证入口地图](../../../docs/code-map.md)。
 
 ## 未完成的板级数据面
 
-- ES8388/ES7210 I2S register and PCM endpoints are absent from esp-emu 0.50.0
-- ESP32-P4 USB Host controller and endpoint attachment are absent
-- ST7123 touch is currently a firmware GDB mailbox, not an I2C chip model
-- Tab5 PI4IOE CHG_STAT/CHG_EN and Power.isCharging() decode pass for charging and discharging, but IP2326 analog current/termination behavior and hot state injection remain partial; BMI270 identity, dynamic sensor values, GPIO side effects and interrupts also remain partial
+- The C6 sidecar has no ESP-Hosted Bluetooth/HCI data plane.
+- SC2356 CSI capture works in ISP bypass. The stock Camera app still needs P4 ISP interrupts and AE/AWB statistics.
+- IP2326 exposes digital charge status. Analog regulation and termination are outside the model.
+- The native P4 UART1/SIT3088 half-duplex RS-485 peer is not qualified.
 
 ## 文件
 

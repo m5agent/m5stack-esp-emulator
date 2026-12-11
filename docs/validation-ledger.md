@@ -159,6 +159,25 @@ WASM 为 NOT RUN。
 写保护 sense（`review_rerun.write_attempt`）。实体 USB、浏览器来宾与 USB device
 模式为 `NOT RUN`。
 
+## 2026-12-11 Tab5 动态 I2C
+
+Virtual-device validation。独立 Device Service 以平台 `70b8f574`、esp32sim
+`67156ebf`（P4 二进制 `d83eef09…`）及 `m5stack-tab5-auto` 运行三份
+Arduino 夹具。上电基线、注入、应用串口与 HP I²C1 均绑定同一会话。
+
+- `power-1` 加串口观测（`990c96f8…`）。设 7800 mV / 420 mA，来宾读
+  `7799 mV / 419 mA`，INA226 总线寄存器读到 `1860` / `e51f`。
+  PI4IOE `0x43`/`0x44` 输出寄存器写回 `7c`/`8b`，宿主状态吻合。
+  热切换 `charging` 后，来宾读到 `CHG_STAT=0` 和 `1`。
+- 原归档 `rtc-1`（`15b6a61f…`）从自行设置的 2021 年时间切换至
+  `2026/10/22 01:02:03`，再走到 `01:02:04`。
+- `imu-1` 加串口观测（`14cfade3…`），经 BMI270 读回
+  加速度 `0.50,-0.25,0.75` g 与角速度 `125.00,-62.50,31.25` °/s。
+
+第二轮以同一镜像与运行时复跑三例，串口及 I²C 字节断言均通过。先取证 ZIP 再保留历史停机，Flash 和租约释放。实体板卡、浏览器来宾、
+传感器精度、电气、IP2326 模拟调节、RTC 唤醒及外设 IRQ 为 `NOT RUN`。
+[复现及完整身份](evidence/2026-12-11-tab5-native-board-state/README.md)。
+
 ## 2026-12-11 Tab5 原生音频、SDMMC 与默认路由
 
 Virtual-device validation。9 个独立 Device Service 来宾会话省略 `runtime`，
@@ -1639,6 +1658,14 @@ PaperS3 Factory V0.5 `d6733a0ca378f95335fa5fba4d4d992fb1dd97c17557b20e9aebfca08b
 和 StopWatch User Demo V0.5 `6395799089341e0ae96072c2a3418d469d6797b2ab8ee0cab1c9ed24a42acbbe`
 均完成首帧、暂停/恢复与 Worker 回收。
 原生 15/15 与 11/11 记录属于独立执行路径。本次未部署正式文档或 Pages。
+
+## 2026-11-26 Tab5 原生待机锁存与 RTC 唤醒（归档补索引）
+
+Virtual-device validation。esp32sim `4e257b6b` 上的 Arduino
+`wakeup-2`（`40c88067…`）通过 HP I²C1 设置 RX8130 分钟闹钟，经 PI4IOE
+`0x44` P4 关断 P4，在 60.976 虚拟秒以 `POWERON` 重启并重绘提示。
+[固件和运行命令](https://github.com/m5agent/m5stack-firmware-archive/blob/9803a2ebb182082470cf9bc8485822e93bfd5a8e/devices/tab5/arduino-docs/wakeup-2/firmware.json) ·
+[闹钟、总线和复位记录](https://github.com/m5agent/agent-work-logs/blob/b2c5b12a4d45e63069a6d15e6393b0c60f72e1b6/records/esp32sim/2026-11-26-tab5-milestone-3/report.md#wake-paths)。
 
 ## 2026-11-26：Device Service 原生 esp32sim
 

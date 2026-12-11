@@ -1851,22 +1851,22 @@
         "diagonal_in": 5.0
       },
       "runtime": {
-        "backend": "esp-emulator-native",
+        "backend": "esp32sim",
         "chip": "esp32p4",
         "status": "reference-ready",
         "peripheral_status": "partial",
-        "display_protocol": "m5gfx-psram-framebuffer",
-        "execution": "esp-emu-native",
+        "display_protocol": "mipi-dsi",
+        "execution": "esp32sim",
         "blockers": [
-          "ES8388/ES7210 I2S register and PCM endpoints are absent from esp-emu 0.50.0",
-          "ESP32-P4 USB Host controller and endpoint attachment are absent",
-          "ST7123 touch is currently a firmware GDB mailbox, not an I2C chip model",
-          "Tab5 PI4IOE CHG_STAT/CHG_EN and Power.isCharging() decode pass for charging and discharging, but IP2326 analog current/termination behavior and hot state injection remain partial; BMI270 identity, dynamic sensor values, GPIO side effects and interrupts also remain partial"
+          "The C6 sidecar has no ESP-Hosted Bluetooth/HCI data plane.",
+          "SC2356 CSI capture works in ISP bypass. The stock Camera app still needs P4 ISP interrupts and AE/AWB statistics.",
+          "IP2326 exposes digital charge status. Analog regulation and termination are outside the model.",
+          "The native P4 UART1/SIT3088 half-duplex RS-485 peer is not qualified."
         ],
         "validation": {
-          "date": "2026-10-22",
-          "status": "display-touch-rs485-pass-peripherals-partial",
-          "detail": "UIFlow2 P4 firmware boots with the C6 ESP-Hosted bridge, renders a physical 1280x720 landscape frame through the real M5GFX drawing path, and redraws after touch. Tab5 I2C reaches G31/G32 through the P4 controller: INA226 preload reaches Power as 8000mV/1248mA/87%, machine.RTC writes and reads RX8130, both PI4IOE IDs/output writeback pass, and CHG_STAT=0x00/0x40 reaches Power.isCharging() as charging/discharging. SIT3088 RS-485 passes through UART1 G20/G21 and direction G34. BMI270 identity, dynamic I2C/time injection, IP2326 analog current/termination behavior and the remaining native P4 data planes remain partial."
+          "date": "2026-12-11",
+          "status": "esp32sim-native-peripherals-partial",
+          "detail": "Native Tab5 evidence covers DSI with GT911/ILI9881C and ST7123, INA226 voltage/current, RX8130 time, BMI270 samples, PI4IOE write/readback and charge status, I2S PCM, SDMMC, SC2356 CSI bypass, USB host HID/read-only MSC, and ESP-Hosted Wi-Fi. See the validation ledger for the exact firmware and runtime of each path."
         },
         "esp32sim": {
           "board": "m5stack-tab5",

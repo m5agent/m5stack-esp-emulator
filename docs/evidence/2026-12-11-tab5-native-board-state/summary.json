@@ -1,0 +1,531 @@
+{
+  "date": "2026-12-11",
+  "platform_base": "70b8f57492b1af437870ecf6470ad1a07c2c43a3",
+  "validation": "virtual-device validation",
+  "firmware_archive_commit": "9803a2ebb182082470cf9bc8485822e93bfd5a8e",
+  "fixture_build": {
+    "arduino_cli": "1.6.0",
+    "board_package": "m5stack:esp32@3.3.10-a",
+    "fqbn": "m5stack:esp32:m5stack_tab5",
+    "M5Unified": "0.2.22",
+    "M5GFX": "0.2.29",
+    "rtc-1": "unmodified archive image"
+  },
+  "request": {
+    "device_id": "tab5",
+    "network": null,
+    "ttl_seconds": 300
+  },
+  "runtime_debug": "i2c1",
+  "runs": [
+    {
+      "case": "power-1",
+      "status": "PASS",
+      "device": "tab5",
+      "validation": "virtual-device validation",
+      "board": "m5stack-tab5-auto",
+      "runtime_commit": "67156ebf7c54f71d004cda109c0f76cfa68565bd",
+      "runtime_binary_sha256": "d83eef091b9650b91a1b98694ab29266b2a793060a6e45e829237928e217cc08",
+      "runtime_rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+      "firmware_artifact_sha256": "990c96f8327b9d19024d46b71c20fe03274a2e9d8db39cba9da4d1b32ecda751",
+      "firmware_bytes": 16777216,
+      "firmware_sha256": "990c96f8327b9d19024d46b71c20fe03274a2e9d8db39cba9da4d1b32ecda751",
+      "session_id_sha256": "ef3ce96bf2d47247559134bd5053657c574539db8a8e11b44426f8eebf16b006",
+      "serial_sha256": "26b82ce44b57fc9f1fceb3c04a44ebea7397d4f4c2ebea8492aef0de6495bccf",
+      "serial_bytes": 699,
+      "evidence_zip_sha256": "65dba302ff3a249f4fed5d3527c731b24d5e078b4efc4f9f9230efc3d758a07c",
+      "evidence_zip_bytes": 22111,
+      "inputs": [
+        {
+          "path": "/machine/board/ina226",
+          "property": "bus-voltage-mv",
+          "value": 7800
+        },
+        {
+          "path": "/machine/board/ina226",
+          "property": "current-ma",
+          "value": 420
+        },
+        {
+          "kind": "battery",
+          "mv": 7800,
+          "ma": 420,
+          "charging": true
+        },
+        {
+          "kind": "battery",
+          "mv": 7800,
+          "ma": 420,
+          "charging": false
+        }
+      ],
+      "observations": {
+        "before": "TAB5_POWER mv=7399 ma=-119 chg_stat=1",
+        "after": "TAB5_POWER mv=7799 ma=419 chg_stat=1",
+        "ina226": {
+          "bus-voltage-mv": 7800,
+          "current-ma": 420,
+          "shunt-ohms": 0.005
+        },
+        "expanders": {
+          "43": {
+            "serial": "TAB5_IOE addr=43 id=a0 before=74 after=7c write=1",
+            "state": {
+              "direction": 115,
+              "output-bits": 124,
+              "input-bits": 116,
+              "high-impedance": 8,
+              "irq": true
+            }
+          },
+          "44": {
+            "serial": "TAB5_IOE addr=44 id=a0 before=89 after=8b write=1",
+            "state": {
+              "direction": 177,
+              "output-bits": 139,
+              "input-bits": 201,
+              "high-impedance": 6,
+              "irq": true
+            }
+          }
+        },
+        "charging": [
+          {
+            "serial": "TAB5_POWER mv=7799 ma=419 chg_stat=0",
+            "input_bits": 137
+          },
+          {
+            "serial": "TAB5_POWER mv=7799 ma=419 chg_stat=1",
+            "input_bits": 201
+          }
+        ]
+      },
+      "cleanup": {
+        "stopped": true,
+        "history_available": true,
+        "flash_retained": false,
+        "lease_active": false
+      },
+      "i2c1_readback": [
+        {
+          "address": "0x41",
+          "register": "0x2",
+          "read_hex": "1860"
+        },
+        {
+          "address": "0x41",
+          "register": "0x4",
+          "read_hex": "e51f"
+        },
+        {
+          "address": "0x43",
+          "register": "0x5",
+          "read_hex": "7c"
+        },
+        {
+          "address": "0x44",
+          "register": "0x5",
+          "read_hex": "8b"
+        },
+        {
+          "address": "0x44",
+          "register": "0xf",
+          "read_hex": "89"
+        },
+        {
+          "address": "0x44",
+          "register": "0xf",
+          "read_hex": "c9"
+        }
+      ],
+      "i2c1_trace_sha256": "79c09d34f737601518c6dcd9ee2418ace6c4fc9e77e667baf6b3e9db9f0850c3",
+      "i2c1_trace_bytes": 167245
+    },
+    {
+      "case": "rtc-1",
+      "status": "PASS",
+      "device": "tab5",
+      "validation": "virtual-device validation",
+      "board": "m5stack-tab5-auto",
+      "runtime_commit": "67156ebf7c54f71d004cda109c0f76cfa68565bd",
+      "runtime_binary_sha256": "d83eef091b9650b91a1b98694ab29266b2a793060a6e45e829237928e217cc08",
+      "runtime_rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+      "firmware_artifact_sha256": "15b6a61f455400154e3849d8b1e69cbc6196e54ee60ca912fae5223ec0498a93",
+      "firmware_bytes": 16777216,
+      "firmware_sha256": "15b6a61f455400154e3849d8b1e69cbc6196e54ee60ca912fae5223ec0498a93",
+      "session_id_sha256": "c7e2a63f508fbf83d71dd0d6480a0ea846bec7d343027e082cd325c8696ed4ca",
+      "serial_sha256": "7b70a26d81bd05bbc723829be7958e59fedefa2521ef32933b33013ee9221df4",
+      "serial_bytes": 622,
+      "evidence_zip_sha256": "99469baecde997f43c57e280112c0adf822a97f6645b7fd83e3f146088c92dd8",
+      "evidence_zip_bytes": 21916,
+      "inputs": [
+        {
+          "path": "/machine/board/rtc",
+          "property": "unix-time",
+          "value": 1792630923
+        }
+      ],
+      "observations": {
+        "before": "RTC   UTC  :2021/12/31 (Fri)  12:34:57",
+        "after": [
+          "RTC   UTC  :2026/10/22 (Thr)  01:02:03",
+          "RTC   UTC  :2026/10/22 (Thr)  01:02:04"
+        ],
+        "rtc": {
+          "registers": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            4,
+            2,
+            1,
+            16,
+            34,
+            16,
+            38,
+            128,
+            128,
+            128,
+            0,
+            0,
+            4,
+            0,
+            0,
+            48,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "irq": false
+        }
+      },
+      "cleanup": {
+        "stopped": true,
+        "history_available": true,
+        "flash_retained": false,
+        "lease_active": false
+      },
+      "i2c1_readback": [
+        {
+          "address": "0x32",
+          "register": "0x10",
+          "read_hex": "03020110221026"
+        },
+        {
+          "address": "0x32",
+          "register": "0x10",
+          "read_hex": "04020110221026"
+        }
+      ],
+      "i2c1_trace_sha256": "6648499d14833c94b334ea1a3aa3db46d1d4fdac142e0f7961eac3194809c43a",
+      "i2c1_trace_bytes": 165804
+    },
+    {
+      "case": "imu-1",
+      "status": "PASS",
+      "device": "tab5",
+      "validation": "virtual-device validation",
+      "board": "m5stack-tab5-auto",
+      "runtime_commit": "67156ebf7c54f71d004cda109c0f76cfa68565bd",
+      "runtime_binary_sha256": "d83eef091b9650b91a1b98694ab29266b2a793060a6e45e829237928e217cc08",
+      "runtime_rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+      "firmware_artifact_sha256": "14cfade3dc587fefa33bacadc08b397a6ef71de921752a181f2c7f3ba0527a77",
+      "firmware_bytes": 16777216,
+      "firmware_sha256": "14cfade3dc587fefa33bacadc08b397a6ef71de921752a181f2c7f3ba0527a77",
+      "session_id_sha256": "8149c1ef2a24279c311d96ee71c742fe3b84f9c75c6b836c5efbf8fc57a46401",
+      "serial_sha256": "79960f896c9550247cd9b38a638dd98cbf0ecf89979f148d6caa621fcbe443f5",
+      "serial_bytes": 556,
+      "evidence_zip_sha256": "45906c873b5195b6dba7ce8a9f21a2fcc243894949db495ab0f65d17365cf4a3",
+      "evidence_zip_bytes": 21907,
+      "inputs": [
+        {
+          "path": "/machine/board/imu",
+          "property": "accel-x",
+          "value": 0.5
+        },
+        {
+          "path": "/machine/board/imu",
+          "property": "accel-y",
+          "value": -0.25
+        },
+        {
+          "path": "/machine/board/imu",
+          "property": "accel-z",
+          "value": 0.75
+        },
+        {
+          "path": "/machine/board/imu",
+          "property": "gyro-x",
+          "value": 125.0
+        },
+        {
+          "path": "/machine/board/imu",
+          "property": "gyro-y",
+          "value": -62.5
+        },
+        {
+          "path": "/machine/board/imu",
+          "property": "gyro-z",
+          "value": 31.25
+        }
+      ],
+      "observations": {
+        "before": "TAB5_IMU accel=0.00,0.00,1.00 gyro=0.00,0.00,0.00",
+        "after": "TAB5_IMU accel=0.50,-0.25,0.75 gyro=125.00,-62.50,31.25",
+        "imu": {
+          "initialized": true,
+          "accel_g": [
+            0.5,
+            -0.25,
+            0.75
+          ],
+          "gyro_dps": [
+            125,
+            -62.5,
+            31.25
+          ],
+          "accel-x": 0.5,
+          "accel-y": -0.25,
+          "accel-z": 0.75,
+          "gyro-x": 125,
+          "gyro-y": -62.5,
+          "gyro-z": 31.25
+        }
+      },
+      "cleanup": {
+        "stopped": true,
+        "history_available": true,
+        "flash_retained": false,
+        "lease_active": false
+      },
+      "i2c1_readback": [
+        {
+          "address": "0x68",
+          "register": "0x0",
+          "read_hex": "24"
+        },
+        {
+          "address": "0x68",
+          "register": "0x4",
+          "read_hex": "0000000000000000000800fc000c000800fc0002"
+        }
+      ],
+      "i2c1_trace_sha256": "9587f999e116ee16e11ddad457fe48af24ea2b9f6743edfccfff986ef6933d86",
+      "i2c1_trace_bytes": 165331
+    }
+  ],
+  "not_run": [
+    "hardware",
+    "browser WASM guest",
+    "IP2326 analog regulation and termination",
+    "RTC alarm wake and peripheral IRQ delivery",
+    "other Tab5 panel variants"
+  ],
+  "repeat_same_firmware_and_runtime": [
+    {
+      "case": "power-1",
+      "status": "PASS",
+      "session_id_sha256": "a14758cd64d626f3cf444df198018fad1296223a25df66d87fc42ad34bff4e00",
+      "serial_sha256": "26b82ce44b57fc9f1fceb3c04a44ebea7397d4f4c2ebea8492aef0de6495bccf",
+      "serial_bytes": 699,
+      "evidence_zip_sha256": "36dab110c96be5d083a0e801a83524871da11b6b80b6e3e1d2870e56aa087258",
+      "evidence_zip_bytes": 22105,
+      "i2c1_trace_sha256": "2307570c1242d301068e70821eee020b0d4592a9617b64601087bc4e49652e42",
+      "i2c1_trace_bytes": 167245,
+      "observations": {
+        "before": "TAB5_POWER mv=7399 ma=-119 chg_stat=1",
+        "after": "TAB5_POWER mv=7799 ma=419 chg_stat=1",
+        "ina226": {
+          "bus-voltage-mv": 7800,
+          "current-ma": 420,
+          "shunt-ohms": 0.005
+        },
+        "expanders": {
+          "43": {
+            "serial": "TAB5_IOE addr=43 id=a0 before=74 after=7c write=1",
+            "state": {
+              "direction": 115,
+              "output-bits": 124,
+              "input-bits": 116,
+              "high-impedance": 8,
+              "irq": true
+            }
+          },
+          "44": {
+            "serial": "TAB5_IOE addr=44 id=a0 before=89 after=8b write=1",
+            "state": {
+              "direction": 177,
+              "output-bits": 139,
+              "input-bits": 201,
+              "high-impedance": 6,
+              "irq": true
+            }
+          }
+        },
+        "charging": [
+          {
+            "serial": "TAB5_POWER mv=7799 ma=419 chg_stat=0",
+            "input_bits": 137
+          },
+          {
+            "serial": "TAB5_POWER mv=7799 ma=419 chg_stat=1",
+            "input_bits": 201
+          }
+        ]
+      },
+      "cleanup": {
+        "stopped": true,
+        "history_available": true,
+        "flash_retained": false,
+        "lease_active": false
+      }
+    },
+    {
+      "case": "rtc-1",
+      "status": "PASS",
+      "session_id_sha256": "3f95712ac26f18518b5fe1d8e103951a51c3669133b068a53e55cafd4c0e6cb5",
+      "serial_sha256": "7b70a26d81bd05bbc723829be7958e59fedefa2521ef32933b33013ee9221df4",
+      "serial_bytes": 622,
+      "evidence_zip_sha256": "894dab86e66a66ccf04f2e48eadbbd06f6f06a715f7c757a544263facc7642d5",
+      "evidence_zip_bytes": 21919,
+      "i2c1_trace_sha256": "669b772f267fa2db0398a25f2056e13b5142c17acf38e0b782c286d2b4fb7566",
+      "i2c1_trace_bytes": 165804,
+      "observations": {
+        "before": "RTC   UTC  :2021/12/31 (Fri)  12:34:57",
+        "after": [
+          "RTC   UTC  :2026/10/22 (Thr)  01:02:03",
+          "RTC   UTC  :2026/10/22 (Thr)  01:02:04"
+        ],
+        "rtc": {
+          "registers": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            4,
+            2,
+            1,
+            16,
+            34,
+            16,
+            38,
+            128,
+            128,
+            128,
+            0,
+            0,
+            4,
+            0,
+            0,
+            48,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "irq": false
+        }
+      },
+      "cleanup": {
+        "stopped": true,
+        "history_available": true,
+        "flash_retained": false,
+        "lease_active": false
+      }
+    },
+    {
+      "case": "imu-1",
+      "status": "PASS",
+      "session_id_sha256": "0b4152e5328b372d88a770eb4472dead69054a6e2b34d8c7f7d840952067106b",
+      "serial_sha256": "79960f896c9550247cd9b38a638dd98cbf0ecf89979f148d6caa621fcbe443f5",
+      "serial_bytes": 556,
+      "evidence_zip_sha256": "773d7a56792d929e4c6f1b9dd48b0e4d6eb3488cde80d18f1f37d4ab7ee79a02",
+      "evidence_zip_bytes": 21901,
+      "i2c1_trace_sha256": "8b8d66cdc43d22cf75f16c65870bd957724980d244419553e58c9339119d1fab",
+      "i2c1_trace_bytes": 165331,
+      "observations": {
+        "before": "TAB5_IMU accel=0.00,0.00,1.00 gyro=0.00,0.00,0.00",
+        "after": "TAB5_IMU accel=0.50,-0.25,0.75 gyro=125.00,-62.50,31.25",
+        "imu": {
+          "initialized": true,
+          "accel_g": [
+            0.5,
+            -0.25,
+            0.75
+          ],
+          "gyro_dps": [
+            125,
+            -62.5,
+            31.25
+          ],
+          "accel-x": 0.5,
+          "accel-y": -0.25,
+          "accel-z": 0.75,
+          "gyro-x": 125,
+          "gyro-y": -62.5,
+          "gyro-z": 31.25
+        }
+      },
+      "cleanup": {
+        "stopped": true,
+        "history_available": true,
+        "flash_retained": false,
+        "lease_active": false
+      }
+    }
+  ]
+}

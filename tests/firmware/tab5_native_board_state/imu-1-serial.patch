@@ -1,0 +1,19 @@
+--- a/sketch.ino
++++ b/sketch.ino
+@@ -5,6 +5,7 @@
+ 
+ void setup() {
+   M5.begin();
++  Serial.begin(115200);
+   M5.Display.setRotation(3);
+   M5.Display.setTextDatum(top_center);
+   M5.Display.setFont(&fonts::FreeMonoBold24pt7b);
+@@ -25,5 +26,8 @@
+   M5.Display.printf(" Gyr Y = %6.2f  \n", imuData.gyro.y);
+   M5.Display.printf(" Gyr Z = %6.2f  \n", imuData.gyro.z);
+ 
++  Serial.printf("TAB5_IMU accel=%.2f,%.2f,%.2f gyro=%.2f,%.2f,%.2f\n",
++                imuData.accel.x, imuData.accel.y, imuData.accel.z,
++                imuData.gyro.x, imuData.gyro.y, imuData.gyro.z);
+   delay(1000);
+ }

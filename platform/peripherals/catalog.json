@@ -18,7 +18,7 @@
         "review_by": "2026-12-31"
       },
       "tab5": {
-        "reason": "Dynamic I2C, I2S/PCM, MIPI-CSI, USB host endpoint attachment and broader ESP-Hosted SDIO behavior remain incomplete in the native ESP32-P4 backend.",
+        "reason": "ESP-Hosted Bluetooth is disabled in the C6 sidecar. IP2326 is limited to digital charge state. Native UART1/SIT3088 RS-485 peer coverage is open. SC2356 capture is qualified in ISP bypass, with ISP interrupts and AE/AWB statistics open for the stock camera pipeline.",
         "review_by": "2026-12-31"
       },
       "atoms3": {
@@ -374,10 +374,14 @@
       ],
       "status": "partial",
       "injection": [
-        "i2c-register"
+        "i2c-register",
+        "tab5-battery-input"
       ],
-      "data_plane": "Tab5 PI4IOE5V6408 active-low CHG_STAT input and CHG_EN output over the P4 I2C controller; charging (0x0F=0x00) and discharging (0x0F=0x40) both reach Power.isCharging(), while IP2326 current and termination behavior are not yet modelled",
-      "blocker": "PI4IOE CHG_STAT/CHG_EN and Power.isCharging() decode pass for charging and discharging, but no IP2326 analog current/termination state machine or hot state injection exists; changing state requires a new emulator launch"
+      "data_plane": "Tab5 battery input drives the active-low CHG_STAT line into PI4IOE 0x44 P6; the guest reads it over HP I2C1. CHG_EN is an expander output.",
+      "blocker": "Live CHG_STAT injection and digital readback pass. Charge-current regulation, charge termination and CHG_EN feedback are not modeled.",
+      "evidence": [
+        "docs/validation-ledger.md#2026-12-11-tab5-动态-i2c"
+      ]
     },
     "ip2315": {
       "kind": "charger",
@@ -402,13 +406,18 @@
         "wifi",
         "ble"
       ],
-      "status": "simulated",
+      "status": "partial",
       "injection": [
-        "hosted-bridge"
+        "session-virtual-wifi"
       ],
-      "data_plane": "ESP32-P4 SDIO2 host and ESP32-C6 slave are coupled through an esp-emu Unix stream; the C6 network-adapter firmware executes the WiFi/BLE control and packet paths",
+      "data_plane": "Tab5 esp32sim couples P4 SDMMC slot 1 to the C6 SDIO slave and runs the C6 ESP-Hosted sidecar firmware. The modeled Wi-Fi path carries association, DHCP and IP traffic. Hosted HCI is unavailable on the Tab5 sidecar.",
+      "blocker": "Tab5 has an ESP-Hosted Wi-Fi data plane. The sidecar firmware disables Bluetooth and lacks a qualified Hosted HCI path.",
       "tested_devices": [
         "tab5"
+      ],
+      "evidence": [
+        "docs/validation-ledger.md#2026-12-10-原生-device-service-默认-wi-fi",
+        "docs/runtime-model-gap-register.md#tab5esp-hosted-bluetooth"
       ]
     },
     "touch-ft5x06": {
@@ -474,9 +483,13 @@
       "injection": [
         "device-service-input"
       ],
-      "data_plane": "Tab5 native ST7123 single-contact taps, holds and drags through HP I2C1 0x55 and GPIO23 interrupt, with guest reads of contact, motion, refresh and release reports",
+      "data_plane": "Tab5 native ST7123 single-contact press and release reach the guest through HP I2C1 address 0x55 and GPIO23 interrupt. Hold and drag evidence is retained for the historical backend.",
       "tested_devices": [
         "tab5"
+      ],
+      "evidence": [
+        "docs/validation-ledger.md#2026-12-09-tab5-原版-dsi-rx-fifo",
+        "docs/validation-ledger.md#2026-12-03-tab5-原生自动面板选择"
       ]
     },
     "gpio-keyboard-matrix": {
@@ -694,12 +707,18 @@
       "injection": [
         "qmp-key",
         "qom-input-bits",
-        "i2c-register"
+        "i2c-register",
+        "guest-i2c-expander-output",
+        "tab5-battery-input"
       ],
-      "data_plane": "PI4IOE5V6408 direction, output, high-impedance, pull, input-default, input-status, interrupt-mask and interrupt-status registers with QMP button injection; Nesso primary expander nINT shares GPIO3 with the held touch source and reaches the real GPIO controller/interrupt matrix/CPU, including status-read acknowledgement without releasing another asserted source",
+      "data_plane": "PI4IOE5V6408 direction, output, high-impedance, pull, input-default, input-status, interrupt-mask and interrupt-status registers with QMP button injection; Nesso primary expander nINT shares GPIO3 with the held touch source and reaches the real GPIO controller/interrupt matrix/CPU, including status-read acknowledgement without releasing another asserted source. Tab5 exposes distinct 0x43 and 0x44 register/latch state and the 0x44 P6 charging input. Guest output writes and readback use HP I2C1.",
       "tested_devices": [
         "nesso-n1",
-        "stamplc"
+        "stamplc",
+        "tab5"
+      ],
+      "evidence": [
+        "docs/validation-ledger.md#2026-12-11-tab5-动态-i2c"
       ]
     },
     "tab5-standby-latch": {
@@ -712,11 +731,15 @@
       "status": "simulated",
       "injection": [
         "guest-i2c-expander-output",
+        "guest-i2c-rtc-alarm",
         "session-reset"
       ],
-      "data_plane": "Qualified ST7123 board only: HP I2C1 U7 P4 output asserts the virtual chip EN hold; session reset recreates the board with EN released",
+      "data_plane": "Native esp32sim routes the HP I2C1 PI4IOE 0x44 port 4 standby output and RX8130 alarm through the modeled power latch. The archived Arduino timerSleep(rtc_time_t) case observes a power-on reset after the external RTC alarm. The ST7123 virtual EN hold/reset case belongs to the historical backend.",
       "tested_devices": [
         "tab5"
+      ],
+      "evidence": [
+        "https://github.com/m5agent/m5stack-firmware-archive/blob/9803a2ebb182082470cf9bc8485822e93bfd5a8e/devices/tab5/arduino-docs/wakeup-2/firmware.json"
       ]
     },
     "ethernet-emac-ip101gri": {
@@ -814,14 +837,18 @@
         "qom-rtc-offset",
         "qom-unix-time"
       ],
-      "data_plane": "RX8130CE BCD date/time and control registers over the board I2C bus; UIFlow2 tests use raw I2C register transactions because machine.RTC only controls the SoC system clock, while QOM absolute/relative time injection drives the same controller-visible registers",
+      "data_plane": "RX8130CE BCD date/time and control registers over the board I2C bus; UIFlow2 tests use raw I2C register transactions because machine.RTC only controls the SoC system clock, while QOM absolute/relative time injection drives the same controller-visible registers. Tab5 native unix-time injection reaches the external RTC BCD registers and advances in the Arduino driver.",
       "tested_devices": [
         "corep4x",
         "stopwatch",
         "papercolor",
         "papermono",
         "stamplc",
-        "cardputer-zero"
+        "cardputer-zero",
+        "tab5"
+      ],
+      "evidence": [
+        "docs/validation-ledger.md#2026-12-11-tab5-动态-i2c"
       ]
     },
     "pcf8563": {
@@ -856,7 +883,7 @@
         "qom-accel",
         "qom-gyro"
       ],
-      "data_plane": "BMI270 CHIP_ID, soft reset, INIT_DATA/INIT_CTRL, data-ready status and little-endian accel/gyro sample registers over the board I2C bus; QOM physical values reach Linux IIO or the UIFlow2 Imu API",
+      "data_plane": "BMI270 CHIP_ID, soft reset, INIT_DATA/INIT_CTRL, data-ready status and little-endian accel/gyro sample registers over the board I2C bus; QOM physical values reach Linux IIO or the UIFlow2 Imu API. Tab5 uses I2C1 address 0x68 and M5Unified Imu. Native QOM updates all six axes.",
       "tested_devices": [
         "sticks3",
         "atoms3r",
@@ -866,7 +893,11 @@
         "cardputer-adv",
         "nesso-n1",
         "cardputer-zero",
-        "stackchan"
+        "stackchan",
+        "tab5"
+      ],
+      "evidence": [
+        "docs/validation-ledger.md#2026-12-11-tab5-动态-i2c"
       ]
     },
     "bmm150": {
@@ -937,13 +968,18 @@
       ],
       "status": "simulated",
       "injection": [
-        "qom-pcm"
+        "qom-pcm",
+        "microphone-wav-artifact"
       ],
-      "data_plane": "ES7210 I2C configuration plus ESP32-S3 I2S RX and cyclic GDMA; deterministic host PCM injection reaches the UIFlow2 microphone buffer",
+      "data_plane": "ES7210 I2C configuration plus ESP32-S3 I2S RX and cyclic GDMA; deterministic host PCM injection reaches the UIFlow2 microphone buffer. Tab5 uses ES7210 configuration with P4 I2S RX DMA and four 48 kHz TDM slots for injected PCM.",
       "tested_devices": [
         "cores3",
         "stackchan",
-        "papercolor"
+        "papercolor",
+        "tab5"
+      ],
+      "evidence": [
+        "docs/validation-ledger.md#2026-12-11-tab5-原生音频sdmmc-与默认路由"
       ]
     },
     "es8388": {
@@ -952,15 +988,20 @@
       "address": "0x10",
       "capabilities": [
         "audio-codec",
-        "microphone",
         "speaker"
       ],
-      "status": "planned",
+      "status": "simulated",
       "injection": [
-        "qom-pcm"
+        "guest-i2c-codec-registers",
+        "session-speaker-capture"
       ],
-      "data_plane": "Target: ES8388 I2C control registers plus ESP32-P4 I2S TX/RX descriptor and PCM endpoints",
-      "blocker": "esp-emu 0.50.0 has no I2S register or PCM data plane and no writable I2C-device/QOM bridge for ES8388; a QEMU P4 backend or a native I2S/I2C extension is required"
+      "data_plane": "Tab5 ES8388 configuration on HP I2C1 controls the DAC; ESP32-P4 I2S TX DMA routes digital stereo to the session PCM capture endpoint.",
+      "evidence": [
+        "docs/validation-ledger.md#2026-12-11-tab5-原生音频sdmmc-与默认路由"
+      ],
+      "tested_devices": [
+        "tab5"
+      ]
     },
     "es8389": {
       "kind": "audio-codec",
@@ -1118,11 +1159,17 @@
       ],
       "status": "simulated",
       "injection": [
-        "qom-pcm"
+        "qom-pcm",
+        "guest-i2c-expander-output",
+        "session-speaker-capture"
       ],
-      "data_plane": "NS4150B GPIO enable plus the upstream I2S TX and cyclic GDMA PCM path; host capture verifies speaker data",
+      "data_plane": "NS4150B GPIO enable plus the upstream I2S TX and cyclic GDMA PCM path; host capture verifies speaker data. On Tab5, PI4IOE 0x43 P1 SPK_EN gates the digital speaker path with the ES8388 DAC state.",
       "tested_devices": [
-        "cardputer-adv"
+        "cardputer-adv",
+        "tab5"
+      ],
+      "evidence": [
+        "docs/validation-ledger.md#2026-12-11-tab5-原生音频sdmmc-与默认路由"
       ]
     },
     "sc2356": {
@@ -1136,9 +1183,12 @@
       "injection": [
         "camera-image-artifact"
       ],
-      "data_plane": "Tab5 CAM_RST through PI4IOE P6, 16-bit SCCB registers on I2C1 GPIO31/32, and one-lane CSI-2 Bayer payload through the P4 CSI Bridge FIFO and source-handshaked DW-GDMA to guest PSRAM",
+      "data_plane": "Tab5 CAM_RST through PI4IOE P6, 16-bit SCCB registers on I2C1 GPIO31/32, and one-lane CSI-2 Bayer payload through the P4 CSI Bridge FIFO and source-handshaked DW-GDMA to guest PSRAM. Verified in ISP bypass. ISP IRQ and AE/AWB statistics for the stock camera pipeline remain open.",
       "tested_devices": [
         "tab5"
+      ],
+      "evidence": [
+        "docs/validation-ledger.md#2026-12-11-tab5-sc2356-csi"
       ]
     },
     "camera-imx219": {
@@ -1225,10 +1275,14 @@
         "qom-bus-voltage",
         "qom-current"
       ],
-      "data_plane": "INA226 configuration, calibration, shunt-voltage, bus-voltage, current and power registers over the board I2C bus; QOM electrical values reach the UIFlow2 power path",
+      "data_plane": "INA226 configuration, calibration, shunt-voltage, bus-voltage, current and power registers over the board I2C bus; QOM electrical values reach the UIFlow2 power path. Tab5 native QOM updates 0x41 bus-voltage/current sampling; the M5Unified Power API applies register scaling and the board shunt sign.",
       "tested_devices": [
         "stamplc",
-        "stackchan"
+        "stackchan",
+        "tab5"
+      ],
+      "evidence": [
+        "docs/validation-ledger.md#2026-12-11-tab5-动态-i2c"
       ]
     },
     "ina3221": {
@@ -1435,10 +1489,9 @@
       "injection": [
         "uart-peer"
       ],
-      "data_plane": "Half-duplex UART RS-485 mode with byte-level host peer TX/RX; exercised on StamPLC UART2 G0/G39/G46 and Tab5 UART1 G20/G21 with direction GPIO34",
+      "data_plane": "Half-duplex UART RS-485 mode with byte-level host peer TX/RX, exercised on StamPLC UART2 G0/G39/G46. Tab5 UART1 G20/G21 and GPIO34 direction were exercised on the historical backend.",
       "tested_devices": [
-        "stamplc",
-        "tab5"
+        "stamplc"
       ]
     },
     "servo": {
@@ -1533,13 +1586,17 @@
       "status": "simulated",
       "injection": [
         "qom-sd-image",
-        "esp-emu-sd-slot0-image"
+        "esp-emu-sd-slot0-image",
+        "session-sd-image-artifact"
       ],
-      "data_plane": "QEMU SD block attachment and esp-emu 1.1.0 Tab5 SDMMC slot 0, with guest sector read/write on the session card",
+      "data_plane": "Session-local raw images attach to the board storage controller. Tab5 esp32sim shares one writable card between P4 SDMMC slot 0 and the wired SPI2 route, with cross-transport file readback.",
       "tested_devices": [
         "papermono",
         "cardputer-zero",
         "tab5"
+      ],
+      "evidence": [
+        "docs/validation-ledger.md#2026-12-11-tab5-原生音频sdmmc-与默认路由"
       ]
     },
     "sd-card-spi": {
@@ -1586,7 +1643,9 @@
         "usb-host"
       ],
       "status": "simulated",
-      "runtime_status": {"qemu": "partial"},
+      "runtime_status": {
+        "qemu": "partial"
+      },
       "injection": [
         "device-service-usb-hid-input",
         "device-service-usb-msc-artifact",
@@ -1595,6 +1654,9 @@
       "data_plane": "Tab5 esp32sim models the DWC2 root port, control transfers and DMA host channels for HID interrupt-IN and USB MSC bulk-only transport. The full-speed MSC target serves READ(10) blocks from a read-only raw image.",
       "tested_devices": [
         "tab5"
+      ],
+      "evidence": [
+        "docs/validation-ledger.md#2026-12-11-tab5-usb-host-msc-会话拔插"
       ]
     },
     "usb-hub-gl852g": {
@@ -1790,11 +1852,16 @@
       ],
       "status": "simulated",
       "injection": [
-        "qmp-pointer"
+        "qmp-pointer",
+        "device-service-input"
       ],
-      "data_plane": "QEMU absolute pointer events drive one GT911 contact in its coordinate/status registers through ESP32-S3 I2C and GPIO48 interrupt; factory firmware touch changes the ET047TC1 framebuffer.",
+      "data_plane": "QEMU absolute pointer events drive one GT911 contact in its coordinate/status registers through ESP32-S3 I2C and GPIO48 interrupt; factory firmware touch changes the ET047TC1 framebuffer. Tab5 esp32sim receives native touch input through its HP I2C route at 0x14; stock v2.5.4 acknowledges both contact and release and navigates to ADC.",
       "tested_devices": [
-        "papers3"
+        "papers3",
+        "tab5"
+      ],
+      "evidence": [
+        "docs/validation-ledger.md#2026-12-09-tab5-原版-dsi-rx-fifo"
       ]
     },
     "papers3-battery-adc": {
@@ -3270,7 +3337,7 @@
       ]
     },
     "tab5": {
-      "board_model": "tab5",
+      "board_model": "m5stack-tab5-auto",
       "status": "partial",
       "peripheral_status": "partial",
       "evidence": [
@@ -3279,36 +3346,16 @@
       ],
       "peripheral_blockers": [
         {
-          "model": "bmi270",
-          "reason": "Tab5 I2C reaches BMI270 and can store CHIP_ID=0x24 when written from main.py, but the UIFlow2 boot sequence clears the preloaded identity and the P4 backend has no BMI270 reset/init state machine or dynamic sample injection"
-        },
-        {
-          "model": "rx8130",
-          "reason": "Tab5 direct machine.I2C write/read reaches RX8130 registers, but time progression and dynamic host time injection remain absent. machine.RTC changes only the P4 system clock and is not counted as external RTC evidence"
-        },
-        {
-          "model": "ina226",
-          "reason": "Tab5 INA226 register preload reaches the official Power API as 8000 mV / 1248 mA / 87%, but dynamic host injection, alert and GPIO/IRQ side effects remain absent"
-        },
-        {
-          "model": "pi4ioe5v6408",
-          "reason": "Both U6/U7 IDs and register readback pass. The qualified ST7123 board model drives P4 EN through the U7 P4 standby latch; other output side effects and IRQ injection remain open"
-        },
-        {
-          "model": "es7210",
-          "reason": "No P4 I2S RX/GDMA or PCM injection endpoint exists in esp-emu 0.50.0"
-        },
-        {
-          "model": "es8388",
-          "reason": "No ES8388 I2C model or P4 I2S TX/PCM capture endpoint exists"
-        },
-        {
-          "model": "ns4150b",
-          "reason": "PA enable is known, but the Tab5 ES8388-to-NS4150B PCM path cannot be captured without P4 I2S"
+          "model": "esp32c6-hosted",
+          "reason": "The Tab5 C6 sidecar builds with Bluetooth disabled and has no P4/C6 Hosted HCI data plane."
         },
         {
           "model": "ip2326",
-          "reason": "PI4IOE CHG_STAT/CHG_EN and Power.isCharging() decode pass for charging (0x00) and discharging (0x40), but no IP2326 analog current/termination state machine or hot state injection exists; changing state requires a new emulator launch"
+          "reason": "Live CHG_STAT injection and digital readback pass. Charge-current regulation, charge termination and CHG_EN feedback are not modeled."
+        },
+        {
+          "model": "rs485",
+          "reason": "The esp32sim P4 lane has no qualified SIT3088 half-duplex host peer on UART1 G20/G21 with GPIO34 direction."
         }
       ],
       "components": [
@@ -3318,7 +3365,7 @@
         {
           "id": "hosted-coprocessor",
           "model": "esp32c6-hosted",
-          "status": "simulated"
+          "status": "partial"
         },
         {
           "id": "camera",
@@ -3332,35 +3379,40 @@
           "model": "bmi270",
           "address": "0x68",
           "bus": "i2c1",
-          "status": "partial"
+          "status": "simulated",
+          "qom_path": "/machine/board/imu"
         },
         {
           "id": "rtc",
           "model": "rx8130",
           "address": "0x32",
           "bus": "i2c1",
-          "status": "partial"
+          "status": "simulated",
+          "qom_path": "/machine/board/rtc"
         },
         {
           "id": "power-monitor",
           "model": "ina226",
           "address": "0x41",
           "bus": "i2c1",
-          "status": "partial"
+          "status": "simulated",
+          "qom_path": "/machine/board/ina226"
         },
         {
           "id": "io-expander-1",
           "model": "pi4ioe5v6408",
           "address": "0x43",
           "bus": "i2c1",
-          "status": "partial"
+          "status": "simulated",
+          "qom_path": "/machine/board/pi4ioe-43"
         },
         {
           "id": "io-expander-2",
           "model": "pi4ioe5v6408",
           "address": "0x44",
           "bus": "i2c1",
-          "status": "partial"
+          "status": "simulated",
+          "qom_path": "/machine/board/pi4ioe-44"
         },
         {
           "id": "standby-latch",
@@ -3371,30 +3423,30 @@
           "model": "es7210",
           "address": "0x40",
           "bus": "i2c1-i2s0",
-          "status": "partial"
+          "status": "simulated"
         },
         {
           "id": "audio-codec",
           "model": "es8388",
           "address": "0x10",
           "bus": "i2c1-i2s0",
-          "status": "planned"
+          "status": "simulated"
         },
         {
           "id": "microphone",
           "model": "es7210",
-          "status": "partial"
+          "status": "simulated"
         },
         {
           "id": "speaker",
           "model": "es8388",
-          "status": "planned"
+          "status": "simulated"
         },
         {
           "id": "audio-amplifier",
           "model": "ns4150b",
           "gpio": "SPK_EN",
-          "status": "partial"
+          "status": "simulated"
         },
         {
           "id": "touch",
@@ -3404,6 +3456,14 @@
           "status": "simulated"
         },
         {
+          "id": "touch-gt911",
+          "model": "touch-gt911",
+          "address": "0x14",
+          "bus": "i2c1-dsi",
+          "status": "simulated",
+          "compatibility": "GT911/ILI9881C panel variant"
+        },
+        {
           "id": "usb-host",
           "model": "usb-host-p4-dwc",
           "status": "simulated"
@@ -3411,7 +3471,8 @@
         {
           "id": "rs485",
           "model": "rs485",
-          "pins": "gpio20/tx,gpio21/rx,gpio34/dir"
+          "pins": "gpio20/tx,gpio21/rx,gpio34/dir",
+          "status": "partial"
         },
         {
           "id": "storage",

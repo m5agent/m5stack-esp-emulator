@@ -46,9 +46,8 @@ class PeripheralInventoryTests(unittest.TestCase):
                 "basic-v27", "atomu", "atom-echo", "cardputer", "paperdiy", "papers3",
             },
         )
-        self.assertNotIn("sc2356", devices["tab5"]["blocked_models"])
-        self.assertIn("es8388", devices["tab5"]["blocked_models"])
-        self.assertNotIn("rs485", devices["tab5"]["blocked_models"])
+        self.assertEqual(set(devices["tab5"]["blocked_models"]),
+                         {"esp32c6-hosted", "ip2326", "rs485"})
 
     def test_inventory_exposes_device_local_model_cases(self):
         inventory = build_inventory()

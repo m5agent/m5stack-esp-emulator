@@ -8129,7 +8129,9 @@ class DeviceServiceHttpTests(unittest.TestCase):
         components = {row["id"]: row for row in tab5["components"]}
         self.assertEqual(components["touch"]["device_status"], "simulated")
         self.assertEqual(components["touch"]["evidence"],
-                         {"status": "case_registered", "case_ids": ["tab5-st7123"]})
+                         {"status": "case_registered", "case_ids": [
+                             "tab5-st7123", "tab5-native-st7123",
+                         ]})
         self.assertEqual(components["camera"]["device_status"], "simulated")
         self.assertEqual(components["camera"]["evidence"],
                          {"status": "case_registered", "case_ids": ["tab5-csi-sc2356"]})

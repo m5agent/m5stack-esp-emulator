@@ -1,0 +1,36 @@
+--- a/sketch.ino
++++ b/sketch.ino
+@@ -1,9 +1,24 @@
+ #include "M5Unified.h"
++
++// Toggle an unconnected output latch bit without changing pin direction.
++void checkExpander(unsigned index, unsigned address, uint8_t bit)
++{
++    auto& ioe = M5.getIOExpander(index);
++    unsigned chipId = ioe.readRegister8(0x01);
++    uint8_t before = ioe.readRegister8(0x05);
++    bool written = ioe.writeRegister8(0x05, before ^ bit);
++    unsigned after = ioe.readRegister8(0x05);
++    Serial.printf("TAB5_IOE addr=%02x id=%02x before=%02x after=%02x write=%u\n",
++                  address, chipId, unsigned(before), after, unsigned(written));
++}
+ 
+ void setup()
+ {
+     auto cfg = M5.config();
+     M5.begin(cfg);
++    Serial.begin(115200);
++    checkExpander(0, 0x43, 0x08);
++    checkExpander(1, 0x44, 0x02);
+     M5.Display.setRotation(3);
+     M5.Display.setTextDatum(top_center);
+     M5.Display.setFont(&fonts::FreeMonoBold24pt7b);
+@@ -21,5 +36,8 @@
+     M5.Display.printf("Bat Voltage: %dmv\n", bat_vol);
+     int bat_level = M5.Power.getBatteryLevel();
+     M5.Display.printf("Bat Level: %d\n", bat_level);
++    Serial.printf("TAB5_POWER mv=%d ma=%ld chg_stat=%u\n", bat_vol,
++                  long(M5.Power.getBatteryCurrent()),
++                  unsigned(M5.getIOExpander(1).digitalRead(6)));
+     delay(1000);
+ }

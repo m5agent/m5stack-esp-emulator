@@ -358,9 +358,8 @@ class ServePeripheralApiTests(unittest.TestCase):
     def test_tab5_inventory_preserves_blockers(self):
         row = self.get_json("/api/peripherals/tab5")
         self.assertFalse(row["complete"])
-        self.assertNotIn("sc2356", row["blocked_models"])
-        self.assertIn("es8388", row["blocked_models"])
-        self.assertNotIn("rs485", row["blocked_models"])
+        self.assertEqual(set(row["blocked_models"]),
+                         {"esp32c6-hosted", "ip2326", "rs485"})
         self.assertEqual(
             row["completion_exemption"]["review_by"],
             "2026-12-31",

@@ -155,6 +155,9 @@ accept a P6 PPM or BMP camera fixture through `camera_image_artifact_id`.
 On Tab5, the model uses the picture as the SC2356 sensor input. Guest firmware
 releases CAM_RST over the internal I²C expander, starts the sensor through SCCB,
 and arms the P4 CSI and DW-GDMA to capture Bayer frames in ISP bypass.
+ISP interrupts and the AE/AWB statistics needed by the stock Camera app are
+still open. [Tab5 CSI validation](validation-ledger.md#2026-12-11-tab5-sc2356-csi).
+
 Each board accepts a 16 kHz mono signed 16-bit
 `microphone_wav_artifact_id` at creation. When the pinned runtime advertises
 `tab5-tdm-microphone`, Tab5 also accepts a 48 kHz, four-channel signed 16-bit
@@ -162,7 +165,34 @@ PCM WAV of up to 10 seconds. The channels follow the ES7210 TDM wire-slot order
 and reach the guest through I2S RX DMA. `speaker_capture=true` retains
 bounded s16le output through `GET /sessions/{id}/audio.pcm`. Admitted Tab5
 firmware records stereo output from its configured I2S controller. Use `format=metrics` to read the captured
-sample rate and signal metrics.
+sample rate and signal metrics. The Tab5 Arduino examples exercise I2S0 and
+UserDemo V0.4 exercises I2S1.
+[Tab5 audio validation](validation-ledger.md#2026-12-11-tab5-原生音频sdmmc-与默认路由).
+
+#### Tab5 board-state injection
+
+On an esp32sim Tab5 session with `expanded-board-state`, send
+`POST /sessions/{id}/qom` with `path`, `property` and a numeric `value`.
+Writes require `input.write`.
+
+| QOM path | Writable properties |
+| --- | --- |
+| `/machine/board/ina226` | `bus-voltage-mv` (integer mV), `current-ma` (signed integer mA) |
+| `/machine/board/rtc` | `unix-time` (integer Unix seconds, external RX8130) |
+| `/machine/board/imu` | `accel-x`, `accel-y`, `accel-z` in g and `gyro-x`, `gyro-y`, `gyro-z` in degrees/s |
+
+Send one property per request. For example, a request body of
+`{"path":"/machine/board/ina226","property":"bus-voltage-mv","value":7800}`
+sets 7800 mV. `GET /sessions/{id}/device-state` exposes `ina226`, `rx8130`,
+`bmi270` and both PI4IOE instances. Observe guest driver output after the
+injection to confirm that the new value reached the guest.
+
+`/machine/board/pi4ioe-43` and `/machine/board/pi4ioe-44` report direction,
+output latch, high-impedance and input state. The guest writes output
+registers over I²C. To drive the active-low IP2326 CHG_STAT input on 0x44 P6,
+post a `battery` input with `mv`, `ma` and boolean `charging`. This also
+updates the INA226 stimulus. The model implements digital charge status.
+[Tab5 I²C validation](validation-ledger.md#2026-12-11-tab5-动态-i2c).
 
 #### Native default Wi-Fi
 
@@ -1685,8 +1715,9 @@ Historical QEMU catalog receipts stored the following native network details.
   `scope=fixed-softap-http` and `host_ip_backends=0`. The same capability is
   available from `/devices/{device_id}/capabilities`. Session creation
   checks the backend and configured runtime ACL independently.
-- Tab5 `features.qom` is `false`. The matching-ELF touch path uses a GDB mailbox.
-  Uploaded Tab5 images can use the optional native GT911 controller path.
+- The retired Tab5 esp-emu mailbox profile reported `features.qom=false`.
+  Current Tab5 sessions expose [esp32sim board state](#tab5-board-state-injection)
+  and use the selected GT911 or ST7123 I²C controller for touch.
 
 `backend_ready=false` is a deployment state, not evidence that the device model
 is broken. A fresh source clone has no ignored `.work/` runtime assets; see
@@ -3189,7 +3220,7 @@ The service attaches a writable session copy and reuses it on guest reset.
 The C6 ESP-Hosted companion uses slot 1. After a retained stop, use the
 same inventory and export endpoints to inspect or reuse the modified image.
 `fixtures.sd.admission=eligible` reports readiness for this attachment.
-[Tab5 SDMMC fixture](../tests/firmware/tab5_sdmmc/README.md)
+[Native same-card SPI/SDMMC validation](validation-ledger.md#2026-12-11-tab5-原生音频sdmmc-与默认路由).
 Session snapshots, persisted records and evidence bundles
 expose the artifact SHA, size, interface and session-isolated copy boundary.
 `platform/tools/sd_image.py` creates deterministic FAT32+MBR or FAT16
@@ -3644,10 +3675,11 @@ Component `model_status` and `device_status` come from the peripheral registry.
 `evidence.status=case_registered` refers only to the listed controller cases
 for that board. `not_tested` means no exact case is registered for that board
 and controller. Firmware behavior requires a session and the matching evidence.
-Tab5's USB host component reports `partial`. The qualified esp-emu 1.1.0
-backend exercises DWC setup with a powered root port. Endpoint attachment,
-HID/MSC enumeration, and transfers remain unverified. The component does not
-advertise a USB endpoint fixture.
+Tab5's USB host component reports `simulated` for DWC2 HID interrupt-IN and
+read-only MSC Bulk-Only Transport. Device Service can attach and detach the
+modeled endpoint. The registered MSC session verifies the full payload of a
+sector read and unplug handling.
+[Tab5 USB host validation](validation-ledger.md#2026-12-11-tab5-usb-host-msc-会话拔插).
 
 ## Endpoints
 
