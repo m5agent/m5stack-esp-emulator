@@ -15,7 +15,41 @@
 #include "mbedtls/sha256.h"
 #include "sc202cs.h"
 
+#ifdef TAB5_CSI_ZERO_BLOCK_TS
+#include <string.h>
+#include "hal/dw_gdma_ll.h"
+#endif
+
 enum { WIDTH = 1280, HEIGHT = 720, FRAME_SIZE = WIDTH * HEIGHT, FRAME_COUNT = 3 };
+
+#ifdef TAB5_CSI_SHA_IRQ
+void check_sha_dma_irq(void);
+#endif
+
+#ifdef TAB5_CSI_ZERO_BLOCK_TS
+/* Change just the first channel programming, while the sensor is still stopped.
+ * The original driver's ISR re-arms subsequent frames with its normal size. */
+static void zero_first_block_ts(void)
+{
+    dw_gdma_dev_t *dma = DW_GDMA_LL_GET_HW(0);
+    for (unsigned channel = 0; channel < DW_GDMA_LL_CHANNELS_PER_GROUP; ++channel) {
+        const dmac_chn_cfg1_reg_t cfg = {.val = dma->ch[channel].cfg1.val};
+        if (!(dma->chen0.val & BIT(channel)) || cfg.tt_fc != DW_GDMA_LL_FLOW_P2M_SRC ||
+            cfg.hs_sel_src || cfg.src_per != DW_GDMA_LL_HW_HANDSHAKE_PERIPH_CSI) {
+            continue;
+        }
+        const uint32_t normal = dma->ch[channel].block_ts0.block_ts;
+        ESP_ERROR_CHECK(normal == FRAME_SIZE / 8 - 1 ? ESP_OK : ESP_ERR_INVALID_SIZE);
+        dw_gdma_ll_channel_enable(dma, channel, false);
+        dw_gdma_ll_channel_set_trans_block_size(dma, channel, 1);
+        ESP_ERROR_CHECK(dma->ch[channel].block_ts0.block_ts == 0 ? ESP_OK : ESP_ERR_INVALID_RESPONSE);
+        dw_gdma_ll_channel_enable(dma, channel, true);
+        printf("TAB5_CSI_BLOCK_TS tt_fc=4 original=%" PRIu32 " programmed=0\n", normal);
+        return;
+    }
+    ESP_ERROR_CHECK(ESP_ERR_NOT_FOUND);
+}
+#endif
 
 static void *buffers[FRAME_COUNT + 1];
 static unsigned current_buffer;
@@ -136,6 +170,9 @@ void app_main(void)
     for (unsigned i = 0; i < FRAME_COUNT + 1; ++i) {
         buffers[i] = esp_cam_ctlr_alloc_buffer(camera, FRAME_SIZE, MALLOC_CAP_SPIRAM | MALLOC_CAP_DMA);
         ESP_ERROR_CHECK(buffers[i] ? ESP_OK : ESP_ERR_NO_MEM);
+#ifdef TAB5_CSI_ZERO_BLOCK_TS
+        memset(buffers[i], 0xa5, FRAME_SIZE);
+#endif
     }
     frames = xQueueCreate(FRAME_COUNT, sizeof(esp_cam_ctlr_trans_t));
     ESP_ERROR_CHECK(frames ? ESP_OK : ESP_ERR_NO_MEM);
@@ -145,6 +182,9 @@ void app_main(void)
     ESP_ERROR_CHECK(esp_cam_ctlr_register_event_callbacks(camera, &callbacks, NULL));
     ESP_ERROR_CHECK(esp_cam_ctlr_enable(camera));
     ESP_ERROR_CHECK(esp_cam_ctlr_start(camera));
+#ifdef TAB5_CSI_ZERO_BLOCK_TS
+    zero_first_block_ts();
+#endif
     int stream = 1;
     ESP_ERROR_CHECK(esp_cam_sensor_ioctl(sensor, ESP_CAM_SENSOR_IOC_S_STREAM, &stream));
 
@@ -164,6 +204,9 @@ void app_main(void)
     }
 #if CONFIG_MBEDTLS_HARDWARE_SHA
     check_sha_psram_lengths(buffers[FRAME_COUNT]);
+#endif
+#ifdef TAB5_CSI_SHA_IRQ
+    check_sha_dma_irq();
 #endif
     puts("TAB5_CSI_DONE");
 }

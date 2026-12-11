@@ -6300,3 +6300,23 @@ SHA-256，与上传摘要一致。CSI 和 MSC 取证后均以 `purge=0` 停机�
 实机、浏览器 WASM 来宾和原版 M5TabOS Camera 预览为 NOT RUN。
 
 [固件、运行时、串口、控制器与证据 ZIP 哈希](evidence/2026-12-11-tab5-accuracy/summary.json)
+
+### 2026-12-11 Tab5 CSI 流控与 SHA IRQ 复审修复
+
+`virtual-device validation`。独立评审在 `28264c1f` 记录 CSI 首帧只写入
+8 字节、CRC32 `5f32653d` 和 FIFO stall，以及 SHA IRQ 回调为 0。修复后
+复跑同一诊断镜像，首帧为 921,600 字节，CRC32 `6ef5091c`。十个 SHA 向量
+完成 11 次回调，4097 字节向量经 IDF 分成两次 DMA。
+
+源流控 `TT_FC=4` 分别使用驱动块长和首帧 `BLOCK_TS=0`。两种镜像各用
+两个图案，每个图案三帧，921,600 字节的来宾 CRC32 和 SHA-256 均匹配宿主
+参考。单独的 ISR 等待探针覆盖 55、56、64、119、120 字节，每笔收到一次
+回调。120 字节向量走两个描述符。DMAC 流控的传输拍与地址边界由总线单测覆盖。
+
+MSC 同会话复验失败 CSW、`residue=512`、sense `07/27/00`、LBA 4 写后
+读回及拔盘。MODE SENSE(6) 读出写保护位，停机后完整介质摘要与上传一致。
+原版 Tab5 UIFlow2 v2.5.5 默认启动显示主界面，`cloud_egress=granted`，
+会话零复位。所有会话取证后停机并释放租约。实机、WASM 来宾、CSI 链表、
+原版 M5TabOS Camera 预览和常驻部署为 NOT RUN。
+
+[同会话固件、运行时、CRC、回调及清理证据](evidence/2026-12-11-tab5-accuracy/review-fix-summary.json)

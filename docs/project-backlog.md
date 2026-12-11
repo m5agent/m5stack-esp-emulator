@@ -350,7 +350,8 @@ Device Service 的 [USB MSC 探针](evidence/2026-12-11-tab5-usb-msc/summary.jso
 夹具、UserDemo 录音和槽位 0 同卡读写已完成[定向虚拟设备验证](evidence/2026-12-11-tab5-audio-sd/README.md)。
 Tab5 CSI 数字旁路已由官方 SC202CS 驱动夹具通过；M5TabOS 0.9.2 Camera 进入应用后
 仍停在打开阶段，继续对照同一原版定位首个 DMA 完成前的阻塞，
-[CSI 证据](evidence/2026-12-11-tab5-csi/summary.json)。
+[CSI 证据](evidence/2026-12-11-tab5-csi/summary.json) ·
+[源流控与 SHA 中断专项复验](evidence/2026-12-11-tab5-accuracy/review-fix-summary.json)。
 98TAB5 与 M5TabOS 的普通冷启见[本轮证据](evidence/2026-12-11-tab5-stock-98tab5-m5tabos/README.md)。
 动态 I²C 子项已在同一来宾内经 [Arduino 电源、RTC、IMU 与 PI4IOE](validation-ledger.md#2026-12-11-tab5-动态-i2c)
 关闭，IP2326 已覆盖热切换数字 CHG_STAT。继续验证其它原版 I2S/PCM 和 SD

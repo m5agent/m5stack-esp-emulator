@@ -407,11 +407,16 @@ RAW8 旁路。两张图各三帧经 DW-GDMA 写入来宾 PSRAM，CRC32 与 SHA-2
 关闭条件为同一原版 BIN 启用传感器并持续完成 DMA，同时显示预览。
 [两条路径的证据](evidence/2026-12-11-tab5-csi/summary.json)
 
-`DW-GDMA-BLOCK-TS` 已通过定向验证。总线单测把 CSI 帧设为 16 字节，目标块
-设为一个 64 位拍，验证后续哨兵字节保持原值、DMA block/transfer done 和 CSI
-overrun 到达中断矩阵。官方 SDK 连续块路径在 Tab5 来宾中复验，两个图案各三帧
-经 PSRAM CRC32 和 SHA-256 校验。CSI 链表模式待相应 SDK 用例。
-[本轮证据](evidence/2026-12-11-tab5-accuracy/summary.json).
+`DW-GDMA-BLOCK-TS` 的独立评审在 `28264c1f` 复现了源流控单拍截断。
+`TT_FC=4` 以 CSI 最后一笔请求（帧尾）终止，`BLOCK_TS` 不限制帧长。
+DesignWare 的外设流控硬件计数可饱和，传输仍继续到最后一次握手。
+`TT_FC=2` 以 `BLOCK_TS + 1` 个源传输拍终止，64 位宽时每拍 8 字节。总线单测覆盖
+单拍、跨帧计数与 DMA 可写范围检查。源流控的 DAR 只提供目的地址，来宾
+负责分配完整帧缓冲区。模型在写前检查目标范围的每个 DMA 可写映射。
+CSI 链表模式待相应 SDK 用例。
+[初次专项证据](evidence/2026-12-11-tab5-accuracy/summary.json) ·
+[独立评审](https://github.com/m5agent/agent-work-logs/blob/86077be5377bf954eaeabd0ac3d5ec32e739a429/records/m5stack-esp-emulator/2026-12-11-tab5-accuracy/followups/2026-12-11-independent-review/report.md) ·
+[修复后整帧复验](evidence/2026-12-11-tab5-accuracy/review-fix-summary.json)
 
 阻塞点的范围可以按来宾源码收紧。M5TabOS 0.9.2 的 Camera 走 esp_video
 2.0.1 的 `/dev/video0` V4L2 路径（[公开源码](https://github.com/cparadaa/M5TabOS-sistema/tree/6863ad1a28e1abf7637194445c773fb79606e3f2)，
@@ -445,7 +450,13 @@ DMA 完成在卡住前已成立。关闭条件为在 P4 侧按 GDMA/AXI DMA 描�
 2026-12-11，`P4-SHA-DMA` 用同一历史硬件 SHA 镜像复验通过。P4 SHA 接入
 AXI-GDMA OUT 触发器 5，硬件摘要与软件参考值一致。新增硬件 SHA 夹具还覆盖
 PSRAM 的 0、1、63、64、65 和 4097 字节。短描述符链、DMA_CONTINUE 和 BUSY
-状态由总线单测覆盖。[本轮证据](evidence/2026-12-11-tab5-accuracy/summary.json).
+状态由总线单测覆盖。[初次专项证据](evidence/2026-12-11-tab5-accuracy/summary.json)
+
+独立评审同时确认 `28264c1f` 启用 SHA 中断后回调计数为 0。补齐
+`ETS_SHA_INTR_SOURCE=70` 和 `SHA_CLEAR_IRQ` 写 1 清除后，成功的
+DMA_START/DMA_CONTINUE 会经 P4 中断矩阵报告完成。短描述符链沿用
+AXI-GDMA 描述符错误。模型仍同步处理 DMA，硅片缓存可见性和中断时延待验证。
+[ISR 等待与摘要复验](evidence/2026-12-11-tab5-accuracy/review-fix-summary.json)
 
 ### Tab5：原版 Flash 可见性、跨核暂停与等待
 
