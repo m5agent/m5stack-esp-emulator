@@ -135,7 +135,12 @@ With `dial-encoder-state`, Dial exposes queued detents, delivered detents and
 GPIO edges in `GET /device-state`. Encoder inputs return the queued-controller
 receipt and keep the dispatched command in the `command` field.
 With `i2c-unit`, `runtime: esp32sim` accepts distinct-address I2C Units
-on the board's Port A GPIO route. Unit runtime profiles list native admission.
+on the board's Grove I2C route. Unit runtime profiles list native admission.
+For Cardputer-ADV, pass `port_id: custom` for its PORT.CUSTOM Grove connector
+(SDA G2, SCL G1). The EXT G8/G9 header shares the onboard devices' bus. The
+validated Cardputer-ADV cases cover Joystick2 (0x63), ENV III (0x44 and 0x70),
+ToF4M (0x29) and CardKB v1.1 (0x5f) on PORT.CUSTOM. See the
+[Cardputer-ADV Unit replay](../tests/units/cardputer_adv/README.md).
 Runtimes with only `port-a-unit` accept a single fixture on Core2 or CoreS3.
 With `i2c-pahub`, attach PaHub to `port-a` and set each child's `parent_id`
 to the hub instance and `port_id` to `channel-0` through `channel-5`.

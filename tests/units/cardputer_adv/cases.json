@@ -1,0 +1,34 @@
+{
+  "joystick2": {
+    "addresses": [99],
+    "wrong_addresses": [100],
+    "profiles": [
+      {"initial": {"x-position": 1234, "y-position": -2345, "button-pressed": true}, "expected": [1234, -2345, true]},
+      {"initial": {"x-position": 0, "y-position": 2048, "button-pressed": false}, "expected": [0, 2048, false]}
+    ]
+  },
+  "env-iii": {
+    "addresses": [68, 112],
+    "wrong_addresses": [69, 113],
+    "profiles": [
+      {"initial": {"temperature-c": 27.25, "humidity-pct": 63.4, "pressure-pa": 99700}, "expected": [27.25, 63.4, 997]},
+      {"initial": {"temperature-c": 19.5, "humidity-pct": 42, "pressure-pa": 102400}, "expected": [19.5, 42, 1024]}
+    ]
+  },
+  "tof4m": {
+    "addresses": [41],
+    "wrong_addresses": [42],
+    "profiles": [
+      {"initial": {"distance-mm": 850, "data-ready": true}, "expected": 850},
+      {"initial": {"distance-mm": 2800, "data-ready": true}, "expected": 2800}
+    ]
+  },
+  "cardkb": {
+    "addresses": [95],
+    "wrong_addresses": [96],
+    "profiles": [
+      {"initial": {"keycode": 65}, "expected": 65},
+      {"initial": {"keycode": 122}, "expected": 122}
+    ]
+  }
+}

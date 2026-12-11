@@ -162,6 +162,10 @@
       "test": "tests/uiflow2/unified_cardputer/run_test.py",
       "evidence": "tests/uiflow2/unified_cardputer/evidence-2026-10-23.json"
     },
+    "cardputer-adv-joystick2": {"device": "cardputer-adv", "test": "tests/units/cardputer_adv/run_service.py", "evidence": "docs/evidence/2026-12-11-cardputer-adv-units/summary.json"},
+    "cardputer-adv-env-iii": {"device": "cardputer-adv", "test": "tests/units/cardputer_adv/run_service.py", "evidence": "docs/evidence/2026-12-11-cardputer-adv-units/summary.json"},
+    "cardputer-adv-tof4m": {"device": "cardputer-adv", "test": "tests/units/cardputer_adv/run_service.py", "evidence": "docs/evidence/2026-12-11-cardputer-adv-units/summary.json"},
+    "cardputer-adv-cardkb": {"device": "cardputer-adv", "test": "tests/units/cardputer_adv/run_service.py", "evidence": "docs/evidence/2026-12-11-cardputer-adv-units/summary.json"},
     "stopwatch-unified": {
       "device": "stopwatch",
       "test": "tests/uiflow2/unified_stopwatch/run_test.py",
@@ -379,6 +383,10 @@
     "corep4x-imu": ["corep4x-lsm6ds3tr-c"],
     "corep4x-battery": ["corep4x-m5pm1-battery"],
     "corep4x-port-a-joystick2": ["unit-joystick2"],
+    "cardputer-adv-joystick2": ["unit-joystick2"],
+    "cardputer-adv-env-iii": ["unit-env-iii"],
+    "cardputer-adv-tof4m": ["unit-tof4m"],
+    "cardputer-adv-cardkb": ["unit-cardkb"],
     "corep4x-rtc": ["rx8130"],
     "corep4x-multi-touch": ["corep4x-cst3530"],
     "corep4x-user-demo": ["corep4x-st7102", "corep4x-cst3530"],
@@ -1179,7 +1187,11 @@
         "cardputer-adv-ir"
       ],
       "external": [
-        "cardputer-adv-unified"
+        "cardputer-adv-unified",
+        "cardputer-adv-joystick2",
+        "cardputer-adv-env-iii",
+        "cardputer-adv-tof4m",
+        "cardputer-adv-cardkb"
       ],
       "models": [
         "keyboard-tca8418",
@@ -1189,7 +1201,11 @@
         "sd-card-spi",
         "ir-tx-rx",
         "nfc-st25r3916-spi",
-        "cc1101-subghz"
+        "cc1101-subghz",
+        "unit-joystick2",
+        "unit-env-iii",
+        "unit-tof4m",
+        "unit-cardkb"
       ]
     },
     "papercolor": {
@@ -1698,7 +1714,7 @@
     "unit-heart": {"external": ["cores3-native-port-a-motion"]},
     "unit-thermal": {"external": ["cores3-native-port-a-motion"]},
     "unit-env-pro": {"external": ["cores3-native-port-a-motion"]},
-    "unit-cardkb": {"external": ["cores3-native-port-a-instruments"]},
+    "unit-cardkb": {"external": ["cardputer-adv-cardkb", "cores3-native-port-a-instruments"]},
     "unit-cardkb-original": {"external": ["cores3-native-port-a-instruments"]},
     "unit-encoder": {"external": ["cores3-native-port-a-instruments"]},
     "unit-scroll": {"external": ["cores3-native-port-a-instruments"]},
@@ -1713,7 +1729,7 @@
     "unit-bps": {"external": ["cores3-native-port-a-environment"]},
     "unit-env": {"external": ["cores3-native-port-a-environment"]},
     "unit-env-ii": {"external": ["cores3-native-port-a-environment"]},
-    "unit-env-iii": {"external": ["cores3-native-port-a-environment"]},
+    "unit-env-iii": {"external": ["cardputer-adv-env-iii", "cores3-native-port-a-environment"]},
     "unit-env-iv": {"external": ["cores3-native-port-a-environment"]},
     "unit-rfid": {"external": ["cores3-native-port-a-mixed"]},
     "unit-dac2": {"external": ["cores3-native-port-a-mixed"]},
@@ -1736,7 +1752,7 @@
     "unit-servo8-hat": {"external": ["cores3-native-port-a-gpio"]},
     "unit-tof": {"external": ["cores3-native-port-a-ranging"]},
     "unit-mini-tof-90": {"external": ["cores3-native-port-a-ranging"]},
-    "unit-tof4m": {"external": ["cores3-native-port-a-ranging"]},
+    "unit-tof4m": {"external": ["cardputer-adv-tof4m", "cores3-native-port-a-ranging"]},
     "unit-co2": {"external": ["cores3-native-port-a-air-tags"]},
     "unit-co2l": {"external": ["cores3-native-port-a-air-tags"]},
     "unit-tmos-pir": {"external": ["cores3-native-port-a-air-tags"]},
@@ -1768,7 +1784,7 @@
     "unit-bytebutton": {"external": ["cores3-native-byte-units"]},
     "unit-4relay": {"external": ["tab5-native-port-a-units", "nesso-n1-native-port-a-units", "basic-v27-native-port-a-units", "dial-native-port-a-units", "core2-native-port-a-units", "cores3-native-port-a-units", "papercolor-native-port-a-units", "stackchan-native-port-a-units", "stamplc-native-port-a-units", "stopwatch-native-port-a-units"]},
     "unit-ncir2": {"external": ["tab5-native-port-a-units", "nesso-n1-native-port-a-units", "basic-v27-native-port-a-units", "dial-native-port-a-units", "core2-native-port-a-units", "cores3-native-port-a-units", "papercolor-native-port-a-units", "stackchan-native-port-a-units", "stamplc-native-port-a-units", "stopwatch-native-port-a-units"]},
-    "unit-joystick2": {"external": ["corep4x-port-a-joystick2", "tab5-native-port-a-units", "nesso-n1-native-port-a-units", "cores3-native-pahub", "basic-v27-native-port-a-units", "dial-native-port-a-units", "core2-native-port-a-units", "cores3-native-port-a-units", "papercolor-native-port-a-units", "stackchan-native-port-a-units", "stamplc-native-port-a-units", "stopwatch-native-port-a-units", "atom-lite-native-port-a-units", "atoms3-native-port-a-units", "stickc-native-port-a-units"]},
+    "unit-joystick2": {"external": ["cardputer-adv-joystick2", "corep4x-port-a-joystick2", "tab5-native-port-a-units", "nesso-n1-native-port-a-units", "cores3-native-pahub", "basic-v27-native-port-a-units", "dial-native-port-a-units", "core2-native-port-a-units", "cores3-native-port-a-units", "papercolor-native-port-a-units", "stackchan-native-port-a-units", "stamplc-native-port-a-units", "stopwatch-native-port-a-units", "atom-lite-native-port-a-units", "atoms3-native-port-a-units", "stickc-native-port-a-units"]},
     "chain-uart": {"external": ["chain-captain-userdemo"]},
     "usb-host-p4-dwc": {"external": ["tab5-usb-msc-device-service"]},
     "tab5-standby-latch": {

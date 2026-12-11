@@ -33,6 +33,32 @@ Wi-Fi/BLE 共存对照均通过。另用锁定 ESP-IDF v5.5.5 STA ELF 验证 WPA
 `20020005`。正式配对和云端下发待验。
 [独立复测摘要](../tests/firmware/corematrix_backend_feasibility/native-station-independent-summary.json)。
 
+## 2026-12-11 Cardputer-ADV PORT.CUSTOM Unit
+
+**Virtual-device validation。** 官方 UIFlow2 v2.5.5 下载 SHA-256
+`4aec480e7253d11447dec99df56e60e1d79133cf7fc5ca3424357a67e738a0e7`，运行时
+`ec58826c8330997f28b0d880a8f8d42f4a928659`，二进制
+SHA-256 `77778eb238364956bdc700a7c9e55c9bb7218ba7248bb99570ea6df1971765eb`。
+官方驱动通过 I²C0、SDA G2/SCL G1 回读四种 Unit 的两组输入，共八个
+挂载会话。错地址和另一个无 Unit 会话的五个默认地址均得到探测
+NACK。四对面板帧的像素摘要随输入变化。九份 ZIP 均在 `purge=0`
+停机前取得，可变 Flash 均已释放。
+
+首轮 CardKB 两次皆在错地址读返回 `OSError(259)` 后、扫描到
+`0x5f` 的 ACK 探测完成时发生 `StoreProhibited` 并复位，该恢复
+路径仍为 FAIL。根因是原版 ESP-IDF v5.5.5 `i2c_master` 的残留读
+状态：读 NACK 后 `contains_read`、`read_buf_pos`、`read_len_static`
+未复位，而 `i2c_master_probe()` 只在栈上建立 START/STOP 两项
+`i2c_ops`，接收 ISR 的 `else` 分支仍按下标 2 越界取指针，经
+`i2c_ll_read_rxfifo()` 写入垃圾地址 `0x00200002`（`s8i a10, a8, 0`
+@ `0x4214edeb`）。上游 `83b6b87669e4caf54dde9f641d64f9afebc563c2`
+（2026-10-09）已修复，v5.5.5 标签不含。结论为 stock 固件驱动
+缺陷，不记运行时模型缺口；模拟 I²C0 只返回驱动请求的 NACK、ACK
+与 TRANS_COMPLETE，未伪造接收字节或完成状态。带修复固件的复跑
+与真机重现为 NOT RUN。实体硬件、浏览器来宾和实时 Unit 输入为
+NOT RUN。
+[原版固件、I²C 收发、逐会话帧及失败根因](evidence/2026-12-11-cardputer-adv-units/README.md)
+
 ## 2026-12-11 C6 BLE 路由与 RFPLL 电荷泵
 
 Virtual-device validation。固定 NanoC6、原版 MeshCore Unit C6L、NanoC6

@@ -482,7 +482,7 @@ class UnitRegistry:
             channel = None
             if parent is None:
                 if port_id not in {"port-a", port["id"]}:
-                    raise UnitError("units_not_supported", "Native root Units require Port A", 409)
+                    raise UnitError("units_not_supported", f"Native root Units require port_id={port['id']}", 409)
             else:
                 if not isinstance(parent, str) or not INSTANCE_ID.fullmatch(parent):
                     raise UnitError("invalid_unit_topology", "parent_id must identify an attached PaHub")
