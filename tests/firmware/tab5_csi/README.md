@@ -92,6 +92,8 @@ python3 tests/firmware/tab5_csi/run_service.py \
 
 ESP-IDF v5.5.5 的 mbedTLS SHA DMA 驱动轮询 `SHA_BUSY`。中断探针通过同一
 crypto AXI-GDMA 路径提交预填充的 SHA-256 数据，使用 `ETS_SHA_INTR_SOURCE`
-的任务通知等待 ISR。ISR 对 `SHA_CLEAR_IRQ` 写 1。每笔传输需恰好一次回调，
+的任务通知等待 ISR。描述符就绪后先向 `SHA_DMA_START` 与 `SHA_DMA_CONTINUE`
+写 0 并检查 SHA 空闲、回调计数不增加。写 1 启动后，ISR 对
+`SHA_CLEAR_IRQ` 写 1。每笔传输需恰好一次回调，
 并分别核对 55、56、64、119、120 字节的摘要。120 字节向量跨两个 DMA 描述符。
 [IDF SHA 实现](https://github.com/espressif/esp-idf/blob/b774170ff46c393eeb5e495ea37936038d3f4f4f/components/mbedtls/port/sha/core/sha.c)

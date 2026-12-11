@@ -1,7 +1,7 @@
 {
   "repository": "https://github.com/m5agent/esp32sim.git",
-  "ref": "93a1dac1066ae2081e9b3a5e3aa62d341d02ffa0",
-  "commit": "93a1dac1066ae2081e9b3a5e3aa62d341d02ffa0",
+  "ref": "a81ba40e34063a1b9bd0e4e0bdfe66d916f190c3",
+  "commit": "a81ba40e34063a1b9bd0e4e0bdfe66d916f190c3",
   "roms": {
     "esp32s3_rev0_rom.elf": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
     "esp32p4_rev0_rom.elf": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",

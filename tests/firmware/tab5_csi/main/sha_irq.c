@@ -66,6 +66,10 @@ void check_sha_dma_irq(void)
         sha_ll_set_mode(SHA2_256);
         sha_ll_set_block_num(padded / 64);
         ESP_ERROR_CHECK(esp_crypto_shared_gdma_start_axi_ahb(descriptors, NULL, GDMA_TRIG_PERIPH_SHA));
+        REG_WRITE(SHA_DMA_START_REG, 0);
+        REG_WRITE(SHA_DMA_CONTINUE_REG, 0);
+        vTaskDelay(1);
+        ESP_ERROR_CHECK(callbacks == n && !sha_ll_busy() ? ESP_OK : ESP_ERR_INVALID_RESPONSE);
         sha_ll_start_dma();
         const uint32_t notifications = ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(1000));
         vTaskDelay(1);
@@ -81,6 +85,7 @@ void check_sha_dma_irq(void)
         }
         puts("");
     }
+    puts("TAB5_CSI_SHA_ZERO_STROBES_OK");
     REG_WRITE(SHA_IRQ_ENA_REG, 0);
     ESP_ERROR_CHECK(esp_intr_free(intr));
     esp_sha_release_hardware();

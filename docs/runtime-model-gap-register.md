@@ -413,7 +413,7 @@ DesignWare 的外设流控硬件计数可饱和，传输仍继续到最后一次
 `TT_FC=2` 以 `BLOCK_TS + 1` 个源传输拍终止，64 位宽时每拍 8 字节。总线单测覆盖
 单拍、跨帧计数与 DMA 可写范围检查。源流控的 DAR 只提供目的地址，来宾
 负责分配完整帧缓冲区。模型在写前检查目标范围的每个 DMA 可写映射。
-CSI 链表模式待相应 SDK 用例。
+CSI 当前覆盖单块连续传输。多块模式及传输中的 `BLOCK_TS` 进度读回待相应 SDK 用例。
 [初次专项证据](evidence/2026-12-11-tab5-accuracy/summary.json) ·
 [独立评审](https://github.com/m5agent/agent-work-logs/blob/86077be5377bf954eaeabd0ac3d5ec32e739a429/records/m5stack-esp-emulator/2026-12-11-tab5-accuracy/followups/2026-12-11-independent-review/report.md) ·
 [修复后整帧复验](evidence/2026-12-11-tab5-accuracy/review-fix-summary.json)
