@@ -14,6 +14,17 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-12-11 Tab5 ESP-Hosted BLE
+
+Virtual-device validation。原生 Device Service 经 P4↔C6 SDIO HCI
+驱动 C6 控制器。关闭 BLE modem sleep 的固定 2.12.6 构建通过原版
+控制器的 NimBLE 广播、虚拟中央连接与 GATT 读取 `00`。98TAB5 1.3.0
+配官方 1.4.1 获得 HCI Reset 和 LE Scan Enable 成功应答，BLE HID
+配对与输入尚未验证。UIFlow2 v2.5.5 默认云权限保持 `granted`，收到
+MQTT CONNACK `20020005`。官方 2.12.6 的连接超时与早期 RTC
+看门狗失败均保留。[复现和观测](evidence/2026-12-11-tab5-hosted-ble/README.md)
+· [固件、运行时与会话 SHA-256](evidence/2026-12-11-tab5-hosted-ble/summary.json)
+
 ## 2026-12-11 CoreS3 UIFlow2 Access Code
 
 Virtual-device validation。隔离 Device Service 执行平台 `70b8f574`、esp32sim

@@ -89,10 +89,12 @@ def main():
     tab5.add_argument("--tab5-c6-build", type=Path,
                       help="ESP-Hosted 2.0.13 SDIO build directory matching the Tab5 asset lock")
     parser.add_argument("--tab5-c6-ble-image", type=Path,
-                        help="local official Tab5 C6 BLE image matching the asset lock")
+                        help="local Tab5 C6 BLE 2.12.6 build matching the asset lock")
+    parser.add_argument("--tab5-c6-ble-factory-image", type=Path,
+                        help="local official Tab5 C6 1.4.1 image matching the asset lock")
     args = parser.parse_args()
-    if args.tab5_c6_ble_image and not (args.with_tab5 or args.tab5_c6_build):
-        parser.error("--tab5-c6-ble-image requires --with-tab5 or --tab5-c6-build")
+    if (args.tab5_c6_ble_image or args.tab5_c6_ble_factory_image) and not (args.with_tab5 or args.tab5_c6_build):
+        parser.error("Tab5 BLE images require --with-tab5 or --tab5-c6-build")
     lock = json.loads((ROOT / "scripts/esp32sim-runtime.lock.json").read_text())
     output = args.output_dir.resolve()
     output.mkdir(parents=True, exist_ok=True)
@@ -117,8 +119,11 @@ def main():
             stage_asset(args.rom_dir / name, staged / "roms" / name, lock["roms"][name])
         if with_tab5:
             stage_tab5_c6(lock["tab5_c6"], staged / "tab5-c6", args.tab5_c6_build)
-            if args.with_tab5 or args.tab5_c6_ble_image:
+            if args.tab5_c6_ble_image:
                 stage_tab5_c6_ble(lock["tab5_c6_ble"], staged / "tab5-c6-ble", args.tab5_c6_ble_image)
+            if args.with_tab5 or args.tab5_c6_ble_factory_image:
+                stage_tab5_c6_ble(lock["tab5_c6_ble_factory"], staged / "tab5-c6-ble-factory",
+                                  args.tab5_c6_ble_factory_image)
         git = ["git", "-C", directory]
         subprocess.run([*git, "init", "--quiet"], check=True)
         repository = args.source or lock["repository"]

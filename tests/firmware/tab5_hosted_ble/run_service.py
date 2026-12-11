@@ -13,7 +13,7 @@ from run_service import Api, input as enqueue, wait_for
 SERVICE = "59462f12-9543-9999-12c8-58b459a2712d"
 CHARACTERISTIC = "33333333-2222-2222-1111-111100000000"
 QOM = "/qom?" + urlencode({"path": "/machine/soc/ble", "property": "events"})
-STOCK_READY = "BLE HID host ready"
+HCI_QOM = "/qom?" + urlencode({"path": "/machine/soc/ble", "property": "hosted-hci"})
 
 
 def digest(data):
@@ -25,9 +25,12 @@ def run(api, image, out, *, stock):
     uploaded = api.json("/artifacts", "POST", firmware)
     assert uploaded["artifact_id"] == digest(firmware)
     imported = api.json("/firmware/import", "POST", {"device_id": "tab5", "artifact_id": uploaded["artifact_id"]})
+    ble = {"active_scan": True}
+    if stock:
+        ble["sidecar_version"] = "1.4.1"
     session = api.json("/sessions", "POST", {
         "device_id": "tab5", "runtime": "esp32sim", "firmware_id": imported["firmware_id"],
-        "network": None, "storage": None, "ble": {"active_scan": True}, "ttl_seconds": 240,
+        "network": None, "storage": None, "ble": ble, "ttl_seconds": 240,
     })
     path = "/sessions/" + session["session_id"]
     report = {"status": "FAIL", "validation": "virtual-device validation", "device": "tab5",
@@ -38,6 +41,9 @@ def run(api, image, out, *, stock):
 
     def observe():
         return api.json(path + QOM)["value"]
+
+    def hosted_hci():
+        return api.json(path + HCI_QOM)["value"]
 
     try:
         def running():
@@ -50,8 +56,11 @@ def run(api, image, out, *, stock):
         report["runtime"] = state["runtime_identity"]
         assert state["firmware_sha256"] == report["firmware_sha256"]
         if stock:
-            wait_for(lambda: STOCK_READY in serial(), timeout=70)
-            report.update(status="PARTIAL", serial_marker=STOCK_READY,
+            def stock_scan():
+                hci = hosted_hci()
+                return hci if hci["reset-status"] == 0 and hci["scan-enable-status"] == 0 else None
+
+            report.update(status="PARTIAL", hci=wait_for(stock_scan, timeout=40),
                           boundary="The virtual C6 air peer operates as a central and has no HID peripheral.")
         else:
             def advertised():
@@ -78,6 +87,7 @@ def run(api, image, out, *, stock):
         try:
             (out / "serial.txt").write_text(serial())
             (out / "air.json").write_text(json.dumps(observe(), indent=2) + "\n")
+            report["hosted_hci"] = hosted_hci()
         finally:
             try:
                 bundle = api.request(path + "/evidence?include=manifest,serial,logs,qom,telemetry")

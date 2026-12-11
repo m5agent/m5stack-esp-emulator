@@ -408,15 +408,17 @@
       ],
       "status": "partial",
       "injection": [
-        "session-virtual-wifi"
+        "session-virtual-wifi",
+        "session-virtual-ble"
       ],
-      "data_plane": "Tab5 esp32sim couples P4 SDMMC slot 1 to the C6 SDIO slave and runs the C6 ESP-Hosted sidecar firmware. The modeled Wi-Fi path carries association, DHCP and IP traffic. Hosted HCI is unavailable on the Tab5 sidecar.",
-      "blocker": "Tab5 has an ESP-Hosted Wi-Fi data plane. The sidecar firmware disables Bluetooth and lacks a qualified Hosted HCI path.",
+      "data_plane": "Tab5 esp32sim couples P4 SDMMC slot 1 to the C6 SDIO slave. The default sidecar carries Wi-Fi association, DHCP and IP. Opt-in Hosted HCI reaches the C6 BLE controller and session-local virtual air. The pinned 2.12.6 build with BLE modem sleep disabled advertises, connects and serves a characteristic. The official 1.4.1 image answers 98TAB5 HCI Reset and LE Scan Enable.",
+      "blocker": "The official 2.12.6 image misses LE receive windows with modem sleep enabled. BLE HID pairing and input, M5TabOS and UIFlow2 Bluetooth are unqualified.",
       "tested_devices": [
         "tab5"
       ],
       "evidence": [
         "docs/validation-ledger.md#2026-12-10-原生-device-service-默认-wi-fi",
+        "docs/evidence/2026-12-11-tab5-hosted-ble/summary.json",
         "docs/runtime-model-gap-register.md#tab5esp-hosted-bluetooth"
       ]
     },

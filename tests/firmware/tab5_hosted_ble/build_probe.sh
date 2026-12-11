@@ -5,6 +5,7 @@ set -euo pipefail
 out=${1:?Supply a new output directory}
 test "$(git -C "$IDF_PATH" rev-parse HEAD)" = b774170ff46c393eeb5e495ea37936038d3f4f4f
 
+mkdir -p "$(dirname "$out")"
 mkdir "$out"
 cd "$out"
 out="$PWD"

@@ -230,6 +230,16 @@ def p4_rom_name(flash):
     return P4_ROM_NAME
 
 
+DEFAULT_TAB5_BLE_SIDECAR = "2.12.6"
+TAB5_BLE_SIDECARS = {DEFAULT_TAB5_BLE_SIDECAR: "tab5_c6_ble", "1.4.1": "tab5_c6_ble_factory"}
+
+
+def tab5_c6_asset_key(ble):
+    if ble is None:
+        return "tab5_c6"
+    return TAB5_BLE_SIDECARS[ble.get("sidecar_version", DEFAULT_TAB5_BLE_SIDECAR)]
+
+
 @dataclass(frozen=True)
 class Installation:
     binary: Path
@@ -245,7 +255,7 @@ class Installation:
     def binary_for(self, board):
         return self.binary.with_name("esp32sim-p4") if board.is_p4 else self.binary
 
-    def runtime_paths(self, board, lock, *, ble=False):
+    def runtime_paths(self, board, lock, *, ble=None):
         if not board.is_tab5:
             return [self.binary_for(board), self.board_rom(board)]
         return [
@@ -255,7 +265,7 @@ class Installation:
         ]
 
     def tab5_c6_paths(self, lock, *, ble):
-        key = "tab5_c6_ble" if ble else "tab5_c6"
+        key = tab5_c6_asset_key(ble)
         folder = self.manifest.parent / key.replace("_", "-")
         return {role: folder / row["path"] for role, row in lock[key]["files"].items()}
 
@@ -266,7 +276,7 @@ class Installation:
         lock = json.loads(LOCK.read_text())
         return [path for path in [self.manifest, *self.runtime_paths(board, lock)] if not path.is_file()]
 
-    def identity(self, board, flash=None, *, ble=False):
+    def identity(self, board, flash=None, *, ble=None):
         try:
             lock = json.loads(LOCK.read_text())
             manifest = json.loads(self.manifest.read_text())
@@ -281,7 +291,7 @@ class Installation:
             observed = {path.name: asset_sha(path) for path in assets}
             expected = {path.name: lock["roms"][path.name] for path in assets if path.suffix == ".elf"}
             if board.is_tab5:
-                sidecar = lock["tab5_c6_ble" if ble else "tab5_c6"]
+                sidecar = lock[tab5_c6_asset_key(ble)]
                 expected.update({Path(row["path"]).name: row["sha256"]
                                  for row in sidecar["files"].values()})
             if observed != expected:
@@ -303,9 +313,9 @@ class Installation:
                if board.is_tab5 else {}),
         }
 
-    def ready(self, board, *, ble=False):
+    def ready(self, board, *, ble=None):
         try:
-            self.identity(board, **({"ble": True} if ble else {}))
+            self.identity(board, **({"ble": ble} if ble is not None else {}))
         except ServiceError:
             return False
         return True
@@ -643,12 +653,18 @@ def ble_feature(board):
 
 
 def parse_ble_execution(value, *, board):
-    if (not isinstance(value, dict) or value.keys() - {"active_scan"}
+    if (not isinstance(value, dict) or value.keys() - {"active_scan", "sidecar_version"}
             or type(value.get("active_scan", False)) is not bool):
         raise ServiceError("invalid_ble", "ble must be an object with optional boolean active_scan", 400)
     if ble_feature(board) is None:
         raise ServiceError("not_supported_on_runtime", "ble requires native ESP32-C6 or Tab5", 409)
-    return {"active_scan": value.get("active_scan", False)}
+    config = {"active_scan": value.get("active_scan", False)}
+    if "sidecar_version" in value:
+        version = value["sidecar_version"]
+        if not board.is_tab5 or not isinstance(version, str) or version not in TAB5_BLE_SIDECARS:
+            raise ServiceError("invalid_ble", "ble.sidecar_version must select a pinned Tab5 BLE image", 400)
+        config["sidecar_version"] = version
+    return config
 
 
 def ble_input_command(payload):
@@ -730,9 +746,9 @@ def spawn_command(installation, board, fd, flash, *, sd=None, cam=None, mic=None
         command += ["--psram-mb", str(board.psram >> 20)]
     if board.is_tab5:
         lock = json.loads(LOCK.read_text())
-        sidecar = lock["tab5_c6_ble" if ble is not None else "tab5_c6"]
+        sidecar = lock[tab5_c6_asset_key(ble)]
         paths = {"rom": installation.rom.with_name(C6_ROM_NAME)}
-        paths.update(installation.tab5_c6_paths(lock, ble=ble is not None))
+        paths.update(installation.tab5_c6_paths(lock, ble=ble))
         if any("," in str(path) for path in paths.values()):
             raise ServiceError("backend_not_ready", "Tab5 co-processor asset paths cannot contain commas", 503)
         options = [f"{key}={path}" for key, path in paths.items()]

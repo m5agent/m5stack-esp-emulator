@@ -566,12 +566,19 @@ class Esp32SimTests(unittest.TestCase):
             default = runtime.spawn_command(installation, board, 12, flash)
             config = runtime.parse_ble_execution({"active_scan": True}, board=board)
             enabled = runtime.spawn_command(installation, board, 12, flash, ble=config)
+            factory = runtime.parse_ble_execution({"sidecar_version": "1.4.1"}, board=board)
+            legacy = runtime.spawn_command(installation, board, 12, flash, ble=factory)
         self.assertNotIn("--ble", default)
         default_sidecar = default[default.index("--coproc") + 1]
         self.assertIn("app=/asset/tab5-c6/network_adapter.bin", default_sidecar)
         enabled_sidecar = enabled[enabled.index("--coproc") + 1]
         self.assertIn(",flash=/asset/tab5-c6-ble/", enabled_sidecar)
         self.assertIn("--ble-scan", enabled)
+        self.assertIn(",flash=/asset/tab5-c6-ble-factory/", legacy[legacy.index("--coproc") + 1])
+        for candidate in ([], "2.0.13"):
+            with self.assertRaises(runtime.ServiceError) as invalid:
+                runtime.parse_ble_execution({"sidecar_version": candidate}, board=board)
+            self.assertEqual(invalid.exception.code, "invalid_ble")
         self.assertEqual(runtime.ble_feature(board), runtime.TAB5_BLE_FEATURE)
         self.assertIsNone(runtime.ble_feature(runtime.BOARDS["corep4x"]))
 
@@ -600,17 +607,17 @@ class Esp32SimTests(unittest.TestCase):
             }))
             with patch.object(runtime, "LOCK", lock):
                 self.assertTrue(installation.ready(board))
-                self.assertFalse(installation.ready(board, ble=True))
-                image = installation.tab5_c6_paths(pin, ble=True)["flash"]
+                self.assertFalse(installation.ready(board, ble={}))
+                image = installation.tab5_c6_paths(pin, ble={})["flash"]
                 image.parent.mkdir()
                 image.write_bytes(image.name.encode())
-                identity = installation.identity(board, ble=True)
+                identity = installation.identity(board, ble={})
                 self.assertEqual(identity["coprocessor"]["esp_hosted_version"], pin["tab5_c6_ble"]["version"])
                 self.assertEqual(identity["coprocessor"]["images_sha256"], {
                     "flash": pin["tab5_c6_ble"]["files"]["flash"]["sha256"],
                 })
                 image.write_bytes(b"incorrect image")
-                self.assertFalse(installation.ready(board, ble=True))
+                self.assertFalse(installation.ready(board, ble={}))
                 self.assertTrue(installation.ready(board))
 
     def test_usb_cdc_requires_serial_write_before_sending_bytes(self):
