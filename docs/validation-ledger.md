@@ -44,6 +44,14 @@ M5TabOS 0.9.2 与 UIFlow2 v2.5.5 各从新导入的原版 Flash 离线冷启。
 两款固件均观察到 0 次后续复位及 0 次 panic。先下载同会话串口、帧及 QOM ZIP，
 再以 `purge=0&retain_flash=0` 停机，历史可读且租约清零。物理 Tab5、原版
 Tab5 浏览器 WASM 和完整外设矩阵为 `NOT RUN`。
+
+独立评审合并后复跑：esp32sim #64 合并为 `67156ebf` 并打标签
+`m5-milestone-tab5-ppa-fill-20261211`，平台锁复钉到该提交。在合并运行时
+（P4 可执行文件 `dddfffa1…`）重跑同一原版 M5TabOS 0.9.2 与 UIFlow2 v2.5.5，
+自检通过、16.236 秒到达主页、`Ajustes` 往返同像素、启动菜单仍为 `10513bfc…`、
+0 次复位；合并前运行时（`d369d0da…`）复现 `0c18 em vez de 0863` 的 CPU 回退。
+评审另按归档源码重建 ESP-IDF v5.5.5 ECO5 探针（`ae003e53…`），七组填充全部复现。
+[复跑摘要](evidence/2026-12-11-tab5-ppa-fill/summary.json)
 [固件、运行时、串口、触摸及帧摘要](evidence/2026-12-11-tab5-ppa-fill/summary.json) ·
 [原版启动及上传复现](evidence/2026-12-11-tab5-stock-98tab5-m5tabos/README.md)
 

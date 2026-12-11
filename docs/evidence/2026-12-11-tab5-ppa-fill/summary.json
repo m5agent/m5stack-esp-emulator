@@ -653,6 +653,68 @@
       "zip_sha256": "5e34ca9a300f68a889ffbf9575cd8bba12f466228ff7b9db16d9ca0aac83549e"
     }
   ],
+  "review_replay": {
+    "date": "2026-12-11",
+    "validation": "virtual-device validation",
+    "scope": "independent replay after esp32sim #64 merged as 67156ebf (tag m5-milestone-tab5-ppa-fill-20261211)",
+    "runtime": {
+      "commit": "67156ebf7c54f71d004cda109c0f76cfa68565bd",
+      "binary_sha256": "8a8f9c084e41044fcb2bbb92c295cfbe23e55833711be3f79b5ce2cdca3cb582",
+      "p4_binary_sha256": "dddfffa13d09784172b19f54009d8dbee5b51e4c93399bde2eb125ac2fe232fe",
+      "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+      "board": "m5stack-tab5-auto"
+    },
+    "baseline_control": {
+      "runtime_commit": "505246cfd0cc42090f537bedc526004b29769efb",
+      "p4_binary_sha256": "d369d0dabbb944d3eb479ea8321e308871082c2ac56e9f07732d40ded84524c2",
+      "firmware_sha256": "f880f4cfa22242ce5e9dcce486666c4fd458b751ad94d071151dbb32c432b99b",
+      "serial_marker": "E (3527) quadro: preenchimento por PPA escreveu 0c18 em vez de 0863 - desligado, limpeza pela CPU",
+      "result": "FAIL: CPU fallback reproduced on the pre-fix runtime"
+    },
+    "m5tabos_0_9_2": {
+      "firmware_sha256": "f880f4cfa22242ce5e9dcce486666c4fd458b751ad94d071151dbb32c432b99b",
+      "normalized_flash_sha256": "920071099e74e90f1b0bf26c57e8c2e4d0a7a0b99a1c706447e2182f00949f76",
+      "serial_marker": "I (3527) quadro: limpeza de tela por hardware (PPA) testada e funcionando",
+      "home_wall_seconds": 16.236,
+      "home_png_sha256": "38541b494fe9ca13f92790af383cad3a8c9bd2bf9077ab98b7c3b940c0249a6b",
+      "home_return_png_sha256": "38541b494fe9ca13f92790af383cad3a8c9bd2bf9077ab98b7c3b940c0249a6b",
+      "reset_count": 0,
+      "zip_sha256": "a6cd09dd240f8b7c530a0b0b9e5250ec6297fe566488ff612eb6c56c6c973e54",
+      "cleanup": {"state": "stopped", "purge": false, "retain_flash": false, "active_leases_after_stop": 0}
+    },
+    "uiflow2_2_5_5": {
+      "firmware_sha256": "979fb10cf27af7f3211e416531c255ffeaaa3415f22c35f41fa06811149733a8",
+      "normalized_flash_sha256": "ac0e5824cd21c7b457faab0b70b7e0a08495ba222b4a2c39b92017f2dd99192e",
+      "boot_menu_png_sha256": "10513bfcbead74d40affa85c6f29204e963e8f958e44994caebf326d910ac36e",
+      "boot_menu_matches_baseline": true,
+      "reset_count": 0,
+      "zip_sha256": "5aa917ecc71e1a460eb09e329abacdd389a2946369e7175423aee7bfe50e2985",
+      "cleanup": {"state": "stopped", "purge": false, "retain_flash": false, "active_leases_after_stop": 0}
+    },
+    "probe_replay": {
+      "firmware_sha256": "ae003e53d96cc0c7ea7d1b61619069cc001030236d041f19a290ad961d12fd78",
+      "source": "rebuild of the archived ppa_fill_probe.c on ESP-IDF v5.5.5, app 0x3a490, merge bin 0x4a490",
+      "runtime_commit": "ad47a529a011cce62d1e31eb6a9394e5786db19c",
+      "p4_binary_sha256": "f4e2276e70b433e41b54957e65e658808319a1a85dd8c9c666813e285fb173d9",
+      "rom": "esp32p4_rev300_rom.elf",
+      "vectors": [
+        "m5tabos-rgb565 6308",
+        "amber-rgb565 80fe",
+        "argb8888 33221180",
+        "rgb888 332211",
+        "gray-85-86-85 a1",
+        "gray-100-56-100 a1",
+        "uyvy422 55ffaaff"
+      ],
+      "verdict": "PPA_PROBE_PASS",
+      "reset_count": 0
+    },
+    "notes": [
+      "The merge commit 67156ebf has first parent 505246cf and second parent ad47a529, so its tree equals the reviewed head.",
+      "Both guest sessions were stopped with purge=0 and retain_flash=0 after the same-session ZIP was retrieved; active leases reached 0.",
+      "The review also rebuilt the ESP-IDF ECO5 probe from the archived source instead of reusing the author's binary."
+    ]
+  },
   "not_run": [
     "physical Tab5",
     "stock Tab5 browser-WASM boot",
