@@ -16,6 +16,12 @@ dependencies:
     version: "==2.12.6"
   espressif/esp_wifi_remote:
     version: "==1.6.5"
+  espressif/wifi_remote_over_eppp:
+    version: "==0.3.3"
+  espressif/eppp_link:
+    version: "==1.1.6"
+  espressif/esp_serial_slave_link:
+    version: "==1.1.2"
   nimble_peripheral_utils:
     path: ${IDF_PATH}/examples/bluetooth/nimble/common/nimble_peripheral_utils
 MANIFEST
@@ -24,8 +30,15 @@ cat >> sdkconfig.defaults <<'CONFIG'
 CONFIG_ESP32P4_SELECTS_REV_LESS_V3=y
 CONFIG_ESP32P4_REV_MIN_100=y
 CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
-CONFIG_ESP32P4_TAB5_C6_BOARD=y
+CONFIG_ESP_HOSTED_P4_DEV_BOARD_NONE=y
 CONFIG_ESP_HOSTED_SDIO_RESET_ACTIVE_HIGH=y
+CONFIG_ESP_HOSTED_SDIO_GPIO_RESET_SLAVE=15
+CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_CMD_SLOT_1=13
+CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_CLK_SLOT_1=12
+CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_D0_SLOT_1=11
+CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_D1_4BIT_BUS_SLOT_1=10
+CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_D2_4BIT_BUS_SLOT_1=9
+CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_D3_4BIT_BUS_SLOT_1=8
 CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
 CONFIG_APP_REPRODUCIBLE_BUILD=y
 CONFIG
@@ -34,6 +47,12 @@ idf.py -DIDF_TARGET=esp32p4 -DCCACHE_ENABLE=0 reconfigure
 grep -qx 'CONFIG_ESP_HOSTED_NIMBLE_HCI_VHCI=y' sdkconfig
 grep -qx 'CONFIG_ESP_HOSTED_SDIO_HOST_INTERFACE=y' sdkconfig
 grep -qx 'CONFIG_ESP_HOSTED_SDIO_GPIO_RESET_SLAVE=15' sdkconfig
+grep -qx 'CONFIG_ESP_HOSTED_SDIO_PIN_CMD=13' sdkconfig
+grep -qx 'CONFIG_ESP_HOSTED_SDIO_PIN_CLK=12' sdkconfig
+grep -qx 'CONFIG_ESP_HOSTED_SDIO_PIN_D0=11' sdkconfig
+grep -qx 'CONFIG_ESP_HOSTED_SDIO_PIN_D1=10' sdkconfig
+grep -qx 'CONFIG_ESP_HOSTED_SDIO_PIN_D2=9' sdkconfig
+grep -qx 'CONFIG_ESP_HOSTED_SDIO_PIN_D3=8' sdkconfig
 grep -qx 'CONFIG_BT_CONTROLLER_DISABLED=y' sdkconfig
 ninja -C build -j4
 (
