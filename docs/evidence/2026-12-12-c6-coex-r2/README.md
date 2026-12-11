@@ -25,6 +25,34 @@ ESP-IDF v5.5.5 和原生 esp32sim。固定负载由来宾 Wi-Fi/NimBLE、受限 
 `INTMTX_CORE0_COEX_INTR_MAP_REG` 仅有启动清零。源 8 的 pending、投递
 及应答是 NOT RUN。源 0、4、7 的既有验证见 [RUNTIME-11](../../runtime-model-gap-register.md#runtime-11c6-ble-基带phy中断与链路层-ccm415)。
 
+### 时片回调与硬件请求的调用链
+
+对固定 SHA 的 `libcoexist.a` 使用 `riscv32-esp-elf-objdump -dr`，对来宾
+和 mask ROM ELF 使用 `-d`。库和 ROM 的 `coex_core_request` 调用
+`coex_hw_timer_set`、`coex_hw_timer_enable` 后返回，`coex_core_release`
+调用 `coex_hw_timer_disable`。组内 `+0x08/+0x0c` 的 bit 0 是这些函数的
+读改写控制位。分时负载在初始化后对定时器组的读取均来自这三个 ROM
+函数的读改写。该执行路径未轮询到期状态位，对应 COEX 源 8 的映射也始终为 0。
+
+`coex_schm_init` 经适配器注册 `coex_schm_timeout_process`，
+该回调调用 `coex_schm_change_phase`。Wi-Fi 另将
+`pm_coex_slice_wifi_timeout` 注册到 `g_pm+0xf0` 的 `ets_timer`
+（ELF `0x420b51dc–0x420b51ea`）。它提交软件事件 4，由
+`pp_timer_coex_slice` 调用 `pm_coex_slice_timeout_process`。回调根据
+`g_pm` 状态和活动标志处理 Wi-Fi 省电状态，包括清除时片活动字节
+并按分支调整省电/唤醒定时器。ESP-IDF 的该适配器使用
+`ets_timer_setfn` / `ets_timer_arm_us`，底层 ESP Timer 使用 SYSTIMER
+TARGET2。该 IRQ 服务软件定时器。现有证据未找到路由给此回调的 COEX 到期中断。
+
+分时组在 4,000,849 µs 启用组 0，装载低 24 位为 40,960 ticks，
+按同一时钟配置约在 4,052,049 µs 到期。TX 间隙从 4,045,839 µs
+开始。追踪记录软件定时器在约 4,000,800 µs 装载 46,200 µs，
+回调在约 4,047,100 µs 执行，随后在 4,052,144 µs
+经 ROM 禁用组 0。这个顺序支持独立的软件时片回调，无法确定硬件
+请求的实际到期动作或其对仲裁的影响。
+[C6 COEX 适配器](https://github.com/espressif/esp-idf/blob/b774170ff46c393eeb5e495ea37936038d3f4f4f/components/esp_coex/esp32c6/esp_coex_adapter.c) ·
+[SYSTIMER 实现](https://github.com/espressif/esp-idf/blob/b774170ff46c393eeb5e495ea37936038d3f4f4f/components/esp_timer/src/esp_timer_impl_systimer.c)。
+
 ## 时间轴与模型范围
 
 Wi-Fi TX 描述符的完成时间和对应 Ethernet pcap TX 时间共用来宾时钟。
@@ -83,6 +111,19 @@ TX DMA 或 Ethernet pcap。预设要求 600 个请求均经过 TX DMA，因此�
 该段的 `ppTxPkt` 走软件排队分支。第一个 TX 间隙为 60,058 µs，
 随后来宾集中提交积压帧。实际硬件在同一负载下的时序仍待对照。
 [缺口登记](../../runtime-model-gap-register.md#runtime-02c6-zigbee802154-身份与生命周期)。
+
+回放将双栈路径的 598/600、尾部序号 598/599、pcap 与来宾均回
+598 笔，以及表中的 RTT 作为 `EXPECTED-FAIL` 签名。600 个 TX 和
+来宾 RTT p95 1,000 µs 的检查仍返回失败，BLE 与其他完整性门槛独立生效。
+[回放判定](../../../tests/firmware/c6_coex/r2/README.md#replay-verdict-and-known-r2-gap)。
+
+重基到 fork `41c7ea68bfca74b43f50042caee1e6791ca6aab3` 后，使用同一
+来宾镜像、ELF 和 ROM 复跑。服务 C6 CLI SHA-256 为
+`7a0e8f29a64adbc5e3877dd65d2dee7d6d366cafa61a0d5369aeb38d6972ba2c`。
+隔离 Device Service 的六组回放与原生 CLI 七组回放均保持表中计数
+和 RTT。重叠相位记录 TX/RX 各 33 点，分时记录 TX 0、RX 1 点。
+双栈四组各有 20/20 ATT 读取及 50 条通知。两种单路对照和定时器刺激
+检查通过。到期动作、共享占用及 grant/release 仍为 OPEN。
 
 ## 复跑与失败保留
 

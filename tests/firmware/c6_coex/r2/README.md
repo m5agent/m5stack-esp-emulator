@@ -53,7 +53,7 @@ routes it.
 ## Acceptance fixed before the run
 
 - Wi-Fi lanes send 600 queries and receive at least 570 unique replies over
-  3 s, with pcap transmit timestamps matching real C6 MAC TX handling. BLE
+  3 s, with all 600 pcap transmit timestamps matching real C6 MAC TX handling. BLE
   lanes use a 30 ms link interval, complete at least 19/20 ATT reads with no
   ATT error and observe at least 40 distinct notifications in 3 s. Each
   500 ms BLE slice contains a read request. Record packet loss and timing
@@ -69,3 +69,22 @@ routes it.
   Wi-Fi airtime or an RF gate. Do not substitute packet size divided by a
   guessed Wi-Fi rate. ATT latency is measured on the BLE air trace.
   UDP RTT is available at the Ethernet capture and the guest socket.
+
+## Replay verdict and known R2 gap
+
+The replay reports the individual checks and exits zero for `PASS` or
+`EXPECTED-FAIL`. The guest UDP p95 target is 1,000 µs, compared with the
+Wi-Fi-only control at 260 / 264 µs median / p95.
+
+In the four modes with both guest stacks enabled, `EXPECTED-FAIL` requires
+the recorded failure signature. The guest must submit 600 queries, with only
+sequences 598 and 599 absent from TX DMA and pcap. All 598 captured requests
+must have a matched DMA timestamp and a guest and pcap reply, with zero
+duplicate packets. The RTT failure is expected only within the recorded
+upper bounds of 10,255 µs median and 51,217 µs p95. The failed checks remain
+false in `checks` and `traffic_passed`. The `expected_failures` object records
+the corresponding observations and targets. Other check failures, including
+any additional traffic loss, worse RTT, or a failed single-radio control,
+produce `FAIL` and a nonzero exit.
+
+[Fixed-library timer analysis and measured outcomes](../../../../docs/evidence/2026-12-12-c6-coex-r2/README.md)

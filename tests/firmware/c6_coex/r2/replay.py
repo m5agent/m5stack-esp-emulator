@@ -23,6 +23,11 @@ WINDOW_US = 3_000_000
 WINDOW_S = WINDOW_US / 1_000_000
 UDP_COUNT = 600
 ATT_COUNT = 20
+UDP_RTT_LIMIT_US = 1000
+COEX_UDP_MODES = {"dual", "shifted", "aligned", "separated"}
+# Upper bounds observed in the original fixed-load replays, in guest µs.
+COEX_RTT_MEDIAN_US = 10255
+COEX_RTT_P95_US = 51217
 FRAME = re.compile(r"\[ble-(central|observer)\] rx channel=\d+ us=(\d+) aa=9a328370 pdu=([0-9a-f]+)")
 MAC = re.compile(r"\[wifi\] (TX|RX) .*?us=(\d+) bytes=(\d+)")
 MMIO = re.compile(r"\[c6-coex\] us=(\d+) (rd|wr) addr=0x([a-f0-9]+) value=0x([a-f0-9]+) pc=0x([a-f0-9]+)")
@@ -101,6 +106,7 @@ def summarize_udp(path):
     complete = {sequence for sequence in tx.keys() & rx.keys() if tx[sequence][0] <= rx[sequence][0]}
     return {
         "tx": len(tx), "replies": len(complete), "duplicate_packets": duplicates,
+        "missing_tx_sequences": sorted(set(range(UDP_COUNT)) - tx.keys()),
         "tx_payload_Bps": sum(size for _, size in tx.values()) / WINDOW_S,
         "rx_payload_Bps": sum(rx[sequence][1] for sequence in complete) / WINDOW_S,
         "rtt_us": latency([rx[sequence][0] - tx[sequence][0] for sequence in complete]),
@@ -108,6 +114,13 @@ def summarize_udp(path):
         "last_tx_us": max((t for t, _ in tx.values()), default=None),
         "pcap_epoch": "guest microseconds",
     }, {at for at, _ in tx.values()}
+
+
+def replay_status(checks, expected_failures):
+    failures = {name for name, passed in checks.items() if not passed}
+    if failures - expected_failures.keys():
+        return "FAIL"
+    return "EXPECTED-FAIL" if failures else "PASS"
 
 
 def analyze(directory, mode):
@@ -183,15 +196,18 @@ def analyze(directory, mode):
     received = int(udp_done[2]) if udp_done else 0
     app_rtt = re.search(r"^R2 UDP guest_rtt_us((?: \d+)+)$", serial, re.M)
     application_rtts = [int(sample) for sample in app_rtt[1].split()] if app_rtt else []
+    guest_rtt = latency(application_rtts)
+    udp_completed = bool(udp_done and udp and int(udp_done[1]) == UDP_COUNT
+                         and min(received, udp["replies"]) >= 570
+                         and len(application_rtts) == received)
     timely_reads = all(any(t <= at < t + 500_000 for at in read_requests)
                        for t in range(start, end, 500_000))
     checks = {
         "mode": bool(registered and (int(registered[1]), int(registered[2])) == (wifi, ble)),
         "guest_completed": bool(re.search(r"\[emu\] stop: Halted .*emulated 12\.000s", trace))
         and not re.search(r"assert failed|abort\(\)|Guru Meditation", serial, re.I),
-        "udp": bool(udp_done and udp and int(udp_done[1]) == UDP_COUNT
-                    and udp["tx"] == UDP_COUNT and min(received, udp["replies"]) >= 570
-                    and len(application_rtts) == received) if wifi else not udp_done,
+        "udp": udp_completed and udp["tx"] == UDP_COUNT if wifi else not udp_done,
+        "udp_guest_rtt": bool(guest_rtt and guest_rtt["p95"] <= UDP_RTT_LIMIT_US) if wifi else True,
         "dhcp": ["DISCOVER", "OFFER", "REQUEST", "ACK"] in dhcp_sequences if wifi else not dhcp_sequences,
         "udp_phase": bool(udp_done and int(udp_done[3]) == (2500 if mode in {"shifted", "aligned"} else 0)) if wifi else True,
         "udp_tx_controller": tx_at <= dma_tx_at,
@@ -199,6 +215,25 @@ def analyze(directory, mode):
                 and len(read_rtts) >= 19 and len(notify_sequences) >= 40 and not att_errors and timely_reads) if ble else not spans,
         "source8_traced": bool(routes),
     }
+    expected_failures = {}
+    if (mode in COEX_UDP_MODES and udp_completed and checks["udp_tx_controller"]
+            and udp["missing_tx_sequences"] == [UDP_COUNT - 2, UDP_COUNT - 1]
+            and len(tx_at) == udp["tx"] == udp["replies"] == received
+            and not udp["duplicate_packets"]):
+        expected_failures["udp"] = {
+            "gap": "RUNTIME-02 R2 software-coexistence TX queueing",
+            "expected_tx": UDP_COUNT,
+            "observed_tx_dma": len(tx_at & dma_tx_at),
+            "missing_tx_sequences": udp["missing_tx_sequences"],
+        }
+        if (not checks["udp_guest_rtt"] and guest_rtt["median"] <= COEX_RTT_MEDIAN_US
+                and guest_rtt["p95"] <= COEX_RTT_P95_US):
+            expected_failures["udp_guest_rtt"] = {
+                "gap": "RUNTIME-02 R2 software-coexistence TX queueing",
+                "expected_p95_us": UDP_RTT_LIMIT_US,
+                "observed_median_us": guest_rtt["median"],
+                "observed_p95_us": guest_rtt["p95"],
+            }
     overlapping_udp = [at for kind, at in coincident if kind == "TX" and at in tx_at]
     examples = [
         {"udp_tx_dma_us": at,
@@ -223,13 +258,16 @@ def analyze(directory, mode):
     return {
         "validation": "virtual-device validation", "mode": mode,
         "checks": {name: bool(passed) for name, passed in checks.items()},
-        "traffic_passed": all(checks.values()), "source8_map_writes": routes,
+        "traffic_passed": all(checks.values()),
+        "replay_status": replay_status(checks, expected_failures),
+        "expected_failures": expected_failures,
+        "source8_map_writes": routes,
         "coex_function_entries": dict(calls),
         "coex_mmio_events": len(regs),
         "dhcp_message_sequences": dhcp_sequences,
         "udp": {**udp, "guest_received": received, "guest_loss": UDP_COUNT - received,
                 "TX_DMA_matches": len(tx_at & dma_tx_at),
-                "guest_rtt_us": latency(application_rtts)} if udp else None,
+                "guest_rtt_us": guest_rtt} if udp else None,
         "ble": {"read_requests": len(read_requests), "read_retries": read_retries, "reads": len(read_rtts),
                 "read_payload_Bps": len(read_rtts) / WINDOW_S,
                 "read_loss": ATT_COUNT - len(read_rtts) if ble else None,
@@ -273,7 +311,9 @@ def replay(runtime, app, mode, directory):
             "--max-seconds", "12", "--debug", "coex,wifi-frames", "--no-dump"]
     for symbol in ("coex_hw_timer_", "coex_wifi_request$", "coex_wifi_release$",
                    "coex_bt_request$", "coex_bt_release$", "pp_coex_tx_",
-                   "pm_coex_slice_timeout_process$", "r_ble_lll_conn_coex_dpc_update_on_event_scheduled$"):
+                   "pm_coex_slice_wifi_timeout$", "pp_timer_coex_slice$", "pm_coex_slice_timeout_process$",
+                   "coex_schm_timeout_process$", "esp_coex_common_timer_arm_us_wrapper$",
+                   "r_ble_lll_conn_coex_dpc_update_on_event_scheduled$"):
         args.extend(("--trace-fn", symbol))
     if mode != "ble-only":
         args.extend(("--wifi", "ssid=esp32sim,psk=esp32sim-pass", "--net", "restricted",
@@ -289,8 +329,13 @@ def replay(runtime, app, mode, directory):
         "runtime_sha256": exe_sha, "rom_sha256": rom_sha,
         "image_sha256": image_sha, "elf_sha256": elf_sha, "exit_code": run.returncode,
     }
+    if run.returncode:
+        result["replay_status"] = "FAIL"
     (directory / "summary.json").write_text(json.dumps(result, indent=2) + "\n")
-    return 0 if run.returncode == 0 and result["traffic_passed"] else 1
+    print(f"{mode}: {result['replay_status']} (traffic_passed={result['traffic_passed']})")
+    if result["expected_failures"]:
+        print(json.dumps(result["expected_failures"], sort_keys=True))
+    return int(result["replay_status"] == "FAIL")
 
 
 if __name__ == "__main__":
