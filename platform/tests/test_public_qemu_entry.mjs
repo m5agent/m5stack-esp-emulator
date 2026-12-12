@@ -84,7 +84,7 @@ async function entry({search='',pageUrl=pageRoot,siteServiceUrl='',isolationErro
   browserEnabled=true,runtimeEngine='qemu-wasm',qemuAvailable=false,legacyProfile=null,browserDevices=[],visualProducts=visualCandidates,
   deviceCatalog=catalog,qemuRegistry=registry,serviceRows=null,
   exampleSourceLoader,cc1101Examples,sx1262Examples,dualKmeterExample,peerFactory,browserRuntime,sessionController,download,
-  isolation={isolated:true,reloading:false},embedded=false}={}){
+  isolation={isolated:true,reloading:false},embedded=false,pendingRecords=[]}={}){
   const elements=new Map(),events=[],clipboard=[],downloads=[],nativeStarts=[],windowListeners=new Map();
   let evidenceBlob;
   class TestURL extends URL {
@@ -126,6 +126,7 @@ async function entry({search='',pageUrl=pageRoot,siteServiceUrl='',isolationErro
     siteRoot:()=>new URL(pageUrl),
     ensurePublicIsolation:async()=>{events.push('isolation');if(isolationError)throw isolationError;return isolation;},
     ...recoveryStorage,
+    readPendingNativeCreates:()=>new Map(pendingRecords.map(row=>[row.url,row])),
     PublicMicroPythonRunner,deviceIdentityCapability,isServiceUnavailable,serviceOwnerFingerprint,GNSS_EXAMPLE_ID,supportsQemuGnssWorkbench,
     PublicBrowserRuntime:browserRuntime || PublicBrowserRuntime,ESP32SIM_CAP_RADIO_MAX_BYTES,esp32simCapRadioBoard,validEsp32simCapRadioFrame,
     PublicSessionController:sessionController || class {
@@ -188,6 +189,24 @@ topFailure.element('runtimeMode').value='browser';topFailure.updateCapability();
 assert.equal(topFailure.element('openStandalone').hidden,true,'a top-level page has no other tab to offer');
 const navigation=await entry({isolation:{isolated:false,reloading:true}});
 assert.deepEqual(navigation.events,['registry','isolation'],'a first-load isolation navigation must not accept firmware or start execution');
+
+{
+  const serviceA='https://old-service.example.test', serviceB='https://new-service.example.test';
+  const pending=recoveryStorage.newPendingNativeCreate({url:serviceA},'cores3');
+  const options={siteServiceUrl:serviceA,pendingRecords:[pending],qemuAvailable:true,browserEnabled:true};
+  const blocked=await entry({...options,search:'?device=cores3&mode=browser&autostart=0'});
+  assert.equal(blocked.element('startBtn').disabled,true);
+  const other=await entry({...options,search:`?device=cores3&service=${encodeURIComponent(serviceB)}&mode=browser&autostart=0`});
+  assert.equal(other.element('serviceUrl').value,serviceB);
+  assert.equal(other.element('startBtn').disabled,false);
+  assert.equal(other.state.pendingNative.get(serviceA).key,pending.key);
+  const expired=await entry({...options,pendingRecords:[{...pending,leaseDeadline:Date.now()-1}],search:'?device=cores3&mode=browser&autostart=0'});
+  assert.equal(expired.element('startBtn').disabled,false);
+  assert.equal(expired.element('discardNativeRecovery').hidden,false);
+  expired.element('discardNativeRecovery').listeners.get('click')();
+  assert.equal(expired.state.pendingNative.size,0);
+  assert.equal(expired.element('discardNativeRecovery').hidden,true);
+}
 
 const mixedExport={runtimeEngine:'esp32sim',qemuAvailable:true,
   legacyProfile:{deviceId:'cores3',board:'m5stack-cores3',display:{width:320,height:240}}};

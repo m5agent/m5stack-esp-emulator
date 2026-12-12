@@ -2159,7 +2159,7 @@ paths:
                       description: Original private workbench create key, bound to the same control bearer.
       responses:
         "200":
-          description: Bound session or sealed pre-allocation cancellation
+          description: Bound session, released workbench lease or sealed pre-allocation cancellation.
           content:
             application/json:
               schema:
@@ -2168,10 +2168,10 @@ paths:
                 properties:
                   state:
                     type: string
-                    enum: [bound, not_created]
+                    enum: [bound, not_created, released]
                   session_id:
                     type: [string, "null"]
-                    description: Original session ID for bound or null for not_created.
+                    description: Original session ID for bound. Null for not_created or released.
                   worker_id:
                     type: string
         "400":
@@ -2181,7 +2181,7 @@ paths:
         "409":
           description: Key identity or canonical request hash conflicts.
         "410":
-          description: Expired key has no retained create record.
+          description: Reviewer only. The review-v1 key has expired and has no retained create record.
         "503":
           $ref: "#/components/responses/Error"
   /sessions/{session_id}:
@@ -5860,9 +5860,12 @@ components:
             Optional caller-stable key for safe create retries. The service
             persists only SHA256(key) and the canonical request hash. Reusing
             the key with different request content returns 409. The reserved
-            form review-v1:<unix expiry>:<32 lowercase hex nonce> enables
-            authenticated recovery. A sealed key returns 409. Expired create
-            and replay return 410 before allocating a lease.
+            forms review-v1:<unix expiry>:<32 lowercase hex nonce> and
+            workbench-v1:<unix expiry>:<32 lowercase hex nonce> enable durable
+            recovery. The workbench key is scoped to the original control
+            bearer when configured and caps renewal at the initial lease
+            deadline. A sealed key returns 409. Expired create and replay
+            return 410 before allocating a lease.
         firmware_id:
           type: string
           description: Omit to use the cached reference UIFlow2 image.
@@ -6835,6 +6838,14 @@ components:
       additionalProperties: true
       required: [session_id, device_id, state]
       properties:
+        workbench_lease_deadline_ms:
+          type: integer
+          minimum: 1
+          description: Unix milliseconds for the original workbench lease deadline. Renewal cannot extend it.
+        workbench_lease_remaining_ms:
+          type: integer
+          minimum: 0
+          description: Time remaining until the workbench lease deadline when the snapshot was taken.
         guest_progress:
           $ref: "#/components/schemas/GuestProgress"
         reset_count:

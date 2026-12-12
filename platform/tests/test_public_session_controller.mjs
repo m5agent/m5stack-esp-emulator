@@ -2,7 +2,8 @@ import {SerialChannelState, serialChannelLabel} from '../web/serial-channel-stat
 import assert from 'node:assert/strict';
 import {PublicDeviceService, deviceIdentityCapability} from '../web/public-service.js';
 import {PublicSessionController} from '../web/public-session-controller.js';
-import {newPendingNativeCreate, readPendingNativeCreate, writePendingNativeCreate} from '../web/public-run-recovery.js';
+import {claimPendingNativeCreate, newPendingNativeCreate, pendingNativeExpired, readPendingNativeCreates,
+  writePendingNativeCreates} from '../web/public-run-recovery.js';
 
 const deferred = () => {let resolve, reject; const promise = new Promise((yes, no) => {resolve = yes; reject = no;}); return {promise, resolve, reject};};
 const tick = () => new Promise(resolve => setImmediate(resolve));
@@ -25,9 +26,9 @@ const stopped = session_id => ({...result(session_id), state: 'stopped', worker:
   globalThis.history = {state:null,replaceState(value){this.state=value;}};
   try {
     const pending = newPendingNativeCreate({url:'https://service.example',token:'owner-token'}, 'cores3');
-    assert.equal(writePendingNativeCreate(pending),'history');
+    assert.equal(writePendingNativeCreates(new Map([[pending.url, pending]])),'history');
     assert.equal(JSON.stringify(history.state).includes('owner-token'),false);
-    const record = structuredClone(readPendingNativeCreate());
+    const record = structuredClone(readPendingNativeCreates().get(pending.url));
     const id = 'b'.repeat(32);
     const service = fakeService();
     service.create = async () => assert.fail('Recovery dispatched a fresh create');
@@ -40,8 +41,8 @@ const stopped = session_id => ({...result(session_id), state: 'stopped', worker:
     await afterReload.recoverCreate(record.key,record.deviceId);
     await afterReload.stop();
     assert.deepEqual(service.calls, [['evidence',id],['stop',id]]);
-    writePendingNativeCreate(null);
-    assert.equal(readPendingNativeCreate(),null);
+    writePendingNativeCreates(new Map());
+    assert.equal(readPendingNativeCreates().size,0);
   } finally {
     if (savedStorage) Object.defineProperty(globalThis,'sessionStorage',savedStorage);
     else delete globalThis.sessionStorage;
@@ -49,6 +50,43 @@ const stopped = session_id => ({...result(session_id), state: 'stopped', worker:
     else delete globalThis.history;
   }
 }
+
+// An opener may inherit the full record, but only the live owner can use it.
+{
+  const held = new Set();
+  const locks = {async request(name, options, handler) {
+    assert.equal(options.ifAvailable,true);
+    assert.match(name,/^m5-workbench-create:[a-f0-9]{64}$/);
+    if (held.has(name)) return handler(null);
+    held.add(name);
+    try {return await handler({name});} finally {held.delete(name);}
+  }};
+  const service = {url:'https://service.example'};
+  const owner = newPendingNativeCreate(service,'cores3');
+  const release = await claimPendingNativeCreate(owner,locks);
+  assert.equal(await claimPendingNativeCreate(structuredClone(owner),locks),null);
+  const independent = newPendingNativeCreate(service,'cores3');
+  (await claimPendingNativeCreate(independent,locks))();
+  release();
+  await tick();
+  (await claimPendingNativeCreate(owner,locks))();
+}
+
+for (const race of [false,true]) {
+  const service = fakeService();
+  const id = 'a'.repeat(32);
+  let reconciles = 0, reads = 0;
+  service.reconcileCreate = async () => race && ++reconciles === 1
+    ? {state:'bound',session_id:id} : {state:'released',session_id:null};
+  service.session = async () => {reads++; throw Object.assign(new Error('history reclaimed'),{status:404});};
+  const controller = new PublicSessionController({service});
+  await controller.recoverCreate('original-key','cores3');
+  await controller.stop();
+  assert.equal(reads,race ? 1 : 0);
+  assert.deepEqual(service.calls,[]);
+}
+assert.equal(pendingNativeExpired({leaseDeadline:1000,key:'workbench-v1:1:abc'},1000),true);
+assert.equal(pendingNativeExpired({key:'workbench-v1:1:abc'},1000),false,'the create key is not a lease deadline');
 
 // Acknowledgments extend the upload deadline. A stalled chunk is resumed
 // from the service's last acknowledged offset on a newly connected client.

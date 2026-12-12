@@ -447,15 +447,25 @@ export class PublicSessionController {
   }
 
   async recoverCreate(key, deviceId) {
-    const receipt = await this.service.reconcileCreate(key);
+    let receipt = await this.service.reconcileCreate(key);
     if (receipt?.state === 'bound' && /^[a-f0-9]{32}$/.test(receipt.session_id || '')) {
-      const session = await this.boundedStopRequest(signal => this.service.session(receipt.session_id, {signal}), '会话状态查询');
-      if (session?.session_id !== receipt.session_id || session?.device_id !== deviceId || session.management_binding)
-        throw new Error('恢复收据不属于当前创建请求。');
-      this.current = session;
-    } else if (receipt?.state !== 'not_created' || receipt.session_id !== null) {
+      try {
+        const session = await this.boundedStopRequest(signal => this.service.session(receipt.session_id, {signal}), '会话状态查询');
+        if (session?.session_id !== receipt.session_id || session?.device_id !== deviceId || session.management_binding)
+          throw new Error('恢复收据不属于当前创建请求。');
+        this.current = session;
+        this.createIntent = null;
+        return;
+      } catch (error) {
+        if (error.status !== 404) throw error;
+        // Cleanup may have reclaimed history between the two requests.
+        receipt = await this.service.reconcileCreate(key);
+      }
+    }
+    if (!['not_created', 'released'].includes(receipt?.state) || receipt.session_id !== null) {
       throw new Error('服务未确认会话分配结果，请重试停止。');
     }
+    this.current = null;
     this.createIntent = null;
   }
 

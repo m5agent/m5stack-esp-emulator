@@ -1314,18 +1314,23 @@ continuous external evidence stream remain `NOT RUN`.
 `GET /devices` advertises `workbench_create_recovery: workbench-v1`. A
 workbench create uses `workbench-v1:<unix expiry>:<32 lowercase hex nonce>` as
 its idempotency key. Persist the original key and service origin before
-dispatch. The expiry limits creation and replay. The session keeps its usual
-lease expiry. The create binding is scoped to the control bearer, including
+dispatch. The key expiry limits creation and replay. The session response
+includes `workbench_lease_deadline_ms` and `workbench_lease_remaining_ms`.
+Renewal can shorten the lease but cannot extend it past the original deadline.
+The create binding is scoped to the control bearer, including
 during bearer rotation. On a tokenless service the random key is the
 per-attempt recovery capability. Keep it private.
 
 `POST /sessions/reconcile-create` accepts `{"idempotency_key":"<workbench key>"}`.
 The same owner can resolve and seal the original attempt under the allocation
 lock. A bound receipt identifies the session to verify and stop with the
-ordinary lifecycle. An unbound receipt fences a late create. A mismatched
-control bearer cannot recover the original binding. Expired unbound keys can
-also confirm absence on the original service because they can no longer
-allocate. The workbench blocks new runs until cleanup is confirmed.
+ordinary lifecycle. An unbound receipt fences a late create. `released` confirms
+that a bound lease has ended, even when its session history has been reclaimed.
+A mismatched control bearer cannot recover the original binding. Expired unbound
+keys can confirm absence on the original service. The workbench tracks recovery
+per service URL and uses an exclusive browser lock to transfer recovery after
+the owning tab closes or reloads. Its start guard lifts on confirmed cleanup or
+when the last confirmed lease deadline passes.
 
 ### Remote worker directory MVP
 

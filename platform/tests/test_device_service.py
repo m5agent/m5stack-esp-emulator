@@ -587,6 +587,14 @@ class DeviceServiceUnitTests(unittest.TestCase):
         expired = {"idempotency_key": f"workbench-v1:{int(time.time()) - 1}:{uuid.uuid4().hex}"}
         with mock.patch.object(DeviceSession, "start", autospec=True) as start:
             actual = self.service.create_session(create, _workbench_owner="Bearer first-owner")
+            session = self.service.get_session(actual["session_id"])
+            deadline = actual["workbench_lease_deadline_ms"]
+            self.assertGreater(actual["workbench_lease_remaining_ms"], 0)
+            self.assertEqual(session._session_record()["workbench_lease_deadline_ms"], deadline)
+            self.assertEqual(session.renew(30)["workbench_lease_deadline_ms"], deadline)
+            self.assertLess(session.expires_at, deadline / 1000)
+            session.renew(3600)
+            self.assertEqual(session.expires_at, deadline / 1000)
             wrong = self.service.reconcile_session_create(lookup, workbench_owner="Bearer second-owner")
             self.assertEqual((wrong["state"], wrong["session_id"]), ("not_created", None))
             bound = self.service.reconcile_session_create(lookup, workbench_owner="Bearer first-owner")
@@ -605,6 +613,13 @@ class DeviceServiceUnitTests(unittest.TestCase):
             self.service.reconcile_session_create(lookup)
         self.assertEqual(unauthorized.exception.status, 403)
         self.assertEqual(self.service.delete_session(bound["session_id"])["state"], "stopped")
+        terminal = self.service.reconcile_session_create(lookup, workbench_owner="Bearer first-owner")
+        self.assertEqual((terminal["state"], terminal["session_id"]), ("released", None))
+        self.service.delete_session(bound["session_id"], purge=True)
+        with self.assertRaises(ServiceError) as reclaimed:
+            self.service.get_session(bound["session_id"])
+        self.assertEqual(reclaimed.exception.status, 404)
+        self.assertEqual(self.service.reconcile_session_create(lookup, workbench_owner="Bearer first-owner"), terminal)
         journal = self.service.state_dir / "workbench-session-create.json"
         self.assertNotIn(create["idempotency_key"], journal.read_text())
         self.assertNotIn("first-owner", journal.read_text())

@@ -2990,6 +2990,7 @@ class DeviceSession:
         created_at: str | None = None,
         completed_at: str | None = None,
         expires_at: float | None = None,
+        workbench_lease_deadline_ms: int | None = None,
         initial_state: str = "provisioning",
         error: str | None = None,
         stop_reason: str | None = None,
@@ -3082,6 +3083,9 @@ class DeviceSession:
         self.expires_at = (
             expires_at if expires_at is not None else time.time() + ttl_seconds
         )
+        self.workbench_lease_deadline_ms = workbench_lease_deadline_ms
+        if workbench_lease_deadline_ms is not None:
+            self.expires_at = min(self.expires_at, workbench_lease_deadline_ms / 1000)
         self.state = initial_state
         self.error = error
         self.stop_reason = stop_reason
@@ -3391,6 +3395,8 @@ class DeviceSession:
             "nvs": self.nvs_info,
             "flash": self.flash_info,
             "ttl_seconds": self.ttl_seconds,
+            **({"workbench_lease_deadline_ms": self.workbench_lease_deadline_ms}
+               if self.workbench_lease_deadline_ms is not None else {}),
             "ready_marker": self.ready_marker,
             "ready_timeout_seconds": self.ready_timeout,
             "ready_conditions": self.ready_conditions,
@@ -4008,6 +4014,9 @@ class DeviceSession:
                 "expires_at": datetime.fromtimestamp(
                     self.expires_at, timezone.utc
                 ).isoformat(),
+                **({"workbench_lease_deadline_ms": self.workbench_lease_deadline_ms,
+                    "workbench_lease_remaining_ms": max(0, self.workbench_lease_deadline_ms - int(time.time() * 1000))}
+                   if self.workbench_lease_deadline_ms is not None else {}),
                 "error": self.error,
                 "stop_reason": self.stop_reason,
                 "display": self.spec.display,
@@ -10092,8 +10101,13 @@ class DeviceSession:
         return {"session_id": self.id, "state": self.state, "reset": True}
 
     def renew(self, ttl_seconds: int) -> dict:
+        now = time.time()
+        deadline = now + ttl_seconds
+        if self.workbench_lease_deadline_ms is not None:
+            deadline = min(deadline, self.workbench_lease_deadline_ms / 1000)
+            ttl_seconds = min(ttl_seconds, max(0, math.ceil(deadline - now)))
         self.ttl_seconds = ttl_seconds
-        self.expires_at = time.time() + ttl_seconds
+        self.expires_at = deadline
         self._persist_session()
         return self.snapshot()
 
@@ -13356,8 +13370,18 @@ class DeviceService:
         with self._lock:
             if self._stop.is_set():
                 raise ServiceError("service_stopping", "device service is shutting down", 503)
-            sid = journal.reconcile(key_hash, request_hash, expires_at, self._active_review_create_ids())
-            return {"state": "bound" if sid is not None else "not_created", "session_id": sid,
+            active = self._active_review_create_ids()
+            sid = journal.reconcile(key_hash, request_hash, expires_at, active)
+            state = "bound" if sid is not None else "not_created"
+            if journal is self._workbench_create and sid is not None and sid not in active:
+                # Retained history can be purged independently of the create
+                # journal. A missing session with on-disk state still needs
+                # investigation; absence alone is not proof of release.
+                if sid not in self.worker.snapshot()["active_lease_ids"] and (
+                    sid in self._sessions or not (self.state_dir / "sessions" / sid).exists()
+                ):
+                    state, sid = "released", None
+            return {"state": state, "session_id": sid,
                     "worker_id": self.worker.worker_id}
 
     def _restore_history(self) -> None:
@@ -13567,6 +13591,11 @@ class DeviceService:
                     completed_at if isinstance(completed_at, str) else None
                 ),
                 expires_at=expires_at,
+                workbench_lease_deadline_ms=(
+                    record["workbench_lease_deadline_ms"]
+                    if type(record.get("workbench_lease_deadline_ms")) is int
+                    and 0 < record["workbench_lease_deadline_ms"] < 10_000_000_000_000 else None
+                ),
                 initial_state=restored_state,
                 stop_reason=record.get("stop_reason"),
                 error=error if isinstance(error, str) else None,
@@ -15828,6 +15857,9 @@ class DeviceService:
                         (firmware_source if firmware_source.get("kind") == "uiflow" else None)
                         if source == "uploaded" else None),
                     ttl_seconds=ttl,
+                    workbench_lease_deadline_ms=(
+                        int((time.time() + ttl) * 1000) if browser_create is not None else None
+                    ),
                     ready_marker=ready_marker,
                     ready_timeout=ready_timeout,
                     ready_conditions=ready_conditions,
