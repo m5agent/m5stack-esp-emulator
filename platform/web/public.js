@@ -91,6 +91,7 @@ const state = {
   serial: '',
   serialBytes: 0,
   browserUnavailableReason: '',
+  browserServiceFallback: false,
   deviceFilter: 'all',
   unitFilter: 'all',
   selectedUnit: null,
@@ -1858,6 +1859,7 @@ async function deliverEncoderInput(event) {
 async function stopRun() {
   if (state.stopping) return state.stopping;
   const generation = ++state.runGeneration;
+  state.browserServiceFallback = false;
   message('browserAudioStatus');
   const abort = state.abort;
   state.abort = null;
@@ -1972,6 +1974,14 @@ function updateNativeRecoveryControls() {
   $('stopBtn').hidden = !state.run && !pending && !(state.embedMode && state.busy);
   $('stopBtn').textContent = state.embedMode ? state.embedLabels.stop
     : state.stopUnconfirmed || (!state.run && pending) ? '重试停止' : state.run?.owned===false ? '停止查看' : '停止';
+  const retry = (state.stopUnconfirmed && state.run?.kind === 'service') || (!!pending && state.run?.recovery?.key !== pending.key);
+  const notice = $('mobileRunNotice'), action = $('mobileRunNoticeAction');
+  const text = retry ? '上次原生会话可能仍在运行' : state.browserServiceFallback ? '已改用浏览器运行' : '';
+  notice.hidden = state.embedMode || !text;
+  notice.dataset.recovery = String(retry);
+  if ($('mobileRunNoticeText').textContent !== text) $('mobileRunNoticeText').textContent = text;
+  action.textContent = retry ? '重试停止' : '停止';
+  action.disabled = retry && (state.busy || (!!pending && state.recoveringNative.has(pendingNativeKey(pending))));
 }
 function updateNativeRecoveryStage() {
   if (state.run || state.busy) return;
@@ -2035,6 +2045,7 @@ async function recoverReloadedNative(url = recoveryServiceUrl()) {
     }
   });
   state.recoveringNative.set(key, operation);
+  updateNativeRecoveryControls();
   return operation;
 }
 async function firmware(signal, runGeneration) {
@@ -2314,8 +2325,10 @@ async function startRun(audio) {
       if ($('runtimeMode').value !== 'auto' || lane() !== 'browser' || !sameFirmware || missingBrowserFirmware()) throw cause;
       kind = 'browser';
       setBrowserModelsPaused(true);
+      state.browserServiceFallback = true;
       state.nativeRecoveryNotice = nativeFallbackNotice();
       message('launchNotice', state.nativeRecoveryNotice || '设备服务不可达，已改用浏览器运行（无服务端联网）。', {stage: true});
+      updateNativeRecoveryControls();
       loaded ??= await firmware(abort.signal, generation);
     }
     if (!current()) return;
@@ -3169,6 +3182,12 @@ $('startBtn').addEventListener('click', () => {
   });
 });
 $('stopBtn').addEventListener('click', () => void (pendingNative() && !state.run ? recoverReloadedNative() : stopRun()).catch(error));
+$('mobileRunNoticeAction').addEventListener('click', () => {
+  const pending = pendingNative();
+  const stop = pending && state.run?.recovery?.key !== pending.key && !(state.stopUnconfirmed && state.run?.kind === 'service')
+    ? recoverReloadedNative() : stopRun();
+  void stop.catch(error);
+});
 $('serviceUrl').addEventListener('input', () => {
   if (!state.service && !pendingNative()) message('errorBanner');
   updateCapability();

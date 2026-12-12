@@ -153,6 +153,9 @@ summary {
 .public-message[role='alert'] {
   border-left-color: var(--m5-danger);
 }
+.mobile-run-notice {
+  display: none;
+}
 .workbench-grid {
   display: grid;
   grid-template-columns: minmax(390px, 36%) minmax(0, 1fr) 304px;
@@ -1166,6 +1169,28 @@ summary {
   }
   .workbench-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .mobile-run-notice:not([hidden]) {
+    position: sticky;
+    top: max(var(--m5-space-s), env(safe-area-inset-top));
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--m5-space-s);
+    padding: 0 var(--m5-space-m);
+    border: 1px solid var(--m5-line-strong);
+    border-inline-start: 3px solid var(--m5-blue-deep);
+    border-radius: var(--m5-radius-md);
+    background: var(--m5-surface);
+    font-size: var(--m5-font-caption);
+  }
+  .mobile-run-notice[data-recovery='true'] {
+    border-inline-start-color: var(--m5-danger);
+  }
+  .mobile-run-notice .text-button {
+    min-height: 44px;
+    white-space: nowrap;
   }
   .device-library,
   .simulator-stage,
