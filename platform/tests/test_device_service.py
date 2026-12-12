@@ -741,6 +741,11 @@ time.sleep(30)
                             self.fail("first Device Service did not start")
                         time.sleep(0.01)
                     identity = (state / "workbench-instance-id").read_text().strip()
+                    lock = state / ".device-service.lock"
+                    for name in (lock.name, ".device-service"):
+                        with self.subTest(worker_name=name), self.assertRaises(ServiceError) as conflict:
+                            DeviceService(state_dir=state, worker_state_path=state / name)
+                        self.assertEqual(conflict.exception.code, "worker_state_path_conflict")
                     worker_path = state / "second-worker.json"
                     with self.assertRaises(ServiceError) as contender:
                         DeviceService(state_dir=state, worker_state_path=worker_path)
@@ -755,6 +760,34 @@ time.sleep(30)
                 self.assertEqual(restarted.workbench_instance_id, identity)
             finally:
                 restarted.close_all()
+
+    def test_worker_state_path_rejects_reserved_files_and_aliases_before_opening_service_lock(self):
+        with tempfile.TemporaryDirectory() as directory:
+            state = Path(directory)
+            lock = state / ".device-service.lock"
+            other_state = state / "other-state"
+            identity = state / "workbench-instance-id"
+            identity.write_text("reserved")
+            (state / "linked-state").symlink_to(lock)
+            (state / "linked-worker.json.lock").symlink_to(lock)
+            (state / "hardlinked-worker.json.lock").hardlink_to(identity)
+            for worker_path in (
+                lock, state / ".device-service", state / ".DEVICE-SERVICE.LOCK",
+                state / "linked-state", state / "linked-worker.json", state / "hardlinked-worker.json",
+                identity, state / "observations.sqlite-wal", state / "sessions" / "worker.json",
+                state / ".workbench-instance-id.abcdefgh",
+                other_state / lock.name, other_state / ".device-service",
+            ):
+                with self.subTest(worker_path=worker_path), self.assertRaises(ServiceError) as conflict:
+                    DeviceService(state_dir=state, worker_state_path=worker_path)
+                self.assertEqual(conflict.exception.code, "worker_state_path_conflict")
+                self.assertIn("choose a different --worker-state", str(conflict.exception))
+                self.assertFalse(lock.exists())
+                self.assertEqual(identity.read_text(), "reserved")
+            with mock.patch.dict(os.environ, {"M5_WORKER_STATE_PATH": str(lock)}):
+                with self.assertRaises(ServiceError) as conflict:
+                    DeviceService(state_dir=state)
+                self.assertEqual(conflict.exception.code, "worker_state_path_conflict")
 
     def test_workbench_unbound_and_legacy_future_keys_are_fenced(self):
         service = self.service

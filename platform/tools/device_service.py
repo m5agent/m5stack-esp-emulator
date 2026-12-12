@@ -414,6 +414,16 @@ _UIFLOW_NETWORK_ONLY_STOCK = {
 }
 
 DEFAULT_STATE_DIR = ROOT / "platform/.cache/service"
+SERVICE_STATE_LOCK = ".device-service.lock"
+RESERVED_SERVICE_STATE = (
+    SERVICE_STATE_LOCK,
+    "workbench-instance-id", "device-identities.json", "session-idempotency.json",
+    "workbench-create-tickets.json", "workbench-session-create.json", "review-session-create.json",
+    "workers.json", "jobs.json",
+    "observations.sqlite", "preview-state.sqlite",
+    "artifacts", "firmware", "program-revisions", "program-packages",
+    "sessions", "evidence", "firmware-imports", "references", "flash-cache",
+)
 DEFAULT_MAX_SESSIONS = 12
 DEFAULT_MAX_PER_DEVICE = 8
 TAB5_ESP32SIM_I2S0_FLASH_SHA256S = frozenset({
@@ -13021,8 +13031,11 @@ class DeviceService:
         namespace_cold_recovery_receipt: Path | None = None,
     ):
         self.state_dir = Path(state_dir)
+        worker_state_path = Path(worker_state_path or os.environ.get("M5_WORKER_STATE_PATH")
+                                 or self.state_dir / "worker.json")
+        self._validate_worker_state_path(worker_state_path)
         self.state_dir.mkdir(parents=True, exist_ok=True)
-        self._state_dir_lock = (self.state_dir / ".device-service.lock").open("a")
+        self._state_dir_lock = (self.state_dir / SERVICE_STATE_LOCK).open("a")
         try:
             fcntl.flock(self._state_dir_lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BaseException as error:
@@ -13045,6 +13058,43 @@ class DeviceService:
         except BaseException:
             self._state_dir_lock.close()
             raise
+
+    def _validate_worker_state_path(self, worker_state_path: Path) -> None:
+        def existing_inode(path: Path) -> tuple[int, int] | None:
+            try:
+                info = path.stat()
+            except (FileNotFoundError, NotADirectoryError):
+                return None
+            return info.st_dev, info.st_ino
+
+        state_dir = self.state_dir.resolve()
+        reserved = [state_dir / name for name in RESERVED_SERVICE_STATE]
+        reserved += [
+            state_dir / f"{name}-{suffix}"
+            for name in ("observations.sqlite", "preview-state.sqlite")
+            for suffix in ("journal", "shm", "wal")
+        ]
+        # Check both the entry that replace() would write and its resolved target.
+        # Reserve case variants as well on case-insensitive volumes.
+        protected = {Path(str(path).casefold()) for entry in reserved for path in (entry, entry.resolve())}
+        reserved_inodes = {existing_inode(entry) for entry in reserved} - {None}
+        state_key = Path(str(state_dir).casefold())
+        for kind, entry in (("worker state file", worker_state_path),
+                            ("worker lock file", WorkerRegistry.lock_path_for(worker_state_path))):
+            targets = (entry.parent.resolve() / entry.name, entry.resolve())
+            overlaps = any(
+                key.name == SERVICE_STATE_LOCK
+                or key == state_key
+                or any(key.is_relative_to(root) for root in protected)
+                or (key.parent == state_key and key.name.startswith(".workbench-instance-id."))
+                for key in (Path(str(path).casefold()) for path in targets)
+            )
+            if overlaps or existing_inode(entry) in reserved_inodes:
+                raise ServiceError(
+                    "worker_state_path_conflict",
+                    f"{kind} conflicts with a reserved Device Service path; choose a different --worker-state",
+                    400,
+                )
 
     def _initialize_state(
         self, *, max_sessions, max_per_device, max_program_revisions, max_program_packages,
@@ -13151,13 +13201,7 @@ class DeviceService:
             ),
         }
         self.worker = WorkerRegistry(
-            worker_state_path
-            or Path(
-                os.environ.get(
-                    "M5_WORKER_STATE_PATH",
-                    str(self.state_dir / "worker.json"),
-                )
-            ),
+            worker_state_path,
             worker_id=worker_id or os.environ.get("M5_WORKER_ID") or None,
             heartbeat_interval=heartbeat_interval,
             stale_after=stale_after,
