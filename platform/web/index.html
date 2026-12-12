@@ -662,18 +662,24 @@ print("Hello, UIFlow!")
             <p>会话使用独立的虚拟接入点，支持 DHCP 和 DNS。符合条件的官方 UIFlow2 固件可访问指定云端地址。</p>
           </div>
           <div id="unitAssemblyPanel"></div>
-          <form id="chainPanel" hidden>
-            <label for="chainAccessory">Chain Captain · UART</label>
-            <select id="chainAccessory">
+          <form class="unit-port-group chain-panel" id="chainPanel" aria-labelledby="chainHeading" data-unit-bus="uart" hidden>
+            <h3 class="unit-port-heading" id="chainHeading">
+              <span class="unit-port-mark" aria-hidden="true"></span><strong>Chain Captain</strong>
+              <small class="unit-connection-status">UART</small>
+            </h3>
+            <label class="public-label" for="chainAccessory">配件</label>
+            <select class="public-field" id="chainAccessory">
               <option value="encoder">Chain Encoder</option>
               <option value="joystick">Chain Joystick</option>
               <option value="key">Chain Key</option>
               <option value="angle">Chain Angle</option>
               <option value="tof">Chain ToF</option>
             </select>
-            <div id="chainFields"></div>
-            <button type="submit" id="chainSend" disabled>发送配件输入</button>
-            <output id="chainStatus" aria-live="polite"></output>
+            <p class="unit-state-message" id="chainInputNote">此面板无法读取配件状态。数值仅用于发送输入。</p>
+            <div class="chain-fields" id="chainFields" role="group" aria-label="配件输入" aria-describedby="chainInputNote"></div>
+            <p class="unit-state-message" id="chainUnavailable">启动 Chain Captain 固件后可发送配件输入。</p>
+            <button type="submit" class="secondary-button" id="chainSend" disabled>发送配件输入</button>
+            <output class="unit-state-message" id="chainStatus" aria-live="polite"></output>
           </form>
           <button class="share-button" id="shareBtn" type="button">
             <span aria-hidden="true">↗</span> 复制分享链接

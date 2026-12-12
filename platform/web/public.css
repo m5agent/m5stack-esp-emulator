@@ -254,6 +254,32 @@ summary {
 .public-field::placeholder {
   color: var(--m5-ink-muted);
 }
+.chain-panel[data-unit-bus='uart'] {
+  --unit-port-color: var(--m5-blue-deep);
+  margin-block: var(--m5-space-m);
+  padding: var(--m5-space-m);
+}
+.chain-panel .unit-connection-status {
+  border-color: var(--unit-port-color);
+  color: var(--unit-port-color);
+}
+.chain-panel .public-label {
+  display: grid;
+  gap: var(--m5-space-xs);
+  min-width: 0;
+  margin: 0;
+}
+.chain-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 4.25rem), 1fr));
+  gap: var(--m5-space-s);
+}
+.chain-fields .public-field {
+  padding-inline: var(--m5-space-s);
+}
+.chain-panel output:empty {
+  display: none;
+}
 .device-search {
   border-color: var(--m5-line);
   background: var(--m5-surface-subtle);

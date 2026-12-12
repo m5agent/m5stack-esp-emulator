@@ -823,7 +823,7 @@ function connectBrowserRadioPair(){
   }
 }
 function status(status, detail, session = state.run?.controller?.current) {
-  $('chainSend').disabled = !chainSession();
+  updateChainControls();
   const labels = {
     loading: '正在加载固件',
     booting: '设备启动中',
@@ -1076,11 +1076,17 @@ function chainSession() {
   return session?.device_id === 'chain-captain' && session.runtime === 'esp32sim' &&
     session.state === 'running';
 }
+function updateChainControls() {
+  const ready = chainSession();
+  $('chainSend').disabled = !ready;
+  $('chainUnavailable').hidden = ready;
+}
 function renderChainFields() {
+  const labels = {count: '计数', delta: '增量', button: '按键', x: 'X', y: 'Y', value: '数值', mm: '距离（mm）'};
   const fields = Object.entries(CHAIN_INPUT_FIELDS[$('chainAccessory').value]);
   $('chainFields').replaceChildren(...fields.map(([name, [min, max]]) => {
-    const label = node('label', 'field-label', name);
-    const input = node('input', 'field');
+    const label = node('label', 'public-label', labels[name] || name);
+    const input = node('input', 'public-field');
     Object.assign(input, {name, type: 'number', min, max, step: 1, value: 0, required: true});
     label.append(input);
     return label;
@@ -1088,7 +1094,7 @@ function renderChainFields() {
 }
 function updateCapability() {
   $('chainPanel').hidden = state.selected?.id !== 'chain-captain';
-  $('chainSend').disabled = !chainSession();
+  updateChainControls();
   const device = state.selected,
     mode = $('runtimeMode').value,
     selectedLane = lane(),
