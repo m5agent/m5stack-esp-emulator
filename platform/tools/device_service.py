@@ -32,6 +32,7 @@ import time
 import uuid
 import zipfile
 from frame_presentation import FramePresentation, bind_presentation, presentation_from_controller
+from collections import Counter
 from contextlib import contextmanager, nullcontext
 from dataclasses import replace
 from datetime import datetime, timezone
@@ -9926,6 +9927,15 @@ class DeviceSession:
             ).encode()
             files["nvs/summary.json"] = nvs_bytes
             manifest["nvs"] = self.nvs_info
+        if "network" in include and serial_read_allowed:
+            egress_events = [
+                event for event in manifest["timeline"]
+                if event.get("event") in {"tcp_egress", "tcp_egress_summary", "tcp_egress_flush_failed"}
+            ]
+            if egress_events:
+                files["network/tcp-egress.json"] = (
+                    json.dumps({"events": egress_events}, ensure_ascii=False, indent=2) + "\n"
+                ).encode()
         network_dir = getattr(self, "network_dir", None)
         if isinstance(network_dir, Path) and network_dir.is_dir():
             for name, path in (
@@ -11619,6 +11629,8 @@ class Esp32SimDeviceSession(DeviceSession):
         self.board = board or self.service._esp32sim_board(self.spec.id)
         self._audio_metadata = self.dir / "esp32sim-audio.json"
         self._flash_readback = self.dir / "esp32sim-flash-readback.bin"
+        self._tcp_egress_path = self.dir / "tcp-egress.json"
+        self._tcp_egress_stop_checked = False
 
     def _session_record(self):
         record = super()._session_record()
@@ -11634,7 +11646,83 @@ class Esp32SimDeviceSession(DeviceSession):
         identity = (self.flash_info or {}).get("runtime_identity") or {}
         return name in identity.get("service_features", ())
 
+    def visible_events(self):
+        events = super().visible_events()
+        if not self._runtime_permission_allowed("serial.read"):
+            return [event for event in events if event.get("event") != "tcp_egress_flush_failed"]
+        audit = self._read_wifi_peer_receipt(self._tcp_egress_path)
+        summary = audit.get("summary")
+        failure = next((event for event in reversed(events) if event.get("event") == "tcp_egress_flush_failed"), None)
+        if failure is not None:
+            summary = {
+                **(summary or {}), "event": "tcp_egress_summary", "at": failure["at"],
+                "complete": False, "reason": failure["reason"],
+            }
+        if summary is not None:
+            events.extend(audit.get("attempts", []))
+            events.append(summary)
+            events.sort(key=lambda event: event.get("at", ""))
+        return events
+
+    def _has_tcp_egress_audit(self):
+        return (self.network_config.get("profile") == "esp32sim-sta"
+                and self.network_config.get("mode") in {"allowlist", "restricted"}
+                and self._supports_service_feature(esp32sim.TCP_EGRESS_AUDIT_FEATURE))
+
+    def _request_tcp_egress_flush(self):
+        control = self.control
+        if control is None or control.closed:
+            raise ServiceError("runtime_control_closed", "esp32sim control socket is closed", 503)
+        control.request(esp32sim.TCP_EGRESS_FLUSH_FEATURE)
+
+    def _flush_tcp_egress_on_stop(self):
+        if self._tcp_egress_stop_checked or not self._has_tcp_egress_audit():
+            return
+        try:
+            if not self._supports_service_feature(esp32sim.TCP_EGRESS_FLUSH_FEATURE):
+                raise ServiceError("runtime_flush_unsupported", "esp32sim cannot flush the egress audit", 503)
+            self._request_tcp_egress_flush()
+        except ServiceError as error:
+            self._record_event("tcp_egress_flush_failed", reason=error.code)
+        self._tcp_egress_stop_checked = True
+
+    def evidence_bundle(self, include=None, *, elf_artifact_id=None, audio_window=None):
+        if (self.state in {"booting", "running"} and self.control is not None
+                and not self.control.closed and self._has_tcp_egress_audit()
+                and self._supports_service_feature(esp32sim.TCP_EGRESS_FLUSH_FEATURE)
+                and self._runtime_permission_allowed("serial.read")):
+            self._request_tcp_egress_flush()
+        return super().evidence_bundle(include, elf_artifact_id=elf_artifact_id, audio_window=audio_window)
+
+    def _receive_tcp_egress(self, message):
+        if not self._has_tcp_egress_audit():
+            return
+        parsed = esp32sim.parse_tcp_egress_audit(message)
+        if parsed is None:
+            return
+        counts, rows = parsed
+        audit = self._read_wifi_peer_receipt(self._tcp_egress_path)
+        attempts = audit.get("attempts", [])
+        retained = Counter(event["decision"] for event in attempts)
+        previous = audit.get("summary", {})
+        batch = Counter(row["decision"] for row in rows)
+        if any(count < previous.get(decision, 0)
+               or retained[decision] + batch[decision] > min(count, esp32sim.TCP_EGRESS_SAMPLE_LIMIT)
+               for decision, count in counts.items()):
+            return
+        at = iso_now()
+        attempts.extend({"at": at, "event": "tcp_egress", **row} for row in rows)
+        summary = {"at": at, "event": "tcp_egress_summary", **counts, "omitted": {
+            decision: count - retained[decision] - batch[decision] for decision, count in counts.items()
+        }}
+        # The runtime reader writes separately from lifecycle events. Callers
+        # waiting on an ordered runtime reply may hold the lifecycle lock.
+        atomic_write_json(self._tcp_egress_path, {"attempts": attempts, "summary": summary})
+
     def _receive_text(self, message):
+        if message.get("t") == "tcp-egress":
+            self._receive_tcp_egress(message)
+            return
         if message.get("t") == "cloud-egress":
             cloud = self.network_config.get("cloud_egress", {})
             state = cloud.get("state")
@@ -12042,6 +12130,10 @@ class Esp32SimDeviceSession(DeviceSession):
             stream.write(data)
 
     def _terminate_runtime(self):
+        # This also runs when the process exits and closes the control socket
+        # before an explicit stop. Historical sessions have already finished.
+        if self.state not in {"stopped", "failed"}:
+            self._flush_tcp_egress_on_stop()
         medium = self._radio_slot.medium if self._radio_slot else None
         process = self._proc
         if medium:
@@ -12176,6 +12268,7 @@ class Esp32SimDeviceSession(DeviceSession):
                         except ServiceError:
                             pass
                     self._flash_readback.unlink(missing_ok=True)
+                    self._flush_tcp_egress_on_stop()
                     self.control.request("flash-stop", allow_disconnect=True)
                     if self._proc.wait(timeout=3) != 0:
                         raise ServiceError("flash_export_failed", "esp32sim did not exit cleanly after Flash export", 502)

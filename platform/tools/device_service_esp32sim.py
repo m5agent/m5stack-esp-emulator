@@ -49,6 +49,14 @@ CARDPUTER_SOFTAP_DEVICE = "cardputer-adv"
 DUAL_KMETER_BOARD = "m5stack-cores3+dual-kmeter"
 DUAL_KMETER_PATH = "/board/dual-kmeter"
 CLOUD_EGRESS_FEATURE = "net-allowlist-measured-flash"
+TCP_EGRESS_AUDIT_FEATURE = "tcp-egress-audit"
+TCP_EGRESS_FLUSH_FEATURE = "tcp-egress-flush"
+TCP_EGRESS_SAMPLE_LIMIT = 32
+TCP_EGRESS_REASONS = {
+    "allowed": {"allowlisted_tuple"},
+    "denied": {"tuple_not_allowlisted", "restricted_network", "executable_flash_modified"},
+}
+TCP_EGRESS_DNS_NAME = re.compile(r"[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63})+")
 C61_STATION_FEATURE = "c61-wifi-sta"
 CLOUD_EGRESS_POLICY = Path(__file__).with_name("uiflow-cloud-egress.json")
 MAX_CLOUD_GRANTS = 32
@@ -369,6 +377,40 @@ def validate_memory(board, data, psram):
 
 def cloud_egress_enabled(features):
     return CLOUD_EGRESS_FEATURE in features and os.environ.get("M5_ESP32SIM_UIFLOW_CLOUD", "1") == "1"
+
+
+def parse_tcp_egress_audit(message):
+    """Read metadata only from the private runtime channel."""
+    counts = {decision: message.get(decision) for decision in TCP_EGRESS_REASONS}
+    rows = message.get("attempts")
+    if (not all(type(value) is int and 0 <= value < 2**63 for value in counts.values())
+            or not isinstance(rows, list) or len(rows) > 2 * TCP_EGRESS_SAMPLE_LIMIT):
+        return None
+    attempts = []
+    for row in rows:
+        if not isinstance(row, dict):
+            return None
+        decision, reason = row.get("decision"), row.get("reason")
+        port, guest_us = row.get("dest_port"), row.get("guest_us")
+        ip, names = row.get("dest_ip"), row.get("dns_names")
+        if (not isinstance(decision, str) or not isinstance(reason, str)
+                or reason not in TCP_EGRESS_REASONS.get(decision, ())
+                or type(port) is not int or not 0 <= port <= 65535
+                or type(guest_us) is not int or not 0 <= guest_us < 2**63
+                or not isinstance(ip, str) or len(ip) > 15
+                or not isinstance(names, list) or len(names) > 4
+                or not all(isinstance(name, str) and len(name) <= 253
+                           and TCP_EGRESS_DNS_NAME.fullmatch(name) for name in names)):
+            return None
+        try:
+            address = str(ipaddress.IPv4Address(ip))
+        except ipaddress.AddressValueError:
+            return None
+        attempts.append({
+            "guest_us": guest_us, "dest_ip": address, "dest_port": port,
+            "dns_names": names, "decision": decision, "reason": reason,
+        })
+    return counts, attempts
 
 
 def _cloud_egress_policy():
@@ -1327,7 +1369,7 @@ class Control:
     def request(self, op, args=(), *, allow_disconnect=False):
         # Frame observation can wait as long as the native transport stays open.
         reply_timeout = self.IDLE_TIMEOUT_SECONDS if op == "frame" else 10
-        if op == "guest-progress":
+        if op in {"guest-progress", TCP_EGRESS_FLUSH_FEATURE}:
             reply_timeout = 1
         deadline = time.monotonic() + reply_timeout
         with self.condition:
@@ -1348,6 +1390,9 @@ class Control:
             if reply is None:
                 if allow_disconnect and self.closed:
                     return None
+                if op == TCP_EGRESS_FLUSH_FEATURE:
+                    code = "runtime_control_closed" if self.closed else "runtime_control_timeout"
+                    raise ServiceError(code, "esp32sim did not acknowledge the egress audit flush", 503)
                 raise ServiceError("runtime_control_unavailable", f"esp32sim gave no {op} reply", 503)
             if isinstance(reply, dict) and not reply.get("ok"):
                 if op == "frame":

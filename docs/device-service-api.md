@@ -313,6 +313,33 @@ overrides it must carry the release digests it trusts. That registry accepts
 an ordered `resolver_https` array or a legacy single URL. Linux uses `ip` from
 iproute2 to check that resolved addresses are reachable through a gateway.
 
+Restricted and allowlisted native STA sessions with the `tcp-egress-audit`
+runtime feature expose `tcp_egress` events through `GET /sessions/{id}/events`.
+Each sample includes the host receipt time, the radio's guest-relative
+`guest_us` at SYN, the destination IPv4 address and port, and a policy decision
+and reason. An allowed decision means the tuple passed policy. It does not
+guarantee a host connection or a response. `dns_names` lists up to four
+recent A-record associations. Several names can share one address, including
+the simulated DNS address used for unlisted names. An IP literal can have
+no associated name. The trace records SYN retransmissions as separate
+observations.
+
+The first 32 allowed and first 32 denied SYNs retain detail per session.
+`tcp_egress_summary` gives cumulative observed and omitted counts per decision.
+Updates after the sample budget are coalesced to at most one per second.
+When the pinned runtime supports `tcp-egress-flush`, an authorized evidence
+export and normal stop request an ordered flush before taking their snapshots.
+The service waits up to one second for the runtime's reply. If the read fails,
+evidence generation returns the control error. Stop continues teardown and
+retains a `tcp_egress_flush_failed` reason if the runtime never acknowledges,
+including if the control socket already closed. The final summary then carries
+`complete: false` and the reason. Any retained counts are the last available
+observation. If no counts reached the service, the summary omits them.
+Events require `serial.read` and appear in the session evidence manifest.
+Request `include=manifest,network` to also get `network/tcp-egress.json`.
+These records contain connection metadata only. They contain no URL paths,
+headers, packet bodies or payload capture.
+
 To extend `official_images`, start from the board's official M5Burner
 release, the pinned [firmware archive metadata](https://github.com/m5agent/m5stack-firmware-archive/tree/9803a2ebb182082470cf9bc8485822e93bfd5a8e/devices),
 or an existing service pin in `CLOUD_REFERENCE_SHA256`. Verify the original
