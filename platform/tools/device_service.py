@@ -9,6 +9,7 @@ warning.
 """
 from __future__ import annotations
 
+import fcntl
 import hashlib
 import hmac
 import io
@@ -13021,6 +13022,36 @@ class DeviceService:
     ):
         self.state_dir = Path(state_dir)
         self.state_dir.mkdir(parents=True, exist_ok=True)
+        self._state_dir_lock = (self.state_dir / ".device-service.lock").open("a")
+        try:
+            fcntl.flock(self._state_dir_lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BaseException as error:
+            self._state_dir_lock.close()
+            if isinstance(error, BlockingIOError):
+                raise ServiceError(
+                    "device_service_state_locked", "another Device Service owns this state directory", 409,
+                ) from error
+            raise
+        try:
+            self._initialize_state(
+                max_sessions=max_sessions, max_per_device=max_per_device,
+                max_program_revisions=max_program_revisions, max_program_packages=max_program_packages,
+                default_ttl=default_ttl, api_token=api_token, previous_api_token=previous_api_token,
+                flash_preparer=flash_preparer, storage_policy=storage_policy, worker_id=worker_id,
+                worker_state_path=worker_state_path, worker_heartbeat_interval=worker_heartbeat_interval,
+                worker_stale_after=worker_stale_after, runtime_acl=runtime_acl,
+                namespace_cold_recovery_receipt=namespace_cold_recovery_receipt,
+            )
+        except BaseException:
+            self._state_dir_lock.close()
+            raise
+
+    def _initialize_state(
+        self, *, max_sessions, max_per_device, max_program_revisions, max_program_packages,
+        default_ttl, api_token, previous_api_token, flash_preparer, storage_policy, worker_id,
+        worker_state_path, worker_heartbeat_interval, worker_stale_after, runtime_acl,
+        namespace_cold_recovery_receipt,
+    ):
         self.gateway_cold_recovery = (
             GatewayColdRecoveryReceipt.from_file(namespace_cold_recovery_receipt, self.state_dir)
             if namespace_cold_recovery_receipt is not None else None
@@ -13169,19 +13200,21 @@ class DeviceService:
                     # from the display journal, nor labelled a firmware failure.
                     self._observations.record({**record, "state": "unknown", "interrupted": True,
                                                "purged": not (self.state_dir / "sessions" / record["session_id"]).exists()})
-        except Exception:
+            self._stop = threading.Event()
+            self._shutdown_lock = threading.Lock()
+            self._shutdown_thread: threading.Thread | None = None
+            self._worker_closed = False
+            self._janitor = threading.Thread(
+                target=self._janitor_loop,
+                name="m5-session-janitor",
+                daemon=True,
+            )
+            self._janitor.start()
+        except BaseException:
             self.worker.close()
+            if hasattr(self, "_observations"):
+                self._observations.close()
             raise
-        self._stop = threading.Event()
-        self._shutdown_lock = threading.Lock()
-        self._shutdown_thread: threading.Thread | None = None
-        self._worker_closed = False
-        self._janitor = threading.Thread(
-            target=self._janitor_loop,
-            name="m5-session-janitor",
-            daemon=True,
-        )
-        self._janitor.start()
 
     def _load_session_idempotency(self) -> dict[str, dict[str, Any]]:
         path = self._session_idempotency_path
@@ -17212,6 +17245,16 @@ class DeviceService:
                 except Exception:
                     pass
 
+    def _close_state(self) -> None:
+        self.worker.close()
+        observations = getattr(self, "_observations", None)
+        if observations is not None:
+            observations.close()
+        state_dir_lock = getattr(self, "_state_dir_lock", None)
+        if state_dir_lock is not None:
+            state_dir_lock.close()
+        self._worker_closed = True
+
     def _finish_shutdown(self, sessions: list[DeviceSession]) -> None:
         # Cache pruning can already be in flight when _stop is set. Keep the
         # registry ownership until the old janitor can no longer mutate state.
@@ -17231,11 +17274,7 @@ class DeviceService:
                 time.sleep(0.05)
         with self._shutdown_lock:
             if not self._worker_closed:
-                self.worker.close()
-                observations = getattr(self, "_observations", None)
-                if observations is not None:
-                    observations.close()
-                self._worker_closed = True
+                self._close_state()
 
     def close_all(self) -> dict:
         self._stop.set()
@@ -17266,11 +17305,7 @@ class DeviceService:
         with self._shutdown_lock:
             if not pending and not self._janitor.is_alive() and not self.worker.snapshot().get("active_lease_count", 0):
                 if not self._worker_closed:
-                    self.worker.close()
-                    observations = getattr(self, "_observations", None)
-                    if observations is not None:
-                        observations.close()
-                    self._worker_closed = True
+                    self._close_state()
                 return {"state": "stopped", "pending_sessions": []}
             if self._shutdown_thread is None:
                 # Interpreter shutdown must wait for the transaction owner.

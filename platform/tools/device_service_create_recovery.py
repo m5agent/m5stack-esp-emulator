@@ -57,11 +57,17 @@ def workbench_identity(key: Any, owner: str | None) -> tuple[str, int] | None:
 
 
 def workbench_instance_id(path: Path) -> str:
-    """Read or initialize the ID while the worker holds the state-directory lock."""
+    """Read or initialize the ID while the service holds the state-directory lock."""
     temporary = None
     try:
         if path.is_symlink():
             raise ValueError("instance id cannot be a symlink")
+        prefix = f".{path.name}."
+        # Limit cleanup to the eight-character suffix used by NamedTemporaryFile.
+        for stale in path.parent.glob(prefix + "????????"):
+            suffix = stale.name.removeprefix(prefix)
+            if re.fullmatch(r"[a-z0-9_]{8}", suffix) and not stale.is_symlink() and stale.is_file():
+                stale.unlink(missing_ok=True)
         try:
             value = path.read_text(encoding="ascii").strip()
         except (FileNotFoundError, UnicodeDecodeError):
@@ -70,7 +76,7 @@ def workbench_instance_id(path: Path) -> str:
             return value
         value = uuid4().hex
         with tempfile.NamedTemporaryFile(mode="w", encoding="ascii", dir=path.parent,
-                                         prefix=f".{path.name}.", delete=False) as target:
+                                         prefix=prefix, delete=False) as target:
             temporary = Path(target.name)
             target.write(value + "\n")
             target.flush()

@@ -468,6 +468,14 @@ class ServePeripheralApiTests(unittest.TestCase):
         self.assertEqual(port["pins"], {"yellow": 2, "white": 1})
         self.assertEqual(port["visual_port"], "grove")
 
+    def test_unit_inventory_for_catalog_device_without_unit_host(self):
+        payload = self.get_json("/api/v1/units?device_id=chain-captain")
+        self.assertEqual((payload["units"], payload["hosts"]), ([], []))
+        with self.assertRaises(HTTPError) as missing:
+            self.get_json("/api/v1/units?device_id=not-a-catalog-device")
+        self.assertEqual(missing.exception.code, 404)
+        self.assertEqual(json.load(missing.exception)["error"]["code"], "unknown_device")
+
     def test_runtime_devices_have_unit_host_discovery_or_an_explicit_exception(self):
         catalog = json.loads((ROOT / "devices/catalog.source.json").read_text())
         qemu_browser = json.loads((ROOT / "platform/web/qemu-browser-profiles.json").read_text())

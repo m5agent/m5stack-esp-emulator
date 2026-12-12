@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from device_service_audio import UNIT_AUDIO_MAX_TRACKS
+from device_service_specs import DEVICE_CATALOG
 
 ROOT = Path(__file__).resolve().parents[2]
 UNIT_ROOT = ROOT / "platform/units"
@@ -392,14 +393,17 @@ class UnitRegistry:
         return row
 
     def inventory(self, device_id: str | None = None) -> dict:
-        if device_id is not None and device_id not in self.hosts:
+        host = self.hosts.get(device_id)
+        if device_id is not None and host is None and not any(
+            row["id"] == device_id for row in _load(DEVICE_CATALOG)["devices"]
+        ):
             raise UnitError("unknown_device", f"unknown host: {device_id}", 404)
-        units = [self.unit(unit_id) for unit_id in self.units]
-        if device_id is not None:
+        units = [self.unit(unit_id) for unit_id in self.units] if device_id is None or host else []
+        if host is not None:
             for unit in units:
                 runtime = "esp32sim"
                 ports = []
-                for port in self.hosts[device_id]["ports"]:
+                for port in host["ports"]:
                     admission = {"port_id": port["id"], "admitted": False, "runtime": runtime}
                     try:
                         self.attachments(device_id, runtime, [{
@@ -420,7 +424,7 @@ class UnitRegistry:
             "schema_version": 1,
             "units": units,
             "hosts": copy.deepcopy(
-                [self.hosts[device_id]] if device_id else list(self.hosts.values())
+                list(self.hosts.values()) if device_id is None else [host] if host else []
             ),
             "contract": "one session, one guest, controller-backed Unit state",
         }

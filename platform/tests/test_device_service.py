@@ -697,6 +697,7 @@ workbench_instance_id(Path(sys.argv[2]))
             )
             self.assertEqual(child.returncode, -signal.SIGKILL, child.stderr)
             self.assertFalse(instance_file.exists())
+            self.assertEqual(len(list(state.glob(".workbench-instance-id.*"))), 1)
             for incomplete in (None, b"", b"\xff"):
                 with self.subTest(incomplete=incomplete):
                     if incomplete is not None:
@@ -706,9 +707,7 @@ workbench_instance_id(Path(sys.argv[2]))
                         identity = service.workbench_instance_id
                         self.assertRegex(identity, r"^[0-9a-f]{32}$")
                         self.assertEqual(instance_file.read_text(), identity + "\n")
-                        with self.assertRaises(ServiceError) as contender:
-                            DeviceService(state_dir=state)
-                        self.assertEqual(contender.exception.code, "worker_state_locked")
+                        self.assertEqual(list(state.glob(".workbench-instance-id.*")), [])
                     finally:
                         service.close_all()
                     restarted = DeviceService(state_dir=state)
@@ -716,6 +715,46 @@ workbench_instance_id(Path(sys.argv[2]))
                         self.assertEqual(restarted.workbench_instance_id, identity)
                     finally:
                         restarted.close_all()
+
+    def test_state_directory_lock_fences_processes_with_distinct_worker_files(self):
+        child_code = """
+import sys, time
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+from device_service import DeviceService
+
+state = Path(sys.argv[2])
+service = DeviceService(state_dir=state, worker_state_path=state / "first-worker.json")
+(state / "started").touch()
+time.sleep(30)
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            state = Path(directory)
+            with subprocess.Popen(
+                [sys.executable, "-c", child_code, str(ROOT / "platform/tools"), directory],
+                stderr=subprocess.PIPE, text=True,
+            ) as owner:
+                try:
+                    deadline = time.monotonic() + 10
+                    while not (state / "started").exists():
+                        if owner.poll() is not None or time.monotonic() >= deadline:
+                            self.fail("first Device Service did not start")
+                        time.sleep(0.01)
+                    identity = (state / "workbench-instance-id").read_text().strip()
+                    worker_path = state / "second-worker.json"
+                    with self.assertRaises(ServiceError) as contender:
+                        DeviceService(state_dir=state, worker_state_path=worker_path)
+                    self.assertEqual(contender.exception.code, "device_service_state_locked")
+                    self.assertFalse(worker_path.exists())
+                finally:
+                    owner.kill()
+                    owner.wait(timeout=5)
+            self.assertEqual(owner.returncode, -signal.SIGKILL)
+            restarted = DeviceService(state_dir=state, worker_state_path=worker_path)
+            try:
+                self.assertEqual(restarted.workbench_instance_id, identity)
+            finally:
+                restarted.close_all()
 
     def test_workbench_unbound_and_legacy_future_keys_are_fenced(self):
         service = self.service
@@ -7561,8 +7600,7 @@ workbench_instance_id(Path(sys.argv[2]))
         old_service._stop.set()
         old_service._janitor.join(timeout=5)
         self.assertFalse(old_service._janitor.is_alive())
-        old_service.worker.close()
-        old_service._observations.close()
+        old_service._close_state()
         with (
             mock.patch("device_service.namespace_runtime_scope", return_value=live_scope),
             mock.patch("device_service.stop_namespace_supervisor") as stop_supervisor,
@@ -7802,7 +7840,7 @@ workbench_instance_id(Path(sys.argv[2]))
         self.service._stop.set()
         self.service._janitor.join(timeout=5)
         self.assertFalse(self.service._janitor.is_alive())
-        self.service.worker.close()
+        self.service._close_state()
         fake_qmp = mock.MagicMock()
         fake_qmp.cmd.side_effect = lambda command, **arguments: (
             {"return": {"status": "suspended"}}

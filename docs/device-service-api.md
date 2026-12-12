@@ -1108,8 +1108,10 @@ Local worker identity and heartbeat can be controlled with:
 | `M5_WORKER_TLS_CLIENT_CERT` | unset | worker client certificate; requires `M5_WORKER_TLS_CLIENT_KEY` |
 | `M5_WORKER_TLS_CLIENT_KEY` | unset | worker client private key; requires `M5_WORKER_TLS_CLIENT_CERT` |
 
-Only one live service process may own a worker state directory. A second
-process fails closed with `409 worker_state_locked`.
+Only one live Device Service may own a service state directory. It holds
+`.device-service.lock` from startup through shutdown, independent of
+`--worker-state`. A second process exits with `device_service_state_locked`.
+The worker registry also retains its own lock for the selected worker state file.
 
 The janitor never deletes provisioning, flashing, booting or running sessions.
 Manual inspection and pruning are available through:

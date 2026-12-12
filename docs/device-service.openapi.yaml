@@ -814,6 +814,8 @@ paths:
             With device_id, every Unit also contains host_admission for
             standalone esp32sim placement with default inputs, including
             admitted, port_ids and per-port structured rejection reasons.
+            Catalog devices without registered Unit host wiring return empty
+            units and hosts lists. Unknown device IDs return 404.
             Topology and requested initial values are revalidated at creation.
           content:
             application/json:
