@@ -1309,6 +1309,24 @@ Live namespace-managed, Tab5 and cross-host companion re-attachment plus a
 continuous external evidence stream remain `NOT RUN`.
 [Cold recovery validation](validation-ledger.md#可信停机回执与同原版重试).
 
+#### Recover a workbench session after reload
+
+`GET /devices` advertises `workbench_create_recovery: workbench-v1`. A
+workbench create uses `workbench-v1:<unix expiry>:<32 lowercase hex nonce>` as
+its idempotency key. Persist the original key and service origin before
+dispatch. The expiry limits creation and replay. The session keeps its usual
+lease expiry. The create binding is scoped to the control bearer, including
+during bearer rotation. On a tokenless service the random key is the
+per-attempt recovery capability. Keep it private.
+
+`POST /sessions/reconcile-create` accepts `{"idempotency_key":"<workbench key>"}`.
+The same owner can resolve and seal the original attempt under the allocation
+lock. A bound receipt identifies the session to verify and stop with the
+ordinary lifecycle. An unbound receipt fences a late create. A mismatched
+control bearer cannot recover the original binding. Expired unbound keys can
+also confirm absence on the original service because they can no longer
+allocate. The workbench blocks new runs until cleanup is confirmed.
+
 ### Remote worker directory MVP
 
 The service persists remote-worker enrollment under

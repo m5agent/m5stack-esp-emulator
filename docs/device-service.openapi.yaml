@@ -2113,39 +2113,50 @@ paths:
                     type: boolean
   /sessions/reconcile-create:
     post:
-      summary: Resolve and seal a Reviewer session create
+      summary: Resolve and seal a Reviewer or workbench session create
       description: >-
-        Requires configured Bearer control authentication. Resolve only the
-        exact review-v1 attempt and persist a seal under the session allocation
-        lock. This operation never creates or stops a session. A retained
-        record can be returned after expiry. An expired key with no retained
-        record returns 410 because it cannot prove a past create was absent.
+        Resolve the exact attempt and persist a seal under the session allocation
+        lock. Reviewer requests require configured Bearer control authentication.
+        Workbench requests require the original control bearer when configured.
+        This operation never creates or stops a session. A retained record can
+        be returned after expiry. An expired Reviewer key with no retained
+        record returns 410. An expired workbench key without a retained binding
+        can no longer allocate on the original service.
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              type: object
-              additionalProperties: false
-              required: [key_sha256, request_sha256, expires_at, nonce]
-              properties:
-                key_sha256:
-                  type: string
-                  pattern: "^[0-9a-f]{64}$"
-                  description: SHA-256 of the reconstructed review-v1 key.
-                request_sha256:
-                  type: string
-                  pattern: "^[0-9a-f]{64}$"
-                  description: SHA-256 of the original compact JSON request body with sorted keys, UTF-8, unescaped Unicode and no idempotency_key.
-                expires_at:
-                  type: integer
-                  minimum: 1
-                  maximum: 9999999999
-                  description: Unix seconds in the original key, at most 600 seconds in the future.
-                nonce:
-                  type: string
-                  pattern: "^[0-9a-f]{32}$"
-                  description: Original key suffix, used to verify expiry and never persisted on the worker.
+              oneOf:
+                - type: object
+                  additionalProperties: false
+                  required: [key_sha256, request_sha256, expires_at, nonce]
+                  properties:
+                    key_sha256:
+                      type: string
+                      pattern: "^[0-9a-f]{64}$"
+                      description: SHA-256 of the reconstructed review-v1 key.
+                    request_sha256:
+                      type: string
+                      pattern: "^[0-9a-f]{64}$"
+                      description: SHA-256 of the original compact JSON request body with sorted keys, UTF-8, unescaped Unicode and no idempotency_key.
+                    expires_at:
+                      type: integer
+                      minimum: 1
+                      maximum: 9999999999
+                      description: Unix seconds in the original key, at most 600 seconds in the future.
+                    nonce:
+                      type: string
+                      pattern: "^[0-9a-f]{32}$"
+                      description: Original key suffix, used to verify expiry and never persisted on the worker.
+                - type: object
+                  additionalProperties: false
+                  required: [idempotency_key]
+                  properties:
+                    idempotency_key:
+                      type: string
+                      pattern: "^workbench-v1:[1-9][0-9]{0,9}:[a-f0-9]{32}$"
+                      description: Original private workbench create key, bound to the same control bearer.
       responses:
         "200":
           description: Bound session or sealed pre-allocation cancellation
@@ -4223,6 +4234,9 @@ components:
           type: string
         api_version:
           type: string
+        workbench_create_recovery:
+          type: string
+          enum: [workbench-v1]
         network_enabled:
           type: boolean
         tab5_enabled:

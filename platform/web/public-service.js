@@ -1,8 +1,18 @@
 import { normalizeServiceUrl } from './public-config.js';
 import { FirmwareUploadClient } from './firmware-upload.js';
+import { sha256Bytes } from './sha256.js';
+
+const uploadCheckpoints = new Map();
+const UPLOAD_CHECKPOINT_KEY = 'm5-workbench-upload-v1';
+
+export function serviceOwnerFingerprint(token) {
+  return sha256Bytes(new TextEncoder().encode(token));
+}
 
 export function isServiceUnavailable(error) {
-  return ['service_unreachable', 'service_deadline', 'create_receipt_timeout', 'native_program_timeout'].includes(error?.code);
+  return [502, 503, 504].includes(error?.status)
+    || ['service_unreachable', 'service_deadline', 'invalid_service_response',
+      'create_receipt_timeout', 'native_program_timeout'].includes(error?.code);
 }
 
 function unreachable(cause) {
@@ -15,14 +25,20 @@ async function withDeadline(operation, {signal, timeoutMs, label}) {
   requestSignal.throwIfAborted();
   let timer;
   try {
+    let refresh;
     const timeout = new Promise((_, reject) => {
-      timer = setTimeout(() => {
+      refresh = () => {
+        clearTimeout(timer);
+        if (requestSignal.aborted) return;
+        timer = setTimeout(() => {
         const error = Object.assign(new Error(`${label}超时，请重新连接设备服务。`), {code: 'service_deadline'});
         reject(error);
         deadline.abort(error);
-      }, timeoutMs);
+        }, timeoutMs);
+      };
+      refresh();
     });
-    return await Promise.race([operation(requestSignal), timeout]);
+    return await Promise.race([operation(requestSignal, refresh), timeout]);
   } finally {
     clearTimeout(timer);
   }
@@ -39,12 +55,14 @@ export function deviceIdentityCapability(device, runtime = device?.runtime) {
 // This client only addresses the explicitly selected service. Firmware URLs are
 // downloaded separately without credentials; they are never server fetch targets.
 export class PublicDeviceService {
-  constructor(url, {token = '', fetchImpl = globalThis.fetch, pageUrl, healthTimeoutMs = 5000, importTimeoutMs = 120000} = {}) {
+  constructor(url, {token = '', fetchImpl = globalThis.fetch, pageUrl, healthTimeoutMs = 5000,
+    uploadIdleTimeoutMs = 60000, importTimeoutMs = 120000} = {}) {
     this.url = normalizeServiceUrl(url, {pageUrl});
     if (!this.url) throw new Error('请先连接仿真服务。');
     this.token = token;
     this.deviceCatalog = [];
     this.healthTimeoutMs = healthTimeoutMs;
+    this.uploadIdleTimeoutMs = uploadIdleTimeoutMs;
     this.importTimeoutMs = importTimeoutMs;
     this.fetchImpl = (...args) => fetchImpl(...args);
     this.uploads = new FirmwareUploadClient({fetchImpl: (path, options) => this.fetch(path, options), tokenProvider: () => this.token});
@@ -98,6 +116,7 @@ export class PublicDeviceService {
     this.deviceCatalog = [];
     const result = await withDeadline(requestSignal => this.request('/api/v1/devices', {...options, signal: requestSignal}),
       {signal, timeoutMs: this.healthTimeoutMs, label: '设备服务检查'});
+    this.workbenchCreateRecovery = result.workbench_create_recovery === 'workbench-v1';
     if (Array.isArray(result.devices)) this.deviceCatalog = structuredClone(result.devices);
     return result;
   }
@@ -110,17 +129,53 @@ export class PublicDeviceService {
   input(id, body, options) { return this.request(`/api/v1/sessions/${encodeURIComponent(id)}/input`, {...options, method: 'POST', body}); }
 
   async importFirmware(file, deviceId, {signal, onProgress} = {}) {
-    const result = await withDeadline(async requestSignal => {
-      const {artifact} = await this.uploads.upload({file, deviceId, signal: requestSignal, onProgress});
-      return this.uploads.importPackage({deviceId, artifactId: artifact.artifact_id, signal: requestSignal});
-    }, {signal, timeoutMs: this.importTimeoutMs, label: '固件上传或导入'}).catch(error => {
-      if (error.code === 'network_error' && error.status === 0) throw unreachable(error);
+    const owner = JSON.stringify([this.url, serviceOwnerFingerprint(this.token), deviceId, file.name, file.size]);
+    let checkpoint = uploadCheckpoints.get(owner);
+    try {
+      const saved = JSON.parse(globalThis.sessionStorage?.getItem(UPLOAD_CHECKPOINT_KEY) || 'null');
+      if (!checkpoint && saved?.owner === owner) checkpoint = saved.checkpoint;
+    } catch {}
+    const save = next => {
+      if (next) uploadCheckpoints.set(owner, next);
+      else uploadCheckpoints.delete(owner);
+      try {
+        if (next) globalThis.sessionStorage?.setItem(UPLOAD_CHECKPOINT_KEY, JSON.stringify({owner, checkpoint:next}));
+        else if (JSON.parse(globalThis.sessionStorage?.getItem(UPLOAD_CHECKPOINT_KEY) || 'null')?.owner === owner)
+          globalThis.sessionStorage?.removeItem(UPLOAD_CHECKPOINT_KEY);
+      } catch {}
+    };
+    const upload = checkpoint => withDeadline((requestSignal, refresh) => {
+      let lastPhase, lastOffset = -1;
+      return this.uploads.upload({file, deviceId, signal:requestSignal, checkpoint, onProgress:event => {
+        if (requestSignal.aborted) return;
+        if (event.phase !== lastPhase || event.processed > lastOffset) refresh();
+        lastPhase = event.phase; lastOffset = event.processed;
+        if (event.upload?.upload_id) save({upload_id:event.upload.upload_id});
+        onProgress?.(event);
+      }});
+    }, {signal, timeoutMs:this.uploadIdleTimeoutMs, label:'固件上传进度'});
+    const transfer = upload(checkpoint).catch(error => {
+      if (!checkpoint || (error?.code !== 'resume_file_mismatch' && error?.status !== 404)) throw error;
+      save(null);
+      return upload(null);
+    });
+    const result = await transfer.then(({artifact}) => withDeadline(
+      requestSignal => this.uploads.importPackage({deviceId, artifactId:artifact.artifact_id, signal:requestSignal}),
+      {signal, timeoutMs:this.importTimeoutMs, label:'固件导入'})).catch(error => {
+      if (error?.code === 'network_error' && error.status === 0) throw unreachable(error);
       throw error;
     });
     if (!result.firmware_id || result.device_id !== deviceId) {
       throw new Error(result.issues?.map(item => item.message || item.code).join('；') || '固件未通过该设备的兼容性检查。');
     }
+    save(null);
     return result;
+  }
+
+  reconcileCreate(idempotencyKey) {
+    return withDeadline(signal => this.request('/api/v1/sessions/reconcile-create',
+      {method:'POST', body:{idempotency_key:idempotencyKey}, signal}),
+    {timeoutMs:this.healthTimeoutMs, label:'会话创建状态查询'});
   }
 
   create({deviceId, firmwareId, uiflowStartup, deviceIdentity, network, units = [], idempotencyKey, signal}) {

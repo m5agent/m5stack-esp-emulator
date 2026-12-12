@@ -577,6 +577,38 @@ class DeviceServiceUnitTests(unittest.TestCase):
             self.assertEqual(sealed.exception.code, "session_create_reconciled")
         self.assertEqual(self.service.worker_status()["active_lease_count"], 0)
 
+    def test_workbench_create_owner_binding_and_seal(self):
+        def key():
+            return f"workbench-v1:{int(time.time()) + 120}:{uuid.uuid4().hex}"
+
+        create = {"device_id": "sticks3", "ttl_seconds": 60, "idempotency_key": key()}
+        lookup = {"idempotency_key": create["idempotency_key"]}
+        absent = {"idempotency_key": key()}
+        expired = {"idempotency_key": f"workbench-v1:{int(time.time()) - 1}:{uuid.uuid4().hex}"}
+        with mock.patch.object(DeviceSession, "start", autospec=True) as start:
+            actual = self.service.create_session(create, _workbench_owner="Bearer first-owner")
+            wrong = self.service.reconcile_session_create(lookup, workbench_owner="Bearer second-owner")
+            self.assertEqual((wrong["state"], wrong["session_id"]), ("not_created", None))
+            bound = self.service.reconcile_session_create(lookup, workbench_owner="Bearer first-owner")
+            self.assertEqual((bound["state"], bound["session_id"]), ("bound", actual["session_id"]))
+            self.assertEqual(self.service.reconcile_session_create(absent, workbench_owner="")["state"], "not_created")
+            self.assertEqual(self.service.reconcile_session_create(expired, workbench_owner="")["state"], "not_created")
+            with self.assertRaises(ServiceError) as late:
+                self.service.create_session({**create, **expired}, _workbench_owner="")
+            self.assertEqual(late.exception.code, "session_create_expired")
+            for payload, owner in ((create, "Bearer first-owner"), ({**create, **absent}, "")):
+                with self.assertRaises(ServiceError) as sealed:
+                    self.service.create_session(payload, _workbench_owner=owner)
+                self.assertEqual(sealed.exception.code, "session_create_reconciled")
+            start.assert_called_once()
+        with self.assertRaises(ServiceError) as unauthorized:
+            self.service.reconcile_session_create(lookup)
+        self.assertEqual(unauthorized.exception.status, 403)
+        self.assertEqual(self.service.delete_session(bound["session_id"])["state"], "stopped")
+        journal = self.service.state_dir / "workbench-session-create.json"
+        self.assertNotIn(create["idempotency_key"], journal.read_text())
+        self.assertNotIn("first-owner", journal.read_text())
+
     def test_review_create_expiry_and_storage_error_fail_closed(self):
         self.service.set_api_tokens("test-auth-value")
         expired, expired_proof = review_create_request(expires_at=int(time.time()) - 1)

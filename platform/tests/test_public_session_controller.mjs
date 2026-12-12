@@ -2,6 +2,7 @@ import {SerialChannelState, serialChannelLabel} from '../web/serial-channel-stat
 import assert from 'node:assert/strict';
 import {PublicDeviceService, deviceIdentityCapability} from '../web/public-service.js';
 import {PublicSessionController} from '../web/public-session-controller.js';
+import {newPendingNativeCreate, readPendingNativeCreate, writePendingNativeCreate} from '../web/public-run-recovery.js';
 
 const deferred = () => {let resolve, reject; const promise = new Promise((yes, no) => {resolve = yes; reject = no;}); return {promise, resolve, reject};};
 const tick = () => new Promise(resolve => setImmediate(resolve));
@@ -14,6 +15,85 @@ async function until(predicate) {
 }
 const result = session_id => ({session_id, device_id: 'cores3', state: 'running', display: {width: 320, height: 240}});
 const stopped = session_id => ({...result(session_id), state: 'stopped', worker: {lease_active: false}});
+
+// Reloads recover the original server-side binding with no second create.
+// The history entry preserves the key when sessionStorage access is denied.
+{
+  const savedStorage = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
+  const savedHistory = Object.getOwnPropertyDescriptor(globalThis, 'history');
+  Object.defineProperty(globalThis, 'sessionStorage', {configurable:true,get(){throw new Error('storage denied');}});
+  globalThis.history = {state:null,replaceState(value){this.state=value;}};
+  try {
+    const pending = newPendingNativeCreate({url:'https://service.example',token:'owner-token'}, 'cores3');
+    assert.equal(writePendingNativeCreate(pending),'history');
+    assert.equal(JSON.stringify(history.state).includes('owner-token'),false);
+    const record = structuredClone(readPendingNativeCreate());
+    const id = 'b'.repeat(32);
+    const service = fakeService();
+    service.create = async () => assert.fail('Recovery dispatched a fresh create');
+    service.reconcileCreate = async key => {
+      assert.equal(key,pending.key);
+      return {state:'bound',session_id:id};
+    };
+    service.session = async sid => result(sid);
+    const afterReload = new PublicSessionController({service});
+    await afterReload.recoverCreate(record.key,record.deviceId);
+    await afterReload.stop();
+    assert.deepEqual(service.calls, [['evidence',id],['stop',id]]);
+    writePendingNativeCreate(null);
+    assert.equal(readPendingNativeCreate(),null);
+  } finally {
+    if (savedStorage) Object.defineProperty(globalThis,'sessionStorage',savedStorage);
+    else delete globalThis.sessionStorage;
+    if (savedHistory) Object.defineProperty(globalThis,'history',savedHistory);
+    else delete globalThis.history;
+  }
+}
+
+// Acknowledgments extend the upload deadline. A stalled chunk is resumed
+// from the service's last acknowledged offset on a newly connected client.
+for (const stalled of [false,true]) {
+  const file = new File([new Uint8Array(16)],`fixture-${stalled}.bin`);
+  let offset = 0, uploadCount = 0, chunkSignal, allowResume = false, size, digest;
+  const client = () => {
+    const service = new PublicDeviceService('https://upload.example', {
+      uploadIdleTimeoutMs:100, importTimeoutMs:70,
+      fetchImpl:async (url, options) => {
+        const path = new URL(url).pathname;
+        if (path === '/api/v1/artifact-uploads') {
+          uploadCount++;
+          ({expected_size:size, expected_sha256:digest} = JSON.parse(options.body));
+          return Response.json({upload_id:'upload',received_bytes:offset});
+        }
+        if (path.endsWith('/chunks')) {
+          assert.equal(Number(options.headers.get('X-Chunk-Offset')),offset);
+          if (stalled && offset === 4 && !allowResume) {
+            chunkSignal = options.signal;
+            return new Promise(()=>{});
+          }
+          await new Promise(resolve=>setTimeout(resolve,35));
+          offset += options.body.size;
+          return Response.json({upload_id:'upload',next_offset:offset});
+        }
+        if (path.endsWith('/complete')) return Response.json({artifact_id:'artifact'});
+        if (path.endsWith('/firmware/import')) return Response.json({firmware_id:'firmware',device_id:'cores3'});
+        assert.match(path,/\/artifact-uploads\/upload$/);
+        return Response.json({upload_id:'upload',received_bytes:offset,expected_size:size,expected_sha256:digest,name:file.name});
+      },
+    });
+    service.uploads.chunkBytes = 4;
+    return service;
+  };
+  if (stalled) {
+    await assert.rejects(client().importFirmware(file,'cores3'),{code:'service_deadline'});
+    assert.equal(chunkSignal.aborted,true);
+    assert.equal(offset,4);
+    allowResume = true;
+  }
+  assert.equal((await client().importFirmware(file,'cores3')).firmware_id,'firmware');
+  assert.equal(offset,16);
+  assert.equal(uploadCount,1);
+}
 function fakeService() {
   const calls = [], pendingSession = deferred();
   return {calls, pendingSession,

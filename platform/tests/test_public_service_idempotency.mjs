@@ -73,7 +73,10 @@ for (const status of [200, 202, 503]) {
 for (const failure of [new TypeError('network unavailable'), new DOMException('cancelled', 'AbortError')]) {
   let calls = 0;
   const service = new PublicDeviceService('https://service.example', {fetchImpl: async () => {calls++; throw failure;}});
-  await assert.rejects(service.create({deviceId: 'cores3', idempotencyKey: 'stable-operation'}), error => error === failure);
+  await assert.rejects(service.create({deviceId: 'cores3', idempotencyKey: 'stable-operation'}), error => {
+    if (failure.name === 'AbortError') return error === failure;
+    return error.code === 'service_unreachable' && error.cause === failure;
+  });
   assert.equal(calls, 1);
 }
 

@@ -53,7 +53,8 @@ from ble_runtime_limits import (  # noqa: E402
     reconnect_workload_timeout_seconds,
 )
 from device_service_create_recovery import (  # noqa: E402
-    PROTOCOL as REVIEW_CREATE_PROTOCOL, SessionCreateRecovery, parse_reconcile, review_expiration,
+    PROTOCOL as REVIEW_CREATE_PROTOCOL, WORKBENCH_PROTOCOL, SessionCreateRecovery, parse_reconcile,
+    review_expiration, workbench_identity,
 )
 import device_service_esp32sim as esp32sim
 import device_service_radio_pair as radio_pair
@@ -13070,6 +13071,7 @@ class DeviceService:
         )
         self._session_idempotency = self._load_session_idempotency()
         self._review_create = SessionCreateRecovery(self.state_dir / "review-session-create.json")
+        self._workbench_create = SessionCreateRecovery(self.state_dir / "workbench-session-create.json")
         self._flash_lock = threading.Lock()
         self._reference_cache: dict[str, dict] = {}
         self._last_storage_prune_at: float | None = None
@@ -13266,12 +13268,16 @@ class DeviceService:
         key_hash: str | None,
         request_hash: str | None,
         expires_at: int | None = None,
+        *,
+        workbench: bool = False,
     ) -> DeviceSession | None:
         if key_hash is None or request_hash is None:
             return None
         if expires_at is not None:
-            self._require_review_create_auth()
-            sid = self._review_create.replay(key_hash, request_hash, expires_at)
+            if not workbench:
+                self._require_review_create_auth()
+            journal = self._workbench_create if workbench else self._review_create
+            sid = journal.replay(key_hash, request_hash, expires_at)
             if sid is None:
                 return None
             session = self._sessions.get(sid)
@@ -13300,11 +13306,14 @@ class DeviceService:
         request_hash: str | None,
         session_id: str,
         expires_at: int | None = None,
+        *,
+        workbench: bool = False,
     ) -> None:
         if key_hash is None or request_hash is None:
             return
         if expires_at is not None:
-            self._review_create.bind(key_hash, request_hash, expires_at, session_id, self._active_review_create_ids())
+            journal = self._workbench_create if workbench else self._review_create
+            journal.bind(key_hash, request_hash, expires_at, session_id, self._active_review_create_ids())
             return
         self._session_idempotency[key_hash] = {
             "request_sha256": request_hash,
@@ -13332,13 +13341,22 @@ class DeviceService:
         return {session_id for session_id, session in self._sessions.items()
                 if session.state in OCCUPIED_STATES or session._worker_lease_active}
 
-    def reconcile_session_create(self, payload: dict) -> dict:
-        self._require_review_create_auth()
-        key_hash, request_hash, expires_at = parse_reconcile(payload)
+    def reconcile_session_create(self, payload: dict, *, workbench_owner: str | None = None) -> dict:
+        if isinstance(payload, dict) and set(payload) == {"idempotency_key"}:
+            identity = workbench_identity(payload["idempotency_key"], workbench_owner)
+            if identity is None:
+                raise ServiceError("invalid_idempotency_key", "expected workbench create key", 400)
+            key_hash, expires_at = identity
+            request_hash = None
+            journal = self._workbench_create
+        else:
+            self._require_review_create_auth()
+            key_hash, request_hash, expires_at = parse_reconcile(payload)
+            journal = self._review_create
         with self._lock:
             if self._stop.is_set():
                 raise ServiceError("service_stopping", "device service is shutting down", 503)
-            sid = self._review_create.reconcile(key_hash, request_hash, expires_at, self._active_review_create_ids())
+            sid = journal.reconcile(key_hash, request_hash, expires_at, self._active_review_create_ids())
             return {"state": "bound" if sid is not None else "not_created", "session_id": sid,
                     "worker_id": self.worker.worker_id}
 
@@ -13799,6 +13817,7 @@ class DeviceService:
         return {
             "service": "m5stack-device-service",
             "api_version": "v1",
+            "workbench_create_recovery": WORKBENCH_PROTOCOL,
             "network_enabled": any(row["features"]["network"] for row in devices),
             "tab5_enabled": any(row["device_id"] == "tab5" and
                                 row.get("runtimes", {}).get(esp32sim.RUNTIME, {}).get("backend_ready")
@@ -14597,7 +14616,7 @@ class DeviceService:
         return network_config, default_native_station
 
     def create_session(self, payload: dict, *, _management_binding: dict | None = None,
-                       _radio_slot: radio_pair.RadioSlot | None = None) -> dict:
+                       _radio_slot: radio_pair.RadioSlot | None = None, _workbench_owner: str | None = None) -> dict:
         if any(key in payload for key in ("management_binding", "management_handle", "_management_binding", "preview_id", "owner_epoch", "expected_reference_sha256", "program_capabilities", "runtime_capabilities", "loader_capabilities", "main_mpy", "mpy_entrypoint", "program_bootstrap")):
             raise ServiceError("invalid_request", "Preview management fields are internal and cannot be supplied in a session body", 400)
         if _management_binding is not None:
@@ -14838,6 +14857,9 @@ class DeviceService:
             self._session_idempotency_fields(payload)
         )
         review_expires_at = review_expiration(payload.get("idempotency_key"))
+        browser_create = workbench_identity(payload.get("idempotency_key"), _workbench_owner)
+        if browser_create is not None:
+            idempotency_key_hash, review_expires_at = browser_create
         with self._lock:
             if self._stop.is_set():
                 raise ServiceError("service_stopping", "device service is shutting down", 503)
@@ -14845,6 +14867,7 @@ class DeviceService:
                 idempotency_key_hash,
                 idempotency_request_hash,
                 review_expires_at,
+                workbench=browser_create is not None,
             )
             if replayed is not None:
                 self._require_session_binding(replayed, _management_binding)
@@ -15448,6 +15471,7 @@ class DeviceService:
                 idempotency_key_hash,
                 idempotency_request_hash,
                 review_expires_at,
+                workbench=browser_create is not None,
             )
             if replayed is not None:
                 self._require_session_binding(replayed, _management_binding)
@@ -15850,6 +15874,7 @@ class DeviceService:
                     idempotency_request_hash,
                     session.id,
                     review_expires_at,
+                    workbench=browser_create is not None,
                 )
             except Exception:
                 self._sessions.pop(session.id, None)

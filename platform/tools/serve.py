@@ -1292,12 +1292,24 @@ class Handler(SimpleHTTPRequestHandler):
                 )
                 return
             elif method == "POST" and parts == ["sessions", "reconcile-create"]:
-                if not (self.api_token or self.previous_api_token):
+                payload = self._read_json(max_bytes=4096, reject_duplicate_keys=True)
+                authenticated = bool(self.api_token or self.previous_api_token)
+                if set(payload) == {"idempotency_key"}:
+                    owner = self.headers.get("Authorization", "") if authenticated else ""
+                    response = service.reconcile_session_create(payload, workbench_owner=owner)
+                elif not authenticated:
                     raise ServiceError("session_create_recovery_auth_required",
                                        "review-v1 requires configured Bearer authentication", 503)
-                response = service.reconcile_session_create(self._read_json(max_bytes=4096, reject_duplicate_keys=True))
+                else:
+                    response = service.reconcile_session_create(payload)
             elif method == "POST" and parts == ["sessions"]:
-                response = service.create_session(self._read_json())
+                payload = self._read_json()
+                key = payload.get("idempotency_key")
+                if isinstance(key, str) and key.startswith("workbench-v1:"):
+                    owner = self.headers.get("Authorization", "") if self.api_token or self.previous_api_token else ""
+                    response = service.create_session(payload, _workbench_owner=owner)
+                else:
+                    response = service.create_session(payload)
                 status = 202
             elif (
                 method == "POST"

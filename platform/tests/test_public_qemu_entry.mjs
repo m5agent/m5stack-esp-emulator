@@ -9,7 +9,8 @@ import * as firmware from '../web/public-firmware.js';
 import * as demoFirmware from '../web/public-demo-firmware.js';
 import * as uiflowFirmware from '../web/public-uiflow-firmware.js';
 import * as cloudStatus from '../web/uiflow-cloud-status.js';
-import {PublicDeviceService, deviceIdentityCapability, isServiceUnavailable} from '../web/public-service.js';
+import {PublicDeviceService, deviceIdentityCapability, isServiceUnavailable, serviceOwnerFingerprint} from '../web/public-service.js';
+import * as recoveryStorage from '../web/public-run-recovery.js';
 import {PublicSessionController} from '../web/public-session-controller.js';
 import {PublicMicroPythonRunner} from '../web/public-micropython.js';
 import {PublicBrowserRuntime, ESP32SIM_CAP_RADIO_MAX_BYTES, esp32simCapRadioBoard, validEsp32simCapRadioFrame} from '../web/public-browser-runtime.js';
@@ -124,7 +125,8 @@ async function entry({search='',pageUrl=pageRoot,siteServiceUrl='',isolationErro
   Object.assign(dependencies,config,firmware,demoFirmware,uiflowFirmware,cloudStatus,qemuProfiles,qemuFrame,qemuServo,qemuPeerPair,qemuUnitExamples,qrcodeModule,facesModule,envExamples,moduleLlm,miniScales,servos8,capGps,rui3Module,espNow,gatewayH2,nbiotExamples,mqttUnitExamples,instruments,uartUnits,dofExamples,moduleRadios,gpioExamples,portAUnitExamples,usbModuleExamples,displayUnitExamples,driveModuleExamples,portBUnitExamples,serialSensorExamples,pwmUnitExamples,thermalExamples,cores3SensorExamples,fingerprint2,modbusRtu,networkFixtures,usbHidExamples,audioModule,browserReference,{
     siteRoot:()=>new URL(pageUrl),
     ensurePublicIsolation:async()=>{events.push('isolation');if(isolationError)throw isolationError;return isolation;},
-    PublicMicroPythonRunner,deviceIdentityCapability,isServiceUnavailable,GNSS_EXAMPLE_ID,supportsQemuGnssWorkbench,
+    ...recoveryStorage,
+    PublicMicroPythonRunner,deviceIdentityCapability,isServiceUnavailable,serviceOwnerFingerprint,GNSS_EXAMPLE_ID,supportsQemuGnssWorkbench,
     PublicBrowserRuntime:browserRuntime || PublicBrowserRuntime,ESP32SIM_CAP_RADIO_MAX_BYTES,esp32simCapRadioBoard,validEsp32simCapRadioFrame,
     PublicSessionController:sessionController || class {
       constructor(options){this.options=options;this.frameReady=false;}
@@ -256,7 +258,7 @@ const p4xDemo=await entry({search:'?device=corep4x&autostart=0',siteServiceUrl:'
   legacyProfile:esp32simBoards.find(row=>row.deviceId==='corep4x')});
 assert.equal(p4xDemo.lane(),'browser','The pinned touch sample keeps its browser lane');
 
-for (const failure of ['hung-health', 'dead-service', 'hung-upload', 'hung-import']) {
+for (const failure of ['hung-health', 'dead-service', 'hung-upload', 'hung-import', 502, 503, 504, 200]) {
   const bytes = new Uint8Array([1,2,3,4]);
   const browserStarts = [];
   const fetched = [];
@@ -264,15 +266,17 @@ for (const failure of ['hung-health', 'dead-service', 'hung-upload', 'hung-impor
   const expectedPath = {
     'hung-health': '/api/v1/devices', 'dead-service': '/api/v1/devices',
     'hung-upload': '/api/v1/artifact-uploads', 'hung-import': '/api/v1/firmware/import',
-  }[failure];
+  }[failure] || '/api/v1/devices';
   const client = new PublicDeviceService('https://service.example.test', {
-    healthTimeoutMs: 15, importTimeoutMs: 30,
+    healthTimeoutMs: 15, uploadIdleTimeoutMs: 30, importTimeoutMs: 30,
     fetchImpl: async (url, {signal}) => {
       const path = new URL(url).pathname;
       fetched.push(path);
       if (path === expectedPath) {
         faultSignal = signal;
         if (failure === 'dead-service') throw new TypeError('Failed to fetch');
+        if (typeof failure === 'number')
+          return new Response('<html>gateway</html>', {status:failure, headers:{'Content-Type':'text/html'}});
         if (failure === 'hung-health') return {ok:true, json:()=>new Promise(()=>{})};
         return new Promise(()=>{});
       }
@@ -294,7 +298,7 @@ for (const failure of ['hung-health', 'dead-service', 'hung-upload', 'hung-impor
   app.state.picker = null;
   await app.startRunActual();
   assert.ok(fetched.includes(expectedPath), failure);
-  assert.equal(faultSignal.aborted, failure !== 'dead-service');
+  assert.equal(faultSignal.aborted, failure !== 'dead-service' && typeof failure !== 'number');
   assert.equal(app.nativeStarts.length,0,'A pre-create fault dispatches no lease request');
   assert.equal(browserStarts.length,1,failure);
   assert.equal(browserStarts[0].firmware,bytes);

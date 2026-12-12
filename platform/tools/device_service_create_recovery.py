@@ -1,4 +1,4 @@
-"""Durable recovery of Reviewer session creates, serialized by the service lock."""
+"""Durable session create recovery, serialized by the service lock."""
 from __future__ import annotations
 
 from contextlib import suppress
@@ -15,9 +15,11 @@ from device_service_errors import ServiceError
 
 
 PROTOCOL = "review-v1"
+WORKBENCH_PROTOCOL = "workbench-v1"
 MAX_FUTURE_SECONDS = 600
 MAX_ENTRIES = 4096
 KEY = re.compile(r"review-v1:([1-9][0-9]{0,9}):([0-9a-f]{32})")
+WORKBENCH_KEY = re.compile(r"workbench-v1:([1-9][0-9]{0,9}):[0-9a-f]{32}")
 NONCE = re.compile(r"[0-9a-f]{32}")
 DIGEST = re.compile(r"[0-9a-f]{64}")
 
@@ -29,6 +31,19 @@ def review_expiration(key: str | None) -> int | None:
     if not match:
         raise ServiceError("invalid_idempotency_key", "invalid review-v1 session create key", 400)
     return int(match[1])
+
+
+def workbench_identity(key: Any, owner: str | None) -> tuple[str, int] | None:
+    if not isinstance(key, str) or not key.startswith(WORKBENCH_PROTOCOL + ":"):
+        return None
+    match = WORKBENCH_KEY.fullmatch(key)
+    if match is None:
+        raise ServiceError("invalid_idempotency_key", "invalid workbench session create key", 400)
+    if owner is None:
+        raise ServiceError("session_create_recovery_auth_required", "workbench recovery requires an HTTP control owner", 403)
+    # The unguessable key is the per-attempt capability on tokenless services.
+    # Configured services additionally bind the attempt to the actual bearer.
+    return sha256(f"{owner}:{key}".encode()).hexdigest(), int(match[1])
 
 
 def _is_digest(value: Any) -> bool:
@@ -88,13 +103,14 @@ class SessionCreateRecovery:
                 raise ValueError("invalid recovery session binding")
         return entries
 
-    def _matched(self, key_hash: str, request_hash: str, expires_at: int) -> dict | None:
+    def _matched(self, key_hash: str, request_hash: str | None, expires_at: int) -> dict | None:
         if self._entries is None:
             raise ServiceError("session_create_recovery_unavailable", "session create journal unavailable", 503)
         if expires_at > time.time() + MAX_FUTURE_SECONDS:
             raise ServiceError("invalid_request", "review-v1 expiry must be at most 600 seconds ahead", 400)
         entry = self._entries.get(key_hash)
-        if entry is not None and (entry["request_sha256"], entry["expires_at"]) != (request_hash, expires_at):
+        if entry is not None and (entry["expires_at"] != expires_at or
+                                  (request_hash is not None and entry["request_sha256"] != request_hash)):
             raise ServiceError("session_idempotency_conflict", "review key was used with a different request", 409)
         return entry
 
@@ -104,7 +120,9 @@ class SessionCreateRecovery:
             raise ServiceError("session_create_expired", "review-v1 session create key has expired", 410)
 
     def replay(self, key_hash: str, request_hash: str, expires_at: int) -> str | None:
-        entry = self._matched(key_hash, request_hash, expires_at)
+        entry = self._matched(key_hash, None, expires_at)
+        if entry is not None and entry["request_sha256"] != "0" * 64:
+            self._matched(key_hash, request_hash, expires_at)
         self._require_unexpired(expires_at)
         if entry is None:
             return None
@@ -144,11 +162,15 @@ class SessionCreateRecovery:
         self._save(key_hash, {"request_sha256": request_hash, "expires_at": expires_at,
                              "session_id": session_id, "sealed": False}, live_ids)
 
-    def reconcile(self, key_hash: str, request_hash: str, expires_at: int, live_ids: set[str]) -> str | None:
+    def reconcile(self, key_hash: str, request_hash: str | None, expires_at: int, live_ids: set[str]) -> str | None:
         entry = self._matched(key_hash, request_hash, expires_at)
         if entry is None:
+            # An expired workbench key cannot allocate. A binding for any
+            # still-active session is retained even after the key has expired.
+            if request_hash is None and expires_at <= time.time():
+                return None
             self._require_unexpired(expires_at)
-            entry = {"request_sha256": request_hash, "expires_at": expires_at,
+            entry = {"request_sha256": request_hash or "0" * 64, "expires_at": expires_at,
                      "session_id": None, "sealed": False}
         if not entry["sealed"]:
             self._save(key_hash, {**entry, "sealed": True}, live_ids)
