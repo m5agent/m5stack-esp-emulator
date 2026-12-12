@@ -256,11 +256,14 @@ function reference(device = state.selected) {
   const sxId=selectedSx1262(), sx=sx1262Examples.get(sxId);
   if(sx)return sx1262Available(profile,workbench,sxId) ? {name:`${sx.name} ${radioRoleLabel(sx.role)} · UIFlow2 v2.5.3`,
     composedWorkbench:true,sx1262Example:sxId,sha256:workbench.firmwareSHA256} : null;
+  const startup = startupReferences(device);
+  const networkedStock = autoNetworkedStockUIFlow(device, startup);
+  if (networkedStock) return networkedStock;
   if (lane(device)==='service' && serviceProgrammingDevice(device?.id) && $('referenceExample').value==='uiflow')
     return {name:`${device.name} · 本地 MicroPython 编程`,nativeWorkbench:true};
   if (profile) {
-    const startup = startupReferences(device)[$('referenceExample').value];
-    if (startup || lane(device) !== 'service') return startup || null;
+    const selected = startup[$('referenceExample').value];
+    if (selected || lane(device) !== 'service') return selected || null;
   }
   const firmware = device?.uiflow2?.firmware;
   return (state.config.browser_runtime_engine !== 'qemu-wasm' && device?.browser?.reference)
@@ -273,6 +276,12 @@ function serviceDefaultStation(deviceId) {
   return state.serviceDevices.some(row => row.device_id === deviceId && row.creatable
     && row.native_network?.default_station?.profile === 'esp32sim-sta'
     && row.native_network.default_station.mode === 'restricted');
+}
+function autoNetworkedStockUIFlow(device, startup) {
+  if ($('runtimeMode').value !== 'auto' || source() !== 'reference'
+      || $('referenceExample').value !== 'uiflow' || !serviceDefaultStation(device?.id)
+      || selectedAttachments().length) return null;
+  return (startup ?? startupReferences(device)).stockUIFlow;
 }
 function serviceCloudStartup(id=state.selected?.id) {
   const row=state.serviceDevices.find(row=>row.device_id===id&&row.creatable), startup=row?.uiflow_startup;
@@ -326,6 +335,7 @@ function lane(device = state.selected) {
     return mode!=='service'&&reference(device)?.sx1262Example&&!selectedAttachments().length?'browser':null;
   if (source()==='reference' && $('referenceExample').value==='uiflow-cloud' && mode!=='model')
     return mode!=='browser'&&serviceCloudStartup(device?.id)?'service':null;
+  if (autoNetworkedStockUIFlow(device)) return 'service';
   if (mode === 'auto' && prefersBrowserReference(device) && !selectedAttachments().length) return 'browser';
   const serviceReady = state.serviceDevices.some((item) => item.device_id === device?.id && item.creatable);
   return selectExecutionLane({mode,serviceReady,browserAvailable:!!browserFirmwareAvailability(startupReferences(device)),
@@ -1110,6 +1120,10 @@ function updateCapability() {
     $('capabilityText').textContent=`C/QEMU 在浏览器执行 ${device.name}。${p?.admission==='candidate'?'候选预览，尚未公开准入。':''}${wallclock?'本示例采用正常时钟和 LVGL 调度候选修复。':p?.clockDivisor>1?`虚拟时间与看门狗按 1/${p.clockDivisor} 慢放。`:'采用正常虚拟时钟。'}刷新不保存 Flash。`;
     if (p?.display===null) $('capabilityText').textContent += '无屏设备，RGB 与按键状态从本次模拟器读取。';
   }
+  if (selectedLane === 'browser' && source() === 'reference' && $('referenceExample').value === 'uiflow'
+      && startupReferences(device).stockUIFlow) {
+    $('capabilityText').textContent = '官方 UIFlow2 在浏览器中本地启动。此固件的默认配网与云端连接需要原生设备服务。';
+  }
   if (!selectedLane && (mode === 'auto' || mode === 'browser') && state.browserUnavailableReason) {
     $('capabilityTitle').textContent = '浏览器运行不可用';
     $('capabilityText').textContent = state.browserUnavailableReason;
@@ -1384,7 +1398,8 @@ function renderDetails() {
   $('referenceExampleFields').hidden = !serviceCloudStartup() && !serviceProgrammingDevice()
     && (!startup.probe || startup.probe === startup.uiflow) && !startup.uiflow?.composedWorkbench;
   $('referenceExample').querySelector('[value="uiflow"]').textContent =
-    startup.uiflow?.composedWorkbench || lane(device) === 'service' ? '本地 MicroPython 编程' : '参考固件';
+    startup.uiflow?.composedWorkbench || (lane(device) === 'service' && serviceProgrammingDevice(device.id)
+      && !autoNetworkedStockUIFlow(device, startup)) ? '本地 MicroPython 编程' : '参考固件';
   for(const option of $('referenceExample').options)option.hidden=option.value==='probe'
     ? !startup.probe : option.value==='uiflow-cloud'
     ? !serviceCloudStartup() : usbHidExample(option.value)

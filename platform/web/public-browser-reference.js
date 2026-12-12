@@ -32,7 +32,10 @@ export function browserReferences(device, profile, {engine, qemu, workbench, com
   } : (isQemu ? probe || demo : null) || stock;
   return {
     defaultExample: !isQemu && composeProbe ? 'probe' : 'uiflow',
-    uiflow, probe: probe || demo,
+    uiflow,
+    stockUIFlow: !isQemu && stock && uiflow === stock && device.uiflow2?.supported
+      && profile.referenceVersion && !profile.referenceName ? stock : null,
+    probe: probe || demo,
     'stock-div8': demo,
     'wallclock-candidate': demo && wallclock ? {
       name: 'CoreS3 LVGL + PIR（正常速度，候选修复）', composed: true, wallclockCandidate: true,

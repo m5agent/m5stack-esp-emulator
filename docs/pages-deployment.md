@@ -177,6 +177,11 @@ python3 platform/tools/serve.py --browser-site .work/browser-site \
 `mode=browser` 直接选择该路径。`/api/v1`、会话控制台和观察页仍在同源，
 原生运行依赖该服务实例的后端与固件。没有提供导出时，服务继续提供原生工作台。
 
+选择「自动」运行原版 UIFlow2 参考固件时，若已连接的 Device Service 为该机型
+提供默认虚拟 Wi-Fi，工作台将同一份 SHA-256 锁定的镜像交给原生服务。界面可
+关闭虚拟 Wi-Fi，云端出站仍由服务按镜像和执行区校验。显式「浏览器运行」时，
+原版固件在本地 WASM 启动，默认配网和 UIFlow 云端连接需要原生服务。
+
 ## 仓库管理员部署
 
 1. 合并 PR 后，在仓库 **Settings → Pages → Build and deployment → Source**

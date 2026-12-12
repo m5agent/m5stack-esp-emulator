@@ -216,6 +216,44 @@ const localBrowser=await entry({pageUrl:'http://127.0.0.1:8787/platform/web/',si
 assert.equal(localBrowser.element('serviceUrl').value,'http://127.0.0.1:8787');
 assert.equal(localBrowser.events.includes('connect-service'),false,'an explicit browser-only link must not create a service connection');
 
+const esp32simBoards=JSON.parse(await readFile(new URL('../web/esp32sim-browser-boards.json',import.meta.url),'utf8'));
+const captainProfile=esp32simBoards.find(row=>row.deviceId==='chain-captain');
+const captainStation={device_id:'chain-captain',creatable:true,program_modes:['uiflow-live'],
+  native_network:{default_station:{profile:'esp32sim-sta',mode:'restricted',uiflow2_egress:'allowlist'}}};
+const captain=await entry({search:'?device=chain-captain&autostart=0',
+  siteServiceUrl:'https://service.example.test',serviceRows:[captainStation],
+  runtimeEngine:'esp32sim',legacyProfile:captainProfile});
+const captainFirmware=catalog.devices.find(row=>row.id==='chain-captain').uiflow2.firmware;
+for(const referenceAvailable of [false,true]) {
+  captain.state.serviceDevices=[{...captainStation,reference_available:referenceAvailable}];
+  assert.equal(captain.lane(),'service','Auto uses the available native station for stock UIFlow2');
+  assert.equal(captain.reference().sha256,captainProfile.referenceSha256,'Switching runtimes preserves the pinned download hash');
+  assert.equal(captain.reference().url,captainFirmware.download_url);
+  assert.equal(captain.reference().nativeWorkbench,undefined,'Stock UIFlow2 keeps its official startup even with a cached programming image');
+  captain.updateCapability();
+  assert.equal(captain.element('serviceNetworkOption').hidden,false);
+}
+captain.element('runtimeMode').value='browser';
+assert.equal(captain.lane(),'browser');
+captain.updateCapability();
+assert.equal(captain.element('serviceNetworkOption').hidden,true);
+assert.match(captain.element('capabilityText').textContent,/云端连接需要原生设备服务/);
+captain.element('runtimeMode').value='auto';
+for(const rows of [[],[{...captainStation,native_network:{}}],[{...captainStation,creatable:false}]]) {
+  captain.state.serviceDevices=rows;
+  assert.equal(captain.lane(),'browser','Auto still works without a ready native station');
+}
+const atomuProfile=esp32simBoards.find(row=>row.deviceId==='atomu');
+const atomuStock=await entry({search:'?device=atomu&autostart=0',siteServiceUrl:'https://service.example.test',
+  serviceRows:[{...captainStation,device_id:'atomu'}],runtimeEngine:'esp32sim',
+  legacyProfile:atomuProfile});
+assert.equal(atomuStock.lane(),'service','The official AtomU v0.1 release is still UIFlow2');
+assert.equal(atomuStock.reference().sha256,atomuProfile.referenceSha256);
+const p4xDemo=await entry({search:'?device=corep4x&autostart=0',siteServiceUrl:'https://service.example.test',
+  serviceRows:[{...captainStation,device_id:'corep4x'}],runtimeEngine:'esp32sim',
+  legacyProfile:esp32simBoards.find(row=>row.deviceId==='corep4x')});
+assert.equal(p4xDemo.lane(),'browser','The pinned touch sample keeps its browser lane');
+
 const cloudRows=[{device_id:'cores3',runtime:'esp32sim',creatable:true,program_modes:['uiflow-live'],
   uiflow_startup:{modes:['cloud'],runtime:'esp32sim',reference_sha256:'a'.repeat(64)}}];
 const cloud=await entry({pageUrl:'http://127.0.0.1:8787/platform/web/',siteServiceUrl:'http://127.0.0.1:8787',

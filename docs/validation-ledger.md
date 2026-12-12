@@ -14,6 +14,19 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-12-12 Chain Captain 默认 UIFlow2 联网
+
+Virtual-device validation。用相同 UIFlow2 v2.5.5 下载和同一隔离服务复现：
+原版工作台选择「自动」时优先启动浏览器 WASM，未创建原生会话。240×240 来宾
+屏幕显示 `Wi-Fi Offline` 和 `Service Offline`。原版工作台显式选择「服务运行」
+时，原生 esp32sim 会话完成 DHCP、DNS 和 SNTP，屏幕显示 `Wi-Fi Connected`、
+`Service Online` 及六位 Access Code。候选工作台以「自动」走同一原生路径复验。
+AtomU 的 M5Burner v0.1（UIFlow2 v2.5.4）原先已取得 DHCP，但该镜像未登记而
+无法获得云端授权。登记原件和补齐版的精确摘要后，默认会话完成关联、DHCP、DNS
+和 SNTP。独立实时编程会话收到 MQTT CONNACK `20020005`，确认到达 broker。
+证据按浏览器与原生两条路径分别绑定固件、运行时与帧 SHA。
+[执行摘要](evidence/2026-12-12-captain-default-network/summary.json)。
+
 ## 2026-12-12 NanoC6 COEX R2 固定负载
 
 Virtual-device validation。R1 使用原合并镜像及 runner 通过三组回归。
