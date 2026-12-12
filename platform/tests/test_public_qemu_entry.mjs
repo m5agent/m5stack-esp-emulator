@@ -95,7 +95,14 @@ async function entry({search='',pageUrl=pageRoot,siteServiceUrl='',isolationErro
   const makeElement=id=>({id,value:'',textContent:'',hidden:true,dataset:{},files:[],options:[],children:[],
     listeners:new Map(),addEventListener(type,callback){this.listeners.set(type,callback);},setAttribute(){},
     querySelector(selector){return this.options.find(option=>selector===`[value="${option.value}"]`)||null;},
-    replaceChildren(...children){this.children=children;},append(...children){this.children.push(...children);},focus(){},scrollIntoView(){},
+    replaceChildren(...children){this.children=children;},
+    append(...children){
+      for(const child of children){
+        if(child.parentElement) child.parentElement.children=child.parentElement.children.filter(item=>item!==child);
+        child.parentElement=this;
+        this.children.push(child);
+      }
+    },focus(){},scrollIntoView(){},
     click(){if(id==='a')downloads.push({href:this.href,filename:this.download,blob:evidenceBlob});},
     classList:{add(){},remove(){},toggle(){}}});
   const element=(id)=>{
@@ -320,6 +327,7 @@ for(const rows of [[],[{...captainStation,native_network:{}}],[{...captainStatio
     assert.equal(app.element('startBtn').disabled,false);
     await app.startRunActual();
     assert.match(app.element('launchNotice').textContent,/原生会话可能仍在运行/);
+    assert.equal(app.element('launchNotice').parentElement,app.element('stageNotices'));
     assert.equal(browserStarts.at(-1).firmware,bytes);
     assert.equal(app.state.pendingNative.get(instanceA).key,pending.key);
     await app.stopRun();
@@ -433,6 +441,7 @@ for (const failure of ['hung-health', 'dead-service', 'hung-upload', 'hung-impor
   assert.equal(app.state.serviceDevices.length,0);
   assert.equal(app.lane(),'browser');
   assert.match(app.element('launchNotice').textContent,/已改用浏览器运行（无服务端联网）/);
+  assert.equal(app.element('launchNotice').parentElement,app.element('stageNotices'));
 }
 
 {
@@ -474,6 +483,7 @@ for (const failure of ['hung-health', 'dead-service', 'hung-upload', 'hung-impor
   assert.equal(app.state.stopUnconfirmed,true);
   assert.equal(app.element('startBtn').disabled,true);
   assert.match(app.element('errorBanner').textContent,/重试停止/);
+  assert.equal(app.element('errorBanner').parentElement,app.element('stageNotices'));
   await app.stopRun();
   assert.equal(creates.length,2);
   assert.deepEqual(creates[0],creates[1]);

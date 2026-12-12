@@ -1334,13 +1334,15 @@ summary {
   height: 100%;
   padding: 0;
 }
-.public-embed .public-main > :not(.workbench-grid):not(#errorBanner),
+.public-embed .public-main > :not(.workbench-grid):not(#workbenchNotices),
+.public-embed #workbenchNotices > :not(#errorBanner),
 .public-embed .public-header,
 .public-embed .workbench-grid > :not(.simulator-stage),
 .public-embed .simulator-stage > :not(.embed-toolbar):not(.device-stage):not(#rawFramePanel):not(#serialDrawer),
 .public-embed #serialDrawer > summary {
   display: none;
 }
+.public-embed #workbenchNotices { display: contents; }
 .public-embed #errorBanner {
   margin: 0;
   padding: 4px 8px;

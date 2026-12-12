@@ -150,14 +150,19 @@ function cc1101Available(profile,workbench,role) {
   return radioExampleAvailable(profile,'cc1101')
     && supportsQemuCc1101Workbench(workbench)&&cc1101Source(role);
 }
-function message(id, text = '') {
-  $(id).textContent = text;
-  $(id).hidden = !text;
+function message(id, text = '', {stage = false} = {}) {
+  const output = $(id);
+  if (id === 'errorBanner' || id === 'launchNotice') {
+    const host = $(stage && !state.embedMode ? 'stageNotices' : 'workbenchNotices');
+    if (output.parentElement !== host) host.append(output);
+  }
+  output.textContent = text;
+  output.hidden = !text;
 }
-function error(error) {
+function error(error, placement) {
   if (error?.name === 'AbortError') return;
   const detail = error?.message || String(error);
-  message('errorBanner', detail);
+  message('errorBanner', detail, placement);
   reportEmbedStatus('error', detail);
 }
 function browserProfile(id, engine = state.config.browser_runtime_engine) {
@@ -1960,7 +1965,7 @@ function nativeFallbackNotice() {
 function refreshNativeRecoveryNotice() {
   if (!state.nativeRecoveryNotice || $('launchNotice').textContent !== state.nativeRecoveryNotice) return;
   state.nativeRecoveryNotice = nativeFallbackNotice();
-  message('launchNotice', state.nativeRecoveryNotice);
+  message('launchNotice', state.nativeRecoveryNotice, {stage: true});
 }
 function updateNativeRecoveryControls() {
   const pending = pendingNative();
@@ -2022,7 +2027,7 @@ async function recoverReloadedNative(url = recoveryServiceUrl()) {
       if (visible() && pendingNative(url)) {
         $('serviceConnection').open = true;
         status('stop_pending', '请连接原服务后重试停止。');
-        error(new Error(`上次原生会话未确认停止：${cause.message.replace(/[。.]$/, '')}。`, {cause}));
+        error(new Error(`上次原生会话未确认停止：${cause.message.replace(/[。.]$/, '')}。`, {cause}), {stage: true});
       }
     } finally {
       state.recoveringNative.delete(key);
@@ -2236,7 +2241,7 @@ async function startRun(audio) {
   if(assembly?.valid===false){error(new Error(assembly.issues?.[0]?.message||'请先调整 Unit 连线。'));updateCapability();return;}
   let kind = lane();
   state.nativeRecoveryNotice = kind === 'browser' ? nativeFallbackNotice() : '';
-  if (state.nativeRecoveryNotice) message('launchNotice', state.nativeRecoveryNotice);
+  if (state.nativeRecoveryNotice) message('launchNotice', state.nativeRecoveryNotice, {stage: true});
   if (kind === 'browser' && missingBrowserFirmware()) {
     updateCapability();
     return;
@@ -2310,7 +2315,7 @@ async function startRun(audio) {
       kind = 'browser';
       setBrowserModelsPaused(true);
       state.nativeRecoveryNotice = nativeFallbackNotice();
-      message('launchNotice', state.nativeRecoveryNotice || '设备服务不可达，已改用浏览器运行（无服务端联网）。');
+      message('launchNotice', state.nativeRecoveryNotice || '设备服务不可达，已改用浏览器运行（无服务端联网）。', {stage: true});
       loaded ??= await firmware(abort.signal, generation);
     }
     if (!current()) return;
@@ -2479,7 +2484,7 @@ async function startRun(audio) {
         }
         state.nativeRecoveryOwners.set(pending.key, release);
         run.recovery = pending;
-        if (storage === 'history') message('launchNotice', '会话存储不可用。刷新后将从本页历史恢复，重新连接服务后可确认租约。');
+        if (storage === 'history') message('launchNotice', '会话存储不可用。刷新后将从本页历史恢复，重新连接服务后可确认租约。', {stage: true});
       }
       run.controller = new PublicSessionController({
         ...callbacks,
@@ -2519,7 +2524,7 @@ async function startRun(audio) {
           || run.python?.createIntent?.uncertain || (unavailable && run.controller.current))) {
         state.stopUnconfirmed = true;
         status('stop_pending', '会话分配或停止状态未确认，请恢复服务后重试停止');
-        error(new Error(`原生会话状态未确认。请恢复服务后点击「重试停止」：${cause.message}`, {cause}));
+        error(new Error(`原生会话状态未确认。请恢复服务后点击「重试停止」：${cause.message}`, {cause}), {stage: true});
         return;
       }
       if (run?.controller && state.run === run) {

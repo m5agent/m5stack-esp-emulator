@@ -54,8 +54,10 @@
         </div>
         <span class="catalog-count" id="catalogChip">正在读取设备…</span>
       </div>
-      <div class="public-message" id="errorBanner" role="alert" hidden></div>
-      <div class="public-message" id="launchNotice" role="status" hidden></div>
+      <div id="workbenchNotices">
+        <div class="public-message" id="errorBanner" role="alert" hidden></div>
+        <div class="public-message" id="launchNotice" role="status" hidden></div>
+      </div>
       <div class="workbench-grid">
         <details class="device-library surface" id="deviceLibrary" open>
           <summary id="deviceLibrarySummary">
@@ -145,6 +147,7 @@
             ><button type="button" class="text-button" id="pauseBtn" hidden>暂停</button
             ><button type="button" class="text-button" id="stopBtn" hidden>停止</button>
           </div>
+          <div id="stageNotices"></div>
           <div id="uiflowCloudStatus" class="uiflow-cloud-status" role="status" aria-live="polite" hidden></div>
           <p id="browserBootStatus" class="field-help" role="status" data-testid="browser-boot-status" hidden></p>
           <p id="actuatorStatus" class="console-content" role="status" aria-live="polite" hidden></p>
