@@ -2111,13 +2111,55 @@ paths:
                     type: integer
                   purged:
                     type: boolean
+  /sessions/prepare-create:
+    post:
+      summary: Issue a workbench create ticket for this service instance
+      description: The service sets the ticket deadline. Issuing a ticket does not allocate a lease.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [instance_id]
+              properties:
+                instance_id:
+                  type: string
+                  pattern: "^[0-9a-f]{32}$"
+      responses:
+        "201":
+          description: A create ticket scoped to the calling control credential.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [instance_id, idempotency_key, expires_at]
+                properties:
+                  instance_id:
+                    type: string
+                  idempotency_key:
+                    type: string
+                    pattern: "^workbench-v2:[0-9a-f]{32}$"
+                  expires_at:
+                    type: integer
+                    description: Unix seconds computed by the service.
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "409":
+          description: The supplied instance differs from the service handling this request.
+        "503":
+          $ref: "#/components/responses/Error"
   /sessions/reconcile-create:
     post:
       summary: Resolve and seal a Reviewer or workbench session create
       description: >-
         Resolve the exact attempt and persist a seal under the session allocation
         lock. Reviewer requests require configured Bearer control authentication.
-        Workbench requests require the original control bearer when configured.
+        A valid current control bearer can read workbench terminal receipts.
+        Only the bearer that owns a live binding may receive its session ID.
         This operation never creates or stops a session. A retained record can
         be returned after expiry. An expired Reviewer key with no retained
         record returns 410. An expired workbench key without a retained binding
@@ -2155,11 +2197,19 @@ paths:
                   properties:
                     idempotency_key:
                       type: string
-                      pattern: "^workbench-v1:[1-9][0-9]{0,9}:[a-f0-9]{32}$"
-                      description: Original private workbench create key, bound to the same control bearer.
+                      pattern: "^workbench-(v1:[1-9][0-9]{0,9}:|v2:)[a-f0-9]{32}$"
+                      description: Original private workbench create ticket or legacy key.
+                    instance_id:
+                      type: string
+                      pattern: "^[0-9a-f]{32}$"
+                      description: Reject recovery against a different service state directory.
+                    terminal_only:
+                      type: boolean
+                      default: false
+                      description: Check terminal status without sealing an unbound ticket or revealing a live session.
       responses:
         "200":
-          description: Bound session, released workbench lease or sealed pre-allocation cancellation.
+          description: Create binding, terminal receipt or unresolved workbench state.
           content:
             application/json:
               schema:
@@ -2168,12 +2218,15 @@ paths:
                 properties:
                   state:
                     type: string
-                    enum: [bound, not_created, released]
+                    enum: [bound, not_created, released, pending]
                   session_id:
                     type: [string, "null"]
-                    description: Original session ID for bound. Null for not_created or released.
+                    description: Original session ID for bound. Null for all other states.
                   worker_id:
                     type: string
+                  instance_id:
+                    type: string
+                    description: Stable instance identity included in workbench receipts.
         "400":
           $ref: "#/components/responses/Error"
         "401":
@@ -4236,7 +4289,11 @@ components:
           type: string
         workbench_create_recovery:
           type: string
-          enum: [workbench-v1]
+          enum: [workbench-v2]
+        workbench_instance_id:
+          type: string
+          pattern: "^[0-9a-f]{32}$"
+          description: Recovery identity persisted in this Device Service state directory.
         network_enabled:
           type: boolean
         tab5_enabled:
@@ -5860,12 +5917,12 @@ components:
             Optional caller-stable key for safe create retries. The service
             persists only SHA256(key) and the canonical request hash. Reusing
             the key with different request content returns 409. The reserved
-            forms review-v1:<unix expiry>:<32 lowercase hex nonce> and
-            workbench-v1:<unix expiry>:<32 lowercase hex nonce> enable durable
-            recovery. The workbench key is scoped to the original control
-            bearer when configured and caps renewal at the initial lease
-            deadline. A sealed key returns 409. Expired create and replay
-            return 410 before allocating a lease.
+            form review-v1:<unix expiry>:<32 lowercase hex nonce> enables durable
+            Reviewer recovery. Use the workbench-v2 ticket issued by
+            POST /sessions/prepare-create for new workbench sessions. The server
+            controls ticket expiry and scopes live recovery to its issuing bearer.
+            Legacy workbench-v1 keys remain accepted for compatibility. A sealed
+            key returns 409. Expired create and replay return 410 before allocating a lease.
         firmware_id:
           type: string
           description: Omit to use the cached reference UIFlow2 image.

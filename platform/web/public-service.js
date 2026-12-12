@@ -114,9 +114,12 @@ export class PublicDeviceService {
 
   async devices({signal, ...options} = {}) {
     this.deviceCatalog = [];
-    const result = await withDeadline(requestSignal => this.request('/api/v1/devices', {...options, signal: requestSignal}),
+    this.workbenchInstanceId = null;
+    const result = await withDeadline(requestSignal => this.request('/api/v1/devices', {...options, cache:'no-store', signal: requestSignal}),
       {signal, timeoutMs: this.healthTimeoutMs, label: '设备服务检查'});
-    this.workbenchCreateRecovery = result.workbench_create_recovery === 'workbench-v1';
+    this.workbenchCreateRecovery = result.workbench_create_recovery === 'workbench-v2';
+    this.legacyWorkbenchRecovery = result.workbench_create_recovery === 'workbench-v1';
+    this.workbenchInstanceId = /^[a-f0-9]{32}$/.test(result.workbench_instance_id || '') ? result.workbench_instance_id : null;
     if (Array.isArray(result.devices)) this.deviceCatalog = structuredClone(result.devices);
     return result;
   }
@@ -172,9 +175,21 @@ export class PublicDeviceService {
     return result;
   }
 
-  reconcileCreate(idempotencyKey) {
+  async prepareCreate({signal} = {}) {
+    const instanceId = this.workbenchInstanceId;
+    if (!instanceId) throw new Error('无法确认设备服务实例。');
+    const receipt = await withDeadline(requestSignal => this.request('/api/v1/sessions/prepare-create',
+      {method:'POST', body:{instance_id:instanceId}, signal:requestSignal}),
+    {signal, timeoutMs:this.healthTimeoutMs, label:'会话创建凭据'});
+    if (receipt?.instance_id !== instanceId || !/^workbench-v2:[0-9a-f]{32}$/.test(receipt.idempotency_key || ''))
+      throw Object.assign(new Error('会话创建凭据与设备服务实例不符。'), {code:'workbench_instance_mismatch'});
+    return {instanceId, key:receipt.idempotency_key};
+  }
+
+  reconcileCreate(idempotencyKey, {instanceId, terminalOnly = false} = {}) {
     return withDeadline(signal => this.request('/api/v1/sessions/reconcile-create',
-      {method:'POST', body:{idempotency_key:idempotencyKey}, signal}),
+      {method:'POST', body:{idempotency_key:idempotencyKey,
+        ...(instanceId ? {instance_id:instanceId} : {}), ...(terminalOnly ? {terminal_only:true} : {})}, signal}),
     {timeoutMs:this.healthTimeoutMs, label:'会话创建状态查询'});
   }
 

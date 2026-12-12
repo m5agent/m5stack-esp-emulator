@@ -1,20 +1,19 @@
 import {serviceOwnerFingerprint} from './public-service.js';
 
 const STORAGE_KEY = 'm5-workbench-native-create-v1';
-const KEY_FORMAT = /^workbench-v1:[1-9][0-9]{0,9}:[0-9a-f]{32}$/;
+const LEGACY_KEY = /^workbench-v1:[1-9][0-9]{0,9}:[0-9a-f]{32}$/;
+const TICKET_KEY = /^workbench-v2:[0-9a-f]{32}$/;
 
-export function newPendingNativeCreate(service, deviceId) {
-  const expires = Math.floor(Date.now() / 1000) + 120;
-  return {
-    url: service.url, deviceId, owner: serviceOwnerFingerprint(service.token || ''),
-    key: `workbench-v1:${expires}:${crypto.randomUUID().replaceAll('-', '')}`,
-  };
+export function newPendingNativeCreate(service, deviceId, ticket) {
+  return {url: service.url, deviceId, instanceId: ticket.instanceId, key: ticket.key};
 }
 
 function valid(record) {
   return record && typeof record.url === 'string' && typeof record.deviceId === 'string'
-    && /^[a-f0-9]{64}$/.test(record.owner) && KEY_FORMAT.test(record.key);
+    && (LEGACY_KEY.test(record.key) || (TICKET_KEY.test(record.key) && /^[a-f0-9]{32}$/.test(record.instanceId)));
 }
+
+export function pendingNativeKey(record) {return record.instanceId || record.url;}
 
 function records(value) {
   return (Array.isArray(value) ? value : [value]).filter(valid);
@@ -32,7 +31,7 @@ export function readPendingNativeCreates() {
     const copiedLegacy = globalThis.opener && valid(saved) && !fromHistory.some(row => row.key === saved.key);
     fromSession = copiedLegacy ? [{...saved, inheritedBeforeLocks: true}] : records(saved);
   } catch {}
-  return new Map([...fromHistory, ...fromSession].map(record => [record.url, record]));
+  return new Map([...fromHistory, ...fromSession].map(record => [pendingNativeKey(record), record]));
 }
 
 export function writePendingNativeCreates(pending) {

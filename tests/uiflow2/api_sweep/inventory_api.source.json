@@ -3,7 +3,7 @@
   "scope": "Every documented Device Service HTTP operation; positive functionality and rejection-only coverage are distinct.",
   "contract": "docs/device-service.openapi.yaml",
   "contract_version": "1.106.0",
-  "contract_sha256": "05fbdd7a823fc6335e74e2286cac14718733dd63dff0893b48a22f82a240ba09",
+  "contract_sha256": "3701f91ce1745c696465ac33afa883f0edc463dda7b41561fa14942689e3eaac",
   "validation_category": "virtual-device and live HTTP; hardware NOT RUN",
   "operation_id_format": "METHOD /OpenAPI/path/{parameter}",
   "operations": [
@@ -912,6 +912,15 @@
         "POST /sessions custom NVS",
         "POST /sessions Tab5 filesystem"
       ],
+      "positive_status": "NOT RUN"
+    },
+    {
+      "operation_id": "POST /sessions/prepare-create",
+      "method": "POST",
+      "path": "/sessions/prepare-create",
+      "phase": "isolated-control-plane",
+      "required_fixtures": ["disposable-service-state", "workbench-instance-id"],
+      "case_ids": [],
       "positive_status": "NOT RUN"
     },
     {

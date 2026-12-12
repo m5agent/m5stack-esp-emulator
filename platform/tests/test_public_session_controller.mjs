@@ -5,6 +5,8 @@ import {PublicSessionController} from '../web/public-session-controller.js';
 import {claimPendingNativeCreate, nativeRecoveryLocksAvailable, newPendingNativeCreate, readPendingNativeCreates,
   writePendingNativeCreates} from '../web/public-run-recovery.js';
 
+const recoveryTicket = suffix => ({instanceId:'a'.repeat(32),key:`workbench-v2:${suffix.repeat(32)}`});
+
 const deferred = () => {let resolve, reject; const promise = new Promise((yes, no) => {resolve = yes; reject = no;}); return {promise, resolve, reject};};
 const tick = () => new Promise(resolve => setImmediate(resolve));
 async function until(predicate) {
@@ -25,10 +27,10 @@ const stopped = session_id => ({...result(session_id), state: 'stopped', worker:
   Object.defineProperty(globalThis, 'sessionStorage', {configurable:true,get(){throw new Error('storage denied');}});
   globalThis.history = {state:null,replaceState(value){this.state=value;}};
   try {
-    const pending = newPendingNativeCreate({url:'https://service.example',token:'owner-token'}, 'cores3');
-    assert.equal(writePendingNativeCreates(new Map([[pending.url, pending]])),'history');
+    const pending = newPendingNativeCreate({url:'https://service.example',token:'owner-token'}, 'cores3', recoveryTicket('b'));
+    assert.equal(writePendingNativeCreates(new Map([[pending.instanceId, pending]])),'history');
     assert.equal(JSON.stringify(history.state).includes('owner-token'),false);
-    const record = structuredClone(readPendingNativeCreates().get(pending.url));
+    const record = structuredClone(readPendingNativeCreates().get(pending.instanceId));
     const id = 'b'.repeat(32);
     const service = fakeService();
     service.create = async () => assert.fail('Recovery dispatched a fresh create');
@@ -62,14 +64,52 @@ const stopped = session_id => ({...result(session_id), state: 'stopped', worker:
     try {return await handler({name});} finally {held.delete(name);}
   }};
   const service = {url:'https://service.example'};
-  const owner = newPendingNativeCreate(service,'cores3');
+  const owner = newPendingNativeCreate(service,'cores3',recoveryTicket('a'));
   const release = await claimPendingNativeCreate(owner,locks);
   assert.equal(await claimPendingNativeCreate(structuredClone(owner),locks),null);
-  const independent = newPendingNativeCreate(service,'cores3');
+  const independent = newPendingNativeCreate(service,'cores3',recoveryTicket('c'));
   (await claimPendingNativeCreate(independent,locks))();
   release();
   await tick();
   (await claimPendingNativeCreate(owner,locks))();
+}
+
+// A pre-lock record copied from a live opener may observe release, but never
+// obtains permission to inspect or stop the opener's session.
+{
+  const saved = Object.fromEntries(['sessionStorage','opener','history'].map(name =>
+    [name,Object.getOwnPropertyDescriptor(globalThis,name)]));
+  const legacy = {url:'https://service.example',deviceId:'cores3',key:'workbench-v1:1720000120:' + 'a'.repeat(32)};
+  Object.defineProperties(globalThis,{
+    sessionStorage:{configurable:true,value:{getItem:()=>JSON.stringify(legacy)}},
+    opener:{configurable:true,value:{closed:false}},
+    history:{configurable:true,value:{state:null}},
+  });
+  try {
+    const pending = readPendingNativeCreates().get(legacy.url);
+    assert.equal(pending.inheritedBeforeLocks,true);
+    assert.equal(await claimPendingNativeCreate(pending,{request:()=>assert.fail('Opener still owns the legacy session')}),null);
+    const service = fakeService();
+    let receipt = {state:'pending',session_id:null};
+    service.reconcileCreate = async (key, options) => {
+      assert.equal(key,legacy.key);
+      assert.equal(options.terminalOnly,true);
+      return receipt;
+    };
+    service.session = async () => assert.fail('Terminal-only recovery read a session');
+    const controller = new PublicSessionController({service});
+    const query = () => controller.recoverCreate(pending.key,pending.deviceId,{terminalOnly:true});
+    await assert.rejects(query());
+    receipt = {state:'released',session_id:null};
+    await query();
+    await controller.stop();
+    assert.deepEqual(service.calls,[]);
+  } finally {
+    for (const [name, descriptor] of Object.entries(saved)) {
+      if (descriptor) Object.defineProperty(globalThis,name,descriptor);
+      else delete globalThis[name];
+    }
+  }
 }
 
 for (const race of [false,true]) {

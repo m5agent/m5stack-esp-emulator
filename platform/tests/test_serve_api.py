@@ -269,6 +269,57 @@ class ServeBrowserSiteTests(unittest.TestCase):
             BrowserSite(self.export, self.manifest_sha)
 
 
+class ServeCreateRecoveryApiTests(unittest.TestCase):
+    def test_catalog_prepare_and_reconcile_require_the_current_control_credential(self):
+        with tempfile.TemporaryDirectory() as state:
+            service = DeviceService(state_dir=Path(state), api_token="original")
+
+            class RecoveryHandler(Handler):
+                api_token = "original"
+                previous_api_token = None
+
+            RecoveryHandler.service = service
+            with ThreadingHTTPServer(("127.0.0.1", 0), RecoveryHandler) as server:
+                thread = threading.Thread(target=server.serve_forever, daemon=True)
+                thread.start()
+
+                def request(path, token, body=None):
+                    req = Request(f"http://127.0.0.1:{server.server_port}/api/v1" + path,
+                                  data=None if body is None else json.dumps(body).encode(),
+                                  headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
+                    try:
+                        with urlopen(req, timeout=5) as response:
+                            return response.status, json.load(response)
+                    except HTTPError as response:
+                        return response.code, json.load(response)
+
+                try:
+                    status, catalog = request("/devices", "original")
+                    self.assertEqual(status, 200)
+                    self.assertEqual(catalog["workbench_create_recovery"], "workbench-v2")
+                    instance = {"instance_id": catalog["workbench_instance_id"]}
+                    path = "/sessions/prepare-create"
+                    self.assertEqual(request(path, "wrong", instance)[0], 401)
+                    status, ticket = request(path, "original", instance)
+                    self.assertEqual(status, 201)
+                    self.assertEqual(ticket["instance_id"], instance["instance_id"])
+                    self.assertEqual(service.worker_status()["active_lease_count"], 0)
+                    lookup = {**instance, "idempotency_key": ticket["idempotency_key"]}
+                    path = "/sessions/reconcile-create"
+                    self.assertEqual(request(path, "original", {**lookup, "terminal_only": True})[1]["state"], "pending")
+                    self.assertEqual(request(path, "original", lookup)[1]["state"], "not_created")
+                    service.set_api_tokens("replacement")
+                    RecoveryHandler.api_token = "replacement"
+                    self.assertEqual(request(path, "original", lookup)[0], 401)
+                    status, receipt = request(path, "replacement", lookup)
+                    self.assertEqual((status, receipt["state"], receipt["session_id"]), (200, "not_created", None))
+                    self.assertEqual(request(path, "replacement", {**lookup, "instance_id": "0" * 32})[0], 409)
+                finally:
+                    server.shutdown()
+                    thread.join(timeout=5)
+                    service.close_all()
+
+
 class ServePeripheralApiTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

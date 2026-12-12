@@ -596,18 +596,21 @@ class DeviceServiceUnitTests(unittest.TestCase):
             session.renew(3600)
             self.assertEqual(session.expires_at, deadline / 1000)
             wrong = self.service.reconcile_session_create(lookup, workbench_owner="Bearer second-owner")
-            self.assertEqual((wrong["state"], wrong["session_id"]), ("not_created", None))
+            self.assertEqual((wrong["state"], wrong["session_id"]), ("pending", None))
+            self.assertEqual(
+                self.service.reconcile_session_create({**lookup, "terminal_only": True}, workbench_owner="Bearer first-owner"),
+                wrong,
+            )
             bound = self.service.reconcile_session_create(lookup, workbench_owner="Bearer first-owner")
             self.assertEqual((bound["state"], bound["session_id"]), ("bound", actual["session_id"]))
-            self.assertEqual(self.service.reconcile_session_create(absent, workbench_owner="")["state"], "not_created")
-            self.assertEqual(self.service.reconcile_session_create(expired, workbench_owner="")["state"], "not_created")
+            self.assertEqual(self.service.reconcile_session_create(absent, workbench_owner="")["state"], "pending")
+            self.assertEqual(self.service.reconcile_session_create(expired, workbench_owner="")["state"], "pending")
             with self.assertRaises(ServiceError) as late:
                 self.service.create_session({**create, **expired}, _workbench_owner="")
             self.assertEqual(late.exception.code, "session_create_expired")
-            for payload, owner in ((create, "Bearer first-owner"), ({**create, **absent}, "")):
-                with self.assertRaises(ServiceError) as sealed:
-                    self.service.create_session(payload, _workbench_owner=owner)
-                self.assertEqual(sealed.exception.code, "session_create_reconciled")
+            with self.assertRaises(ServiceError) as sealed:
+                self.service.create_session(create, _workbench_owner="Bearer first-owner")
+            self.assertEqual(sealed.exception.code, "session_create_reconciled")
             start.assert_called_once()
         with self.assertRaises(ServiceError) as unauthorized:
             self.service.reconcile_session_create(lookup)
@@ -615,6 +618,10 @@ class DeviceServiceUnitTests(unittest.TestCase):
         self.assertEqual(self.service.delete_session(bound["session_id"])["state"], "stopped")
         terminal = self.service.reconcile_session_create(lookup, workbench_owner="Bearer first-owner")
         self.assertEqual((terminal["state"], terminal["session_id"]), ("released", None))
+        self.assertEqual(
+            self.service.reconcile_session_create({**lookup, "terminal_only": True}, workbench_owner="Bearer first-owner"),
+            terminal,
+        )
         self.service.delete_session(bound["session_id"], purge=True)
         with self.assertRaises(ServiceError) as reclaimed:
             self.service.get_session(bound["session_id"])
@@ -623,6 +630,64 @@ class DeviceServiceUnitTests(unittest.TestCase):
         journal = self.service.state_dir / "workbench-session-create.json"
         self.assertNotIn(create["idempotency_key"], journal.read_text())
         self.assertNotIn("first-owner", journal.read_text())
+
+    def test_workbench_ticket_and_terminal_only_recovery_across_credentials(self):
+        service = self.service
+        owner, rotated = "Bearer original", "Bearer rotated"
+        instance_id = service.list_devices()["workbench_instance_id"]
+        with self.assertRaises(ServiceError) as different:
+            service.prepare_workbench_create({"instance_id": "0" * 32}, owner=owner)
+        self.assertEqual(different.exception.code, "workbench_instance_mismatch")
+        reply = service.prepare_workbench_create({"instance_id": instance_id}, owner=owner)
+        key = reply["idempotency_key"]
+        self.assertRegex(key, r"^workbench-v2:[0-9a-f]{32}$")
+        self.assertGreater(reply["expires_at"], time.time())
+        lookup = {"idempotency_key": key, "instance_id": instance_id}
+        create = {"device_id": "sticks3", "ttl_seconds": 60, "idempotency_key": key}
+        with self.assertRaises(ServiceError) as forbidden:
+            service.create_session(create, _workbench_owner=rotated)
+        self.assertEqual(forbidden.exception.status, 403)
+        with mock.patch.object(DeviceSession, "start", autospec=True):
+            session_id = service.create_session(create, _workbench_owner=owner)["session_id"]
+        for bearer, options in ((rotated, {}), (owner, {"terminal_only": True})):
+            receipt = service.reconcile_session_create({**lookup, **options}, workbench_owner=bearer)
+            self.assertEqual((receipt["instance_id"], receipt["state"], receipt["session_id"]), (instance_id, "pending", None))
+        bound = service.reconcile_session_create(lookup, workbench_owner=owner)
+        self.assertEqual((bound["state"], bound["session_id"]), ("bound", session_id))
+        service.delete_session(session_id, purge=True)
+        terminal = service.reconcile_session_create(lookup, workbench_owner=rotated)
+        self.assertEqual((terminal["state"], terminal["session_id"]), ("released", None))
+        self.assertNotIn(key, (service.state_dir / "workbench-create-tickets.json").read_text())
+        state = service.state_dir
+        service.close_all()
+        self.service = DeviceService(state_dir=state)
+        self.assertEqual(self.service.workbench_instance_id, instance_id)
+        self.assertEqual(self.service.reconcile_session_create(lookup, workbench_owner=rotated), terminal)
+        with tempfile.TemporaryDirectory() as clean:
+            fresh = DeviceService(state_dir=Path(clean))
+            try:
+                self.assertNotEqual(fresh.workbench_instance_id, instance_id)
+                with self.assertRaises(ServiceError) as mismatched:
+                    fresh.reconcile_session_create(lookup, workbench_owner=rotated)
+                self.assertEqual(mismatched.exception.code, "workbench_instance_mismatch")
+            finally:
+                fresh.close_all()
+
+    def test_workbench_unbound_and_legacy_future_keys_are_fenced(self):
+        service = self.service
+        ticket = service.prepare_workbench_create({"instance_id": service.workbench_instance_id}, owner="original")
+        query = {"idempotency_key": ticket["idempotency_key"]}
+        self.assertEqual(service.reconcile_session_create(query, workbench_owner="current")["state"], "pending")
+        with mock.patch("device_service.time.time", return_value=ticket["expires_at"] + 1):
+            self.assertEqual(service.reconcile_session_create(query, workbench_owner="current")["state"], "not_created")
+        legacy_key = f"workbench-v1:{int(time.time()) + 3600}:{uuid.uuid4().hex}"
+        for key, owner in ((ticket["idempotency_key"], "original"), (legacy_key, "current")):
+            query = {"idempotency_key": key}
+            self.assertEqual(service.reconcile_session_create({**query, "terminal_only": True}, workbench_owner="current")["state"], "pending")
+            self.assertEqual(service.reconcile_session_create(query, workbench_owner=owner)["state"], "not_created")
+            with self.assertRaises(ServiceError) as sealed:
+                service.create_session({**query, "device_id": "sticks3"}, _workbench_owner="original")
+            self.assertEqual(sealed.exception.code, "session_create_reconciled")
 
     def test_review_create_expiry_and_storage_error_fail_closed(self):
         self.service.set_api_tokens("test-auth-value")

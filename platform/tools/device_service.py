@@ -53,8 +53,9 @@ from ble_runtime_limits import (  # noqa: E402
     reconnect_workload_timeout_seconds,
 )
 from device_service_create_recovery import (  # noqa: E402
-    PROTOCOL as REVIEW_CREATE_PROTOCOL, WORKBENCH_PROTOCOL, SessionCreateRecovery, parse_reconcile,
-    review_expiration, workbench_identity,
+    PROTOCOL as REVIEW_CREATE_PROTOCOL, WORKBENCH_PROTOCOL, WORKBENCH_TICKET, SessionCreateRecovery,
+    WorkbenchCreateRecovery, parse_reconcile, review_expiration, workbench_digest, workbench_identity,
+    workbench_instance_id, workbench_key,
 )
 import device_service_esp32sim as esp32sim
 import device_service_radio_pair as radio_pair
@@ -13086,6 +13087,7 @@ class DeviceService:
         self._session_idempotency = self._load_session_idempotency()
         self._review_create = SessionCreateRecovery(self.state_dir / "review-session-create.json")
         self._workbench_create = SessionCreateRecovery(self.state_dir / "workbench-session-create.json")
+        self._workbench_tickets = WorkbenchCreateRecovery(self.state_dir / "workbench-create-tickets.json")
         self._flash_lock = threading.Lock()
         self._reference_cache: dict[str, dict] = {}
         self._last_storage_prune_at: float | None = None
@@ -13157,6 +13159,7 @@ class DeviceService:
                 error.status,
             ) from error
         try:
+            self.workbench_instance_id = workbench_instance_id(self.state_dir / "workbench-instance-id")
             self.device_identities = DeviceIdentityStore(self.state_dir / "device-identities.json")
             self._observations = ObservationStore(self.state_dir / "observations.sqlite")
             self._restore_history()
@@ -13283,14 +13286,14 @@ class DeviceService:
         request_hash: str | None,
         expires_at: int | None = None,
         *,
-        workbench: bool = False,
+        workbench: SessionCreateRecovery | None = None,
     ) -> DeviceSession | None:
         if key_hash is None or request_hash is None:
             return None
         if expires_at is not None:
             if not workbench:
                 self._require_review_create_auth()
-            journal = self._workbench_create if workbench else self._review_create
+            journal = workbench or self._review_create
             sid = journal.replay(key_hash, request_hash, expires_at)
             if sid is None:
                 return None
@@ -13321,13 +13324,14 @@ class DeviceService:
         session_id: str,
         expires_at: int | None = None,
         *,
-        workbench: bool = False,
+        workbench: SessionCreateRecovery | None = None,
     ) -> None:
         if key_hash is None or request_hash is None:
             return
         if expires_at is not None:
-            journal = self._workbench_create if workbench else self._review_create
-            journal.bind(key_hash, request_hash, expires_at, session_id, self._active_review_create_ids())
+            journal = workbench or self._review_create
+            active = self._workbench_live_ids() if workbench else self._active_review_create_ids()
+            journal.bind(key_hash, request_hash, expires_at, session_id, active)
             return
         self._session_idempotency[key_hash] = {
             "request_sha256": request_hash,
@@ -13355,33 +13359,100 @@ class DeviceService:
         return {session_id for session_id, session in self._sessions.items()
                 if session.state in OCCUPIED_STATES or session._worker_lease_active}
 
-    def reconcile_session_create(self, payload: dict, *, workbench_owner: str | None = None) -> dict:
-        if isinstance(payload, dict) and set(payload) == {"idempotency_key"}:
-            identity = workbench_identity(payload["idempotency_key"], workbench_owner)
-            if identity is None:
-                raise ServiceError("invalid_idempotency_key", "expected workbench create key", 400)
-            key_hash, expires_at = identity
-            request_hash = None
-            journal = self._workbench_create
-        else:
-            self._require_review_create_auth()
-            key_hash, request_hash, expires_at = parse_reconcile(payload)
-            journal = self._review_create
+    def _workbench_live_ids(self) -> set[str]:
+        active = self._active_review_create_ids() | set(self.worker.snapshot()["active_lease_ids"])
+        # If startup could not restore a session on disk, retain its binding
+        # until there is evidence that the old state has been reclaimed.
+        sessions = self.state_dir / "sessions"
+        if sessions.is_dir():
+            active.update(path.name for path in sessions.iterdir() if path.name not in self._sessions)
+        return active
+
+    def _require_workbench_instance(self, instance_id: str) -> None:
+        if instance_id != self.workbench_instance_id:
+            raise ServiceError("workbench_instance_mismatch", "workbench service instance has changed", 409)
+
+    def prepare_workbench_create(self, payload: dict, *, owner: str) -> dict:
+        if set(payload) != {"instance_id"}:
+            raise ServiceError("invalid_request", "expected workbench instance_id", 400)
+        self._require_workbench_instance(payload["instance_id"])
         with self._lock:
             if self._stop.is_set():
                 raise ServiceError("service_stopping", "device service is shutting down", 503)
-            active = self._active_review_create_ids()
-            sid = journal.reconcile(key_hash, request_hash, expires_at, active)
-            state = "bound" if sid is not None else "not_created"
-            if journal is self._workbench_create and sid is not None and sid not in active:
-                # Retained history can be purged independently of the create
-                # journal. A missing session with on-disk state still needs
-                # investigation; absence alone is not proof of release.
-                if sid not in self.worker.snapshot()["active_lease_ids"] and (
-                    sid in self._sessions or not (self.state_dir / "sessions" / sid).exists()
-                ):
-                    state, sid = "released", None
-            return {"state": state, "session_id": sid,
+            key, expires_at = self._workbench_tickets.reserve(owner, self._workbench_live_ids())
+        return {"instance_id": self.workbench_instance_id, "idempotency_key": key, "expires_at": expires_at}
+
+    def _workbench_create_identity_locked(self, key: str, owner: str | None) -> tuple[str, int, SessionCreateRecovery]:
+        if owner is None:
+            raise ServiceError("session_create_recovery_auth_required", "workbench recovery requires an HTTP control owner", 403)
+        if WORKBENCH_TICKET.fullmatch(key):
+            key_hash, expires_at = self._workbench_tickets.authorize(key, owner)
+            return key_hash, expires_at, self._workbench_tickets
+        legacy = workbench_identity(key, owner)
+        if legacy is None:
+            raise ServiceError("invalid_idempotency_key", "invalid workbench session create key", 400)
+        if workbench_digest(key) in self._workbench_tickets.entries():
+            raise ServiceError("session_create_reconciled", "workbench session create is sealed", 409)
+        return (*legacy, self._workbench_create)
+
+    def _reconcile_workbench_create_locked(self, payload: dict, owner: str | None) -> tuple[str, str | None]:
+        if owner is None:
+            raise ServiceError("session_create_recovery_auth_required", "workbench recovery requires an HTTP control owner", 403)
+        if set(payload) - {"idempotency_key", "instance_id", "terminal_only"} or type(payload.get("terminal_only", False)) is not bool:
+            raise ServiceError("invalid_request", "invalid workbench recovery fields", 400)
+        if "instance_id" in payload:
+            self._require_workbench_instance(payload["instance_id"])
+        key = payload["idempotency_key"]
+        terminal_only = payload.get("terminal_only", False)
+        active = self._workbench_live_ids()
+        ticket = isinstance(key, str) and WORKBENCH_TICKET.fullmatch(key)
+        if ticket:
+            key_hash, journal = workbench_digest(key), self._workbench_tickets
+        else:
+            legacy = workbench_identity(key, owner)
+            if legacy is None:
+                raise ServiceError("invalid_idempotency_key", "expected workbench create key", 400)
+            key_hash, legacy_expiry = legacy
+            journal = self._workbench_create
+        entry = journal.entries().get(key_hash)
+        if entry is None:
+            if ticket or workbench_digest(key) in self._workbench_tickets.entries():
+                return "not_created", None
+            # Legacy entries contain only a credential-scoped digest, so an
+            # unmatched key can be a rotated credential's live binding.
+            if any(row["session_id"] in active for row in journal.entries().values()):
+                return "pending", None
+            if terminal_only:
+                return "pending", None
+            self._workbench_tickets.seal_legacy(key, legacy_expiry, active)
+            return "not_created", None
+        can_resolve = not terminal_only and (not ticket or entry["owner_sha256"] == workbench_digest(owner))
+        sid = entry["session_id"]
+        if sid is not None:
+            if sid not in active:
+                return "released", None
+            if not can_resolve:
+                return "pending", None
+            journal.seal(key_hash, entry, active)
+            return "bound", sid
+        if not entry["sealed"] and entry["expires_at"] > time.time():
+            if not can_resolve:
+                return "pending", None
+            journal.seal(key_hash, entry, active)
+        return "not_created", None
+
+    def reconcile_session_create(self, payload: dict, *, workbench_owner: str | None = None) -> dict:
+        with self._lock:
+            if self._stop.is_set():
+                raise ServiceError("service_stopping", "device service is shutting down", 503)
+            if isinstance(payload, dict) and "idempotency_key" in payload:
+                state, sid = self._reconcile_workbench_create_locked(payload, workbench_owner)
+                return {"state": state, "session_id": sid, "worker_id": self.worker.worker_id,
+                        "instance_id": self.workbench_instance_id}
+            self._require_review_create_auth()
+            key_hash, request_hash, expires_at = parse_reconcile(payload)
+            sid = self._review_create.reconcile(key_hash, request_hash, expires_at, self._active_review_create_ids())
+            return {"state": "bound" if sid is not None else "not_created", "session_id": sid,
                     "worker_id": self.worker.worker_id}
 
     def _restore_history(self) -> None:
@@ -13847,6 +13918,7 @@ class DeviceService:
             "service": "m5stack-device-service",
             "api_version": "v1",
             "workbench_create_recovery": WORKBENCH_PROTOCOL,
+            "workbench_instance_id": self.workbench_instance_id,
             "network_enabled": any(row["features"]["network"] for row in devices),
             "tab5_enabled": any(row["device_id"] == "tab5" and
                                 row.get("runtimes", {}).get(esp32sim.RUNTIME, {}).get("backend_ready")
@@ -14886,17 +14958,20 @@ class DeviceService:
             self._session_idempotency_fields(payload)
         )
         review_expires_at = review_expiration(payload.get("idempotency_key"))
-        browser_create = workbench_identity(payload.get("idempotency_key"), _workbench_owner)
-        if browser_create is not None:
-            idempotency_key_hash, review_expires_at = browser_create
+        create_key = payload.get("idempotency_key")
+        browser_create = workbench_key(create_key)
+        create_journal = None
         with self._lock:
             if self._stop.is_set():
                 raise ServiceError("service_stopping", "device service is shutting down", 503)
+            if browser_create:
+                idempotency_key_hash, review_expires_at, create_journal = self._workbench_create_identity_locked(
+                    create_key, _workbench_owner)
             replayed = self._session_idempotency_replay_locked(
                 idempotency_key_hash,
                 idempotency_request_hash,
                 review_expires_at,
-                workbench=browser_create is not None,
+                workbench=create_journal,
             )
             if replayed is not None:
                 self._require_session_binding(replayed, _management_binding)
@@ -15496,11 +15571,14 @@ class DeviceService:
         with self._lock:
             if self._stop.is_set():
                 raise ServiceError("service_stopping", "device service is shutting down", 503)
+            if browser_create:
+                idempotency_key_hash, review_expires_at, create_journal = self._workbench_create_identity_locked(
+                    create_key, _workbench_owner)
             replayed = self._session_idempotency_replay_locked(
                 idempotency_key_hash,
                 idempotency_request_hash,
                 review_expires_at,
-                workbench=browser_create is not None,
+                workbench=create_journal,
             )
             if replayed is not None:
                 self._require_session_binding(replayed, _management_binding)
@@ -15858,7 +15936,7 @@ class DeviceService:
                         if source == "uploaded" else None),
                     ttl_seconds=ttl,
                     workbench_lease_deadline_ms=(
-                        int((time.time() + ttl) * 1000) if browser_create is not None else None
+                        int((time.time() + ttl) * 1000) if browser_create else None
                     ),
                     ready_marker=ready_marker,
                     ready_timeout=ready_timeout,
@@ -15906,7 +15984,7 @@ class DeviceService:
                     idempotency_request_hash,
                     session.id,
                     review_expires_at,
-                    workbench=browser_create is not None,
+                    workbench=create_journal,
                 )
             except Exception:
                 self._sessions.pop(session.id, None)

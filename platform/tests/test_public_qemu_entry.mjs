@@ -127,7 +127,7 @@ async function entry({search='',pageUrl=pageRoot,siteServiceUrl='',isolationErro
     siteRoot:()=>new URL(pageUrl),
     ensurePublicIsolation:async()=>{events.push('isolation');if(isolationError)throw isolationError;return isolation;},
     ...recoveryStorage,
-    readPendingNativeCreates:()=>new Map(pendingRecords.map(row=>[row.url,row])),
+    readPendingNativeCreates:()=>new Map(pendingRecords.map(row=>[recoveryStorage.pendingNativeKey(row),row])),
     PublicMicroPythonRunner,deviceIdentityCapability,isServiceUnavailable,serviceOwnerFingerprint,GNSS_EXAMPLE_ID,supportsQemuGnssWorkbench,
     PublicBrowserRuntime:browserRuntime || PublicBrowserRuntime,ESP32SIM_CAP_RADIO_MAX_BYTES,esp32simCapRadioBoard,validEsp32simCapRadioFrame,
     PublicSessionController:sessionController || class {
@@ -197,7 +197,7 @@ assert.deepEqual(navigation.events,['registry','isolation'],'a first-load isolat
 
 {
   const serviceA='https://old-service.example.test', serviceB='https://new-service.example.test';
-  const pending=recoveryStorage.newPendingNativeCreate({url:serviceA},'cores3');
+  const pending={url:serviceA,deviceId:'cores3',key:`workbench-v1:100:${'f'.repeat(32)}`};
   const options={siteServiceUrl:serviceA,pendingRecords:[pending],qemuAvailable:true,browserEnabled:true};
   const blocked=await entry({...options,search:'?device=cores3&mode=browser&autostart=0'});
   assert.equal(blocked.element('startBtn').disabled,false);
@@ -269,19 +269,27 @@ for(const rows of [[],[{...captainStation,native_network:{}}],[{...captainStatio
 }
 {
   const serviceA='https://old-service.example.test', serviceB='https://new-service.example.test';
+  const aliasA='https://alias-service.example.test', unknown='https://unknown-service.example.test';
+  const instanceA='a'.repeat(32), instanceB='b'.repeat(32);
   const nominal=Date.now();
-  const pending={...recoveryStorage.newPendingNativeCreate({url:serviceA},'chain-captain'),leaseDeadline:nominal+600_000};
+  const pending={...recoveryStorage.newPendingNativeCreate({url:serviceA},'chain-captain',
+    {instanceId:instanceA,key:`workbench-v2:${'f'.repeat(32)}`}),leaseDeadline:nominal+600_000};
   let released=false, reconciliationCount=0;
   class RecoveryService {
-    constructor(url) {this.url=url;this.token='';this.workbenchCreateRecovery=true;}
+    constructor(url,{token}) {
+      this.url=url;this.token=token;this.workbenchCreateRecovery=true;
+      this.workbenchInstanceId=url===unknown ? null : url===serviceB ? instanceB : instanceA;
+    }
     async devices() {return {devices:[captainStation]};}
     async request() {return {sessions:[]};}
-    async reconcileCreate(key) {
+    async reconcileCreate(key,{instanceId}) {
       assert.equal(this.url,serviceA);
+      assert.equal(instanceId,instanceA);
       assert.equal(key,pending.key);
       reconciliationCount++;
       if (!released) throw new TypeError('service unreachable');
-      return {state:'released',session_id:null};
+      assert.equal(this.token,'rotated-token');
+      return {state:'released',session_id:null,instance_id:instanceA};
     }
   }
   const bytes=new Uint8Array(4), browserStarts=[];
@@ -298,7 +306,7 @@ for(const rows of [[],[{...captainStation,native_network:{}}],[{...captainStatio
     recoveryLocksAvailable:true,claimRecovery:async()=>()=>{}});
   app.state.picker=null;
   assert.equal(reconciliationCount,1);
-  assert.equal(app.state.pendingNative.get(serviceA).key,pending.key);
+  assert.equal(app.state.pendingNative.get(instanceA).key,pending.key);
   assert.equal(app.element('runtimeStatus').dataset.status,'stop_pending');
   app.element('runtimeMode').value='service';
   app.updateCapability();
@@ -311,27 +319,39 @@ for(const rows of [[],[{...captainStation,native_network:{}}],[{...captainStatio
     await app.startRunActual();
     assert.match(app.element('launchNotice').textContent,/原生会话可能仍在运行/);
     assert.equal(browserStarts.at(-1).firmware,bytes);
-    assert.equal(app.state.pendingNative.get(serviceA).key,pending.key);
+    assert.equal(app.state.pendingNative.get(instanceA).key,pending.key);
     await app.stopRun();
   }
   assert.equal(browserStarts.length,2);
   assert.equal(app.nativeStarts.length,0);
 
   app.element('runtimeMode').value='auto';
+  for (const target of [aliasA,unknown]) {
+    app.element('serviceUrl').value=target;
+    await app.connectServiceActual();
+    assert.equal(app.state.service.url,target);
+    assert.equal(app.lane(),'browser','an alias or unknown instance cannot acquire another lease');
+    app.element('runtimeMode').value='service';
+    assert.equal(app.lane(),null);
+    app.element('runtimeMode').value='auto';
+  }
   app.element('serviceUrl').value=serviceB;
   await app.connectServiceActual();
   assert.equal(app.state.service.url,serviceB);
   assert.equal(app.lane(),'service');
   assert.equal(app.element('runtimeStatus').dataset.status,'model');
   assert.equal(app.element('stopBtn').hidden,true);
-  assert.equal(app.state.pendingNative.get(serviceA).key,pending.key);
+  assert.equal(app.state.pendingNative.get(instanceA).key,pending.key);
 
   released=true;
+  const beforeReleased = reconciliationCount;
   app.element('serviceUrl').value=serviceA;
+  app.element('serviceToken').value='rotated-token';
   await app.connectServiceActual();
-  assert.equal(reconciliationCount,2);
-  assert.equal(app.state.pendingNative.has(serviceA),false);
+  assert.equal(reconciliationCount,beforeReleased+1);
+  assert.equal(app.state.pendingNative.has(instanceA),false);
   assert.equal(app.lane(),'service');
+  assert.equal(app.element('launchNotice').textContent,'');
 
   const noLocks=await entry({...options,recoveryLocksAvailable:false});
   noLocks.state.picker=null;
@@ -342,9 +362,10 @@ for(const rows of [[],[{...captainStation,native_network:{}}],[{...captainStatio
   assert.equal(browserStarts.length,3);
   assert.equal(noLocks.nativeStarts.length,0);
 
+  released=false;
   const noLocksRecovery=await entry({...options,recoveryLocksAvailable:false,pendingRecords:[pending]});
-  assert.equal(noLocksRecovery.state.pendingNative.get(serviceA).key,pending.key);
-  assert.equal(reconciliationCount,2,'a browser without the lock does not reconcile another tab’s record');
+  assert.equal(noLocksRecovery.state.pendingNative.get(instanceA).key,pending.key);
+  assert.equal(reconciliationCount,beforeReleased+2,'a browser without the lock may check the terminal state');
 }
 const atomuProfile=esp32simBoards.find(row=>row.deviceId==='atomu');
 const atomuStock=await entry({search:'?device=atomu&autostart=0',siteServiceUrl:'https://service.example.test',

@@ -446,9 +446,14 @@ export class PublicSessionController {
     } finally {clearTimeout(timer);}
   }
 
-  async recoverCreate(key, deviceId) {
-    let receipt = await this.service.reconcileCreate(key);
-    if (receipt?.state === 'bound' && /^[a-f0-9]{32}$/.test(receipt.session_id || '')) {
+  async recoverCreate(key, deviceId, {instanceId, terminalOnly = false} = {}) {
+    const lookup = async () => {
+      const receipt = await this.service.reconcileCreate(key, {instanceId, terminalOnly});
+      if (instanceId && receipt?.instance_id !== instanceId) throw new Error('恢复收据不属于原设备服务实例。');
+      return receipt;
+    };
+    let receipt = await lookup();
+    if (!terminalOnly && receipt?.state === 'bound' && /^[a-f0-9]{32}$/.test(receipt.session_id || '')) {
       try {
         const session = await this.boundedStopRequest(signal => this.service.session(receipt.session_id, {signal}), '会话状态查询');
         if (session?.session_id !== receipt.session_id || session?.device_id !== deviceId || session.management_binding)
@@ -459,7 +464,7 @@ export class PublicSessionController {
       } catch (error) {
         if (error.status !== 404) throw error;
         // Cleanup may have reclaimed history between the two requests.
-        receipt = await this.service.reconcileCreate(key);
+        receipt = await lookup();
       }
     }
     if (!['not_created', 'released'].includes(receipt?.state) || receipt.session_id !== null) {
@@ -483,7 +488,8 @@ export class PublicSessionController {
       if (!this.current && this.createIntent) {
         try {
           const {idempotencyKey, deviceId} = JSON.parse(this.createIntent.request);
-          if (idempotencyKey.startsWith('workbench-v1:')) await this.recoverCreate(idempotencyKey, deviceId);
+          if (/^workbench-v[12]:/.test(idempotencyKey)) await this.recoverCreate(idempotencyKey, deviceId,
+            {instanceId:this.service.workbenchInstanceId});
           else await this.acquireIntent(this.createIntent, {cleanupOnly: true});
         }
         catch (error) {

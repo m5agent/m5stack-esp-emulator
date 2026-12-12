@@ -33,6 +33,7 @@ from device_service import (
     ServiceError,
 )
 from device_service_namespace_recovery import GatewayColdRecoveryConfigError
+from device_service_create_recovery import workbench_key
 from evidence_store import MAX_EVIDENCE_BYTES
 from frame_presentation import frame_representation, presentation_headers
 from peripheral_inventory import build_inventory
@@ -603,7 +604,7 @@ class Handler(SimpleHTTPRequestHandler):
                 self._handle_preview(method, parts, query, request_id)
                 return
             if (method in {"POST", "DELETE"} and len(parts) >= 2 and parts[0] == "sessions"
-                    and not (method == "POST" and parts == ["sessions", "reconcile-create"])):
+                    and not (method == "POST" and len(parts) == 2 and parts[1] in {"prepare-create", "reconcile-create"})):
                 read_actions = {"wait", "qom-snapshot", "flash-snapshot"}
                 if method == "DELETE" or len(parts) < 3 or parts[2] not in read_actions:
                     target_session = service.get_session(parts[1])
@@ -643,6 +644,7 @@ class Handler(SimpleHTTPRequestHandler):
             elif method == "GET" and parts == ["devices"]:
                 include = query.get("include_unsupported", ["1"])[0] != "0"
                 response = service.list_devices(include_unsupported=include)
+                headers["Cache-Control"] = "no-store"
             elif method == "GET" and len(parts) == 2 and parts[0] == "devices":
                 response = service.get_device(parts[1])
             elif method == "GET" and len(parts) == 3 and parts[0] == "devices" and parts[2] == "network-capabilities":
@@ -1291,10 +1293,16 @@ class Handler(SimpleHTTPRequestHandler):
                     extra_headers={**headers, "Content-Disposition": f'attachment; filename="radio-pair-{parts[1]}.zip"'},
                 )
                 return
+            elif method == "POST" and parts == ["sessions", "prepare-create"]:
+                owner = self.headers.get("Authorization", "") if self.api_token or self.previous_api_token else ""
+                response = service.prepare_workbench_create(
+                    self._read_json(max_bytes=4096, reject_duplicate_keys=True), owner=owner)
+                status = 201
+                headers["Cache-Control"] = "no-store"
             elif method == "POST" and parts == ["sessions", "reconcile-create"]:
                 payload = self._read_json(max_bytes=4096, reject_duplicate_keys=True)
                 authenticated = bool(self.api_token or self.previous_api_token)
-                if set(payload) == {"idempotency_key"}:
+                if "idempotency_key" in payload:
                     owner = self.headers.get("Authorization", "") if authenticated else ""
                     response = service.reconcile_session_create(payload, workbench_owner=owner)
                 elif not authenticated:
@@ -1305,7 +1313,7 @@ class Handler(SimpleHTTPRequestHandler):
             elif method == "POST" and parts == ["sessions"]:
                 payload = self._read_json()
                 key = payload.get("idempotency_key")
-                if isinstance(key, str) and key.startswith("workbench-v1:"):
+                if workbench_key(key):
                     owner = self.headers.get("Authorization", "") if self.api_token or self.previous_api_token else ""
                     response = service.create_session(payload, _workbench_owner=owner)
                 else:

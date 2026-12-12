@@ -1311,29 +1311,35 @@ continuous external evidence stream remain `NOT RUN`.
 
 #### Recover a workbench session after reload
 
-`GET /devices` advertises `workbench_create_recovery: workbench-v1`. A
-workbench create uses `workbench-v1:<unix expiry>:<32 lowercase hex nonce>` as
-its idempotency key. Persist the original key and service origin before
-dispatch. The key expiry limits creation and replay. The session response
-includes `workbench_lease_deadline_ms` and `workbench_lease_remaining_ms`.
-Renewal can shorten the lease but cannot extend it past the original deadline.
-The create binding is scoped to the control bearer, including
-during bearer rotation. On a tokenless service the random key is the
+`GET /devices` advertises `workbench_create_recovery: workbench-v2` and
+`workbench_instance_id`. The ID is stable across addresses and restarts that
+use the same service state. Each independent state directory has its own ID.
+Submit that ID to `POST /sessions/prepare-create`. The service returns an
+opaque idempotency key and a server-issued expiry without allocating a session.
+Persist the key, instance ID and original service URL before dispatching
+`POST /sessions`. The session response includes `workbench_lease_deadline_ms`
+and `workbench_lease_remaining_ms`. Renewal can shorten the lease within
+the service-issued deadline. On a tokenless service the random key is the
 per-attempt recovery capability. Keep it private.
 
-`POST /sessions/reconcile-create` accepts `{"idempotency_key":"<workbench key>"}`.
-The same owner can resolve and seal the original attempt under the allocation
-lock. A bound receipt identifies the session to verify and stop with the
-ordinary lifecycle. An unbound receipt fences a late create. `released` confirms
-that a bound lease has ended, even when its session history has been reclaimed.
-A mismatched control bearer cannot recover the original binding. Expired unbound
-keys can confirm absence on the original service. The workbench tracks recovery
-per service URL and uses an exclusive browser lock to transfer recovery after
-the owning tab closes or reloads. The service confirms cleanup before the
-workbench clears the record and allows another native create on that service.
-While recovery is pending, compatible firmware can run locally in the browser.
-The workbench retains the original record and indicates that the native
-session may still be running.
+`POST /sessions/reconcile-create` accepts the key, its original instance ID
+and optional `terminal_only`. The original owner can resolve and seal the
+attempt under the allocation lock. A `bound` receipt identifies the session
+to verify and stop with the ordinary lifecycle. A `not_created` receipt
+confirms that the service has fenced a late create. `released` confirms that
+a bound lease has ended, including after session history has been reclaimed.
+The current control bearer can query a key issued to an earlier bearer.
+If the binding may still allocate or run, the service returns `pending`
+without session details. A `terminal_only` request can observe terminal
+receipts without obtaining session details or cancelling a possible create.
+The service also accepts legacy `workbench-v1` keys.
+
+The workbench retains the record until the original instance confirms release
+or non-allocation. It blocks native creates addressed to the same instance
+while recovery is unresolved. A browser lock protects the owning tab and
+allows recovery to transfer after close or reload. Compatible firmware can run
+locally during recovery, with a notice that the original native session may
+still be running.
 
 ### Remote worker directory MVP
 
