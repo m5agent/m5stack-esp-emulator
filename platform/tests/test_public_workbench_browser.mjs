@@ -264,6 +264,42 @@ async function testWorkbench() {
     await modelReady('cores3');
     assert.equal(await picker.isVisible(), false);
   });
+  await test('device-picker-escape-closes-without-clearing-search', async () => {
+    const picker = page.locator('#devicePickerDialog');
+    const search = picker.getByRole('searchbox');
+    await openPicker();
+    await search.fill('CoreS3');
+    await page.keyboard.press('Escape');
+    assert.equal(await picker.isVisible(), false);
+    await openPicker();
+    assert.equal(await search.inputValue(), 'CoreS3');
+    await search.clear();
+    await page.keyboard.press('Escape');
+  });
+  await test('device-picker-shortcut-ignores-serial-and-returns-visible-focus', async () => {
+    const opener = page.locator('#openDevicePicker');
+    const picker = page.locator('#devicePickerDialog');
+    const serial = page.locator('#serialOutput');
+    const openerInView = () => opener.evaluate(el => {
+      const {top, bottom} = el.getBoundingClientRect();
+      return top >= 0 && bottom <= innerHeight;
+    });
+    await page.locator('#serialDrawer').evaluate(el => el.open = true);
+    await serial.focus();
+    assert.equal(await openerInView(), false, 'serial is below the device summary');
+    const before = await page.evaluate(() => scrollY);
+    await page.keyboard.press('/');
+    assert.equal(await picker.isVisible(), false);
+    assert.equal(await serial.evaluate(el => document.activeElement === el), true);
+    assert.equal(await page.evaluate(() => scrollY), before);
+    await page.locator('#workbench').evaluate(el => el.focus({preventScroll: true}));
+    await page.keyboard.press('/');
+    assert.equal(await picker.isVisible(), true);
+    await page.keyboard.press('Escape');
+    assert.equal(await opener.evaluate(el => document.activeElement === el), true);
+    assert.equal(await openerInView(), true);
+    await page.locator('#serialDrawer').evaluate(el => el.open = false);
+  });
   await test('device-picker-still-works-without-local-storage', async () => {
     const blocked = await browser.newPage({viewport: {width: 1280, height: 800}});
     try {
@@ -636,16 +672,33 @@ async function testWorkbench() {
     });
     await page.locator('#stopBtn').click(); await page.waitForFunction(() => document.querySelector('#runtimeStatus').dataset.status === 'stop_pending');
     assert.equal(await page.locator('#unitAssemblyPanel fieldset').evaluate(node=>node.disabled), true); assert.equal(await page.locator('#startBtn').isDisabled(), true);
-    await openPicker(); await page.locator(`#deviceNav .device-choice[data-device-id="stopwatch"]`).click();
-    await page.waitForFunction(() => window.__stopFault.calls === 2); assert.equal(await page.locator('#stageTitle').textContent(), 'CoreS3');
+    const picker = page.getByRole('dialog', {name: '选择设备'});
+    const alert = picker.getByRole('alert');
+    const retry = picker.getByRole('button', {name: '重试', exact: true});
+    const stopwatch = picker.locator('#deviceNav .device-choice[data-device-id="stopwatch"]');
+    await openPicker(); await stopwatch.click();
+    await alert.waitFor();
+    assert.match(await alert.textContent(), /fixture stop unavailable/);
+    assert.equal(await stopwatch.getAttribute('aria-pressed'), 'false');
+    assert.equal(await page.locator('#stageTitle').textContent(), 'CoreS3');
+    assert.equal(await page.evaluate(() => window.__publicWorkbenchProbe.run.controller.current.session_id), 'host-only-fixture');
     await page.keyboard.press('Escape');
     candidateMode='valid'; await page.locator('#serviceUrl').fill(candidateService); await page.locator('#connectServiceBtn').click();
     await page.waitForFunction(() => window.__stopFault.calls === 3);
     assert.equal(await page.evaluate(() => window.__publicWorkbenchProbe.service === window.__originalServiceFixture.service), true);
     assert.equal(candidateUnitReads, 0);
-    await page.evaluate(() => window.__stopFault.allow=true); await page.locator('#stopBtn').click();
-    await page.waitForFunction(() => window.__publicWorkbenchProbe.run === null);
+    await openPicker();
+    assert.equal(await alert.isVisible(), false, 'dismissed failures do not leak into the next dialog');
+    await stopwatch.click();
+    await alert.waitFor();
+    await page.evaluate(() => window.__stopFault.allow = true);
+    await retry.click();
+    await modelReady('stopwatch');
+    assert.equal(await picker.isVisible(), false);
+    assert.equal(await page.evaluate(() => window.__stopFault.calls), 5);
+    assert.equal(await page.evaluate(() => window.__publicWorkbenchProbe.run), null);
     assert.equal(await page.locator('#unitAssemblyPanel fieldset').evaluate(node=>node.disabled), false);
+    await selectDevice('cores3');
   });
   await test('concurrent-session-list-refresh-replaces-only-newest-deduplicated-batch', async () => {
     const old={session_id:'c'.repeat(32),device_id:'cores3',state:'running'},latest={...old,session_id:'d'.repeat(32)};

@@ -150,7 +150,8 @@ summary {
   line-height: 1.7;
   overflow-wrap: anywhere;
 }
-.public-message[role='alert'] {
+.public-message[role='alert'],
+.device-picker-failure {
   border-left-color: var(--m5-danger);
 }
 .mobile-run-notice {

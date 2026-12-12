@@ -1230,6 +1230,8 @@ const deviceLibrary = $('deviceLibrary');
 const desktopPickerViewport = globalThis.matchMedia?.('(min-width: 1024px)');
 const desktopDeviceSummary = $('desktopDeviceSummary');
 const devicePickerDialog = $('devicePickerDialog');
+const devicePickerFailure = $('devicePickerFailure');
+let devicePickerRetry = null;
 const openDevicePickerButton = $('openDevicePicker');
 const deviceLibraryContent = $('deviceLibraryContent');
 let pickerPreferences = {};
@@ -1265,13 +1267,23 @@ function openDevicePicker() {
   saveDevicePicker();
 }
 
+function clearDevicePickerFailure() {
+  devicePickerRetry = null;
+  devicePickerFailure.hidden = true;
+  $('devicePickerError').textContent = '';
+}
+
 function closeDevicePicker() {
   desktopPickerExpanded = false;
   saveDevicePicker();
   if (!devicePickerDialog.open) return;
   devicePickerDialog.close();
+  clearDevicePickerFailure();
   openDevicePickerButton.setAttribute('aria-expanded', 'false');
   openDevicePickerButton.focus({preventScroll: true});
+  const bounds = openDevicePickerButton.getBoundingClientRect();
+  if (bounds.top < 0 || bounds.bottom > innerHeight)
+    openDevicePickerButton.scrollIntoView({block: 'nearest'});
 }
 
 function syncDevicePickerLayout() {
@@ -1286,7 +1298,10 @@ function syncDevicePickerLayout() {
     if (desktopPickerExpanded) openDevicePicker();
     else if (inlinePickerFocused) openDevicePickerButton.focus({preventScroll: true});
   } else {
-    if (devicePickerDialog.open) devicePickerDialog.close();
+    if (devicePickerDialog.open) {
+      devicePickerDialog.close();
+      clearDevicePickerFailure();
+    }
     openDevicePickerButton.setAttribute('aria-expanded', 'false');
     deviceLibrary.append(deviceLibraryContent);
     deviceLibrary.open = !matchMedia('(max-width: 800px)').matches;
@@ -1305,6 +1320,11 @@ devicePickerDialog.addEventListener('click', event => {
   if (event.target === devicePickerDialog) closeDevicePicker();
 });
 devicePickerDialog.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || event.isComposing) return;
+  event.preventDefault();
+  closeDevicePicker();
+}, {capture: true});
+devicePickerDialog.addEventListener('keydown', event => {
   if (event.key !== 'Tab' || event.defaultPrevented) return;
   const controls = [...devicePickerDialog.querySelectorAll('button, input, select')]
     .filter(control => !control.disabled && control.tabIndex >= 0 && control.getClientRects().length);
@@ -1317,21 +1337,35 @@ devicePickerDialog.addEventListener('keydown', event => {
 document.addEventListener('keydown', event => {
   if (event.key !== '/' || event.defaultPrevented || event.repeat || event.isComposing ||
       event.ctrlKey || event.altKey || event.metaKey || desktopDeviceSummary.hidden || devicePickerDialog.open ||
-      event.target.closest?.('input, select, textarea, [contenteditable], #deviceMount, #rawFrameCanvas')) return;
+      event.target.closest?.('input, select, textarea, [contenteditable], #deviceMount, #rawFrameCanvas, #serialDrawer')) return;
   event.preventDefault();
   openDevicePicker();
 });
 
-function chooseDevice(device) {
-  recentDevices = [device.id, ...recentDevices.filter(id => id !== device.id)].slice(0, 5);
+$('retryDevicePicker').addEventListener('click', () => {
+  if (devicePickerRetry) chooseDevice(devicePickerRetry);
+});
+
+function rememberDevice(id) {
+  recentDevices = [id, ...recentDevices.filter(recent => recent !== id)].slice(0, 5);
   saveDevicePicker();
-  if (state.followBrowserDefaults && defaultBrowserEngine(device.id) !== state.config.browser_runtime_engine) {
-    if (desktopPickerViewport?.matches && desktopPickerExpanded) closeDevicePicker();
-    const url = new URL(location.href);
-    url.searchParams.set('device', device.id);
-    for (const key of ['firmware', 'sha256', 'autostart']) url.searchParams.delete(key);
-    location.assign(url);
-  } else void selectDevice(device.id, {fromPicker: true}).catch(error);
+}
+
+function chooseDevice(device) {
+  if (devicePickerRetry && devicePickerRetry !== device) clearDevicePickerFailure();
+  const pending = selectDevice(device.id, {fromPicker: true});
+  const selection = state.selection;
+  void pending.catch(cause => {
+    if (selection !== state.selection || cause?.name === 'AbortError') return;
+    if (!devicePickerDialog.open) {
+      error(cause);
+      return;
+    }
+    devicePickerRetry = device;
+    devicePickerFailure.hidden = false;
+    $('devicePickerError').textContent = cause?.message || String(cause);
+    devicePickerFailure.scrollIntoView({block: 'nearest'});
+  });
 }
 
 function renderDeviceChoice(device, compact = false) {
@@ -1699,6 +1733,15 @@ async function selectDevice(id, {openGeneration, fromPicker = false} = {}) {
   await stopRun();
   if (selection !== state.selection) return;
   message('errorBanner');
+  if (fromPicker && state.followBrowserDefaults && defaultBrowserEngine(id) !== state.config.browser_runtime_engine) {
+    rememberDevice(id);
+    if (devicePickerDialog.open) closeDevicePicker();
+    const url = new URL(location.href);
+    url.searchParams.set('device', id);
+    for (const key of ['firmware', 'sha256', 'autostart']) url.searchParams.delete(key);
+    location.assign(url);
+    return;
+  }
   if(state.selected?.id!==row.id) {
     state.lastBrowserController=null;
     updateBrowserEvidence();
@@ -1716,6 +1759,7 @@ async function selectDevice(id, {openGeneration, fromPicker = false} = {}) {
   state.selected = row;
   if (id === 'chain-captain') renderChainFields();
   updateReferenceDefault();
+  if (fromPicker) rememberDevice(id);
   renderDevices({resetScroll: true});
   if (fromPicker && desktopPickerViewport?.matches) closeDevicePicker();
   syncDevicePickerLayout();
