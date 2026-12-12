@@ -1220,48 +1220,81 @@ try {
 } catch {}
 const validGroups = [...deviceGrouping.options].map(option => option.value);
 deviceGrouping.value = validGroups.includes(pickerPreferences.mode) ? pickerPreferences.mode : 'series';
-const collapsedGroups = new Set(Array.isArray(pickerPreferences.collapsed) ? pickerPreferences.collapsed : []);
-let recentDevices = Array.isArray(pickerPreferences.recent) ? pickerPreferences.recent.slice(0, 5) : [];
-let searchCollapsedGroups = new Set();
+let recentDevices = Array.isArray(pickerPreferences.recent)
+  ? [...new Set(pickerPreferences.recent.filter(id => typeof id === 'string'))].slice(0, 5) : [];
+let activeDeviceGroup = '';
+const deviceDetails = new Map();
 
 function saveDevicePicker() {
   try {
     localStorage.setItem(devicePickerStorageKey, JSON.stringify({
       mode: deviceGrouping.value,
-      collapsed: [...collapsedGroups],
       recent: recentDevices,
     }));
   } catch {}
 }
 
-function rememberDevice(id) {
-  recentDevices = [id, ...recentDevices.filter(recent => recent !== id)].slice(0, 5);
+function chooseDevice(device) {
+  recentDevices = [device.id, ...recentDevices.filter(id => id !== device.id)].slice(0, 5);
   saveDevicePicker();
+  if (state.followBrowserDefaults && defaultBrowserEngine(device.id) !== state.config.browser_runtime_engine) {
+    const url = new URL(location.href);
+    url.searchParams.set('device', device.id);
+    for (const key of ['firmware', 'sha256', 'autostart']) url.searchParams.delete(key);
+    location.assign(url);
+  } else void selectDevice(device.id).catch(error);
 }
 
-function renderDeviceChoice(device) {
-  const item = node('button', 'device-choice');
-  const runtimeLabel = deviceRuntimeLabel(device);
+function loadDeviceDetails(device) {
+  if (!device.path) return Promise.resolve(device);
+  if (!deviceDetails.has(device.id)) {
+    const request = json(assetUrl(`devices/${device.path}/device.json`)).catch(cause => {
+      deviceDetails.delete(device.id);
+      throw cause;
+    });
+    deviceDetails.set(device.id, request);
+  }
+  return deviceDetails.get(device.id);
+}
+
+function renderDeviceChoice(device, compact = false) {
+  const item = node('button', compact ? 'device-recent-choice' : 'device-choice');
   item.type = 'button';
   item.dataset.deviceId = device.id;
   item.setAttribute('aria-pressed', String(state.selected?.id === device.id));
-  item.append(node('strong', '', device.name));
-  item.append(
-    node(
-      'small',
-      deviceBrowserAvailability(device) ? 'browser-marker' : '',
-      `${[device.sku, device.group_label || device.hardware?.soc, runtimeLabel].filter(Boolean).join(' · ')}`,
-    ),
-  );
-  item.addEventListener('click', () => {
-    rememberDevice(device.id);
-    if (state.followBrowserDefaults && defaultBrowserEngine(device.id) !== state.config.browser_runtime_engine) {
-      const url = new URL(location.href);
-      url.searchParams.set('device',device.id);
-      for (const key of ['firmware','sha256','autostart']) url.searchParams.delete(key);
-      location.assign(url);
-    } else void selectDevice(device.id).catch(error);
-  });
+  item.addEventListener('click', () => chooseDevice(device));
+  if (compact) {
+    item.textContent = device.name;
+    return item;
+  }
+
+  const media = node('span', 'device-choice-media');
+  media.setAttribute('aria-hidden', 'true');
+  const icon = node('span', 'device-choice-icon');
+  media.append(icon);
+  void loadDeviceDetails(device).then(details => {
+    if (!details.shell?.reference_image || !item.isConnected) return;
+    const img = node('img');
+    img.alt = '';
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    img.addEventListener('load', () => {
+      icon.hidden = true;
+      img.classList.add('is-loaded');
+    }, {once: true});
+    img.src = assetUrl(details.shell.reference_image, root);
+    media.append(img);
+  }).catch(() => { /* The product icon remains usable without a photo. */ });
+
+  const info = node('span', 'device-choice-info');
+  info.append(node('strong', '', device.name), node('small', '', device.hardware?.soc || device.group_label));
+  const badges = node('span', 'device-choice-badges');
+  badges.append(node('span', '', deviceRuntimeLabel(device)));
+  if (device.uiflow2?.supported === true) badges.append(node('span', '', 'UIFlow2'));
+  if (state.serviceDevices.some(row => row.device_id === device.id && row.creatable && row.features?.network === true))
+    badges.append(node('span', '', '联网'));
+  info.append(badges);
+  item.append(media, info);
   return item;
 }
 
@@ -1288,90 +1321,82 @@ function deviceGroups(devices, mode) {
     : order.indexOf(a.key) - order.indexOf(b.key));
 }
 
-function renderDevices() {
-  const query = $('search').value.trim().toLowerCase();
-  const filtered = state.devices.filter(
-    (d) =>
-      `${d.name} ${d.id} ${d.sku || ''} ${d.hardware?.soc || d.group_label || ''} ${state.series[d.series] || state.series.other}`.toLowerCase().includes(query) &&
-      (state.deviceFilter !== 'browser' || deviceBrowserAvailability(d)),
-  );
+function renderDevices({resetScroll = false, reveal = false} = {}) {
+  const terms = $('search').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const filtered = state.devices.filter(device => {
+    const series = state.series[device.series] || state.series.other;
+    const text = [device.name, device.id, device.sku, device.hardware?.soc, device.group_label, device.series, series]
+      .filter(Boolean).join(' ').toLowerCase();
+    return terms.every(term => text.includes(term)) && (state.deviceFilter !== 'browser' || deviceBrowserAvailability(device));
+  });
   const nav = $('deviceNav');
-  const jumps = $('deviceGroupJumps');
-  const focusedId = nav.contains(document.activeElement) && document.activeElement.dataset.deviceId;
+  const chips = $('deviceGroupChips');
+  const current = $('deviceCurrent');
+  const recent = $('deviceRecent');
+  const chipScroll = chips.scrollLeft;
+  const listScroll = nav.scrollTop;
+  const focus = document.activeElement;
+  const focusRegion = [nav, chips, current, recent].find(region => region.contains(focus));
   const mode = deviceGrouping.value;
-  const collapsed = query ? searchCollapsedGroups : collapsedGroups;
   const groups = mode === 'flat' ? [] : deviceGroups(filtered, mode);
-  const recent = recentDevices.map(id => filtered.find(device => device.id === id)).filter(Boolean);
+  const group = groups.find(group => group.key === activeDeviceGroup);
+  const visible = (group?.devices || filtered).slice().sort((a, b) =>
+    Number(b.id === state.selected?.id) - Number(a.id === state.selected?.id) ||
+    a.name.localeCompare(b.name, 'en', {numeric: true}));
+  const pinned = state.devices.find(device => device.id === state.selected?.id && !visible.includes(device));
+
+  current.replaceChildren();
+  current.hidden = !pinned;
+  if (pinned) current.append(node('p', '', '当前设备'), renderDeviceChoice(pinned));
+
+  const recentRows = recentDevices.map(id => state.devices.find(device => device.id === id)).filter(Boolean);
+  recent.replaceChildren();
+  recent.hidden = !recentRows.length;
+  if (recentRows.length) recent.append(node('span', '', '最近使用'), ...recentRows.map(device => renderDeviceChoice(device, true)));
+
+  chips.replaceChildren();
+  chips.hidden = !groups.length;
+  const allGroupsLabel = {series: '全部系列', chip: '全部芯片', runtime: '全部运行能力'}[mode];
+  if (groups.length) for (const {key, label} of [{key: '', label: allGroupsLabel}, ...groups]) {
+    const chip = node('button', '', label);
+    chip.type = 'button';
+    chip.dataset.deviceGroup = key;
+    chip.setAttribute('aria-controls', nav.id);
+    chip.setAttribute('aria-pressed', String(key === (group?.key || '')));
+    chip.addEventListener('click', () => {
+      activeDeviceGroup = key;
+      renderDevices({resetScroll: true, reveal: true});
+    });
+    chips.append(chip);
+  }
+  chips.scrollLeft = chipScroll;
+
   nav.replaceChildren();
-  jumps.replaceChildren();
-  const toggles = [];
-
-  function appendGroup(key, label, devices) {
-    const section = node('section', 'device-series');
-    section.dataset.deviceGroup = key;
-    const heading = node('h3', 'device-series-title');
-    const toggle = node('button', 'device-group-toggle', `${label} (${devices.length})`);
-    toggle.type = 'button';
+  if (visible.length) {
     const items = node('div', 'device-group-items');
-    items.id = `device-group-items-${toggles.length}`;
-    toggle.setAttribute('aria-controls', items.id);
-    items.append(...devices.map(renderDeviceChoice));
-    heading.append(toggle);
-    section.append(heading, items);
-    nav.append(section);
-
-    function setExpanded(expanded) {
-      if (expanded) collapsed.delete(key);
-      else collapsed.add(key);
-      items.hidden = !expanded;
-      toggle.setAttribute('aria-expanded', String(expanded));
-    }
-    setExpanded(!collapsed.has(key));
-    toggles.push(setExpanded);
-    toggle.addEventListener('click', () => {
-      setExpanded(items.hidden);
-      if (!query) saveDevicePicker();
-    });
-    return toggle;
-  }
-
-  if (recent.length) appendGroup('recent', '最近使用', recent);
-  for (const group of groups) {
-    const toggle = appendGroup(`${mode}:${group.key}`, group.label, group.devices);
-    if (mode !== 'series') continue;
-    const jump = node('button', '', group.label);
-    jump.type = 'button';
-    jump.addEventListener('click', () => {
-      if (toggle.getAttribute('aria-expanded') === 'false') toggle.click();
-      toggle.focus({preventScroll: true});
-      toggle.scrollIntoView({block: 'nearest', inline: 'nearest'});
-    });
-    jumps.append(jump);
-  }
-  if (mode === 'flat' && filtered.length) {
-    const items = node('div', 'device-group-items');
-    items.append(...filtered.sort((a, b) => a.name.localeCompare(b.name, 'en', {numeric: true})).map(renderDeviceChoice));
+    items.append(...visible.map(device => renderDeviceChoice(device)));
     nav.append(items);
+  } else nav.append(node('p', 'empty-list', '没有匹配设备。试试产品名、芯片或系列。'));
+
+  nav.scrollTop = resetScroll ? 0 : listScroll;
+  $('deviceResults').textContent = `${group ? group.label + ' · ' : ''}${visible.length} 个匹配设备`;
+  if (focusRegion) {
+    const replacement = [...focusRegion.querySelectorAll('button')].find(button =>
+      focusRegion === chips ? button.dataset.deviceGroup === focus.dataset.deviceGroup
+        : button.dataset.deviceId === focus.dataset.deviceId);
+    (replacement || (focusRegion === current ? nav.querySelector('[aria-pressed="true"]') : null) || $('search'))
+      .focus({preventScroll: true});
   }
-  for (const [id, expanded] of [['expandDeviceGroups', true], ['collapseDeviceGroups', false]]) {
-    $(id).onclick = () => {
-      toggles.forEach(setExpanded => setExpanded(expanded));
-      if (!query) saveDevicePicker();
-    };
-  }
-  $('deviceGroupActions').hidden = !toggles.length;
-  jumps.hidden = !jumps.childElementCount;
-  if (!filtered.length) nav.append(node('p', 'empty-list', '没有匹配设备。试试产品名或 SKU。'));
-  $('deviceResults').textContent = `${filtered.length} 个匹配设备`;
-  if (focusedId) [...nav.querySelectorAll('.device-choice')].find(button =>
-    button.dataset.deviceId === focusedId && !button.closest('[hidden]'))?.focus({preventScroll: true});
+  // A wrapped row of chips can put the results below a short viewport.
+  // Reveal the first card only when it would otherwise be out of view.
+  const first = nav.querySelector('.device-choice');
+  if (reveal && first?.getBoundingClientRect().bottom > window.innerHeight)
+    first.scrollIntoView({block: 'nearest', inline: 'nearest'});
 }
 deviceGrouping.addEventListener('change', () => {
+  activeDeviceGroup = '';
   saveDevicePicker();
-  renderDevices();
-});
-$('search').addEventListener('input', () => {
-  searchCollapsedGroups.clear();
+  renderDevices({resetScroll: true});
 });
 function renderDetails() {
   const device = state.selected,
@@ -1591,7 +1616,7 @@ async function selectDevice(id, {openGeneration} = {}) {
   state.selected = row;
   if (id === 'chain-captain') renderChainFields();
   updateReferenceDefault();
-  renderDevices();
+  renderDevices({resetScroll: true});
   $('stageTitle').textContent = row.name;
   $('stageSub').textContent = `${row.sku || ''} · ${row.hardware?.soc || row.group_label || 'M5STACK DEVICE'}`;
   state.shell?.dispose();
@@ -1600,9 +1625,7 @@ async function selectDevice(id, {openGeneration} = {}) {
   clearBrowserFrame();
   updateBrowserBoot(null);
   updateFirmwareIdentity(null);
-  const device = row.path
-    ? {...row, ...(await json(assetUrl(`devices/${row.path}/device.json`))), browser: row.browser}
-    : row;
+  const device = row.path ? {...row, ...(await loadDeviceDetails(row)), browser: row.browser} : row;
   if (selection !== state.selection) return;
   state.selected = normalizeDevice(device);
   sourceChanged();
@@ -1665,7 +1688,6 @@ async function selectDevice(id, {openGeneration} = {}) {
     browserProfile(id) ? '选择固件后即可开始' : row.visual_only ? '此型号目前仅有视觉模型' : '尚未运行固件',
   );
   $('deviceMount').dataset.deviceId = id;
-  if (matchMedia('(max-width: 800px)').matches) $('deviceLibrary').open = false;
   updateCapability();
   renderUnits();
   if (state.service) await loadServiceUnits(selection);
@@ -2608,7 +2630,11 @@ async function loadServiceUnits(selection) {
     if (isServiceUnavailable(cause)) {
       invalidateService(service);
       updateCapability();
-    } else message('serviceStatus', `服务已连接，Unit 目录读取失败：${cause.message}`);
+      return;
+    }
+    const detail = `服务已连接，Unit 目录读取失败：${cause.message}`;
+    message('serviceStatus', detail);
+    state.picker?.reportError(new Error(detail));
   }
 }
 async function refreshServiceSessions() {
@@ -3069,14 +3095,17 @@ function renderBrowserHistory() {
   $('browserHistory').hidden = rows.length === 0;
   $('browserHistoryText').textContent = rows.map(row=>`${row.stopped_at} · ${row.receipt.deviceId||'cores3'} · ${row.receipt.firmwareSha256.slice(0,12)} · ${row.cleanup.gracefulExit ? '正常退出' : '已释放浏览器容器'}`).join('\n');
 }
-$('search').addEventListener('input', renderDevices);
+$('search').addEventListener('input', () => {
+  activeDeviceGroup = '';
+  renderDevices({resetScroll: true});
+});
 $('unitSearch').addEventListener('input', renderUnits);
 for (const button of document.querySelectorAll('[data-device-filter]'))
   button.addEventListener('click', () => {
     state.deviceFilter = button.dataset.deviceFilter;
     for (const b of document.querySelectorAll('[data-device-filter]'))
       b.setAttribute('aria-pressed', String(b === button));
-    renderDevices();
+    renderDevices({resetScroll: true});
   });
 for (const button of document.querySelectorAll('[data-unit-filter]'))
   button.addEventListener('click', () => {

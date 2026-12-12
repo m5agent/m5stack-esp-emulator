@@ -59,7 +59,7 @@ function pickerFactory({gates = [], calls = []} = {}) {
       rows.push({port: p, row}); mount.append(row);
     }
     const group = doc.createElement('optgroup'); group.label = '可运行 · 当前设备'; mount.append(group);
-    const badge = doc.createElement('span'); badge.className = 'unit-capability'; badge.textContent = '可运行'; mount.append(badge);
+    const badge = doc.createElement('span'); badge.className = 'unit-connection-status'; badge.textContent = '已选'; mount.append(badge);
     const results = doc.createElement('p'); results.className = 'unit-picker-results'; results.textContent = '6 个匹配 · 4 个可运行'; mount.append(results);
     return {attachments(id) {
       assert.equal(id, deviceId);
@@ -109,7 +109,7 @@ await test('offline-picker-uses-catalog-without-granting-execution', async () =>
   const f = await fixture(); await f.panel.addUnit('sensor');
   assert.equal(f.calls.length, 1); assert.equal(f.calls[0].inventory.units[1].runtime.status, 'implemented');
   assert.equal(f.panel.mount.querySelector('optgroup').label, '草稿可连接 · 执行能力另验');
-  assert.equal(f.panel.mount.querySelector('.unit-capability').textContent, '连接草稿');
+  assert.equal(f.panel.mount.querySelector('.unit-connection-status').textContent, '接线草稿');
   assert.match(f.panel.note.textContent, /实际执行.*另行确认/); assert.equal(f.changes.at(-1).scope, 'assembly-draft');
   assert.deepEqual(f.panel.attachments(), [root()]); await f.panel.dispose();
 });

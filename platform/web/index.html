@@ -60,12 +60,12 @@
         <details class="device-library surface" id="deviceLibrary" open>
           <summary><span>选择设备</span><span class="library-total" id="deviceCount"></span></summary>
           <div class="library-content">
-            <label class="sr-only" for="search">搜索设备名称、芯片或 SKU</label
+            <label class="sr-only" for="search">搜索设备名称、芯片、系列或 SKU</label
             ><input
               id="search"
               class="public-field device-search"
               type="search"
-              placeholder="搜索设备 / 芯片…"
+              placeholder="搜索设备、芯片或系列…"
               autocomplete="off"
             />
             <div class="library-filter" role="group" aria-label="设备筛选">
@@ -80,12 +80,10 @@
                 <option value="runtime">运行能力</option>
                 <option value="flat">名称 A–Z</option>
               </select>
-              <div class="device-group-actions" id="deviceGroupActions">
-                <button type="button" id="expandDeviceGroups">全部展开</button>
-                <button type="button" id="collapseDeviceGroups">全部折叠</button>
-              </div>
             </div>
-            <div class="device-group-jumps" id="deviceGroupJumps" role="group" aria-label="跳转到产品系列"></div>
+            <div class="device-recent" id="deviceRecent" role="group" aria-label="最近使用" hidden></div>
+            <div id="deviceCurrent" class="device-current" hidden></div>
+            <div class="device-group-chips" id="deviceGroupChips" role="group" aria-label="设备分组筛选" hidden></div>
             <p class="sr-only" id="deviceResults" role="status"></p>
             <div id="deviceNav" class="device-list" aria-label="设备列表"></div>
           </div>

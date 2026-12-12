@@ -106,11 +106,21 @@ export class PublicUnitAssembly {
   rows() { return this.drafts.get(this.deviceId) || []; }
   issues() { try { validateUnitAssemblyDraft(this.catalog, this.deviceId, this.rows()); return []; } catch (error) { return [{code: error.code, message: error.message}]; } }
   snapshot() { return {scope: 'assembly-draft', deviceId: this.deviceId, attachments: copy(this.rows()), locked: this.locked, valid: !this.issues().length, issues: this.issues()}; }
-  notify() { const value = this.snapshot(); this.note.textContent = this.locked
-    ? this.lockReason || '运行期间接线已锁定；输入与读回由当前设备会话提供。'
-    : value.valid ? '接线草稿与模型装配；实际执行需由所选内核或服务另行确认。'
-      : `草稿需要调整：${value.issues[0].message}`; this.onChange(value); return value; }
-  reportError(error) { this.note.textContent = error.message; this.onError(error); }
+  notify() {
+    const value = this.snapshot();
+    this.note.dataset.unitError = String(!value.valid);
+    this.note.textContent = this.locked
+      ? this.lockReason || '运行期间接线已锁定；输入与读回由当前设备会话提供。'
+      : value.valid ? `${value.attachments.length ? `接线草稿 · 已选 ${value.attachments.length} 个 Unit` : '接线草稿 · 尚未添加 Unit'}，实际执行由所选内核或服务另行确认。`
+        : `草稿需要调整：${value.issues[0].message}`;
+    this.onChange(value);
+    return value;
+  }
+  reportError(error) {
+    this.note.dataset.unitError = 'true';
+    this.note.textContent = error.message;
+    this.onError(error);
+  }
   attachments(deviceId = this.deviceId) {
     this.requireOpen();
     if (deviceId !== this.deviceId) throw fail('assembly_device_mismatch', '装配草稿不属于当前设备。');
@@ -191,7 +201,7 @@ export class PublicUnitAssembly {
         }
       }
     }
-    for (const badge of this.mount.querySelectorAll('.unit-capability')) badge.textContent = '连接草稿';
+    for (const badge of this.mount.querySelectorAll('.unit-connection-status')) badge.textContent = '接线草稿';
     for (const result of this.mount.querySelectorAll('.unit-picker-results')) result.textContent = result.textContent.replace(/个可运行/g, '个草稿兼容');
   }
   async readPicker() {
