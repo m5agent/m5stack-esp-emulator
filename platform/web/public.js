@@ -1308,7 +1308,7 @@ function deviceGroups(devices, mode) {
     : order.indexOf(a.key) - order.indexOf(b.key));
 }
 
-function renderDevices({resetScroll = false, reveal = false} = {}) {
+function renderDevices({resetScroll = false} = {}) {
   const terms = $('search').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const filtered = state.devices.filter(device => {
     const series = state.series[device.series] || state.series.other;
@@ -1380,14 +1380,10 @@ function renderDevices({resetScroll = false, reveal = false} = {}) {
     (replacement || (focusRegion === current ? nav.querySelector('[aria-pressed="true"]') : null) || $('search'))
       .focus({preventScroll: true});
   }
-  // Keep the current scroll position unless it would cut off the first result.
-  const first = nav.querySelector('.device-choice');
-  if (reveal && first?.getBoundingClientRect().bottom > window.innerHeight)
-    first.scrollIntoView({block: 'nearest', inline: 'nearest'});
 }
 function filterDeviceGroup(key) {
   activeDeviceGroup = key;
-  renderDevices({resetScroll: true, reveal: true});
+  renderDevices({resetScroll: true});
 }
 
 $('deviceGroupSelect').addEventListener('change', event => filterDeviceGroup(event.currentTarget.value));

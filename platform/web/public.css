@@ -155,7 +155,7 @@ summary {
 }
 .workbench-grid {
   display: grid;
-  grid-template-columns: minmax(390px, 34%) minmax(0, 1fr) 304px;
+  grid-template-columns: minmax(390px, 36%) minmax(0, 1fr) 304px;
   gap: var(--m5-space-l);
   align-items: start;
 }
@@ -367,8 +367,8 @@ summary {
   position: relative;
   display: grid;
   place-items: center;
-  flex: 0 0 42px;
-  height: 42px;
+  flex: 0 0 56px;
+  height: 56px;
   border-radius: var(--m5-radius-sm);
   background: var(--m5-surface-subtle);
 }
@@ -1176,10 +1176,13 @@ summary {
   .device-group-chips {
     display: none;
   }
+  .device-current {
+    margin-bottom: var(--m5-space-xs);
+  }
   .device-group-select:not([hidden]) {
     display: grid;
     gap: var(--m5-space-xs);
-    margin-bottom: var(--m5-space-s);
+    margin-bottom: var(--m5-space-xs);
     color: var(--m5-ink-muted);
     font-size: var(--m5-font-caption);
   }

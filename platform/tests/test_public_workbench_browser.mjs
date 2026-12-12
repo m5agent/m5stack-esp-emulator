@@ -228,6 +228,37 @@ async function testWorkbench() {
     assert.equal(await page.locator('#deviceNav [data-device-id="cardputer-adv"]').count(), 0);
     await page.locator('#search').clear();
   });
+  await test('phone-series-selection-with-five-recent-devices-resets-only-the-result-list', async () => {
+    const phone = await browser.newPage({viewport: {width: 390, height: 844}, hasTouch: true});
+    try {
+      await phone.addInitScript(() => {
+        localStorage.setItem('m5stack-device-picker-v1', JSON.stringify({
+          mode: 'series',
+          recent: ['atoms3r-cam-ai-chatbot', 'atoms3r-m12-volcengine-kit', 'atoms3r-ai-chatbot', 'cardputer-adv', 'chain-captain'],
+        }));
+      });
+      await phone.goto(`${base}/showcase/?device=cores3&mode=model&autostart=0`);
+      await phone.locator('#deviceMount[data-device-id="cores3"]').waitFor();
+      await phone.locator('#deviceLibrarySummary').click();
+      assert.equal(await phone.locator('#deviceRecent button').count(), 5);
+      const list = phone.locator('#deviceNav');
+      const listScroll = await list.evaluate(el => {
+        el.scrollTop = 172;
+        return el.scrollTop;
+      });
+      assert.ok(listScroll > 0);
+      const scrollY = await phone.evaluate(() => { window.scrollTo(0, 0); return window.scrollY; });
+      await phone.locator('#deviceGroupSelect').selectOption('other');
+      assert.equal(await list.evaluate(el => el.scrollTop), 0);
+      assert.equal(await phone.evaluate(() => window.scrollY), scrollY);
+      const media = await list.locator('.device-choice-media').first().boundingBox();
+      assert.equal(media.width, 56);
+      assert.equal(media.height, 56);
+      assert.ok(await list.locator('.device-choice').first().evaluate(el => el.getBoundingClientRect().bottom <= innerHeight));
+    } finally {
+      await phone.close();
+    }
+  });
   await test('one-page-navigation-never-opens-a-separate-console', async () => {
     const targets = ['#pythonHeading', '#unitAssemblyPanel', '#serviceSessions', '#firmwareHeading'];
     for (const href of targets) {
