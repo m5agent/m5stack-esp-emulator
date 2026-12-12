@@ -30,7 +30,7 @@ export function readPendingNativeCreates() {
     // A pre-lock record copied through an opener must not stop its original
     // tab's session. A real reload keeps the original history entry.
     const copiedLegacy = globalThis.opener && valid(saved) && !fromHistory.some(row => row.key === saved.key);
-    if (!copiedLegacy) fromSession = records(saved);
+    fromSession = copiedLegacy ? [{...saved, inheritedBeforeLocks: true}] : records(saved);
   } catch {}
   return new Map([...fromHistory, ...fromSession].map(record => [record.url, record]));
 }
@@ -57,14 +57,15 @@ export function writePendingNativeCreates(pending) {
   return saved ? 'session' : null;
 }
 
-export function pendingNativeExpired(record, now = Date.now()) {
-  return Number.isSafeInteger(record?.leaseDeadline) && record.leaseDeadline > 0 && record.leaseDeadline <= now;
+export function nativeRecoveryLocksAvailable(locks = globalThis.navigator?.locks) {
+  return typeof locks?.request === 'function';
 }
 
 // The browser holds this exclusive lock for the life of the owning document.
 // sessionStorage is copied to opener tabs, but Web Locks ownership is not.
 export function claimPendingNativeCreate(record, locks = globalThis.navigator?.locks) {
-  if (!locks?.request) return Promise.reject(new Error('浏览器无法验证原生会话的标签页所有权。'));
+  if (!nativeRecoveryLocksAvailable(locks)) return Promise.reject(new Error('浏览器无法验证原生会话的标签页所有权。'));
+  if (record.inheritedBeforeLocks && globalThis.opener && !globalThis.opener.closed) return Promise.resolve(null);
   // Lock names can be enumerated by other same-origin documents. Keep the
   // tokenless recovery capability out of that shared namespace.
   const name = `m5-workbench-create:${serviceOwnerFingerprint(record.key)}`;

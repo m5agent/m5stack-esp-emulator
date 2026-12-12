@@ -1329,8 +1329,11 @@ that a bound lease has ended, even when its session history has been reclaimed.
 A mismatched control bearer cannot recover the original binding. Expired unbound
 keys can confirm absence on the original service. The workbench tracks recovery
 per service URL and uses an exclusive browser lock to transfer recovery after
-the owning tab closes or reloads. Its start guard lifts on confirmed cleanup or
-when the last confirmed lease deadline passes.
+the owning tab closes or reloads. The service confirms cleanup before the
+workbench clears the record and allows another native create on that service.
+While recovery is pending, compatible firmware can run locally in the browser.
+The workbench retains the original record and indicates that the native
+session may still be running.
 
 ### Remote worker directory MVP
 

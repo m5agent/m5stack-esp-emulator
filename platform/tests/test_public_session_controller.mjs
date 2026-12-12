@@ -2,7 +2,7 @@ import {SerialChannelState, serialChannelLabel} from '../web/serial-channel-stat
 import assert from 'node:assert/strict';
 import {PublicDeviceService, deviceIdentityCapability} from '../web/public-service.js';
 import {PublicSessionController} from '../web/public-session-controller.js';
-import {claimPendingNativeCreate, newPendingNativeCreate, pendingNativeExpired, readPendingNativeCreates,
+import {claimPendingNativeCreate, nativeRecoveryLocksAvailable, newPendingNativeCreate, readPendingNativeCreates,
   writePendingNativeCreates} from '../web/public-run-recovery.js';
 
 const deferred = () => {let resolve, reject; const promise = new Promise((yes, no) => {resolve = yes; reject = no;}); return {promise, resolve, reject};};
@@ -85,8 +85,8 @@ for (const race of [false,true]) {
   assert.equal(reads,race ? 1 : 0);
   assert.deepEqual(service.calls,[]);
 }
-assert.equal(pendingNativeExpired({leaseDeadline:1000,key:'workbench-v1:1:abc'},1000),true);
-assert.equal(pendingNativeExpired({key:'workbench-v1:1:abc'},1000),false,'the create key is not a lease deadline');
+assert.equal(nativeRecoveryLocksAvailable({}),false);
+await assert.rejects(claimPendingNativeCreate({key:'original-key'},{}),/标签页所有权/);
 
 // Acknowledgments extend the upload deadline. A stalled chunk is resumed
 // from the service's last acknowledged offset on a newly connected client.

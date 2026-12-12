@@ -84,7 +84,8 @@ async function entry({search='',pageUrl=pageRoot,siteServiceUrl='',isolationErro
   browserEnabled=true,runtimeEngine='qemu-wasm',qemuAvailable=false,legacyProfile=null,browserDevices=[],visualProducts=visualCandidates,
   deviceCatalog=catalog,qemuRegistry=registry,serviceRows=null,
   exampleSourceLoader,cc1101Examples,sx1262Examples,dualKmeterExample,peerFactory,browserRuntime,sessionController,download,
-  isolation={isolated:true,reloading:false},embedded=false,pendingRecords=[]}={}){
+  isolation={isolated:true,reloading:false},embedded=false,pendingRecords=[],clockNow,
+  recoveryLocksAvailable,claimRecovery,deviceService}={}){
   const elements=new Map(),events=[],clipboard=[],downloads=[],nativeStarts=[],windowListeners=new Map();
   let evidenceBlob;
   class TestURL extends URL {
@@ -142,22 +143,26 @@ async function entry({search='',pageUrl=pageRoot,siteServiceUrl='',isolationErro
   if(exampleSourceLoader)dependencies.loadVerifiedRuntimeAsset=exampleSourceLoader;
   if(peerFactory)dependencies.openQemuPeerPair=peerFactory;
   if(download)dependencies.downloadFirmware=download;
+  if(recoveryLocksAvailable !== undefined)dependencies.nativeRecoveryLocksAvailable=()=>recoveryLocksAvailable;
+  if(claimRecovery)dependencies.claimPendingNativeCreate=claimRecovery;
+  if(deviceService)dependencies.PublicDeviceService=deviceService;
   const windowFixture={addEventListener(type,listener){windowListeners.set(type,listener);}};
   windowFixture.parent=embedded?{}:windowFixture;
   const context=vm.createContext({...dependencies,document,window:windowFixture,
     navigator:{clipboard:{writeText:async url=>clipboard.push(url)}},location:{href:new URL(search,pageUrl).href,search},
     URL:TestURL,URLSearchParams,Map,TextEncoder,TextDecoder,AbortController,DOMException,Blob,File,console,setTimeout,clearTimeout,BroadcastChannel,
-    fetch:fetchFixture,events,serviceRows,
+    fetch:fetchFixture,events,serviceRows,Date:clockNow ? class extends Date {static now(){return clockNow();}} : Date,
   });
   vm.runInContext(body+`
     renderDevices=()=>events.push('render-devices');renderUnits=()=>events.push('render-units');
     selectDevice=async id=>{state.selected=state.devices.find(item=>item.id===id);state.shell={};events.push('select:'+id);};
-    connectService=async()=>{state.serviceDevices=serviceRows||[{device_id:state.selected.id,creatable:true}];updateReferenceDefault();events.push('connect-service');};
+    const connectServiceActual=connectService;
+    if (!${Boolean(deviceService)}) connectService=async()=>{state.serviceDevices=serviceRows||[{device_id:state.selected.id,creatable:true}];updateReferenceDefault();events.push('connect-service');};
     const startRunActual=startRun;
     startRun=async()=>events.push('start:'+lane());
     globalThis.contract={state,browserProfile,lane,deviceRuntimeLabel,share,reference,status,applyBrowserFrame,applyBrowserPresentation,
       firmware,updateCapability,sourceChanged,updateBrowserBoot,updateFirmwareIdentity,updateReferenceDefault,startRunActual,stopRun,updateBrowserRadioPair,
-      renderDetails};
+      renderDetails,connectServiceActual};
     globalThis.initialization=init();
   `,context);
   await context.initialization;
@@ -195,17 +200,13 @@ assert.deepEqual(navigation.events,['registry','isolation'],'a first-load isolat
   const pending=recoveryStorage.newPendingNativeCreate({url:serviceA},'cores3');
   const options={siteServiceUrl:serviceA,pendingRecords:[pending],qemuAvailable:true,browserEnabled:true};
   const blocked=await entry({...options,search:'?device=cores3&mode=browser&autostart=0'});
-  assert.equal(blocked.element('startBtn').disabled,true);
+  assert.equal(blocked.element('startBtn').disabled,false);
+  assert.equal(blocked.element('runtimeStatus').dataset.status,'stop_pending');
   const other=await entry({...options,search:`?device=cores3&service=${encodeURIComponent(serviceB)}&mode=browser&autostart=0`});
   assert.equal(other.element('serviceUrl').value,serviceB);
   assert.equal(other.element('startBtn').disabled,false);
   assert.equal(other.state.pendingNative.get(serviceA).key,pending.key);
-  const expired=await entry({...options,pendingRecords:[{...pending,leaseDeadline:Date.now()-1}],search:'?device=cores3&mode=browser&autostart=0'});
-  assert.equal(expired.element('startBtn').disabled,false);
-  assert.equal(expired.element('discardNativeRecovery').hidden,false);
-  expired.element('discardNativeRecovery').listeners.get('click')();
-  assert.equal(expired.state.pendingNative.size,0);
-  assert.equal(expired.element('discardNativeRecovery').hidden,true);
+  assert.doesNotMatch(html,/id="discardNativeRecovery"/);
 }
 
 const mixedExport={runtimeEngine:'esp32sim',qemuAvailable:true,
@@ -265,6 +266,85 @@ captain.element('runtimeMode').value='auto';
 for(const rows of [[],[{...captainStation,native_network:{}}],[{...captainStation,creatable:false}]]) {
   captain.state.serviceDevices=rows;
   assert.equal(captain.lane(),'browser','Auto still works without a ready native station');
+}
+{
+  const serviceA='https://old-service.example.test', serviceB='https://new-service.example.test';
+  const nominal=Date.now();
+  const pending={...recoveryStorage.newPendingNativeCreate({url:serviceA},'chain-captain'),leaseDeadline:nominal+600_000};
+  let released=false, reconciliationCount=0;
+  class RecoveryService {
+    constructor(url) {this.url=url;this.token='';this.workbenchCreateRecovery=true;}
+    async devices() {return {devices:[captainStation]};}
+    async request() {return {sessions:[]};}
+    async reconcileCreate(key) {
+      assert.equal(this.url,serviceA);
+      assert.equal(key,pending.key);
+      reconciliationCount++;
+      if (!released) throw new TypeError('service unreachable');
+      return {state:'released',session_id:null};
+    }
+  }
+  const bytes=new Uint8Array(4), browserStarts=[];
+  const options={search:'?device=chain-captain&autostart=0',siteServiceUrl:serviceA,
+    runtimeEngine:'esp32sim',legacyProfile:captainProfile,
+    deviceService:RecoveryService,sessionController:PublicSessionController,
+    browserRuntime:class {async start(request){browserStarts.push(request);} async stop(){}},
+    download:async (url,{expectedSha256}) => {
+      assert.equal(url,captainFirmware.download_url);
+      assert.equal(expectedSha256,captainProfile.referenceSha256);
+      return {name:'stock.bin',size:4,bytes};
+    }};
+  const app=await entry({...options,pendingRecords:[pending],clockNow:()=>nominal+3_600_000,
+    recoveryLocksAvailable:true,claimRecovery:async()=>()=>{}});
+  app.state.picker=null;
+  assert.equal(reconciliationCount,1);
+  assert.equal(app.state.pendingNative.get(serviceA).key,pending.key);
+  assert.equal(app.element('runtimeStatus').dataset.status,'stop_pending');
+  app.element('runtimeMode').value='service';
+  app.updateCapability();
+  assert.equal(app.element('startBtn').disabled,true);
+  for (const mode of ['auto','browser']) {
+    app.element('runtimeMode').value=mode;
+    app.updateCapability();
+    assert.equal(app.lane(),'browser');
+    assert.equal(app.element('startBtn').disabled,false);
+    await app.startRunActual();
+    assert.match(app.element('launchNotice').textContent,/原生会话可能仍在运行/);
+    assert.equal(browserStarts.at(-1).firmware,bytes);
+    assert.equal(app.state.pendingNative.get(serviceA).key,pending.key);
+    await app.stopRun();
+  }
+  assert.equal(browserStarts.length,2);
+  assert.equal(app.nativeStarts.length,0);
+
+  app.element('runtimeMode').value='auto';
+  app.element('serviceUrl').value=serviceB;
+  await app.connectServiceActual();
+  assert.equal(app.state.service.url,serviceB);
+  assert.equal(app.lane(),'service');
+  assert.equal(app.element('runtimeStatus').dataset.status,'model');
+  assert.equal(app.element('stopBtn').hidden,true);
+  assert.equal(app.state.pendingNative.get(serviceA).key,pending.key);
+
+  released=true;
+  app.element('serviceUrl').value=serviceA;
+  await app.connectServiceActual();
+  assert.equal(reconciliationCount,2);
+  assert.equal(app.state.pendingNative.has(serviceA),false);
+  assert.equal(app.lane(),'service');
+
+  const noLocks=await entry({...options,recoveryLocksAvailable:false});
+  noLocks.state.picker=null;
+  assert.equal(noLocks.state.service.workbenchCreateRecovery,true);
+  assert.equal(noLocks.lane(),'browser');
+  await noLocks.startRunActual();
+  assert.match(noLocks.element('launchNotice').textContent,/缺少 Web Locks/);
+  assert.equal(browserStarts.length,3);
+  assert.equal(noLocks.nativeStarts.length,0);
+
+  const noLocksRecovery=await entry({...options,recoveryLocksAvailable:false,pendingRecords:[pending]});
+  assert.equal(noLocksRecovery.state.pendingNative.get(serviceA).key,pending.key);
+  assert.equal(reconciliationCount,2,'a browser without the lock does not reconcile another tab’s record');
 }
 const atomuProfile=esp32simBoards.find(row=>row.deviceId==='atomu');
 const atomuStock=await entry({search:'?device=atomu&autostart=0',siteServiceUrl:'https://service.example.test',
