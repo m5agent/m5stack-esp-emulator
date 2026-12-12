@@ -92,9 +92,14 @@ export class PublicUnitAssembly {
     const doc = container.ownerDocument || document;
     this.root = doc.createElement('section'); this.root.className = 'public-unit-assembly';
     this.root.dataset.unitAssembly = 'draft';
+    this.editor = doc.createElement('details'); this.editor.className = 'unit-wiring-editor';
+    this.editor.open = true;
+    this.summary = doc.createElement('summary'); this.summary.textContent = '停止后编辑接线';
+    this.summary.hidden = true;
     this.note = doc.createElement('p'); this.note.className = 'field-help'; this.note.setAttribute('role', 'status');
     this.fields = doc.createElement('fieldset'); this.fields.className = 'unit-assembly-fields';
-    this.root.append(this.note, this.fields); container.replaceChildren(this.root);
+    this.editor.append(this.summary, this.note, this.fields);
+    this.root.append(this.editor); container.replaceChildren(this.root);
     this.changed = () => { void this.readPicker().catch(error => this.reportError(error)); };
     this.relabel = () => this.labelDraft();
     this.fields.addEventListener('change', this.changed);
@@ -139,6 +144,9 @@ export class PublicUnitAssembly {
   }
   async setLocked(locked, reason = '') {
     this.requireOpen(); this.locked = !!locked; this.lockReason = reason;
+    this.root.dataset.wiringLocked = String(this.locked);
+    this.summary.hidden = !this.locked;
+    this.editor.open = !this.locked;
     this.fields.disabled = this.locked; this.visualEpoch++;
     if (this.locked) {
       await this.visualQueue.catch(() => {});

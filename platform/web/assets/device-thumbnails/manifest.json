@@ -1,0 +1,270 @@
+{
+  "dimension": 144,
+  "model_commit": "b9351686340cdfa1a63111663a8effe147fdab27",
+  "images": {
+    "atom-echo": {
+      "kind": "model",
+      "path": "platform/web/vendor/m5stack-models/src/devices/atom-echo/index.js",
+      "bytes": 1590,
+      "sha256": "4f29a0606e254386743ba651b6a6a914948d350ba1df374116a491c0ef812ec2"
+    },
+    "atom-echos3r": {
+      "kind": "model",
+      "path": "platform/web/vendor/m5stack-models/src/devices/atom-echos3r/index.js",
+      "bytes": 1998,
+      "sha256": "11073459ae9e169a35eab1b8d3b67bce23a28ef0e750fe547639dfb9718655d2"
+    },
+    "atom-lite": {
+      "kind": "model",
+      "path": "platform/web/vendor/m5stack-models/src/devices/atom-lite/index.js",
+      "bytes": 1570,
+      "sha256": "6cbc89f5e8d05c1619e0da675000457346bf7aebb7d2091fecae315d80a48a56"
+    },
+    "atom-matrix": {
+      "kind": "model",
+      "path": "platform/web/vendor/m5stack-models/src/devices/atom-matrix/index.js",
+      "bytes": 2316,
+      "sha256": "70a7ea0ab59ef6fad05c043a86b5e8d6e15c8e00ef0c65e6e571cda2d43bcce9"
+    },
+    "atom-matrix-v11": {
+      "kind": "model",
+      "path": "platform/web/vendor/m5stack-models/src/devices/atom-matrix-v11/index.js",
+      "bytes": 2346,
+      "sha256": "5ebf845a1304d38929f2b20977e9e32053b3d2184777723ae7155689870e8d23"
+    },
+    "atoms3": {
+      "kind": "model",
+      "path": "platform/web/vendor/m5stack-models/src/devices/atoms3/index.js",
+      "bytes": 1722,
+      "sha256": "6e872510ae2702c2429535e5da631762eb26ff3d4738eba11d439a49e53b74ed"
+    },
+    "atoms3-lite": {
+      "kind": "model",
+      "path": "platform/web/vendor/m5stack-models/src/devices/atoms3-lite/index.js",
+      "bytes": 1594,
+      "sha256": "7803c87115e77443a2405f4454db3119dc32236d53ffdb4283d004e374beb4f2"
+    },
+    "atoms3r": {
+      "kind": "photo",
+      "path": "platform/web/assets/reference-cutout/atoms3r.png",
+      "bytes": 3578,
+      "sha256": "4ecdca8e728b6755daea7c191ea3665aa561d3bad011d12baa9e40dc6df8d649"
+    },
+    "atoms3r-ai-chatbot": {
+      "kind": "model",
+      "path": "platform/web/vendor/m5stack-models/src/devices/atoms3r-ai-chatbot/index.js",
+      "bytes": 1916,
+      "sha256": "c7a587203e7648f6e9beaf3ff8da539b491808573f98d032423f6cfd2cee3633"
+    },
+    "atoms3r-cam": {
+      "kind": "model",
+      "path": "platform/web/vendor/m5stack-models/src/devices/atoms3r-cam/index.js",
+      "bytes": 1536,
+      "sha256": "d4fcdfd0b9676f94c418b8cd00edb8e236f1994b81693041839defc73af112c2"
+    },
+    "atoms3r-cam-ai-chatbot": {
+      "kind": "model",
+      "path": "platform/web/vendor/m5stack-models/src/devices/atoms3r-cam-ai-chatbot/index.js",
+      "bytes": 2184,
+      "sha256": "6553fcbf075576ae1129ebe980cc82c46c474c2bab409482a41d6ec20e631a70"
+    },
+    "atoms3r-ext": {
+      "kind": "model",
+      "path": "platform/web/vendor/m5stack-models/src/devices/atoms3r-ext/index.js",
+      "bytes": 2478,
+      "sha256": "7c56b8036099d572517a37a831643166067306137f196d62e407c23241c34965"
+    },
+    "atoms3r-m12": {
+      "kind": "model",
+      "path": "platform/web/vendor/m5stack-models/src/devices/atoms3r-m12/index.js",
+      "bytes": 2144,
+      "sha256": "2619350803b4aae460cd80ef3a80882549f072c724a15acecfc682e8cd4fc41d"
+    },
+    "atoms3r-m12-volcengine-kit": {
+      "kind": "model",
+      "path": "platform/web/vendor/m5stack-models/src/devices/atoms3r-m12-volcengine-kit/index.js",
+      "bytes": 2194,
+      "sha256": "9730d92605faed3bf54675d689356a8fd916485e3e95b926d710cdfd175e538c"
+    },
+    "atoms3u": {
+      "kind": "model",
+      "path": "platform/web/vendor/m5stack-models/src/devices/atoms3u/index.js",
+      "bytes": 1710,
+      "sha256": "b36c3d7f1b8b2ee388184e37b3cf7caa4ca4e13a7d3507ee1c6df97899ebd9d5"
+    },
+    "atomu": {
+      "kind": "model",
+      "path": "platform/web/vendor/m5stack-models/src/devices/atomu/index.js",
+      "bytes": 1576,
+      "sha256": "3ec95ad385c445b9cac30a1d5e13323df7a22d1bfee073c9450991629772e786"
+    },
+    "basic-v27": {
+      "kind": "model",
+      "path": "platform/web/vendor/m5stack-models/src/devices/basic-v27/index.js",
+      "bytes": 1558,
+      "sha256": "5d0a81e46b24e54246b041c58b822253360e1af1413d144731b57bd6676528e5"
+    },
+    "cardputer": {
+      "kind": "model",
+      "path": "platform/web/vendor/m5stack-models/src/devices/cardputer/index.js",
+      "bytes": 2982,
+      "sha256": "b6ebc20ed77085d469f844e2771ba2a7de12b415fc91c7e2e86826254ff40bab"
+    },
+    "cardputer-adv": {
+      "kind": "photo",
+      "path": "platform/web/assets/reference-cutout/cardputer-adv.png",
+      "bytes": 4404,
+      "sha256": "1fae64ef100d665c3688fffc585f1acf317c468ceb415e982ec140e2bcf79602"
+    },
+    "cardputer-zero": {
+      "kind": "photo",
+      "path": "platform/web/assets/reference-cutout/cardputer-zero.png",
+      "bytes": 3988,
+      "sha256": "35d9d03bd5c6d567fe0d4dc4db49002ae09793d88792bda6580c23bd80302179"
+    },
+    "chain-captain": {
+      "kind": "model",
+      "path": "platform/web/vendor/m5stack-models/src/devices/chain-captain/index.js",
+      "bytes": 2250,
+      "sha256": "c9e277aa29262a71fa67f19e5eb8a27a467c314f6ce8509c33585fb3ce777a4a"
+    },
+    "core2": {
+      "kind": "photo",
+      "path": "platform/web/assets/reference-cutout/core2.png",
+      "bytes": 1950,
+      "sha256": "d7260551b2987e254d2903c68600e8693ff25777f542466d0fe9fc7678e5c8e3"
+    },
+    "corematrix": {
+      "kind": "model",
+      "path": "platform/web/vendor/m5stack-models/src/devices/corematrix/index.js",
+      "bytes": 1306,
+      "sha256": "95682b1824d56ed336c1054fb4563547f61cca1e23d8c1e616c75e72b0732087"
+    },
+    "corep4x": {
+      "kind": "model",
+      "path": "platform/web/vendor/m5stack-models/src/devices/corep4x/index.js",
+      "bytes": 1824,
+      "sha256": "20dd3315775b855918f9ada8a9a86c8be5853903fabfa8b60d5b69a2a7f5c6f7"
+    },
+    "cores3": {
+      "kind": "photo",
+      "path": "platform/web/assets/reference-cutout/cores3.png",
+      "bytes": 3798,
+      "sha256": "0811a060076c75eaf0d566842d80fad06e298457e8c71feff603bb00143e251f"
+    },
+    "dial": {
+      "kind": "model",
+      "path": "platform/web/vendor/m5stack-models/src/devices/dial/index.js",
+      "bytes": 2352,
+      "sha256": "0d604efb95441c513d7420805f2e096ead5c4e51a3d6be6ac8ceaf7232a7507f"
+    },
+    "m5stick": {
+      "kind": "model",
+      "path": "platform/web/vendor/m5stack-models/src/devices/m5stick/index.js",
+      "bytes": 1536,
+      "sha256": "1f7702d03fb1bb76889262def503ede07c16c8d825de900dfc20b3971b931037"
+    },
+    "nanoc6": {
+      "kind": "photo",
+      "path": "platform/web/assets/reference-cutout/nanoc6.png",
+      "bytes": 3208,
+      "sha256": "68b21621247715e2091e40dc8ffa428e08d4c560bb6e8eace2c25c94e53cd41e"
+    },
+    "nesso-n1": {
+      "kind": "photo",
+      "path": "platform/web/assets/reference-cutout/nesso-n1.png",
+      "bytes": 1330,
+      "sha256": "73a1bd552edc2e8277ca90b43e6d475034c2bf968e5540ba905c24ce7bd3d55d"
+    },
+    "papercolor": {
+      "kind": "photo",
+      "path": "platform/web/assets/reference-cutout/papercolor.png",
+      "bytes": 1920,
+      "sha256": "e5d510d7c6ea7cdbb841311f4aab7e031e0daf17218860b231e543964b1a5a4c"
+    },
+    "paperdiy": {
+      "kind": "model",
+      "path": "platform/web/vendor/m5stack-models/src/devices/paperdiy/index.js",
+      "bytes": 1488,
+      "sha256": "962d32353e43292a38e190acdf65d5b66abbc83b9598063fec38e78f66e10b28"
+    },
+    "papermono": {
+      "kind": "photo",
+      "path": "platform/web/assets/reference-cutout/papermono.png",
+      "bytes": 1622,
+      "sha256": "2e8011b971c1a6c3676c096528989e56431d8ac12fe32e4f31b27b5f04ad52dc"
+    },
+    "papers3": {
+      "kind": "model",
+      "path": "platform/web/vendor/m5stack-models/src/devices/papers3/index.js",
+      "bytes": 1474,
+      "sha256": "bfc23af3edcb73a094f6b4172d145241d9bb4353405eb0c58ae3fe61f51a9f35"
+    },
+    "stackchan": {
+      "kind": "photo",
+      "path": "platform/web/assets/reference-cutout/stackchan.png",
+      "bytes": 3058,
+      "sha256": "d03a79343380c87ffb8555766127c2812496ac5e069217347682103bc61c151e"
+    },
+    "stamplc": {
+      "kind": "photo",
+      "path": "platform/web/assets/reference/stamplc.webp",
+      "bytes": 3864,
+      "sha256": "306da8ddea87625fe12b8f91abd3ec96df1ae62aa64a00b87ba7b8dbe5376853"
+    },
+    "stickc": {
+      "kind": "model",
+      "path": "platform/web/vendor/m5stack-models/src/devices/stickc/index.js",
+      "bytes": 2304,
+      "sha256": "0e29ddcf525a88adef2c08728a7a3f7f908e3816582ee33237d8b9e824712cc3"
+    },
+    "stickc-plus": {
+      "kind": "model",
+      "path": "platform/web/vendor/m5stack-models/src/devices/stickc-plus/index.js",
+      "bytes": 2356,
+      "sha256": "23cd1abebc8691f5b9e8d012f0dd3cd291f715977729f0f58cfbb9afbed14515"
+    },
+    "stickc-plus-se": {
+      "kind": "model",
+      "path": "platform/web/vendor/m5stack-models/src/devices/stickc-plus-se/index.js",
+      "bytes": 3518,
+      "sha256": "698f5b8b84d9daa4369e4880a037b56a9f9043ce2034a30e25579bf8b7006099"
+    },
+    "stickc-plus2": {
+      "kind": "model",
+      "path": "platform/web/vendor/m5stack-models/src/devices/stickc-plus2/index.js",
+      "bytes": 2304,
+      "sha256": "7998f4a4ad04f5d6ec144b4e7fd8195bba57956356a30953756991578128e72f"
+    },
+    "sticks3": {
+      "kind": "photo",
+      "path": "platform/web/assets/reference-cutout/sticks3.png",
+      "bytes": 1698,
+      "sha256": "fd075b193b2acdaed619854943818cb67d947623531fa9d97de0d2946cd17ce0"
+    },
+    "stickt2": {
+      "kind": "model",
+      "path": "platform/web/vendor/m5stack-models/src/devices/stickt2/index.js",
+      "bytes": 1340,
+      "sha256": "b7b89b7974065a034067fd56b8881ced50cbee441254eff368459a523f85b871"
+    },
+    "stickv": {
+      "kind": "model",
+      "path": "platform/web/vendor/m5stack-models/src/devices/stickv/index.js",
+      "bytes": 2138,
+      "sha256": "5e3287b92696a19b0acf050ac885288a218988c879c36e565c0436357ae5c75c"
+    },
+    "stopwatch": {
+      "kind": "photo",
+      "path": "platform/web/assets/reference-cutout/stopwatch.png",
+      "bytes": 2856,
+      "sha256": "03bfdd50574ea3f72187f3e76522369cd7c3bac7c2fea9f3fd08f54716e33ed7"
+    },
+    "tab5": {
+      "kind": "photo",
+      "path": "platform/web/assets/reference-cutout/tab5.png",
+      "bytes": 3408,
+      "sha256": "7baf36997da3e638b1e0599a33a81121571edc506b348d300ae5185ef268a4d8"
+    }
+  }
+}

@@ -58,7 +58,10 @@
       <div class="public-message" id="launchNotice" role="status" hidden></div>
       <div class="workbench-grid">
         <details class="device-library surface" id="deviceLibrary" open>
-          <summary><span>选择设备</span><span class="library-total" id="deviceCount"></span></summary>
+          <summary id="deviceLibrarySummary">
+            <span>选择设备</span><strong id="deviceLibrarySelection" class="library-selection"></strong>
+            <span class="library-change">更换设备</span><span class="library-total" id="deviceCount"></span>
+          </summary>
           <div class="library-content">
             <label class="sr-only" for="search">搜索设备名称、芯片、系列或 SKU</label
             ><input
@@ -68,22 +71,28 @@
               placeholder="搜索设备、芯片或系列…"
               autocomplete="off"
             />
-            <div class="library-filter" role="group" aria-label="设备筛选">
-              <button type="button" data-device-filter="all" aria-pressed="true">全部</button
-              ><button type="button" data-device-filter="browser" aria-pressed="false">浏览器可运行</button>
-            </div>
-            <div class="device-group-tools">
-              <label for="deviceGrouping">分组</label>
-              <select class="public-field" id="deviceGrouping">
-                <option value="series">产品系列</option>
-                <option value="chip">芯片</option>
-                <option value="runtime">运行能力</option>
-                <option value="flat">名称 A–Z</option>
-              </select>
+            <div class="library-controls">
+              <div class="library-filter" role="group" aria-label="设备筛选">
+                <button type="button" data-device-filter="all" aria-pressed="true">全部</button
+                ><button type="button" data-device-filter="browser" aria-pressed="false">浏览器可运行</button>
+              </div>
+              <div class="device-group-tools">
+                <label for="deviceGrouping">分组</label>
+                <select class="public-field" id="deviceGrouping">
+                  <option value="series">产品系列</option>
+                  <option value="chip">芯片</option>
+                  <option value="runtime">运行能力</option>
+                  <option value="flat">名称 A–Z</option>
+                </select>
+              </div>
             </div>
             <div class="device-recent" id="deviceRecent" role="group" aria-label="最近使用" hidden></div>
             <div id="deviceCurrent" class="device-current" hidden></div>
             <div class="device-group-chips" id="deviceGroupChips" role="group" aria-label="设备分组筛选" hidden></div>
+            <div class="device-group-select" id="deviceGroupSelectWrap" hidden>
+              <label for="deviceGroupSelect">筛选分组</label>
+              <select class="public-field" id="deviceGroupSelect" aria-controls="deviceNav"></select>
+            </div>
             <p class="sr-only" id="deviceResults" role="status"></p>
             <div id="deviceNav" class="device-list" aria-label="设备列表"></div>
           </div>

@@ -141,6 +141,9 @@ await test('model-load-errors-propagate-without-changing-configuration', async (
 });
 await test('locked-config-and-shell-handoff-never-touch-active-unitpanel', async () => {
   const f = await fixture(), model = shell(); await f.panel.attachShell(model); await f.panel.addUnit('sensor'); await f.panel.setLocked(true);
+  assert.equal(f.panel.editor.open, false);
+  assert.equal(f.panel.summary.hidden, false);
+  assert.equal(f.panel.fields.disabled, true);
   const previous = clone(model.calls); await rejects(f.panel.addUnit('other'), 'assembly_locked'); await rejects(f.panel.setDevice('host-b'), 'assembly_locked');
   await f.panel.attachShell(model); await f.panel.dispose(); assert.deepEqual(model.calls, previous);
 });
@@ -149,6 +152,8 @@ await test('inventory-change-is-pending-for-the-entire-running-lock', async () =
   const changed = catalog(); changed.units[1].runtime.status = 'planned'; await f.panel.updateInventory(changed);
   assert.deepEqual(f.panel.attachments(), [root()]); assert.equal(f.panel.snapshot().valid, true);
   await f.panel.setLocked(false); assert.equal(f.panel.snapshot().valid, false);
+  assert.equal(f.panel.editor.open, true);
+  assert.equal(f.panel.summary.hidden, true);
   throws(() => f.panel.attachments(), 'assembly_incompatible'); await f.panel.dispose();
 });
 await test('device-switch-during-async-picker-load-cannot-install-old-picker', async () => {

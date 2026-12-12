@@ -163,6 +163,10 @@ class UnitPanel {
 
   managed() { return this.previewClient !== null || this.session.management_binding != null; }
 
+  hasReadback(state) {
+    return state?.available === true && Object.keys(state.properties || {}).length > 0;
+  }
+
   frameContext() { return this.previewClient?.snapshot().frameContext || null; }
 
   captureInput() { return this.previewClient?.captureInput() || null; }
@@ -416,7 +420,13 @@ class UnitPanel {
           : attached && this.session.state === 'booting' ? '启动中' : '会话记录';
         if (status.textContent !== label) status.textContent = label;
       }
-      const ready = this.session.state === 'running' && this.states.get(id)?.available === true
+      const state = this.states.get(id);
+      const readable = this.hasReadback(state);
+      for (const row of card.querySelectorAll('[data-unit-live-control]')) {
+        row.hidden = !readable;
+        row.nextElementSibling.hidden = readable;
+      }
+      const ready = this.session.state === 'running' && state?.available === true
         && (!this.managed() || this.matchesPreview(this.captureInput()));
       for (const control of card.querySelectorAll('input, button, textarea, select')) control.disabled = !ready;
       const audio = this.audio.get(id);
@@ -537,6 +547,7 @@ class UnitPanel {
           continue;
         }
         const row = element('div', 'unit-control');
+        row.dataset.unitLiveControl = '';
         const label = element('label', '', schema.label || field);
         label.htmlFor = inputId(attachment.id, field);
         row.append(label);
@@ -580,7 +591,7 @@ class UnitPanel {
           });
           row.append(input);
         }
-        card.append(row);
+        card.append(row, element('p', 'unit-note unit-control-unavailable', `当前会话无法读取${schema.label || field}`));
       }
       const output = element('dl', 'unit-values');
       output.dataset.unitValues = '';
@@ -856,8 +867,11 @@ class UnitPanel {
       this.states.set(unit.id, unit);
       const card = this.cards.get(unit.id);
       if (!card) continue;
-      card.dataset.unitAvailable = String(unit.available === true && !Object.keys(unit.errors || {}).length);
-      this.note(unit.id, !unit.available ? `状态不完整：${Object.values(unit.errors || {}).join('; ')}` : payload.source === 'persisted' ? '已停止 · 最后模型状态' : '实时模型状态');
+      const readable = this.hasReadback(unit);
+      const errors = Object.values(unit.errors || {});
+      card.dataset.unitAvailable = String(readable && !errors.length);
+      this.note(unit.id, readable ? payload.source === 'persisted' ? '已停止 · 最后模型状态' : '实时模型状态'
+        : errors.length ? `状态不完整：${errors.join('; ')}` : '当前会话未返回 Unit 数据');
       const definition = this.definitions.get(unit.unit_id);
       card.querySelector('[data-unit-summary]')?.replaceChildren(summarizeReadback(unit, definition));
       const output = card.querySelector('[data-unit-values]');

@@ -1223,7 +1223,7 @@ deviceGrouping.value = validGroups.includes(pickerPreferences.mode) ? pickerPref
 let recentDevices = Array.isArray(pickerPreferences.recent)
   ? [...new Set(pickerPreferences.recent.filter(id => typeof id === 'string'))].slice(0, 5) : [];
 let activeDeviceGroup = '';
-const deviceDetails = new Map();
+let deviceThumbnails = {};
 
 function saveDevicePicker() {
   try {
@@ -1242,19 +1242,7 @@ function chooseDevice(device) {
     url.searchParams.set('device', device.id);
     for (const key of ['firmware', 'sha256', 'autostart']) url.searchParams.delete(key);
     location.assign(url);
-  } else void selectDevice(device.id).catch(error);
-}
-
-function loadDeviceDetails(device) {
-  if (!device.path) return Promise.resolve(device);
-  if (!deviceDetails.has(device.id)) {
-    const request = json(assetUrl(`devices/${device.path}/device.json`)).catch(cause => {
-      deviceDetails.delete(device.id);
-      throw cause;
-    });
-    deviceDetails.set(device.id, request);
-  }
-  return deviceDetails.get(device.id);
+  } else void selectDevice(device.id, {fromPicker: true}).catch(error);
 }
 
 function renderDeviceChoice(device, compact = false) {
@@ -1272,8 +1260,7 @@ function renderDeviceChoice(device, compact = false) {
   media.setAttribute('aria-hidden', 'true');
   const icon = node('span', 'device-choice-icon');
   media.append(icon);
-  void loadDeviceDetails(device).then(details => {
-    if (!details.shell?.reference_image || !item.isConnected) return;
+  if (Object.hasOwn(deviceThumbnails, device.id)) {
     const img = node('img');
     img.alt = '';
     img.loading = 'lazy';
@@ -1282,9 +1269,9 @@ function renderDeviceChoice(device, compact = false) {
       icon.hidden = true;
       img.classList.add('is-loaded');
     }, {once: true});
-    img.src = assetUrl(details.shell.reference_image, root);
+    img.src = assetUrl(`platform/web/assets/device-thumbnails/${device.id}.webp`);
     media.append(img);
-  }).catch(() => { /* The product icon remains usable without a photo. */ });
+  }
 
   const info = node('span', 'device-choice-info');
   info.append(node('strong', '', device.name), node('small', '', device.hardware?.soc || device.group_label));
@@ -1325,15 +1312,16 @@ function renderDevices({resetScroll = false, reveal = false} = {}) {
   const terms = $('search').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const filtered = state.devices.filter(device => {
     const series = state.series[device.series] || state.series.other;
-    const text = [device.name, device.id, device.sku, device.hardware?.soc, device.group_label, device.series, series]
-      .filter(Boolean).join(' ').toLowerCase();
+    const text = [
+      device.name, device.id, device.sku, device.hardware?.soc, device.group, device.group_label, device.series, series,
+    ].filter(Boolean).join(' ').toLowerCase();
     return terms.every(term => text.includes(term)) && (state.deviceFilter !== 'browser' || deviceBrowserAvailability(device));
   });
   const nav = $('deviceNav');
   const chips = $('deviceGroupChips');
+  const groupSelect = $('deviceGroupSelect');
   const current = $('deviceCurrent');
   const recent = $('deviceRecent');
-  const chipScroll = chips.scrollLeft;
   const listScroll = nav.scrollTop;
   const focus = document.activeElement;
   const focusRegion = [nav, chips, current, recent].find(region => region.contains(focus));
@@ -1344,6 +1332,7 @@ function renderDevices({resetScroll = false, reveal = false} = {}) {
     Number(b.id === state.selected?.id) - Number(a.id === state.selected?.id) ||
     a.name.localeCompare(b.name, 'en', {numeric: true}));
   const pinned = state.devices.find(device => device.id === state.selected?.id && !visible.includes(device));
+  $('deviceLibrarySelection').textContent = state.selected?.name || '';
 
   current.replaceChildren();
   current.hidden = !pinned;
@@ -1356,20 +1345,24 @@ function renderDevices({resetScroll = false, reveal = false} = {}) {
 
   chips.replaceChildren();
   chips.hidden = !groups.length;
+  $('deviceGroupSelectWrap').hidden = !groups.length;
+  groupSelect.replaceChildren();
   const allGroupsLabel = {series: '全部系列', chip: '全部芯片', runtime: '全部运行能力'}[mode];
+  const focusedGroup = focusRegion === chips && !resetScroll ? focus.dataset.deviceGroup : undefined;
+  const tabGroup = focusedGroup === '' || groups.some(group => group.key === focusedGroup)
+    ? focusedGroup : group?.key || '';
   if (groups.length) for (const {key, label} of [{key: '', label: allGroupsLabel}, ...groups]) {
     const chip = node('button', '', label);
+    const selected = key === (group?.key || '');
     chip.type = 'button';
     chip.dataset.deviceGroup = key;
     chip.setAttribute('aria-controls', nav.id);
-    chip.setAttribute('aria-pressed', String(key === (group?.key || '')));
-    chip.addEventListener('click', () => {
-      activeDeviceGroup = key;
-      renderDevices({resetScroll: true, reveal: true});
-    });
+    chip.setAttribute('aria-pressed', String(selected));
+    chip.tabIndex = key === tabGroup ? 0 : -1;
+    chip.addEventListener('click', () => filterDeviceGroup(key));
     chips.append(chip);
+    groupSelect.add(new Option(label, key, false, selected));
   }
-  chips.scrollLeft = chipScroll;
 
   nav.replaceChildren();
   if (visible.length) {
@@ -1387,12 +1380,29 @@ function renderDevices({resetScroll = false, reveal = false} = {}) {
     (replacement || (focusRegion === current ? nav.querySelector('[aria-pressed="true"]') : null) || $('search'))
       .focus({preventScroll: true});
   }
-  // A wrapped row of chips can put the results below a short viewport.
-  // Reveal the first card only when it would otherwise be out of view.
+  // Keep the current scroll position unless it would cut off the first result.
   const first = nav.querySelector('.device-choice');
   if (reveal && first?.getBoundingClientRect().bottom > window.innerHeight)
     first.scrollIntoView({block: 'nearest', inline: 'nearest'});
 }
+function filterDeviceGroup(key) {
+  activeDeviceGroup = key;
+  renderDevices({resetScroll: true, reveal: true});
+}
+
+$('deviceGroupSelect').addEventListener('change', event => filterDeviceGroup(event.currentTarget.value));
+$('deviceGroupChips').addEventListener('keydown', event => {
+  const chips = [...event.currentTarget.querySelectorAll('button')];
+  const index = chips.indexOf(event.target);
+  const delta = {ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1}[event.key];
+  if (index < 0 || !delta && !['Home', 'End'].includes(event.key)) return;
+  event.preventDefault();
+  const next = event.key === 'Home' ? 0 : event.key === 'End' ? chips.length - 1
+    : (index + delta + chips.length) % chips.length;
+  chips[index].tabIndex = -1;
+  chips[next].tabIndex = 0;
+  chips[next].focus();
+});
 deviceGrouping.addEventListener('change', () => {
   activeDeviceGroup = '';
   saveDevicePicker();
@@ -1590,7 +1600,7 @@ function normalizeDevice(device) {
     },
   };
 }
-async function selectDevice(id, {openGeneration} = {}) {
+async function selectDevice(id, {openGeneration, fromPicker = false} = {}) {
   if(openGeneration===undefined)state.openGeneration++;
   else if(openGeneration!==state.openGeneration)return;
   const selection = ++state.selection,
@@ -1617,6 +1627,16 @@ async function selectDevice(id, {openGeneration} = {}) {
   if (id === 'chain-captain') renderChainFields();
   updateReferenceDefault();
   renderDevices({resetScroll: true});
+  if (globalThis.matchMedia?.('(max-width: 800px)')?.matches) {
+    $('deviceLibrary').open = false;
+    if (fromPicker) {
+      const summary = $('deviceLibrarySummary');
+      summary.focus({preventScroll: true});
+      const bounds = summary.getBoundingClientRect();
+      if (bounds.top < 0 || bounds.bottom > window.innerHeight)
+        summary.scrollIntoView({block: 'nearest'});
+    }
+  }
   $('stageTitle').textContent = row.name;
   $('stageSub').textContent = `${row.sku || ''} · ${row.hardware?.soc || row.group_label || 'M5STACK DEVICE'}`;
   state.shell?.dispose();
@@ -1625,7 +1645,9 @@ async function selectDevice(id, {openGeneration} = {}) {
   clearBrowserFrame();
   updateBrowserBoot(null);
   updateFirmwareIdentity(null);
-  const device = row.path ? {...row, ...(await loadDeviceDetails(row)), browser: row.browser} : row;
+  const device = row.path
+    ? {...row, ...(await json(assetUrl(`devices/${row.path}/device.json`))), browser: row.browser}
+    : row;
   if (selection !== state.selection) return;
   state.selected = normalizeDevice(device);
   sourceChanged();
@@ -2931,12 +2953,14 @@ async function init() {
   for (const item of document.querySelectorAll('[data-site-link]')) item.href = assetUrl(item.dataset.siteLink, root);
   updateServiceLinks();
   for (const item of document.querySelectorAll('[data-asset]')) item.src = assetUrl(item.dataset.asset, root);
-  const [catalog, visual, browser, config] = await Promise.all([
+  const [catalog, visual, browser, config, thumbnails] = await Promise.all([
     json(assetUrl('devices/catalog.json')),
     json(assetUrl('platform/web/vendor/m5stack-models/catalog/products.json')),
     json(assetUrl('platform/web/browser-profiles.json'), {devices: []}),
     json(assetUrl('platform/web/site-config.json'), {}),
+    json(assetUrl('platform/web/assets/device-thumbnails/manifest.json'), {images: {}}),
   ]);
+  deviceThumbnails = thumbnails.images;
   const engines = $('browserEngine');
   const mixed = config.browser_qemu_available && config.browser_esp32sim_profiles?.length;
   if (mixed) {
@@ -3015,9 +3039,9 @@ async function init() {
   state.inventory=state.localUnitInventory;
   state.picker=await createPublicUnitAssembly($('unitAssemblyPanel'),{deviceId:'cores3',catalog:state.localUnitInventory,
     onChange:()=>updateCapability(),onError:error});
-  $('deviceCount').textContent = state.devices.length;
+  $('deviceCount').textContent = `${state.devices.length} 个设备及模型`;
   $('unitCount').textContent = `${state.units.length} 个 Unit 模型`;
-  $('catalogChip').textContent = `${state.devices.length} DEVICES / ${state.units.length} UNITS`;
+  $('catalogChip').textContent = `${state.devices.length} 个设备及模型 / ${state.units.length} 个 Unit 模型`;
   let launch;
   if (!params.has('device')) params.set('device', config.browser_esp32sim_profiles?.[0] === 'papers3' ? 'stopwatch' : 'cores3');
   try {

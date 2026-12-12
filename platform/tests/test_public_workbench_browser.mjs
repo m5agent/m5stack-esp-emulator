@@ -206,14 +206,19 @@ async function testWorkbench() {
     assert.equal(await page.locator('#serviceToken').getAttribute('aria-describedby'), 'serviceTokenHelp');
   });
   await test('device-series-filters-in-place-and-search-finds-devices-across-series', async () => {
+    const all = page.locator('#deviceGroupChips [data-device-group=""]');
     const chip = page.locator('#deviceGroupChips [data-device-group="cardputer"]');
-    await chip.focus();
-    await chip.press('Enter');
+    await all.focus();
+    for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight');
+    assert.equal(await chip.evaluate(el => document.activeElement === el), true);
+    await page.keyboard.press('Enter');
     assert.equal(await chip.getAttribute('aria-pressed'), 'true');
     assert.equal(await chip.evaluate(el => document.activeElement === el), true);
     assert.equal(await page.locator('#deviceNav [data-device-id="cores3"]').count(), 0);
     assert.equal(await page.locator('#deviceCurrent [data-device-id="cores3"]').getAttribute('aria-pressed'), 'true');
     const result = page.locator('#deviceNav .device-choice').first();
+    await page.keyboard.press('Tab');
+    assert.equal(await result.evaluate(el => document.activeElement === el), true);
     assert.equal(await result.evaluate(el => {
       const card = el.getBoundingClientRect(), list = el.closest('#deviceNav').getBoundingClientRect();
       return card.top >= list.top && card.bottom <= Math.min(list.bottom, innerHeight);
@@ -252,7 +257,7 @@ async function testWorkbench() {
     assert.match(await port.locator('.unit-port-heading').textContent(), /PORT\.A/);
     assert.match(await port.locator('.unit-interface').textContent(), /GPIO/);
     assert.equal(await port.locator('.unit-connection-status').textContent(), '接线草稿');
-    assert.match(await page.locator('.public-unit-assembly > p[role="status"]').textContent(), /草稿.*另行确认/);
+    assert.match(await page.locator('.public-unit-assembly .unit-wiring-editor > p[role="status"]').textContent(), /草稿.*另行确认/);
     assert.equal(await page.locator('#startBtn').isDisabled(), true, 'offline wiring does not grant browser Unit execution');
     assert.equal(await page.locator('#capabilityTitle').textContent(),'所选 Unit 需要服务运行','auto/offline explains the actual Unit execution boundary');
     assert.equal(await page.locator('#pythonRunBtn').isDisabled(), true);

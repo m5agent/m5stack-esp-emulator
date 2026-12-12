@@ -14,6 +14,7 @@
 .unit-summary-values dt { font-size: var(--m5-font-caption); }
 .unit-summary-values dd { text-align: right; font: 600 var(--m5-font-body)/1.5 var(--m5-font-mono); font-variant-numeric: tabular-nums; }
 .unit-control { display: flex; flex-wrap: wrap; gap: var(--m5-space-s); align-items: center; margin-top: var(--m5-space-m); }
+.unit-control[hidden], .unit-control-unavailable[hidden] { display: none; }
 .unit-control label { flex: 1 1 9rem; }
 .unit-control input, .unit-control textarea { flex: 1 1 6rem; min-width: 0; max-width: 100%; }
 .unit-control textarea { width: 100%; resize: vertical; font-family: var(--m5-font-mono); }
