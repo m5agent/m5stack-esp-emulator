@@ -1,6 +1,33 @@
 import { normalizeServiceUrl } from './public-config.js';
 import { FirmwareUploadClient } from './firmware-upload.js';
 
+export function isServiceUnavailable(error) {
+  return ['service_unreachable', 'service_deadline', 'create_receipt_timeout', 'native_program_timeout'].includes(error?.code);
+}
+
+function unreachable(cause) {
+  return Object.assign(new Error(`设备服务不可达：${cause.message}`, {cause}), {code: 'service_unreachable'});
+}
+
+async function withDeadline(operation, {signal, timeoutMs, label}) {
+  const deadline = new AbortController();
+  const requestSignal = signal ? AbortSignal.any([signal, deadline.signal]) : deadline.signal;
+  requestSignal.throwIfAborted();
+  let timer;
+  try {
+    const timeout = new Promise((_, reject) => {
+      timer = setTimeout(() => {
+        const error = Object.assign(new Error(`${label}超时，请重新连接设备服务。`), {code: 'service_deadline'});
+        reject(error);
+        deadline.abort(error);
+      }, timeoutMs);
+    });
+    return await Promise.race([operation(requestSignal), timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 // This contract must be explicitly advertised. Cloud startup or an API version
 // alone cannot establish that a service applies identity selectors.
 export function deviceIdentityCapability(device, runtime = device?.runtime) {
@@ -12,11 +39,13 @@ export function deviceIdentityCapability(device, runtime = device?.runtime) {
 // This client only addresses the explicitly selected service. Firmware URLs are
 // downloaded separately without credentials; they are never server fetch targets.
 export class PublicDeviceService {
-  constructor(url, {token = '', fetchImpl = globalThis.fetch, pageUrl} = {}) {
+  constructor(url, {token = '', fetchImpl = globalThis.fetch, pageUrl, healthTimeoutMs = 5000, importTimeoutMs = 120000} = {}) {
     this.url = normalizeServiceUrl(url, {pageUrl});
     if (!this.url) throw new Error('请先连接仿真服务。');
     this.token = token;
     this.deviceCatalog = [];
+    this.healthTimeoutMs = healthTimeoutMs;
+    this.importTimeoutMs = importTimeoutMs;
     this.fetchImpl = (...args) => fetchImpl(...args);
     this.uploads = new FirmwareUploadClient({fetchImpl: (path, options) => this.fetch(path, options), tokenProvider: () => this.token});
   }
@@ -28,7 +57,12 @@ export class PublicDeviceService {
     if (target.origin !== new URL(this.url).origin || !(target.pathname === apiBase || target.pathname.startsWith(apiBase + '/'))) throw new Error('服务请求不能离开 API 路径。');
     const headers = new Headers(options.headers);
     if (this.token) headers.set('Authorization', `Bearer ${this.token}`);
-    return this.fetchImpl(target.href, {...options, headers, credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer'});
+    return Promise.resolve().then(() => this.fetchImpl(target.href, {
+      ...options, headers, credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer',
+    })).catch(cause => {
+      if (options.signal?.aborted || cause?.name === 'AbortError') throw cause;
+      throw unreachable(cause);
+    });
   }
 
   async request(path, {body, ...options} = {}) {
@@ -38,6 +72,8 @@ export class PublicDeviceService {
     let content;
     try { content = await response.json(); }
     catch (cause) {
+      if (options.signal?.aborted || cause?.name === 'AbortError') throw cause;
+      if (cause instanceof TypeError) throw unreachable(cause);
       // A successful POST can allocate a session before its receipt is lost or
       // truncated. The caller must retain the original idempotency key.
       const error = new Error(`服务返回了无效的 JSON（${response.status}）。`, {cause});
@@ -58,20 +94,29 @@ export class PublicDeviceService {
     return content;
   }
 
-  async devices(options) {
+  async devices({signal, ...options} = {}) {
     this.deviceCatalog = [];
-    const result = await this.request('/api/v1/devices', options);
+    const result = await withDeadline(requestSignal => this.request('/api/v1/devices', {...options, signal: requestSignal}),
+      {signal, timeoutMs: this.healthTimeoutMs, label: '设备服务检查'});
     if (Array.isArray(result.devices)) this.deviceCatalog = structuredClone(result.devices);
     return result;
   }
-  units(id, options) { return this.request(`/api/v1/units?device_id=${encodeURIComponent(id)}`, options); }
+  units(id, {signal, ...options} = {}) {
+    return withDeadline(requestSignal => this.request(`/api/v1/units?device_id=${encodeURIComponent(id)}`,
+      {...options, signal: requestSignal}), {signal, timeoutMs: this.healthTimeoutMs, label: '设备 Unit 目录查询'});
+  }
   session(id, options) { return this.request(`/api/v1/sessions/${encodeURIComponent(id)}`, options); }
   serial(id, offset = 0, {channel = "console", ...options} = {}) { return this.request(`/api/v1/sessions/${encodeURIComponent(id)}/serial?offset=${offset}&limit=65536&channel=${encodeURIComponent(channel)}`, options); }
   input(id, body, options) { return this.request(`/api/v1/sessions/${encodeURIComponent(id)}/input`, {...options, method: 'POST', body}); }
 
   async importFirmware(file, deviceId, {signal, onProgress} = {}) {
-    const {artifact} = await this.uploads.upload({file, deviceId, signal, onProgress});
-    const result = await this.uploads.importPackage({deviceId, artifactId: artifact.artifact_id, signal});
+    const result = await withDeadline(async requestSignal => {
+      const {artifact} = await this.uploads.upload({file, deviceId, signal: requestSignal, onProgress});
+      return this.uploads.importPackage({deviceId, artifactId: artifact.artifact_id, signal: requestSignal});
+    }, {signal, timeoutMs: this.importTimeoutMs, label: '固件上传或导入'}).catch(error => {
+      if (error.code === 'network_error' && error.status === 0) throw unreachable(error);
+      throw error;
+    });
     if (!result.firmware_id || result.device_id !== deviceId) {
       throw new Error(result.issues?.map(item => item.message || item.code).join('；') || '固件未通过该设备的兼容性检查。');
     }

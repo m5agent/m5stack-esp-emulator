@@ -40,7 +40,7 @@ import {EMBED_PROTOCOL_VERSION, parseEmbedCommand, createEmbedReporter, preferre
 import {assetUrl, siteRoot, resolveDevice, parseLaunchConfig, buildStandaloneUrl, buildShareUrl, normalizeServiceUrl, selectExecutionLane} from './public-config.js';
 import {downloadFirmware, normalizeFirmwareSha256, DEFAULT_MAX_FIRMWARE_BYTES, sha256Buffer} from './public-firmware.js';
 import {loadVerifiedRuntimeAsset} from './public-verified-assets.js';
-import {PublicDeviceService, deviceIdentityCapability} from './public-service.js';
+import {PublicDeviceService, deviceIdentityCapability, isServiceUnavailable} from './public-service.js';
 import {PublicBrowserRuntime, CHAIN_INPUT_FIELDS, getBrowserProfile, ESP32SIM_DUAL_KMETER_BOARD, ESP32SIM_CAP_RADIO_MAX_BYTES, esp32simCapRadioBoard, validEsp32simCapRadioFrame} from './public-browser-runtime.js';
 import {browserFirmwareAvailability, browserReferences} from './public-browser-reference.js';
 import {PublicQemuRuntime, browserQemuHistory} from './public-qemu-runtime.js';
@@ -2064,7 +2064,7 @@ async function startRun(audio) {
   message('browserAudioStatus');
   const assembly=state.picker?.snapshot?.();
   if(assembly?.valid===false){error(new Error(assembly.issues?.[0]?.message||'请先调整 Unit 连线。'));updateCapability();return;}
-  const kind = lane();
+  let kind = lane();
   if (kind === 'browser' && missingBrowserFirmware()) {
     updateCapability();
     return;
@@ -2081,6 +2081,8 @@ async function startRun(audio) {
   }
   const generation = ++state.runGeneration,
     abort = (state.abort = new AbortController());
+  const service = kind === 'service' ? state.service : null;
+  const current = () => generation === state.runGeneration && selection === state.selection;
   state.busy = true;
   await state.picker?.setLocked(true, '停止当前运行后可修改 Unit 连线。');
   if (kind === 'browser') setBrowserModelsPaused(true);
@@ -2110,8 +2112,31 @@ async function startRun(audio) {
     const identityMac=identitySupported?$('cloudIdentityMac').value.trim():'';
     const deviceIdentity=identitySupported?(identityMac?{mac:identityMac}:{key:`uiflow-cloud-${state.selected.id}`}):undefined;
     if((nativeWorkbench||nativeCloud)&&$('firmwareSha').value.trim())throw new Error('此启动环境使用服务绑定的 UIFlow 固件。请清空自定义 SHA-256，或选择链接／本地文件校验指定固件。');
-    const loaded = nativeWorkbench||nativeCloud ? {name:ref.name,size:0} : await firmware(abort.signal, generation);
-    if (generation !== state.runGeneration || selection !== state.selection) return;
+    let loaded, imported;
+    try {
+      if (service) await service.devices({signal: abort.signal});
+      if (!current()) return;
+      loaded = nativeWorkbench||nativeCloud ? {name:ref.name,size:0} : await firmware(abort.signal, generation);
+      if (!current()) return;
+      if (service && !nativeWorkbench && !nativeCloud) {
+        message('runProgress', `已校验 ${loaded.name} · ${bytes(loaded.size)}，正在导入固件…`);
+        imported = await service.importFirmware(new File([loaded.bytes], loaded.name, {type: 'application/octet-stream'}),
+          state.selected.id, {signal: abort.signal});
+      }
+    } catch (cause) {
+      if (!service || !current() || !isServiceUnavailable(cause)) throw cause;
+      invalidateService(service);
+      const browserRef = source() === 'reference' ? reference() : null;
+      const sameFirmware = source() !== 'reference'
+        || !!ref?.sha256 && ref.sha256 === browserRef?.sha256 && ref.url && ref.url === browserRef?.url;
+      // This boundary precedes every native session or Preview create.
+      if ($('runtimeMode').value !== 'auto' || lane() !== 'browser' || !sameFirmware || missingBrowserFirmware()) throw cause;
+      kind = 'browser';
+      setBrowserModelsPaused(true);
+      message('launchNotice', '设备服务不可达，已改用浏览器运行（无服务端联网）。');
+      loaded ??= await firmware(abort.signal, generation);
+    }
+    if (!current()) return;
     clearBrowserOutputs(browserProfile(state.selected.id));
     message('runProgress', nativeCloud ? '正在启动官方 UIFlow2，联网与配对进度请查看设备屏幕…' : nativeWorkbench ? '正在启动本地 MicroPython 并连接所选 Unit…' : `已校验 ${loaded.name} · ${bytes(loaded.size)}，正在启动…`);
     run = {kind, generation, controller: null,cloudStartup:!!nativeCloud,
@@ -2241,12 +2266,6 @@ async function startRun(audio) {
         message('browserAudioStatus','本次固件和素材未匹配已验证的声音示例。');
       }
     } else {
-      const imported = nativeWorkbench||nativeCloud ? null : await state.service.importFirmware(
-        new File([loaded.bytes], loaded.name, {type: 'application/octet-stream'}),
-        state.selected.id,
-        {signal: abort.signal},
-      );
-      if (generation !== state.runGeneration) return;
       const units = state.picker?.attachments(state.selected.id) || [];
       let outputProfile = null;
       if (state.selected.id === 'stackchan') {
@@ -2265,7 +2284,7 @@ async function startRun(audio) {
       if (state.selected.id === 'stackchan' && !outputProfile) message('actuatorStatus', '当前服务的舵机状态尚未绑定。');
       run.controller = new PublicSessionController({
         ...callbacks,
-        service: state.service,
+        service,
         shell: state.shell,
         outputProfile,
         onDeviceState: value => applyBrowserDeviceState(value, run, outputProfile),
@@ -2285,7 +2304,7 @@ async function startRun(audio) {
       });
       state.run = run;
       if(nativeWorkbench) {
-        run.python=new PublicServiceProgram({service:state.service,controller:run.controller,
+        run.python=new PublicServiceProgram({service,controller:run.controller,
           onState:()=>{if(active(run))updatePythonControls();}});
         status('booting', '正在连接本地 MicroPython 编程环境');
         await run.python.start({deviceId:state.selected.id,network,units,signal:abort.signal});
@@ -2294,6 +2313,15 @@ async function startRun(audio) {
     if (active(run)) message('runProgress', nativeCloud ? '已创建官方 UIFlow2 会话，启动和配对进度请查看设备屏幕。' : nativeWorkbench ? `已启动 ${loaded.name}` : `已加载 ${loaded.name} · ${bytes(loaded.size)}`);
   } catch (cause) {
     if (generation === state.runGeneration) {
+      const unavailable = service && isServiceUnavailable(cause);
+      if (unavailable) invalidateService(service);
+      if (run?.kind === 'service' && state.run === run && (run.controller.createIntent?.uncertain
+          || run.python?.createIntent?.uncertain || (unavailable && run.controller.current))) {
+        state.stopUnconfirmed = true;
+        status('stop_pending', '会话分配或停止状态未确认，请恢复服务后重试停止');
+        error(new Error(`原生会话状态未确认。请恢复服务后点击「重试停止」：${cause.message}`, {cause}));
+        return;
+      }
       if (run?.controller && state.run === run) {
         try {
           await stopRun();
@@ -2331,13 +2359,23 @@ function updateServiceLinks() {
     }
   }
 }
+function invalidateService(service) {
+  if (state.service !== service) return;
+  state.service = null;
+  state.serviceDevices = [];
+  updateServiceLinks();
+  void refreshServiceSessions();
+  message('serviceStatus', '设备服务不可达，请重新连接。');
+  renderDevices();
+}
 async function connectService() {
   const generation = ++state.serviceGeneration;
   $('connectServiceBtn').disabled = true;
   message('serviceStatus', '正在连接…');
+  let service;
   try {
-    const url = normalizeServiceUrl($('serviceUrl').value.trim()),
-      service = new PublicDeviceService(url, {token: $('serviceToken').value});
+    const url = normalizeServiceUrl($('serviceUrl').value.trim());
+    service = new PublicDeviceService(url, {token: $('serviceToken').value});
     const result = await service.devices();
     if (generation !== state.serviceGeneration) return;
     if (
@@ -2366,6 +2404,8 @@ async function connectService() {
     void refreshServiceSessions();
   } catch (cause) {
     if (generation === state.serviceGeneration) {
+      if (service && state.service?.url === service.url && state.service.token === service.token && isServiceUnavailable(cause))
+        invalidateService(state.service);
       if (state.service) {
         $('serviceUrl').value = state.service.url;
         $('serviceToken').value = state.service.token;
@@ -2399,7 +2439,11 @@ async function loadServiceUnits(selection) {
     await state.picker?.updateInventory(inventory);
     renderUnits();
   } catch (cause) {
-    if (selection === state.selection) message('serviceStatus', `服务已连接，Unit 目录读取失败：${cause.message}`);
+    if (selection !== state.selection || service !== state.service) return;
+    if (isServiceUnavailable(cause)) {
+      invalidateService(service);
+      updateCapability();
+    } else message('serviceStatus', `服务已连接，Unit 目录读取失败：${cause.message}`);
   }
 }
 async function refreshServiceSessions() {

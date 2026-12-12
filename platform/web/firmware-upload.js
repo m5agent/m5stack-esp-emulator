@@ -80,7 +80,7 @@ export class FirmwareUploadClient {
         if (response.status < 500 || attempt + 1 >= attempts) throw error;
         lastError = error;
       } catch (error) {
-        if (error?.name === 'AbortError') throw error;
+        if (options.signal?.aborted || error?.name === 'AbortError' || error?.code === 'service_unreachable') throw error;
         if (error instanceof FirmwareUploadError) {
           if (error.status < 500 || attempt + 1 >= attempts) throw error;
           lastError = error;
