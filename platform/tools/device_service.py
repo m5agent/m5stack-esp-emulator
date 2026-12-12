@@ -11656,10 +11656,30 @@ class Esp32SimDeviceSession(DeviceSession):
             events.sort(key=lambda event: event.get("at", ""))
         return events
 
+    def _has_tcp_egress_audit(self):
+        return (self.network_config.get("profile") == "esp32sim-sta"
+                and self.network_config.get("mode") in {"allowlist", "restricted"}
+                and self._supports_service_feature(esp32sim.TCP_EGRESS_AUDIT_FEATURE))
+
+    def _flush_tcp_egress(self):
+        control = self.control
+        if (control is not None and not control.closed and self._has_tcp_egress_audit()
+                and self._supports_service_feature(esp32sim.TCP_EGRESS_FLUSH_FEATURE)):
+            control.request(esp32sim.TCP_EGRESS_FLUSH_FEATURE)
+
+    def _flush_tcp_egress_on_stop(self):
+        try:
+            self._flush_tcp_egress()
+        except ServiceError as error:
+            self._record_event("tcp_egress_flush_failed", error=error.code)
+
+    def evidence_bundle(self, include=None, *, elf_artifact_id=None, audio_window=None):
+        if self._runtime_permission_allowed("serial.read"):
+            self._flush_tcp_egress()
+        return super().evidence_bundle(include, elf_artifact_id=elf_artifact_id, audio_window=audio_window)
+
     def _receive_tcp_egress(self, message):
-        if (self.network_config.get("profile") != "esp32sim-sta"
-                or self.network_config.get("mode") not in {"allowlist", "restricted"}
-                or not self._supports_service_feature(esp32sim.TCP_EGRESS_AUDIT_FEATURE)):
+        if not self._has_tcp_egress_audit():
             return
         parsed = esp32sim.parse_tcp_egress_audit(message)
         if parsed is None:
@@ -12094,6 +12114,8 @@ class Esp32SimDeviceSession(DeviceSession):
             stream.write(data)
 
     def _terminate_runtime(self):
+        if self.state == "stopping":
+            self._flush_tcp_egress_on_stop()
         medium = self._radio_slot.medium if self._radio_slot else None
         process = self._proc
         if medium:
@@ -12228,6 +12250,7 @@ class Esp32SimDeviceSession(DeviceSession):
                         except ServiceError:
                             pass
                     self._flash_readback.unlink(missing_ok=True)
+                    self._flush_tcp_egress_on_stop()
                     self.control.request("flash-stop", allow_disconnect=True)
                     if self._proc.wait(timeout=3) != 0:
                         raise ServiceError("flash_export_failed", "esp32sim did not exit cleanly after Flash export", 502)

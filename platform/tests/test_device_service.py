@@ -7395,6 +7395,50 @@ time.sleep(30)
             with zipfile.ZipFile(io.BytesIO(session.evidence_bundle({"manifest", "network"}))) as evidence:
                 self.assertNotIn("network/tcp-egress.json", evidence.namelist())
 
+    def test_native_tcp_egress_flushes_pending_counts_before_export_and_stop(self):
+        firmware = self.service.state_dir / "egress-flush.bin"
+        firmware.write_bytes(b"\xff" * 1024)
+        for export_first in (True, False):
+            with self.subTest(export_first=export_first):
+                session = Esp32SimDeviceSession(
+                    self.service, session_id=("d" if export_first else "e") * 32,
+                    spec=self.service.specs["chain-captain"], firmware_id="f" * 64,
+                    firmware_path=firmware, firmware_sha="f" * 64, firmware_source="uploaded",
+                    source_artifacts=[], ttl_seconds=60, ready_marker=None, ready_timeout=10,
+                    ready_conditions=None, runtime="esp32sim", initial_state="running",
+                    network_config={"profile": "esp32sim-sta", "mode": "restricted", "policy": {}},
+                )
+                session.flash_info = {"runtime_identity": {"service_features": [
+                    "tcp-egress-audit", "tcp-egress-flush",
+                ]}}
+                sample = {
+                    "guest_us": 1234, "dest_ip": "192.0.2.3", "dest_port": 443,
+                    "dns_names": [], "decision": "denied", "reason": "restricted_network",
+                }
+                session._receive_text({"t": "tcp-egress", "allowed": 0, "denied": 32, "attempts": [sample] * 32})
+
+                def flush(op):
+                    self.assertEqual(op, "tcp-egress-flush")
+                    session._receive_text({"t": "tcp-egress", "allowed": 0, "denied": 36, "attempts": []})
+                    return {"ok": True}
+
+                control = mock.Mock(closed=False, poweroff_frame=None)
+                control.request.side_effect = flush
+                session.control = control
+                self.assertEqual(session.visible_events()[-1]["denied"], 32)
+                if export_first:
+                    with zipfile.ZipFile(io.BytesIO(session.evidence_bundle({"manifest", "network"}))) as bundle:
+                        audit = json.loads(bundle.read("network/tcp-egress.json"))["events"][-1]
+                        self.assertEqual(audit["denied"], 36)
+                        self.assertEqual(audit["omitted"], {"allowed": 0, "denied": 4})
+                with mock.patch.object(session, "frame_metrics"), mock.patch.object(session, "device_state"):
+                    self.assertEqual(session.stop()["state"], "stopped")
+                self.assertEqual(control.method_calls, [mock.call.request("tcp-egress-flush")] *
+                                 (2 if export_first else 1) + [mock.call.close()])
+                summary = next(event for event in session.visible_events() if event["event"] == "tcp_egress_summary")
+                self.assertEqual(summary["denied"], 36)
+                self.assertEqual(summary["omitted"], {"allowed": 0, "denied": 4})
+
     def test_esp32sim_console_keeps_serial0_merged_and_retains_each_source(self):
         def session_for(device, session_id):
             firmware = self.service.state_dir / f"firmware-{session_id}.bin"

@@ -327,6 +327,11 @@ observations.
 The first 32 allowed and first 32 denied SYNs retain detail per session.
 `tcp_egress_summary` gives cumulative observed and omitted counts per decision.
 Updates after the sample budget are coalesced to at most one per second.
+When the pinned runtime supports `tcp-egress-flush`, an authorized evidence
+export and normal stop request an ordered flush before taking their snapshots.
+The service waits up to one second for the runtime's reply. If the read fails,
+evidence generation returns the control error. Stop continues teardown and
+retains a `tcp_egress_flush_failed` event for the incomplete audit.
 Events require `serial.read` and appear in the session evidence manifest.
 Request `include=manifest,network` to also get `network/tcp-egress.json`.
 These records contain connection metadata only. They contain no URL paths,

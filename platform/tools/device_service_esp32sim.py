@@ -50,6 +50,7 @@ DUAL_KMETER_BOARD = "m5stack-cores3+dual-kmeter"
 DUAL_KMETER_PATH = "/board/dual-kmeter"
 CLOUD_EGRESS_FEATURE = "net-allowlist-measured-flash"
 TCP_EGRESS_AUDIT_FEATURE = "tcp-egress-audit"
+TCP_EGRESS_FLUSH_FEATURE = "tcp-egress-flush"
 TCP_EGRESS_SAMPLE_LIMIT = 32
 TCP_EGRESS_REASONS = {
     "allowed": {"allowlisted_tuple"},
@@ -1368,7 +1369,7 @@ class Control:
     def request(self, op, args=(), *, allow_disconnect=False):
         # Frame observation can wait as long as the native transport stays open.
         reply_timeout = self.IDLE_TIMEOUT_SECONDS if op == "frame" else 10
-        if op == "guest-progress":
+        if op in {"guest-progress", TCP_EGRESS_FLUSH_FEATURE}:
             reply_timeout = 1
         deadline = time.monotonic() + reply_timeout
         with self.condition:
