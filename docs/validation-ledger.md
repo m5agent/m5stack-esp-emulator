@@ -31,6 +31,21 @@ Virtual-device validation 使用相同官方镜像和 esp32sim
 `b22d181c7eeb68d9b83f5ef6469f1660faf577f031f841d1ca392336e3900903`。
 实际厂商下载端点仍待真实下发取证。四个独立会话均已停止并释放 Flash。
 
+### TCP 尾部计数和串口复审
+
+Virtual-device validation。复审基线的 36 次拒绝在快速导出和停止后只报告
+32 次。候选 esp32sim `a58c738cd89fc35d02c182ca9cf70b7fed9abadf`，
+二进制 SHA-256 为 `d9dbdc9a3d8914f6519748e37de7c471b5fdb59651a7d06a5f1a04b40db8fb06`。
+同一独立串口探针分别走先导出再停机、直接停机两条路径。两次在停止前
+都读到 `denied=32, omitted=0`，最终的会话历史及 ZIP 均为
+`denied=36, omitted=4`，各保留 32 条明细。导出耗时 11.4 ms，
+从完成标记到最终停机读取分别耗时 57.6 ms 和 35.9 ms。
+
+原版 Chain Captain 仍显示六位 Access Code 并获准连接 MQTT 1883。
+默认、UART0 与 USB 各有一个 ROM banner 和一条早期 I²C 提示。
+CoreS3 原版 UIFlow2 通过 USB CDC 返回 `CORE_S3_MENU_REPL 42`、
+完整 4096 字节输出及 `CDC_PASTE 42`。以上会话均已停止并释放 Flash。
+
 ## 2026-12-12 Chain Captain 默认 UIFlow2 联网
 
 Virtual-device validation。用相同 UIFlow2 v2.5.5 下载和同一隔离服务复现：

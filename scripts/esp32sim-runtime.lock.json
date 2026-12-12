@@ -1,7 +1,7 @@
 {
   "repository": "https://github.com/m5agent/esp32sim.git",
-  "ref": "ee86c2d98a8afb1412ff0c2ca55642b6f4b875d4",
-  "commit": "ee86c2d98a8afb1412ff0c2ca55642b6f4b875d4",
+  "ref": "m5-milestone-tcp-egress-audit-20261212",
+  "commit": "ad62dde199648800aa0d767a124421e9a4401d35",
   "roms": {
     "esp32s3_rev0_rom.elf": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
     "esp32p4_rev0_rom.elf": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
@@ -113,7 +113,8 @@
     "sticks3-monitor-probe",
     "tab5-usb-msc",
     "s3-ble-link-layer",
-    "corep4x-a172"
+    "corep4x-a172",
+    "tcp-egress-flush"
   ],
   "corep4x_a172": {
     "module": "a172",
