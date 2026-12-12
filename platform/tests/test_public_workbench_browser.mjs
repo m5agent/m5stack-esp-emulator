@@ -15,7 +15,9 @@ const site = resolve(process.env.M5_PUBLIC_SITE || resolve(repo, '.work/public-u
 const out = process.env.M5_PUBLIC_UI_OUT || '/tmp/m5-public-workbench-browser';
 const realBrowser = process.argv.includes('--real-browser-runtime');
 const embeddingIsolation = process.argv.includes('--embedding-isolation');
+const pickerOnly = process.argv.includes('--device-picker-only');
 assert.ok(!(realBrowser && embeddingIsolation), 'select one browser regression');
+assert.ok(!pickerOnly || (!realBrowser && !embeddingIsolation), 'picker contracts require a host-only export');
 const runtimeArgument = process.argv.indexOf('--runtime');
 const runtimePath = resolve(
   runtimeArgument >= 0 ? process.argv[runtimeArgument + 1] : resolve(repo, '.work/browser-runtime'),
@@ -161,7 +163,10 @@ async function testEmbeddingIsolation() {
     assert.equal(await page.evaluate(() => crossOriginIsolated), false);
     const workbench = page.frameLocator('iframe[title="Workbench"]');
     for (const device of ['cores3', 'cardputer-adv']) {
-      if (device !== 'cores3') await workbench.locator(`#deviceNav .device-choice[data-device-id="${device}"]`).click();
+      if (device !== 'cores3') {
+        await workbench.locator('#openDevicePicker').click();
+        await workbench.locator(`#deviceNav .device-choice[data-device-id="${device}"]`).click();
+      }
       await workbench.locator(`#deviceMount[data-device-id="${device}"]`).waitFor();
       assert.ok(await workbench.locator('body').evaluate(() => !crossOriginIsolated && !!navigator.serviceWorker.controller));
       assert.ok(await workbench.locator('#startBtn').isDisabled());
@@ -181,8 +186,12 @@ async function testWorkbench() {
   if (!realBrowser) assert.equal(config.browser_board_execution, false, 'host contract uses an export without an executable runtime');
   const modelReady = async id => page.waitForFunction(id => document.querySelector('#deviceMount')?.dataset.deviceId === id
     && window.__publicWorkbenchProbe?.picker?.deviceId === id, id);
+  const openPicker = async () => {
+    if (await page.locator('#openDevicePicker').isVisible()
+        && !await page.locator('#devicePickerDialog').isVisible()) await page.locator('#openDevicePicker').click();
+  };
   const selectDevice = async id => {
-    await page.locator('#deviceLibrary').evaluate(node => node.open = true);
+    await openPicker();
     await page.locator(`#deviceNav .device-choice[data-device-id="${id}"]`).click(); await modelReady(id);
   };
   const unitReady = async id => page.waitForFunction(id => document.querySelector('#unitModelMount')?.dataset.unitId === id
@@ -205,7 +214,110 @@ async function testWorkbench() {
     assert.match(await page.locator('#serviceTokenHelp').textContent(), /本机同源连接无需 Token.*服务已配置 Token.*远程连接/);
     assert.equal(await page.locator('#serviceToken').getAttribute('aria-describedby'), 'serviceTokenHelp');
   });
+  await test('desktop-picker-collapses-traps-focus-and-restores-preference', async () => {
+    const picker = page.locator('#devicePickerDialog');
+    const opener = page.locator('#openDevicePicker');
+    const activeId = () => page.evaluate(() => document.activeElement.id);
+    const stageWidth = () => page.locator('.simulator-stage').evaluate(el => el.getBoundingClientRect().width);
+    for (const [width, height] of [[1440, 900], [1280, 800], [1024, 768]]) {
+      await page.setViewportSize({width, height});
+      assert.equal(await page.locator('#deviceLibrary').isHidden(), true);
+      assert.match(await page.locator('#desktopDeviceSelection').textContent(), /CoreS3.*ESP32-S3.*UIFlow2/);
+      assert.equal(await page.locator('#desktopDeviceSelection img').count(), 1);
+      assert.equal(await picker.isVisible(), false);
+      const beforeWidth = await stageWidth();
+      const beforeScroll = await page.evaluate(() => scrollY);
+      await page.keyboard.press('/');
+      assert.equal(await picker.evaluate(el => el.matches(':modal')), true);
+      assert.equal(await opener.getAttribute('aria-expanded'), 'true');
+      assert.equal(await activeId(), 'search');
+      assert.equal(await stageWidth(), beforeWidth);
+      const columns = await picker.locator('.device-group-items').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' '));
+      assert.ok(columns.length >= 2);
+      await page.keyboard.press('Shift+Tab');
+      assert.equal(await activeId(), 'closeDevicePicker');
+      await page.keyboard.press('Shift+Tab');
+      const last = picker.locator('#deviceNav button').last();
+      assert.equal(await last.evaluate(el => document.activeElement === el), true);
+      await page.keyboard.press('Tab');
+      assert.equal(await activeId(), 'closeDevicePicker');
+      await page.keyboard.press('Escape');
+      assert.equal(await picker.isVisible(), false);
+      assert.equal(await activeId(), 'openDevicePicker');
+      assert.equal(await opener.getAttribute('aria-expanded'), 'false');
+      assert.equal(await page.evaluate(() => scrollY), beforeScroll);
+      await opener.click();
+      await page.mouse.click(2, 2);
+      assert.equal(await picker.isVisible(), false);
+      assert.equal(await activeId(), 'openDevicePicker');
+    }
+    await page.setViewportSize({width: 1440, height: 1000});
+    await opener.click();
+    await page.reload();
+    await modelReady('cores3');
+    assert.equal(await picker.evaluate(el => el.matches(':modal')), true);
+    assert.equal(await activeId(), 'search');
+    await page.locator('#deviceNav button[data-device-id="cores3"]').click();
+    await page.waitForFunction(() => !document.querySelector('#devicePickerDialog').open);
+    assert.equal(await activeId(), 'openDevicePicker');
+    await page.reload();
+    await modelReady('cores3');
+    assert.equal(await picker.isVisible(), false);
+  });
+  await test('device-picker-escape-closes-without-clearing-search', async () => {
+    const picker = page.locator('#devicePickerDialog');
+    const search = picker.getByRole('searchbox');
+    await openPicker();
+    await search.fill('CoreS3');
+    await page.keyboard.press('Escape');
+    assert.equal(await picker.isVisible(), false);
+    await openPicker();
+    assert.equal(await search.inputValue(), 'CoreS3');
+    await search.clear();
+    await page.keyboard.press('Escape');
+  });
+  await test('device-picker-shortcut-ignores-serial-and-returns-visible-focus', async () => {
+    const opener = page.locator('#openDevicePicker');
+    const picker = page.locator('#devicePickerDialog');
+    const serial = page.locator('#serialOutput');
+    const openerInView = () => opener.evaluate(el => {
+      const {top, bottom} = el.getBoundingClientRect();
+      return top >= 0 && bottom <= innerHeight;
+    });
+    await page.locator('#serialDrawer').evaluate(el => el.open = true);
+    await serial.focus();
+    assert.equal(await openerInView(), false, 'serial is below the device summary');
+    const before = await page.evaluate(() => scrollY);
+    await page.keyboard.press('/');
+    assert.equal(await picker.isVisible(), false);
+    assert.equal(await serial.evaluate(el => document.activeElement === el), true);
+    assert.equal(await page.evaluate(() => scrollY), before);
+    await page.locator('#workbench').evaluate(el => el.focus({preventScroll: true}));
+    await page.keyboard.press('/');
+    assert.equal(await picker.isVisible(), true);
+    await page.keyboard.press('Escape');
+    assert.equal(await opener.evaluate(el => document.activeElement === el), true);
+    assert.equal(await openerInView(), true);
+    await page.locator('#serialDrawer').evaluate(el => el.open = false);
+  });
+  await test('device-picker-still-works-without-local-storage', async () => {
+    const blocked = await browser.newPage({viewport: {width: 1280, height: 800}});
+    try {
+      await blocked.addInitScript(() => {
+        Object.defineProperty(window, 'localStorage', {get() { throw new Error('storage unavailable'); }});
+      });
+      await blocked.goto(`${base}/showcase/?device=cores3&mode=model&autostart=0`);
+      await blocked.locator('#openDevicePicker').click();
+      await blocked.locator('#deviceNav button[data-device-id="cardputer-adv"]').click();
+      await blocked.locator('#deviceMount[data-device-id="cardputer-adv"]').waitFor();
+      assert.equal(await blocked.locator('#devicePickerDialog').isVisible(), false);
+      assert.match(await blocked.locator('#desktopDeviceSelection').textContent(), /Cardputer-Adv/i);
+    } finally {
+      await blocked.close();
+    }
+  });
   await test('device-series-filters-in-place-and-search-finds-devices-across-series', async () => {
+    await openPicker();
     const all = page.locator('#deviceGroupChips [data-device-group=""]');
     const chip = page.locator('#deviceGroupChips [data-device-group="cardputer"]');
     await all.focus();
@@ -227,6 +339,27 @@ async function testWorkbench() {
     assert.ok(await page.locator('#deviceNav [data-device-id="cores3"]').isVisible());
     assert.equal(await page.locator('#deviceNav [data-device-id="cardputer-adv"]').count(), 0);
     await page.locator('#search').clear();
+    await page.keyboard.press('Escape');
+  });
+  await test('desktop-with-no-selection-keeps-the-list-inline-until-the-first-pick', async () => {
+    const first = await browser.newPage({viewport: {width: 1280, height: 800}});
+    try {
+      await first.goto(`${base}/showcase/?device=unknown-test-device&mode=model&autostart=0`);
+      const card = first.locator('#deviceNav button[data-device-id="cores3"]');
+      await card.waitFor();
+      assert.equal(await first.locator('#desktopDeviceSummary').isVisible(), false);
+      const stage = first.locator('.simulator-stage');
+      const widthBefore = (await stage.boundingBox()).width;
+      await card.focus();
+      await first.keyboard.press('Enter');
+      await first.locator('#deviceMount[data-device-id="cores3"]').waitFor();
+      assert.equal(await first.locator('#deviceLibrary').isHidden(), true);
+      assert.equal(await first.locator('#desktopDeviceSummary').isVisible(), true);
+      assert.equal(await first.evaluate(() => document.activeElement.id), 'openDevicePicker');
+      assert.ok((await stage.boundingBox()).width > widthBefore);
+    } finally {
+      await first.close();
+    }
   });
   await test('phone-series-selection-with-five-recent-devices-resets-only-the-result-list', async () => {
     const phone = await browser.newPage({viewport: {width: 390, height: 844}, hasTouch: true});
@@ -255,10 +388,22 @@ async function testWorkbench() {
       assert.equal(media.width, 56);
       assert.equal(media.height, 56);
       assert.ok(await list.locator('.device-choice').first().evaluate(el => el.getBoundingClientRect().bottom <= innerHeight));
+      await phone.locator('#search').fill('CoreS3');
+      await list.locator('[data-device-id="cores3"]').click();
+      await phone.waitForFunction(() => !document.querySelector('#deviceLibrary').open
+        && document.querySelector('#deviceMount[data-device-id="cores3"] canvas'));
+      assert.equal(await phone.locator('#deviceLibrarySummary').evaluate(el => el === document.activeElement), true);
+      const canvasTop = (await phone.locator('#deviceMount canvas').boundingBox()).y;
+      assert.ok(Math.abs(canvasTop - 405) <= 5, `phone canvas starts at y=${canvasTop}`);
     } finally {
       await phone.close();
     }
   });
+  if (pickerOnly) {
+    assert.deepEqual(workers, []);
+    assert.equal(requests.some(url => /\.wasm(?:\?|$)|\/api\/v1(?:\/|\?|$)/.test(url)), false);
+    return;
+  }
   await test('one-page-navigation-never-opens-a-separate-console', async () => {
     const targets = ['#pythonHeading', '#unitAssemblyPanel', '#serviceSessions', '#firmwareHeading'];
     for (const href of targets) {
@@ -348,7 +493,7 @@ async function testWorkbench() {
     await selectDevice('atoms3-lite'); assert.deepEqual(await page.evaluate(() => window.__publicWorkbenchProbe.picker.attachments()), []);
     assert.equal(await page.evaluate(() => window.__sameCatalogPreview === window.__publicWorkbenchProbe.unitShell), true);
     assert.match(await page.locator('#unitPreviewNote').textContent(), /AtomS3 Lite/);
-    assert.equal(await page.locator('#unitCapability').textContent(), '运行能力待确认');
+    assert.equal(await page.locator('#unitCapability').textContent(), '本机未接入');
     if (!realBrowser) assert.equal(await page.locator('#startBtn').isDisabled(), true);
     await selectDevice('cores3');
     await page.waitForFunction(() => window.__publicWorkbenchProbe.shell.model.port('grove').module?.meta.id === 'm5stack.unit.button.grove');
@@ -527,15 +672,33 @@ async function testWorkbench() {
     });
     await page.locator('#stopBtn').click(); await page.waitForFunction(() => document.querySelector('#runtimeStatus').dataset.status === 'stop_pending');
     assert.equal(await page.locator('#unitAssemblyPanel fieldset').evaluate(node=>node.disabled), true); assert.equal(await page.locator('#startBtn').isDisabled(), true);
-    await page.locator('#deviceLibrary').evaluate(node => node.open=true); await page.locator(`#deviceNav .device-choice[data-device-id="stopwatch"]`).click();
-    await page.waitForFunction(() => window.__stopFault.calls === 2); assert.equal(await page.locator('#stageTitle').textContent(), 'CoreS3');
+    const picker = page.getByRole('dialog', {name: '选择设备'});
+    const alert = picker.getByRole('alert');
+    const retry = picker.getByRole('button', {name: '重试', exact: true});
+    const stopwatch = picker.locator('#deviceNav .device-choice[data-device-id="stopwatch"]');
+    await openPicker(); await stopwatch.click();
+    await alert.waitFor();
+    assert.match(await alert.textContent(), /fixture stop unavailable/);
+    assert.equal(await stopwatch.getAttribute('aria-pressed'), 'false');
+    assert.equal(await page.locator('#stageTitle').textContent(), 'CoreS3');
+    assert.equal(await page.evaluate(() => window.__publicWorkbenchProbe.run.controller.current.session_id), 'host-only-fixture');
+    await page.keyboard.press('Escape');
     candidateMode='valid'; await page.locator('#serviceUrl').fill(candidateService); await page.locator('#connectServiceBtn').click();
     await page.waitForFunction(() => window.__stopFault.calls === 3);
     assert.equal(await page.evaluate(() => window.__publicWorkbenchProbe.service === window.__originalServiceFixture.service), true);
     assert.equal(candidateUnitReads, 0);
-    await page.evaluate(() => window.__stopFault.allow=true); await page.locator('#stopBtn').click();
-    await page.waitForFunction(() => window.__publicWorkbenchProbe.run === null);
+    await openPicker();
+    assert.equal(await alert.isVisible(), false, 'dismissed failures do not leak into the next dialog');
+    await stopwatch.click();
+    await alert.waitFor();
+    await page.evaluate(() => window.__stopFault.allow = true);
+    await retry.click();
+    await modelReady('stopwatch');
+    assert.equal(await picker.isVisible(), false);
+    assert.equal(await page.evaluate(() => window.__stopFault.calls), 5);
+    assert.equal(await page.evaluate(() => window.__publicWorkbenchProbe.run), null);
     assert.equal(await page.locator('#unitAssemblyPanel fieldset').evaluate(node=>node.disabled), false);
+    await selectDevice('cores3');
   });
   await test('concurrent-session-list-refresh-replaces-only-newest-deduplicated-batch', async () => {
     const old={session_id:'c'.repeat(32),device_id:'cores3',state:'running'},latest={...old,session_id:'d'.repeat(32)};
@@ -635,7 +798,7 @@ async function testWorkbench() {
         window.__pickerRace.entered=true;await new Promise(resolve=>window.__pickerRace.release=resolve);
       }return result;};
     });
-    await page.locator('#deviceLibrary').evaluate(node=>node.open=true);
+    await openPicker();
     await page.locator(`#deviceNav .device-choice[data-device-id="stopwatch"]`).click();await page.waitForFunction(()=>window.__pickerRace.entered);
     await page.locator(`#deviceNav .device-choice[data-device-id="cores3"]`).click();await modelReady('cores3');
     await page.evaluate(()=>{window.__pickerRace.release();window.__pickerRace.released=true;});await page.waitForTimeout(200);

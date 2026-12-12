@@ -59,12 +59,17 @@
         <div class="public-message" id="launchNotice" role="status" hidden></div>
       </div>
       <div class="workbench-grid">
+        <div class="device-picker-summary surface" id="desktopDeviceSummary" hidden>
+          <div class="device-picker-selection" id="desktopDeviceSelection"></div>
+          <button type="button" class="text-button" id="openDevicePicker" aria-haspopup="dialog"
+            aria-controls="devicePickerDialog" aria-expanded="false" aria-keyshortcuts="/">更换设备</button>
+        </div>
         <details class="device-library surface" id="deviceLibrary" open>
           <summary id="deviceLibrarySummary">
             <span>选择设备</span><strong id="deviceLibrarySelection" class="library-selection"></strong>
             <span class="library-change">更换设备</span><span class="library-total" id="deviceCount"></span>
           </summary>
-          <div class="library-content">
+          <div class="library-content" id="deviceLibraryContent">
             <label class="sr-only" for="search">搜索设备名称、芯片、系列或 SKU</label
             ><input
               id="search"
@@ -99,6 +104,18 @@
             <div id="deviceNav" class="device-list" aria-label="设备列表"></div>
           </div>
         </details>
+        <dialog class="device-picker-dialog surface" id="devicePickerDialog" aria-labelledby="devicePickerTitle">
+          <div class="device-picker-dialog-panel" id="devicePickerDialogPanel">
+            <div class="device-picker-dialog-heading">
+              <h2 id="devicePickerTitle">选择设备</h2>
+              <button type="button" class="text-button" id="closeDevicePicker">关闭</button>
+            </div>
+            <div class="public-message device-picker-failure" id="devicePickerFailure" hidden>
+              <span id="devicePickerError" role="alert"></span>
+              <button type="button" class="text-button" id="retryDevicePicker">重试</button>
+            </div>
+          </div>
+        </dialog>
         <div class="mobile-run-notice" id="mobileRunNotice" hidden>
           <span id="mobileRunNoticeText" role="status"></span>
           <button type="button" class="text-button" id="mobileRunNoticeAction"></button>
