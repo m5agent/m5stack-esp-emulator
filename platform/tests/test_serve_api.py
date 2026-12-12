@@ -284,9 +284,12 @@ class ServeCreateRecoveryApiTests(unittest.TestCase):
                 thread.start()
 
                 def request(path, token, body=None):
+                    headers = {"Content-Type": "application/json"}
+                    if token is not None:
+                        headers["Authorization"] = f"Bearer {token}"
                     req = Request(f"http://127.0.0.1:{server.server_port}/api/v1" + path,
                                   data=None if body is None else json.dumps(body).encode(),
-                                  headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
+                                  headers=headers)
                     try:
                         with urlopen(req, timeout=5) as response:
                             return response.status, json.load(response)
@@ -305,6 +308,11 @@ class ServeCreateRecoveryApiTests(unittest.TestCase):
                     self.assertEqual(ticket["instance_id"], instance["instance_id"])
                     self.assertEqual(service.worker_status()["active_lease_count"], 0)
                     lookup = {**instance, "idempotency_key": ticket["idempotency_key"]}
+                    for malformed in ([], None, "F" * 32, "0" * 31):
+                        self.assertEqual(request(path, "original", {"instance_id": malformed})[0], 400)
+                        self.assertEqual(request("/sessions/reconcile-create", "original",
+                                                 {**lookup, "instance_id": malformed})[0], 400)
+                    self.assertEqual(request(path, "original", {"instance_id": "0" * 32})[0], 409)
                     path = "/sessions/reconcile-create"
                     self.assertEqual(request(path, "original", {**lookup, "terminal_only": True})[1]["state"], "pending")
                     self.assertEqual(request(path, "original", lookup)[1]["state"], "not_created")
@@ -314,6 +322,13 @@ class ServeCreateRecoveryApiTests(unittest.TestCase):
                     status, receipt = request(path, "replacement", lookup)
                     self.assertEqual((status, receipt["state"], receipt["session_id"]), (200, "not_created", None))
                     self.assertEqual(request(path, "replacement", {**lookup, "instance_id": "0" * 32})[0], 409)
+                    service.set_api_tokens(None)
+                    RecoveryHandler.api_token = None
+                    status, ticket = request("/sessions/prepare-create", None, instance)
+                    self.assertEqual(status, 201)
+                    status, receipt = request(path, None, {**instance, "idempotency_key": ticket["idempotency_key"]})
+                    self.assertEqual((status, receipt["state"]), (200, "not_created"))
+                    self.assertEqual(request(path, None, {"key_sha256": "0" * 64})[0], 503)
                 finally:
                     server.shutdown()
                     thread.join(timeout=5)

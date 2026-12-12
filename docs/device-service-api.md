@@ -1335,9 +1335,10 @@ receipts without obtaining session details or cancelling a possible create.
 The service also accepts legacy `workbench-v1` keys.
 
 The workbench retains the record until the original instance confirms release
-or non-allocation. It blocks native creates addressed to the same instance
-while recovery is unresolved. A browser lock protects the owning tab and
-allows recovery to transfer after close or reload. Compatible firmware can run
+or non-allocation. A connected alias can reconcile the record when the catalog
+and recovery receipt both match its instance ID. The workbench blocks native
+creates addressed to that instance while recovery is unresolved. A browser lock
+protects the owning tab and transfers recovery after close or reload. Compatible firmware can run
 locally during recovery, with a notice that the original native session may
 still be running.
 

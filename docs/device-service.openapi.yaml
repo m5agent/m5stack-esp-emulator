@@ -2114,7 +2114,14 @@ paths:
   /sessions/prepare-create:
     post:
       summary: Issue a workbench create ticket for this service instance
-      description: The service sets the ticket deadline. Issuing a ticket does not allocate a lease.
+      description: >-
+        The service sets the ticket deadline. Issuing a ticket does not allocate
+        a lease. When a control bearer is configured, a valid bearer is required
+        and the ticket binds to the credential used. Otherwise, the unguessable
+        ticket is the per-attempt capability.
+      security:
+        - bearerAuth: []
+        - {}
       requestBody:
         required: true
         content:
@@ -2129,7 +2136,7 @@ paths:
                   pattern: "^[0-9a-f]{32}$"
       responses:
         "201":
-          description: A create ticket scoped to the calling control credential.
+          description: A create ticket scoped to the calling control credential when configured.
           content:
             application/json:
               schema:
@@ -2148,6 +2155,7 @@ paths:
           $ref: "#/components/responses/Error"
         "401":
           $ref: "#/components/responses/Error"
+          description: The configured control bearer is missing or invalid.
         "409":
           description: The supplied instance differs from the service handling this request.
         "503":
@@ -2157,13 +2165,19 @@ paths:
       summary: Resolve and seal a Reviewer or workbench session create
       description: >-
         Resolve the exact attempt and persist a seal under the session allocation
-        lock. Reviewer requests require configured Bearer control authentication.
-        A valid current control bearer can read workbench terminal receipts.
-        Only the bearer that owns a live binding may receive its session ID.
+        lock. The Reviewer request shape requires configured Bearer control
+        authentication. With a configured control bearer, workbench requests
+        also require a valid bearer. A valid current bearer can read terminal
+        receipts, and only the owning bearer can receive a live session ID.
+        Without a configured control bearer, the private workbench key is the
+        per-attempt capability. The terminal_only option still limits its use.
         This operation never creates or stops a session. A retained record can
         be returned after expiry. An expired Reviewer key with no retained
         record returns 410. An expired workbench key without a retained binding
         can no longer allocate on the original service.
+      security:
+        - bearerAuth: []
+        - {}
       requestBody:
         required: true
         content:
@@ -2171,6 +2185,7 @@ paths:
             schema:
               oneOf:
                 - type: object
+                  description: Reviewer recovery. Requires configured Bearer control authentication.
                   additionalProperties: false
                   required: [key_sha256, request_sha256, expires_at, nonce]
                   properties:
@@ -2231,12 +2246,14 @@ paths:
           $ref: "#/components/responses/Error"
         "401":
           $ref: "#/components/responses/Error"
+          description: The configured control bearer is missing or invalid.
         "409":
-          description: Key identity or canonical request hash conflicts.
+          description: Service instance, key identity or canonical request hash conflicts.
         "410":
           description: Reviewer only. The review-v1 key has expired and has no retained create record.
         "503":
           $ref: "#/components/responses/Error"
+          description: Recovery unavailable, or Reviewer recovery requested without configured Bearer control authentication.
   /sessions/{session_id}:
     get:
       summary: Read session state

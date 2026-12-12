@@ -5,6 +5,7 @@ import hashlib
 import io
 import json
 import os
+import signal
 import socket
 import struct
 import subprocess
@@ -672,6 +673,49 @@ class DeviceServiceUnitTests(unittest.TestCase):
                 self.assertEqual(mismatched.exception.code, "workbench_instance_mismatch")
             finally:
                 fresh.close_all()
+
+    def test_workbench_instance_recovers_from_interrupted_publication(self):
+        crash_before_publish = """
+import os, signal, sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+from device_service_create_recovery import workbench_instance_id
+
+def crash(source, destination):
+    assert len(Path(source).read_text().strip()) == 32
+    os.kill(os.getpid(), signal.SIGKILL)
+
+os.replace = crash
+workbench_instance_id(Path(sys.argv[2]))
+"""
+        with tempfile.TemporaryDirectory() as state:
+            state = Path(state)
+            instance_file = state / "workbench-instance-id"
+            child = subprocess.run(
+                [sys.executable, "-c", crash_before_publish, str(ROOT / "platform/tools"), str(instance_file)],
+                capture_output=True, text=True, timeout=10,
+            )
+            self.assertEqual(child.returncode, -signal.SIGKILL, child.stderr)
+            self.assertFalse(instance_file.exists())
+            for incomplete in (None, b"", b"\xff"):
+                with self.subTest(incomplete=incomplete):
+                    if incomplete is not None:
+                        instance_file.write_bytes(incomplete)
+                    service = DeviceService(state_dir=state)
+                    try:
+                        identity = service.workbench_instance_id
+                        self.assertRegex(identity, r"^[0-9a-f]{32}$")
+                        self.assertEqual(instance_file.read_text(), identity + "\n")
+                        with self.assertRaises(ServiceError) as contender:
+                            DeviceService(state_dir=state)
+                        self.assertEqual(contender.exception.code, "worker_state_locked")
+                    finally:
+                        service.close_all()
+                    restarted = DeviceService(state_dir=state)
+                    try:
+                        self.assertEqual(restarted.workbench_instance_id, identity)
+                    finally:
+                        restarted.close_all()
 
     def test_workbench_unbound_and_legacy_future_keys_are_fenced(self):
         service = self.service

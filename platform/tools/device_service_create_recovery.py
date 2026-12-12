@@ -57,22 +57,37 @@ def workbench_identity(key: Any, owner: str | None) -> tuple[str, int] | None:
 
 
 def workbench_instance_id(path: Path) -> str:
+    """Read or initialize the ID while the worker holds the state-directory lock."""
+    temporary = None
     try:
         if path.is_symlink():
             raise ValueError("instance id cannot be a symlink")
         try:
-            with path.open("x", encoding="ascii") as target:
-                target.write(uuid4().hex + "\n")
-                target.flush()
-                os.fsync(target.fileno())
-        except FileExistsError:
-            pass
-        value = path.read_text(encoding="ascii").strip()
-        if NONCE.fullmatch(value) is None:
-            raise ValueError("invalid instance id")
+            value = path.read_text(encoding="ascii").strip()
+        except (FileNotFoundError, UnicodeDecodeError):
+            value = ""
+        if NONCE.fullmatch(value) is not None:
+            return value
+        value = uuid4().hex
+        with tempfile.NamedTemporaryFile(mode="w", encoding="ascii", dir=path.parent,
+                                         prefix=f".{path.name}.", delete=False) as target:
+            temporary = Path(target.name)
+            target.write(value + "\n")
+            target.flush()
+            os.fsync(target.fileno())
+        os.replace(temporary, path)
+        directory_fd = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            os.fsync(directory_fd)
+        finally:
+            os.close(directory_fd)
         return value
     except (OSError, ValueError) as error:
         raise ServiceError("session_create_recovery_unavailable", "workbench instance identity unavailable", 503) from error
+    finally:
+        if temporary is not None:
+            with suppress(OSError):
+                temporary.unlink(missing_ok=True)
 
 
 def _is_digest(value: Any) -> bool:

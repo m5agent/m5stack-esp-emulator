@@ -13368,7 +13368,9 @@ class DeviceService:
             active.update(path.name for path in sessions.iterdir() if path.name not in self._sessions)
         return active
 
-    def _require_workbench_instance(self, instance_id: str) -> None:
+    def _require_workbench_instance(self, instance_id: Any) -> None:
+        if not isinstance(instance_id, str) or re.fullmatch(r"[0-9a-f]{32}", instance_id) is None:
+            raise ServiceError("invalid_request", "invalid workbench instance_id", 400)
         if instance_id != self.workbench_instance_id:
             raise ServiceError("workbench_instance_mismatch", "workbench service instance has changed", 409)
 

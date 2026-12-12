@@ -274,7 +274,8 @@ for(const rows of [[],[{...captainStation,native_network:{}}],[{...captainStatio
   const nominal=Date.now();
   const pending={...recoveryStorage.newPendingNativeCreate({url:serviceA},'chain-captain',
     {instanceId:instanceA,key:`workbench-v2:${'f'.repeat(32)}`}),leaseDeadline:nominal+600_000};
-  let released=false, reconciliationCount=0;
+  let released=false, receiptInstance=instanceA;
+  const recoveryUrls=[];
   class RecoveryService {
     constructor(url,{token}) {
       this.url=url;this.token=token;this.workbenchCreateRecovery=true;
@@ -283,13 +284,13 @@ for(const rows of [[],[{...captainStation,native_network:{}}],[{...captainStatio
     async devices() {return {devices:[captainStation]};}
     async request() {return {sessions:[]};}
     async reconcileCreate(key,{instanceId}) {
-      assert.equal(this.url,serviceA);
       assert.equal(instanceId,instanceA);
       assert.equal(key,pending.key);
-      reconciliationCount++;
+      recoveryUrls.push(this.url);
       if (!released) throw new TypeError('service unreachable');
+      assert.equal(this.url,aliasA,'the recorded URL is still offline');
       assert.equal(this.token,'rotated-token');
-      return {state:'released',session_id:null,instance_id:instanceA};
+      return {state:'released',session_id:null,instance_id:receiptInstance};
     }
   }
   const bytes=new Uint8Array(4), browserStarts=[];
@@ -305,7 +306,7 @@ for(const rows of [[],[{...captainStation,native_network:{}}],[{...captainStatio
   const app=await entry({...options,pendingRecords:[pending],clockNow:()=>nominal+3_600_000,
     recoveryLocksAvailable:true,claimRecovery:async()=>()=>{}});
   app.state.picker=null;
-  assert.equal(reconciliationCount,1);
+  assert.deepEqual(recoveryUrls,[serviceA]);
   assert.equal(app.state.pendingNative.get(instanceA).key,pending.key);
   assert.equal(app.element('runtimeStatus').dataset.status,'stop_pending');
   app.element('runtimeMode').value='service';
@@ -344,11 +345,16 @@ for(const rows of [[],[{...captainStation,native_network:{}}],[{...captainStatio
   assert.equal(app.state.pendingNative.get(instanceA).key,pending.key);
 
   released=true;
-  const beforeReleased = reconciliationCount;
-  app.element('serviceUrl').value=serviceA;
+  assert.deepEqual(recoveryUrls,[serviceA,aliasA]);
+  app.element('serviceUrl').value=aliasA;
   app.element('serviceToken').value='rotated-token';
+  receiptInstance=instanceB;
   await app.connectServiceActual();
-  assert.equal(reconciliationCount,beforeReleased+1);
+  assert.equal(app.state.pendingNative.has(instanceA),true,'a wrong-instance receipt cannot clear recovery');
+  assert.equal(app.lane(),'browser');
+  receiptInstance=instanceA;
+  await app.connectServiceActual();
+  assert.deepEqual(recoveryUrls,[serviceA,aliasA,aliasA,aliasA]);
   assert.equal(app.state.pendingNative.has(instanceA),false);
   assert.equal(app.lane(),'service');
   assert.equal(app.element('launchNotice').textContent,'');
@@ -365,7 +371,7 @@ for(const rows of [[],[{...captainStation,native_network:{}}],[{...captainStatio
   released=false;
   const noLocksRecovery=await entry({...options,recoveryLocksAvailable:false,pendingRecords:[pending]});
   assert.equal(noLocksRecovery.state.pendingNative.get(instanceA).key,pending.key);
-  assert.equal(reconciliationCount,beforeReleased+2,'a browser without the lock may check the terminal state');
+  assert.equal(recoveryUrls.length,5,'a browser without the lock may check the terminal state');
 }
 const atomuProfile=esp32simBoards.find(row=>row.deviceId==='atomu');
 const atomuStock=await entry({search:'?device=atomu&autostart=0',siteServiceUrl:'https://service.example.test',

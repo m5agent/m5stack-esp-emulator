@@ -1954,6 +1954,8 @@ async function recoverReloadedNative(url = recoveryServiceUrl()) {
   if (state.recoveringNative.has(key)) return state.recoveringNative.get(key);
   const visible = () => !state.run && recoveryServiceUrl() === url;
   const token = $('serviceToken').value;
+  const serviceUrl = pending.instanceId && state.service?.url === url
+    && state.service.workbenchInstanceId === pending.instanceId ? url : pending.url;
   const operation = Promise.resolve().then(async () => {
     try {
       if (!state.nativeRecoveryOwners.has(pending.key) && nativeRecoveryLocksAvailable()) {
@@ -1962,7 +1964,7 @@ async function recoverReloadedNative(url = recoveryServiceUrl()) {
       }
       const recovery = {instanceId:pending.instanceId, terminalOnly:!state.nativeRecoveryOwners.has(pending.key)};
       if (visible()) status('stopping', '正在确认上次创建的原生会话…');
-      const service = new PublicDeviceService(pending.url, {token});
+      const service = new PublicDeviceService(serviceUrl, {token});
       const controller = new PublicSessionController({service});
       await controller.recoverCreate(pending.key, pending.deviceId, recovery);
       try {await controller.stop();}
