@@ -85,9 +85,11 @@ async function open() {
 }
 async function choose(id) {
   await page.locator('#search').fill('');
-  await page.locator(`[data-device-id="${id}"]`).click();
-  await page.waitForFunction(id => window.__publicHostProbe?.selected.id === id && window.__publicHostProbe.shell?.model
+  await page.locator(`#deviceNav [data-device-id="${id}"]`).click();
+  await page.waitForFunction(id => window.__publicHostProbe?.selected.id === id && window.__publicHostProbe.shell
     && document.querySelector('#deviceMount').dataset.deviceId === id, id);
+  if (manifest.controllers.includes(id))
+    assert.ok(await page.evaluate(() => !!window.__publicHostProbe.shell.model), `${id} uses its cataloged 3D shell`);
 }
 async function buttonInteraction() {
   const binding = await page.evaluate(async () => {
@@ -189,18 +191,19 @@ try {
     if (index % 4 === 0) await open();
     const product = products.find(row => row.id === id);
     assert.ok(product?.name && product.sku, `Host metadata: ${id}`);
+    await page.locator('#openDevicePicker').click();
     for (const query of [product.name, product.sku]) {
       await page.locator('#search').fill(query);
-      assert.equal(await page.locator(`[data-device-id="${id}"]`).count(), 1, `${id} discoverable by ${query}`);
+      assert.equal(await page.locator(`#deviceNav [data-device-id="${id}"]`).count(), 1, `${id} discoverable by ${query}`);
     }
     await choose(id);
     assert.equal(await page.locator('#stageTitle').textContent(), product.name);
-    assert.match(await page.locator(`[data-device-id="${id}"] small`).textContent(), /仅模型/);
+    assert.match(await page.locator('#desktopDeviceSelection .device-choice-badges').textContent(), /仅模型/);
     assert.equal(await page.locator('#deviceMount [data-visual-only="true"]').count(), 1);
     assert.equal(await page.locator('#deviceMount [data-model-source="m5stack-models"]').count(), 1);
     assert.equal(await page.locator('#startBtn').isDisabled(), true);
     assert.equal(await page.locator('#capabilityTitle').textContent(), '仅浏览模型');
-    assert.match(await page.locator('#capabilityText').textContent(), /本型号尚未接入固件运行/);
+    assert.match(await page.locator('#capabilityText').textContent(), /当前浏览器尚未接入本型号的固件运行/);
     assert.equal(await page.locator('#openServiceBtn').isVisible(), false);
     await page.waitForFunction(() => {
       const rows = [];
@@ -232,7 +235,7 @@ try {
     for (const mode of ['browser', 'service']) {
       await page.locator('#runtimeMode').selectOption(mode);
       assert.equal(await page.locator('#startBtn').isDisabled(), true);
-      assert.match(await page.locator('#capabilityText').textContent(), /本型号尚未接入固件运行/);
+      assert.match(await page.locator('#capabilityText').textContent(), /当前浏览器尚未接入本型号的固件运行/);
     }
     await page.locator('#runtimeMode').selectOption('auto');
     const screenshot = `${id}.png`;
@@ -243,11 +246,13 @@ try {
   }
   await open();
   for (const device of runtimeDevices) {
+    await page.locator('#openDevicePicker').click();
     await choose(device.id);
     assert.equal(await page.locator('#deviceMount [data-visual-only="true"]').count(), 0, `${device.id} retains runtime identity`);
-    assert.doesNotMatch(await page.locator('#capabilityText').textContent(), /本型号尚未接入固件运行/);
-    const browser = config.browser_runtime_engine === 'qemu-wasm'
-      ? browserProfiles.some(profile => profile.id === device.id) : device.id === 'stopwatch';
+    assert.doesNotMatch(await page.locator('#capabilityText').textContent(), /当前浏览器尚未接入本型号的固件运行/);
+    const browser = config.browser_board_execution && (config.browser_runtime_engine === 'qemu-wasm'
+      ? browserProfiles.some(profile => profile.id === device.id) : device.id === 'stopwatch');
+    if (!config.browser_board_execution) assert.equal(await page.locator('#startBtn').isDisabled(), true);
     if (browser) assert.equal(await page.locator('#startBtn').isEnabled(), true, `${device.id} browser run entry remains enabled`);
     report.runtime_entries.push({id: device.id, browser_entry: browser, started: false});
   }

@@ -171,6 +171,7 @@ try {
           return shell;
         };
       },site.href);
+      await page.locator('#openDevicePicker').click({timeout});
       await page.locator('#deviceNav button[data-device-id=stackchan]').click({timeout});
       await page.waitForFunction(()=>globalThis.stackchanShell?.device.id==='stackchan',null,{timeout});
       assert.equal(await page.locator('#browserEngine').inputValue(),'esp32sim');

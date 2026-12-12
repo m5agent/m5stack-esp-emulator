@@ -423,15 +423,15 @@ summary {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.device-choice strong,
-.device-choice small {
+.device-choice-info strong,
+.device-choice-info small {
   display: block;
 }
-.device-choice strong {
+.device-choice-info strong {
   font-size: var(--m5-font-caption);
   font-weight: 650;
 }
-.device-choice small {
+.device-choice-info small {
   color: var(--m5-ink-muted);
   font: 10px/1.5 var(--m5-font-mono);
 }
@@ -1166,6 +1166,70 @@ summary {
   }
   .device-stage {
     height: 480px;
+  }
+}
+@media (min-width: 1024px) {
+  .workbench-grid:has(.device-picker-summary:not([hidden])) {
+    grid-template-columns: minmax(0, 1fr) clamp(304px, 27%, 368px);
+  }
+  .device-picker-summary,
+  .workbench-grid:has(.device-picker-summary:not([hidden])) .unit-explorer {
+    grid-column: 1 / -1;
+  }
+  .device-picker-summary:not([hidden]) {
+    display: flex;
+    align-items: center;
+    gap: var(--m5-space-l);
+    justify-self: start;
+    padding: var(--m5-space-xs) var(--m5-space-l) var(--m5-space-xs) var(--m5-space-s);
+  }
+  .device-picker-selection {
+    display: flex;
+    align-items: center;
+    gap: var(--m5-space-s);
+    min-width: 0;
+  }
+  .device-picker-summary button {
+    min-height: 44px;
+    white-space: nowrap;
+  }
+  html:has(.device-picker-dialog[open]) {
+    overflow: hidden;
+    padding-inline-end: var(--device-picker-scroll-gutter, 0px);
+  }
+  .device-picker-dialog {
+    box-sizing: border-box;
+    width: min(48rem, calc(100% - 48px));
+    max-height: calc(100dvh - 48px);
+    padding: 0;
+    color: var(--m5-ink);
+    overscroll-behavior: contain;
+  }
+  .device-picker-dialog::backdrop {
+    background: rgb(14 22 36 / 45%);
+  }
+  .device-picker-dialog-panel {
+    padding: var(--m5-space-l);
+  }
+  .device-picker-dialog-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--m5-space-s);
+    margin-bottom: var(--m5-space-s);
+  }
+  .device-picker-dialog-heading h2 {
+    margin: 0;
+    font-size: 18px;
+  }
+  .device-picker-dialog .library-content {
+    padding: 0;
+  }
+  .device-picker-dialog .device-search {
+    max-width: none;
+  }
+  .device-picker-dialog .device-list {
+    max-height: min(31rem, 48dvh);
   }
 }
 @media (max-width: 800px) {
