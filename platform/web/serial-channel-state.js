@@ -1,4 +1,35 @@
 const IDS = new Set(['console', 'usb-serial-jtag', 'usb-cdc']);
+
+// esp32sim sends USB before UART0 in each drain. Recognize adjacent
+// byte-identical ROM batches with two headers before either ROM handoff.
+// Two complete consecutive boots, or an unconfirmed/split line, stay visible.
+const ROM_LINE = String.raw`(?:Build:|rst:|configsip:|configspi:|SPIWP:|mode:|load:)[ -~]{0,96}\r?\n`;
+const ROM_PREFIX_PAIR = new RegExp(String.raw`^(ESP-ROM:esp32s3-20210327\r?\n(?:${ROM_LINE}){1,12})\1`, 'gm');
+const ROM_LOAD = String.raw`load:0x[0-9a-fA-F]+,len:0x[0-9a-fA-F]+\r?\n`;
+const ROM_ENTRY = String.raw`entry 0x[0-9a-fA-F]+\r?\n`;
+const ROM_TAIL_PAIR = new RegExp(String.raw`^((?:${ROM_LOAD}){1,8}(?:${ROM_ENTRY})?|${ROM_ENTRY})\1`);
+
+function chainCaptainConsoleText(text) {
+  if (!text.includes('ESP-ROM:esp32s3-20210327')) return text;
+  let view = '', offset = 0;
+  for (const pair of text.matchAll(ROM_PREFIX_PAIR)) {
+    const afterPrefix = pair.index + pair[0].length;
+    // An interrupted boot could repeat the prefix alone. Require a matching
+    // continuation batch before changing the view at all.
+    if (!ROM_TAIL_PAIR.test(text.slice(afterPrefix))) continue;
+    view += text.slice(offset, pair.index) + pair[1];
+    offset = afterPrefix;
+    for (let batch = 0; batch < 8; batch++) {
+      const tail = ROM_TAIL_PAIR.exec(text.slice(offset));
+      if (!tail) break;
+      view += tail[1];
+      offset += tail[0].length;
+      if (tail[1].includes('entry 0x')) break;
+    }
+  }
+  return view + text.slice(offset);
+}
+
 export function serialChannelLabel(item) {
   if (item.channel === 'usb-cdc') return 'USB OTG CDC';
   return item.channel === 'usb-serial-jtag' ? 'USB Serial/JTAG'
@@ -10,6 +41,7 @@ export class SerialChannelState {
   constructor(sessionId, limit = 65536) {
     this.sessionId = sessionId; this.limit = limit; this.channel = 'console'; this.epoch = 0;
     this.streams = new Map(); this.channels = [{channel: 'console', transport: 'console', bytes: 0}];
+    this.chainCaptainRomView = false;
   }
   update(session) {
     if (session.session_id !== this.sessionId) throw new Error('串口会话身份不匹配。');
@@ -17,6 +49,8 @@ export class SerialChannelState {
       ? [{channel: 'console', transport: 'console', bytes: Number(session.serial_bytes || 0)}]
       : session.serial_channels.filter(item => IDS.has(item.channel)
         && Number.isSafeInteger(item.bytes) && item.bytes >= 0).map(item => ({...item}));
+    this.chainCaptainRomView = session.device_id === 'chain-captain' && session.runtime === 'esp32sim'
+      && this.channels.some(item => item.channel === 'usb-serial-jtag');
     if (!this.channels.some(item => item.channel === this.channel)) {
       this.channel = this.channels[0]?.channel || 'console'; this.epoch++;
     }
@@ -57,7 +91,11 @@ export class SerialChannelState {
     buffer.text = (buffer.text + payload.data).slice(-this.limit);
     return {reset, data: payload.data, ...this.view()};
   }
-  view() { return {channel: this.channel, channels: this.channels, text: this.buffer().text, bytes: this.buffer().offset}; }
+  view() {
+    const {text, offset: bytes} = this.buffer();
+    const rendered = this.chainCaptainRomView && this.channel === 'console' ? chainCaptainConsoleText(text) : text;
+    return {channel: this.channel, channels: this.channels, text: rendered, bytes};
+  }
 }
 
 export function renderSerialChannelSelect(select, state, disabled = false) {

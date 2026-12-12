@@ -983,6 +983,48 @@ console.log('PUBLIC_SESSION_CONTROLLER_OK: independent single-flight frame/metad
   state.select('usb-serial-jtag'); assert.equal(state.view().text,'USB');
   state.update({...result('own1'),serial_channels:[]});assert.equal(state.request(),null);
 }
+// Chain Captain native console hides only confirmed, pre-handoff ROM twins.
+{
+  const head = 'ESP-ROM:esp32s3-20210327\r\n';
+  const start = head + 'Build:Mar 27 2021\r\nrst:0x1 (POWERON)\r\nconfigspi:0x08\r\n';
+  const tail = 'load:0x403cb700,len:0x2d18\r\nentry 0x403c8890\r\n';
+  const app = 'REVIEW_REPEAT\r\nREVIEW_REPEAT\r\nREVIEW_USB_ONLY\r\n';
+  const splitEntry = 'entry 0xentry 0x403c8890\r\n';
+  const doubleLoad = 'load:0x403cb700,len:0x2d18\r\n'.repeat(2);
+  const raw = start + start + tail + tail + app + start + start + doubleLoad + splitEntry + app + '>>> ';
+  const filtered = start + tail + app + start + 'load:0x403cb700,len:0x2d18\r\n' + splitEntry + app + '>>> ';
+  const companion = {channel: 'usb-serial-jtag', transport: 'usb-serial-jtag', bytes: (start + tail).length};
+  const session = {...result('own1'), device_id: 'chain-captain', runtime: 'esp32sim',
+    serial_channels: [{channel: 'console', transport: 'console', bytes: raw.length}, companion]};
+  const view = new SerialChannelState('own1');
+  view.update(session);
+  for (const chunk of raw.match(/[\s\S]{1,13}/g)) {
+    const request = view.request();
+    const accepted = view.accept(request, {channel: 'console', data: chunk, next_offset: request.offset + chunk.length});
+    assert.equal(accepted.data, chunk, 'transport output is unchanged');
+  }
+  assert.equal(view.view().text, filtered);
+  assert.equal(view.view().bytes, raw.length);
+  assert.equal(view.request().offset, raw.length);
+  view.select('usb-serial-jtag');
+  view.accept(view.request(), {channel: 'usb-serial-jtag', data: start + tail, next_offset: companion.bytes});
+  assert.equal(view.view().text, start + tail);
+  view.select('console');
+  assert.equal(view.view().text, filtered);
+
+  for (const [metadata, contents] of [
+    [session, start + tail + start + tail],
+    [session, start + start + tail],
+    [session, start + start.replace('configspi:0x08', 'configspi:0x09') + tail + tail],
+    [{...session, device_id: 'cores3'}, raw],
+    [{...session, runtime: 'qemu'}, raw],
+  ]) {
+    const independent = new SerialChannelState('own1');
+    independent.update(metadata);
+    independent.accept(independent.request(), {data: contents, next_offset: contents.length});
+    assert.equal(independent.view().text, contents);
+  }
+}
 // The actual controller carries channel and cursor to the service, fences late
 // output on a switch, and restores the previous channel's separate cursor.
 {
