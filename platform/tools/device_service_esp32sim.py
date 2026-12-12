@@ -1390,6 +1390,9 @@ class Control:
             if reply is None:
                 if allow_disconnect and self.closed:
                     return None
+                if op == TCP_EGRESS_FLUSH_FEATURE:
+                    code = "runtime_control_closed" if self.closed else "runtime_control_timeout"
+                    raise ServiceError(code, "esp32sim did not acknowledge the egress audit flush", 503)
                 raise ServiceError("runtime_control_unavailable", f"esp32sim gave no {op} reply", 503)
             if isinstance(reply, dict) and not reply.get("ok"):
                 if op == "frame":

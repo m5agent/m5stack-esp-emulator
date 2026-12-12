@@ -7439,6 +7439,49 @@ time.sleep(30)
                 self.assertEqual(summary["denied"], 36)
                 self.assertEqual(summary["omitted"], {"allowed": 0, "denied": 4})
 
+    def test_native_tcp_egress_records_incomplete_history_without_a_flush_ack(self):
+        firmware = self.service.state_dir / "egress-interrupted.bin"
+        firmware.write_bytes(b"\xff" * 1024)
+        cases = [
+            ("missing", "runtime_control_closed"),
+            ("closed", "runtime_control_closed"),
+            ("timeout", "runtime_control_timeout"),
+            ("exited", "runtime_control_closed"),
+        ]
+        for index, (case, reason) in enumerate(cases):
+            with self.subTest(case=case):
+                session = Esp32SimDeviceSession(
+                    self.service, session_id=str(index) * 32, spec=self.service.specs["chain-captain"],
+                    firmware_id="f" * 64, firmware_path=firmware, firmware_sha="f" * 64,
+                    firmware_source="uploaded", source_artifacts=[], ttl_seconds=60,
+                    ready_marker=None, ready_timeout=10, ready_conditions=None,
+                    runtime="esp32sim", initial_state="running",
+                    network_config={"profile": "esp32sim-sta", "mode": "restricted", "policy": {}},
+                )
+                session.flash_info = {"runtime_identity": {"service_features": [
+                    "tcp-egress-audit", "tcp-egress-flush",
+                ]}}
+                if case != "missing":
+                    session.control = mock.Mock(closed=case != "timeout", poweroff_frame=None)
+                    session.control.request.side_effect = ServiceError(reason, "No flush ACK", 503)
+                    session._receive_text({"t": "tcp-egress", "allowed": 0, "denied": 32, "attempts": []})
+                if case == "exited":
+                    session._handle_process_exit(-9)
+                    self.assertEqual(session.state, "failed")
+                with mock.patch.object(session, "frame_metrics"), mock.patch.object(session, "device_state"):
+                    session.stop()
+                    session.stop()
+                events = session.visible_events()
+                failures = [row for row in events if row["event"] == "tcp_egress_flush_failed"]
+                self.assertEqual(len(failures), 1)
+                self.assertEqual(failures[0]["reason"], reason)
+                summary = next(row for row in events if row["event"] == "tcp_egress_summary")
+                self.assertIs(summary["complete"], False)
+                self.assertEqual(summary.get("denied"), None if case == "missing" else 32)
+                with zipfile.ZipFile(io.BytesIO(session.evidence_bundle({"manifest", "network"}))) as bundle:
+                    self.assertEqual(json.loads(bundle.read("network/tcp-egress.json"))["events"],
+                                     [failures[0], summary])
+
     def test_esp32sim_console_keeps_serial0_merged_and_retains_each_source(self):
         def session_for(device, session_id):
             firmware = self.service.state_dir / f"firmware-{session_id}.bin"

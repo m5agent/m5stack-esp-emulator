@@ -331,7 +331,10 @@ When the pinned runtime supports `tcp-egress-flush`, an authorized evidence
 export and normal stop request an ordered flush before taking their snapshots.
 The service waits up to one second for the runtime's reply. If the read fails,
 evidence generation returns the control error. Stop continues teardown and
-retains a `tcp_egress_flush_failed` event for the incomplete audit.
+retains a `tcp_egress_flush_failed` reason if the runtime never acknowledges,
+including if the control socket already closed. The final summary then carries
+`complete: false` and the reason. Any retained counts are the last available
+observation. If no counts reached the service, the summary omits them.
 Events require `serial.read` and appear in the session evidence manifest.
 Request `include=manifest,network` to also get `network/tcp-egress.json`.
 These records contain connection metadata only. They contain no URL paths,
