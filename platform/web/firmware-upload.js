@@ -65,6 +65,10 @@ export class FirmwareUploadClient {
           headers: this.headers(options.headers),
         });
         const type = response.headers.get('Content-Type') || '';
+        if (type.toLowerCase().includes('text/html')) {
+          throw new FirmwareUploadError(`设备服务返回了网页（${response.status}）`,
+            {status:response.status, code:'service_unreachable'});
+        }
         const body = type.includes('json')
           ? await response.json()
           : await response.text();
@@ -80,7 +84,7 @@ export class FirmwareUploadClient {
         if (response.status < 500 || attempt + 1 >= attempts) throw error;
         lastError = error;
       } catch (error) {
-        if (error?.name === 'AbortError') throw error;
+        if (options.signal?.aborted || error?.name === 'AbortError' || error?.code === 'service_unreachable') throw error;
         if (error instanceof FirmwareUploadError) {
           if (error.status < 500 || attempt + 1 >= attempts) throw error;
           lastError = error;

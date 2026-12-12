@@ -3,7 +3,7 @@
   "scope": "Every documented Device Service HTTP operation; positive functionality and rejection-only coverage are distinct.",
   "contract": "docs/device-service.openapi.yaml",
   "contract_version": "1.106.0",
-  "contract_sha256": "418b95dcfc42fa52c8bdcff17ab85be51f99827db93c2f3b2988e7b4bae0c89e",
+  "contract_sha256": "3115b19da2709ca8b9f30737744806b311e4a262e6407343f5a7b9dfd46913ac",
   "validation_category": "virtual-device and live HTTP; hardware NOT RUN",
   "operation_id_format": "METHOD /OpenAPI/path/{parameter}",
   "operations": [
@@ -915,11 +915,20 @@
       "positive_status": "NOT RUN"
     },
     {
+      "operation_id": "POST /sessions/prepare-create",
+      "method": "POST",
+      "path": "/sessions/prepare-create",
+      "phase": "isolated-control-plane",
+      "required_fixtures": ["disposable-service-state", "workbench-instance-id"],
+      "case_ids": [],
+      "positive_status": "NOT RUN"
+    },
+    {
       "operation_id": "POST /sessions/reconcile-create",
       "method": "POST",
       "path": "/sessions/reconcile-create",
       "phase": "isolated-control-plane",
-      "required_fixtures": ["disposable-service-state", "authenticated-review-create-intent"],
+      "required_fixtures": ["disposable-service-state", "authenticated-review-create-intent", "owner-bound-workbench-create-intent"],
       "case_ids": [],
       "positive_status": "NOT RUN"
     },

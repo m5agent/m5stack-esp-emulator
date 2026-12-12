@@ -1,0 +1,165 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-12",
+  "validation": "virtual-device validation",
+  "device_id": "chain-captain",
+  "firmware_input_sha256": "d2e554a207dc8cac003af65d1084151760d3a84eedbd47febba3c7ef029f41c6",
+  "previous_pr_head": "4190028f7bf62f55cfef6af1c96c7dca88b7e82e",
+  "candidate_browser_manifest_sha256": "e92d6990f014707e846d6a549d4b0996a3ef5d608803f3a935882dc36c930cfd",
+  "browser_wasm_sha256": "5b87e421da63f2e40c9ad8f050f582b319259edecaf485e389c147fc3fc1be90",
+  "baseline": {
+    "sigstop": {
+      "elapsedSec": 46,
+      "error": "",
+      "frame": "等待本次运行的屏幕帧",
+      "lane": "通过仿真服务运行",
+      "mode": "auto",
+      "progress": "已校验 2122961956027449346.bin · 16.0 MiB，正在启动…",
+      "state": "loading"
+    },
+    "sigkill": {
+      "elapsedSec": 93,
+      "error": "network error: Failed to fetch",
+      "frame": "可修改固件或运行选项后重试",
+      "lane": "通过仿真服务运行",
+      "mode": "auto",
+      "progress": "已校验 2122961956027449346.bin · 16.0 MiB，正在启动…",
+      "state": "error"
+    }
+  },
+  "candidate": {
+    "hung": {
+      "elapsedMs": 17773,
+      "error": "",
+      "frame": "实际屏幕 · 240 × 240 · 帧 8",
+      "lane": "浏览器本地运行",
+      "notice": "设备服务不可达，已改用浏览器运行（无服务端联网）。",
+      "noticeObservedMs": 17773,
+      "sha": "d2e554a207dc8cac003af65d1084151760d3a84eedbd47febba3c7ef029f41c6",
+      "state": "running"
+    },
+    "dead": {
+      "elapsedMs": 2780,
+      "error": "",
+      "fallbackAtMs": 107,
+      "frame": "实际屏幕 · 240 × 240 · 帧 8",
+      "lane": "浏览器本地运行",
+      "mode": "auto",
+      "notice": "设备服务不可达，已改用浏览器运行（无服务端联网）。",
+      "sha": "d2e554a207dc8cac003af65d1084151760d3a84eedbd47febba3c7ef029f41c6",
+      "state": "running"
+    },
+    "healthy": {
+      "frame": "实际会话屏幕已更新",
+      "lane": "通过仿真服务运行",
+      "notice": "",
+      "state": "running",
+      "terminal": "stopped"
+    },
+    "capacity": {
+      "canStart": true,
+      "error": "maximum active sessions for chain-captain is 1",
+      "lane": "通过仿真服务运行",
+      "notice": "",
+      "state": "error"
+    },
+    "explicitBrowser": {
+      "frame": "实际屏幕 · 240 × 240 · 帧 8",
+      "mode": "browser",
+      "notice": "",
+      "sha": "d2e554a207dc8cac003af65d1084151760d3a84eedbd47febba3c7ef029f41c6",
+      "state": "running"
+    },
+    "withheld": {
+      "elapsedMs": 36172,
+      "error": "原生会话状态未确认。请恢复服务后点击「重试停止」：创建收据超时；请重试停止以恢复同一会话。",
+      "lane": "浏览器本地运行",
+      "notice": "",
+      "startEnabled": false,
+      "state": "stop_pending",
+      "stop": "重试停止"
+    },
+    "retry": {
+      "notice": "",
+      "state": "stopped",
+      "stop": "停止"
+    }
+  },
+  "native_controls": {
+    "healthy": {
+      "stats": {
+        "link_up": true,
+        "radio_up": true,
+        "dhcp_acks": 1,
+        "dns_answers": 2,
+        "ntp_answers": 1
+      },
+      "grant": "granted",
+      "sha256": "8b8555186cd4051eefb87859c5f6ab97813a3ef114295911e62af5bac723c4cb",
+      "runtime": {
+        "commit": "97e7279cff7cd802bd469f2a207a80d252a8adba",
+        "binary_sha256": "ca0488030ea52abfb99fd10d3a02763d92911546d8d5f0b554a3ff37a8c0b5f3",
+        "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+        "board": "m5stack-chain-captain"
+      },
+      "hashes": {
+        "session": "4c6a30ebe3ceda14631b7a7bca58aad777b0e311f88764224cbbd910ab9cf54c",
+        "network": "26c711029d9a65295803419c41bebb901f4ed1e6d88d4e76ac13ecff92c4a2ec",
+        "frame": "8cfe6c0b541628898a47ecfaa34d979fb1ff94549245fee2f248cf32e88cf23a",
+        "serial": "cd1918005164f4149433ad7db317dbc7e8c57e5a2c0612f308c362a5949a1a48",
+        "zip": "79a0c6231e261fa80571bc3ae978568e4692caf2892df7cf599065b243f29b41"
+      }
+    },
+    "withheld_create": {
+      "stats": {
+        "link_up": true,
+        "radio_up": true,
+        "dhcp_acks": 1,
+        "dns_answers": 2,
+        "ntp_answers": 1
+      },
+      "grant": "granted",
+      "sha256": "8b8555186cd4051eefb87859c5f6ab97813a3ef114295911e62af5bac723c4cb",
+      "runtime": {
+        "commit": "97e7279cff7cd802bd469f2a207a80d252a8adba",
+        "binary_sha256": "ca0488030ea52abfb99fd10d3a02763d92911546d8d5f0b554a3ff37a8c0b5f3",
+        "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+        "board": "m5stack-chain-captain"
+      },
+      "hashes": {
+        "session": "a740c1170d41824b876106291250fe47e7e9de55a25e8784b5334f6d2e0525a6",
+        "network": "26c711029d9a65295803419c41bebb901f4ed1e6d88d4e76ac13ecff92c4a2ec",
+        "frame": "aa37291585c9b0c7d89529c91936f47aa19c0bdf12b9aed98d56e682647eff0d",
+        "serial": "94fbc5882ed31f6e07fb1ef2062d9ec88bb6fc016bd2b48147b079fbe02fccd9",
+        "zip": "69897046d37df3317eb000c2578c116e1a2bd661e67570892576d59b5111f8fe"
+      }
+    }
+  },
+  "guest_frame_observations": [
+    "healthy-frame.png: Wi-Fi Connected | Service Online | UIFlow2 v2.5.5 | six_digit_code=true",
+    "hung-browser.png: Wi-Fi Offline | Service Offline | UIFlow2 v2.5.5 | six_digit_code=false",
+    "dead-browser.png: Wi-Fi Offline | Service Offline | UIFlow2 v2.5.5 | six_digit_code=false",
+    "explicit-browser.png: Wi-Fi Offline | Service Offline | UIFlow2 v2.5.5 | six_digit_code=false"
+  ],
+  "browser_frame_sha256": {
+    "hung": "f3eb335d4d38566d7355a1d45c915f7e4f99ecd1f4b0138b13745ff54d52add3",
+    "dead": "f3eb335d4d38566d7355a1d45c915f7e4f99ecd1f4b0138b13745ff54d52add3",
+    "explicit": "f3eb335d4d38566d7355a1d45c915f7e4f99ecd1f4b0138b13745ff54d52add3"
+  },
+  "leases": {
+    "suspended_service_new_leases": 0,
+    "dead_service_new_leases": 0,
+    "withheld_receipt_active_before_retry": 1,
+    "retry_new_leases": 0,
+    "final_retained_histories": 2,
+    "final_active": 0,
+    "retained_writable_flash": 0
+  },
+  "scope": {
+    "physical_hardware": "NOT RUN",
+    "live_deployment": "NOT RUN",
+    "account_binding": "NOT RUN",
+    "upload_import_deadlines": "Node transport/response fault injection",
+    "connectivity_changes": "isolated service suspension and termination with static workbench still reachable"
+  }
+}

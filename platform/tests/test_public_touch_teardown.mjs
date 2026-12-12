@@ -6,7 +6,7 @@ const source = readFileSync(new URL('../web/public.js', import.meta.url), 'utf8'
 const section = (start, end) => source.slice(source.indexOf(start), source.indexOf(end, source.indexOf(start)));
 const code = [
   section('const contacts = new Map()', 'async function deliverInput'),
-  section('async function stopRun()', 'async function firmware('),
+  section('async function stopRun()', 'function recoveryServiceUrl('),
   section("window.addEventListener('blur'", "\n$('serialChannel')"),
 ];
 const restart = section('async function startRun(audio)', "  message('errorBanner');");
@@ -33,7 +33,7 @@ for (const mode of ['stop', 'restart', 'pagehide', 'hidden', 'pending release', 
     };
   }
   const noop = () => {};
-  const ctx = {state, setTimeout, clearTimeout, performance, active: () => true,
+  const ctx = {state, setTimeout, clearTimeout, performance, active: () => true, pendingNative: () => null,
     message: noop, status: noop, updateCapability: noop, setBrowserModelsPaused: noop,
     closeBrowserRadioPair: noop, clearBrowserOutputs: noop, disposeUnitPreview: noop,
     PublicQemuRuntime: class {}, error: cause => { throw cause; },

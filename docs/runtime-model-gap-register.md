@@ -52,9 +52,12 @@ TimerCamRTSP v1.0 的 `LoadProhibited` 是探测失败后的固件错误处理�
 传输层验收绑定 CoreS3 和 NanoC6 的参考镜像。CoreS3 v2.5.5 原版启动已显示
 六位 Access Code，同会话 WebREPL 仍记录对端关闭。账号绑定、云端运行用户程序和
 WebREPL 交互仍需逐设备验证。[同会话证据](validation-ledger.md#2026-12-11-cores3-uiflow2-access-code)。
-该关闭发生在 `ws://uiflow2.m5stack.com/ws/realtime` 的 TCP 80
+CoreS3 会话的关闭发生在 `ws://uiflow2.m5stack.com/ws/realtime` 的 TCP 80
 明文连接。UART0 的 `ESP_ERR_ESP_TLS_TCP_CLOSED_FIN`（`tls_error_code=0`）
 是 WebSocket 传输层报告的读 EOF。开放 TCP 443 无法修复这条连接。
+
+Chain Captain v2.5.5 通过工作台「自动」启动原版镜像，来宾显示 Service Online
+和六位 Access Code。[同会话证据](validation-ledger.md#2026-12-12-chain-captain-默认-uiflow2-联网)。
 
 两个独立的 HTTPS 功能待验证：
 

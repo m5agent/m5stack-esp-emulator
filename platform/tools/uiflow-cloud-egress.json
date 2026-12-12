@@ -80,6 +80,8 @@
     },
     "atomu": {
       "300e47d2afd672d3ed9212c2f0fe5d16667fb1b85b175ebb736c80b5fbf5e8a4": "platform:devices/esp32-lx6/atomu/firmware.json",
+      "47baf540767eefecd6d9d12269b60819031e533fefcb9ebdf02b426cc62265b5": "archive:devices/atomu/uiflow2/v0.1/firmware.json",
+      "59e1236f6c47140270fa485ece305a7a8c36a4fbda96d59f2359c75219ab5497": "archive:devices/atomu/uiflow2/v0.1/firmware.json",
       "c4497020ccd26cd51471a4f7725d72c060971013fa3feb45fcfcd91bb745d6fc": "platform:devices/esp32-lx6/atomu/firmware.json"
     },
     "basic-v27": {

@@ -9,7 +9,9 @@ import * as firmware from '../web/public-firmware.js';
 import * as demoFirmware from '../web/public-demo-firmware.js';
 import * as uiflowFirmware from '../web/public-uiflow-firmware.js';
 import * as cloudStatus from '../web/uiflow-cloud-status.js';
-import {deviceIdentityCapability} from '../web/public-service.js';
+import {PublicDeviceService, deviceIdentityCapability, isServiceUnavailable, serviceOwnerFingerprint} from '../web/public-service.js';
+import * as recoveryStorage from '../web/public-run-recovery.js';
+import {PublicSessionController} from '../web/public-session-controller.js';
 import {PublicMicroPythonRunner} from '../web/public-micropython.js';
 import {PublicBrowserRuntime, ESP32SIM_CAP_RADIO_MAX_BYTES, esp32simCapRadioBoard, validEsp32simCapRadioFrame} from '../web/public-browser-runtime.js';
 import * as browserReference from '../web/public-browser-reference.js';
@@ -81,8 +83,9 @@ const visualCandidates=registry.profiles.filter(profile=>!catalog.devices.some(d
 async function entry({search='',pageUrl=pageRoot,siteServiceUrl='',isolationError,registryFailure=false,publicationEligible=true,wallclockExample=false,
   browserEnabled=true,runtimeEngine='qemu-wasm',qemuAvailable=false,legacyProfile=null,browserDevices=[],visualProducts=visualCandidates,
   deviceCatalog=catalog,qemuRegistry=registry,serviceRows=null,
-  exampleSourceLoader,cc1101Examples,sx1262Examples,dualKmeterExample,peerFactory,
-  isolation={isolated:true,reloading:false},embedded=false}={}){
+  exampleSourceLoader,cc1101Examples,sx1262Examples,dualKmeterExample,peerFactory,browserRuntime,sessionController,download,
+  isolation={isolated:true,reloading:false},embedded=false,pendingRecords=[],clockNow,
+  recoveryLocksAvailable,claimRecovery,deviceService}={}){
   const elements=new Map(),events=[],clipboard=[],downloads=[],nativeStarts=[],windowListeners=new Map();
   let evidenceBlob;
   class TestURL extends URL {
@@ -123,9 +126,11 @@ async function entry({search='',pageUrl=pageRoot,siteServiceUrl='',isolationErro
   Object.assign(dependencies,config,firmware,demoFirmware,uiflowFirmware,cloudStatus,qemuProfiles,qemuFrame,qemuServo,qemuPeerPair,qemuUnitExamples,qrcodeModule,facesModule,envExamples,moduleLlm,miniScales,servos8,capGps,rui3Module,espNow,gatewayH2,nbiotExamples,mqttUnitExamples,instruments,uartUnits,dofExamples,moduleRadios,gpioExamples,portAUnitExamples,usbModuleExamples,displayUnitExamples,driveModuleExamples,portBUnitExamples,serialSensorExamples,pwmUnitExamples,thermalExamples,cores3SensorExamples,fingerprint2,modbusRtu,networkFixtures,usbHidExamples,audioModule,browserReference,{
     siteRoot:()=>new URL(pageUrl),
     ensurePublicIsolation:async()=>{events.push('isolation');if(isolationError)throw isolationError;return isolation;},
-    PublicMicroPythonRunner,deviceIdentityCapability,GNSS_EXAMPLE_ID,supportsQemuGnssWorkbench,
-    PublicBrowserRuntime,ESP32SIM_CAP_RADIO_MAX_BYTES,esp32simCapRadioBoard,validEsp32simCapRadioFrame,
-    PublicSessionController:class {
+    ...recoveryStorage,
+    readPendingNativeCreates:()=>new Map(pendingRecords.map(row=>[recoveryStorage.pendingNativeKey(row),row])),
+    PublicMicroPythonRunner,deviceIdentityCapability,isServiceUnavailable,serviceOwnerFingerprint,GNSS_EXAMPLE_ID,supportsQemuGnssWorkbench,
+    PublicBrowserRuntime:browserRuntime || PublicBrowserRuntime,ESP32SIM_CAP_RADIO_MAX_BYTES,esp32simCapRadioBoard,validEsp32simCapRadioFrame,
+    PublicSessionController:sessionController || class {
       constructor(options){this.options=options;this.frameReady=false;}
       async start(request){nativeStarts.push(request);this.current={session_id:'cloud-host-contract',device_id:request.deviceId,state:'running',uiflow_startup:request.uiflowStartup};this.options.onState({status:'running',session:this.current,frameReady:false});return this.current;}
       async stop(){return {state:'stopped'};}
@@ -137,22 +142,27 @@ async function entry({search='',pageUrl=pageRoot,siteServiceUrl='',isolationErro
   });
   if(exampleSourceLoader)dependencies.loadVerifiedRuntimeAsset=exampleSourceLoader;
   if(peerFactory)dependencies.openQemuPeerPair=peerFactory;
+  if(download)dependencies.downloadFirmware=download;
+  if(recoveryLocksAvailable !== undefined)dependencies.nativeRecoveryLocksAvailable=()=>recoveryLocksAvailable;
+  if(claimRecovery)dependencies.claimPendingNativeCreate=claimRecovery;
+  if(deviceService)dependencies.PublicDeviceService=deviceService;
   const windowFixture={addEventListener(type,listener){windowListeners.set(type,listener);}};
   windowFixture.parent=embedded?{}:windowFixture;
   const context=vm.createContext({...dependencies,document,window:windowFixture,
     navigator:{clipboard:{writeText:async url=>clipboard.push(url)}},location:{href:new URL(search,pageUrl).href,search},
-    URL:TestURL,URLSearchParams,Map,TextEncoder,TextDecoder,AbortController,DOMException,Blob,console,setTimeout,clearTimeout,BroadcastChannel,
-    fetch:fetchFixture,events,serviceRows,
+    URL:TestURL,URLSearchParams,Map,TextEncoder,TextDecoder,AbortController,DOMException,Blob,File,console,setTimeout,clearTimeout,BroadcastChannel,
+    fetch:fetchFixture,events,serviceRows,Date:clockNow ? class extends Date {static now(){return clockNow();}} : Date,
   });
   vm.runInContext(body+`
     renderDevices=()=>events.push('render-devices');renderUnits=()=>events.push('render-units');
     selectDevice=async id=>{state.selected=state.devices.find(item=>item.id===id);state.shell={};events.push('select:'+id);};
-    connectService=async()=>{state.serviceDevices=serviceRows||[{device_id:state.selected.id,creatable:true}];updateReferenceDefault();events.push('connect-service');};
+    const connectServiceActual=connectService;
+    if (!${Boolean(deviceService)}) connectService=async()=>{state.serviceDevices=serviceRows||[{device_id:state.selected.id,creatable:true}];updateReferenceDefault();events.push('connect-service');};
     const startRunActual=startRun;
     startRun=async()=>events.push('start:'+lane());
     globalThis.contract={state,browserProfile,lane,deviceRuntimeLabel,share,reference,status,applyBrowserFrame,applyBrowserPresentation,
-      firmware,updateCapability,sourceChanged,updateBrowserBoot,updateFirmwareIdentity,updateReferenceDefault,startRunActual,updateBrowserRadioPair,
-      renderDetails};
+      firmware,updateCapability,sourceChanged,updateBrowserBoot,updateFirmwareIdentity,updateReferenceDefault,startRunActual,stopRun,updateBrowserRadioPair,
+      renderDetails,connectServiceActual};
     globalThis.initialization=init();
   `,context);
   await context.initialization;
@@ -185,6 +195,20 @@ assert.equal(topFailure.element('openStandalone').hidden,true,'a top-level page 
 const navigation=await entry({isolation:{isolated:false,reloading:true}});
 assert.deepEqual(navigation.events,['registry','isolation'],'a first-load isolation navigation must not accept firmware or start execution');
 
+{
+  const serviceA='https://old-service.example.test', serviceB='https://new-service.example.test';
+  const pending={url:serviceA,deviceId:'cores3',key:`workbench-v1:100:${'f'.repeat(32)}`};
+  const options={siteServiceUrl:serviceA,pendingRecords:[pending],qemuAvailable:true,browserEnabled:true};
+  const blocked=await entry({...options,search:'?device=cores3&mode=browser&autostart=0'});
+  assert.equal(blocked.element('startBtn').disabled,false);
+  assert.equal(blocked.element('runtimeStatus').dataset.status,'stop_pending');
+  const other=await entry({...options,search:`?device=cores3&service=${encodeURIComponent(serviceB)}&mode=browser&autostart=0`});
+  assert.equal(other.element('serviceUrl').value,serviceB);
+  assert.equal(other.element('startBtn').disabled,false);
+  assert.equal(other.state.pendingNative.get(serviceA).key,pending.key);
+  assert.doesNotMatch(html,/id="discardNativeRecovery"/);
+}
+
 const mixedExport={runtimeEngine:'esp32sim',qemuAvailable:true,
   legacyProfile:{deviceId:'cores3',board:'m5stack-cores3',display:{width:320,height:240}}};
 for (const [query, engine] of [
@@ -216,6 +240,246 @@ const localBrowser=await entry({pageUrl:'http://127.0.0.1:8787/platform/web/',si
 assert.equal(localBrowser.element('serviceUrl').value,'http://127.0.0.1:8787');
 assert.equal(localBrowser.events.includes('connect-service'),false,'an explicit browser-only link must not create a service connection');
 
+const esp32simBoards=JSON.parse(await readFile(new URL('../web/esp32sim-browser-boards.json',import.meta.url),'utf8'));
+const captainProfile=esp32simBoards.find(row=>row.deviceId==='chain-captain');
+const captainStation={device_id:'chain-captain',creatable:true,program_modes:['uiflow-live'],
+  native_network:{default_station:{profile:'esp32sim-sta',mode:'restricted',uiflow2_egress:'allowlist'}}};
+const captain=await entry({search:'?device=chain-captain&autostart=0',
+  siteServiceUrl:'https://service.example.test',serviceRows:[captainStation],
+  runtimeEngine:'esp32sim',legacyProfile:captainProfile});
+const captainFirmware=catalog.devices.find(row=>row.id==='chain-captain').uiflow2.firmware;
+for(const referenceAvailable of [false,true]) {
+  captain.state.serviceDevices=[{...captainStation,reference_available:referenceAvailable}];
+  assert.equal(captain.lane(),'service','Auto uses the available native station for stock UIFlow2');
+  assert.equal(captain.reference().sha256,captainProfile.referenceSha256,'Switching runtimes preserves the pinned download hash');
+  assert.equal(captain.reference().url,captainFirmware.download_url);
+  assert.equal(captain.reference().nativeWorkbench,undefined,'Stock UIFlow2 keeps its official startup even with a cached programming image');
+  captain.updateCapability();
+  assert.equal(captain.element('serviceNetworkOption').hidden,false);
+}
+captain.element('runtimeMode').value='browser';
+assert.equal(captain.lane(),'browser');
+captain.updateCapability();
+assert.equal(captain.element('serviceNetworkOption').hidden,true);
+assert.match(captain.element('capabilityText').textContent,/云端连接需要原生设备服务/);
+captain.element('runtimeMode').value='auto';
+for(const rows of [[],[{...captainStation,native_network:{}}],[{...captainStation,creatable:false}]]) {
+  captain.state.serviceDevices=rows;
+  assert.equal(captain.lane(),'browser','Auto still works without a ready native station');
+}
+{
+  const serviceA='https://old-service.example.test', serviceB='https://new-service.example.test';
+  const aliasA='https://alias-service.example.test', unknown='https://unknown-service.example.test';
+  const instanceA='a'.repeat(32), instanceB='b'.repeat(32);
+  const nominal=Date.now();
+  const pending={...recoveryStorage.newPendingNativeCreate({url:serviceA},'chain-captain',
+    {instanceId:instanceA,key:`workbench-v2:${'f'.repeat(32)}`}),leaseDeadline:nominal+600_000};
+  let released=false, receiptInstance=instanceA;
+  const recoveryUrls=[];
+  class RecoveryService {
+    constructor(url,{token}) {
+      this.url=url;this.token=token;this.workbenchCreateRecovery=true;
+      this.workbenchInstanceId=url===unknown ? null : url===serviceB ? instanceB : instanceA;
+    }
+    async devices() {return {devices:[captainStation]};}
+    async request() {return {sessions:[]};}
+    async reconcileCreate(key,{instanceId}) {
+      assert.equal(instanceId,instanceA);
+      assert.equal(key,pending.key);
+      recoveryUrls.push(this.url);
+      if (!released) throw new TypeError('service unreachable');
+      assert.equal(this.url,aliasA,'the recorded URL is still offline');
+      assert.equal(this.token,'rotated-token');
+      return {state:'released',session_id:null,instance_id:receiptInstance};
+    }
+  }
+  const bytes=new Uint8Array(4), browserStarts=[];
+  const options={search:'?device=chain-captain&autostart=0',siteServiceUrl:serviceA,
+    runtimeEngine:'esp32sim',legacyProfile:captainProfile,
+    deviceService:RecoveryService,sessionController:PublicSessionController,
+    browserRuntime:class {async start(request){browserStarts.push(request);} async stop(){}},
+    download:async (url,{expectedSha256}) => {
+      assert.equal(url,captainFirmware.download_url);
+      assert.equal(expectedSha256,captainProfile.referenceSha256);
+      return {name:'stock.bin',size:4,bytes};
+    }};
+  const app=await entry({...options,pendingRecords:[pending],clockNow:()=>nominal+3_600_000,
+    recoveryLocksAvailable:true,claimRecovery:async()=>()=>{}});
+  app.state.picker=null;
+  assert.deepEqual(recoveryUrls,[serviceA]);
+  assert.equal(app.state.pendingNative.get(instanceA).key,pending.key);
+  assert.equal(app.element('runtimeStatus').dataset.status,'stop_pending');
+  app.element('runtimeMode').value='service';
+  app.updateCapability();
+  assert.equal(app.element('startBtn').disabled,true);
+  for (const mode of ['auto','browser']) {
+    app.element('runtimeMode').value=mode;
+    app.updateCapability();
+    assert.equal(app.lane(),'browser');
+    assert.equal(app.element('startBtn').disabled,false);
+    await app.startRunActual();
+    assert.match(app.element('launchNotice').textContent,/原生会话可能仍在运行/);
+    assert.equal(browserStarts.at(-1).firmware,bytes);
+    assert.equal(app.state.pendingNative.get(instanceA).key,pending.key);
+    await app.stopRun();
+  }
+  assert.equal(browserStarts.length,2);
+  assert.equal(app.nativeStarts.length,0);
+
+  app.element('runtimeMode').value='auto';
+  for (const target of [aliasA,unknown]) {
+    app.element('serviceUrl').value=target;
+    await app.connectServiceActual();
+    assert.equal(app.state.service.url,target);
+    assert.equal(app.lane(),'browser','an alias or unknown instance cannot acquire another lease');
+    app.element('runtimeMode').value='service';
+    assert.equal(app.lane(),null);
+    app.element('runtimeMode').value='auto';
+  }
+  app.element('serviceUrl').value=serviceB;
+  await app.connectServiceActual();
+  assert.equal(app.state.service.url,serviceB);
+  assert.equal(app.lane(),'service');
+  assert.equal(app.element('runtimeStatus').dataset.status,'model');
+  assert.equal(app.element('stopBtn').hidden,true);
+  assert.equal(app.state.pendingNative.get(instanceA).key,pending.key);
+
+  released=true;
+  assert.deepEqual(recoveryUrls,[serviceA,aliasA]);
+  app.element('serviceUrl').value=aliasA;
+  app.element('serviceToken').value='rotated-token';
+  receiptInstance=instanceB;
+  await app.connectServiceActual();
+  assert.equal(app.state.pendingNative.has(instanceA),true,'a wrong-instance receipt cannot clear recovery');
+  assert.equal(app.lane(),'browser');
+  receiptInstance=instanceA;
+  await app.connectServiceActual();
+  assert.deepEqual(recoveryUrls,[serviceA,aliasA,aliasA,aliasA]);
+  assert.equal(app.state.pendingNative.has(instanceA),false);
+  assert.equal(app.lane(),'service');
+  assert.equal(app.element('launchNotice').textContent,'');
+
+  const noLocks=await entry({...options,recoveryLocksAvailable:false});
+  noLocks.state.picker=null;
+  assert.equal(noLocks.state.service.workbenchCreateRecovery,true);
+  assert.equal(noLocks.lane(),'browser');
+  await noLocks.startRunActual();
+  assert.match(noLocks.element('launchNotice').textContent,/缺少 Web Locks/);
+  assert.equal(browserStarts.length,3);
+  assert.equal(noLocks.nativeStarts.length,0);
+
+  released=false;
+  const noLocksRecovery=await entry({...options,recoveryLocksAvailable:false,pendingRecords:[pending]});
+  assert.equal(noLocksRecovery.state.pendingNative.get(instanceA).key,pending.key);
+  assert.equal(recoveryUrls.length,5,'a browser without the lock may check the terminal state');
+}
+const atomuProfile=esp32simBoards.find(row=>row.deviceId==='atomu');
+const atomuStock=await entry({search:'?device=atomu&autostart=0',siteServiceUrl:'https://service.example.test',
+  serviceRows:[{...captainStation,device_id:'atomu'}],runtimeEngine:'esp32sim',
+  legacyProfile:atomuProfile});
+assert.equal(atomuStock.lane(),'service','The official AtomU v0.1 release is still UIFlow2');
+assert.equal(atomuStock.reference().sha256,atomuProfile.referenceSha256);
+const p4xDemo=await entry({search:'?device=corep4x&autostart=0',siteServiceUrl:'https://service.example.test',
+  serviceRows:[{...captainStation,device_id:'corep4x'}],runtimeEngine:'esp32sim',
+  legacyProfile:esp32simBoards.find(row=>row.deviceId==='corep4x')});
+assert.equal(p4xDemo.lane(),'browser','The pinned touch sample keeps its browser lane');
+
+for (const failure of ['hung-health', 'dead-service', 'hung-upload', 'hung-import', 502, 503, 504, 200]) {
+  const bytes = new Uint8Array([1,2,3,4]);
+  const browserStarts = [];
+  const fetched = [];
+  let faultSignal;
+  const expectedPath = {
+    'hung-health': '/api/v1/devices', 'dead-service': '/api/v1/devices',
+    'hung-upload': '/api/v1/artifact-uploads', 'hung-import': '/api/v1/firmware/import',
+  }[failure] || '/api/v1/devices';
+  const client = new PublicDeviceService('https://service.example.test', {
+    healthTimeoutMs: 15, uploadIdleTimeoutMs: 30, importTimeoutMs: 30,
+    fetchImpl: async (url, {signal}) => {
+      const path = new URL(url).pathname;
+      fetched.push(path);
+      if (path === expectedPath) {
+        faultSignal = signal;
+        if (failure === 'dead-service') throw new TypeError('Failed to fetch');
+        if (typeof failure === 'number')
+          return new Response('<html>gateway</html>', {status:failure, headers:{'Content-Type':'text/html'}});
+        if (failure === 'hung-health') return {ok:true, json:()=>new Promise(()=>{})};
+        return new Promise(()=>{});
+      }
+      assert.equal(path, '/api/v1/devices');
+      return Response.json({devices:[captainStation]});
+    },
+  });
+  if (failure === 'hung-import') client.uploads.upload = async () => ({artifact:{artifact_id:'fixture'}});
+  const app = await entry({search:'?device=chain-captain&autostart=0',
+    siteServiceUrl:'https://service.example.test',serviceRows:[captainStation],
+    runtimeEngine:'esp32sim',legacyProfile:captainProfile,
+    browserRuntime:class {async start(request) {browserStarts.push(request);}},
+    download:async (url,{expectedSha256}) => {
+      assert.equal(url,captainFirmware.download_url);
+      assert.equal(expectedSha256,captainProfile.referenceSha256);
+      return {name:'stock.bin',size:bytes.length,bytes};
+    }});
+  app.state.service = client;
+  app.state.picker = null;
+  await app.startRunActual();
+  assert.ok(fetched.includes(expectedPath), failure);
+  assert.equal(faultSignal.aborted, failure !== 'dead-service' && typeof failure !== 'number');
+  assert.equal(app.nativeStarts.length,0,'A pre-create fault dispatches no lease request');
+  assert.equal(browserStarts.length,1,failure);
+  assert.equal(browserStarts[0].firmware,bytes);
+  assert.equal(app.state.service,null);
+  assert.equal(app.state.serviceDevices.length,0);
+  assert.equal(app.lane(),'browser');
+  assert.match(app.element('launchNotice').textContent,/已改用浏览器运行（无服务端联网）/);
+}
+
+{
+  const creates = [];
+  let lostSignal, deletions = 0;
+  const session = {session_id:'same-lease',device_id:'chain-captain',state:'running'};
+  const client = new PublicDeviceService('https://service.example.test', {
+    fetchImpl: async (url, options) => {
+      const path = new URL(url).pathname;
+      if (path === '/api/v1/devices') return Response.json({devices:[captainStation]});
+      if (path === '/api/v1/sessions' && options.method === 'POST') {
+        creates.push(JSON.parse(options.body));
+        if (creates.length === 1) {
+          lostSignal = options.signal;
+          return new Promise(()=>{});
+        }
+        return Response.json(session, {status:202});
+      }
+      if (path.endsWith('/evidence')) return new Response('zip');
+      assert.equal(options.method,'DELETE');
+      deletions++;
+      return Response.json({...session,state:'stopped',worker:{lease_active:false}});
+    },
+  });
+  client.importFirmware = async () => ({firmware_id:'fixture'});
+  const app = await entry({search:'?device=chain-captain&autostart=0',
+    siteServiceUrl:'https://service.example.test',serviceRows:[captainStation],
+    runtimeEngine:'esp32sim',legacyProfile:captainProfile,
+    sessionController:class extends PublicSessionController {
+      constructor(options) {super({...options,createTimeoutMs:15,createKey:()=> 'same-intent'});}
+    },
+    download:async () => ({name:'stock.bin',size:4,bytes:new Uint8Array(4)})});
+  app.state.service = client;
+  app.state.picker = null;
+  await app.startRunActual();
+  assert.equal(lostSignal.aborted,true);
+  assert.equal(creates.length,1,'An ambiguous POST awaits an explicit cleanup retry');
+  assert.equal(app.state.run.kind,'service');
+  assert.equal(app.state.stopUnconfirmed,true);
+  assert.equal(app.element('startBtn').disabled,true);
+  assert.match(app.element('errorBanner').textContent,/重试停止/);
+  await app.stopRun();
+  assert.equal(creates.length,2);
+  assert.deepEqual(creates[0],creates[1]);
+  assert.equal(deletions,1);
+  assert.equal(app.state.run,null);
+}
+
 const cloudRows=[{device_id:'cores3',runtime:'esp32sim',creatable:true,program_modes:['uiflow-live'],
   uiflow_startup:{modes:['cloud'],runtime:'esp32sim',reference_sha256:'a'.repeat(64)}}];
 const cloud=await entry({pageUrl:'http://127.0.0.1:8787/platform/web/',siteServiceUrl:'http://127.0.0.1:8787',
@@ -224,7 +488,7 @@ assert.equal(cloud.element('referenceExample').value,'uiflow-cloud');
 assert.equal(cloud.reference().nativeCloud,true);assert.equal(cloud.lane(),'service');
 cloud.updateCapability();assert.equal(cloud.element('cloudIdentityFields').hidden,true,'cloud startup alone must not expose identity promises');
 cloud.state.picker=null;
-cloud.state.service={importFirmware(){throw new Error('Cloud startup must not import a composed or uploaded BIN');}};
+cloud.state.service={async devices(){return {devices:cloudRows};},importFirmware(){throw new Error('Cloud startup must not import a composed or uploaded BIN');}};
 await cloud.startRunActual();
 assert.equal(cloud.nativeStarts.length,1);
 assert.deepEqual(JSON.parse(JSON.stringify(cloud.nativeStarts[0].uiflowStartup)),{mode:'cloud',reference_sha256:'a'.repeat(64)});
@@ -243,7 +507,7 @@ for(const mac of ['', '020000000001']) {
   const identityRows=[{...cloudRows[0],device_identity:{schema_version:1,selectors:['key','mac'],runtimes:['esp32sim'],cloud_default:'persistent-key'}}];
   const app=await entry({search:'?device=cores3&autostart=0',siteServiceUrl:'https://service.example.test',serviceRows:identityRows});
   app.updateCapability();assert.equal(app.element('cloudIdentityFields').hidden,false);
-  app.state.picker=null;app.state.service={};app.element('cloudIdentityMac').value=mac;
+  app.state.picker=null;app.state.service={async devices(){return {devices:identityRows};}};app.element('cloudIdentityMac').value=mac;
   await app.startRunActual();
   assert.deepEqual(JSON.parse(JSON.stringify(app.nativeStarts[0].deviceIdentity)),mac?{mac}:{key:'uiflow-cloud-cores3'});
 }

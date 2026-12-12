@@ -1108,8 +1108,12 @@ Local worker identity and heartbeat can be controlled with:
 | `M5_WORKER_TLS_CLIENT_CERT` | unset | worker client certificate; requires `M5_WORKER_TLS_CLIENT_KEY` |
 | `M5_WORKER_TLS_CLIENT_KEY` | unset | worker client private key; requires `M5_WORKER_TLS_CLIENT_CERT` |
 
-Only one live service process may own a worker state directory. A second
-process fails closed with `409 worker_state_locked`.
+Only one live Device Service may own a service state directory. It holds
+`.device-service.lock` from startup through shutdown, independent of
+`--worker-state`. A second process exits with `device_service_state_locked`.
+The worker registry also retains its own lock for the selected worker state file.
+The worker state file and its derived lock must use paths distinct from the
+service lock and other reserved service state paths.
 
 The janitor never deletes provisioning, flashing, booting or running sessions.
 Manual inspection and pruning are available through:
@@ -1308,6 +1312,39 @@ pilot has verified receipt-based cold cleanup of a namespace-managed lease.
 Live namespace-managed, Tab5 and cross-host companion re-attachment plus a
 continuous external evidence stream remain `NOT RUN`.
 [Cold recovery validation](validation-ledger.md#可信停机回执与同原版重试).
+
+#### Recover a workbench session after reload
+
+`GET /devices` advertises `workbench_create_recovery: workbench-v2` and
+`workbench_instance_id`. The ID is stable across addresses and restarts that
+use the same service state. Each independent state directory has its own ID.
+Submit that ID to `POST /sessions/prepare-create`. The service returns an
+opaque idempotency key and a server-issued expiry without allocating a session.
+Persist the key, instance ID and original service URL before dispatching
+`POST /sessions`. The session response includes `workbench_lease_deadline_ms`
+and `workbench_lease_remaining_ms`. Renewal can shorten the lease within
+the service-issued deadline. On a tokenless service the random key is the
+per-attempt recovery capability. Keep it private.
+
+`POST /sessions/reconcile-create` accepts the key, its original instance ID
+and optional `terminal_only`. The original owner can resolve and seal the
+attempt under the allocation lock. A `bound` receipt identifies the session
+to verify and stop with the ordinary lifecycle. A `not_created` receipt
+confirms that the service has fenced a late create. `released` confirms that
+a bound lease has ended, including after session history has been reclaimed.
+The current control bearer can query a key issued to an earlier bearer.
+If the binding may still allocate or run, the service returns `pending`
+without session details. A `terminal_only` request can observe terminal
+receipts without obtaining session details or cancelling a possible create.
+The service also accepts legacy `workbench-v1` keys.
+
+The workbench retains the record until the original instance confirms release
+or non-allocation. A connected alias can reconcile the record when the catalog
+and recovery receipt both match its instance ID. The workbench blocks native
+creates addressed to that instance while recovery is unresolved. A browser lock
+protects the owning tab and transfers recovery after close or reload. Compatible firmware can run
+locally during recovery, with a notice that the original native session may
+still be running.
 
 ### Remote worker directory MVP
 

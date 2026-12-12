@@ -48,6 +48,10 @@ def _parse_timestamp(value: Any) -> float | None:
 
 
 class WorkerRegistry:
+    @staticmethod
+    def lock_path_for(state_path: Path) -> Path:
+        return state_path.with_suffix(f"{state_path.suffix}.lock")
+
     def __init__(
         self,
         state_path: Path,
@@ -70,9 +74,7 @@ class WorkerRegistry:
                 "worker_id must be 1-128 printable characters",
                 400,
             )
-        self.lock_path = self.state_path.with_suffix(
-            f"{self.state_path.suffix}.lock"
-        )
+        self.lock_path = self.lock_path_for(self.state_path)
         self.requested_worker_id = worker_id
         self.heartbeat_interval = max(0.1, float(heartbeat_interval))
         self.stale_after = max(

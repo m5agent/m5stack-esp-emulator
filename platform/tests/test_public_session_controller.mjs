@@ -2,6 +2,10 @@ import {SerialChannelState, serialChannelLabel} from '../web/serial-channel-stat
 import assert from 'node:assert/strict';
 import {PublicDeviceService, deviceIdentityCapability} from '../web/public-service.js';
 import {PublicSessionController} from '../web/public-session-controller.js';
+import {claimPendingNativeCreate, nativeRecoveryLocksAvailable, newPendingNativeCreate, readPendingNativeCreates,
+  writePendingNativeCreates} from '../web/public-run-recovery.js';
+
+const recoveryTicket = suffix => ({instanceId:'a'.repeat(32),key:`workbench-v2:${suffix.repeat(32)}`});
 
 const deferred = () => {let resolve, reject; const promise = new Promise((yes, no) => {resolve = yes; reject = no;}); return {promise, resolve, reject};};
 const tick = () => new Promise(resolve => setImmediate(resolve));
@@ -14,6 +18,160 @@ async function until(predicate) {
 }
 const result = session_id => ({session_id, device_id: 'cores3', state: 'running', display: {width: 320, height: 240}});
 const stopped = session_id => ({...result(session_id), state: 'stopped', worker: {lease_active: false}});
+
+// Reloads recover the original server-side binding with no second create.
+// The history entry preserves the key when sessionStorage access is denied.
+{
+  const savedStorage = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
+  const savedHistory = Object.getOwnPropertyDescriptor(globalThis, 'history');
+  Object.defineProperty(globalThis, 'sessionStorage', {configurable:true,get(){throw new Error('storage denied');}});
+  globalThis.history = {state:null,replaceState(value){this.state=value;}};
+  try {
+    const pending = newPendingNativeCreate({url:'https://service.example',token:'owner-token'}, 'cores3', recoveryTicket('b'));
+    assert.equal(writePendingNativeCreates(new Map([[pending.instanceId, pending]])),'history');
+    assert.equal(JSON.stringify(history.state).includes('owner-token'),false);
+    const record = structuredClone(readPendingNativeCreates().get(pending.instanceId));
+    const id = 'b'.repeat(32);
+    const service = fakeService();
+    service.create = async () => assert.fail('Recovery dispatched a fresh create');
+    service.reconcileCreate = async key => {
+      assert.equal(key,pending.key);
+      return {state:'bound',session_id:id};
+    };
+    service.session = async sid => result(sid);
+    const afterReload = new PublicSessionController({service});
+    await afterReload.recoverCreate(record.key,record.deviceId);
+    await afterReload.stop();
+    assert.deepEqual(service.calls, [['evidence',id],['stop',id]]);
+    writePendingNativeCreates(new Map());
+    assert.equal(readPendingNativeCreates().size,0);
+  } finally {
+    if (savedStorage) Object.defineProperty(globalThis,'sessionStorage',savedStorage);
+    else delete globalThis.sessionStorage;
+    if (savedHistory) Object.defineProperty(globalThis,'history',savedHistory);
+    else delete globalThis.history;
+  }
+}
+
+// An opener may inherit the full record, but only the live owner can use it.
+{
+  const held = new Set();
+  const locks = {async request(name, options, handler) {
+    assert.equal(options.ifAvailable,true);
+    assert.match(name,/^m5-workbench-create:[a-f0-9]{64}$/);
+    if (held.has(name)) return handler(null);
+    held.add(name);
+    try {return await handler({name});} finally {held.delete(name);}
+  }};
+  const service = {url:'https://service.example'};
+  const owner = newPendingNativeCreate(service,'cores3',recoveryTicket('a'));
+  const release = await claimPendingNativeCreate(owner,locks);
+  assert.equal(await claimPendingNativeCreate(structuredClone(owner),locks),null);
+  const independent = newPendingNativeCreate(service,'cores3',recoveryTicket('c'));
+  (await claimPendingNativeCreate(independent,locks))();
+  release();
+  await tick();
+  (await claimPendingNativeCreate(owner,locks))();
+}
+
+// A pre-lock record copied from a live opener may observe release, but never
+// obtains permission to inspect or stop the opener's session.
+{
+  const saved = Object.fromEntries(['sessionStorage','opener','history'].map(name =>
+    [name,Object.getOwnPropertyDescriptor(globalThis,name)]));
+  const legacy = {url:'https://service.example',deviceId:'cores3',key:'workbench-v1:1720000120:' + 'a'.repeat(32)};
+  Object.defineProperties(globalThis,{
+    sessionStorage:{configurable:true,value:{getItem:()=>JSON.stringify(legacy)}},
+    opener:{configurable:true,value:{closed:false}},
+    history:{configurable:true,value:{state:null}},
+  });
+  try {
+    const pending = readPendingNativeCreates().get(legacy.url);
+    assert.equal(pending.inheritedBeforeLocks,true);
+    assert.equal(await claimPendingNativeCreate(pending,{request:()=>assert.fail('Opener still owns the legacy session')}),null);
+    const service = fakeService();
+    let receipt = {state:'pending',session_id:null};
+    service.reconcileCreate = async (key, options) => {
+      assert.equal(key,legacy.key);
+      assert.equal(options.terminalOnly,true);
+      return receipt;
+    };
+    service.session = async () => assert.fail('Terminal-only recovery read a session');
+    const controller = new PublicSessionController({service});
+    const query = () => controller.recoverCreate(pending.key,pending.deviceId,{terminalOnly:true});
+    await assert.rejects(query());
+    receipt = {state:'released',session_id:null};
+    await query();
+    await controller.stop();
+    assert.deepEqual(service.calls,[]);
+  } finally {
+    for (const [name, descriptor] of Object.entries(saved)) {
+      if (descriptor) Object.defineProperty(globalThis,name,descriptor);
+      else delete globalThis[name];
+    }
+  }
+}
+
+for (const race of [false,true]) {
+  const service = fakeService();
+  const id = 'a'.repeat(32);
+  let reconciles = 0, reads = 0;
+  service.reconcileCreate = async () => race && ++reconciles === 1
+    ? {state:'bound',session_id:id} : {state:'released',session_id:null};
+  service.session = async () => {reads++; throw Object.assign(new Error('history reclaimed'),{status:404});};
+  const controller = new PublicSessionController({service});
+  await controller.recoverCreate('original-key','cores3');
+  await controller.stop();
+  assert.equal(reads,race ? 1 : 0);
+  assert.deepEqual(service.calls,[]);
+}
+assert.equal(nativeRecoveryLocksAvailable({}),false);
+await assert.rejects(claimPendingNativeCreate({key:'original-key'},{}),/标签页所有权/);
+
+// Acknowledgments extend the upload deadline. A stalled chunk is resumed
+// from the service's last acknowledged offset on a newly connected client.
+for (const stalled of [false,true]) {
+  const file = new File([new Uint8Array(16)],`fixture-${stalled}.bin`);
+  let offset = 0, uploadCount = 0, chunkSignal, allowResume = false, size, digest;
+  const client = () => {
+    const service = new PublicDeviceService('https://upload.example', {
+      uploadIdleTimeoutMs:100, importTimeoutMs:70,
+      fetchImpl:async (url, options) => {
+        const path = new URL(url).pathname;
+        if (path === '/api/v1/artifact-uploads') {
+          uploadCount++;
+          ({expected_size:size, expected_sha256:digest} = JSON.parse(options.body));
+          return Response.json({upload_id:'upload',received_bytes:offset});
+        }
+        if (path.endsWith('/chunks')) {
+          assert.equal(Number(options.headers.get('X-Chunk-Offset')),offset);
+          if (stalled && offset === 4 && !allowResume) {
+            chunkSignal = options.signal;
+            return new Promise(()=>{});
+          }
+          await new Promise(resolve=>setTimeout(resolve,35));
+          offset += options.body.size;
+          return Response.json({upload_id:'upload',next_offset:offset});
+        }
+        if (path.endsWith('/complete')) return Response.json({artifact_id:'artifact'});
+        if (path.endsWith('/firmware/import')) return Response.json({firmware_id:'firmware',device_id:'cores3'});
+        assert.match(path,/\/artifact-uploads\/upload$/);
+        return Response.json({upload_id:'upload',received_bytes:offset,expected_size:size,expected_sha256:digest,name:file.name});
+      },
+    });
+    service.uploads.chunkBytes = 4;
+    return service;
+  };
+  if (stalled) {
+    await assert.rejects(client().importFirmware(file,'cores3'),{code:'service_deadline'});
+    assert.equal(chunkSignal.aborted,true);
+    assert.equal(offset,4);
+    allowResume = true;
+  }
+  assert.equal((await client().importFirmware(file,'cores3')).firmware_id,'firmware');
+  assert.equal(offset,16);
+  assert.equal(uploadCount,1);
+}
 function fakeService() {
   const calls = [], pendingSession = deferred();
   return {calls, pendingSession,

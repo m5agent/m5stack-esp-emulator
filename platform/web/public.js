@@ -40,7 +40,9 @@ import {EMBED_PROTOCOL_VERSION, parseEmbedCommand, createEmbedReporter, preferre
 import {assetUrl, siteRoot, resolveDevice, parseLaunchConfig, buildStandaloneUrl, buildShareUrl, normalizeServiceUrl, selectExecutionLane} from './public-config.js';
 import {downloadFirmware, normalizeFirmwareSha256, DEFAULT_MAX_FIRMWARE_BYTES, sha256Buffer} from './public-firmware.js';
 import {loadVerifiedRuntimeAsset} from './public-verified-assets.js';
-import {PublicDeviceService, deviceIdentityCapability} from './public-service.js';
+import {PublicDeviceService, deviceIdentityCapability, isServiceUnavailable} from './public-service.js';
+import {claimPendingNativeCreate, nativeRecoveryLocksAvailable, newPendingNativeCreate, pendingNativeKey, readPendingNativeCreates,
+  writePendingNativeCreates} from './public-run-recovery.js';
 import {PublicBrowserRuntime, CHAIN_INPUT_FIELDS, getBrowserProfile, ESP32SIM_DUAL_KMETER_BOARD, ESP32SIM_CAP_RADIO_MAX_BYTES, esp32simCapRadioBoard, validEsp32simCapRadioFrame} from './public-browser-runtime.js';
 import {browserFirmwareAvailability, browserReferences} from './public-browser-reference.js';
 import {PublicQemuRuntime, browserQemuHistory} from './public-qemu-runtime.js';
@@ -79,6 +81,9 @@ const state = {
   run: null,
   abort: null,
   service: null,
+  pendingNative: new Map(),
+  recoveringNative: new Map(),
+  nativeRecoveryOwners: new Map(),
   serviceDevices: [],
   inventory: null,
   picker: null,
@@ -256,11 +261,14 @@ function reference(device = state.selected) {
   const sxId=selectedSx1262(), sx=sx1262Examples.get(sxId);
   if(sx)return sx1262Available(profile,workbench,sxId) ? {name:`${sx.name} ${radioRoleLabel(sx.role)} · UIFlow2 v2.5.3`,
     composedWorkbench:true,sx1262Example:sxId,sha256:workbench.firmwareSHA256} : null;
+  const startup = startupReferences(device);
+  const networkedStock = autoNetworkedStockUIFlow(device, startup);
+  if (networkedStock) return networkedStock;
   if (lane(device)==='service' && serviceProgrammingDevice(device?.id) && $('referenceExample').value==='uiflow')
     return {name:`${device.name} · 本地 MicroPython 编程`,nativeWorkbench:true};
   if (profile) {
-    const startup = startupReferences(device)[$('referenceExample').value];
-    if (startup || lane(device) !== 'service') return startup || null;
+    const selected = startup[$('referenceExample').value];
+    if (selected || lane(device) !== 'service') return selected || null;
   }
   const firmware = device?.uiflow2?.firmware;
   return (state.config.browser_runtime_engine !== 'qemu-wasm' && device?.browser?.reference)
@@ -274,6 +282,12 @@ function serviceDefaultStation(deviceId) {
     && row.native_network?.default_station?.profile === 'esp32sim-sta'
     && row.native_network.default_station.mode === 'restricted');
 }
+function autoNetworkedStockUIFlow(device, startup) {
+  if ($('runtimeMode').value !== 'auto' || source() !== 'reference'
+      || $('referenceExample').value !== 'uiflow' || !serviceDefaultStation(device?.id)
+      || selectedAttachments().length) return null;
+  return (startup ?? startupReferences(device)).stockUIFlow;
+}
 function serviceCloudStartup(id=state.selected?.id) {
   const row=state.serviceDevices.find(row=>row.device_id===id&&row.creatable), startup=row?.uiflow_startup;
   return startup?.modes?.includes('cloud')&&startup.runtime==='esp32sim'&&/^[a-f0-9]{64}$/.test(startup.reference_sha256||'') ? startup : null;
@@ -284,7 +298,7 @@ function serviceCloudIdentity(id=state.selected?.id) {
 }
 function updateReferenceDefault() {
   if (!state.referenceExplicit && source()==='reference' && !$('firmwareSha').value.trim())
-    $('referenceExample').value=serviceCloudStartup()&&!['browser','model'].includes($('runtimeMode').value)
+    $('referenceExample').value=serviceCloudStartup()&&!nativeLaunchBlock()&&!['browser','model'].includes($('runtimeMode').value)
       && !($('runtimeMode').value==='auto' && prefersBrowserReference(state.selected))?'uiflow-cloud'
       : startupReferences(state.selected).defaultExample || 'uiflow';
 }
@@ -301,6 +315,7 @@ function selectedAttachments() {
 }
 function lane(device = state.selected) {
   const mode = $('runtimeMode').value;
+  const nativeBlocked = nativeLaunchBlock();
   if (state.docsNetworkKind !== undefined) {
     return mode === 'browser' && state.config.browser_runtime_engine === 'esp32sim'
       && browserProfile(device?.id) && !selectedAttachments().length ? 'browser' : null;
@@ -325,9 +340,10 @@ function lane(device = state.selected) {
   if(source()==='reference'&&sx1262Examples.has(selectedSx1262())&&mode!=='model')
     return mode!=='service'&&reference(device)?.sx1262Example&&!selectedAttachments().length?'browser':null;
   if (source()==='reference' && $('referenceExample').value==='uiflow-cloud' && mode!=='model')
-    return mode!=='browser'&&serviceCloudStartup(device?.id)?'service':null;
+    return mode!=='browser'&&!nativeBlocked&&serviceCloudStartup(device?.id)?'service':null;
+  if (!nativeBlocked && autoNetworkedStockUIFlow(device)) return 'service';
   if (mode === 'auto' && prefersBrowserReference(device) && !selectedAttachments().length) return 'browser';
-  const serviceReady = state.serviceDevices.some((item) => item.device_id === device?.id && item.creatable);
+  const serviceReady = !nativeBlocked && state.serviceDevices.some((item) => item.device_id === device?.id && item.creatable);
   return selectExecutionLane({mode,serviceReady,browserAvailable:!!browserFirmwareAvailability(startupReferences(device)),
     hasAttachments:selectedAttachments().length>0});
 }
@@ -840,8 +856,7 @@ function status(status, detail, session = state.run?.controller?.current) {
   updateBrowserGnssExample(state.run);
   updateBrowserRadioPair(state.run);
   updateBrowserEvidence();
-  $('stopBtn').hidden = !state.run && !(state.embedMode && state.busy);
-  $('stopBtn').textContent = state.embedMode ? state.embedLabels.stop : state.stopUnconfirmed ? '重试停止' : state.run?.owned===false ? '停止查看' : '停止';
+  updateNativeRecoveryControls();
 }
 const pythonPhases={connecting:'正在连接 MicroPython…',uploading:'正在传输代码…',running:'代码正在运行',complete:'运行完成',error:'代码执行出现异常',interrupted:'已中断',failed:'运行未完成',noRepl:'当前固件未响应网页 MicroPython REPL 握手'};
 function browserEditor(controller) {
@@ -1110,6 +1125,10 @@ function updateCapability() {
     $('capabilityText').textContent=`C/QEMU 在浏览器执行 ${device.name}。${p?.admission==='candidate'?'候选预览，尚未公开准入。':''}${wallclock?'本示例采用正常时钟和 LVGL 调度候选修复。':p?.clockDivisor>1?`虚拟时间与看门狗按 1/${p.clockDivisor} 慢放。`:'采用正常虚拟时钟。'}刷新不保存 Flash。`;
     if (p?.display===null) $('capabilityText').textContent += '无屏设备，RGB 与按键状态从本次模拟器读取。';
   }
+  if (selectedLane === 'browser' && source() === 'reference' && $('referenceExample').value === 'uiflow'
+      && startupReferences(device).stockUIFlow) {
+    $('capabilityText').textContent = '官方 UIFlow2 在浏览器中本地启动。此固件的默认配网与云端连接需要原生设备服务。';
+  }
   if (!selectedLane && (mode === 'auto' || mode === 'browser') && state.browserUnavailableReason) {
     $('capabilityTitle').textContent = '浏览器运行不可用';
     $('capabilityText').textContent = state.browserUnavailableReason;
@@ -1152,14 +1171,19 @@ function updateCapability() {
     $('capabilityTitle').textContent = uploadBrowserLabel;
     $('capabilityText').textContent = `已验证固件 ${upload.name} · SHA-256 ${upload.sha256}`;
   }
+  const recoveryNotice = nativeFallbackNotice();
+  if (recoveryNotice && (selectedLane === 'browser' || !selectedLane))
+    $('capabilityText').textContent += ` ${recoveryNotice}`;
   const serviceReference = source() === 'reference' && reference(device);
   $('serviceNetworkOption').hidden = selectedLane !== 'service' || !serviceDefaultStation(device?.id)
     || !!serviceReference?.nativeCloud;
   $('serviceNetworkEnabled').disabled = state.busy;
   $('openServiceBtn').hidden = !!selectedLane || !!modelOnly || mode === 'browser';
-  $('startBtn').disabled = state.busy || state.stopUnconfirmed || invalidAssembly || !device || !state.shell || !selectedLane || inputNeeded;
+  $('startBtn').disabled = state.busy || (state.stopUnconfirmed && !(selectedLane === 'browser' && canKeepNativeRecovery()))
+    || invalidAssembly || !device || !state.shell || !selectedLane || inputNeeded;
   $('embedResetBtn').disabled = $('startBtn').disabled || !state.run;
-  if (state.embedMode) $('stopBtn').hidden = !state.run && !state.busy;
+  updateNativeRecoveryControls();
+  updateNativeRecoveryStage();
   $('startBtn').textContent = state.embedMode ? state.embedLabels.run :
     selectedLane === 'model' ? '浏览设备模型 →' : state.busy ? '正在加载…' : state.run ? '重新运行 →' : '开始运行 →';
   $('cancelLoadBtn').hidden = !state.busy;
@@ -1384,7 +1408,8 @@ function renderDetails() {
   $('referenceExampleFields').hidden = !serviceCloudStartup() && !serviceProgrammingDevice()
     && (!startup.probe || startup.probe === startup.uiflow) && !startup.uiflow?.composedWorkbench;
   $('referenceExample').querySelector('[value="uiflow"]').textContent =
-    startup.uiflow?.composedWorkbench || lane(device) === 'service' ? '本地 MicroPython 编程' : '参考固件';
+    startup.uiflow?.composedWorkbench || (lane(device) === 'service' && serviceProgrammingDevice(device.id)
+      && !autoNetworkedStockUIFlow(device, startup)) ? '本地 MicroPython 编程' : '参考固件';
   for(const option of $('referenceExample').options)option.hidden=option.value==='probe'
     ? !startup.probe : option.value==='uiflow-cloud'
     ? !serviceCloudStartup() : usbHidExample(option.value)
@@ -1823,6 +1848,7 @@ async function stopRun() {
         renderBrowserHistory();
       }
       if (state.run === run) state.run = null;
+      if (run.recovery) forgetPendingNative(run.recovery);
       state.stopUnconfirmed = false;
       await state.picker?.setLocked(false);
       await state.picker?.attachShell(state.shell);
@@ -1847,6 +1873,124 @@ async function stopRun() {
   })();
   state.stopping = attempt;
   return attempt;
+}
+function canKeepNativeRecovery(run = state.run) {
+  return !!run?.recovery && state.pendingNative.get(pendingNativeKey(run.recovery))?.key === run.recovery.key;
+}
+async function stopForNewWork(keepPending) {
+  const run = state.run;
+  try {await stopRun();}
+  catch (cause) {
+    if (!keepPending || state.run !== run || !canKeepNativeRecovery(run)) throw cause;
+    // stop() fences local polling and input before attempting remote teardown.
+    // Keep the durable record and its tab lock when leaving that controller.
+    state.run = null;
+    state.stopUnconfirmed = false;
+    await state.picker?.setLocked(false);
+    await state.picker?.attachShell(state.shell);
+    clearBrowserOutputs(run.controller.outputProfile || run.controller.profile);
+  }
+}
+function recoveryServiceUrl() {
+  if (state.service) return state.service.url;
+  try {return normalizeServiceUrl($('serviceUrl').value.trim());}
+  catch {return '';}
+}
+function pendingNative(url = recoveryServiceUrl()) {
+  const instanceId = state.service?.url === url ? state.service.workbenchInstanceId : null;
+  if (instanceId) return state.pendingNative.get(instanceId) || state.pendingNative.get(url);
+  return [...state.pendingNative.values()].find(record => record.url === url);
+}
+function nativeLaunchBlock() {
+  const pending = pendingNative();
+  if (pending && (state.run?.recovery?.key !== pending.key || state.stopUnconfirmed)) return 'pending';
+  if (state.service && ((!state.service.workbenchInstanceId && (state.service.workbenchCreateRecovery
+      || state.service.legacyWorkbenchRecovery || state.pendingNative.size))
+      || [...state.pendingNative.values()].some(record => !record.instanceId))) return 'instance';
+  if (state.service?.workbenchCreateRecovery && !nativeRecoveryLocksAvailable()) return 'locks';
+  return null;
+}
+function nativeFallbackNotice() {
+  return {
+    pending: '上次原生会话可能仍在运行。请重新连接原服务确认停止，本地浏览器运行仍可使用。',
+    instance: '无法确认目标服务与待恢复会话是否属于同一实例。可使用本地浏览器运行。',
+    locks: '当前浏览器缺少 Web Locks，无法验证原生会话的标签页所有权。可使用本地浏览器运行。',
+  }[nativeLaunchBlock()] || '';
+}
+function refreshNativeRecoveryNotice() {
+  if (!state.nativeRecoveryNotice || $('launchNotice').textContent !== state.nativeRecoveryNotice) return;
+  state.nativeRecoveryNotice = nativeFallbackNotice();
+  message('launchNotice', state.nativeRecoveryNotice);
+}
+function updateNativeRecoveryControls() {
+  const pending = pendingNative();
+  $('stopBtn').hidden = !state.run && !pending && !(state.embedMode && state.busy);
+  $('stopBtn').textContent = state.embedMode ? state.embedLabels.stop
+    : state.stopUnconfirmed || (!state.run && pending) ? '重试停止' : state.run?.owned===false ? '停止查看' : '停止';
+}
+function updateNativeRecoveryStage() {
+  if (state.run || state.busy) return;
+  const pending = pendingNative();
+  if (pending) {
+    if (state.recoveringNative.has(pendingNativeKey(pending))) status('stopping', '正在确认上次创建的原生会话…');
+    else status('stop_pending', '请连接原服务后重试停止。');
+  } else if (['stopping', 'stop_pending'].includes($('runtimeStatus').dataset.status)) {
+    status('model', '等待本次运行的屏幕帧');
+  }
+}
+function forgetPendingNative(pending) {
+  const key = pendingNativeKey(pending);
+  if (state.pendingNative.get(key)?.key !== pending.key) return;
+  state.pendingNative.delete(key);
+  writePendingNativeCreates(state.pendingNative);
+  state.nativeRecoveryOwners.get(pending.key)?.();
+  state.nativeRecoveryOwners.delete(pending.key);
+  refreshNativeRecoveryNotice();
+}
+async function recoverReloadedNative(url = recoveryServiceUrl()) {
+  const pending = pendingNative(url);
+  if (!pending) return;
+  const key = pendingNativeKey(pending);
+  if (state.recoveringNative.has(key)) return state.recoveringNative.get(key);
+  const visible = () => !state.run && recoveryServiceUrl() === url;
+  const token = $('serviceToken').value;
+  const serviceUrl = pending.instanceId && state.service?.url === url
+    && state.service.workbenchInstanceId === pending.instanceId ? url : pending.url;
+  const operation = Promise.resolve().then(async () => {
+    try {
+      if (!state.nativeRecoveryOwners.has(pending.key) && nativeRecoveryLocksAvailable()) {
+        const release = await claimPendingNativeCreate(pending);
+        if (release) state.nativeRecoveryOwners.set(pending.key, release);
+      }
+      const recovery = {instanceId:pending.instanceId, terminalOnly:!state.nativeRecoveryOwners.has(pending.key)};
+      if (visible()) status('stopping', '正在确认上次创建的原生会话…');
+      const service = new PublicDeviceService(serviceUrl, {token});
+      const controller = new PublicSessionController({service});
+      await controller.recoverCreate(pending.key, pending.deviceId, recovery);
+      try {await controller.stop();}
+      catch (cause) {
+        if (cause.status !== 404) throw cause;
+        await controller.recoverCreate(pending.key, pending.deviceId, recovery);
+        await controller.stop();
+      }
+      forgetPendingNative(pending);
+      if (visible()) {
+        message('errorBanner');
+        status('stopped', '上次原生会话已确认清理。');
+      }
+    } catch (cause) {
+      if (visible() && pendingNative(url)) {
+        $('serviceConnection').open = true;
+        status('stop_pending', '请连接原服务后重试停止。');
+        error(new Error(`上次原生会话未确认停止：${cause.message.replace(/[。.]$/, '')}。`, {cause}));
+      }
+    } finally {
+      state.recoveringNative.delete(key);
+      updateCapability();
+    }
+  });
+  state.recoveringNative.set(key, operation);
+  return operation;
 }
 async function firmware(signal, runGeneration) {
   const selectedSource = source(),
@@ -2040,16 +2184,19 @@ function applyBrowserFrame(frame, run) {
   } else error(new Error(`固件输出 ${frame.width} × ${frame.height} 与当前模型屏幕不匹配。`));
 }
 async function startRun(audio) {
-  if (state.busy) return;
+  if (state.busy || (state.stopUnconfirmed && !(canKeepNativeRecovery() && lane() === 'browser'))) return;
   const selection = state.selection;
-  await stopRun();
+  const keepPending = canKeepNativeRecovery() && ['auto', 'browser'].includes($('runtimeMode').value);
+  await stopForNewWork(keepPending);
   if (selection !== state.selection) return;
   message('errorBanner');
   message('launchNotice');
   message('browserAudioStatus');
   const assembly=state.picker?.snapshot?.();
   if(assembly?.valid===false){error(new Error(assembly.issues?.[0]?.message||'请先调整 Unit 连线。'));updateCapability();return;}
-  const kind = lane();
+  let kind = lane();
+  state.nativeRecoveryNotice = kind === 'browser' ? nativeFallbackNotice() : '';
+  if (state.nativeRecoveryNotice) message('launchNotice', state.nativeRecoveryNotice);
   if (kind === 'browser' && missingBrowserFirmware()) {
     updateCapability();
     return;
@@ -2060,12 +2207,14 @@ async function startRun(audio) {
     return;
   }
   if (!kind) {
-    error(new Error('当前设备需要兼容运行时。请连接仿真服务，或选择支持浏览器运行的设备。'));
+    error(new Error(nativeFallbackNotice() || '当前设备需要兼容运行时。请连接仿真服务，或选择支持浏览器运行的设备。'));
     $('serviceConnection').open = true;
     return;
   }
   const generation = ++state.runGeneration,
     abort = (state.abort = new AbortController());
+  const service = kind === 'service' ? state.service : null;
+  const current = () => generation === state.runGeneration && selection === state.selection;
   state.busy = true;
   await state.picker?.setLocked(true, '停止当前运行后可修改 Unit 连线。');
   if (kind === 'browser') setBrowserModelsPaused(true);
@@ -2095,8 +2244,36 @@ async function startRun(audio) {
     const identityMac=identitySupported?$('cloudIdentityMac').value.trim():'';
     const deviceIdentity=identitySupported?(identityMac?{mac:identityMac}:{key:`uiflow-cloud-${state.selected.id}`}):undefined;
     if((nativeWorkbench||nativeCloud)&&$('firmwareSha').value.trim())throw new Error('此启动环境使用服务绑定的 UIFlow 固件。请清空自定义 SHA-256，或选择链接／本地文件校验指定固件。');
-    const loaded = nativeWorkbench||nativeCloud ? {name:ref.name,size:0} : await firmware(abort.signal, generation);
-    if (generation !== state.runGeneration || selection !== state.selection) return;
+    let loaded, imported, createTicket;
+    try {
+      if (service) await service.devices({signal: abort.signal});
+      if (!current()) return;
+      if (service && nativeLaunchBlock()) throw Object.assign(new Error(nativeFallbackNotice()), {code:'workbench_recovery_blocked'});
+      loaded = nativeWorkbench||nativeCloud ? {name:ref.name,size:0} : await firmware(abort.signal, generation);
+      if (!current()) return;
+      if (service && !nativeWorkbench && !nativeCloud) {
+        message('runProgress', `已校验 ${loaded.name} · ${bytes(loaded.size)}，正在导入固件…`);
+        imported = await service.importFirmware(new File([loaded.bytes], loaded.name, {type: 'application/octet-stream'}),
+          state.selected.id, {signal: abort.signal});
+      }
+      if (service?.workbenchCreateRecovery && !nativeWorkbench)
+        createTicket = await service.prepareCreate({signal:abort.signal});
+    } catch (cause) {
+      const unavailable = isServiceUnavailable(cause) || cause.code === 'workbench_instance_mismatch';
+      if (!service || !current() || (!unavailable && cause.code !== 'workbench_recovery_blocked')) throw cause;
+      if (unavailable) invalidateService(service);
+      const browserRef = source() === 'reference' ? reference() : null;
+      const sameFirmware = source() !== 'reference'
+        || !!ref?.sha256 && ref.sha256 === browserRef?.sha256 && ref.url && ref.url === browserRef?.url;
+      // This boundary precedes every native session or Preview create.
+      if ($('runtimeMode').value !== 'auto' || lane() !== 'browser' || !sameFirmware || missingBrowserFirmware()) throw cause;
+      kind = 'browser';
+      setBrowserModelsPaused(true);
+      state.nativeRecoveryNotice = nativeFallbackNotice();
+      message('launchNotice', state.nativeRecoveryNotice || '设备服务不可达，已改用浏览器运行（无服务端联网）。');
+      loaded ??= await firmware(abort.signal, generation);
+    }
+    if (!current()) return;
     clearBrowserOutputs(browserProfile(state.selected.id));
     message('runProgress', nativeCloud ? '正在启动官方 UIFlow2，联网与配对进度请查看设备屏幕…' : nativeWorkbench ? '正在启动本地 MicroPython 并连接所选 Unit…' : `已校验 ${loaded.name} · ${bytes(loaded.size)}，正在启动…`);
     run = {kind, generation, controller: null,cloudStartup:!!nativeCloud,
@@ -2226,12 +2403,6 @@ async function startRun(audio) {
         message('browserAudioStatus','本次固件和素材未匹配已验证的声音示例。');
       }
     } else {
-      const imported = nativeWorkbench||nativeCloud ? null : await state.service.importFirmware(
-        new File([loaded.bytes], loaded.name, {type: 'application/octet-stream'}),
-        state.selected.id,
-        {signal: abort.signal},
-      );
-      if (generation !== state.runGeneration) return;
       const units = state.picker?.attachments(state.selected.id) || [];
       let outputProfile = null;
       if (state.selected.id === 'stackchan') {
@@ -2246,11 +2417,34 @@ async function startRun(audio) {
         }
       }
       if (generation !== state.runGeneration) return;
+      if (nativeLaunchBlock()) throw new Error(nativeFallbackNotice());
       clearBrowserOutputs(outputProfile);
       if (state.selected.id === 'stackchan' && !outputProfile) message('actuatorStatus', '当前服务的舵机状态尚未绑定。');
+      if (createTicket) {
+        const pending = newPendingNativeCreate(service, state.selected.id, createTicket);
+        const release = await claimPendingNativeCreate(pending);
+        if (!release) throw new Error('原生会话创建标识已由另一标签页使用。');
+        if (!current()) {release(); return;}
+        if (nativeLaunchBlock()) {
+          release();
+          throw new Error(nativeFallbackNotice());
+        }
+        const pendingKey = pendingNativeKey(pending);
+        state.pendingNative.set(pendingKey, pending);
+        const storage = writePendingNativeCreates(state.pendingNative);
+        if (!storage) {
+          state.pendingNative.delete(pendingKey);
+          release();
+          throw new Error('浏览器无法记录待恢复会话，无法安全启动原生设备。');
+        }
+        state.nativeRecoveryOwners.set(pending.key, release);
+        run.recovery = pending;
+        if (storage === 'history') message('launchNotice', '会话存储不可用。刷新后将从本页历史恢复，重新连接服务后可确认租约。');
+      }
       run.controller = new PublicSessionController({
         ...callbacks,
-        service: state.service,
+        service,
+        ...(run.recovery ? {createKey:()=>run.recovery.key} : {}),
         shell: state.shell,
         outputProfile,
         onDeviceState: value => applyBrowserDeviceState(value, run, outputProfile),
@@ -2270,7 +2464,7 @@ async function startRun(audio) {
       });
       state.run = run;
       if(nativeWorkbench) {
-        run.python=new PublicServiceProgram({service:state.service,controller:run.controller,
+        run.python=new PublicServiceProgram({service,controller:run.controller,
           onState:()=>{if(active(run))updatePythonControls();}});
         status('booting', '正在连接本地 MicroPython 编程环境');
         await run.python.start({deviceId:state.selected.id,network,units,signal:abort.signal});
@@ -2279,6 +2473,15 @@ async function startRun(audio) {
     if (active(run)) message('runProgress', nativeCloud ? '已创建官方 UIFlow2 会话，启动和配对进度请查看设备屏幕。' : nativeWorkbench ? `已启动 ${loaded.name}` : `已加载 ${loaded.name} · ${bytes(loaded.size)}`);
   } catch (cause) {
     if (generation === state.runGeneration) {
+      const unavailable = service && isServiceUnavailable(cause);
+      if (unavailable) invalidateService(service);
+      if (run?.kind === 'service' && state.run === run && (run.controller.createIntent?.uncertain
+          || run.python?.createIntent?.uncertain || (unavailable && run.controller.current))) {
+        state.stopUnconfirmed = true;
+        status('stop_pending', '会话分配或停止状态未确认，请恢复服务后重试停止');
+        error(new Error(`原生会话状态未确认。请恢复服务后点击「重试停止」：${cause.message}`, {cause}));
+        return;
+      }
       if (run?.controller && state.run === run) {
         try {
           await stopRun();
@@ -2316,13 +2519,23 @@ function updateServiceLinks() {
     }
   }
 }
+function invalidateService(service) {
+  if (state.service !== service) return;
+  state.service = null;
+  state.serviceDevices = [];
+  updateServiceLinks();
+  void refreshServiceSessions();
+  message('serviceStatus', '设备服务不可达，请重新连接。');
+  renderDevices();
+}
 async function connectService() {
   const generation = ++state.serviceGeneration;
   $('connectServiceBtn').disabled = true;
   message('serviceStatus', '正在连接…');
+  let service;
   try {
-    const url = normalizeServiceUrl($('serviceUrl').value.trim()),
-      service = new PublicDeviceService(url, {token: $('serviceToken').value});
+    const url = normalizeServiceUrl($('serviceUrl').value.trim());
+    service = new PublicDeviceService(url, {token: $('serviceToken').value});
     const result = await service.devices();
     if (generation !== state.serviceGeneration) return;
     if (
@@ -2331,19 +2544,24 @@ async function connectService() {
       new Set(result.devices.map((device) => device.device_id)).size !== result.devices.length
     )
       throw new Error('服务返回的设备目录无效。');
-    // Keep the current service and its selected Units until the candidate is
-    // admitted. An owned native session (including an unresolved create) must
-    // finish its stop/recovery before another service can replace that owner.
-    // A pending firmware load also belongs to the previous service generation.
-    if (state.stopUnconfirmed || state.busy || state.run?.kind === 'service') await stopRun();
+    // Keep the current service until the candidate is admitted. If a remote
+    // stop fails, its durable recovery record stays scoped to that service.
+    if (state.stopUnconfirmed || state.busy || state.run?.kind === 'service') await stopForNewWork(true);
     if (generation !== state.serviceGeneration) return;
     state.service = service;
     state.serviceDevices = result.devices;
+    refreshNativeRecoveryNotice();
     $('cloudIdentityMac').value='';
     updateReferenceDefault();
     $('serviceUrl').value = service.url;
+    try {history.replaceState({...history.state, workbenchServiceUrl: service.url}, '');} catch {}
+    message('errorBanner');
     updateServiceLinks();
     message('serviceStatus', `仿真服务已连接 · ${state.serviceDevices.filter((d) => d.creatable).length} 个可运行设备；设备联网状态请查看屏幕。`);
+    updateNativeRecoveryStage();
+    if (pendingNative(service.url)) await recoverReloadedNative(service.url);
+    if (generation !== state.serviceGeneration) return;
+    updateReferenceDefault();
     await loadServiceUnits(state.selection);
     renderDetails();
     updateCapability();
@@ -2351,6 +2569,8 @@ async function connectService() {
     void refreshServiceSessions();
   } catch (cause) {
     if (generation === state.serviceGeneration) {
+      if (service && state.service?.url === service.url && state.service.token === service.token && isServiceUnavailable(cause))
+        invalidateService(state.service);
       if (state.service) {
         $('serviceUrl').value = state.service.url;
         $('serviceToken').value = state.service.token;
@@ -2384,7 +2604,11 @@ async function loadServiceUnits(selection) {
     await state.picker?.updateInventory(inventory);
     renderUnits();
   } catch (cause) {
-    if (selection === state.selection) message('serviceStatus', `服务已连接，Unit 目录读取失败：${cause.message}`);
+    if (selection !== state.selection || service !== state.service) return;
+    if (isServiceUnavailable(cause)) {
+      invalidateService(service);
+      updateCapability();
+    } else message('serviceStatus', `服务已连接，Unit 目录读取失败：${cause.message}`);
   }
 }
 async function refreshServiceSessions() {
@@ -2410,6 +2634,7 @@ async function refreshServiceSessions() {
   } catch(cause){if(current())$('sessionsStatus').textContent=`会话读取失败：${cause.message}`;}
 }
 async function openServiceSession(id) {
+  if (pendingNative() && !state.run) throw new Error('请先确认上次原生会话已停止。');
   if(state.run?.kind==='service'&&state.run.controller.current?.session_id===id&&!state.run.stopping) {
     state.openGeneration++;
     $('deviceMount').scrollIntoView({block:'center'});return;
@@ -2667,6 +2892,7 @@ function configureEmbed(launch, programming) {
 }
 
 async function init() {
+  state.pendingNative = readPendingNativeCreates();
   const params = new URLSearchParams(location.search);
   state.embedMode = params.get('embed') === '1';
   if (state.embedMode) {
@@ -2780,7 +3006,10 @@ async function init() {
     $('embedNetwork').textContent = (state.embedLabels || embedLabels(params.get('lang') ?? 'zh_CN')).wifiNtp;
   }
   $('runtimeMode').value = launch.mode;
-  const configuredServiceUrl = launch.serviceUrl || config.service_url || '';
+  let previousServiceUrl;
+  try {previousServiceUrl = normalizeServiceUrl(history.state?.workbenchServiceUrl); } catch {}
+  const configuredServiceUrl = launch.serviceUrl || previousServiceUrl || config.service_url
+    || (state.pendingNative.size === 1 ? state.pendingNative.values().next().value.url : '');
   $('serviceUrl').value = configuredServiceUrl;
   if(configuredServiceUrl&&new URL(configuredServiceUrl).origin===location.origin) {
     $('localObservatoryLink').hidden = false;
@@ -2827,6 +3056,7 @@ async function init() {
     !['browser', 'model'].includes(launch.mode)
   )
     await connectService();
+  else if (pendingNative(configuredServiceUrl)) await recoverReloadedNative(configuredServiceUrl);
   const sharedReference = (reference()?.composed || reference()?.composedProbe || reference()?.composedWorkbench) && launch.sha256 === reference().sha256;
   if ((launch.firmware || sharedReference) && launch.autostart && launch.device) {
     if (lane()) await startRun();
@@ -2884,7 +3114,11 @@ $('startBtn').addEventListener('click', () => {
       message('browserAudioStatus','当前浏览器未能启动音频输出。');
   });
 });
-$('stopBtn').addEventListener('click', () => void stopRun().catch(error));
+$('stopBtn').addEventListener('click', () => void (pendingNative() && !state.run ? recoverReloadedNative() : stopRun()).catch(error));
+$('serviceUrl').addEventListener('input', () => {
+  if (!state.service && !pendingNative()) message('errorBanner');
+  updateCapability();
+});
 $('browserSidecarDownload').href = TAB5_SIDECAR_URL;
 $('browserMicFile').addEventListener('change', async event => {
   const file = event.currentTarget.files[0], run = state.run;

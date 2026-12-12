@@ -205,8 +205,9 @@ stateful SSI 与 dual-SPI 回归。历史取证见[验证台账](validation-ledg
 
 ### NET-09 · 原生 UIFlow2 云端配对与运行
 
-CoreS3 v2.5.5 已通过 MQTT 路径显示六位 Access Code。
-[同会话证据](validation-ledger.md#2026-12-11-cores3-uiflow2-access-code)。
+CoreS3 和 Chain Captain 的 v2.5.5 均已显示六位 Access Code。
+[CoreS3 证据](validation-ledger.md#2026-12-11-cores3-uiflow2-access-code) ·
+[Chain Captain 证据](validation-ledger.md#2026-12-12-chain-captain-默认-uiflow2-联网)。
 用 SHA-256 登记的官方镜像继续验证其他设备的配对回复、账号绑定和云端运行输出。
 启用 WebREPL 的参考镜像另验证 TCP 80 连接稳定性和实际输入输出。用受控账号
 确定 `URL_RUN` 下载的实际 HTTPS 主机，单独验证 Tab5 EZData 注册和 WSS。

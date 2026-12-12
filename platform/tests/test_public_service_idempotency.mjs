@@ -73,8 +73,38 @@ for (const status of [200, 202, 503]) {
 for (const failure of [new TypeError('network unavailable'), new DOMException('cancelled', 'AbortError')]) {
   let calls = 0;
   const service = new PublicDeviceService('https://service.example', {fetchImpl: async () => {calls++; throw failure;}});
-  await assert.rejects(service.create({deviceId: 'cores3', idempotencyKey: 'stable-operation'}), error => error === failure);
+  await assert.rejects(service.create({deviceId: 'cores3', idempotencyKey: 'stable-operation'}), error => {
+    if (failure.name === 'AbortError') return error === failure;
+    return error.code === 'service_unreachable' && error.cause === failure;
+  });
   assert.equal(calls, 1);
 }
 
-console.log('PUBLIC_SERVICE_IDEMPOTENCY_OK: stable JSON key, replay body, HTTP errors, ambiguous receipts and no implicit retry');
+{
+  const instanceId = 'a'.repeat(32);
+  const ticket = 'workbench-v2:' + 'b'.repeat(32);
+  const calls = [];
+  let mismatch = false;
+  const service = new PublicDeviceService('https://service.example', {fetchImpl: async (url, options) => {
+    calls.push({path:new URL(url).pathname, cache:options.cache, body:JSON.parse(options.body || 'null')});
+    return Response.json(options.method === 'POST'
+      ? {instance_id:mismatch ? 'c'.repeat(32) : instanceId, idempotency_key:ticket, expires_at:1720000120}
+      : {devices:[], workbench_create_recovery:'workbench-v2', workbench_instance_id:instanceId});
+  }});
+  const now = Date.now;
+  try {
+    for (const offset of [3_600_000, -3_600_000]) {
+      Date.now = () => now() + offset;
+      await service.devices();
+      assert.deepEqual(await service.prepareCreate(), {instanceId, key:ticket});
+      assert.equal(calls.at(-2).cache, 'no-store');
+      assert.deepEqual(calls.at(-1), {path:'/api/v1/sessions/prepare-create', cache:undefined, body:{instance_id:instanceId}});
+    }
+    mismatch = true;
+    await assert.rejects(service.prepareCreate(), {code:'workbench_instance_mismatch'});
+  } finally {
+    Date.now = now;
+  }
+}
+
+console.log('PUBLIC_SERVICE_IDEMPOTENCY_OK: stable JSON key, server tickets independent of browser clock, HTTP errors, ambiguous receipts and no implicit retry');

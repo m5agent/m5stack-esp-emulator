@@ -9,6 +9,7 @@ warning.
 """
 from __future__ import annotations
 
+import fcntl
 import hashlib
 import hmac
 import io
@@ -53,7 +54,9 @@ from ble_runtime_limits import (  # noqa: E402
     reconnect_workload_timeout_seconds,
 )
 from device_service_create_recovery import (  # noqa: E402
-    PROTOCOL as REVIEW_CREATE_PROTOCOL, SessionCreateRecovery, parse_reconcile, review_expiration,
+    PROTOCOL as REVIEW_CREATE_PROTOCOL, WORKBENCH_PROTOCOL, WORKBENCH_TICKET, SessionCreateRecovery,
+    WorkbenchCreateRecovery, parse_reconcile, review_expiration, workbench_digest, workbench_identity,
+    workbench_instance_id, workbench_key,
 )
 import device_service_esp32sim as esp32sim
 import device_service_radio_pair as radio_pair
@@ -411,6 +414,16 @@ _UIFLOW_NETWORK_ONLY_STOCK = {
 }
 
 DEFAULT_STATE_DIR = ROOT / "platform/.cache/service"
+SERVICE_STATE_LOCK = ".device-service.lock"
+RESERVED_SERVICE_STATE = (
+    SERVICE_STATE_LOCK,
+    "workbench-instance-id", "device-identities.json", "session-idempotency.json",
+    "workbench-create-tickets.json", "workbench-session-create.json", "review-session-create.json",
+    "workers.json", "jobs.json",
+    "observations.sqlite", "preview-state.sqlite",
+    "artifacts", "firmware", "program-revisions", "program-packages",
+    "sessions", "evidence", "firmware-imports", "references", "flash-cache",
+)
 DEFAULT_MAX_SESSIONS = 12
 DEFAULT_MAX_PER_DEVICE = 8
 TAB5_ESP32SIM_I2S0_FLASH_SHA256S = frozenset({
@@ -2989,6 +3002,7 @@ class DeviceSession:
         created_at: str | None = None,
         completed_at: str | None = None,
         expires_at: float | None = None,
+        workbench_lease_deadline_ms: int | None = None,
         initial_state: str = "provisioning",
         error: str | None = None,
         stop_reason: str | None = None,
@@ -3081,6 +3095,9 @@ class DeviceSession:
         self.expires_at = (
             expires_at if expires_at is not None else time.time() + ttl_seconds
         )
+        self.workbench_lease_deadline_ms = workbench_lease_deadline_ms
+        if workbench_lease_deadline_ms is not None:
+            self.expires_at = min(self.expires_at, workbench_lease_deadline_ms / 1000)
         self.state = initial_state
         self.error = error
         self.stop_reason = stop_reason
@@ -3390,6 +3407,8 @@ class DeviceSession:
             "nvs": self.nvs_info,
             "flash": self.flash_info,
             "ttl_seconds": self.ttl_seconds,
+            **({"workbench_lease_deadline_ms": self.workbench_lease_deadline_ms}
+               if self.workbench_lease_deadline_ms is not None else {}),
             "ready_marker": self.ready_marker,
             "ready_timeout_seconds": self.ready_timeout,
             "ready_conditions": self.ready_conditions,
@@ -4007,6 +4026,9 @@ class DeviceSession:
                 "expires_at": datetime.fromtimestamp(
                     self.expires_at, timezone.utc
                 ).isoformat(),
+                **({"workbench_lease_deadline_ms": self.workbench_lease_deadline_ms,
+                    "workbench_lease_remaining_ms": max(0, self.workbench_lease_deadline_ms - int(time.time() * 1000))}
+                   if self.workbench_lease_deadline_ms is not None else {}),
                 "error": self.error,
                 "stop_reason": self.stop_reason,
                 "display": self.spec.display,
@@ -10091,8 +10113,13 @@ class DeviceSession:
         return {"session_id": self.id, "state": self.state, "reset": True}
 
     def renew(self, ttl_seconds: int) -> dict:
+        now = time.time()
+        deadline = now + ttl_seconds
+        if self.workbench_lease_deadline_ms is not None:
+            deadline = min(deadline, self.workbench_lease_deadline_ms / 1000)
+            ttl_seconds = min(ttl_seconds, max(0, math.ceil(deadline - now)))
         self.ttl_seconds = ttl_seconds
-        self.expires_at = time.time() + ttl_seconds
+        self.expires_at = deadline
         self._persist_session()
         return self.snapshot()
 
@@ -13004,7 +13031,77 @@ class DeviceService:
         namespace_cold_recovery_receipt: Path | None = None,
     ):
         self.state_dir = Path(state_dir)
+        worker_state_path = Path(worker_state_path or os.environ.get("M5_WORKER_STATE_PATH")
+                                 or self.state_dir / "worker.json")
+        self._validate_worker_state_path(worker_state_path)
         self.state_dir.mkdir(parents=True, exist_ok=True)
+        self._state_dir_lock = (self.state_dir / SERVICE_STATE_LOCK).open("a")
+        try:
+            fcntl.flock(self._state_dir_lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BaseException as error:
+            self._state_dir_lock.close()
+            if isinstance(error, BlockingIOError):
+                raise ServiceError(
+                    "device_service_state_locked", "another Device Service owns this state directory", 409,
+                ) from error
+            raise
+        try:
+            self._initialize_state(
+                max_sessions=max_sessions, max_per_device=max_per_device,
+                max_program_revisions=max_program_revisions, max_program_packages=max_program_packages,
+                default_ttl=default_ttl, api_token=api_token, previous_api_token=previous_api_token,
+                flash_preparer=flash_preparer, storage_policy=storage_policy, worker_id=worker_id,
+                worker_state_path=worker_state_path, worker_heartbeat_interval=worker_heartbeat_interval,
+                worker_stale_after=worker_stale_after, runtime_acl=runtime_acl,
+                namespace_cold_recovery_receipt=namespace_cold_recovery_receipt,
+            )
+        except BaseException:
+            self._state_dir_lock.close()
+            raise
+
+    def _validate_worker_state_path(self, worker_state_path: Path) -> None:
+        def existing_inode(path: Path) -> tuple[int, int] | None:
+            try:
+                info = path.stat()
+            except (FileNotFoundError, NotADirectoryError):
+                return None
+            return info.st_dev, info.st_ino
+
+        state_dir = self.state_dir.resolve()
+        reserved = [state_dir / name for name in RESERVED_SERVICE_STATE]
+        reserved += [
+            state_dir / f"{name}-{suffix}"
+            for name in ("observations.sqlite", "preview-state.sqlite")
+            for suffix in ("journal", "shm", "wal")
+        ]
+        # Check both the entry that replace() would write and its resolved target.
+        # Reserve case variants as well on case-insensitive volumes.
+        protected = {Path(str(path).casefold()) for entry in reserved for path in (entry, entry.resolve())}
+        reserved_inodes = {existing_inode(entry) for entry in reserved} - {None}
+        state_key = Path(str(state_dir).casefold())
+        for kind, entry in (("worker state file", worker_state_path),
+                            ("worker lock file", WorkerRegistry.lock_path_for(worker_state_path))):
+            targets = (entry.parent.resolve() / entry.name, entry.resolve())
+            overlaps = any(
+                key.name == SERVICE_STATE_LOCK
+                or key == state_key
+                or any(key.is_relative_to(root) for root in protected)
+                or (key.parent == state_key and key.name.startswith(".workbench-instance-id."))
+                for key in (Path(str(path).casefold()) for path in targets)
+            )
+            if overlaps or existing_inode(entry) in reserved_inodes:
+                raise ServiceError(
+                    "worker_state_path_conflict",
+                    f"{kind} conflicts with a reserved Device Service path; choose a different --worker-state",
+                    400,
+                )
+
+    def _initialize_state(
+        self, *, max_sessions, max_per_device, max_program_revisions, max_program_packages,
+        default_ttl, api_token, previous_api_token, flash_preparer, storage_policy, worker_id,
+        worker_state_path, worker_heartbeat_interval, worker_stale_after, runtime_acl,
+        namespace_cold_recovery_receipt,
+    ):
         self.gateway_cold_recovery = (
             GatewayColdRecoveryReceipt.from_file(namespace_cold_recovery_receipt, self.state_dir)
             if namespace_cold_recovery_receipt is not None else None
@@ -13070,6 +13167,8 @@ class DeviceService:
         )
         self._session_idempotency = self._load_session_idempotency()
         self._review_create = SessionCreateRecovery(self.state_dir / "review-session-create.json")
+        self._workbench_create = SessionCreateRecovery(self.state_dir / "workbench-session-create.json")
+        self._workbench_tickets = WorkbenchCreateRecovery(self.state_dir / "workbench-create-tickets.json")
         self._flash_lock = threading.Lock()
         self._reference_cache: dict[str, dict] = {}
         self._last_storage_prune_at: float | None = None
@@ -13102,13 +13201,7 @@ class DeviceService:
             ),
         }
         self.worker = WorkerRegistry(
-            worker_state_path
-            or Path(
-                os.environ.get(
-                    "M5_WORKER_STATE_PATH",
-                    str(self.state_dir / "worker.json"),
-                )
-            ),
+            worker_state_path,
             worker_id=worker_id or os.environ.get("M5_WORKER_ID") or None,
             heartbeat_interval=heartbeat_interval,
             stale_after=stale_after,
@@ -13141,6 +13234,7 @@ class DeviceService:
                 error.status,
             ) from error
         try:
+            self.workbench_instance_id = workbench_instance_id(self.state_dir / "workbench-instance-id")
             self.device_identities = DeviceIdentityStore(self.state_dir / "device-identities.json")
             self._observations = ObservationStore(self.state_dir / "observations.sqlite")
             self._restore_history()
@@ -13150,19 +13244,21 @@ class DeviceService:
                     # from the display journal, nor labelled a firmware failure.
                     self._observations.record({**record, "state": "unknown", "interrupted": True,
                                                "purged": not (self.state_dir / "sessions" / record["session_id"]).exists()})
-        except Exception:
+            self._stop = threading.Event()
+            self._shutdown_lock = threading.Lock()
+            self._shutdown_thread: threading.Thread | None = None
+            self._worker_closed = False
+            self._janitor = threading.Thread(
+                target=self._janitor_loop,
+                name="m5-session-janitor",
+                daemon=True,
+            )
+            self._janitor.start()
+        except BaseException:
             self.worker.close()
+            if hasattr(self, "_observations"):
+                self._observations.close()
             raise
-        self._stop = threading.Event()
-        self._shutdown_lock = threading.Lock()
-        self._shutdown_thread: threading.Thread | None = None
-        self._worker_closed = False
-        self._janitor = threading.Thread(
-            target=self._janitor_loop,
-            name="m5-session-janitor",
-            daemon=True,
-        )
-        self._janitor.start()
 
     def _load_session_idempotency(self) -> dict[str, dict[str, Any]]:
         path = self._session_idempotency_path
@@ -13266,12 +13362,16 @@ class DeviceService:
         key_hash: str | None,
         request_hash: str | None,
         expires_at: int | None = None,
+        *,
+        workbench: SessionCreateRecovery | None = None,
     ) -> DeviceSession | None:
         if key_hash is None or request_hash is None:
             return None
         if expires_at is not None:
-            self._require_review_create_auth()
-            sid = self._review_create.replay(key_hash, request_hash, expires_at)
+            if not workbench:
+                self._require_review_create_auth()
+            journal = workbench or self._review_create
+            sid = journal.replay(key_hash, request_hash, expires_at)
             if sid is None:
                 return None
             session = self._sessions.get(sid)
@@ -13300,11 +13400,15 @@ class DeviceService:
         request_hash: str | None,
         session_id: str,
         expires_at: int | None = None,
+        *,
+        workbench: SessionCreateRecovery | None = None,
     ) -> None:
         if key_hash is None or request_hash is None:
             return
         if expires_at is not None:
-            self._review_create.bind(key_hash, request_hash, expires_at, session_id, self._active_review_create_ids())
+            journal = workbench or self._review_create
+            active = self._workbench_live_ids() if workbench else self._active_review_create_ids()
+            journal.bind(key_hash, request_hash, expires_at, session_id, active)
             return
         self._session_idempotency[key_hash] = {
             "request_sha256": request_hash,
@@ -13332,12 +13436,100 @@ class DeviceService:
         return {session_id for session_id, session in self._sessions.items()
                 if session.state in OCCUPIED_STATES or session._worker_lease_active}
 
-    def reconcile_session_create(self, payload: dict) -> dict:
-        self._require_review_create_auth()
-        key_hash, request_hash, expires_at = parse_reconcile(payload)
+    def _workbench_live_ids(self) -> set[str]:
+        active = self._active_review_create_ids() | set(self.worker.snapshot()["active_lease_ids"])
+        # If startup could not restore a session on disk, retain its binding
+        # until there is evidence that the old state has been reclaimed.
+        sessions = self.state_dir / "sessions"
+        if sessions.is_dir():
+            active.update(path.name for path in sessions.iterdir() if path.name not in self._sessions)
+        return active
+
+    def _require_workbench_instance(self, instance_id: Any) -> None:
+        if not isinstance(instance_id, str) or re.fullmatch(r"[0-9a-f]{32}", instance_id) is None:
+            raise ServiceError("invalid_request", "invalid workbench instance_id", 400)
+        if instance_id != self.workbench_instance_id:
+            raise ServiceError("workbench_instance_mismatch", "workbench service instance has changed", 409)
+
+    def prepare_workbench_create(self, payload: dict, *, owner: str) -> dict:
+        if set(payload) != {"instance_id"}:
+            raise ServiceError("invalid_request", "expected workbench instance_id", 400)
+        self._require_workbench_instance(payload["instance_id"])
         with self._lock:
             if self._stop.is_set():
                 raise ServiceError("service_stopping", "device service is shutting down", 503)
+            key, expires_at = self._workbench_tickets.reserve(owner, self._workbench_live_ids())
+        return {"instance_id": self.workbench_instance_id, "idempotency_key": key, "expires_at": expires_at}
+
+    def _workbench_create_identity_locked(self, key: str, owner: str | None) -> tuple[str, int, SessionCreateRecovery]:
+        if owner is None:
+            raise ServiceError("session_create_recovery_auth_required", "workbench recovery requires an HTTP control owner", 403)
+        if WORKBENCH_TICKET.fullmatch(key):
+            key_hash, expires_at = self._workbench_tickets.authorize(key, owner)
+            return key_hash, expires_at, self._workbench_tickets
+        legacy = workbench_identity(key, owner)
+        if legacy is None:
+            raise ServiceError("invalid_idempotency_key", "invalid workbench session create key", 400)
+        if workbench_digest(key) in self._workbench_tickets.entries():
+            raise ServiceError("session_create_reconciled", "workbench session create is sealed", 409)
+        return (*legacy, self._workbench_create)
+
+    def _reconcile_workbench_create_locked(self, payload: dict, owner: str | None) -> tuple[str, str | None]:
+        if owner is None:
+            raise ServiceError("session_create_recovery_auth_required", "workbench recovery requires an HTTP control owner", 403)
+        if set(payload) - {"idempotency_key", "instance_id", "terminal_only"} or type(payload.get("terminal_only", False)) is not bool:
+            raise ServiceError("invalid_request", "invalid workbench recovery fields", 400)
+        if "instance_id" in payload:
+            self._require_workbench_instance(payload["instance_id"])
+        key = payload["idempotency_key"]
+        terminal_only = payload.get("terminal_only", False)
+        active = self._workbench_live_ids()
+        ticket = isinstance(key, str) and WORKBENCH_TICKET.fullmatch(key)
+        if ticket:
+            key_hash, journal = workbench_digest(key), self._workbench_tickets
+        else:
+            legacy = workbench_identity(key, owner)
+            if legacy is None:
+                raise ServiceError("invalid_idempotency_key", "expected workbench create key", 400)
+            key_hash, legacy_expiry = legacy
+            journal = self._workbench_create
+        entry = journal.entries().get(key_hash)
+        if entry is None:
+            if ticket or workbench_digest(key) in self._workbench_tickets.entries():
+                return "not_created", None
+            # Legacy entries contain only a credential-scoped digest, so an
+            # unmatched key can be a rotated credential's live binding.
+            if any(row["session_id"] in active for row in journal.entries().values()):
+                return "pending", None
+            if terminal_only:
+                return "pending", None
+            self._workbench_tickets.seal_legacy(key, legacy_expiry, active)
+            return "not_created", None
+        can_resolve = not terminal_only and (not ticket or entry["owner_sha256"] == workbench_digest(owner))
+        sid = entry["session_id"]
+        if sid is not None:
+            if sid not in active:
+                return "released", None
+            if not can_resolve:
+                return "pending", None
+            journal.seal(key_hash, entry, active)
+            return "bound", sid
+        if not entry["sealed"] and entry["expires_at"] > time.time():
+            if not can_resolve:
+                return "pending", None
+            journal.seal(key_hash, entry, active)
+        return "not_created", None
+
+    def reconcile_session_create(self, payload: dict, *, workbench_owner: str | None = None) -> dict:
+        with self._lock:
+            if self._stop.is_set():
+                raise ServiceError("service_stopping", "device service is shutting down", 503)
+            if isinstance(payload, dict) and "idempotency_key" in payload:
+                state, sid = self._reconcile_workbench_create_locked(payload, workbench_owner)
+                return {"state": state, "session_id": sid, "worker_id": self.worker.worker_id,
+                        "instance_id": self.workbench_instance_id}
+            self._require_review_create_auth()
+            key_hash, request_hash, expires_at = parse_reconcile(payload)
             sid = self._review_create.reconcile(key_hash, request_hash, expires_at, self._active_review_create_ids())
             return {"state": "bound" if sid is not None else "not_created", "session_id": sid,
                     "worker_id": self.worker.worker_id}
@@ -13549,6 +13741,11 @@ class DeviceService:
                     completed_at if isinstance(completed_at, str) else None
                 ),
                 expires_at=expires_at,
+                workbench_lease_deadline_ms=(
+                    record["workbench_lease_deadline_ms"]
+                    if type(record.get("workbench_lease_deadline_ms")) is int
+                    and 0 < record["workbench_lease_deadline_ms"] < 10_000_000_000_000 else None
+                ),
                 initial_state=restored_state,
                 stop_reason=record.get("stop_reason"),
                 error=error if isinstance(error, str) else None,
@@ -13799,6 +13996,8 @@ class DeviceService:
         return {
             "service": "m5stack-device-service",
             "api_version": "v1",
+            "workbench_create_recovery": WORKBENCH_PROTOCOL,
+            "workbench_instance_id": self.workbench_instance_id,
             "network_enabled": any(row["features"]["network"] for row in devices),
             "tab5_enabled": any(row["device_id"] == "tab5" and
                                 row.get("runtimes", {}).get(esp32sim.RUNTIME, {}).get("backend_ready")
@@ -14597,7 +14796,7 @@ class DeviceService:
         return network_config, default_native_station
 
     def create_session(self, payload: dict, *, _management_binding: dict | None = None,
-                       _radio_slot: radio_pair.RadioSlot | None = None) -> dict:
+                       _radio_slot: radio_pair.RadioSlot | None = None, _workbench_owner: str | None = None) -> dict:
         if any(key in payload for key in ("management_binding", "management_handle", "_management_binding", "preview_id", "owner_epoch", "expected_reference_sha256", "program_capabilities", "runtime_capabilities", "loader_capabilities", "main_mpy", "mpy_entrypoint", "program_bootstrap")):
             raise ServiceError("invalid_request", "Preview management fields are internal and cannot be supplied in a session body", 400)
         if _management_binding is not None:
@@ -14838,13 +15037,20 @@ class DeviceService:
             self._session_idempotency_fields(payload)
         )
         review_expires_at = review_expiration(payload.get("idempotency_key"))
+        create_key = payload.get("idempotency_key")
+        browser_create = workbench_key(create_key)
+        create_journal = None
         with self._lock:
             if self._stop.is_set():
                 raise ServiceError("service_stopping", "device service is shutting down", 503)
+            if browser_create:
+                idempotency_key_hash, review_expires_at, create_journal = self._workbench_create_identity_locked(
+                    create_key, _workbench_owner)
             replayed = self._session_idempotency_replay_locked(
                 idempotency_key_hash,
                 idempotency_request_hash,
                 review_expires_at,
+                workbench=create_journal,
             )
             if replayed is not None:
                 self._require_session_binding(replayed, _management_binding)
@@ -15444,10 +15650,14 @@ class DeviceService:
         with self._lock:
             if self._stop.is_set():
                 raise ServiceError("service_stopping", "device service is shutting down", 503)
+            if browser_create:
+                idempotency_key_hash, review_expires_at, create_journal = self._workbench_create_identity_locked(
+                    create_key, _workbench_owner)
             replayed = self._session_idempotency_replay_locked(
                 idempotency_key_hash,
                 idempotency_request_hash,
                 review_expires_at,
+                workbench=create_journal,
             )
             if replayed is not None:
                 self._require_session_binding(replayed, _management_binding)
@@ -15804,6 +16014,9 @@ class DeviceService:
                         (firmware_source if firmware_source.get("kind") == "uiflow" else None)
                         if source == "uploaded" else None),
                     ttl_seconds=ttl,
+                    workbench_lease_deadline_ms=(
+                        int((time.time() + ttl) * 1000) if browser_create else None
+                    ),
                     ready_marker=ready_marker,
                     ready_timeout=ready_timeout,
                     ready_conditions=ready_conditions,
@@ -15850,6 +16063,7 @@ class DeviceService:
                     idempotency_request_hash,
                     session.id,
                     review_expires_at,
+                    workbench=create_journal,
                 )
             except Exception:
                 self._sessions.pop(session.id, None)
@@ -17075,6 +17289,16 @@ class DeviceService:
                 except Exception:
                     pass
 
+    def _close_state(self) -> None:
+        self.worker.close()
+        observations = getattr(self, "_observations", None)
+        if observations is not None:
+            observations.close()
+        state_dir_lock = getattr(self, "_state_dir_lock", None)
+        if state_dir_lock is not None:
+            state_dir_lock.close()
+        self._worker_closed = True
+
     def _finish_shutdown(self, sessions: list[DeviceSession]) -> None:
         # Cache pruning can already be in flight when _stop is set. Keep the
         # registry ownership until the old janitor can no longer mutate state.
@@ -17094,11 +17318,7 @@ class DeviceService:
                 time.sleep(0.05)
         with self._shutdown_lock:
             if not self._worker_closed:
-                self.worker.close()
-                observations = getattr(self, "_observations", None)
-                if observations is not None:
-                    observations.close()
-                self._worker_closed = True
+                self._close_state()
 
     def close_all(self) -> dict:
         self._stop.set()
@@ -17129,11 +17349,7 @@ class DeviceService:
         with self._shutdown_lock:
             if not pending and not self._janitor.is_alive() and not self.worker.snapshot().get("active_lease_count", 0):
                 if not self._worker_closed:
-                    self.worker.close()
-                    observations = getattr(self, "_observations", None)
-                    if observations is not None:
-                        observations.close()
-                    self._worker_closed = True
+                    self._close_state()
                 return {"state": "stopped", "pending_sessions": []}
             if self._shutdown_thread is None:
                 # Interpreter shutdown must wait for the transaction owner.

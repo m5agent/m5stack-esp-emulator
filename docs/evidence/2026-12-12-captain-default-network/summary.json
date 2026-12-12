@@ -1,0 +1,1188 @@
+{
+  "date": "2026-12-12",
+  "validation": "virtual-device validation",
+  "platform_base": "8625f05da9f773eee2b310dafb075a540f759b0c",
+  "device_id": "chain-captain",
+  "profile": "m5stack-chain-captain",
+  "reference": {
+    "version": "v2.5.5",
+    "input_sha256": "d2e554a207dc8cac003af65d1084151760d3a84eedbd47febba3c7ef029f41c6",
+    "imported_sha256": "8b8555186cd4051eefb87859c5f6ab97813a3ef114295911e62af5bac723c4cb"
+  },
+  "runtime": {
+    "native": {
+      "commit": "97e7279cff7cd802bd469f2a207a80d252a8adba",
+      "binary_sha256": "ca0488030ea52abfb99fd10d3a02763d92911546d8d5f0b554a3ff37a8c0b5f3",
+      "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+      "board": "m5stack-chain-captain"
+    },
+    "browser_wasm": {
+      "sha256": "5b87e421da63f2e40c9ad8f050f582b319259edecaf485e389c147fc3fc1be90",
+      "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+      "commit": "97e7279cff7cd802bd469f2a207a80d252a8adba"
+    }
+  },
+  "cases": {
+    "base_auto": {
+      "route": "browser-wasm",
+      "native_leases": 0,
+      "frame_sha256": "f3eb335d4d38566d7355a1d45c915f7e4f99ecd1f4b0138b13745ff54d52add3",
+      "frame": [
+        "Wi-Fi Offline",
+        "Service Offline"
+      ],
+      "result": "FAIL"
+    },
+    "base_explicit_service": {
+      "route": "esp32sim",
+      "frame_sha256": "1f298202d100907ad39ca6c36157f3744da1e5b5e365d0e50a67ea6c31d6a003",
+      "evidence_zip_sha256": "31147954ba69ef14d69ed0ebb2631948ff262c5a126c74e64e30bae125062221",
+      "frame": [
+        "Wi-Fi Connected",
+        "Service Online",
+        "six-digit Access Code received"
+      ],
+      "wifi": {
+        "link_up": true,
+        "radio_up": true,
+        "dhcp_acks": 1,
+        "dns_answers": 2,
+        "ntp_answers": 1,
+        "rx_frames": 756,
+        "tx_frames": 81
+      },
+      "result": "PASS"
+    },
+    "candidate_auto": {
+      "device": "chain-captain",
+      "firmware_sha256": "8b8555186cd4051eefb87859c5f6ab97813a3ef114295911e62af5bac723c4cb",
+      "network": {
+        "mode": "allowlist",
+        "profile": "esp32sim-sta",
+        "cloud_egress": {
+          "state": "granted",
+          "dns_resolver_indices": {
+            "uiflow2.m5stack.com": 1
+          }
+        }
+      },
+      "controller": {
+        "mode": "allowlist",
+        "link_up": true,
+        "radio_up": true,
+        "dhcp_acks": 1,
+        "dns_answers": 2,
+        "ntp_answers": 1,
+        "rx_frames": 178,
+        "tx_frames": 57
+      },
+      "runtime_sha256": "ca0488030ea52abfb99fd10d3a02763d92911546d8d5f0b554a3ff37a8c0b5f3",
+      "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+      "frame_sha256": "a119984b82b53b7d0c419fa3e9291daf4023a3dbc50d6ea9340cb7716f6ebcb3",
+      "evidence_zip_sha256": "3c5595534c0db2272917fcb96b0b4715aa045c0592d404450b6ce2cb901bc257",
+      "stopped": true,
+      "route": "esp32sim",
+      "frame": [
+        "Wi-Fi Connected",
+        "Service Online",
+        "six-digit Access Code received"
+      ],
+      "result": "PASS"
+    },
+    "opt_out": {
+      "device": "chain-captain",
+      "firmware_sha256": "8b8555186cd4051eefb87859c5f6ab97813a3ef114295911e62af5bac723c4cb",
+      "network": {
+        "mode": null,
+        "profile": null,
+        "cloud_egress": {
+          "state": "disabled"
+        }
+      },
+      "controller": {
+        "mode": "offline",
+        "link_up": true,
+        "radio_up": true,
+        "dhcp_acks": null,
+        "dns_answers": null,
+        "ntp_answers": null,
+        "rx_frames": 0,
+        "tx_frames": 0
+      },
+      "runtime_sha256": "ca0488030ea52abfb99fd10d3a02763d92911546d8d5f0b554a3ff37a8c0b5f3",
+      "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+      "frame_sha256": null,
+      "evidence_zip_sha256": "4188a63cf5c17ae4ea1654e6358f5ddd4c94cae56d2692b76f715b1d986ed6a0",
+      "stopped": true,
+      "result": "PASS",
+      "scope": "network disabled and zero controller TX/RX"
+    },
+    "atomu_base_native": {
+      "device": "atomu",
+      "firmware_sha256": "47baf540767eefecd6d9d12269b60819031e533fefcb9ebdf02b426cc62265b5",
+      "network": {
+        "mode": "restricted",
+        "profile": "esp32sim-sta",
+        "cloud_egress": {
+          "state": "denied",
+          "reason": "unrecognized_image"
+        }
+      },
+      "controller": {
+        "mode": "restricted",
+        "link_up": true,
+        "radio_up": true,
+        "dhcp_acks": 1,
+        "dns_answers": 2,
+        "ntp_answers": 1,
+        "rx_frames": 80,
+        "tx_frames": 44
+      },
+      "runtime_sha256": "ca0488030ea52abfb99fd10d3a02763d92911546d8d5f0b554a3ff37a8c0b5f3",
+      "rom_sha256": "920b70635440517866aab2230964a570d2cf2b676658d93c52fbac108c1cca31",
+      "frame_sha256": null,
+      "evidence_zip_sha256": "f2119e2e1c42e6101a4a621635f334a152efc240cb482825208c10a74f06bbaa",
+      "stopped": true,
+      "result": "PARTIAL",
+      "scope": "association and DHCP passed; exact browser stock image not recognized for cloud"
+    },
+    "atomu_candidate_auto": {
+      "device": "atomu",
+      "firmware_sha256": "47baf540767eefecd6d9d12269b60819031e533fefcb9ebdf02b426cc62265b5",
+      "network": {
+        "mode": "allowlist",
+        "profile": "esp32sim-sta",
+        "cloud_egress": {
+          "state": "granted",
+          "dns_resolver_indices": {
+            "uiflow2.m5stack.com": 1
+          }
+        }
+      },
+      "controller": {
+        "mode": "allowlist",
+        "link_up": true,
+        "radio_up": true,
+        "dhcp_acks": 1,
+        "dns_answers": 2,
+        "ntp_answers": 1,
+        "rx_frames": 105,
+        "tx_frames": 53
+      },
+      "runtime_sha256": "ca0488030ea52abfb99fd10d3a02763d92911546d8d5f0b554a3ff37a8c0b5f3",
+      "rom_sha256": "920b70635440517866aab2230964a570d2cf2b676658d93c52fbac108c1cca31",
+      "frame_sha256": null,
+      "evidence_zip_sha256": "04882f9549e9786fecc3888ba63b1972f5174ffecd382c5b9519dce207033413",
+      "stopped": true,
+      "result": "PASS",
+      "scope": "automatic native association, DHCP, DNS, SNTP and cloud grant"
+    },
+    "atomu_candidate_program": {
+      "device": "atomu",
+      "firmware_sha256": "df3f56f08078e652c9c8143aa8466c1e160593ef085bf9ff2d8affa0e8bb79f2",
+      "network": {
+        "mode": "allowlist",
+        "profile": "esp32sim-sta",
+        "cloud_egress": {
+          "state": "granted",
+          "dns_resolver_indices": {
+            "uiflow2.m5stack.com": 1
+          }
+        }
+      },
+      "controller": {
+        "mode": "allowlist",
+        "link_up": true,
+        "radio_up": true,
+        "dhcp_acks": 1,
+        "dns_answers": 1,
+        "ntp_answers": 0,
+        "rx_frames": 87,
+        "tx_frames": 82
+      },
+      "runtime_sha256": "ca0488030ea52abfb99fd10d3a02763d92911546d8d5f0b554a3ff37a8c0b5f3",
+      "rom_sha256": "920b70635440517866aab2230964a570d2cf2b676658d93c52fbac108c1cca31",
+      "frame_sha256": null,
+      "evidence_zip_sha256": "7b79b0877ae2137c9d00be8b51caa977857e40b5b28409cff97262d79cf2eb7d",
+      "stopped": true,
+      "serial_redacted": [
+        "CAPTAIN_WIFI True [guest IPv4 allocated]",
+        "CAPTAIN_SCAN 1 True",
+        "CAPTAIN_DNS 104.208.113.224",
+        "CAPTAIN_MQTT_REPLY 20020005",
+        "CAPTAIN_DONE"
+      ],
+      "result": "PASS",
+      "scope": "guest probe with exact official base; anonymous MQTT CONNACK indicates broker reached"
+    },
+    "captain_first_program": {
+      "result": "FAIL",
+      "scope": "client omitted expected_execution_id, API rejected the probe; session stopped"
+    },
+    "captain_second_program": {
+      "device": "chain-captain",
+      "firmware_sha256": "baa362fc71fc200df40233c900037acff0e8fa25601ac730f7bae1ca03d2928f",
+      "network": {
+        "mode": "allowlist",
+        "profile": "esp32sim-sta",
+        "cloud_egress": {
+          "state": "granted",
+          "dns_resolver_indices": {
+            "uiflow2.m5stack.com": 1
+          }
+        }
+      },
+      "controller": {
+        "mode": "allowlist",
+        "link_up": true,
+        "radio_up": true,
+        "dhcp_acks": 1,
+        "dns_answers": 2,
+        "ntp_answers": 1,
+        "rx_frames": 98,
+        "tx_frames": 86
+      },
+      "runtime_sha256": "ca0488030ea52abfb99fd10d3a02763d92911546d8d5f0b554a3ff37a8c0b5f3",
+      "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+      "frame_sha256": null,
+      "evidence_zip_sha256": "6bf7d529540331ab275a033db6012db5a9d8d9ee0446df491aed5f8a26593b6c",
+      "stopped": true,
+      "serial_redacted": [
+        "CAPTAIN_WIFI False 0.0.0.0",
+        "CAPTAIN_SCAN 1 True",
+        "CAPTAIN_DNS 104.208.113.224",
+        "CAPTAIN_MQTT_REPLY 20020005",
+        "CAPTAIN_DONE"
+      ],
+      "result": "PARTIAL",
+      "scope": "read before guest association settled, then scan, DNS and broker connection observed"
+    },
+    "basic_v27_native_stock": {
+      "device": "basic-v27",
+      "firmware_sha256": "720056945e4dbed76fb2c5c844f88ea6576233e3daedf19d0cb102460b0ee38d",
+      "network": {
+        "mode": "allowlist",
+        "profile": "esp32sim-sta",
+        "cloud_egress": {
+          "state": "granted",
+          "dns_resolver_indices": {
+            "uiflow2.m5stack.com": 1
+          }
+        }
+      },
+      "controller": {
+        "mode": "allowlist",
+        "link_up": true,
+        "radio_up": true,
+        "dhcp_acks": 1,
+        "dns_answers": 2,
+        "ntp_answers": 1,
+        "rx_frames": 92,
+        "tx_frames": 56
+      },
+      "runtime_sha256": "ca0488030ea52abfb99fd10d3a02763d92911546d8d5f0b554a3ff37a8c0b5f3",
+      "rom_sha256": "920b70635440517866aab2230964a570d2cf2b676658d93c52fbac108c1cca31",
+      "frame_sha256": null,
+      "evidence_zip_sha256": "b6b12be0ac3a9f016bd6814af1a6a686657132c30dcbe9565dbc40592374ef14",
+      "stopped": true,
+      "result": "PASS",
+      "scope": "association, DHCP, DNS, SNTP and cloud grant"
+    },
+    "nanoc6_native_stock": {
+      "device": "nanoc6",
+      "firmware_sha256": "d065bba7a683ffdbe8c073bf6ac0806075276e2ee17628e8f107af5e871e06bb",
+      "network": {
+        "mode": "allowlist",
+        "profile": "esp32sim-sta",
+        "cloud_egress": {
+          "state": "granted",
+          "dns_resolver_indices": {
+            "uiflow2.m5stack.com": 1
+          }
+        }
+      },
+      "controller": {
+        "mode": "allowlist",
+        "link_up": true,
+        "radio_up": true,
+        "dhcp_acks": 1,
+        "dns_answers": 2,
+        "ntp_answers": 1,
+        "rx_frames": 78,
+        "tx_frames": 50
+      },
+      "runtime_sha256": "ca0488030ea52abfb99fd10d3a02763d92911546d8d5f0b554a3ff37a8c0b5f3",
+      "rom_sha256": "788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551",
+      "frame_sha256": null,
+      "evidence_zip_sha256": "294e55c31a7ad166012704ff047f5352435b4262775a1bbf2b9f4580d1fc8a8f",
+      "stopped": true,
+      "result": "PASS",
+      "scope": "association, DHCP, DNS, SNTP and cloud grant"
+    },
+    "captain_settled_program": {
+      "device": "chain-captain",
+      "firmware_sha256": "baa362fc71fc200df40233c900037acff0e8fa25601ac730f7bae1ca03d2928f",
+      "network": {
+        "mode": "allowlist",
+        "profile": "esp32sim-sta",
+        "cloud_egress": {
+          "state": "granted",
+          "dns_resolver_indices": {
+            "uiflow2.m5stack.com": 1
+          }
+        }
+      },
+      "controller": {
+        "mode": "allowlist",
+        "link_up": true,
+        "radio_up": true,
+        "dhcp_acks": 1,
+        "dns_answers": 2,
+        "ntp_answers": 1,
+        "rx_frames": 110,
+        "tx_frames": 100
+      },
+      "board": "m5stack-chain-captain",
+      "binary_sha256": "ca0488030ea52abfb99fd10d3a02763d92911546d8d5f0b554a3ff37a8c0b5f3",
+      "rom_sha256": "c0ce0f338d1de1bdc6efbef1591779a2a42c1ab7d759d3c6ae8ae63a7dd34cfd",
+      "evidence_zip_sha256": "fcc096fd63dfe04160d3f0faa058d67c7713bb147f206b1bb1679e8c8cd9dff7",
+      "frame_sha256": null,
+      "stopped": true,
+      "serial_redacted": [
+        "CAPTAIN_SCAN 1 True",
+        "CAPTAIN_WIFI True [guest IPv4 allocated]",
+        "CAPTAIN_DNS 104.208.113.224",
+        "CAPTAIN_MQTT_REPLY 20020005",
+        "CAPTAIN_DONE"
+      ],
+      "result": "PASS"
+    },
+    "tab5_native_stock": {
+      "device": "tab5",
+      "firmware_sha256": "ac0e5824cd21c7b457faab0b70b7e0a08495ba222b4a2c39b92017f2dd99192e",
+      "network": {
+        "mode": "allowlist",
+        "profile": "esp32sim-sta",
+        "cloud_egress": {
+          "state": "granted",
+          "dns_resolver_indices": {
+            "uiflow2.m5stack.com": 1
+          }
+        }
+      },
+      "controller": {},
+      "board": "m5stack-tab5-auto",
+      "binary_sha256": "8aeb2cc3e4e6c64b8870170aa34456426bfcb30e329dfe1db3af9a3e802b3e01",
+      "rom_sha256": "948f2c7d108d04a9c3a982f9c1c498fb17f2c4a68abc51f87782592034d7ce44",
+      "evidence_zip_sha256": "df96acf406f776b0db99a98d06256ace142e9c63dccaec28c395cd392818d670",
+      "frame_sha256": "2775780425d23547aaf545688b4e6202e513b7afdff44431c721c13597fcc486",
+      "stopped": true,
+      "result": "PARTIAL",
+      "scope": "stock browser-pinned image submitted through the ordinary native import/session API",
+      "status_detail": "PASS for cloud grant and saved guest frame showing virtual AP and six-digit Access Code; DHCP counters NOT RUN",
+      "frame": [
+        "Wi-Fi SSID: esp32sim",
+        "six-digit Access Code received"
+      ],
+      "observer": "The S3 Wi-Fi QOM path returned 404 on the P4/C6 sidecar and the initial assertion failed. The same session retained the stock frame at stop."
+    }
+  },
+  "catalog_audit": {
+    "count": 45,
+    "default_sta": 41,
+    "allowlist_advertised": 40,
+    "auto_rerouted": [
+      "atom-echos3r",
+      "atoms3r-cam",
+      "atoms3r-m12",
+      "atoms3u",
+      "atomu",
+      "basic-v27",
+      "chain-captain",
+      "dial",
+      "nanoc6",
+      "nesso-n1",
+      "tab5"
+    ],
+    "stock_references_registered": 11,
+    "rows": [
+      {
+        "device_id": "atom-echo",
+        "creatable": true,
+        "native_default_sta": true,
+        "cloud_allowlist_advertised": true,
+        "catalog_uiflow_release": "v2.5.5",
+        "default_browser_engine": "esp32sim",
+        "browser_default": "upload-only",
+        "auto_rerouted": false,
+        "stock_reference_release": null,
+        "stock_reference_sha256": null,
+        "stock_reference_registered": null,
+        "previous_stock_dhcp": {
+          "input_sha256": "974ceda3d692f6c88bf8417ba6dc6c4692e5218b9d9f98952a44cf605498b7cd",
+          "acks": 1
+        }
+      },
+      {
+        "device_id": "atom-echos3r",
+        "creatable": true,
+        "native_default_sta": true,
+        "cloud_allowlist_advertised": true,
+        "catalog_uiflow_release": "v2.5.5",
+        "default_browser_engine": "esp32sim",
+        "browser_default": "stock-uiflow",
+        "auto_rerouted": true,
+        "stock_reference_release": "v2.5.4",
+        "stock_reference_sha256": "9348083af8a30e23bd832822eb81c8af86de8ef0e3f683fbc6c801d78bd6cd7b",
+        "stock_reference_registered": true,
+        "previous_stock_dhcp": {
+          "input_sha256": "fb861824be8d4da5de92ae6b8917037ae38e2df84cda8282573f69eaf9029b6b",
+          "acks": 1
+        }
+      },
+      {
+        "device_id": "atom-lite",
+        "creatable": true,
+        "native_default_sta": true,
+        "cloud_allowlist_advertised": true,
+        "catalog_uiflow_release": "v2.5.5",
+        "default_browser_engine": "esp32sim",
+        "browser_default": "example",
+        "auto_rerouted": false,
+        "stock_reference_release": null,
+        "stock_reference_sha256": null,
+        "stock_reference_registered": null,
+        "previous_stock_dhcp": {
+          "input_sha256": "e212a8f9ee1370682b1c30afd18ca2c5e4121f60440ad2f86252fccd67250549",
+          "acks": 1
+        }
+      },
+      {
+        "device_id": "atom-matrix",
+        "creatable": true,
+        "native_default_sta": true,
+        "cloud_allowlist_advertised": true,
+        "catalog_uiflow_release": "v2.5.5",
+        "default_browser_engine": "esp32sim",
+        "browser_default": "example",
+        "auto_rerouted": false,
+        "stock_reference_release": null,
+        "stock_reference_sha256": null,
+        "stock_reference_registered": null,
+        "previous_stock_dhcp": {
+          "input_sha256": "ae615f520f368507bc8c982fe26d5932e8329abd46ce2345a7e1e7656ad2632a",
+          "acks": 1
+        }
+      },
+      {
+        "device_id": "atom-matrix-v11",
+        "creatable": true,
+        "native_default_sta": true,
+        "cloud_allowlist_advertised": true,
+        "catalog_uiflow_release": "v2.5.5",
+        "default_browser_engine": "esp32sim",
+        "browser_default": "example",
+        "auto_rerouted": false,
+        "stock_reference_release": null,
+        "stock_reference_sha256": null,
+        "stock_reference_registered": null,
+        "previous_stock_dhcp": {
+          "input_sha256": "ae615f520f368507bc8c982fe26d5932e8329abd46ce2345a7e1e7656ad2632a",
+          "acks": 1
+        }
+      },
+      {
+        "device_id": "atoms3",
+        "creatable": true,
+        "native_default_sta": true,
+        "cloud_allowlist_advertised": true,
+        "catalog_uiflow_release": "v2.5.5",
+        "default_browser_engine": "esp32sim",
+        "browser_default": "example",
+        "auto_rerouted": false,
+        "stock_reference_release": null,
+        "stock_reference_sha256": null,
+        "stock_reference_registered": null,
+        "previous_stock_dhcp": {
+          "input_sha256": "eb1f4b7dbfabc0c82e3f56d8848d4cffcf49cc98b9156bbd4ed24a79ab233942",
+          "acks": 1
+        }
+      },
+      {
+        "device_id": "atoms3-lite",
+        "creatable": true,
+        "native_default_sta": true,
+        "cloud_allowlist_advertised": true,
+        "catalog_uiflow_release": "v2.5.3",
+        "default_browser_engine": "esp32sim",
+        "browser_default": "example",
+        "auto_rerouted": false,
+        "stock_reference_release": null,
+        "stock_reference_sha256": null,
+        "stock_reference_registered": null,
+        "previous_stock_dhcp": {
+          "input_sha256": "338baf7f16703b26fff78619d32e593d8ca4f1934bdad63e3c95eef862f3133c",
+          "acks": 1
+        }
+      },
+      {
+        "device_id": "atoms3r",
+        "creatable": true,
+        "native_default_sta": true,
+        "cloud_allowlist_advertised": true,
+        "catalog_uiflow_release": "v2.5.5",
+        "default_browser_engine": "esp32sim",
+        "browser_default": "example",
+        "auto_rerouted": false,
+        "stock_reference_release": null,
+        "stock_reference_sha256": null,
+        "stock_reference_registered": null,
+        "previous_stock_dhcp": {
+          "input_sha256": "7f21a506a5bc37989d2e2d74b9f6e64947bc229e9271aac714307dfde0fb6aa7",
+          "acks": 1
+        }
+      },
+      {
+        "device_id": "atoms3r-cam",
+        "creatable": true,
+        "native_default_sta": true,
+        "cloud_allowlist_advertised": true,
+        "catalog_uiflow_release": "v2.5.4",
+        "default_browser_engine": "esp32sim",
+        "browser_default": "stock-uiflow",
+        "auto_rerouted": true,
+        "stock_reference_release": "v2.5.4",
+        "stock_reference_sha256": "1b29cc3d838834b3a4713130010815f952cff58619001c76183dd0b0a588f2c1",
+        "stock_reference_registered": true,
+        "previous_stock_dhcp": {
+          "input_sha256": "1b29cc3d838834b3a4713130010815f952cff58619001c76183dd0b0a588f2c1",
+          "acks": 1
+        }
+      },
+      {
+        "device_id": "atoms3r-m12",
+        "creatable": true,
+        "native_default_sta": true,
+        "cloud_allowlist_advertised": true,
+        "catalog_uiflow_release": "v2.5.4",
+        "default_browser_engine": "esp32sim",
+        "browser_default": "stock-uiflow",
+        "auto_rerouted": true,
+        "stock_reference_release": "v2.5.4",
+        "stock_reference_sha256": "1b29cc3d838834b3a4713130010815f952cff58619001c76183dd0b0a588f2c1",
+        "stock_reference_registered": true,
+        "previous_stock_dhcp": {
+          "input_sha256": "1b29cc3d838834b3a4713130010815f952cff58619001c76183dd0b0a588f2c1",
+          "acks": 1
+        }
+      },
+      {
+        "device_id": "atoms3u",
+        "creatable": true,
+        "native_default_sta": true,
+        "cloud_allowlist_advertised": true,
+        "catalog_uiflow_release": "v2.5.4",
+        "default_browser_engine": "esp32sim",
+        "browser_default": "stock-uiflow",
+        "auto_rerouted": true,
+        "stock_reference_release": "v2.5.4",
+        "stock_reference_sha256": "7b8742931a2f88015a3419ba7aee22dfa56abd2c17c742426289a890f715ce1a",
+        "stock_reference_registered": true,
+        "previous_stock_dhcp": {
+          "input_sha256": "7b8742931a2f88015a3419ba7aee22dfa56abd2c17c742426289a890f715ce1a",
+          "acks": 1
+        }
+      },
+      {
+        "device_id": "atomu",
+        "creatable": true,
+        "native_default_sta": true,
+        "cloud_allowlist_advertised": true,
+        "catalog_uiflow_release": "v2.5.5",
+        "default_browser_engine": "esp32sim",
+        "browser_default": "stock-uiflow",
+        "auto_rerouted": true,
+        "stock_reference_release": "v0.1",
+        "stock_reference_sha256": "59e1236f6c47140270fa485ece305a7a8c36a4fbda96d59f2359c75219ab5497",
+        "stock_reference_registered": true,
+        "previous_stock_dhcp": {
+          "input_sha256": "300e47d2afd672d3ed9212c2f0fe5d16667fb1b85b175ebb736c80b5fbf5e8a4",
+          "acks": 1
+        }
+      },
+      {
+        "device_id": "basic-v27",
+        "creatable": true,
+        "native_default_sta": true,
+        "cloud_allowlist_advertised": true,
+        "catalog_uiflow_release": "v2.5.5",
+        "default_browser_engine": "esp32sim",
+        "browser_default": "stock-uiflow",
+        "auto_rerouted": true,
+        "stock_reference_release": "v2.5.5",
+        "stock_reference_sha256": "8a956b796c02c79d8be0918cfd546b1ffa5d5a404bb39d867668d4ffaad3dee9",
+        "stock_reference_registered": true,
+        "previous_stock_dhcp": {
+          "input_sha256": "8a956b796c02c79d8be0918cfd546b1ffa5d5a404bb39d867668d4ffaad3dee9",
+          "acks": 1
+        }
+      },
+      {
+        "device_id": "cardputer",
+        "creatable": true,
+        "native_default_sta": true,
+        "cloud_allowlist_advertised": true,
+        "catalog_uiflow_release": "v2.5.5",
+        "default_browser_engine": "esp32sim",
+        "browser_default": "example",
+        "auto_rerouted": false,
+        "stock_reference_release": null,
+        "stock_reference_sha256": null,
+        "stock_reference_registered": null,
+        "previous_stock_dhcp": {
+          "input_sha256": "a35c937a2e5c8893192667e116ac1953d6624c5ded5ce788589ff402416159c8",
+          "acks": 1
+        }
+      },
+      {
+        "device_id": "cardputer-adv",
+        "creatable": true,
+        "native_default_sta": true,
+        "cloud_allowlist_advertised": true,
+        "catalog_uiflow_release": "v2.5.5",
+        "default_browser_engine": "esp32sim",
+        "browser_default": "example",
+        "auto_rerouted": false,
+        "stock_reference_release": null,
+        "stock_reference_sha256": null,
+        "stock_reference_registered": null,
+        "previous_stock_dhcp": {
+          "input_sha256": "4aec480e7253d11447dec99df56e60e1d79133cf7fc5ca3424357a67e738a0e7",
+          "acks": 1
+        }
+      },
+      {
+        "device_id": "cardputer-zero",
+        "creatable": false,
+        "native_default_sta": false,
+        "cloud_allowlist_advertised": false,
+        "catalog_uiflow_release": null,
+        "default_browser_engine": null,
+        "browser_default": null,
+        "auto_rerouted": false,
+        "stock_reference_release": null,
+        "stock_reference_sha256": null,
+        "stock_reference_registered": null,
+        "previous_stock_dhcp": null
+      },
+      {
+        "device_id": "chain-captain",
+        "creatable": true,
+        "native_default_sta": true,
+        "cloud_allowlist_advertised": true,
+        "catalog_uiflow_release": "v2.5.5",
+        "default_browser_engine": "esp32sim",
+        "browser_default": "stock-uiflow",
+        "auto_rerouted": true,
+        "stock_reference_release": "v2.5.5",
+        "stock_reference_sha256": "d2e554a207dc8cac003af65d1084151760d3a84eedbd47febba3c7ef029f41c6",
+        "stock_reference_registered": true,
+        "previous_stock_dhcp": {
+          "input_sha256": "d2e554a207dc8cac003af65d1084151760d3a84eedbd47febba3c7ef029f41c6",
+          "acks": 1
+        }
+      },
+      {
+        "device_id": "core2",
+        "creatable": true,
+        "native_default_sta": true,
+        "cloud_allowlist_advertised": true,
+        "catalog_uiflow_release": "v2.5.5",
+        "default_browser_engine": "esp32sim",
+        "browser_default": "example",
+        "auto_rerouted": false,
+        "stock_reference_release": null,
+        "stock_reference_sha256": null,
+        "stock_reference_registered": null,
+        "previous_stock_dhcp": {
+          "input_sha256": "262ec17a3eb843b543a6763941d8945584763390b12cb7075ebfa28f88ab4105",
+          "acks": 1
+        }
+      },
+      {
+        "device_id": "corematrix",
+        "creatable": true,
+        "native_default_sta": true,
+        "cloud_allowlist_advertised": true,
+        "catalog_uiflow_release": "v2.5.5",
+        "default_browser_engine": "esp32sim",
+        "browser_default": "example",
+        "auto_rerouted": false,
+        "stock_reference_release": null,
+        "stock_reference_sha256": null,
+        "stock_reference_registered": null,
+        "previous_stock_dhcp": null
+      },
+      {
+        "device_id": "corep4x",
+        "creatable": true,
+        "native_default_sta": false,
+        "cloud_allowlist_advertised": false,
+        "catalog_uiflow_release": null,
+        "default_browser_engine": "esp32sim",
+        "browser_default": "example",
+        "auto_rerouted": false,
+        "stock_reference_release": null,
+        "stock_reference_sha256": null,
+        "stock_reference_registered": null,
+        "previous_stock_dhcp": null
+      },
+      {
+        "device_id": "cores3",
+        "creatable": true,
+        "native_default_sta": true,
+        "cloud_allowlist_advertised": true,
+        "catalog_uiflow_release": "v2.5.5",
+        "default_browser_engine": "esp32sim",
+        "browser_default": "example",
+        "auto_rerouted": false,
+        "stock_reference_release": null,
+        "stock_reference_sha256": null,
+        "stock_reference_registered": null,
+        "previous_stock_dhcp": {
+          "input_sha256": "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833",
+          "acks": 1
+        }
+      },
+      {
+        "device_id": "dial",
+        "creatable": true,
+        "native_default_sta": true,
+        "cloud_allowlist_advertised": true,
+        "catalog_uiflow_release": "v2.5.5",
+        "default_browser_engine": "esp32sim",
+        "browser_default": "stock-uiflow",
+        "auto_rerouted": true,
+        "stock_reference_release": "v2.5.3",
+        "stock_reference_sha256": "6a0187dad13c491129e9228ca36b9e04adb46ebf9d8d51fca8eca5f9b7332a53",
+        "stock_reference_registered": true,
+        "previous_stock_dhcp": {
+          "input_sha256": "6860c57639b4021deea480b913dfad75fe528ee53bb3263e32ab9d550d53be5e",
+          "acks": 1
+        }
+      },
+      {
+        "device_id": "fire-v26",
+        "creatable": true,
+        "native_default_sta": true,
+        "cloud_allowlist_advertised": true,
+        "catalog_uiflow_release": "v2.5.5",
+        "default_browser_engine": null,
+        "browser_default": null,
+        "auto_rerouted": false,
+        "stock_reference_release": null,
+        "stock_reference_sha256": null,
+        "stock_reference_registered": null,
+        "previous_stock_dhcp": {
+          "input_sha256": "d2485142c5cb3bf717ffeeda903ae222e6e37d7ee7bd0a90cc54add9ee6f7435",
+          "acks": 1
+        }
+      },
+      {
+        "device_id": "m5go-v26",
+        "creatable": true,
+        "native_default_sta": true,
+        "cloud_allowlist_advertised": true,
+        "catalog_uiflow_release": null,
+        "default_browser_engine": null,
+        "browser_default": null,
+        "auto_rerouted": false,
+        "stock_reference_release": null,
+        "stock_reference_sha256": null,
+        "stock_reference_registered": null,
+        "previous_stock_dhcp": {
+          "input_sha256": "63841aa3065ac02e729fccc9e3a9e931f587cec5e8ea57850a720cfdbc67d8f2",
+          "acks": 1
+        }
+      },
+      {
+        "device_id": "m5paper",
+        "creatable": true,
+        "native_default_sta": true,
+        "cloud_allowlist_advertised": true,
+        "catalog_uiflow_release": "v2.5.5",
+        "default_browser_engine": null,
+        "browser_default": null,
+        "auto_rerouted": false,
+        "stock_reference_release": null,
+        "stock_reference_sha256": null,
+        "stock_reference_registered": null,
+        "previous_stock_dhcp": {
+          "input_sha256": "bc2285c5141ae06a4497fcfd2573c526b0d6b3723160f52df6831da7dbba61bc",
+          "acks": 1
+        }
+      },
+      {
+        "device_id": "m5stick",
+        "creatable": true,
+        "native_default_sta": false,
+        "cloud_allowlist_advertised": false,
+        "catalog_uiflow_release": null,
+        "default_browser_engine": "esp32sim",
+        "browser_default": "upload-only",
+        "auto_rerouted": false,
+        "stock_reference_release": null,
+        "stock_reference_sha256": null,
+        "stock_reference_registered": null,
+        "previous_stock_dhcp": null
+      },
+      {
+        "device_id": "nanoc6",
+        "creatable": true,
+        "native_default_sta": true,
+        "cloud_allowlist_advertised": true,
+        "catalog_uiflow_release": "v2.5.5",
+        "default_browser_engine": "esp32sim",
+        "browser_default": "stock-uiflow",
+        "auto_rerouted": true,
+        "stock_reference_release": "v2.5.3",
+        "stock_reference_sha256": "f6efc24d96f7b9a97684e63f764ef44b4357556d9b07dec4c1c67eb3d9153ecf",
+        "stock_reference_registered": true,
+        "previous_stock_dhcp": {
+          "input_sha256": "7f7026279984787095c5a9d5a0d8dc77bcc8fa18f2c3919ef173ca7e825219b9",
+          "acks": 1
+        }
+      },
+      {
+        "device_id": "nesso-n1",
+        "creatable": true,
+        "native_default_sta": true,
+        "cloud_allowlist_advertised": true,
+        "catalog_uiflow_release": "v2.5.5",
+        "default_browser_engine": "esp32sim",
+        "browser_default": "stock-uiflow",
+        "auto_rerouted": true,
+        "stock_reference_release": "v2.5.3",
+        "stock_reference_sha256": "49c4a9a669a2bde5b95416fa19ab8e01fc6bdec6a81bb80f2a0fc07480e1444b",
+        "stock_reference_registered": true,
+        "previous_stock_dhcp": {
+          "input_sha256": "2c97d2af05e487f2c2840edee27d08f779103b5edfbece0ef48b86ddebe58336",
+          "acks": 1
+        }
+      },
+      {
+        "device_id": "papercolor",
+        "creatable": true,
+        "native_default_sta": true,
+        "cloud_allowlist_advertised": true,
+        "catalog_uiflow_release": "v2.5.5",
+        "default_browser_engine": "esp32sim",
+        "browser_default": "example",
+        "auto_rerouted": false,
+        "stock_reference_release": null,
+        "stock_reference_sha256": null,
+        "stock_reference_registered": null,
+        "previous_stock_dhcp": {
+          "input_sha256": "44ecc300d3bc27e353a94d0616a0fb9d7c4ca65dbb45e465ac5c547aa7cc1ae0",
+          "acks": 1
+        }
+      },
+      {
+        "device_id": "paperdiy",
+        "creatable": true,
+        "native_default_sta": true,
+        "cloud_allowlist_advertised": true,
+        "catalog_uiflow_release": "v2.5.5",
+        "default_browser_engine": "esp32sim",
+        "browser_default": "example",
+        "auto_rerouted": false,
+        "stock_reference_release": null,
+        "stock_reference_sha256": null,
+        "stock_reference_registered": null,
+        "previous_stock_dhcp": {
+          "input_sha256": "205789c84c053da40fea863d22d359b0dcc133ebb2ae88a52d5dd069cc091289",
+          "acks": 1
+        }
+      },
+      {
+        "device_id": "papermono",
+        "creatable": true,
+        "native_default_sta": true,
+        "cloud_allowlist_advertised": true,
+        "catalog_uiflow_release": "v2.5.5",
+        "default_browser_engine": "esp32sim",
+        "browser_default": "example",
+        "auto_rerouted": false,
+        "stock_reference_release": null,
+        "stock_reference_sha256": null,
+        "stock_reference_registered": null,
+        "previous_stock_dhcp": {
+          "input_sha256": "1c665b6b5d506f5bd8b5d78ed0a15facc8c72d0ee7b64908305b04e5a9b50ef3",
+          "acks": 1
+        }
+      },
+      {
+        "device_id": "papers3",
+        "creatable": true,
+        "native_default_sta": true,
+        "cloud_allowlist_advertised": true,
+        "catalog_uiflow_release": "v2.5.5",
+        "default_browser_engine": "esp32sim",
+        "browser_default": "example",
+        "auto_rerouted": false,
+        "stock_reference_release": null,
+        "stock_reference_sha256": null,
+        "stock_reference_registered": null,
+        "previous_stock_dhcp": {
+          "input_sha256": "4ef076a5a2f002b27d3b6e67ad4ca758e4fefdb4d4849ea8cc1cb7a392203e50",
+          "acks": 1
+        }
+      },
+      {
+        "device_id": "stackchan",
+        "creatable": true,
+        "native_default_sta": true,
+        "cloud_allowlist_advertised": true,
+        "catalog_uiflow_release": "v2.5.3",
+        "default_browser_engine": "esp32sim",
+        "browser_default": "example",
+        "auto_rerouted": false,
+        "stock_reference_release": null,
+        "stock_reference_sha256": null,
+        "stock_reference_registered": null,
+        "previous_stock_dhcp": {
+          "input_sha256": "9e6e8066ee317691556c4758911a0345ed4e62398f461b364bb90a147c6db5f9",
+          "acks": 1
+        }
+      },
+      {
+        "device_id": "stamplc",
+        "creatable": true,
+        "native_default_sta": true,
+        "cloud_allowlist_advertised": true,
+        "catalog_uiflow_release": "v2.5.5",
+        "default_browser_engine": "esp32sim",
+        "browser_default": "example",
+        "auto_rerouted": false,
+        "stock_reference_release": null,
+        "stock_reference_sha256": null,
+        "stock_reference_registered": null,
+        "previous_stock_dhcp": {
+          "input_sha256": "4480db5bbac06acbac6736705097524fb0578804b3b376f80b17067fd701270e",
+          "acks": 1
+        }
+      },
+      {
+        "device_id": "stickc",
+        "creatable": true,
+        "native_default_sta": true,
+        "cloud_allowlist_advertised": true,
+        "catalog_uiflow_release": "v2.5.5",
+        "default_browser_engine": "esp32sim",
+        "browser_default": "example",
+        "auto_rerouted": false,
+        "stock_reference_release": null,
+        "stock_reference_sha256": null,
+        "stock_reference_registered": null,
+        "previous_stock_dhcp": {
+          "input_sha256": "1b28d3c45f8a68428d2d68d4863991571c05d8c268c855c332d74064dc11d4f9",
+          "acks": 1
+        }
+      },
+      {
+        "device_id": "stickc-plus",
+        "creatable": true,
+        "native_default_sta": true,
+        "cloud_allowlist_advertised": true,
+        "catalog_uiflow_release": "v2.5.5",
+        "default_browser_engine": "esp32sim",
+        "browser_default": "example",
+        "auto_rerouted": false,
+        "stock_reference_release": null,
+        "stock_reference_sha256": null,
+        "stock_reference_registered": null,
+        "previous_stock_dhcp": {
+          "input_sha256": "6b4f0d8d6743d07bd5b9895d51da39c8d5593d2356e54b9e9a391d218e250e74",
+          "acks": 1
+        }
+      },
+      {
+        "device_id": "stickc-plus-se",
+        "creatable": true,
+        "native_default_sta": true,
+        "cloud_allowlist_advertised": true,
+        "catalog_uiflow_release": "v2.5.5",
+        "default_browser_engine": "esp32sim",
+        "browser_default": "example",
+        "auto_rerouted": false,
+        "stock_reference_release": null,
+        "stock_reference_sha256": null,
+        "stock_reference_registered": null,
+        "previous_stock_dhcp": {
+          "input_sha256": "6b4f0d8d6743d07bd5b9895d51da39c8d5593d2356e54b9e9a391d218e250e74",
+          "acks": 1
+        }
+      },
+      {
+        "device_id": "stickc-plus2",
+        "creatable": true,
+        "native_default_sta": true,
+        "cloud_allowlist_advertised": true,
+        "catalog_uiflow_release": "v2.5.5",
+        "default_browser_engine": "esp32sim",
+        "browser_default": "example",
+        "auto_rerouted": false,
+        "stock_reference_release": null,
+        "stock_reference_sha256": null,
+        "stock_reference_registered": null,
+        "previous_stock_dhcp": {
+          "input_sha256": "0186e475227f5ce27bbe560d451c0fd4c0e552633f28d67bd41ad918bd8de02f",
+          "acks": 1
+        }
+      },
+      {
+        "device_id": "sticks3",
+        "creatable": true,
+        "native_default_sta": true,
+        "cloud_allowlist_advertised": true,
+        "catalog_uiflow_release": "v2.5.5",
+        "default_browser_engine": "esp32sim",
+        "browser_default": "example",
+        "auto_rerouted": false,
+        "stock_reference_release": null,
+        "stock_reference_sha256": null,
+        "stock_reference_registered": null,
+        "previous_stock_dhcp": {
+          "input_sha256": "b6e024fe156b7d4d418b2d3674b94687d7d66fb88dcd7e4b2c8c3672b8b162eb",
+          "acks": 1
+        }
+      },
+      {
+        "device_id": "stickt2",
+        "creatable": true,
+        "native_default_sta": false,
+        "cloud_allowlist_advertised": false,
+        "catalog_uiflow_release": null,
+        "default_browser_engine": "esp32sim",
+        "browser_default": "upload-only",
+        "auto_rerouted": false,
+        "stock_reference_release": null,
+        "stock_reference_sha256": null,
+        "stock_reference_registered": null,
+        "previous_stock_dhcp": null
+      },
+      {
+        "device_id": "stopwatch",
+        "creatable": true,
+        "native_default_sta": true,
+        "cloud_allowlist_advertised": true,
+        "catalog_uiflow_release": "v2.5.5",
+        "default_browser_engine": "esp32sim",
+        "browser_default": "example",
+        "auto_rerouted": false,
+        "stock_reference_release": null,
+        "stock_reference_sha256": null,
+        "stock_reference_registered": null,
+        "previous_stock_dhcp": {
+          "input_sha256": "2d97255a3f1429234606a5e7e68cbe16f5856068c310043979e9eb6c10507513",
+          "acks": 1
+        }
+      },
+      {
+        "device_id": "tab5",
+        "creatable": true,
+        "native_default_sta": true,
+        "cloud_allowlist_advertised": true,
+        "catalog_uiflow_release": "v2.5.5",
+        "default_browser_engine": "esp32sim",
+        "browser_default": "stock-uiflow",
+        "auto_rerouted": true,
+        "stock_reference_release": "v2.5.5",
+        "stock_reference_sha256": "979fb10cf27af7f3211e416531c255ffeaaa3415f22c35f41fa06811149733a8",
+        "stock_reference_registered": true,
+        "previous_stock_dhcp": {
+          "input_sha256": "979fb10cf27af7f3211e416531c255ffeaaa3415f22c35f41fa06811149733a8",
+          "acks": 1
+        }
+      },
+      {
+        "device_id": "timercamera",
+        "creatable": true,
+        "native_default_sta": true,
+        "cloud_allowlist_advertised": false,
+        "catalog_uiflow_release": null,
+        "default_browser_engine": null,
+        "browser_default": null,
+        "auto_rerouted": false,
+        "stock_reference_release": null,
+        "stock_reference_sha256": null,
+        "stock_reference_registered": null,
+        "previous_stock_dhcp": null
+      },
+      {
+        "device_id": "tough",
+        "creatable": true,
+        "native_default_sta": true,
+        "cloud_allowlist_advertised": true,
+        "catalog_uiflow_release": "v2.5.5",
+        "default_browser_engine": null,
+        "browser_default": null,
+        "auto_rerouted": false,
+        "stock_reference_release": null,
+        "stock_reference_sha256": null,
+        "stock_reference_registered": null,
+        "previous_stock_dhcp": {
+          "input_sha256": "a2259d52fdb8eae97be56a2b0d72c321153aa426d8c518d70c5836b7015d9381",
+          "acks": 1
+        }
+      },
+      {
+        "device_id": "unit-c6l",
+        "creatable": true,
+        "native_default_sta": true,
+        "cloud_allowlist_advertised": true,
+        "catalog_uiflow_release": "v2.5.5",
+        "default_browser_engine": null,
+        "browser_default": null,
+        "auto_rerouted": false,
+        "stock_reference_release": null,
+        "stock_reference_sha256": null,
+        "stock_reference_registered": null,
+        "previous_stock_dhcp": {
+          "input_sha256": "3d85b7a56137ce953176ab12f789244ac22ff2c6c4c7e16afafd171ce3f36022",
+          "acks": 1
+        }
+      }
+    ]
+  },
+  "limits": [
+    "Physical hardware, UIFlow account binding and cloud code execution were not run.",
+    "Per-device catalog and routing audit rows do not claim full guest connectivity when no same-path boot was recorded."
+  ],
+  "browser_export": {
+    "candidate_manifest_sha256": "9fe33332cc029b1a9cebd80e976e947df47967668365c219816fae221a961a6f",
+    "modified_assets": {
+      "platform/web/index.html": "dd9418ae0bf597d6d542fbc313e8e75a13987683ed20d5af335e60458bcb82d6",
+      "platform/web/public.js": "bd99c545ad80df5b23a9d4a14b2d836b219d712d88b99445448ad15e45d4b0e5",
+      "platform/web/public-browser-reference.js": "1ae7b8b91a6ea3663acc27d68fa6206a4d8c1fa6f5edbf7e4e39402c76b4efde"
+    }
+  },
+  "host_checks": {
+    "python_unittest": {
+      "executed": 2702,
+      "elapsed": "245.281s",
+      "result": "PASS",
+      "skipped": 10
+    },
+    "node_contracts": {
+      "node": "22.23.5",
+      "result": "PASS"
+    },
+    "validators": {
+      "runtime_coverage": "RUNTIME_COVERAGE_OK",
+      "peripheral_catalog": "PERIPHERAL_CATALOG_OK",
+      "qemu_profiles": "QEMU_PROFILES_OK",
+      "project_snapshot": "PROJECT_SNAPSHOT_OK"
+    }
+  }
+}
