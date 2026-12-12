@@ -32,6 +32,7 @@ import time
 import uuid
 import zipfile
 from frame_presentation import FramePresentation, bind_presentation, presentation_from_controller
+from collections import Counter
 from contextlib import contextmanager, nullcontext
 from dataclasses import replace
 from datetime import datetime, timezone
@@ -9926,6 +9927,15 @@ class DeviceSession:
             ).encode()
             files["nvs/summary.json"] = nvs_bytes
             manifest["nvs"] = self.nvs_info
+        if "network" in include and serial_read_allowed:
+            egress_events = [
+                event for event in manifest["timeline"]
+                if event.get("event") in {"tcp_egress", "tcp_egress_summary"}
+            ]
+            if egress_events:
+                files["network/tcp-egress.json"] = (
+                    json.dumps({"events": egress_events}, ensure_ascii=False, indent=2) + "\n"
+                ).encode()
         network_dir = getattr(self, "network_dir", None)
         if isinstance(network_dir, Path) and network_dir.is_dir():
             for name, path in (
@@ -11619,6 +11629,7 @@ class Esp32SimDeviceSession(DeviceSession):
         self.board = board or self.service._esp32sim_board(self.spec.id)
         self._audio_metadata = self.dir / "esp32sim-audio.json"
         self._flash_readback = self.dir / "esp32sim-flash-readback.bin"
+        self._tcp_egress_path = self.dir / "tcp-egress.json"
 
     def _session_record(self):
         record = super()._session_record()
@@ -11634,7 +11645,48 @@ class Esp32SimDeviceSession(DeviceSession):
         identity = (self.flash_info or {}).get("runtime_identity") or {}
         return name in identity.get("service_features", ())
 
+    def visible_events(self):
+        events = super().visible_events()
+        if not self._runtime_permission_allowed("serial.read"):
+            return events
+        audit = self._read_wifi_peer_receipt(self._tcp_egress_path)
+        if "summary" in audit:
+            events.extend(audit["attempts"])
+            events.append(audit["summary"])
+            events.sort(key=lambda event: event.get("at", ""))
+        return events
+
+    def _receive_tcp_egress(self, message):
+        if (self.network_config.get("profile") != "esp32sim-sta"
+                or self.network_config.get("mode") not in {"allowlist", "restricted"}
+                or not self._supports_service_feature(esp32sim.TCP_EGRESS_AUDIT_FEATURE)):
+            return
+        parsed = esp32sim.parse_tcp_egress_audit(message)
+        if parsed is None:
+            return
+        counts, rows = parsed
+        audit = self._read_wifi_peer_receipt(self._tcp_egress_path)
+        attempts = audit.get("attempts", [])
+        retained = Counter(event["decision"] for event in attempts)
+        previous = audit.get("summary", {})
+        batch = Counter(row["decision"] for row in rows)
+        if any(count < previous.get(decision, 0)
+               or retained[decision] + batch[decision] > min(count, esp32sim.TCP_EGRESS_SAMPLE_LIMIT)
+               for decision, count in counts.items()):
+            return
+        at = iso_now()
+        attempts.extend({"at": at, "event": "tcp_egress", **row} for row in rows)
+        summary = {"at": at, "event": "tcp_egress_summary", **counts, "omitted": {
+            decision: count - retained[decision] - batch[decision] for decision, count in counts.items()
+        }}
+        # The runtime reader writes separately from lifecycle events. Callers
+        # waiting on an ordered runtime reply may hold the lifecycle lock.
+        atomic_write_json(self._tcp_egress_path, {"attempts": attempts, "summary": summary})
+
     def _receive_text(self, message):
+        if message.get("t") == "tcp-egress":
+            self._receive_tcp_egress(message)
+            return
         if message.get("t") == "cloud-egress":
             cloud = self.network_config.get("cloud_egress", {})
             state = cloud.get("state")

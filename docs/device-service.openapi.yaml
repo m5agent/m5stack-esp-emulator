@@ -2299,7 +2299,12 @@ paths:
         - $ref: "#/components/parameters/SessionId"
       responses:
         "200":
-          description: Session events
+          description: >-
+            Session events. Supported native STA sessions include tcp_egress
+            samples (guest_us, dest_ip, dest_port, dns_names, decision and
+            reason) and a tcp_egress_summary with cumulative allowed, denied
+            and omitted counts. Details require serial.read and are limited
+            to the first 32 SYNs per decision.
           content:
             application/json:
               schema:

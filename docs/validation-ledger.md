@@ -14,6 +14,23 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-12-12 Chain Captain TCP 决策
+
+Virtual-device validation 使用相同官方镜像和 esp32sim
+`ee86c2d98a8afb1412ff0c2ca55642b6f4b875d4`，运行时二进制 SHA-256 为
+`1585ef4f54d7620b9dc889a74c4ffbc2e4ffb3c331bec271a4134bb21918c16b`。
+通过同一 MQTT fixture 分别下发配对主机、未登记域名与文档用 IPv4 字面量
+的 HTTPS 探针。基线与候选各有九次来宾 TCP reset。候选保存九条拒绝和
+一条 MQTT 允许，证据 ZIP 与会话事件一致。未登记域名与此前 SNTP 查询
+共享模拟 DNS 地址，因此事件带两项 DNS 关联。IPv4 字面量无 DNS 关联。
+两个运行的默认串口都只有一个 ROM banner，USB 单独可读。
+
+一轮原版来宾连接真实 MQTT 并显示六位 Access Code。另一轮仅用临时运营者
+策略精确授权测试 HTTPS 端点，下发合成 Run Once 程序，来宾产出
+240×240 纯绿帧，SHA-256 为
+`b22d181c7eeb68d9b83f5ef6469f1660faf577f031f841d1ca392336e3900903`。
+实际厂商下载端点仍待真实下发取证。四个独立会话均已停止并释放 Flash。
+
 ## 2026-12-12 Chain Captain 默认 UIFlow2 联网
 
 Virtual-device validation。用相同 UIFlow2 v2.5.5 下载和同一隔离服务复现：
