@@ -24,6 +24,38 @@ function disclosure(title, className = 'unit-details') {
   return node;
 }
 
+function portHeading(tag, portId, label, pins) {
+  const heading = element(tag, 'unit-port-heading');
+  const mark = element('span', 'unit-port-mark');
+  mark.setAttribute('aria-hidden', 'true');
+  const numbers = [pins?.yellow, pins?.white].filter(pin => Number.isInteger(pin) && pin >= 0);
+  heading.append(mark, element('strong', '', label || portId));
+  if (numbers.length) heading.append(element('small', '', `GPIO ${numbers.join(' / ')}`));
+  return heading;
+}
+
+function unitIdentity(unit, pins, initial, status, nameTag = 'strong') {
+  const identity = element('div', 'unit-identity');
+  const icon = element('span', 'unit-connector-icon');
+  icon.setAttribute('aria-hidden', 'true');
+  const {bus, address_7bit: addresses = [], pins: signals} = unit.interface || {};
+  const addressInput = unit.runtime?.address_input;
+  const effective = addressInput && (initial?.[addressInput] ?? unit.runtime.default_address_7bit);
+  const address = (Number.isInteger(effective) ? [effective] : addresses)
+    .map(value => `0x${value.toString(16).toUpperCase().padStart(2, '0')}`).join(' / ');
+  const wiring = ['yellow', 'white'].flatMap(wire => {
+    const pin = pins?.[wire], signal = signals?.[wire]?.signal;
+    if (!Number.isInteger(pin) || pin < 0 || signal === 'NC') return [];
+    return [signal ? `${signal} · GPIO ${pin}` : `GPIO ${pin}`];
+  }).join(' / ');
+  const caption = [bus?.toUpperCase(), address, wiring].filter(Boolean).join(' · ');
+  const content = element('div', 'unit-identity-copy');
+  content.append(element(nameTag, '', unit.name));
+  if (caption) content.append(element('small', 'unit-interface', caption));
+  identity.append(icon, content, element('span', 'unit-connection-status', status));
+  return identity;
+}
+
 function readoutSource(definition, field) {
   return Object.hasOwn(definition?.inputs || {}, field) ? '模拟输入'
     : Object.hasOwn(definition?.outputs || {}, field) ? '固件输出观测' : '控制器状态';
@@ -130,6 +162,10 @@ class UnitPanel {
   }
 
   managed() { return this.previewClient !== null || this.session.management_binding != null; }
+
+  hasReadback(state) {
+    return state?.available === true && Object.keys(state.properties || {}).length > 0;
+  }
 
   frameContext() { return this.previewClient?.snapshot().frameContext || null; }
 
@@ -255,7 +291,11 @@ class UnitPanel {
       if (this.managed() && this.frameContext()) await this.refresh();
       else this.schedule();
     } catch (error) {
-      if (this.currentSession(observedSessionId, sessionEpoch)) this.container.textContent = `Unit 状态不可用：${error.message}`;
+      if (this.currentSession(observedSessionId, sessionEpoch)) {
+        const message = element('p', 'unit-state-message', `Unit 状态不可用：${error.message}`);
+        message.setAttribute('role', 'alert');
+        this.container.replaceChildren(message);
+      }
       if (this.managed()) {
         this.initialized = true;
         this.schedule();
@@ -373,7 +413,20 @@ class UnitPanel {
 
   enableControls() {
     for (const [id, card] of this.cards) {
-      const ready = this.session.state === 'running' && this.states.get(id)?.available === true
+      const status = card.querySelector('.unit-connection-status');
+      if (status) {
+        const attached = this.session.units?.some(unit => unit.id === id);
+        const label = attached && this.session.state === 'running' ? '会话已挂载'
+          : attached && this.session.state === 'booting' ? '启动中' : '会话记录';
+        if (status.textContent !== label) status.textContent = label;
+      }
+      const state = this.states.get(id);
+      const readable = this.hasReadback(state);
+      for (const row of card.querySelectorAll('[data-unit-live-control]')) {
+        row.hidden = !readable;
+        row.nextElementSibling.hidden = readable;
+      }
+      const ready = this.session.state === 'running' && state?.available === true
         && (!this.managed() || this.matchesPreview(this.captureInput()));
       for (const control of card.querySelectorAll('input, button, textarea, select')) control.disabled = !ready;
       const audio = this.audio.get(id);
@@ -418,13 +471,27 @@ class UnitPanel {
     this.cards.clear();
     this.container.classList.add('unit-panel');
     this.container.append(element('h3', 'unit-panel-title', '连接的 Unit'));
+    const ports = this.inventory?.hosts?.find(host => host.device_id === this.session.device_id)?.ports || [];
+    const boardPorts = new Map();
+    const groups = new Map();
     for (const attachment of ordered(this.session.units || [])) {
+      const boardPortId = boardPorts.get(attachment.parent_id) || attachment.port_id;
+      boardPorts.set(attachment.id, boardPortId);
       const definition = this.definitions.get(attachment.unit_id);
       if (!definition) continue;
+      const port = ports.find(port => port.id === boardPortId);
+      if (!groups.has(boardPortId)) {
+        const group = element('section', 'unit-port-group');
+        group.dataset.unitPort = boardPortId;
+        group.append(portHeading('h4', boardPortId, port?.label, attachment.pins || port?.pins));
+        groups.set(boardPortId, group);
+        this.container.append(group);
+      }
       const card = element('section', 'unit-card');
       card.dataset.unitId = attachment.id;
       const heading = element('div', 'unit-card-heading');
-      heading.append(element('h4', '', definition.name), element('span', 'unit-port-label', `${attachment.parent_id ? `${attachment.parent_id}/` : ''}${attachment.port_id}`));
+      heading.append(unitIdentity(definition, attachment.pins || port?.pins, attachment.initial, '', 'h5'));
+      if (attachment.parent_id) heading.append(element('span', 'unit-port-label', `HUB · ${attachment.port_id}`));
       card.append(heading);
       const status = element('div', 'unit-note', '等待模型状态…');
       status.dataset.unitNote = '';
@@ -480,6 +547,7 @@ class UnitPanel {
           continue;
         }
         const row = element('div', 'unit-control');
+        row.dataset.unitLiveControl = '';
         const label = element('label', '', schema.label || field);
         label.htmlFor = inputId(attachment.id, field);
         row.append(label);
@@ -523,7 +591,7 @@ class UnitPanel {
           });
           row.append(input);
         }
-        card.append(row);
+        card.append(row, element('p', 'unit-note unit-control-unavailable', `当前会话无法读取${schema.label || field}`));
       }
       const output = element('dl', 'unit-values');
       output.dataset.unitValues = '';
@@ -533,7 +601,7 @@ class UnitPanel {
       card.append(raw);
       if (noteBody.childElementCount) card.append(notes);
       this.cards.set(attachment.id, card);
-      this.container.append(card);
+      groups.get(boardPortId).append(card);
     }
     this.enableControls();
   }
@@ -799,8 +867,11 @@ class UnitPanel {
       this.states.set(unit.id, unit);
       const card = this.cards.get(unit.id);
       if (!card) continue;
-      card.dataset.unitAvailable = String(unit.available === true && !Object.keys(unit.errors || {}).length);
-      this.note(unit.id, !unit.available ? `状态不完整：${Object.values(unit.errors || {}).join('; ')}` : payload.source === 'persisted' ? '已停止 · 最后模型状态' : '实时模型状态');
+      const readable = this.hasReadback(unit);
+      const errors = Object.values(unit.errors || {});
+      card.dataset.unitAvailable = String(readable && !errors.length);
+      this.note(unit.id, readable ? payload.source === 'persisted' ? '已停止 · 最后模型状态' : '实时模型状态'
+        : errors.length ? `状态不完整：${errors.join('; ')}` : '当前会话未返回 Unit 数据');
       const definition = this.definitions.get(unit.unit_id);
       card.querySelector('[data-unit-summary]')?.replaceChildren(summarizeReadback(unit, definition));
       const output = card.querySelector('[data-unit-values]');
@@ -978,7 +1049,9 @@ export async function createUnitPicker(container, {api, deviceId}) {
         const filter = () => {
           for (const {select, i2cOnly} of selects) fillSelect(select, i2cOnly);
           const matched = inventory.units.filter(matches);
-          results.textContent = `${matched.length} 个匹配 · ${matched.filter(ready).length} 个可运行${search.value.trim() ? ' · 已选 Unit 保留' : ''}`;
+          results.textContent = matched.length
+            ? `${matched.length} 个匹配 · ${matched.filter(ready).length} 个可运行${search.value.trim() ? ' · 已选 Unit 保留' : ''}`
+            : '没有匹配的 Unit。试试名称、型号或接口。';
         };
         search.addEventListener('input', filter);
         const makeSelect = (label, i2cOnly = false) => {
@@ -1018,16 +1091,17 @@ export async function createUnitPicker(container, {api, deviceId}) {
             values() { return Object.fromEntries([...controls].map(([field, input]) => [field, input.checked])); },
           };
         };
+        const portGrid = element('div', 'unit-picker-ports');
         for (const [index, port] of ports.entries()) {
-          const row = element('div', 'unit-picker-port');
-          row.append(element('label', 'field-label', port.label));
+          const row = element('section', 'unit-picker-port unit-port-group');
+          row.dataset.unitPort = port.id;
+          row.append(portHeading('h4', port.id, port.label, port.pins));
           const select = makeSelect(`Unit · ${port.label}`);
           if (index === 0) select.id = 'unitModelSelect';
           const selectedInfo = element('div', 'unit-picker-selection');
-          selectedInfo.hidden = true;
           const selectedDetails = disclosure('接口与支持边界');
           selectedDetails.hidden = true;
-          let describedUnit;
+          let describedUnit = null;
           const fixture = makeCreationFixture(select, port.label, () => update());
           const children = element('div', 'unit-hub-children');
           children.hidden = true;
@@ -1039,8 +1113,14 @@ export async function createUnitPicker(container, {api, deviceId}) {
             childFixtures.push(fixture);
             const labelNode = element('label', 'field-label', label);
             labelNode.append(child);
-            children.append(labelNode, fixture.node);
-            child.addEventListener('change', () => update());
+            const childInfo = element('div', 'unit-picker-selection');
+            children.append(labelNode, childInfo, fixture.node);
+            child.addEventListener('change', () => {
+              update();
+              const unit = inventory.units.find(unit => unit.id === child.value);
+              childInfo.replaceChildren();
+              if (unit) childInfo.append(unitIdentity(unit, port.pins, fixture.values(), '已选'));
+            });
             return child;
           });
           children.append(element('p', 'unit-note', 'HUB 的三个接口共享 I2C 总线；相同地址的设备不能同时连接。'));
@@ -1053,10 +1133,10 @@ export async function createUnitPicker(container, {api, deviceId}) {
               describedUnit = unit?.id;
               selectedInfo.replaceChildren();
               selectedDetails.replaceChildren(element('summary', '', '接口与支持边界'));
-              selectedInfo.hidden = selectedDetails.hidden = !unit;
+              selectedDetails.hidden = !unit;
               selectedDetails.open = false;
               if (unit) {
-                selectedInfo.append(element('span', 'unit-capability', '可运行'), element('span', 'unit-interface', (unit.interface?.bus || '').toUpperCase()));
+                selectedInfo.append(unitIdentity(unit, port.pins, fixture.values(), '已选'));
                 const body = element('div', 'unit-details-body');
                 for (const message of [...new Set([unit.runtime?.blocker, unit.protocol?.summary, ...(unit.limitations || [])].filter(Boolean))]) body.append(element('p', 'unit-note', message));
                 if (unit.official_docs && /^https?:\/\//.test(unit.official_docs)) {
@@ -1067,7 +1147,7 @@ export async function createUnitPicker(container, {api, deviceId}) {
                   body.append(link);
                 }
                 selectedDetails.append(body);
-              }
+              } else selectedInfo.append(element('p', 'unit-state-message', '未配置 Unit'));
             }
             const instance = `external${index + 1}`;
             const initial = fixture.values();
@@ -1081,16 +1161,20 @@ export async function createUnitPicker(container, {api, deviceId}) {
             ] : [];
           };
           select.addEventListener('change', update);
-          row.append(select, selectedInfo, fixture.node, children, selectedDetails);
-          container.append(row);
+          row.append(selectedInfo, select, fixture.node, children, selectedDetails);
+          update();
+          portGrid.append(row);
         }
         filter();
-        if (!ports.length) container.append(element('p', 'unit-note', '此设备暂无已确认接线的主机接口。'));
+        if (ports.length) container.append(portGrid);
+        else container.append(element('p', 'unit-state-message', '此设备暂无已确认接线的主机接口。'));
         this.readyDeviceId = id;
       } catch (error) {
         if (generation === this.generation) {
           this.loadError = error.message;
-          container.textContent = `Unit 目录读取失败：${error.message}`;
+          const message = element('p', 'unit-state-message', `Unit 目录读取失败：${error.message}`);
+          message.setAttribute('role', 'alert');
+          container.replaceChildren(message);
         }
       }
     },

@@ -54,42 +54,55 @@
         </div>
         <span class="catalog-count" id="catalogChip">正在读取设备…</span>
       </div>
-      <div class="public-message" id="errorBanner" role="alert" hidden></div>
-      <div class="public-message" id="launchNotice" role="status" hidden></div>
+      <div id="workbenchNotices">
+        <div class="public-message" id="errorBanner" role="alert" hidden></div>
+        <div class="public-message" id="launchNotice" role="status" hidden></div>
+      </div>
       <div class="workbench-grid">
         <details class="device-library surface" id="deviceLibrary" open>
-          <summary><span>选择设备</span><span class="library-total" id="deviceCount"></span></summary>
+          <summary id="deviceLibrarySummary">
+            <span>选择设备</span><strong id="deviceLibrarySelection" class="library-selection"></strong>
+            <span class="library-change">更换设备</span><span class="library-total" id="deviceCount"></span>
+          </summary>
           <div class="library-content">
-            <label class="sr-only" for="search">搜索设备名称、芯片或 SKU</label
+            <label class="sr-only" for="search">搜索设备名称、芯片、系列或 SKU</label
             ><input
               id="search"
               class="public-field device-search"
               type="search"
-              placeholder="搜索设备 / 芯片…"
+              placeholder="搜索设备、芯片或系列…"
               autocomplete="off"
             />
-            <div class="library-filter" role="group" aria-label="设备筛选">
-              <button type="button" data-device-filter="all" aria-pressed="true">全部</button
-              ><button type="button" data-device-filter="browser" aria-pressed="false">浏览器可运行</button>
-            </div>
-            <div class="device-group-tools">
-              <label for="deviceGrouping">分组</label>
-              <select class="public-field" id="deviceGrouping">
-                <option value="series">产品系列</option>
-                <option value="chip">芯片</option>
-                <option value="runtime">运行能力</option>
-                <option value="flat">名称 A–Z</option>
-              </select>
-              <div class="device-group-actions" id="deviceGroupActions">
-                <button type="button" id="expandDeviceGroups">全部展开</button>
-                <button type="button" id="collapseDeviceGroups">全部折叠</button>
+            <div class="library-controls">
+              <div class="library-filter" role="group" aria-label="设备筛选">
+                <button type="button" data-device-filter="all" aria-pressed="true">全部</button
+                ><button type="button" data-device-filter="browser" aria-pressed="false">浏览器可运行</button>
+              </div>
+              <div class="device-group-tools">
+                <label for="deviceGrouping">分组</label>
+                <select class="public-field" id="deviceGrouping">
+                  <option value="series">产品系列</option>
+                  <option value="chip">芯片</option>
+                  <option value="runtime">运行能力</option>
+                  <option value="flat">名称 A–Z</option>
+                </select>
               </div>
             </div>
-            <div class="device-group-jumps" id="deviceGroupJumps" role="group" aria-label="跳转到产品系列"></div>
+            <div class="device-recent" id="deviceRecent" role="group" aria-label="最近使用" hidden></div>
+            <div id="deviceCurrent" class="device-current" hidden></div>
+            <div class="device-group-chips" id="deviceGroupChips" role="group" aria-label="设备分组筛选" hidden></div>
+            <div class="device-group-select" id="deviceGroupSelectWrap" hidden>
+              <label for="deviceGroupSelect">筛选分组</label>
+              <select class="public-field" id="deviceGroupSelect" aria-controls="deviceNav"></select>
+            </div>
             <p class="sr-only" id="deviceResults" role="status"></p>
             <div id="deviceNav" class="device-list" aria-label="设备列表"></div>
           </div>
         </details>
+        <div class="mobile-run-notice" id="mobileRunNotice" hidden>
+          <span id="mobileRunNoticeText" role="status"></span>
+          <button type="button" class="text-button" id="mobileRunNoticeAction"></button>
+        </div>
         <section class="simulator-stage surface" aria-labelledby="stageTitle">
           <div id="embedToolbar" class="embed-toolbar" hidden>
             <button id="embedResetBtn" class="text-button" type="button" disabled>Reset</button>
@@ -138,6 +151,7 @@
             ><button type="button" class="text-button" id="pauseBtn" hidden>暂停</button
             ><button type="button" class="text-button" id="stopBtn" hidden>停止</button>
           </div>
+          <div id="stageNotices"></div>
           <div id="uiflowCloudStatus" class="uiflow-cloud-status" role="status" aria-live="polite" hidden></div>
           <p id="browserBootStatus" class="field-help" role="status" data-testid="browser-boot-status" hidden></p>
           <p id="actuatorStatus" class="console-content" role="status" aria-live="polite" hidden></p>
@@ -648,18 +662,24 @@ print("Hello, UIFlow!")
             <p>会话使用独立的虚拟接入点，支持 DHCP 和 DNS。符合条件的官方 UIFlow2 固件可访问指定云端地址。</p>
           </div>
           <div id="unitAssemblyPanel"></div>
-          <form id="chainPanel" hidden>
-            <label for="chainAccessory">Chain Captain · UART</label>
-            <select id="chainAccessory">
+          <form class="unit-port-group chain-panel" id="chainPanel" aria-labelledby="chainHeading" data-unit-bus="uart" hidden>
+            <h3 class="unit-port-heading" id="chainHeading">
+              <span class="unit-port-mark" aria-hidden="true"></span><strong>Chain Captain</strong>
+              <small class="unit-connection-status">UART</small>
+            </h3>
+            <label class="public-label" for="chainAccessory">配件</label>
+            <select class="public-field" id="chainAccessory">
               <option value="encoder">Chain Encoder</option>
               <option value="joystick">Chain Joystick</option>
               <option value="key">Chain Key</option>
               <option value="angle">Chain Angle</option>
               <option value="tof">Chain ToF</option>
             </select>
-            <div id="chainFields"></div>
-            <button type="submit" id="chainSend" disabled>发送配件输入</button>
-            <output id="chainStatus" aria-live="polite"></output>
+            <p class="unit-state-message" id="chainInputNote">此面板无法读取配件状态。数值仅用于发送输入。</p>
+            <div class="chain-fields" id="chainFields" role="group" aria-label="配件输入" aria-describedby="chainInputNote"></div>
+            <p class="unit-state-message" id="chainUnavailable">启动 Chain Captain 固件后可发送配件输入。</p>
+            <button type="submit" class="secondary-button" id="chainSend" disabled>发送配件输入</button>
+            <output class="unit-state-message" id="chainStatus" aria-live="polite"></output>
           </form>
           <button class="share-button" id="shareBtn" type="button">
             <span aria-hidden="true">↗</span> 复制分享链接

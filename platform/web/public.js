@@ -91,6 +91,7 @@ const state = {
   serial: '',
   serialBytes: 0,
   browserUnavailableReason: '',
+  browserServiceFallback: false,
   deviceFilter: 'all',
   unitFilter: 'all',
   selectedUnit: null,
@@ -150,14 +151,19 @@ function cc1101Available(profile,workbench,role) {
   return radioExampleAvailable(profile,'cc1101')
     && supportsQemuCc1101Workbench(workbench)&&cc1101Source(role);
 }
-function message(id, text = '') {
-  $(id).textContent = text;
-  $(id).hidden = !text;
+function message(id, text = '', {stage = false} = {}) {
+  const output = $(id);
+  if (id === 'errorBanner' || id === 'launchNotice') {
+    const host = $(stage && !state.embedMode ? 'stageNotices' : 'workbenchNotices');
+    if (output.parentElement !== host) host.append(output);
+  }
+  output.textContent = text;
+  output.hidden = !text;
 }
-function error(error) {
+function error(error, placement) {
   if (error?.name === 'AbortError') return;
   const detail = error?.message || String(error);
-  message('errorBanner', detail);
+  message('errorBanner', detail, placement);
   reportEmbedStatus('error', detail);
 }
 function browserProfile(id, engine = state.config.browser_runtime_engine) {
@@ -817,7 +823,7 @@ function connectBrowserRadioPair(){
   }
 }
 function status(status, detail, session = state.run?.controller?.current) {
-  $('chainSend').disabled = !chainSession();
+  updateChainControls();
   const labels = {
     loading: '正在加载固件',
     booting: '设备启动中',
@@ -1070,11 +1076,17 @@ function chainSession() {
   return session?.device_id === 'chain-captain' && session.runtime === 'esp32sim' &&
     session.state === 'running';
 }
+function updateChainControls() {
+  const ready = chainSession();
+  $('chainSend').disabled = !ready;
+  $('chainUnavailable').hidden = ready;
+}
 function renderChainFields() {
+  const labels = {count: '计数', delta: '增量', button: '按键', x: 'X', y: 'Y', value: '数值', mm: '距离（mm）'};
   const fields = Object.entries(CHAIN_INPUT_FIELDS[$('chainAccessory').value]);
   $('chainFields').replaceChildren(...fields.map(([name, [min, max]]) => {
-    const label = node('label', 'field-label', name);
-    const input = node('input', 'field');
+    const label = node('label', 'public-label', labels[name] || name);
+    const input = node('input', 'public-field');
     Object.assign(input, {name, type: 'number', min, max, step: 1, value: 0, required: true});
     label.append(input);
     return label;
@@ -1082,7 +1094,7 @@ function renderChainFields() {
 }
 function updateCapability() {
   $('chainPanel').hidden = state.selected?.id !== 'chain-captain';
-  $('chainSend').disabled = !chainSession();
+  updateChainControls();
   const device = state.selected,
     mode = $('runtimeMode').value,
     selectedLane = lane(),
@@ -1220,48 +1232,68 @@ try {
 } catch {}
 const validGroups = [...deviceGrouping.options].map(option => option.value);
 deviceGrouping.value = validGroups.includes(pickerPreferences.mode) ? pickerPreferences.mode : 'series';
-const collapsedGroups = new Set(Array.isArray(pickerPreferences.collapsed) ? pickerPreferences.collapsed : []);
-let recentDevices = Array.isArray(pickerPreferences.recent) ? pickerPreferences.recent.slice(0, 5) : [];
-let searchCollapsedGroups = new Set();
+let recentDevices = Array.isArray(pickerPreferences.recent)
+  ? [...new Set(pickerPreferences.recent.filter(id => typeof id === 'string'))].slice(0, 5) : [];
+let activeDeviceGroup = '';
+let deviceThumbnails = {};
 
 function saveDevicePicker() {
   try {
     localStorage.setItem(devicePickerStorageKey, JSON.stringify({
       mode: deviceGrouping.value,
-      collapsed: [...collapsedGroups],
       recent: recentDevices,
     }));
   } catch {}
 }
 
-function rememberDevice(id) {
-  recentDevices = [id, ...recentDevices.filter(recent => recent !== id)].slice(0, 5);
+function chooseDevice(device) {
+  recentDevices = [device.id, ...recentDevices.filter(id => id !== device.id)].slice(0, 5);
   saveDevicePicker();
+  if (state.followBrowserDefaults && defaultBrowserEngine(device.id) !== state.config.browser_runtime_engine) {
+    const url = new URL(location.href);
+    url.searchParams.set('device', device.id);
+    for (const key of ['firmware', 'sha256', 'autostart']) url.searchParams.delete(key);
+    location.assign(url);
+  } else void selectDevice(device.id, {fromPicker: true}).catch(error);
 }
 
-function renderDeviceChoice(device) {
-  const item = node('button', 'device-choice');
-  const runtimeLabel = deviceRuntimeLabel(device);
+function renderDeviceChoice(device, compact = false) {
+  const item = node('button', compact ? 'device-recent-choice' : 'device-choice');
   item.type = 'button';
   item.dataset.deviceId = device.id;
   item.setAttribute('aria-pressed', String(state.selected?.id === device.id));
-  item.append(node('strong', '', device.name));
-  item.append(
-    node(
-      'small',
-      deviceBrowserAvailability(device) ? 'browser-marker' : '',
-      `${[device.sku, device.group_label || device.hardware?.soc, runtimeLabel].filter(Boolean).join(' · ')}`,
-    ),
-  );
-  item.addEventListener('click', () => {
-    rememberDevice(device.id);
-    if (state.followBrowserDefaults && defaultBrowserEngine(device.id) !== state.config.browser_runtime_engine) {
-      const url = new URL(location.href);
-      url.searchParams.set('device',device.id);
-      for (const key of ['firmware','sha256','autostart']) url.searchParams.delete(key);
-      location.assign(url);
-    } else void selectDevice(device.id).catch(error);
-  });
+  item.addEventListener('click', () => chooseDevice(device));
+  if (compact) {
+    item.textContent = device.name;
+    return item;
+  }
+
+  const media = node('span', 'device-choice-media');
+  media.setAttribute('aria-hidden', 'true');
+  const icon = node('span', 'device-choice-icon');
+  media.append(icon);
+  if (Object.hasOwn(deviceThumbnails, device.id)) {
+    const img = node('img');
+    img.alt = '';
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    img.addEventListener('load', () => {
+      icon.hidden = true;
+      img.classList.add('is-loaded');
+    }, {once: true});
+    img.src = assetUrl(`platform/web/assets/device-thumbnails/${device.id}.webp`);
+    media.append(img);
+  }
+
+  const info = node('span', 'device-choice-info');
+  info.append(node('strong', '', device.name), node('small', '', device.hardware?.soc || device.group_label));
+  const badges = node('span', 'device-choice-badges');
+  badges.append(node('span', '', deviceRuntimeLabel(device)));
+  if (device.uiflow2?.supported === true) badges.append(node('span', '', 'UIFlow2'));
+  if (state.serviceDevices.some(row => row.device_id === device.id && row.creatable && row.features?.network === true))
+    badges.append(node('span', '', '联网'));
+  info.append(badges);
+  item.append(media, info);
   return item;
 }
 
@@ -1288,90 +1320,101 @@ function deviceGroups(devices, mode) {
     : order.indexOf(a.key) - order.indexOf(b.key));
 }
 
-function renderDevices() {
-  const query = $('search').value.trim().toLowerCase();
-  const filtered = state.devices.filter(
-    (d) =>
-      `${d.name} ${d.id} ${d.sku || ''} ${d.hardware?.soc || d.group_label || ''} ${state.series[d.series] || state.series.other}`.toLowerCase().includes(query) &&
-      (state.deviceFilter !== 'browser' || deviceBrowserAvailability(d)),
-  );
+function renderDevices({resetScroll = false} = {}) {
+  const terms = $('search').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const filtered = state.devices.filter(device => {
+    const series = state.series[device.series] || state.series.other;
+    const text = [
+      device.name, device.id, device.sku, device.hardware?.soc, device.group, device.group_label, device.series, series,
+    ].filter(Boolean).join(' ').toLowerCase();
+    return terms.every(term => text.includes(term)) && (state.deviceFilter !== 'browser' || deviceBrowserAvailability(device));
+  });
   const nav = $('deviceNav');
-  const jumps = $('deviceGroupJumps');
-  const focusedId = nav.contains(document.activeElement) && document.activeElement.dataset.deviceId;
+  const chips = $('deviceGroupChips');
+  const groupSelect = $('deviceGroupSelect');
+  const current = $('deviceCurrent');
+  const recent = $('deviceRecent');
+  const listScroll = nav.scrollTop;
+  const focus = document.activeElement;
+  const focusRegion = [nav, chips, current, recent].find(region => region.contains(focus));
   const mode = deviceGrouping.value;
-  const collapsed = query ? searchCollapsedGroups : collapsedGroups;
   const groups = mode === 'flat' ? [] : deviceGroups(filtered, mode);
-  const recent = recentDevices.map(id => filtered.find(device => device.id === id)).filter(Boolean);
+  const group = groups.find(group => group.key === activeDeviceGroup);
+  const visible = (group?.devices || filtered).slice().sort((a, b) =>
+    Number(b.id === state.selected?.id) - Number(a.id === state.selected?.id) ||
+    a.name.localeCompare(b.name, 'en', {numeric: true}));
+  const pinned = state.devices.find(device => device.id === state.selected?.id && !visible.includes(device));
+  $('deviceLibrarySelection').textContent = state.selected?.name || '';
+
+  current.replaceChildren();
+  current.hidden = !pinned;
+  if (pinned) current.append(node('p', '', '当前设备'), renderDeviceChoice(pinned));
+
+  const recentRows = recentDevices.map(id => state.devices.find(device => device.id === id)).filter(Boolean);
+  recent.replaceChildren();
+  recent.hidden = !recentRows.length;
+  if (recentRows.length) recent.append(node('span', '', '最近使用'), ...recentRows.map(device => renderDeviceChoice(device, true)));
+
+  chips.replaceChildren();
+  chips.hidden = !groups.length;
+  $('deviceGroupSelectWrap').hidden = !groups.length;
+  groupSelect.replaceChildren();
+  const allGroupsLabel = {series: '全部系列', chip: '全部芯片', runtime: '全部运行能力'}[mode];
+  const focusedGroup = focusRegion === chips && !resetScroll ? focus.dataset.deviceGroup : undefined;
+  const tabGroup = focusedGroup === '' || groups.some(group => group.key === focusedGroup)
+    ? focusedGroup : group?.key || '';
+  if (groups.length) for (const {key, label} of [{key: '', label: allGroupsLabel}, ...groups]) {
+    const chip = node('button', '', label);
+    const selected = key === (group?.key || '');
+    chip.type = 'button';
+    chip.dataset.deviceGroup = key;
+    chip.setAttribute('aria-controls', nav.id);
+    chip.setAttribute('aria-pressed', String(selected));
+    chip.tabIndex = key === tabGroup ? 0 : -1;
+    chip.addEventListener('click', () => filterDeviceGroup(key));
+    chips.append(chip);
+    groupSelect.add(new Option(label, key, false, selected));
+  }
+
   nav.replaceChildren();
-  jumps.replaceChildren();
-  const toggles = [];
-
-  function appendGroup(key, label, devices) {
-    const section = node('section', 'device-series');
-    section.dataset.deviceGroup = key;
-    const heading = node('h3', 'device-series-title');
-    const toggle = node('button', 'device-group-toggle', `${label} (${devices.length})`);
-    toggle.type = 'button';
+  if (visible.length) {
     const items = node('div', 'device-group-items');
-    items.id = `device-group-items-${toggles.length}`;
-    toggle.setAttribute('aria-controls', items.id);
-    items.append(...devices.map(renderDeviceChoice));
-    heading.append(toggle);
-    section.append(heading, items);
-    nav.append(section);
-
-    function setExpanded(expanded) {
-      if (expanded) collapsed.delete(key);
-      else collapsed.add(key);
-      items.hidden = !expanded;
-      toggle.setAttribute('aria-expanded', String(expanded));
-    }
-    setExpanded(!collapsed.has(key));
-    toggles.push(setExpanded);
-    toggle.addEventListener('click', () => {
-      setExpanded(items.hidden);
-      if (!query) saveDevicePicker();
-    });
-    return toggle;
-  }
-
-  if (recent.length) appendGroup('recent', '最近使用', recent);
-  for (const group of groups) {
-    const toggle = appendGroup(`${mode}:${group.key}`, group.label, group.devices);
-    if (mode !== 'series') continue;
-    const jump = node('button', '', group.label);
-    jump.type = 'button';
-    jump.addEventListener('click', () => {
-      if (toggle.getAttribute('aria-expanded') === 'false') toggle.click();
-      toggle.focus({preventScroll: true});
-      toggle.scrollIntoView({block: 'nearest', inline: 'nearest'});
-    });
-    jumps.append(jump);
-  }
-  if (mode === 'flat' && filtered.length) {
-    const items = node('div', 'device-group-items');
-    items.append(...filtered.sort((a, b) => a.name.localeCompare(b.name, 'en', {numeric: true})).map(renderDeviceChoice));
+    items.append(...visible.map(device => renderDeviceChoice(device)));
     nav.append(items);
+  } else nav.append(node('p', 'empty-list', '没有匹配设备。试试产品名、芯片或系列。'));
+
+  nav.scrollTop = resetScroll ? 0 : listScroll;
+  $('deviceResults').textContent = `${group ? group.label + ' · ' : ''}${visible.length} 个匹配设备`;
+  if (focusRegion) {
+    const replacement = [...focusRegion.querySelectorAll('button')].find(button =>
+      focusRegion === chips ? button.dataset.deviceGroup === focus.dataset.deviceGroup
+        : button.dataset.deviceId === focus.dataset.deviceId);
+    (replacement || (focusRegion === current ? nav.querySelector('[aria-pressed="true"]') : null) || $('search'))
+      .focus({preventScroll: true});
   }
-  for (const [id, expanded] of [['expandDeviceGroups', true], ['collapseDeviceGroups', false]]) {
-    $(id).onclick = () => {
-      toggles.forEach(setExpanded => setExpanded(expanded));
-      if (!query) saveDevicePicker();
-    };
-  }
-  $('deviceGroupActions').hidden = !toggles.length;
-  jumps.hidden = !jumps.childElementCount;
-  if (!filtered.length) nav.append(node('p', 'empty-list', '没有匹配设备。试试产品名或 SKU。'));
-  $('deviceResults').textContent = `${filtered.length} 个匹配设备`;
-  if (focusedId) [...nav.querySelectorAll('.device-choice')].find(button =>
-    button.dataset.deviceId === focusedId && !button.closest('[hidden]'))?.focus({preventScroll: true});
 }
-deviceGrouping.addEventListener('change', () => {
-  saveDevicePicker();
-  renderDevices();
+function filterDeviceGroup(key) {
+  activeDeviceGroup = key;
+  renderDevices({resetScroll: true});
+}
+
+$('deviceGroupSelect').addEventListener('change', event => filterDeviceGroup(event.currentTarget.value));
+$('deviceGroupChips').addEventListener('keydown', event => {
+  const chips = [...event.currentTarget.querySelectorAll('button')];
+  const index = chips.indexOf(event.target);
+  const delta = {ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1}[event.key];
+  if (index < 0 || !delta && !['Home', 'End'].includes(event.key)) return;
+  event.preventDefault();
+  const next = event.key === 'Home' ? 0 : event.key === 'End' ? chips.length - 1
+    : (index + delta + chips.length) % chips.length;
+  chips[index].tabIndex = -1;
+  chips[next].tabIndex = 0;
+  chips[next].focus();
 });
-$('search').addEventListener('input', () => {
-  searchCollapsedGroups.clear();
+deviceGrouping.addEventListener('change', () => {
+  activeDeviceGroup = '';
+  saveDevicePicker();
+  renderDevices({resetScroll: true});
 });
 function renderDetails() {
   const device = state.selected,
@@ -1565,7 +1608,7 @@ function normalizeDevice(device) {
     },
   };
 }
-async function selectDevice(id, {openGeneration} = {}) {
+async function selectDevice(id, {openGeneration, fromPicker = false} = {}) {
   if(openGeneration===undefined)state.openGeneration++;
   else if(openGeneration!==state.openGeneration)return;
   const selection = ++state.selection,
@@ -1591,7 +1634,17 @@ async function selectDevice(id, {openGeneration} = {}) {
   state.selected = row;
   if (id === 'chain-captain') renderChainFields();
   updateReferenceDefault();
-  renderDevices();
+  renderDevices({resetScroll: true});
+  if (globalThis.matchMedia?.('(max-width: 800px)')?.matches) {
+    $('deviceLibrary').open = false;
+    if (fromPicker) {
+      const summary = $('deviceLibrarySummary');
+      summary.focus({preventScroll: true});
+      const bounds = summary.getBoundingClientRect();
+      if (bounds.top < 0 || bounds.bottom > window.innerHeight)
+        summary.scrollIntoView({block: 'nearest'});
+    }
+  }
   $('stageTitle').textContent = row.name;
   $('stageSub').textContent = `${row.sku || ''} · ${row.hardware?.soc || row.group_label || 'M5STACK DEVICE'}`;
   state.shell?.dispose();
@@ -1665,7 +1718,6 @@ async function selectDevice(id, {openGeneration} = {}) {
     browserProfile(id) ? '选择固件后即可开始' : row.visual_only ? '此型号目前仅有视觉模型' : '尚未运行固件',
   );
   $('deviceMount').dataset.deviceId = id;
-  if (matchMedia('(max-width: 800px)').matches) $('deviceLibrary').open = false;
   updateCapability();
   renderUnits();
   if (state.service) await loadServiceUnits(selection);
@@ -1813,6 +1865,7 @@ async function deliverEncoderInput(event) {
 async function stopRun() {
   if (state.stopping) return state.stopping;
   const generation = ++state.runGeneration;
+  state.browserServiceFallback = false;
   message('browserAudioStatus');
   const abort = state.abort;
   state.abort = null;
@@ -1920,13 +1973,21 @@ function nativeFallbackNotice() {
 function refreshNativeRecoveryNotice() {
   if (!state.nativeRecoveryNotice || $('launchNotice').textContent !== state.nativeRecoveryNotice) return;
   state.nativeRecoveryNotice = nativeFallbackNotice();
-  message('launchNotice', state.nativeRecoveryNotice);
+  message('launchNotice', state.nativeRecoveryNotice, {stage: true});
 }
 function updateNativeRecoveryControls() {
   const pending = pendingNative();
   $('stopBtn').hidden = !state.run && !pending && !(state.embedMode && state.busy);
   $('stopBtn').textContent = state.embedMode ? state.embedLabels.stop
     : state.stopUnconfirmed || (!state.run && pending) ? '重试停止' : state.run?.owned===false ? '停止查看' : '停止';
+  const retry = (state.stopUnconfirmed && state.run?.kind === 'service') || (!!pending && state.run?.recovery?.key !== pending.key);
+  const notice = $('mobileRunNotice'), action = $('mobileRunNoticeAction');
+  const text = retry ? '上次原生会话可能仍在运行' : state.browserServiceFallback ? '已改用浏览器运行' : '';
+  notice.hidden = state.embedMode || !text;
+  notice.dataset.recovery = String(retry);
+  if ($('mobileRunNoticeText').textContent !== text) $('mobileRunNoticeText').textContent = text;
+  action.textContent = retry ? '重试停止' : '停止';
+  action.disabled = retry && (state.busy || (!!pending && state.recoveringNative.has(pendingNativeKey(pending))));
 }
 function updateNativeRecoveryStage() {
   if (state.run || state.busy) return;
@@ -1982,7 +2043,7 @@ async function recoverReloadedNative(url = recoveryServiceUrl()) {
       if (visible() && pendingNative(url)) {
         $('serviceConnection').open = true;
         status('stop_pending', '请连接原服务后重试停止。');
-        error(new Error(`上次原生会话未确认停止：${cause.message.replace(/[。.]$/, '')}。`, {cause}));
+        error(new Error(`上次原生会话未确认停止：${cause.message.replace(/[。.]$/, '')}。`, {cause}), {stage: true});
       }
     } finally {
       state.recoveringNative.delete(key);
@@ -1990,6 +2051,7 @@ async function recoverReloadedNative(url = recoveryServiceUrl()) {
     }
   });
   state.recoveringNative.set(key, operation);
+  updateNativeRecoveryControls();
   return operation;
 }
 async function firmware(signal, runGeneration) {
@@ -2196,7 +2258,7 @@ async function startRun(audio) {
   if(assembly?.valid===false){error(new Error(assembly.issues?.[0]?.message||'请先调整 Unit 连线。'));updateCapability();return;}
   let kind = lane();
   state.nativeRecoveryNotice = kind === 'browser' ? nativeFallbackNotice() : '';
-  if (state.nativeRecoveryNotice) message('launchNotice', state.nativeRecoveryNotice);
+  if (state.nativeRecoveryNotice) message('launchNotice', state.nativeRecoveryNotice, {stage: true});
   if (kind === 'browser' && missingBrowserFirmware()) {
     updateCapability();
     return;
@@ -2269,8 +2331,10 @@ async function startRun(audio) {
       if ($('runtimeMode').value !== 'auto' || lane() !== 'browser' || !sameFirmware || missingBrowserFirmware()) throw cause;
       kind = 'browser';
       setBrowserModelsPaused(true);
+      state.browserServiceFallback = true;
       state.nativeRecoveryNotice = nativeFallbackNotice();
-      message('launchNotice', state.nativeRecoveryNotice || '设备服务不可达，已改用浏览器运行（无服务端联网）。');
+      message('launchNotice', state.nativeRecoveryNotice || '设备服务不可达，已改用浏览器运行（无服务端联网）。', {stage: true});
+      updateNativeRecoveryControls();
       loaded ??= await firmware(abort.signal, generation);
     }
     if (!current()) return;
@@ -2439,7 +2503,7 @@ async function startRun(audio) {
         }
         state.nativeRecoveryOwners.set(pending.key, release);
         run.recovery = pending;
-        if (storage === 'history') message('launchNotice', '会话存储不可用。刷新后将从本页历史恢复，重新连接服务后可确认租约。');
+        if (storage === 'history') message('launchNotice', '会话存储不可用。刷新后将从本页历史恢复，重新连接服务后可确认租约。', {stage: true});
       }
       run.controller = new PublicSessionController({
         ...callbacks,
@@ -2479,7 +2543,7 @@ async function startRun(audio) {
           || run.python?.createIntent?.uncertain || (unavailable && run.controller.current))) {
         state.stopUnconfirmed = true;
         status('stop_pending', '会话分配或停止状态未确认，请恢复服务后重试停止');
-        error(new Error(`原生会话状态未确认。请恢复服务后点击「重试停止」：${cause.message}`, {cause}));
+        error(new Error(`原生会话状态未确认。请恢复服务后点击「重试停止」：${cause.message}`, {cause}), {stage: true});
         return;
       }
       if (run?.controller && state.run === run) {
@@ -2608,7 +2672,11 @@ async function loadServiceUnits(selection) {
     if (isServiceUnavailable(cause)) {
       invalidateService(service);
       updateCapability();
-    } else message('serviceStatus', `服务已连接，Unit 目录读取失败：${cause.message}`);
+      return;
+    }
+    const detail = `服务已连接，Unit 目录读取失败：${cause.message}`;
+    message('serviceStatus', detail);
+    state.picker?.reportError(new Error(detail));
   }
 }
 async function refreshServiceSessions() {
@@ -2905,12 +2973,14 @@ async function init() {
   for (const item of document.querySelectorAll('[data-site-link]')) item.href = assetUrl(item.dataset.siteLink, root);
   updateServiceLinks();
   for (const item of document.querySelectorAll('[data-asset]')) item.src = assetUrl(item.dataset.asset, root);
-  const [catalog, visual, browser, config] = await Promise.all([
+  const [catalog, visual, browser, config, thumbnails] = await Promise.all([
     json(assetUrl('devices/catalog.json')),
     json(assetUrl('platform/web/vendor/m5stack-models/catalog/products.json')),
     json(assetUrl('platform/web/browser-profiles.json'), {devices: []}),
     json(assetUrl('platform/web/site-config.json'), {}),
+    json(assetUrl('platform/web/assets/device-thumbnails/manifest.json'), {images: {}}),
   ]);
+  deviceThumbnails = thumbnails.images;
   const engines = $('browserEngine');
   const mixed = config.browser_qemu_available && config.browser_esp32sim_profiles?.length;
   if (mixed) {
@@ -2989,9 +3059,9 @@ async function init() {
   state.inventory=state.localUnitInventory;
   state.picker=await createPublicUnitAssembly($('unitAssemblyPanel'),{deviceId:'cores3',catalog:state.localUnitInventory,
     onChange:()=>updateCapability(),onError:error});
-  $('deviceCount').textContent = state.devices.length;
+  $('deviceCount').textContent = `${state.devices.length} 个设备及模型`;
   $('unitCount').textContent = `${state.units.length} 个 Unit 模型`;
-  $('catalogChip').textContent = `${state.devices.length} DEVICES / ${state.units.length} UNITS`;
+  $('catalogChip').textContent = `${state.devices.length} 个设备及模型 / ${state.units.length} 个 Unit 模型`;
   let launch;
   if (!params.has('device')) params.set('device', config.browser_esp32sim_profiles?.[0] === 'papers3' ? 'stopwatch' : 'cores3');
   try {
@@ -3069,14 +3139,17 @@ function renderBrowserHistory() {
   $('browserHistory').hidden = rows.length === 0;
   $('browserHistoryText').textContent = rows.map(row=>`${row.stopped_at} · ${row.receipt.deviceId||'cores3'} · ${row.receipt.firmwareSha256.slice(0,12)} · ${row.cleanup.gracefulExit ? '正常退出' : '已释放浏览器容器'}`).join('\n');
 }
-$('search').addEventListener('input', renderDevices);
+$('search').addEventListener('input', () => {
+  activeDeviceGroup = '';
+  renderDevices({resetScroll: true});
+});
 $('unitSearch').addEventListener('input', renderUnits);
 for (const button of document.querySelectorAll('[data-device-filter]'))
   button.addEventListener('click', () => {
     state.deviceFilter = button.dataset.deviceFilter;
     for (const b of document.querySelectorAll('[data-device-filter]'))
       b.setAttribute('aria-pressed', String(b === button));
-    renderDevices();
+    renderDevices({resetScroll: true});
   });
 for (const button of document.querySelectorAll('[data-unit-filter]'))
   button.addEventListener('click', () => {
@@ -3115,6 +3188,12 @@ $('startBtn').addEventListener('click', () => {
   });
 });
 $('stopBtn').addEventListener('click', () => void (pendingNative() && !state.run ? recoverReloadedNative() : stopRun()).catch(error));
+$('mobileRunNoticeAction').addEventListener('click', () => {
+  const pending = pendingNative();
+  const stop = pending && state.run?.recovery?.key !== pending.key && !(state.stopUnconfirmed && state.run?.kind === 'service')
+    ? recoverReloadedNative() : stopRun();
+  void stop.catch(error);
+});
 $('serviceUrl').addEventListener('input', () => {
   if (!state.service && !pendingNative()) message('errorBanner');
   updateCapability();

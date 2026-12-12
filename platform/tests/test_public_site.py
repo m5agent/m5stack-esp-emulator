@@ -16,6 +16,27 @@ import build_public_site as public
 
 
 class PublicSiteTests(unittest.TestCase):
+    def test_device_thumbnails_are_exported_with_bounded_verified_bytes(self):
+        directory = "platform/web/assets/device-thumbnails"
+        assets = public.export_sources(public.ROOT)
+        manifest = json.loads(assets[f"{directory}/manifest.json"].read_bytes())
+        model_manifest = json.loads(
+            (public.ROOT / "platform/web/vendor/m5stack-models/vendor-manifest.json").read_bytes()
+        )
+        self.assertEqual(manifest["model_commit"], model_manifest["source_commit"])
+        self.assertTrue({"atom-echo", "atom-lite", "atom-matrix"} <= manifest["images"].keys())
+        total = 0
+        for device, item in manifest["images"].items():
+            with self.subTest(device=device):
+                data = assets[f"{directory}/{device}.webp"].read_bytes()
+                self.assertEqual(data[8:12], b"WEBP")
+                self.assertEqual(len(data), item["bytes"])
+                self.assertLessEqual(len(data), 20 * 1024)
+                self.assertEqual(hashlib.sha256(data).hexdigest(), item["sha256"])
+                self.assertTrue((public.ROOT / item["path"]).is_file())
+                total += len(data)
+        self.assertLessEqual(total, 1024 * 1024)
+
     def test_esp32sim_worker_pins_match_bootstrap(self):
         from bootstrap_browser_runtime import SOURCE_COMMIT, LEGACY_SOURCE_COMMIT
 

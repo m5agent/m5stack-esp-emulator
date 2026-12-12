@@ -161,7 +161,7 @@ async function testEmbeddingIsolation() {
     assert.equal(await page.evaluate(() => crossOriginIsolated), false);
     const workbench = page.frameLocator('iframe[title="Workbench"]');
     for (const device of ['cores3', 'cardputer-adv']) {
-      if (device !== 'cores3') await workbench.locator(`#deviceNav :not([data-device-group="recent"]) > .device-group-items > button[data-device-id="${device}"]`).click();
+      if (device !== 'cores3') await workbench.locator(`#deviceNav .device-choice[data-device-id="${device}"]`).click();
       await workbench.locator(`#deviceMount[data-device-id="${device}"]`).waitFor();
       assert.ok(await workbench.locator('body').evaluate(() => !crossOriginIsolated && !!navigator.serviceWorker.controller));
       assert.ok(await workbench.locator('#startBtn').isDisabled());
@@ -183,7 +183,7 @@ async function testWorkbench() {
     && window.__publicWorkbenchProbe?.picker?.deviceId === id, id);
   const selectDevice = async id => {
     await page.locator('#deviceLibrary').evaluate(node => node.open = true);
-    await page.locator(`#deviceNav :not([data-device-group="recent"]) > .device-group-items > button[data-device-id="${id}"]`).click(); await modelReady(id);
+    await page.locator(`#deviceNav .device-choice[data-device-id="${id}"]`).click(); await modelReady(id);
   };
   const unitReady = async id => page.waitForFunction(id => document.querySelector('#unitModelMount')?.dataset.unitId === id
     && window.__publicWorkbenchProbe?.unitShell?.device.id === id
@@ -204,6 +204,60 @@ async function testWorkbench() {
     assert.equal(await page.locator('#pythonSource').isDisabled(), false, 'source remains an editable local draft');
     assert.match(await page.locator('#serviceTokenHelp').textContent(), /本机同源连接无需 Token.*服务已配置 Token.*远程连接/);
     assert.equal(await page.locator('#serviceToken').getAttribute('aria-describedby'), 'serviceTokenHelp');
+  });
+  await test('device-series-filters-in-place-and-search-finds-devices-across-series', async () => {
+    const all = page.locator('#deviceGroupChips [data-device-group=""]');
+    const chip = page.locator('#deviceGroupChips [data-device-group="cardputer"]');
+    await all.focus();
+    for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight');
+    assert.equal(await chip.evaluate(el => document.activeElement === el), true);
+    await page.keyboard.press('Enter');
+    assert.equal(await chip.getAttribute('aria-pressed'), 'true');
+    assert.equal(await chip.evaluate(el => document.activeElement === el), true);
+    assert.equal(await page.locator('#deviceNav [data-device-id="cores3"]').count(), 0);
+    assert.equal(await page.locator('#deviceCurrent [data-device-id="cores3"]').getAttribute('aria-pressed'), 'true');
+    const result = page.locator('#deviceNav .device-choice').first();
+    await page.keyboard.press('Tab');
+    assert.equal(await result.evaluate(el => document.activeElement === el), true);
+    assert.equal(await result.evaluate(el => {
+      const card = el.getBoundingClientRect(), list = el.closest('#deviceNav').getBoundingClientRect();
+      return card.top >= list.top && card.bottom <= Math.min(list.bottom, innerHeight);
+    }), true);
+    await page.locator('#search').fill('ESP32-S3 Core');
+    assert.ok(await page.locator('#deviceNav [data-device-id="cores3"]').isVisible());
+    assert.equal(await page.locator('#deviceNav [data-device-id="cardputer-adv"]').count(), 0);
+    await page.locator('#search').clear();
+  });
+  await test('phone-series-selection-with-five-recent-devices-resets-only-the-result-list', async () => {
+    const phone = await browser.newPage({viewport: {width: 390, height: 844}, hasTouch: true});
+    try {
+      await phone.addInitScript(() => {
+        localStorage.setItem('m5stack-device-picker-v1', JSON.stringify({
+          mode: 'series',
+          recent: ['atoms3r-cam-ai-chatbot', 'atoms3r-m12-volcengine-kit', 'atoms3r-ai-chatbot', 'cardputer-adv', 'chain-captain'],
+        }));
+      });
+      await phone.goto(`${base}/showcase/?device=cores3&mode=model&autostart=0`);
+      await phone.locator('#deviceMount[data-device-id="cores3"]').waitFor();
+      await phone.locator('#deviceLibrarySummary').click();
+      assert.equal(await phone.locator('#deviceRecent button').count(), 5);
+      const list = phone.locator('#deviceNav');
+      const listScroll = await list.evaluate(el => {
+        el.scrollTop = 172;
+        return el.scrollTop;
+      });
+      assert.ok(listScroll > 0);
+      const scrollY = await phone.evaluate(() => { window.scrollTo(0, 0); return window.scrollY; });
+      await phone.locator('#deviceGroupSelect').selectOption('other');
+      assert.equal(await list.evaluate(el => el.scrollTop), 0);
+      assert.equal(await phone.evaluate(() => window.scrollY), scrollY);
+      const media = await list.locator('.device-choice-media').first().boundingBox();
+      assert.equal(media.width, 56);
+      assert.equal(media.height, 56);
+      assert.ok(await list.locator('.device-choice').first().evaluate(el => el.getBoundingClientRect().bottom <= innerHeight));
+    } finally {
+      await phone.close();
+    }
   });
   await test('one-page-navigation-never-opens-a-separate-console', async () => {
     const targets = ['#pythonHeading', '#unitAssemblyPanel', '#serviceSessions', '#firmwareHeading'];
@@ -230,7 +284,11 @@ async function testWorkbench() {
       && window.__publicWorkbenchProbe.shell.model.port('grove').module?.meta.id === 'm5stack.unit.button.grove');
     assert.equal(await page.locator('#deviceMount canvas').count(), 1);
     assert.equal(await page.locator('#unitModelSelect').inputValue(), 'button');
-    assert.match(await page.locator('.public-unit-assembly > p[role="status"]').textContent(), /草稿.*另行确认/);
+    const port = page.locator('#unitAssemblyPanel [data-unit-port="port-a"]');
+    assert.match(await port.locator('.unit-port-heading').textContent(), /PORT\.A/);
+    assert.match(await port.locator('.unit-interface').textContent(), /GPIO/);
+    assert.equal(await port.locator('.unit-connection-status').textContent(), '接线草稿');
+    assert.match(await page.locator('.public-unit-assembly .unit-wiring-editor > p[role="status"]').textContent(), /草稿.*另行确认/);
     assert.equal(await page.locator('#startBtn').isDisabled(), true, 'offline wiring does not grant browser Unit execution');
     assert.equal(await page.locator('#capabilityTitle').textContent(),'所选 Unit 需要服务运行','auto/offline explains the actual Unit execution boundary');
     assert.equal(await page.locator('#pythonRunBtn').isDisabled(), true);
@@ -469,7 +527,7 @@ async function testWorkbench() {
     });
     await page.locator('#stopBtn').click(); await page.waitForFunction(() => document.querySelector('#runtimeStatus').dataset.status === 'stop_pending');
     assert.equal(await page.locator('#unitAssemblyPanel fieldset').evaluate(node=>node.disabled), true); assert.equal(await page.locator('#startBtn').isDisabled(), true);
-    await page.locator('#deviceLibrary').evaluate(node => node.open=true); await page.locator(`#deviceNav :not([data-device-group="recent"]) > .device-group-items > button[data-device-id="stopwatch"]`).click();
+    await page.locator('#deviceLibrary').evaluate(node => node.open=true); await page.locator(`#deviceNav .device-choice[data-device-id="stopwatch"]`).click();
     await page.waitForFunction(() => window.__stopFault.calls === 2); assert.equal(await page.locator('#stageTitle').textContent(), 'CoreS3');
     candidateMode='valid'; await page.locator('#serviceUrl').fill(candidateService); await page.locator('#connectServiceBtn').click();
     await page.waitForFunction(() => window.__stopFault.calls === 3);
@@ -578,8 +636,8 @@ async function testWorkbench() {
       }return result;};
     });
     await page.locator('#deviceLibrary').evaluate(node=>node.open=true);
-    await page.locator(`#deviceNav :not([data-device-group="recent"]) > .device-group-items > button[data-device-id="stopwatch"]`).click();await page.waitForFunction(()=>window.__pickerRace.entered);
-    await page.locator(`#deviceNav :not([data-device-group="recent"]) > .device-group-items > button[data-device-id="cores3"]`).click();await modelReady('cores3');
+    await page.locator(`#deviceNav .device-choice[data-device-id="stopwatch"]`).click();await page.waitForFunction(()=>window.__pickerRace.entered);
+    await page.locator(`#deviceNav .device-choice[data-device-id="cores3"]`).click();await modelReady('cores3');
     await page.evaluate(()=>{window.__pickerRace.release();window.__pickerRace.released=true;});await page.waitForTimeout(200);
     assert.equal(await page.locator('#stageTitle').textContent(),'CoreS3');
     assert.equal(await page.locator('#deviceMount').getAttribute('data-device-id'),'cores3');

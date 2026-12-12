@@ -95,7 +95,14 @@ async function entry({search='',pageUrl=pageRoot,siteServiceUrl='',isolationErro
   const makeElement=id=>({id,value:'',textContent:'',hidden:true,dataset:{},files:[],options:[],children:[],
     listeners:new Map(),addEventListener(type,callback){this.listeners.set(type,callback);},setAttribute(){},
     querySelector(selector){return this.options.find(option=>selector===`[value="${option.value}"]`)||null;},
-    replaceChildren(...children){this.children=children;},append(...children){this.children.push(...children);},focus(){},scrollIntoView(){},
+    replaceChildren(...children){this.children=children;},
+    append(...children){
+      for(const child of children){
+        if(child.parentElement) child.parentElement.children=child.parentElement.children.filter(item=>item!==child);
+        child.parentElement=this;
+        this.children.push(child);
+      }
+    },focus(){},scrollIntoView(){},
     click(){if(id==='a')downloads.push({href:this.href,filename:this.download,blob:evidenceBlob});},
     classList:{add(){},remove(){},toggle(){}}});
   const element=(id)=>{
@@ -117,6 +124,7 @@ async function entry({search='',pageUrl=pageRoot,siteServiceUrl='',isolationErro
     if(url.endsWith('uiflow-workbench-profiles.json'))return new Response(JSON.stringify(workbenchRegistry));
     if(url.endsWith('qemu-browser-profiles.json')){events.push('registry');return new Response(JSON.stringify(qemuRegistry),{status:registryFailure?503:200});}
     if(url.endsWith('devices/catalog.json'))return new Response(JSON.stringify(deviceCatalog));
+    if(url.endsWith('device-thumbnails/manifest.json'))return new Response('{"images":{}}');
     if(url.endsWith('catalog/products.json'))return new Response(JSON.stringify({products:visualProducts}));
     if(url.endsWith('browser-profiles.json'))return new Response(JSON.stringify({devices:browserDevices}));
     if(url.endsWith('site-config.json'))return new Response(JSON.stringify({service_url:siteServiceUrl,browser_runtime_engine:runtimeEngine,browser_qemu_available:qemuAvailable,browser_board_execution:browserEnabled,browser_firmware_composer:true,browser_esp32sim_profiles:legacyProfile?[legacyProfile.board||legacyProfile.deviceId]:[],publication_eligible:publicationEligible,browser_wallclock_example:wallclockExample,browser_cc1101_examples:cc1101Examples,browser_sx1262_examples:sx1262Examples,browser_dual_kmeter_example:dualKmeterExample}));
@@ -319,6 +327,7 @@ for(const rows of [[],[{...captainStation,native_network:{}}],[{...captainStatio
     assert.equal(app.element('startBtn').disabled,false);
     await app.startRunActual();
     assert.match(app.element('launchNotice').textContent,/原生会话可能仍在运行/);
+    assert.equal(app.element('launchNotice').parentElement,app.element('stageNotices'));
     assert.equal(browserStarts.at(-1).firmware,bytes);
     assert.equal(app.state.pendingNative.get(instanceA).key,pending.key);
     await app.stopRun();
@@ -432,6 +441,7 @@ for (const failure of ['hung-health', 'dead-service', 'hung-upload', 'hung-impor
   assert.equal(app.state.serviceDevices.length,0);
   assert.equal(app.lane(),'browser');
   assert.match(app.element('launchNotice').textContent,/已改用浏览器运行（无服务端联网）/);
+  assert.equal(app.element('launchNotice').parentElement,app.element('stageNotices'));
 }
 
 {
@@ -473,6 +483,7 @@ for (const failure of ['hung-health', 'dead-service', 'hung-upload', 'hung-impor
   assert.equal(app.state.stopUnconfirmed,true);
   assert.equal(app.element('startBtn').disabled,true);
   assert.match(app.element('errorBanner').textContent,/重试停止/);
+  assert.equal(app.element('errorBanner').parentElement,app.element('stageNotices'));
   await app.stopRun();
   assert.equal(creates.length,2);
   assert.deepEqual(creates[0],creates[1]);
