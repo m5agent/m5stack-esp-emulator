@@ -743,13 +743,10 @@ class Handler(SimpleHTTPRequestHandler):
                     "false",
                     "no",
                 }
-                response = service.list_sessions(include_stopped=include_stopped)
+                response = service.list_sessions(include_stopped=include_stopped, session_owner=session_owner)
             elif method == "GET" and len(parts) == 2 and parts[0] == "sessions":
                 session = service.get_session(parts[1])
-                response = session.session_state()
-                if ("uiflow_push_download" in response
-                        and not session.owns_uiflow_push_download(session_owner)):
-                    response.pop("uiflow_push_download")
+                response = session.owner_session_view(session.session_state(), session_owner)
             elif (
                 method == "GET" and len(parts) == 3
                 and parts[0] == "sessions" and parts[2] == "units"

@@ -845,7 +845,8 @@ async function setUIFlowPushDownload(enabled) {
     const receipt = await controller.service.setUIFlowPushDownload(id, enabled);
     if (receipt?.session_id !== id || receipt.uiflow_push_download !== enabled)
       throw new Error('服务未确认 UIFlow 推送下载开关状态。');
-    if (current() && controller.current.state === 'running') {
+    if (current() && controller.current.state === 'running'
+        && typeof controller.current.uiflow_push_download === 'boolean') {
       controller.current.uiflow_push_download = enabled;
       if (enabled) delete controller.current.uiflow_push_download_blocked;
     }

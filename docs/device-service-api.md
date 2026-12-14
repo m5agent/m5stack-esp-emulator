@@ -475,7 +475,8 @@ create the session and the `input.write` permission. It requires a running
 esp32sim session with an active, measured official UIFlow2 cloud grant and
 support for the live command. Every new session starts with the download grant
 off. The response contains `session_id` and `uiflow_push_download`. The
-owner’s session GET returns the same switch state while the control is available.
+owner’s session detail and collection GETs include the switch state while the
+control is available.
 
 Enabling pins only the registered host within the remaining 32-entry budget.
 Broker grants keep their allocated entries. Disabling removes the download host
@@ -483,11 +484,19 @@ from pinned DNS and closes its existing TCP connections. Simulated A answers hav
 60-second TTL. The owner accepts that OSS can route to other public
 regional buckets based on encrypted HTTP Host while this grant is enabled.
 
+Consent survives a guest reboot. The restarted guest must look up the hostname
+again before the pinned destination admits TLS. The runtime fences changes by
+boot generation and reports the retained state in a timestamped
+`uiflow_push_download_reboot` audit event. Writing measured executable Flash
+revokes the grant, including after a reboot. Stopping the session ends consent.
+
 A different valid Bearer token receives 403. Ineligible sessions and exhausted
 grant budgets receive 409. If enabling cannot resolve a usable IPv4 address the
 API returns 503 and leaves the grant off. Each acknowledged change produces a
 timestamped `uiflow_push_download_changed` session event that is also included in
 `network/tcp-egress.json` when that audit is requested.
+The service rejects request bodies over 512 bytes with 413 and invalid runtime
+acknowledgements with 502.
 
 The read-only session field `uiflow_push_download_blocked` appears when an
 admitted native session has a retained port 443 policy denial whose most recent

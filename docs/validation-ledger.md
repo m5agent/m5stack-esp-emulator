@@ -14,6 +14,23 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-12-14 Chain Captain UIFlow2 推送下载重启复核
+
+Virtual-device validation。沿用下文官方 UIFlow2 v2.5.5 基底及同一
+`uiflow-live` 编程镜像。原生板型为 `m5stack-chain-captain`，esp32sim
+`859218adfb74993e9701f9709f66841b3b4401c9`，服务二进制 SHA-256
+`b9c5fd2e2e1387a945bf91a9cb0c7df4a464cd923f86ec2b1d6e1479a6670136`。
+
+开启后，来宾在 DNS 缓存到期时收到真实 IPv4 地址，匿名 `HEAD /` 回应
+HTTP 403，审计记录 `allowlisted_sni`。同一来宾执行 `machine.reset()`，
+运行时重启计数从 0 到 2，两条重启事件均记录 `enabled: true`。会话 GET
+仍显示开启。等待新的 UART REPL 就绪标记后，首次 DNS 查询与 HTTPS
+HEAD 再次得到真实地址及 HTTP 403，审计再次为 `allowlisted_sni`。
+此后关闭，使用缓存公网地址的新连接以 `tuple_not_allowlisted` 被拒。
+两次证据导出均通过 ZIP CRC，两会话均以 `purge=0` 停止。初次执行在
+重启后过早提交探针，UART 等待超时。真实账号推送、推送脚本执行及
+真机为 **NOT RUN**。
+
 ## 2026-12-14 Chain Captain UIFlow2 推送下载开关
 
 Virtual-device validation。Chain Captain 官方 UIFlow2 v2.5.5 原始镜像 SHA-256

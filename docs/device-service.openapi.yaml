@@ -2308,8 +2308,9 @@ paths:
             reports reason allowlisted_sni and sni matched after the first
             ClientHello. Rejected TLS hostname checks report an sni_* reason.
             A TLS SYN rejected due to the SNI flow limit reports sni_capacity.
-            Acknowledged download opt-in changes appear as timestamped
-            uiflow_push_download_changed events.
+            Download consent changes and retained state after reboot appear
+            in timestamped uiflow_push_download_changed and
+            uiflow_push_download_reboot events.
             If a terminal flush is not acknowledged, tcp_egress_flush_failed
             records the reason and the summary has complete set to false.
           content:
@@ -2351,6 +2352,8 @@ paths:
         The running native session must have an active official-image measured
         cloud grant. Every session starts off. When enabled, the exact OSS
         download host receives pinned IPv4 DNS and matching TLS SNI admission.
+        Consent survives guest reboot and ends on session stop, a write to
+        measured executable Flash, or explicit disable.
         OSS uses encrypted HTTP Host for bucket selection, so the grant can
         reach other public buckets on the same regional endpoint.
       parameters:
@@ -2387,6 +2390,18 @@ paths:
           $ref: "#/components/responses/Error"
         "409":
           $ref: "#/components/responses/Error"
+        "413":
+          description: The JSON request body exceeds 512 bytes.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "502":
+          description: esp32sim returned an invalid download-policy acknowledgement.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "503":
           $ref: "#/components/responses/Error"
   /sessions/{session_id}/network-fault:
@@ -7017,7 +7032,7 @@ components:
         uiflow_push_download:
           type: boolean
           readOnly: true
-          description: Live opt-in state for an eligible running session. The session GET exposes it to the creating Bearer token.
+          description: Live opt-in state for an eligible running session. Session detail and collection GETs expose it to the creating Bearer token.
         uiflow_push_download_blocked:
           type: boolean
           const: true

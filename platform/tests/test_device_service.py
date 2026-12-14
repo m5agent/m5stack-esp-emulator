@@ -7456,9 +7456,29 @@ time.sleep(30)
             runtime.TCP_EGRESS_AUDIT_FEATURE, runtime.UIFLOW_PUSH_DOWNLOAD_FEATURE,
         ]}}
         control = session.control = mock.Mock()
-        control.request.side_effect = lambda _, args: {"value": args[0] == "on"}
+        def observation(reset_count, enabled, active=True):
+            session._receive_text({"t": "cloud-egress", "active": active,
+                                   "reset_count": reset_count, "push_download": enabled})
+
+        def command(_, args):
+            generation, action, *_ = args
+            enabled = action == "on"
+            if generation == 0:
+                # The guest reset before the runtime received this command. Retrying
+                # with the scheduler's new generation must be explicit.
+                observation(1, False)
+                return {"value": {"reset_count": 1, "applied": False, "enabled": False}}
+            observation(generation, enabled)
+            if generation == 1:
+                # The reader delivered the next reboot before the HTTP thread resumed
+                # from the old acknowledgement. The old reply must not rewrite state.
+                observation(2, enabled)
+            return {"value": {"reset_count": generation, "applied": True, "enabled": enabled}}
+
+        control.request.side_effect = command
         toggle = lambda enabled: session.set_uiflow_push_download({"enabled": enabled}, owner="Bearer creator")
-        self.assertIs(session.snapshot()["uiflow_push_download"], False)
+        owner_view = lambda s: s.owner_session_view(s.snapshot(), "Bearer creator")
+        self.assertIs(owner_view(session)["uiflow_push_download"], False)
         for owner in ("Bearer another", ""):
             with self.assertRaises(ServiceError) as failure:
                 session.set_uiflow_push_download({"enabled": True}, owner=owner)
@@ -7487,24 +7507,35 @@ time.sleep(30)
             self.assertIs(toggle(True)["uiflow_push_download"], True)
         bind.assert_called_once_with([runtime.cloud_push_download_endpoint()], max_grants=30)
         self.assertEqual(policy["grants"], [broker])
-        self.assertIs(session.snapshot()["uiflow_push_download"], True)
+        self.assertIs(owner_view(session)["uiflow_push_download"], True)
         self.assertNotIn("uiflow_push_download", session._session_record())
         self.assertNotIn("session_owner_digest", session._session_record())
         fresh = Esp32SimDeviceSession(
             self.service, session_id="b" * 32, network_config=session.network_config, **session_args,
         )
         fresh.flash_info = session.flash_info
-        self.assertIs(fresh.snapshot()["uiflow_push_download"], False)
+        self.assertIs(owner_view(fresh)["uiflow_push_download"], False)
+        fresh.network_config = dict(session.network_config)
+        fresh._receive_text({"t": "cloud-egress", "active": True, "reset_count": 1, "push_download": True})
+        fresh._receive_text({"t": "cloud-egress", "active": False, "reset_count": 1, "push_download": False})
+        fresh._receive_text({"t": "cloud-egress", "active": False, "reset_count": 2, "push_download": False})
+        self.assertEqual(fresh._uiflow_push_download_state, (2, False))
+        self.assertNotIn("uiflow_push_download", owner_view(fresh))
+        self.assertIn("uiflow_push_download_revoked", [row["event"] for row in fresh.visible_events()])
         self.assertIs(toggle(False)["uiflow_push_download"], False)
         self.assertEqual(control.request.call_args_list, [
-            mock.call(runtime.UIFLOW_PUSH_DOWNLOAD_FEATURE, ("on", "93.184.215.14")),
-            mock.call(runtime.UIFLOW_PUSH_DOWNLOAD_FEATURE, ("off",)),
+            mock.call(runtime.UIFLOW_PUSH_DOWNLOAD_FEATURE, (0, "on", "93.184.215.14")),
+            mock.call(runtime.UIFLOW_PUSH_DOWNLOAD_FEATURE, (1, "on", "93.184.215.14")),
+            mock.call(runtime.UIFLOW_PUSH_DOWNLOAD_FEATURE, (2, "off")),
         ])
         changes = [row for row in session.visible_events() if row["event"] == "uiflow_push_download_changed"]
+        reboots = [row for row in session.visible_events() if row["event"] == "uiflow_push_download_reboot"]
+        self.assertEqual([(row["reset_count"], row["enabled"]) for row in reboots], [(1, False), (2, True)])
         self.assertEqual([row["enabled"] for row in changes], [True, False])
         self.assertTrue(all(row["at"] and row["risk"] == "oss_http_host_bucket_routing" for row in changes))
         with zipfile.ZipFile(io.BytesIO(session.evidence_bundle({"manifest", "network"}))) as evidence:
-            self.assertEqual(json.loads(evidence.read("network/tcp-egress.json"))["events"], changes)
+            self.assertEqual(json.loads(evidence.read("network/tcp-egress.json"))["events"],
+                             [reboots[0], changes[0], reboots[1], changes[1]])
         control.request.side_effect = ServiceError("runtime_control_unavailable", "ack lost", 503)
         with mock.patch.object(runtime, "pin_cloud_egress", return_value=(
             {"grants": [{"address": "93.184.215.14"}]}, {},
@@ -7513,7 +7544,7 @@ time.sleep(30)
         self.assertEqual(failure.exception.code, "runtime_control_unavailable")
         self.assertTrue(session._stop_event.is_set())
         stop.assert_called_once()
-        self.assertEqual([row for row in session.events if row["event"] == "uiflow_push_download_changed"], changes)
+        self.assertEqual([row for row in session.visible_events() if row["event"] == "uiflow_push_download_changed"], changes)
 
     def test_native_tcp_egress_flushes_pending_counts_before_export_and_stop(self):
         firmware = self.service.state_dir / "egress-flush.bin"
@@ -8682,6 +8713,46 @@ class DeviceServiceHttpTests(unittest.TestCase):
             self.assertIn(b"ManifestFirmwareRequest", document)
             self.assertIn(b"network-fault", document)
             self.assertIn(b"/sessions/{session_id}/uiflow-push-download:", document)
+
+    def test_uiflow_push_download_state_in_list_and_detail_is_owner_only(self):
+        runtime = device_service_module.esp32sim
+        session = Esp32SimDeviceSession(
+            self.service, session_id="f" * 32, spec=self.service.specs["chain-captain"],
+            runtime="esp32sim", initial_state="running", firmware_id="f" * 64,
+            firmware_path=self.service.state_dir / "firmware.fixture", firmware_sha="f" * 64,
+            firmware_source="uploaded", source_artifacts=[], ttl_seconds=60,
+            ready_marker=None, ready_timeout=10, ready_conditions=None, persist=False,
+            session_owner_digest=device_service_module.workbench_digest("Bearer test-creator"),
+            network_config={"profile": "esp32sim-sta", "mode": "allowlist", "cloud_egress": {"state": "granted"},
+                            "policy": {}},
+        )
+        session.flash_info = {"runtime_identity": {"service_features": [
+            runtime.TCP_EGRESS_AUDIT_FEATURE, runtime.UIFLOW_PUSH_DOWNLOAD_FEATURE,
+        ]}}
+        session._uiflow_push_download_state = (1, True)
+        collection = "/api/v1/sessions"
+        detail = f"{collection}/{session.id}"
+        with (
+            mock.patch.object(Handler, "api_token", "test-creator"),
+            mock.patch.object(Handler, "previous_api_token", "test-other"),
+            mock.patch.dict(self.service._sessions, {session.id: session}),
+        ):
+            for token, owner in (("test-creator", True), ("test-other", False)):
+                headers = {"Authorization": f"Bearer {token}"}
+                _, result = self.request(collection, headers=headers)
+                listed = next(row for row in result["sessions"] if row["session_id"] == session.id)
+                _, direct = self.request(detail, headers=headers)
+                for payload in (listed, direct):
+                    if owner:
+                        self.assertIs(payload["uiflow_push_download"], True)
+                    else:
+                        self.assertNotIn("uiflow_push_download", payload)
+            with self.assertRaises(HTTPError) as caught:
+                self.request(detail + "/uiflow-push-download", method="POST",
+                             data=json.dumps({"enabled": False, "padding": "x" * 512}).encode(),
+                             headers={"Authorization": "Bearer test-creator", "Content-Type": "application/json"})
+            with caught.exception as response:
+                self.assertEqual(response.code, 413)
 
     def test_remote_worker_directory_http_contract(self):
         worker_id = f"remote-{uuid.uuid4().hex[:12]}"

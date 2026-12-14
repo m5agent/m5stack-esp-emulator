@@ -404,10 +404,12 @@ class ServePeripheralApiTests(unittest.TestCase):
                  "guest_progress": {"kind": "retired_instructions", "value": 5}}
         session = Mock()
         session.session_state.return_value = state
+        session.owner_session_view.side_effect = lambda snapshot, owner: snapshot
         with patch.object(self.service, "get_session", return_value=session) as get_session:
             self.assertEqual(self.get_json("/api/v1/sessions/lease"), state)
         get_session.assert_called_once_with("lease")
         session.session_state.assert_called_once_with()
+        session.owner_session_view.assert_called_once_with(state, "")
         session.snapshot.assert_not_called()
 
     def test_filesystem_source_query_requires_one_explicit_flag(self):

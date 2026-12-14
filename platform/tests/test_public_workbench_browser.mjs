@@ -793,6 +793,8 @@ async function testWorkbench() {
     assert.equal(await toggle.isChecked(), false);
     assert.match(await page.locator('#uiflowPushDownloadDisclosure').textContent(),
       /OSS 按 HTTP Host 区分存储桶，开启期间本会话内运行的代码理论上可访问该区域其他公开存储桶。/);
+    assert.match(await page.locator('#uiflowPushDownloadDisclosure').textContent(),
+      /仅对本会话有效：设备重启后保持开启，停止会话、改写固件或手动关闭后失效。/);
     const before = serviceCalls.length;
     await enable.click();
     await page.locator('#uiflowPushDownloadRetry').waitFor();
