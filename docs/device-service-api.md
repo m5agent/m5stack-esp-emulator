@@ -277,9 +277,16 @@ The [checked-in endpoints](../platform/tools/uiflow-cloud-egress.json) allow
 `uiflow2.m5stack.com:1883/TCP` for MQTT pairing and program
 commands. Images with the compiled `ws://uiflow2.m5stack.com/ws/realtime`
 URI also receive `:80/TCP` for WebREPL. [UIFlow2 v2.5.5 WebREPL source](https://github.com/m5stack/uiflow-micropython/blob/a61a29409f09f1f4bebae05e15c4bd6dcc4956b6/m5stack/components/webrepl/webrepl.c#L27).
+On runtimes with `net-allowlist-tls-sni`, the measured official images
+also receive `m5stack-cloud-project.oss-cn-shenzhen.aliyuncs.com:443/TCP`
+for the download URL delivered by MQTT. The runtime requires a guest DNS
+answer for the exact name and a matching SNI in the first TLS ClientHello.
+It checks the handshake within five seconds and 5840 bytes before opening
+the upstream socket, then forwards the original bytes.
 
 The trusted launcher resolves each configured name once per session and gives
-the native runtime only public routed IPv4 address, protocol and port tuples.
+the native runtime only public routed IPv4 pins with protocol, port and any
+TLS SNI requirement.
 For each name, the launcher tries resolvers in order and divides the remaining
 five-second budget among the remaining resolvers. The budget
 covers resolver hostname lookup, connect, TLS, response, and address checks.
@@ -292,12 +299,12 @@ no socket grant. Other names still receive simulated DNS. SNTP stays local. The 
 caps active flow slots, and denies other public destinations, unlisted ports,
 guest access to external resolvers, IPv6, host loopback, LAN and metadata ranges.
 
-Official UIFlow2 images can run user Python, which can exchange data with the
-single vendor host on the plaintext ports listed for the image. The vendor
-can send data on those guest-initiated connections. The stock policy denies
-TCP 443 and 8883, including for this vendor host, and grants no EZData endpoints.
-Host routing and the configured resolvers are trusted, and the IP/port policy
-cannot distinguish applications sharing an allowed address and port. The mode
+Official UIFlow2 images can run user Python, which can use the same grants.
+The vendor can send data on those guest-initiated connections. The stock
+policy denies `uiflow2.m5stack.com` TCP 443 and 8883 and grants no EZData
+endpoints. Host routing and the configured resolvers are trusted. The TLS SNI
+rule checks the name presented in the initial handshake. HTTP authority and
+requests inside the encrypted stream are beyond its visibility. The mode
 uses a session MAC and suppresses automatic payload capture. Operators can set
 `M5_ESP32SIM_UIFLOW_CLOUD=0` to keep the default AP restricted. By default, the
 launcher sends only configured vendor names to the HTTPS JSON resolvers. In the
@@ -316,15 +323,18 @@ iproute2 to check that resolved addresses are reachable through a gateway.
 Restricted and allowlisted native STA sessions with the `tcp-egress-audit`
 runtime feature expose `tcp_egress` events through `GET /sessions/{id}/events`.
 Each sample includes the host receipt time, the radio's guest-relative
-`guest_us` at SYN, the destination IPv4 address and port, and a policy decision
-and reason. An allowed decision means the tuple passed policy. It does not
-guarantee a host connection or a response. `dns_names` lists up to four
+`guest_us` at the policy decision, the destination IPv4 address and port,
+and a decision and reason. An allowed decision records policy admission
+before a host connection or response. TLS hostname admission is decided
+after the ClientHello with `reason: allowlisted_sni` and `sni: matched`;
+failed checks record an `sni_*` reason. `dns_names` lists up to four
 recent A-record associations. Several names can share one address, including
 the simulated DNS address used for unlisted names. An IP literal can have
-no associated name. The trace records SYN retransmissions as separate
-observations.
+no associated name. Tuple checks can record SYN retransmissions as separate
+observations. The TLS hostname check records one outcome for a pending flow
+when it admits or refuses the handshake.
 
-The first 32 allowed and first 32 denied SYNs retain detail per session.
+The first 32 allowed and first 32 denied decisions retain detail per session.
 `tcp_egress_summary` gives cumulative observed and omitted counts per decision.
 Updates after the sample budget are coalesced to at most one per second.
 When the pinned runtime supports `tcp-egress-flush`, an authorized evidence

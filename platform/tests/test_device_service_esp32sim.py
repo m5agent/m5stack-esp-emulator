@@ -45,6 +45,29 @@ class Esp32SimTests(unittest.TestCase):
             {"name": vendor, "protocol": "tcp", "port": 80},
         ])
 
+    def test_cloud_push_download_is_only_an_exact_tls_sni_grant(self):
+        name = "m5stack-cloud-project.oss-cn-shenzhen.aliyuncs.com"
+        image = b"mqtt://uiflow2.m5stack.com:1883\0ws://uiflow2.m5stack.com/ws/realtime"
+        partitions = [{"type": 0, "offset": 0, "size": len(image)}]
+        original = runtime.cloud_egress_endpoints(image, partitions)
+        endpoints = runtime.cloud_egress_endpoints(image, partitions, features={runtime.CLOUD_TLS_SNI_FEATURE})
+        scoped = {"name": name, "protocol": "tcp", "port": 443, "require_tls_sni": True}
+        self.assertEqual(endpoints, [*original, scoped])
+        resolve = Mock(return_value=["93.184.215.14"])
+        grants, _ = runtime.pin_cloud_egress(endpoints, resolve=resolve, external_route=lambda _: True)
+        self.assertCountEqual(grants, [{**endpoint, "address": "93.184.215.14"} for endpoint in endpoints])
+        self.assertCountEqual([call.args[0] for call in resolve.call_args_list], [name, "uiflow2.m5stack.com"])
+
+    def test_native_egress_audit_keeps_sni_outcome_without_guest_hostname(self):
+        row = {"guest_us": 9, "dest_ip": "93.184.215.14", "dest_port": 443, "dns_names": ["cloud.example"],
+               "decision": "allowed", "reason": "allowlisted_sni", "sni": "matched"}
+        denied = {"guest_us": 10, "dest_ip": "93.184.215.14", "dest_port": 443, "dns_names": ["cloud.example"],
+                  "decision": "denied", "reason": "sni_mismatch"}
+        report = {"allowed": 1, "denied": 1, "attempts": [row, denied | {"client_hello": "discarded"}]}
+        self.assertEqual(runtime.parse_tcp_egress_audit(report), ({"allowed": 1, "denied": 1}, [row, denied]))
+        self.assertIsNone(runtime.parse_tcp_egress_audit(report | {"attempts": [row | {"sni": "guest.example"}]}))
+        self.assertIsNone(runtime.parse_tcp_egress_audit(report | {"attempts": [denied | {"sni": "matched"}]}))
+
     def test_an_operator_stamped_policy_is_the_only_admission_source(self):
         policy = json.loads(runtime.CLOUD_EGRESS_POLICY.read_text())
         self.assertFalse(runtime.recognizes_cloud_image("cores3", "00" * 32))
@@ -233,6 +256,10 @@ class Esp32SimTests(unittest.TestCase):
         self.assertEqual(command[command.index("--net-flash-region") + 1], f"0,4096,{digest}")
         self.assertEqual(command[command.index("--net") + 1], "allowlist")
         self.assertEqual(command[command.index("--net-allow") + 1], "cloud.example,93.184.215.14,tcp,1883")
+        network["policy"]["grants"][0].update(port=443, require_tls_sni=True)
+        scoped = runtime.spawn_command(installation, board, 12, Path("/session/flash"), network=network,
+                                       station_mac="02:00:00:00:00:01")
+        self.assertEqual(scoped[scoped.index("--net-allow") + 1], "cloud.example,93.184.215.14,tcp,443,tls-sni")
         network["policy"] = {"grants": [], "unresolved_names": ["cloud.example"]}
         fallback = runtime.spawn_command(installation, board, 12, Path("/session/flash"), network=network,
                                          station_mac="02:00:00:00:00:01")

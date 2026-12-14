@@ -2304,7 +2304,9 @@ paths:
             samples (guest_us, dest_ip, dest_port, dns_names, decision and
             reason) and a tcp_egress_summary with cumulative allowed, denied
             and omitted counts. Details require serial.read and are limited
-            to the first 32 SYNs per decision.
+            to the first 32 samples per decision. A TLS hostname admission
+            reports reason allowlisted_sni and sni matched after the first
+            ClientHello. Rejected TLS hostname checks report an sni_* reason.
             If a terminal flush is not acknowledged, tcp_egress_flush_failed
             records the reason and the summary has complete set to false.
           content:

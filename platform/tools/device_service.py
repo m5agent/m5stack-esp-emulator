@@ -15618,7 +15618,7 @@ class DeviceService:
                     network_config["cloud_egress"] = {"state": "denied", "reason": "runtime_unsupported"}
                 elif not esp32sim.cloud_egress_enabled(native_features):
                     network_config["cloud_egress"] = {"state": "disabled", "reason": "operator_disabled"}
-                elif endpoints := esp32sim.cloud_egress_endpoints(padded, table["partitions"]):
+                elif endpoints := esp32sim.cloud_egress_endpoints(padded, table["partitions"], features=native_features):
                     network_config.update(
                         mode="allowlist", cloud_egress={"state": "pending"},
                         cloud_flash_measurements=executable,

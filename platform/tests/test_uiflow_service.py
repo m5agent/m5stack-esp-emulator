@@ -166,7 +166,9 @@ class UIFlowServiceAdmissionTests(ServiceFixture, unittest.TestCase):
         cloud = runtime._cloud_egress_policy()
         allowed = dict(cloud, official_images={"cores3": {sha(official): "test-release"},
                                                "nanoc6": {sha(altered): "other-device"}})
-        identity = {"service_features": ["net-restricted", runtime.CLOUD_EGRESS_FEATURE]}
+        identity = {"service_features": ["net-restricted", runtime.CLOUD_EGRESS_FEATURE, runtime.CLOUD_TLS_SNI_FEATURE]}
+        download_rule = {"name": "m5stack-cloud-project.oss-cn-shenzhen.aliyuncs.com", "protocol": "tcp",
+                         "port": 443, "require_tls_sni": True}
         with mock.patch.object(runtime, "_cloud_egress_policy", return_value=allowed), \
                 mock.patch.object(self.service, "_esp32sim_board", return_value=board), \
                 mock.patch.object(runtime.Installation, "identity", return_value=identity), \
@@ -194,8 +196,10 @@ class UIFlowServiceAdmissionTests(ServiceFixture, unittest.TestCase):
                             self.assertEqual(result["cloud_egress"], expected)
                             self.assertEqual(evidence["cloud_egress"], expected)
                             self.assertEqual(evidence["mode"], "allowlist" if recognized else "restricted")
+                            session = self.service.get_session(session_id)
+                            self.assertEqual(download_rule in session.network_config["policy"].get("endpoints", []),
+                                             recognized)
                             if recognized:
-                                session = self.service.get_session(session_id)
                                 session._receive_text({"t": "cloud-egress", "active": True})
                                 self.assertEqual(session.snapshot()["cloud_egress"], {"state": "granted"})
                                 session._receive_text({"t": "cloud-egress", "active": False})

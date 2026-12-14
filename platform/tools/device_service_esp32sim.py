@@ -49,12 +49,15 @@ CARDPUTER_SOFTAP_DEVICE = "cardputer-adv"
 DUAL_KMETER_BOARD = "m5stack-cores3+dual-kmeter"
 DUAL_KMETER_PATH = "/board/dual-kmeter"
 CLOUD_EGRESS_FEATURE = "net-allowlist-measured-flash"
+CLOUD_TLS_SNI_FEATURE = "net-allowlist-tls-sni"
 TCP_EGRESS_AUDIT_FEATURE = "tcp-egress-audit"
 TCP_EGRESS_FLUSH_FEATURE = "tcp-egress-flush"
 TCP_EGRESS_SAMPLE_LIMIT = 32
 TCP_EGRESS_REASONS = {
-    "allowed": {"allowlisted_tuple"},
-    "denied": {"tuple_not_allowlisted", "restricted_network", "executable_flash_modified"},
+    "allowed": {"allowlisted_tuple", "allowlisted_sni"},
+    "denied": {"tuple_not_allowlisted", "restricted_network", "executable_flash_modified",
+               "sni_missing", "sni_mismatch", "sni_timeout", "sni_not_tls", "sni_malformed",
+               "sni_oversized", "sni_encrypted"},
 }
 TCP_EGRESS_DNS_NAME = re.compile(r"[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63})+")
 C61_STATION_FEATURE = "c61-wifi-sta"
@@ -406,9 +409,15 @@ def parse_tcp_egress_audit(message):
             address = str(ipaddress.IPv4Address(ip))
         except ipaddress.AddressValueError:
             return None
+        if reason == "allowlisted_sni":
+            if row.get("sni") != "matched":
+                return None
+        elif "sni" in row:
+            return None
         attempts.append({
             "guest_us": guest_us, "dest_ip": address, "dest_port": port,
             "dns_names": names, "decision": decision, "reason": reason,
+            **({"sni": "matched"} if reason == "allowlisted_sni" else {}),
         })
     return counts, attempts
 
@@ -457,14 +466,26 @@ def cloud_flash_measurements(image, table):
             for start, size in sorted(ranges)]
 
 
-def cloud_egress_endpoints(image, partitions):
-    """Apply the checked-in policy to the firmware's actual compiled transports."""
+def cloud_egress_endpoints(image, partitions, *, features=()):
+    """Select static transports and SNI-bound cloud endpoints for an admitted image."""
     policy = _cloud_egress_policy()
     app_ranges = [(part["offset"], part["offset"] + part["size"]) for part in partitions if part["type"] == 0]
-    return [{field: row[field] for field in ("name", "protocol", "port")}
-            for row in policy["endpoints"]
-            if any(image.find(row["firmware_marker"].encode("ascii"), start, end) >= 0
-                   for start, end in app_ranges)]
+    endpoints = []
+    for row in policy["endpoints"]:
+        endpoint = {field: row[field] for field in ("name", "protocol", "port")}
+        if "require_tls_sni" in row:
+            if row["require_tls_sni"] is not True or endpoint["protocol"] != "tcp":
+                raise ValueError("invalid UIFlow2 cloud TLS SNI grant")
+            if CLOUD_TLS_SNI_FEATURE not in features:
+                continue
+            endpoint["require_tls_sni"] = True
+            marker = row["firmware_marker"].encode("ascii") if "firmware_marker" in row else None
+        else:
+            marker = row["firmware_marker"].encode("ascii")
+        if marker is not None and not any(image.find(marker, start, end) >= 0 for start, end in app_ranges):
+            continue
+        endpoints.append(endpoint)
+    return endpoints
 
 
 def _cloud_dns_resolvers():
@@ -857,7 +878,8 @@ def spawn_command(installation, board, fd, flash, *, sd=None, cam=None, mic=None
             for offset, size, digest in network["cloud_flash_measurements"]:
                 command += ["--net-flash-region", f"{offset},{size},{digest}"]
             for grant in network["policy"]["grants"]:
-                command += ["--net-allow", "{name},{address},{protocol},{port}".format(**grant)]
+                rule = "{name},{address},{protocol},{port}".format(**grant)
+                command += ["--net-allow", rule + ",tls-sni" if grant.get("require_tls_sni") is True else rule]
             for name in network["policy"].get("unresolved_names", ()):
                 command += ["--net-allow", name]
         if pcap is not None:

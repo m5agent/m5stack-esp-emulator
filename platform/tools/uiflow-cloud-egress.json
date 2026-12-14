@@ -16,6 +16,13 @@
       "protocol": "tcp",
       "port": 80,
       "firmware_marker": "ws://uiflow2.m5stack.com/ws/realtime"
+    },
+    {
+      "name": "m5stack-cloud-project.oss-cn-shenzhen.aliyuncs.com",
+      "protocol": "tcp",
+      "port": 443,
+      "require_tls_sni": true,
+      "provenance": "observed vendor push-download endpoint delivered by the official UIFlow2 cloud over the allowlisted MQTT channel; bucket name m5stack-cloud-project; M5Stack ownership inferred, not independently verified."
     }
   ],
   "official_images": {

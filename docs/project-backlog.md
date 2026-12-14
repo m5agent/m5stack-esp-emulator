@@ -210,8 +210,8 @@ CoreS3 和 Chain Captain 的 v2.5.5 均已显示六位 Access Code。
 [Chain Captain 证据](validation-ledger.md#2026-12-12-chain-captain-默认-uiflow2-联网)。
 用 SHA-256 登记的官方镜像继续验证其他设备的配对回复、账号绑定和云端运行输出。
 启用 WebREPL 的参考镜像另验证 TCP 80 连接稳定性和实际输入输出。用受控账号
-确定 `URL_RUN` 下载的实际 HTTPS 主机，单独验证 Tab5 EZData 注册和 WSS。
-先验证[候选端点及隔离条件](runtime-model-gap-register.md#net-09--原生-uiflow2-云端)。
+验证 `URL_RUN` 通过已观察到的 HTTPS 主机下载并运行来宾程序，单独验证 Tab5
+EZData 注册和 WSS。[端点及验收条件](runtime-model-gap-register.md#net-09--原生-uiflow2-云端)。
 保留每个会话的固件及运行时身份、未登记镜像的默认拒绝和 DNS 故障的来宾响应。按
 [API 的隔离边界](device-service-api.md#native-default-wi-fi)保留退出负控，
 逐板验证执行区写入使租约切回本地模式，纯 VFS 保存跨复位保持授权。
