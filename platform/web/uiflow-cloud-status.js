@@ -67,9 +67,12 @@ export function uiflowCloudStatusView(session, {cloudExpected = false} = {}) {
 
 export function renderUIFlowCloudStatus(element, session, options) {
   const view = uiflowCloudStatusView(session, options);
-  element.hidden = !view;
-  element.dataset.cloudState = view?.tone || '';
-  const text = view ? [view.heading, ...view.lines].join('\n') : '';
+  const blocked = session?.uiflow_push_download_blocked === true;
+  element.hidden = !view && !blocked;
+  element.dataset.cloudState = blocked ? 'warning' : view?.tone || '';
+  const lines = view ? [view.heading, ...view.lines] : [];
+  if (blocked) lines.push('UIFlow 推送下载被拦截');
+  const text = lines.join('\n');
   // Avoid repeated aria-live announcements when an unchanged snapshot is polled.
   if (element.textContent !== text) element.textContent = text;
 }

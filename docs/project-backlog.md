@@ -211,7 +211,7 @@ CoreS3 和 Chain Captain 的 v2.5.5 均已显示六位 Access Code。
 用 SHA-256 登记的官方镜像继续验证其他设备的配对回复、账号绑定和云端运行输出。
 启用 WebREPL 的参考镜像另验证 TCP 80 连接稳定性和实际输入输出。用受控账号
 验证 `URL_RUN` 通过已观察到的 HTTPS 主机下载并运行来宾程序，单独验证 Tab5
-EZData 注册和 WSS。下载主机条目默认停用，待确认 OSS 存储桶隔离。
+EZData 注册和 WSS。下载主机条目保持停用，待具备可验证的存储桶访问边界。
 [端点及验收条件](runtime-model-gap-register.md#net-09--原生-uiflow2-云端)。
 保留每个会话的固件及运行时身份、未登记镜像的默认拒绝和 DNS 故障的来宾响应。按
 [API 的隔离边界](device-service-api.md#native-default-wi-fi)保留退出负控，

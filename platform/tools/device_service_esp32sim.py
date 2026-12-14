@@ -50,6 +50,7 @@ DUAL_KMETER_BOARD = "m5stack-cores3+dual-kmeter"
 DUAL_KMETER_PATH = "/board/dual-kmeter"
 CLOUD_EGRESS_FEATURE = "net-allowlist-measured-flash"
 CLOUD_TLS_SNI_FEATURE = "net-allowlist-tls-sni"
+UIFLOW_PUSH_DOWNLOAD_HOST = "m5stack-cloud-project.oss-cn-shenzhen.aliyuncs.com"
 TCP_EGRESS_AUDIT_FEATURE = "tcp-egress-audit"
 TCP_EGRESS_FLUSH_FEATURE = "tcp-egress-flush"
 TCP_EGRESS_SAMPLE_LIMIT = 32

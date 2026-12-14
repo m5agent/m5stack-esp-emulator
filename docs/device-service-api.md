@@ -279,9 +279,10 @@ commands. Images with the compiled `ws://uiflow2.m5stack.com/ws/realtime`
 URI also receive `:80/TCP` for WebREPL. [UIFlow2 v2.5.5 WebREPL source](https://github.com/m5stack/uiflow-micropython/blob/a61a29409f09f1f4bebae05e15c4bd6dcc4956b6/m5stack/components/webrepl/webrepl.c#L27).
 The registry records the MQTT download host
 `m5stack-cloud-project.oss-cn-shenzhen.aliyuncs.com:443/TCP` as disabled.
-SNI verifies the name in the initial TLS handshake. The HTTP authority
-inside TLS is outside the runtime's visibility, and the OSS server's
-enforcement of agreement between the two names remains unverified.
+SNI verifies the name in the initial TLS handshake. Alibaba documents
+bucket routing by HTTP Host, which remains encrypted on the guest TLS stream.
+An independent review observed OSS select a different bucket on the same
+TLS connection. [Alibaba OSS routing documentation](https://www.alibabacloud.com/help/en/oss/user-guide/cdn-acceleration).
 For a configured TLS SNI rule, the runtime checks the guest DNS answer
 and exact ClientHello name within five seconds and 5840 bytes before
 opening the upstream socket. It then forwards the original bytes.
@@ -342,6 +343,12 @@ the simulated DNS address used for unlisted names. An IP literal can have
 no associated name. Tuple checks can record SYN retransmissions as separate
 observations. The TLS hostname check records one outcome for a pending flow
 when it admits or refuses the handshake.
+
+The read-only session field `uiflow_push_download_blocked` appears when an
+admitted native session has a retained port 443 policy denial whose most
+recent DNS association is the disabled download hostname. The field requires
+`serial.read` and drives the Workbench's inline hint. Simulated A answers
+carry a 60-second TTL.
 
 The first 32 allowed and first 32 denied decisions retain detail per session.
 `tcp_egress_summary` gives cumulative observed and omitted counts per decision.

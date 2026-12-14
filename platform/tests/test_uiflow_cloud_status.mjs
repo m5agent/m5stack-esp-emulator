@@ -85,6 +85,18 @@ renderUIFlowCloudStatus(element, session()); assert.equal(writes, 1, 'unchanged 
 renderUIFlowCloudStatus(element, reset); assert.doesNotMatch(element.textContent, /尚未绑定/);
 renderUIFlowCloudStatus(element, {state: 'running'});
 assert.equal(element.hidden, true); assert.equal(element.textContent, ''); assert.equal(element.dataset.cloudState, '');
+const blocked = {state: 'running', uiflow_push_download_blocked: true};
+renderUIFlowCloudStatus(element, blocked);
+assert.equal(element.textContent, 'UIFlow 推送下载被拦截');
+assert.equal(element.hidden, false); assert.equal(element.dataset.cloudState, 'warning');
+const blockedWrites = writes;
+renderUIFlowCloudStatus(element, blocked);
+assert.equal(writes, blockedWrites, 'unchanged egress status must not be announced again');
+renderUIFlowCloudStatus(element, {...session(), ...blocked});
+assert.match(element.textContent, /已收到配对码/);
+assert.match(element.textContent, /UIFlow 推送下载被拦截/);
+renderUIFlowCloudStatus(element, {...blocked, uiflow_push_download_blocked: 'true'});
+assert.equal(element.hidden, true);
 
 // Exercise the actual session-card updater to ensure history and polling use
 // the same renderer as the workbench rather than relying on HTML snapshots.

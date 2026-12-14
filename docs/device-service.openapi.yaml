@@ -6966,6 +6966,11 @@ components:
         uiflow_cloud_status:
           $ref: "#/components/schemas/UIFlowCloudStatus"
           description: Independent protocol observations for cloud sessions; raw capture retained privately. Missing on older services.
+        uiflow_push_download_blocked:
+          type: boolean
+          const: true
+          readOnly: true
+          description: A retained port 443 denial whose latest DNS association is the disabled UIFlow download hostname, on an admitted native session. Requires serial.read.
         program_capabilities:
           $ref: "#/components/schemas/MainLoaderCapabilities"
         units:

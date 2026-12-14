@@ -11669,6 +11669,21 @@ class Esp32SimDeviceSession(DeviceSession):
                 and self.network_config.get("mode") in {"allowlist", "restricted"}
                 and self._supports_service_feature(esp32sim.TCP_EGRESS_AUDIT_FEATURE))
 
+    def _uiflow_push_download_blocked(self):
+        if (self.network_config.get("cloud_egress", {}).get("state") != "granted"
+                or not self._has_tcp_egress_audit()
+                or not self._runtime_permission_allowed("serial.read")):
+            return False
+        host = esp32sim.UIFLOW_PUSH_DOWNLOAD_HOST
+        endpoints = self.network_config.get("policy", {}).get("endpoints", ())
+        if any(rule.get("name") == host and rule.get("port") == 443 for rule in endpoints):
+            return False
+        audit = self._read_wifi_peer_receipt(self._tcp_egress_path)
+        # The fallback address is shared. The audit lists the newest DNS association first.
+        return any(row.get("decision") == "denied" and row.get("reason") == "tuple_not_allowlisted"
+                   and row.get("dest_port") == 443 and row.get("dns_names", [])[:1] == [host]
+                   for row in audit.get("attempts", ()))
+
     def _request_tcp_egress_flush(self):
         control = self.control
         if control is None or control.closed:
@@ -12175,6 +12190,8 @@ class Esp32SimDeviceSession(DeviceSession):
         if self.network_config:
             result["network"] = self.network_evidence()
         result["cloud_egress"] = (result.get("network") or {}).get("cloud_egress", {"state": "disabled"})
+        if self._uiflow_push_download_blocked():
+            result["uiflow_push_download_blocked"] = True
         return result
 
     def _guest_progress_control(self):

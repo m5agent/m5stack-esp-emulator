@@ -7395,6 +7395,46 @@ time.sleep(30)
             with zipfile.ZipFile(io.BytesIO(session.evidence_bundle({"manifest", "network"}))) as evidence:
                 self.assertNotIn("network/tcp-egress.json", evidence.namelist())
 
+    def test_native_push_download_hint_requires_exact_audit_and_serial_permission(self):
+        runtime = device_service_module.esp32sim
+        firmware = self.service.state_dir / "egress-hint-test.bin"
+        firmware.write_bytes(b"\xff" * 1024)
+        cloud = {"state": "granted"}
+        endpoints = [{"name": "uiflow2.m5stack.com", "protocol": "tcp", "port": 1883}]
+        session = Esp32SimDeviceSession(
+            self.service, session_id="c" * 32, spec=self.service.specs["chain-captain"],
+            firmware_id="f" * 64, firmware_path=firmware, firmware_sha="f" * 64,
+            firmware_source="uploaded", source_artifacts=[], ttl_seconds=60,
+            ready_marker=None, ready_timeout=10, ready_conditions=None,
+            runtime="esp32sim", initial_state="stopped",
+            network_config={"profile": "esp32sim-sta", "mode": "allowlist", "cloud_egress": cloud,
+                            "policy": {"endpoints": endpoints}},
+        )
+        session.flash_info = {"runtime_identity": {"service_features": [runtime.TCP_EGRESS_AUDIT_FEATURE]}}
+        host = runtime.UIFLOW_PUSH_DOWNLOAD_HOST
+        field = "uiflow_push_download_blocked"
+        denied = {"guest_us": 1, "dest_ip": "192.0.2.3", "dest_port": 443, "dns_names": [host],
+                  "decision": "denied", "reason": "tuple_not_allowlisted"}
+        other = "other.example"
+        negatives = [denied | {"dns_names": [other]}, denied | {"dns_names": [other, host]},
+                     denied | {"dest_port": 444}, denied | {"reason": "sni_mismatch"}]
+        for count, row in enumerate(negatives, start=1):
+            with self.subTest(row=row):
+                session._receive_text({"t": "tcp-egress", "allowed": 0, "denied": count, "attempts": [row]})
+                self.assertNotIn(field, session.snapshot())
+
+        recent = denied | {"dns_names": [host, other]}
+        session._receive_text({"t": "tcp-egress", "allowed": 0, "denied": len(negatives) + 1, "attempts": [recent]})
+        self.assertIs(session.snapshot()[field], True)
+        with mock.patch.object(DeviceSession, "_runtime_permission_allowed",
+                               lambda _, operation: operation != "serial.read"):
+            self.assertNotIn(field, session.snapshot())
+        session.network_config["policy"]["endpoints"] = [*endpoints, {"name": host, "protocol": "tcp", "port": 443}]
+        self.assertNotIn(field, session.snapshot())
+        session.network_config["policy"]["endpoints"] = endpoints
+        session.network_config["cloud_egress"] = {"state": "denied", "reason": "unrecognized_image"}
+        self.assertNotIn(field, session.snapshot())
+
     def test_native_tcp_egress_flushes_pending_counts_before_export_and_stop(self):
         firmware = self.service.state_dir / "egress-flush.bin"
         firmware.write_bytes(b"\xff" * 1024)

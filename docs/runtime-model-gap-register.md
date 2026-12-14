@@ -64,7 +64,8 @@ Chain Captain v2.5.5 通过工作台「自动」启动原版镜像，来宾显�
 - MQTT `URL_RUN` 推送下发的下载地址已观察到使用
   `m5stack-cloud-project.oss-cn-shenzhen.aliyuncs.com:443`。此条目默认停用。
   候选实现已验证来宾真实 A 记录、首个 ClientHello 的确切 SNI 和 HTTPS 响应。
-  OSS 服务端是否要求 SNI 与加密 HTTP 请求的 Host 一致仍待确认。
+  独立复核观察到 OSS 在同一 TLS 连接中选中了另一个存储桶。
+  [阿里云 OSS 路由说明](https://www.alibabacloud.com/help/en/oss/user-guide/cdn-acceleration)。
   [会话 TCP 决策事件](device-service-api.md#native-default-wi-fi)
   记录允许和拒绝原因。若要关闭本项，仍需确认存储桶隔离，并用受控账号完成实际下发、
   下载与来宾运行。
