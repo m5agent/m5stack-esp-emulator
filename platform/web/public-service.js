@@ -212,6 +212,11 @@ export class PublicDeviceService {
         ...(units.length ? {units} : {}), ...(idempotencyKey === undefined ? {} : {idempotency_key: idempotencyKey})}});
   }
 
+  setUIFlowPushDownload(id, enabled) {
+    return this.request(`/api/v1/sessions/${encodeURIComponent(id)}/uiflow-push-download`,
+      {method: 'POST', body: {enabled}});
+  }
+
   async evidence(id, options) {
     const response = await this.fetch(`/api/v1/sessions/${encodeURIComponent(id)}/evidence`, options);
     if (!response.ok) throw new Error(`证据导出失败（${response.status}）`);

@@ -579,6 +579,15 @@ async function testWorkbench() {
       const channel=url.searchParams.get('channel')||'console', offset=Number(url.searchParams.get('offset')||0), text=fixtureSerial?.[channel]||'';
       body={session_id:url.pathname.split('/').at(-2),channel,data:text.slice(offset),next_offset:text.length};
     }
+    else if (method === 'POST' && url.pathname.endsWith('/uiflow-push-download')) {
+      const id = url.pathname.split('/').at(-2);
+      const session = fixtureSessions.find(row => row.session_id === id);
+      const {enabled} = route.request().postDataJSON();
+      assert.equal(typeof enabled, 'boolean');
+      session.uiflow_push_download = enabled;
+      session.uiflow_push_download_blocked = !enabled;
+      body = {session_id:id, uiflow_push_download:enabled};
+    }
     else if (/\/sessions\/[^/]+$/.test(url.pathname)) {
       body = fixtureSessions.find(row=>row.session_id===url.pathname.split('/').at(-1)) || {};
       if (fixtureCloudStartup && method === 'DELETE') {body.state='stopped';body.worker={lease_active:false};}
@@ -772,6 +781,36 @@ async function testWorkbench() {
     assert.doesNotMatch(await page.locator('#uiflowCloudStatus').textContent(),/已收到配对码|尚未绑定/);
     delete fixtureSessions[0].uiflow_startup;delete fixtureSessions[0].uiflow_cloud_status;
     await page.waitForFunction(()=>document.querySelector('#uiflowCloudStatus').hidden);
+  });
+  await test('push-download-switch-and-denial-action-use-the-live-session-ui-fixture', async () => {
+    const session = fixtureSessions[0];
+    const toggle = page.getByRole('switch', {name:'允许 UIFlow 推送代码下载'});
+    const enable = page.getByRole('button', {name:'允许本会话下载'});
+    assert.equal(await toggle.isVisible(), false);
+    session.uiflow_push_download = false;
+    session.uiflow_push_download_blocked = true;
+    await enable.waitFor();
+    assert.equal(await toggle.isChecked(), false);
+    assert.match(await page.locator('#uiflowPushDownloadDisclosure').textContent(),
+      /OSS 按 HTTP Host 区分存储桶，开启期间本会话内运行的代码理论上可访问该区域其他公开存储桶。/);
+    assert.match(await page.locator('#uiflowPushDownloadDisclosure').textContent(),
+      /仅对本会话有效：设备重启后保持开启，停止会话、改写固件或手动关闭后失效。/);
+    const before = serviceCalls.length;
+    await enable.click();
+    await page.locator('#uiflowPushDownloadRetry').waitFor();
+    assert.match(await page.locator('#uiflowPushDownloadRetry').textContent(), /等待约一分钟再重试/);
+    assert.equal(await toggle.isChecked(), true);
+    assert.equal(await enable.isVisible(), false);
+    await toggle.click();
+    await enable.waitFor();
+    assert.equal(session.uiflow_push_download, false);
+    assert.equal(await toggle.isChecked(), false);
+    const servicePath = new URL(originalService).pathname;
+    assert.deepEqual(serviceCalls.slice(before).filter(row => row.method === 'POST').map(row => row.path),
+      Array(2).fill(`${servicePath}/api/v1/sessions/${session.session_id}/uiflow-push-download`));
+    delete session.uiflow_push_download;
+    delete session.uiflow_push_download_blocked;
+    await toggle.waitFor({state:'hidden'});
   });
   await test('pending-borrowed-B-cannot-replace-current-A-after-A-is-reselected-ui-fixture', async () => {
     fixtureSessions.push({...fixtureSessions[0],session_id:'b'.repeat(32),firmware_sha256:'2'.repeat(64)});

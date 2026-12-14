@@ -16,6 +16,15 @@
       "protocol": "tcp",
       "port": 80,
       "firmware_marker": "ws://uiflow2.m5stack.com/ws/realtime"
+    },
+    {
+      "name": "m5stack-cloud-project.oss-cn-shenzhen.aliyuncs.com",
+      "protocol": "tcp",
+      "port": 443,
+      "require_tls_sni": true,
+      "requires_opt_in": true,
+      "provenance": "observed vendor push-download endpoint delivered by the official UIFlow2 cloud over the allowlisted MQTT channel; bucket name m5stack-cloud-project; M5Stack ownership inferred, not independently verified.",
+      "validation": "2026-12-14: matching-host anonymous GET returned HTTP 403 (AccessDenied). Independent review reported HTTP 404 (NoSuchBucket) with a different bucket selected on the TLS connection. The review observed end-to-end TLS verification through a local proxy."
     }
   ],
   "official_images": {

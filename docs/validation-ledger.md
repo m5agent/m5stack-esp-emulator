@@ -1,6 +1,6 @@
 # 验证证据台账
 
-日期：`2026-12-12`
+日期：`2026-12-14`
 
 Unit 历史原始归档未迁入精简源码分支。下方外部链接固定到旧提交，记录中的
 PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证据说明](evidence-retention.md)。
@@ -13,6 +13,60 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 所有未明确标为 hardware validation 的结果都是 virtual-device validation。
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
+
+## 2026-12-14 Chain Captain UIFlow2 推送下载重启复核
+
+Virtual-device validation。沿用下文官方 UIFlow2 v2.5.5 基底及同一
+`uiflow-live` 编程镜像。原生板型为 `m5stack-chain-captain`，esp32sim
+`859218adfb74993e9701f9709f66841b3b4401c9`，服务二进制 SHA-256
+`b9c5fd2e2e1387a945bf91a9cb0c7df4a464cd923f86ec2b1d6e1479a6670136`。
+
+开启后，来宾在 DNS 缓存到期时收到真实 IPv4 地址，匿名 `HEAD /` 回应
+HTTP 403，审计记录 `allowlisted_sni`。同一来宾执行 `machine.reset()`，
+运行时重启计数从 0 到 2，两条重启事件均记录 `enabled: true`。会话 GET
+仍显示开启。等待新的 UART REPL 就绪标记后，首次 DNS 查询与 HTTPS
+HEAD 再次得到真实地址及 HTTP 403，审计再次为 `allowlisted_sni`。
+此后关闭，使用缓存公网地址的新连接以 `tuple_not_allowlisted` 被拒。
+两次证据导出均通过 ZIP CRC，两会话均以 `purge=0` 停止。初次执行在
+重启后过早提交探针，UART 等待超时。真实账号推送、推送脚本执行及
+真机为 **NOT RUN**。
+
+## 2026-12-14 Chain Captain UIFlow2 推送下载开关
+
+Virtual-device validation。Chain Captain 官方 UIFlow2 v2.5.5 原始镜像 SHA-256
+`d2e554a207dc8cac003af65d1084151760d3a84eedbd47febba3c7ef029f41c6`，
+同一基底的 `uiflow-live` 编程镜像 SHA-256
+`baa362fc71fc200df40233c900037acff0e8fa25601ac730f7bae1ca03d2928f`。
+原生板型 `m5stack-chain-captain`，esp32sim
+`fcdbc41a8f6ffb3573aed827a9cc97b7bac5ff83`，服务二进制 SHA-256
+`6013950745e1cd30e3f1cf21d1a78dd208893b9027bff42307f062a604c7ba78`。
+
+同一来宾先收到模拟 DNS 应答，下载连接被拒。会话所有者通过 API 开启后，
+来宾在缓存到期前仍得到模拟地址。刷新 DNS 后，对下载域名的匿名 `HEAD /`
+收到 HTTP 403，审计为 `allowlisted_sni`。同区域未登记域名和不匹配的 SNI
+分别记录 `tuple_not_allowlisted` 和 `sni_mismatch`。关闭开关后，来宾用缓存
+的公网地址新建连接仍被拒。独立新会话再次从关闭状态启动。开关变化各有时间戳，
+非所有者收到 HTTP 403。两个证据 ZIP 通过 CRC 检查，两个会话均以
+`purge=0` 停止。工作台在 1440 × 900 和 390 × 844 下显示开关和拒绝提示，
+无横向溢出。账号真实推送、推送脚本执行及真机为 **NOT RUN**。
+
+## 2026-12-14 Chain Captain UIFlow2 推送下载传输
+
+Virtual-device validation。官方 M5Burner v2.5.5 补齐镜像 SHA-256
+`8b8555186cd4051eefb87859c5f6ab97813a3ef114295911e62af5bac723c4cb`。
+原版会话保留 `uiflow2.m5stack.com:1883` 的 `allowlisted_tuple` 事件。
+同一官方基底的独立 `uiflow-live` 会话保留可执行 Flash 测量，编程镜像 SHA-256
+`baa362fc71fc200df40233c900037acff0e8fa25601ac730f7bae1ca03d2928f`。
+两次均使用 `m5stack-chain-captain`、esp32sim `cd2f488fe330289b8b7304c8a04d43da1fb08983`
+及二进制 SHA-256 `500f1925eb4aa63bfd4d2e8e0ca30ec8602eaa14f261ee2537f0d71ec433e324`。
+
+来宾将 `m5stack-cloud-project.oss-cn-shenzhen.aliyuncs.com` 解析为
+`120.77.167.161`。TCP 443 事件为 `allowlisted_sni`，`sni: matched`。
+来宾发出的匿名 `HEAD /` 收到 HTTP 403。未登记的同后缀主机收到模拟 DNS 地址，
+443 连接被拒。连接该真实地址时，其他 SNI 和无 SNI 分别记录
+`sni_mismatch` 和 `sni_missing`，端口 444 记录 `tuple_not_allowlisted`。
+两次均先导出证据 ZIP，再以 `purge=0` 停止。账号真实推送、用户程序下载运行及真机为
+**NOT RUN**。
 
 ## 2026-12-12 Chain Captain TCP 决策
 

@@ -1,7 +1,7 @@
 // Host UI contracts only. Protocol/firmware evidence is collected separately.
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {uiflowCloudStatusView, renderUIFlowCloudStatus} from '../web/uiflow-cloud-status.js';
+import {uiflowCloudStatusView, renderUIFlowCloudStatus, renderUIFlowPushDownload} from '../web/uiflow-cloud-status.js';
 
 const session = (webrepl = {}, extras = {}) => ({
   state: 'running', uiflow_startup: {mode: 'cloud'},
@@ -85,6 +85,35 @@ renderUIFlowCloudStatus(element, session()); assert.equal(writes, 1, 'unchanged 
 renderUIFlowCloudStatus(element, reset); assert.doesNotMatch(element.textContent, /尚未绑定/);
 renderUIFlowCloudStatus(element, {state: 'running'});
 assert.equal(element.hidden, true); assert.equal(element.textContent, ''); assert.equal(element.dataset.cloudState, '');
+const blocked = {state: 'running', uiflow_push_download_blocked: true};
+renderUIFlowCloudStatus(element, blocked);
+assert.equal(element.textContent, 'UIFlow 推送下载被拦截');
+assert.equal(element.hidden, false); assert.equal(element.dataset.cloudState, 'warning');
+const blockedWrites = writes;
+renderUIFlowCloudStatus(element, blocked);
+assert.equal(writes, blockedWrites, 'unchanged egress status must not be announced again');
+renderUIFlowCloudStatus(element, {...session(), ...blocked});
+assert.match(element.textContent, /已收到配对码/);
+assert.match(element.textContent, /UIFlow 推送下载被拦截/);
+renderUIFlowCloudStatus(element, {...blocked, uiflow_push_download_blocked: 'true'});
+assert.equal(element.hidden, true);
+
+const controls = {panel:{}, toggle:{}, enableHint:{}, retry:{}};
+renderUIFlowPushDownload(controls, blocked);
+assert.equal(controls.panel.hidden, true);
+renderUIFlowPushDownload(controls, {...blocked, uiflow_push_download:false});
+assert.equal(controls.panel.hidden, false);
+assert.equal(controls.toggle.checked, false);
+assert.equal(controls.enableHint.hidden, false);
+renderUIFlowPushDownload(controls, {...blocked, uiflow_push_download:false}, true);
+assert.equal(controls.toggle.disabled, true);
+assert.equal(controls.enableHint.disabled, true);
+renderUIFlowPushDownload(controls, {...blocked, uiflow_push_download:true});
+assert.equal(controls.toggle.checked, true);
+assert.equal(controls.retry.hidden, false);
+assert.equal(controls.enableHint.hidden, true);
+renderUIFlowPushDownload(controls, {state:'stopped', uiflow_push_download:true});
+assert.equal(controls.panel.hidden, true);
 
 // Exercise the actual session-card updater to ensure history and polling use
 // the same renderer as the workbench rather than relying on HTML snapshots.

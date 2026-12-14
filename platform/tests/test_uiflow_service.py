@@ -165,8 +165,12 @@ class UIFlowServiceAdmissionTests(ServiceFixture, unittest.TestCase):
 
         cloud = runtime._cloud_egress_policy()
         allowed = dict(cloud, official_images={"cores3": {sha(official): "test-release"},
-                                               "nanoc6": {sha(altered): "other-device"}})
-        identity = {"service_features": ["net-restricted", runtime.CLOUD_EGRESS_FEATURE]}
+                                               "nanoc6": {sha(altered): "other-device"}},
+                       endpoints=[row | {"enabled": True} for row in cloud["endpoints"]])
+        identity = {"service_features": [
+            "net-restricted", runtime.CLOUD_EGRESS_FEATURE, runtime.CLOUD_TLS_SNI_FEATURE,
+            runtime.TCP_EGRESS_AUDIT_FEATURE, runtime.UIFLOW_PUSH_DOWNLOAD_FEATURE,
+        ]}
         with mock.patch.object(runtime, "_cloud_egress_policy", return_value=allowed), \
                 mock.patch.object(self.service, "_esp32sim_board", return_value=board), \
                 mock.patch.object(runtime.Installation, "identity", return_value=identity), \
@@ -185,7 +189,7 @@ class UIFlowServiceAdmissionTests(ServiceFixture, unittest.TestCase):
                 ):
                     with self.subTest(entry=entry, recognized=recognized):
                         result = self.service.create_session({"device_id": "cores3", "runtime": "esp32sim",
-                                                              "storage": None, **fields})
+                                                              "storage": None, **fields}, _session_owner="Bearer creator")
                         session_id = result["session_id"]
                         try:
                             evidence = self.service.get_session(session_id).network_evidence()
@@ -194,14 +198,23 @@ class UIFlowServiceAdmissionTests(ServiceFixture, unittest.TestCase):
                             self.assertEqual(result["cloud_egress"], expected)
                             self.assertEqual(evidence["cloud_egress"], expected)
                             self.assertEqual(evidence["mode"], "allowlist" if recognized else "restricted")
+                            session = self.service.get_session(session_id)
+                            endpoints = session.network_config["policy"].get("endpoints", [])
+                            self.assertEqual(any(rule["name"] == "uiflow2.m5stack.com" and rule["port"] == 1883
+                                                 for rule in endpoints), recognized)
+                            self.assertNotIn(runtime.UIFLOW_PUSH_DOWNLOAD_HOST, [rule["name"] for rule in endpoints])
+                            # A real esp32sim launch supplies the pinned feature receipt before the cloud signal.
+                            session.flash_info = {**(session.flash_info or {}), "runtime_identity": identity}
+                            self.assertFalse(session._can_toggle_uiflow_push_download())
                             if recognized:
-                                session = self.service.get_session(session_id)
                                 session._receive_text({"t": "cloud-egress", "active": True})
                                 self.assertEqual(session.snapshot()["cloud_egress"], {"state": "granted"})
+                                self.assertTrue(session._can_toggle_uiflow_push_download())
                                 session._receive_text({"t": "cloud-egress", "active": False})
                                 session._receive_text({"t": "cloud-egress", "active": True})
                                 revoked = {"state": "revoked", "reason": "executable_flash_modified"}
                                 self.assertEqual(session.snapshot()["cloud_egress"], revoked)
+                                self.assertFalse(session._can_toggle_uiflow_push_download())
                                 self.assertEqual(session.network_evidence()["mode"], "restricted")
                                 with zipfile.ZipFile(io.BytesIO(session.evidence_bundle({"manifest"}))) as archive:
                                     manifest = json.loads(archive.read("manifest.json"))

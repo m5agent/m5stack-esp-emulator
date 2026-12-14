@@ -3,7 +3,7 @@
   "scope": "Every documented Device Service HTTP operation; positive functionality and rejection-only coverage are distinct.",
   "contract": "docs/device-service.openapi.yaml",
   "contract_version": "1.106.0",
-  "contract_sha256": "2aff8e388f4f6b68ce3dbd4d6b77d3b3adcc6a63a4fa0f88601581e88d476e9f",
+  "contract_sha256": "563fb46c1830218edb71c4e475a4b5e8bab8704994a21801c768b4d7940004b1",
   "validation_category": "virtual-device and live HTTP; hardware NOT RUN",
   "operation_id_format": "METHOD /OpenAPI/path/{parameter}",
   "operations": [
@@ -995,6 +995,22 @@
       ],
       "case_ids": [
         "GET /sessions/{session_id}/network missing-resource"
+      ],
+      "positive_status": "NOT RUN"
+    },
+    {
+      "operation_id": "POST /sessions/{session_id}/uiflow-push-download",
+      "method": "POST",
+      "path": "/sessions/{session_id}/uiflow-push-download",
+      "phase": "uiflow-push-download",
+      "required_fixtures": [
+        "owned-visible-test-session",
+        "official-measured-uiflow2-image",
+        "uiflow-push-download-runtime-control",
+        "second-valid-service-credential"
+      ],
+      "case_ids": [
+        "POST /sessions/{session_id}/uiflow-push-download missing-resource"
       ],
       "positive_status": "NOT RUN"
     },
@@ -2464,6 +2480,15 @@
       ]
     },
     {
+      "case_id": "POST /sessions/{session_id}/uiflow-push-download missing-resource",
+      "operation_id": "POST /sessions/{session_id}/uiflow-push-download",
+      "method": "POST",
+      "path": "/sessions/ffffffffffffffffffffffffffffffff/uiflow-push-download",
+      "coverage": "rejection-only",
+      "expected_status": [404],
+      "payload": {"enabled": false}
+    },
+    {
       "case_id": "POST /sessions/{session_id}/network-fault missing-resource",
       "operation_id": "POST /sessions/{session_id}/network-fault",
       "method": "POST",
@@ -3097,6 +3122,7 @@
     "visible-preview": "Create visible Preview; poll ready; run immutable checkpoint twice in the same PID; validate application READY, input, cancel/recovery, Run-bound frame, renew, ZIP-before-close and retained history.",
     "checkpoint-store": "Store exact complete checkpoint; retry bytes under alternate encoding; verify immutable ID, metadata, full file bytes and error cases.",
     "visible-session": "Exercise this operation only on an owned visible guest; bind outputs to firmware/PID/execution and capture evidence ZIP before stop purge=0. For Tab5 USB MSC, upload an aligned disk artifact, bind usb_msc_image_artifact_id on create, and verify attach, sector readback and detach with tests/firmware/tab5_usb_msc/run_service.py. For Tab5 Hosted BLE, read fixtures.ble.sidecar_versions, verify each selected sidecar SHA, and use tests/firmware/tab5_hosted_ble/run_service.py to verify a GATT read with 2.12.6 and HCI Reset plus LE Scan Enable with the official 1.4.1 image. For CoreS3 and StickS3 BLE, require fixture interface native-s3 and create owned sessions with explicit ble. Use tests/firmware/s3_ble_link/run_service.py to verify an ATT read and the StickS3 HID CCCD write, then check the BtnA press and release reports through QOM events.",
+    "uiflow-push-download": "Use an owned native Chain Captain session based on the measured official UIFlow2 image. Verify default-off denial, reject a different valid credential, enable in the same guest, wait for the simulated DNS answer to expire and observe the exact download hostname's IPv4 and SNI admission with an anonymous HTTPS HEAD response. Reboot the guest, verify the retained consent and a fresh lookup and HTTPS response, then disable and check a fresh connection. Check sibling and wrong-SNI denial and confirm a new session starts off. Export the timestamped network audit before stopping with purge=0.",
     "native-spi-sd-read-observation": "Sample an owned plain Cardputer or Cardputer ADV QEMU session before and after a guest SD read. Require matching session, firmware, runtime, media, attachment and reset identity and positive completed-block delta. Verify the same firmware with an empty slot and verify an older QEMU without the property returns the typed unsupported error. Capture evidence before stop purge=0.",
     "catalog-and-health": "Read actual configured service metadata; distinguish supported, backend-ready, host admission and current runtime capabilities.",
     "isolated-control-plane": "Use a separately bound service/state directory; exercise worker HMAC, job lease fencing, retention, and drain/resume without affecting shared sessions.",

@@ -1,5 +1,5 @@
 import {renderSerialChannelSelect} from './serial-channel-state.js';
-import {renderUIFlowCloudStatus} from './uiflow-cloud-status.js';
+import {renderUIFlowCloudStatus, renderUIFlowPushDownload} from './uiflow-cloud-status.js';
 import {composeUIFlowWorkbenchFirmware,loadUIFlowWorkbenchProfiles,getUIFlowWorkbenchExample,getUIFlowWorkbenchFirmware} from './public-uiflow-firmware.js';
 import {openQemuPeerPair,newQemuPeerCode} from './public-qemu-peer-pair.js';
 import {capGpsExample} from './public-cap-gps-examples.js';
@@ -822,6 +822,42 @@ function connectBrowserRadioPair(){
     updateBrowserRadioPair(run);
   }
 }
+function updateUIFlowCloudStatus(session) {
+  const run = state.run;
+  renderUIFlowCloudStatus($('uiflowCloudStatus'), session, {cloudExpected: !!run?.cloudStartup});
+  renderUIFlowPushDownload({
+    panel: $('uiflowPushDownload'), toggle: $('uiflowPushDownloadSwitch'),
+    enableHint: $('uiflowPushDownloadEnable'), retry: $('uiflowPushDownloadRetry'),
+  }, run?.kind === 'service' && !run.stopping ? session : null, run?.pushDownloadPending);
+}
+
+async function setUIFlowPushDownload(enabled) {
+  const run = state.run;
+  const controller = run?.controller;
+  const session = controller?.current;
+  const id = session?.session_id;
+  if (run?.kind !== 'service' || run.stopping || run.pushDownloadPending
+      || session?.state !== 'running' || typeof session.uiflow_push_download !== 'boolean') return;
+  const current = () => active(run) && controller.current?.session_id === id;
+  run.pushDownloadPending = true;
+  updateUIFlowCloudStatus(session);
+  try {
+    const receipt = await controller.service.setUIFlowPushDownload(id, enabled);
+    if (receipt?.session_id !== id || receipt.uiflow_push_download !== enabled)
+      throw new Error('服务未确认 UIFlow 推送下载开关状态。');
+    if (current() && controller.current.state === 'running'
+        && typeof controller.current.uiflow_push_download === 'boolean') {
+      controller.current.uiflow_push_download = enabled;
+      if (enabled) delete controller.current.uiflow_push_download_blocked;
+    }
+  } catch (cause) {
+    if (current()) error(cause, {stage: true});
+  } finally {
+    run.pushDownloadPending = false;
+    if (current()) updateUIFlowCloudStatus(controller.current);
+  }
+}
+
 function status(status, detail, session = state.run?.controller?.current) {
   updateChainControls();
   const labels = {
@@ -851,7 +887,7 @@ function status(status, detail, session = state.run?.controller?.current) {
   const embedStatus = {loading:'booting', booting:'booting', running:'running', stopped:'stopped', error:'error'}[status];
   if (embedStatus) reportEmbedStatus(embedStatus, detail || labels[status]);
   if (detail) $('frameStatus').textContent = detail;
-  renderUIFlowCloudStatus($('uiflowCloudStatus'), session, {cloudExpected: !!state.run?.cloudStartup});
+  updateUIFlowCloudStatus(session);
   updatePythonControls(status);
   $('pauseBtn').hidden = !state.run || state.run.kind !== 'browser' || !['running', 'paused'].includes(status);
   $('pauseBtn').textContent = status === 'paused' ? '继续' : '暂停';
@@ -3316,6 +3352,8 @@ $('startBtn').addEventListener('click', () => {
   });
 });
 $('stopBtn').addEventListener('click', () => void (pendingNative() && !state.run ? recoverReloadedNative() : stopRun()).catch(error));
+$('uiflowPushDownloadSwitch').addEventListener('change', event => void setUIFlowPushDownload(event.currentTarget.checked));
+$('uiflowPushDownloadEnable').addEventListener('click', () => void setUIFlowPushDownload(true));
 $('mobileRunNoticeAction').addEventListener('click', () => {
   const pending = pendingNative();
   const stop = pending && state.run?.recovery?.key !== pending.key && !(state.stopUnconfirmed && state.run?.kind === 'service')
