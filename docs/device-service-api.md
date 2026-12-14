@@ -277,8 +277,9 @@ The [checked-in endpoints](../platform/tools/uiflow-cloud-egress.json) allow
 `uiflow2.m5stack.com:1883/TCP` for MQTT pairing and program
 commands. Images with the compiled `ws://uiflow2.m5stack.com/ws/realtime`
 URI also receive `:80/TCP` for WebREPL. [UIFlow2 v2.5.5 WebREPL source](https://github.com/m5stack/uiflow-micropython/blob/a61a29409f09f1f4bebae05e15c4bd6dcc4956b6/m5stack/components/webrepl/webrepl.c#L27).
-The registry records the MQTT download host
-`m5stack-cloud-project.oss-cn-shenzhen.aliyuncs.com:443/TCP` as disabled.
+The MQTT download host
+`m5stack-cloud-project.oss-cn-shenzhen.aliyuncs.com:443/TCP` requires
+[explicit session consent](#uiflow-push-download).
 SNI verifies the name in the initial TLS handshake. Alibaba documents
 bucket routing by HTTP Host, which remains encrypted on the guest TLS stream.
 An independent review observed OSS select a different bucket on the same
@@ -287,9 +288,9 @@ For a configured TLS SNI rule, the runtime checks the guest DNS answer
 and exact ClientHello name within five seconds and 5840 bytes before
 opening the upstream socket. It then forwards the original bytes.
 
-The trusted launcher resolves each configured name once per session and gives
-the native runtime only public routed IPv4 pins with protocol, port and any
-TLS SNI requirement.
+The trusted launcher resolves base grants at launch and the download host on
+explicit enable. It supplies only public routed IPv4 pins with protocol, port
+and any TLS SNI requirement.
 For each name, the launcher tries resolvers in order and divides the remaining
 five-second budget among the remaining resolvers. The budget
 covers resolver hostname lookup, connect, TLS, response, and address checks.
@@ -344,12 +345,6 @@ no associated name. Tuple checks can record SYN retransmissions as separate
 observations. The TLS hostname check records one outcome for a pending flow
 when it admits or refuses the handshake.
 
-The read-only session field `uiflow_push_download_blocked` appears when an
-admitted native session has a retained port 443 policy denial whose most
-recent DNS association is the disabled download hostname. The field requires
-`serial.read` and drives the Workbench's inline hint. Simulated A answers
-carry a 60-second TTL.
-
 The first 32 allowed and first 32 denied decisions retain detail per session.
 `tcp_egress_summary` gives cumulative observed and omitted counts per decision.
 Updates after the sample budget are coalesced to at most one per second.
@@ -363,6 +358,7 @@ including if the control socket already closed. The final summary then carries
 observation. If no counts reached the service, the summary omits them.
 Events require `serial.read` and appear in the session evidence manifest.
 Request `include=manifest,network` to also get `network/tcp-egress.json`.
+
 These records contain connection metadata only. They contain no URL paths,
 headers, packet bodies or payload capture.
 
@@ -470,6 +466,33 @@ to an esp32sim process.
 When the board model reports a guest power-off, the lease ends in `stopped`
 with `stop_reason="guest_poweroff"`. The evidence keeps the terminal panel
 frame and serial output.
+
+#### UIFlow push download
+
+`POST /api/v1/sessions/{session_id}/uiflow-push-download` accepts
+`{"enabled": true}` or `{"enabled": false}` with the Bearer token used to
+create the session and the `input.write` permission. It requires a running
+esp32sim session with an active, measured official UIFlow2 cloud grant and
+support for the live command. Every new session starts with the download grant
+off. The response contains `session_id` and `uiflow_push_download`. The
+owner’s session GET returns the same switch state while the control is available.
+
+Enabling pins only the registered host within the remaining 32-entry budget.
+Broker grants keep their allocated entries. Disabling removes the download host
+from pinned DNS and closes its existing TCP connections. Simulated A answers have a
+60-second TTL. The owner accepts that OSS can route to other public
+regional buckets based on encrypted HTTP Host while this grant is enabled.
+
+A different valid Bearer token receives 403. Ineligible sessions and exhausted
+grant budgets receive 409. If enabling cannot resolve a usable IPv4 address the
+API returns 503 and leaves the grant off. Each acknowledged change produces a
+timestamped `uiflow_push_download_changed` session event that is also included in
+`network/tcp-egress.json` when that audit is requested.
+
+The read-only session field `uiflow_push_download_blocked` appears when an
+admitted native session has a retained port 443 policy denial whose most recent
+DNS association is the download hostname and consent is off. The field requires
+`serial.read` and drives the Workbench's inline hint and enable button.
 
 #### Guest CPU progress
 
@@ -3877,6 +3900,7 @@ sector read and unplug handling.
 | GET | `/api/v1/sessions/{id}` | Session status |
 | GET | `/api/v1/sessions/{id}/events` | Lifecycle event timeline |
 | GET | `/api/v1/sessions/{id}/network` | Machine-readable network/BLE evidence |
+| POST | `/api/v1/sessions/{id}/uiflow-push-download` | Set the owner’s per-session UIFlow download consent |
 | POST | `/api/v1/sessions/{id}/network-fault` | Set `wifi0` link state or toggle the WiFi model's `radio-enabled` QOM property |
 | GET | `/api/v1/sessions/{id}/device-state` | Live or last-known normalized device state |
 | POST | `/api/v1/sessions/{id}/wait` | Wait for serial/frame readiness; `wait_for_completion=true` waits for a one-shot network session to finish |

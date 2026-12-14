@@ -7435,6 +7435,86 @@ time.sleep(30)
         session.network_config["cloud_egress"] = {"state": "denied", "reason": "unrecognized_image"}
         self.assertNotIn(field, session.snapshot())
 
+    def test_native_push_download_requires_owner_and_official_cloud_grant(self):
+        runtime = device_service_module.esp32sim
+        firmware = self.service.state_dir / "push-download-control.bin"
+        firmware.write_bytes(b"\xff" * 1024)
+        broker = {"name": "uiflow2.m5stack.com", "protocol": "tcp", "port": 1883, "address": "93.184.215.14"}
+        session_args = dict(
+            spec=self.service.specs["chain-captain"], runtime="esp32sim",
+            firmware_id="f" * 64, firmware_path=firmware, firmware_sha="f" * 64,
+            firmware_source="uploaded", source_artifacts=[], ttl_seconds=60,
+            ready_marker=None, ready_timeout=10, ready_conditions=None,
+            initial_state="running", session_owner_digest=device_service_module.workbench_digest("Bearer creator"),
+        )
+        session = Esp32SimDeviceSession(
+            self.service, session_id="c" * 32, **session_args,
+            network_config={"profile": "esp32sim-sta", "mode": "allowlist", "cloud_egress": {"state": "granted"},
+                            "policy": {"grants": [broker], "unresolved_names": ["unresolved.example"]}},
+        )
+        session.flash_info = {"runtime_identity": {"service_features": [
+            runtime.TCP_EGRESS_AUDIT_FEATURE, runtime.UIFLOW_PUSH_DOWNLOAD_FEATURE,
+        ]}}
+        control = session.control = mock.Mock()
+        control.request.side_effect = lambda _, args: {"value": args[0] == "on"}
+        toggle = lambda enabled: session.set_uiflow_push_download({"enabled": enabled}, owner="Bearer creator")
+        self.assertIs(session.snapshot()["uiflow_push_download"], False)
+        for owner in ("Bearer another", ""):
+            with self.assertRaises(ServiceError) as failure:
+                session.set_uiflow_push_download({"enabled": True}, owner=owner)
+            self.assertEqual((failure.exception.status, failure.exception.code), (403, "session_owner_required"))
+        with self.assertRaises(ServiceError) as failure:
+            toggle("true")
+        self.assertEqual(failure.exception.status, 400)
+        session.network_config["cloud_egress"] = {"state": "denied", "reason": "unrecognized_image"}
+        with self.assertRaises(ServiceError) as failure:
+            toggle(True)
+        self.assertEqual((failure.exception.status, failure.exception.code), (409, "uiflow_push_download_unavailable"))
+        control.request.assert_not_called()
+
+        session.network_config["cloud_egress"] = {"state": "granted"}
+        policy = session.network_config["policy"]
+        policy["grants"] = [broker] * 31
+        with self.assertRaises(ServiceError) as failure:
+            toggle(True)
+        self.assertEqual(failure.exception.code, "grant_budget_exhausted")
+        control.request.assert_not_called()
+        policy["grants"] = [broker]
+        with mock.patch.object(runtime, "pin_cloud_egress", return_value=(
+            {"grants": [{"address": "93.184.215.14"}]}, {},
+        )) as bind:
+            self.assertIs(toggle(True)["uiflow_push_download"], True)
+            self.assertIs(toggle(True)["uiflow_push_download"], True)
+        bind.assert_called_once_with([runtime.cloud_push_download_endpoint()], max_grants=30)
+        self.assertEqual(policy["grants"], [broker])
+        self.assertIs(session.snapshot()["uiflow_push_download"], True)
+        self.assertNotIn("uiflow_push_download", session._session_record())
+        self.assertNotIn("session_owner_digest", session._session_record())
+        fresh = Esp32SimDeviceSession(
+            self.service, session_id="b" * 32, network_config=session.network_config, **session_args,
+        )
+        fresh.flash_info = session.flash_info
+        self.assertIs(fresh.snapshot()["uiflow_push_download"], False)
+        self.assertIs(toggle(False)["uiflow_push_download"], False)
+        self.assertEqual(control.request.call_args_list, [
+            mock.call(runtime.UIFLOW_PUSH_DOWNLOAD_FEATURE, ("on", "93.184.215.14")),
+            mock.call(runtime.UIFLOW_PUSH_DOWNLOAD_FEATURE, ("off",)),
+        ])
+        changes = [row for row in session.visible_events() if row["event"] == "uiflow_push_download_changed"]
+        self.assertEqual([row["enabled"] for row in changes], [True, False])
+        self.assertTrue(all(row["at"] and row["risk"] == "oss_http_host_bucket_routing" for row in changes))
+        with zipfile.ZipFile(io.BytesIO(session.evidence_bundle({"manifest", "network"}))) as evidence:
+            self.assertEqual(json.loads(evidence.read("network/tcp-egress.json"))["events"], changes)
+        control.request.side_effect = ServiceError("runtime_control_unavailable", "ack lost", 503)
+        with mock.patch.object(runtime, "pin_cloud_egress", return_value=(
+            {"grants": [{"address": "93.184.215.14"}]}, {},
+        )), mock.patch.object(session, "stop") as stop, self.assertRaises(ServiceError) as failure:
+            toggle(True)
+        self.assertEqual(failure.exception.code, "runtime_control_unavailable")
+        self.assertTrue(session._stop_event.is_set())
+        stop.assert_called_once()
+        self.assertEqual([row for row in session.events if row["event"] == "uiflow_push_download_changed"], changes)
+
     def test_native_tcp_egress_flushes_pending_counts_before_export_and_stop(self):
         firmware = self.service.state_dir / "egress-flush.bin"
         firmware.write_bytes(b"\xff" * 1024)
@@ -8601,6 +8681,7 @@ class DeviceServiceHttpTests(unittest.TestCase):
             self.assertIn(b"qemu-unified", document)
             self.assertIn(b"ManifestFirmwareRequest", document)
             self.assertIn(b"network-fault", document)
+            self.assertIn(b"/sessions/{session_id}/uiflow-push-download:", document)
 
     def test_remote_worker_directory_http_contract(self):
         worker_id = f"remote-{uuid.uuid4().hex[:12]}"

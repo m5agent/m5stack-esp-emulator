@@ -56,12 +56,18 @@ class Esp32SimTests(unittest.TestCase):
         enabled = dict(policy, endpoints=[row | {"enabled": True} for row in policy["endpoints"]])
         with patch.object(runtime, "_cloud_egress_policy", return_value=enabled):
             endpoints = runtime.cloud_egress_endpoints(image, partitions, features=features)
+            opt_in = runtime.cloud_push_download_endpoint()
         scoped = {"name": name, "protocol": "tcp", "port": 443, "require_tls_sni": True}
-        self.assertEqual(endpoints, [*original, scoped])
+        self.assertEqual(endpoints, original)
+        self.assertEqual(opt_in, scoped)
         resolve = Mock(return_value=["93.184.215.14"])
-        binding, _ = runtime.pin_cloud_egress(endpoints, resolve=resolve, external_route=lambda _: True)
-        self.assertCountEqual(binding["grants"], [{**endpoint, "address": "93.184.215.14"} for endpoint in endpoints])
-        self.assertCountEqual([call.args[0] for call in resolve.call_args_list], [name, "uiflow2.m5stack.com"])
+        binding, _ = runtime.pin_cloud_egress([opt_in], resolve=resolve, external_route=lambda _: True, max_grants=1)
+        self.assertEqual(binding["grants"], [{**scoped, "address": "93.184.215.14"}])
+        resolve.assert_called_once_with(name)
+        with patch.object(runtime, "_cloud_egress_policy", return_value={
+            "endpoints": [scoped | {"enabled": False}],
+        }):
+            self.assertIsNone(runtime.cloud_push_download_endpoint())
 
     def test_cloud_grant_budget_preserves_the_broker_and_counts_unresolved_names(self):
         broker = "uiflow2.m5stack.com"

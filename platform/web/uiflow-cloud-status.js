@@ -76,3 +76,14 @@ export function renderUIFlowCloudStatus(element, session, options) {
   // Avoid repeated aria-live announcements when an unchanged snapshot is polled.
   if (element.textContent !== text) element.textContent = text;
 }
+
+export function renderUIFlowPushDownload({panel, toggle, enableHint, retry}, session, pending = false) {
+  const enabled = session?.uiflow_push_download;
+  const available = session?.state === 'running' && typeof enabled === 'boolean';
+  panel.hidden = !available;
+  toggle.checked = available && enabled;
+  toggle.disabled = !available || pending;
+  enableHint.hidden = !available || enabled || session.uiflow_push_download_blocked !== true;
+  enableHint.disabled = toggle.disabled;
+  retry.hidden = !available || !enabled;
+}

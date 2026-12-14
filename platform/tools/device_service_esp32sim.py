@@ -51,6 +51,7 @@ DUAL_KMETER_PATH = "/board/dual-kmeter"
 CLOUD_EGRESS_FEATURE = "net-allowlist-measured-flash"
 CLOUD_TLS_SNI_FEATURE = "net-allowlist-tls-sni"
 UIFLOW_PUSH_DOWNLOAD_HOST = "m5stack-cloud-project.oss-cn-shenzhen.aliyuncs.com"
+UIFLOW_PUSH_DOWNLOAD_FEATURE = "uiflow-push-download"
 TCP_EGRESS_AUDIT_FEATURE = "tcp-egress-audit"
 TCP_EGRESS_FLUSH_FEATURE = "tcp-egress-flush"
 TCP_EGRESS_SAMPLE_LIMIT = 32
@@ -473,7 +474,8 @@ def cloud_egress_endpoints(image, partitions, *, features=()):
     app_ranges = [(part["offset"], part["offset"] + part["size"]) for part in partitions if part["type"] == 0]
     endpoints = []
     for row in policy["endpoints"]:
-        if row.get("enabled", True) is not True:
+        if (row["name"].lower() == UIFLOW_PUSH_DOWNLOAD_HOST or row.get("requires_opt_in") is True
+                or row.get("enabled", True) is not True):
             continue
         endpoint = {field: row[field] for field in ("name", "protocol", "port")}
         if "require_tls_sni" in row:
@@ -489,6 +491,14 @@ def cloud_egress_endpoints(image, partitions, *, features=()):
             continue
         endpoints.append(endpoint)
     return endpoints
+
+
+def cloud_push_download_endpoint():
+    for row in _cloud_egress_policy()["endpoints"]:
+        if (row["name"] == UIFLOW_PUSH_DOWNLOAD_HOST and row["protocol"] == "tcp" and row["port"] == 443
+                and row.get("require_tls_sni") is True and row.get("enabled", True) is True):
+            return {field: row[field] for field in ("name", "protocol", "port", "require_tls_sni")}
+    return None
 
 
 def _cloud_dns_resolvers():
@@ -640,7 +650,7 @@ def _validated_cloud_addresses(resolved, external_route, *, deadline=None):
     return addresses
 
 
-def pin_cloud_egress(endpoints, *, resolve=None, external_route=None):
+def pin_cloud_egress(endpoints, *, resolve=None, external_route=None, max_grants=MAX_CLOUD_GRANTS):
     """Budget all runtime grants and failed DNS entries, with direct grants first."""
     grants = []
     unresolved_names = []
@@ -654,7 +664,7 @@ def pin_cloud_egress(endpoints, *, resolve=None, external_route=None):
     for (_, name), rules in sorted(groups.items()):
         if name in unresolved_names:
             continue
-        remaining = MAX_CLOUD_GRANTS - len(grants) - len(unresolved_names)
+        remaining = max_grants - len(grants) - len(unresolved_names)
         if remaining == 0:
             grant_omissions.append({"name": name, "reason": "grant_budget_exhausted"})
             continue

@@ -2308,6 +2308,8 @@ paths:
             reports reason allowlisted_sni and sni matched after the first
             ClientHello. Rejected TLS hostname checks report an sni_* reason.
             A TLS SYN rejected due to the SNI flow limit reports sni_capacity.
+            Acknowledged download opt-in changes appear as timestamped
+            uiflow_push_download_changed events.
             If a terminal flush is not acknowledged, tcp_egress_flush_failed
             records the reason and the summary has complete set to false.
           content:
@@ -2340,6 +2342,52 @@ paths:
                   - $ref: "#/components/schemas/NetworkEvidence"
                   - $ref: "#/components/schemas/Esp32SimStationEvidence"
         "409":
+          $ref: "#/components/responses/Error"
+  /sessions/{session_id}/uiflow-push-download:
+    post:
+      summary: Set consent for UIFlow push downloads in one running session
+      description: >-
+        Requires the Bearer token used to create the session and input.write.
+        The running native session must have an active official-image measured
+        cloud grant. Every session starts off. When enabled, the exact OSS
+        download host receives pinned IPv4 DNS and matching TLS SNI admission.
+        OSS uses encrypted HTTP Host for bucket selection, so the grant can
+        reach other public buckets on the same regional endpoint.
+      parameters:
+        - $ref: "#/components/parameters/SessionId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enabled]
+              additionalProperties: false
+              properties:
+                enabled:
+                  type: boolean
+      responses:
+        "200":
+          description: Confirmed live download state
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [session_id, uiflow_push_download]
+                properties:
+                  session_id:
+                    type: string
+                  uiflow_push_download:
+                    type: boolean
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "503":
           $ref: "#/components/responses/Error"
   /sessions/{session_id}/network-fault:
     post:
@@ -6966,6 +7014,10 @@ components:
         uiflow_cloud_status:
           $ref: "#/components/schemas/UIFlowCloudStatus"
           description: Independent protocol observations for cloud sessions; raw capture retained privately. Missing on older services.
+        uiflow_push_download:
+          type: boolean
+          readOnly: true
+          description: Live opt-in state for an eligible running session. The session GET exposes it to the creating Bearer token.
         uiflow_push_download_blocked:
           type: boolean
           const: true

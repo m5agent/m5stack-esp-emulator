@@ -14,6 +14,25 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-12-14 Chain Captain UIFlow2 推送下载开关
+
+Virtual-device validation。Chain Captain 官方 UIFlow2 v2.5.5 原始镜像 SHA-256
+`d2e554a207dc8cac003af65d1084151760d3a84eedbd47febba3c7ef029f41c6`，
+同一基底的 `uiflow-live` 编程镜像 SHA-256
+`baa362fc71fc200df40233c900037acff0e8fa25601ac730f7bae1ca03d2928f`。
+原生板型 `m5stack-chain-captain`，esp32sim
+`fcdbc41a8f6ffb3573aed827a9cc97b7bac5ff83`，服务二进制 SHA-256
+`6013950745e1cd30e3f1cf21d1a78dd208893b9027bff42307f062a604c7ba78`。
+
+同一来宾先收到模拟 DNS 应答，下载连接被拒。会话所有者通过 API 开启后，
+来宾在缓存到期前仍得到模拟地址。刷新 DNS 后，对下载域名的匿名 `HEAD /`
+收到 HTTP 403，审计为 `allowlisted_sni`。同区域未登记域名和不匹配的 SNI
+分别记录 `tuple_not_allowlisted` 和 `sni_mismatch`。关闭开关后，来宾用缓存
+的公网地址新建连接仍被拒。独立新会话再次从关闭状态启动。开关变化各有时间戳，
+非所有者收到 HTTP 403。两个证据 ZIP 通过 CRC 检查，两个会话均以
+`purge=0` 停止。工作台在 1440 × 900 和 390 × 844 下显示开关和拒绝提示，
+无横向溢出。账号真实推送、推送脚本执行及真机为 **NOT RUN**。
+
 ## 2026-12-14 Chain Captain UIFlow2 推送下载传输
 
 Virtual-device validation。官方 M5Burner v2.5.5 补齐镜像 SHA-256

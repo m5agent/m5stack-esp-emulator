@@ -9930,7 +9930,8 @@ class DeviceSession:
         if "network" in include and serial_read_allowed:
             egress_events = [
                 event for event in manifest["timeline"]
-                if event.get("event") in {"tcp_egress", "tcp_egress_summary", "tcp_egress_flush_failed"}
+                if event.get("event") in {"tcp_egress", "tcp_egress_summary", "tcp_egress_flush_failed",
+                                          "uiflow_push_download_changed"}
             ]
             if egress_events:
                 files["network/tcp-egress.json"] = (
@@ -11613,7 +11614,9 @@ class Esp32SimDeviceSession(DeviceSession):
     def __init__(self, *args, board=None, speaker_capture=False, speaker_recording_generation=None,
                  microphone_wav_artifact_id=None,
                  camera_image_artifact_id=None, radio_slot=None, ble_config=None,
-                 usb_msc_image_artifact_id=None, **kwargs):
+                 usb_msc_image_artifact_id=None, session_owner_digest=None, **kwargs):
+        self._session_owner_digest = session_owner_digest
+        self._uiflow_push_download = False
         self._ble_config = ble_config
         self.control = None
         self._radio_slot = radio_slot
@@ -11671,6 +11674,7 @@ class Esp32SimDeviceSession(DeviceSession):
 
     def _uiflow_push_download_blocked(self):
         if (self.network_config.get("cloud_egress", {}).get("state") != "granted"
+                or self._uiflow_push_download
                 or not self._has_tcp_egress_audit()
                 or not self._runtime_permission_allowed("serial.read")):
             return False
@@ -11683,6 +11687,76 @@ class Esp32SimDeviceSession(DeviceSession):
         return any(row.get("decision") == "denied" and row.get("reason") == "tuple_not_allowlisted"
                    and row.get("dest_port") == 443 and row.get("dns_names", [])[:1] == [host]
                    for row in audit.get("attempts", ()))
+
+    def owns_uiflow_push_download(self, owner):
+        return bool(owner and self._session_owner_digest
+                    and hmac.compare_digest(self._session_owner_digest, workbench_digest(owner)))
+
+    def _can_toggle_uiflow_push_download(self):
+        return (self._session_owner_digest is not None
+                and self.network_config.get("cloud_egress", {}).get("state") == "granted"
+                and self._has_tcp_egress_audit()
+                and self._supports_service_feature(esp32sim.UIFLOW_PUSH_DOWNLOAD_FEATURE))
+
+    def set_uiflow_push_download(self, payload, *, owner):
+        if not self.owns_uiflow_push_download(owner):
+            raise ServiceError("session_owner_required", "Use the Bearer token that created this session", 403)
+        enabled = payload.get("enabled")
+        if payload.keys() != {"enabled"} or type(enabled) is not bool:
+            raise ServiceError("invalid_uiflow_push_download", "Expected a single boolean enabled field", 400)
+        self._require_runtime_permission("input.write")
+        try:
+            with self._lifecycle_operation():
+                return self._apply_uiflow_push_download(enabled)
+        except SessionCancelled as error:
+            raise ServiceError("session_not_running", "esp32sim session is stopping or stopped", 409) from error
+
+    def _apply_uiflow_push_download(self, enabled):
+        with self._lock:
+            if self.state != "running" or self.control is None:
+                raise ServiceError("session_not_running", "esp32sim is not running", 409)
+            if not self._can_toggle_uiflow_push_download():
+                raise ServiceError("uiflow_push_download_unavailable",
+                                   "Requires an official UIFlow2 image with an active measured cloud grant", 409)
+            if enabled == self._uiflow_push_download:
+                return {"session_id": self.id, "uiflow_push_download": enabled}
+            policy = self.network_config["policy"]
+            remaining = esp32sim.MAX_CLOUD_GRANTS - len(policy["grants"]) - len(policy["unresolved_names"])
+            control = self.control
+        args = ("off",)
+        if enabled:
+            endpoint = esp32sim.cloud_push_download_endpoint()
+            if endpoint is None:
+                raise ServiceError("uiflow_push_download_unavailable", "The operator disabled the download endpoint", 409)
+            if remaining <= 0:
+                raise ServiceError("grant_budget_exhausted", "The session's cloud grant budget is full", 409)
+            binding, _ = esp32sim.pin_cloud_egress([endpoint], max_grants=remaining)
+            if not binding["grants"]:
+                raise ServiceError("uiflow_push_download_dns_unavailable", "The download host could not be resolved", 503)
+            args = ("on", *(grant["address"] for grant in binding["grants"]))
+        with self._lock:
+            self._check_cancelled()
+            if not self._can_toggle_uiflow_push_download():
+                raise ServiceError("uiflow_push_download_unavailable", "The measured cloud grant was revoked", 409)
+            try:
+                receipt = control.request(esp32sim.UIFLOW_PUSH_DOWNLOAD_FEATURE, args)
+                if not isinstance(receipt, dict) or receipt.get("value") is not enabled:
+                    raise ServiceError("invalid_runtime_state", "esp32sim did not confirm the download policy", 502)
+            except ServiceError as error:
+                if error.status >= 500:
+                    # A lost acknowledgement leaves the guest policy unknown.
+                    self._request_failure(error)
+                raise
+            self._uiflow_push_download = enabled
+            try:
+                self._record_event("uiflow_push_download_changed", enabled=enabled,
+                                   host=esp32sim.UIFLOW_PUSH_DOWNLOAD_HOST, port=443,
+                                   risk="oss_http_host_bucket_routing")
+            except OSError as error:
+                failure = ServiceError("uiflow_push_download_audit_failed", "Could not persist the download audit", 503)
+                self._request_failure(failure)
+                raise failure from error
+            return {"session_id": self.id, "uiflow_push_download": enabled}
 
     def _request_tcp_egress_flush(self):
         control = self.control
@@ -12190,6 +12264,8 @@ class Esp32SimDeviceSession(DeviceSession):
         if self.network_config:
             result["network"] = self.network_evidence()
         result["cloud_egress"] = (result.get("network") or {}).get("cloud_egress", {"state": "disabled"})
+        if result["state"] == "running" and self._can_toggle_uiflow_push_download():
+            result["uiflow_push_download"] = self._uiflow_push_download
         if self._uiflow_push_download_blocked():
             result["uiflow_push_download_blocked"] = True
         return result
@@ -14905,7 +14981,10 @@ class DeviceService:
         return network_config, default_native_station
 
     def create_session(self, payload: dict, *, _management_binding: dict | None = None,
-                       _radio_slot: radio_pair.RadioSlot | None = None, _workbench_owner: str | None = None) -> dict:
+                       _radio_slot: radio_pair.RadioSlot | None = None, _workbench_owner: str | None = None,
+                       _session_owner: str = "") -> dict:
+        if "uiflow_push_download" in payload:
+            raise ServiceError("invalid_uiflow_push_download", "Use the live uiflow-push-download session action", 400)
         if any(key in payload for key in ("management_binding", "management_handle", "_management_binding", "preview_id", "owner_epoch", "expected_reference_sha256", "program_capabilities", "runtime_capabilities", "loader_capabilities", "main_mpy", "mpy_entrypoint", "program_bootstrap")):
             raise ServiceError("invalid_request", "Preview management fields are internal and cannot be supplied in a session body", 400)
         if _management_binding is not None:
@@ -16146,6 +16225,7 @@ class DeviceService:
                     } if session_class in {Tab5DeviceSession, Esp32SimDeviceSession} else {}),
                     **({"camera_image_artifact_id": camera_artifact_id, "board": native_board,
                         "radio_slot": _radio_slot, "ble_config": ble_config,
+                        "session_owner_digest": workbench_digest(_session_owner) if _session_owner else None,
                         "usb_msc_image_artifact_id": usb_msc_artifact_id} if use_esp32sim else {}),
                 )
             except Exception:

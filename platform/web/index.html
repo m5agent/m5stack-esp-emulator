@@ -170,6 +170,15 @@
           </div>
           <div id="stageNotices"></div>
           <div id="uiflowCloudStatus" class="uiflow-cloud-status" role="status" aria-live="polite" hidden></div>
+          <section id="uiflowPushDownload" class="uiflow-cloud-status uiflow-push-download" hidden>
+            <label class="uiflow-push-download-toggle">
+              <input type="checkbox" role="switch" id="uiflowPushDownloadSwitch" aria-describedby="uiflowPushDownloadDisclosure" />
+              允许 UIFlow 推送代码下载
+            </label>
+            <p id="uiflowPushDownloadDisclosure">开启后本会话可访问阿里云 OSS 上的 UIFlow 代码下载地址（m5stack-cloud-project…:443）。OSS 按 HTTP Host 区分存储桶，开启期间本会话内运行的代码理论上可访问该区域其他公开存储桶。</p>
+            <button type="button" class="text-button" id="uiflowPushDownloadEnable" aria-describedby="uiflowPushDownloadDisclosure" hidden>允许本会话下载</button>
+            <p id="uiflowPushDownloadRetry" role="status" hidden>如果刚才下载被拦截，请等待约一分钟再重试，设备可能仍缓存旧的 DNS 地址。</p>
+          </section>
           <p id="browserBootStatus" class="field-help" role="status" data-testid="browser-boot-status" hidden></p>
           <p id="actuatorStatus" class="console-content" role="status" aria-live="polite" hidden></p>
           <div id="runtimeUnitPanel"></div>

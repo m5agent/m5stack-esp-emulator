@@ -599,6 +599,7 @@ class Handler(SimpleHTTPRequestHandler):
             response: Any
             status = 200
             headers = {"X-Request-ID": request_id}
+            session_owner = self.headers.get("Authorization", "") if self.api_token or self.previous_api_token else ""
             verified_worker: dict[str, Any] | None = None
             if parts and parts[0] == "previews":
                 self._handle_preview(method, parts, query, request_id)
@@ -744,7 +745,11 @@ class Handler(SimpleHTTPRequestHandler):
                 }
                 response = service.list_sessions(include_stopped=include_stopped)
             elif method == "GET" and len(parts) == 2 and parts[0] == "sessions":
-                response = service.get_session(parts[1]).session_state()
+                session = service.get_session(parts[1])
+                response = session.session_state()
+                if ("uiflow_push_download" in response
+                        and not session.owns_uiflow_push_download(session_owner)):
+                    response.pop("uiflow_push_download")
             elif (
                 method == "GET" and len(parts) == 3
                 and parts[0] == "sessions" and parts[2] == "units"
@@ -1314,10 +1319,9 @@ class Handler(SimpleHTTPRequestHandler):
                 payload = self._read_json()
                 key = payload.get("idempotency_key")
                 if workbench_key(key):
-                    owner = self.headers.get("Authorization", "") if self.api_token or self.previous_api_token else ""
-                    response = service.create_session(payload, _workbench_owner=owner)
+                    response = service.create_session(payload, _workbench_owner=session_owner, _session_owner=session_owner)
                 else:
-                    response = service.create_session(payload)
+                    response = service.create_session(payload, _session_owner=session_owner)
                 status = 202
             elif (
                 method == "POST"
@@ -1326,8 +1330,16 @@ class Handler(SimpleHTTPRequestHandler):
             ):
                 session = service.get_session(parts[1])
                 action = parts[2]
-                payload = self._read_json(required=False, max_bytes=2 * 1024 * 1024 if action == "program" else 1024 * 1024)
-                if action == "input":
+                payload = (
+                    self._read_json(max_bytes=512, reject_duplicate_keys=True)
+                    if action == "uiflow-push-download"
+                    else self._read_json(required=False, max_bytes=2 * 1024 * 1024 if action == "program" else 1024 * 1024)
+                )
+                if action == "uiflow-push-download":
+                    if not hasattr(session, "set_uiflow_push_download"):
+                        raise ServiceError("uiflow_push_download_unavailable", "Requires a native esp32sim session", 409)
+                    response = session.set_uiflow_push_download(payload, owner=session_owner)
+                elif action == "input":
                     response = session.inject(payload)
                 elif action == "program":
                     response = session.run_program(payload)
