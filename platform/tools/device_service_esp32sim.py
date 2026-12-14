@@ -57,7 +57,7 @@ TCP_EGRESS_REASONS = {
     "allowed": {"allowlisted_tuple", "allowlisted_sni"},
     "denied": {"tuple_not_allowlisted", "restricted_network", "executable_flash_modified",
                "sni_missing", "sni_mismatch", "sni_timeout", "sni_not_tls", "sni_malformed",
-               "sni_oversized", "sni_encrypted"},
+               "sni_oversized", "sni_encrypted", "sni_capacity"},
 }
 TCP_EGRESS_DNS_NAME = re.compile(r"[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63})+")
 C61_STATION_FEATURE = "c61-wifi-sta"
@@ -472,6 +472,8 @@ def cloud_egress_endpoints(image, partitions, *, features=()):
     app_ranges = [(part["offset"], part["offset"] + part["size"]) for part in partitions if part["type"] == 0]
     endpoints = []
     for row in policy["endpoints"]:
+        if row.get("enabled", True) is not True:
+            continue
         endpoint = {field: row[field] for field in ("name", "protocol", "port")}
         if "require_tls_sni" in row:
             if row["require_tls_sni"] is not True or endpoint["protocol"] != "tcp":
@@ -638,23 +640,51 @@ def _validated_cloud_addresses(resolved, external_route, *, deadline=None):
 
 
 def pin_cloud_egress(endpoints, *, resolve=None, external_route=None):
-    """Return the granted tuples and the answering DoH positions by hostname."""
+    """Budget all runtime grants and failed DNS entries, with direct grants first."""
     grants = []
+    unresolved_names = []
+    grant_omissions = []
     resolver_indices = {}
-    for name in sorted({endpoint["name"] for endpoint in endpoints}):
-        resolver_index = None
-        try:
-            if resolve is None:
-                addresses, resolver_index = _resolve_cloud_ipv4(name, external_route)
-            else:
-                addresses = _validated_cloud_addresses(resolve(name), external_route)
-        except CLOUD_DNS_ERRORS:
+    groups = {}
+    for endpoint in endpoints:
+        key = (endpoint.get("require_tls_sni") is True, endpoint["name"])
+        groups.setdefault(key, []).append(endpoint)
+    resolved = {}
+    for (_, name), rules in sorted(groups.items()):
+        if name in unresolved_names:
             continue
-        if resolver_index is not None:
+        remaining = MAX_CLOUD_GRANTS - len(grants) - len(unresolved_names)
+        if remaining == 0:
+            grant_omissions.append({"name": name, "reason": "grant_budget_exhausted"})
+            continue
+        if name not in resolved:
+            resolver_index = None
+            try:
+                if resolve is None:
+                    addresses, resolver_index = _resolve_cloud_ipv4(name, external_route)
+                else:
+                    addresses = _validated_cloud_addresses(resolve(name), external_route)
+            except CLOUD_DNS_ERRORS:
+                addresses = []
+            resolved[name] = addresses, resolver_index
+        addresses, resolver_index = resolved[name]
+        if not addresses:
+            unresolved_names.append(name)
+            continue
+        # Retain every port in a group for each address the guest can resolve.
+        selected = addresses[:remaining // len(rules)]
+        if len(selected) < len(addresses):
+            grant_omissions.append({
+                "name": name, "reason": "grant_budget_truncated" if selected else "grant_budget_exhausted",
+            })
+        if selected and resolver_index is not None:
             resolver_indices[name] = resolver_index
         grants.extend({**endpoint, "address": str(address)}
-                      for endpoint in endpoints if endpoint["name"] == name for address in addresses)
-    return (grants, resolver_indices) if len(grants) <= MAX_CLOUD_GRANTS else ([], {})
+                      for endpoint in rules for address in selected)
+    binding = {"grants": grants, "unresolved_names": unresolved_names}
+    if grant_omissions:
+        binding["grant_omissions"] = grant_omissions
+    return binding, resolver_indices
 
 
 def is_restricted_station_request(value):
@@ -877,10 +907,14 @@ def spawn_command(installation, board, fd, flash, *, sd=None, cam=None, mic=None
             command += ["--mac", station_mac]
             for offset, size, digest in network["cloud_flash_measurements"]:
                 command += ["--net-flash-region", f"{offset},{size},{digest}"]
-            for grant in network["policy"]["grants"]:
+            grants = network["policy"]["grants"]
+            unresolved_names = network["policy"].get("unresolved_names", ())
+            if len(grants) + len(unresolved_names) > MAX_CLOUD_GRANTS:
+                raise ValueError("UIFlow2 cloud runtime grant budget exceeded")
+            for grant in grants:
                 rule = "{name},{address},{protocol},{port}".format(**grant)
                 command += ["--net-allow", rule + ",tls-sni" if grant.get("require_tls_sni") is True else rule]
-            for name in network["policy"].get("unresolved_names", ()):
+            for name in unresolved_names:
                 command += ["--net-allow", name]
         if pcap is not None:
             command += ["--pcap", str(pcap)]

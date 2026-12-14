@@ -2307,6 +2307,7 @@ paths:
             to the first 32 samples per decision. A TLS hostname admission
             reports reason allowlisted_sni and sni matched after the first
             ClientHello. Rejected TLS hostname checks report an sni_* reason.
+            A TLS SYN rejected due to the SNI flow limit reports sni_capacity.
             If a terminal flush is not acknowledged, tcp_egress_flush_failed
             records the reason and the summary has complete set to false.
           content:
@@ -4827,7 +4828,18 @@ components:
         mode: {type: string, enum: [nat, restricted, allowlist]}
         cloud_egress:
           $ref: "#/components/schemas/Esp32SimCloudEgress"
-        policy: {type: object}
+        policy:
+          type: object
+          properties:
+            grant_omissions:
+              type: array
+              description: Cloud endpoints reduced or omitted from the combined runtime grant and unresolved-name budget.
+              items:
+                type: object
+                required: [name, reason]
+                properties:
+                  name: {type: string}
+                  reason: {enum: [grant_budget_truncated, grant_budget_exhausted]}
         pcap_available: {type: boolean}
     NetworkEvidence:
       type: object

@@ -165,7 +165,8 @@ class UIFlowServiceAdmissionTests(ServiceFixture, unittest.TestCase):
 
         cloud = runtime._cloud_egress_policy()
         allowed = dict(cloud, official_images={"cores3": {sha(official): "test-release"},
-                                               "nanoc6": {sha(altered): "other-device"}})
+                                               "nanoc6": {sha(altered): "other-device"}},
+                       endpoints=[row | {"enabled": True} for row in cloud["endpoints"]])
         identity = {"service_features": ["net-restricted", runtime.CLOUD_EGRESS_FEATURE, runtime.CLOUD_TLS_SNI_FEATURE]}
         download_rule = {"name": "m5stack-cloud-project.oss-cn-shenzhen.aliyuncs.com", "protocol": "tcp",
                          "port": 443, "require_tls_sni": True}

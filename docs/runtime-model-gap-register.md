@@ -62,12 +62,12 @@ Chain Captain v2.5.5 通过工作台「自动」启动原版镜像，来宾显�
 - Tab5 EZData 设备注册和实时连接使用 `ezdata2.m5stack.com:443`。
   仅在验证注册和 WSS 数据往返后，考虑为登记的 Tab5 官方镜像按功能显式启用该端点。
 - MQTT `URL_RUN` 推送下发的下载地址已观察到使用
-  `m5stack-cloud-project.oss-cn-shenzhen.aliyuncs.com:443`。具备 TLS SNI
-  检查的运行时只对已测量的官方镜像启用该固定域名和端口。来宾应先取得该确切
-  主机的真实 A 记录，首个 ClientHello 的 SNI 必须与该名称相符。
+  `m5stack-cloud-project.oss-cn-shenzhen.aliyuncs.com:443`。此条目默认停用。
+  候选实现已验证来宾真实 A 记录、首个 ClientHello 的确切 SNI 和 HTTPS 响应。
+  OSS 服务端是否要求 SNI 与加密 HTTP 请求的 Host 一致仍待确认。
   [会话 TCP 决策事件](device-service-api.md#native-default-wi-fi)
-  记录允许和拒绝原因。若要关闭本项，仍需用受控账号完成实际下发、下载与来宾运行。
-  加密后的 HTTP 请求由服务端处理。
+  记录允许和拒绝原因。若要关闭本项，仍需确认存储桶隔离，并用受控账号完成实际下发、
+  下载与来宾运行。
 
 默认授权要求对应设备登记的官方镜像或组装基底
 SHA-256，并校验会话的启动区与全部应用槽（含空闲 OTA 槽）。OTA 选择扇区属于
@@ -76,7 +76,7 @@ ESP-Hosted C6 首次启动时由 bootloader 写入选择（IDF v5.4.2
 `set_actual_ota_seq`）不撤权；对启动区或任一应用槽的擦除/编程仍立即撤权，
 运行时复位重新测量，普通 VFS 写入可保留授权。官方 UIFlow2 的
 用户 Python 仍可向同一厂商主机列明的明文端口发送数据（MQTT TCP 1883、
-WebREPL TCP 80），以及列明下载主机的 TLS 连接。默认策略拒绝
+WebREPL TCP 80）。默认策略拒绝
 `uiflow2.m5stack.com` 的 TCP 443 和 8883，也拒绝 EZData。
 宿主路由和 DNS 解析器属于信任边界。HTTPS DNS 只采纳查询名 CNAME 链终点
 的 A 记录，五秒期限内解析失败时该名称返回 NXDOMAIN。核心板卡（经典 ESP32、S3、C6）的 Flash 写入已覆盖

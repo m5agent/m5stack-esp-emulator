@@ -277,12 +277,14 @@ The [checked-in endpoints](../platform/tools/uiflow-cloud-egress.json) allow
 `uiflow2.m5stack.com:1883/TCP` for MQTT pairing and program
 commands. Images with the compiled `ws://uiflow2.m5stack.com/ws/realtime`
 URI also receive `:80/TCP` for WebREPL. [UIFlow2 v2.5.5 WebREPL source](https://github.com/m5stack/uiflow-micropython/blob/a61a29409f09f1f4bebae05e15c4bd6dcc4956b6/m5stack/components/webrepl/webrepl.c#L27).
-On runtimes with `net-allowlist-tls-sni`, the measured official images
-also receive `m5stack-cloud-project.oss-cn-shenzhen.aliyuncs.com:443/TCP`
-for the download URL delivered by MQTT. The runtime requires a guest DNS
-answer for the exact name and a matching SNI in the first TLS ClientHello.
-It checks the handshake within five seconds and 5840 bytes before opening
-the upstream socket, then forwards the original bytes.
+The registry records the MQTT download host
+`m5stack-cloud-project.oss-cn-shenzhen.aliyuncs.com:443/TCP` as disabled.
+SNI verifies the name in the initial TLS handshake. The HTTP authority
+inside TLS is outside the runtime's visibility, and the OSS server's
+enforcement of agreement between the two names remains unverified.
+For a configured TLS SNI rule, the runtime checks the guest DNS answer
+and exact ClientHello name within five seconds and 5840 bytes before
+opening the upstream socket. It then forwards the original bytes.
 
 The trusted launcher resolves each configured name once per session and gives
 the native runtime only public routed IPv4 pins with protocol, port and any
@@ -295,8 +297,14 @@ answer moves the lookup to the next resolver. An HTTPS response supplies
 addresses only from the terminal owner of the queried name's unambiguous CNAME
 chain. The runtime retains the session's DNS results,
 including failures. A configured name with no usable answer gets NXDOMAIN and
-no socket grant. Other names still receive simulated DNS. SNTP stays local. The runtime opens no inbound listeners,
-caps active flow slots, and denies other public destinations, unlisted ports,
+no socket grant when its DNS entry fits within the runtime budget. The
+launcher budgets resolved tuples and unresolved names together within
+32 entries. Direct rules are allocated before TLS SNI rules. Entries
+reduced or omitted for capacity appear in `policy.grant_omissions` with
+`grant_budget_truncated` or `grant_budget_exhausted`. Other names still
+receive simulated DNS. SNTP stays local. The runtime opens no inbound
+listeners, reserves two of eight TCP flow slots for direct grants, and
+denies other public destinations, unlisted ports,
 guest access to external resolvers, IPv6, host loopback, LAN and metadata ranges.
 
 Official UIFlow2 images can run user Python, which can use the same grants.
@@ -327,7 +335,8 @@ Each sample includes the host receipt time, the radio's guest-relative
 and a decision and reason. An allowed decision records policy admission
 before a host connection or response. TLS hostname admission is decided
 after the ClientHello with `reason: allowlisted_sni` and `sni: matched`;
-failed checks record an `sni_*` reason. `dns_names` lists up to four
+failed checks record an `sni_*` reason. TCP SYNs refused to preserve
+direct-grant slots report `sni_capacity`. `dns_names` lists up to four
 recent A-record associations. Several names can share one address, including
 the simulated DNS address used for unlisted names. An IP literal can have
 no associated name. Tuple checks can record SYN retransmissions as separate

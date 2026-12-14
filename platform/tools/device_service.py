@@ -11882,11 +11882,10 @@ class Esp32SimDeviceSession(DeviceSession):
                 cloud_egress = False
         if cloud_egress and self.network_config["cloud_egress"]["state"] == "pending":
             policy = self.network_config["policy"]
-            grants, resolver_indices = esp32sim.pin_cloud_egress(policy["endpoints"])
-            unavailable = {endpoint["name"] for endpoint in policy["endpoints"]} - {grant["name"] for grant in grants}
+            binding, resolver_indices = esp32sim.pin_cloud_egress(policy["endpoints"])
             self._check_cancelled()
-            policy.update(grants=grants, unresolved_names=sorted(unavailable))
-            if not grants:
+            policy.update(binding)
+            if not binding["grants"]:
                 self.network_config["cloud_egress"] = {"state": "denied", "reason": "dns_unavailable"}
             elif resolver_indices:
                 self.network_config["cloud_egress"]["dns_resolver_indices"] = resolver_indices

@@ -22,7 +22,9 @@
       "protocol": "tcp",
       "port": 443,
       "require_tls_sni": true,
-      "provenance": "observed vendor push-download endpoint delivered by the official UIFlow2 cloud over the allowlisted MQTT channel; bucket name m5stack-cloud-project; M5Stack ownership inferred, not independently verified."
+      "enabled": false,
+      "provenance": "observed vendor push-download endpoint delivered by the official UIFlow2 cloud over the allowlisted MQTT channel; bucket name m5stack-cloud-project; M5Stack ownership inferred, not independently verified.",
+      "validation": "2026-12-14 matching-host anonymous GET returned HTTP 403 (AccessDenied). SNI/HTTP Host agreement remains unverified."
     }
   ],
   "official_images": {
