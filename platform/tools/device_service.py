@@ -3113,6 +3113,7 @@ class DeviceSession:
         self.dir = service.state_dir / "sessions" / session_id
         self.dir.mkdir(parents=True, exist_ok=True)
         self.serial0 = self.dir / "serial.log"
+        self._serial_epoch = 0
         self.serial1 = self.dir / "serial1.log"
         self.console_path = Path("/tmp") / f"m5-console-{session_id}.sock"
         self.program_path = self.dir / "program.json"
@@ -4026,6 +4027,7 @@ class DeviceSession:
                     and self.virtual_flash.is_file()
                 ),
                 "serial_bytes": serial_size,
+                "serial_epoch": self._serial_epoch,
                 "serial_channels": self.serial_channels(),
                 "created_at": self.created_at,
                 "expires_at": datetime.fromtimestamp(
@@ -7492,6 +7494,7 @@ class DeviceSession:
         path = paths[channel]
         limit = min(max(int(limit), 1), MAX_SERIAL_READ)
         with self._lock:
+            serial_epoch = self._serial_epoch
             try:
                 with path.open("rb") as stream:
                     size = stream.seek(0, os.SEEK_END)
@@ -7507,8 +7510,15 @@ class DeviceSession:
             "next_offset": offset + len(chunk),
             "data": chunk.decode("utf-8", errors="replace"),
             "bytes": len(chunk),
+            "serial_epoch": serial_epoch,
             **({"data_base64": base64.b64encode(chunk).decode("ascii")} if raw else {}),
         }
+
+    def _reset_serial_capture(self) -> None:
+        """Truncate the console capture and invalidate readers of older bytes."""
+        with self._lock:
+            self._serial_epoch += 1
+            self.serial0.write_bytes(b"")
 
     def crash_diagnostics(
         self, elf_artifact_id: str | None = None, *, console_bytes: bytes | None = None,
@@ -11200,7 +11210,9 @@ class Tab5DeviceSession(DeviceSession):
             wait_for_fs_path(self._hosted_socket, self._c6_proc, 25)
             self._check_cancelled()
         self._gdb_port = free_tcp_port()
-        p4_stdout = self.serial0.open("wb")
+        with self._lock:
+            self._serial_epoch += 1
+            p4_stdout = self.serial0.open("wb")
         p4_stderr = self.stderr_path.open("wb")
         command = [
             str(emulator),
@@ -11595,7 +11607,7 @@ class Tab5DeviceSession(DeviceSession):
                         self.last_frame_meta_path.unlink(missing_ok=True)
                         self.device_state_path.unlink(missing_ok=True)
                         self._last_frame_persisted_at = 0
-                self.serial0.write_bytes(b"")
+                self._reset_serial_capture()
                 p4_exit_code = self._terminate_tab5()
                 if self._tab5_dsi_emulator is not None and p4_exit_code != 0:
                     raise ServiceError(

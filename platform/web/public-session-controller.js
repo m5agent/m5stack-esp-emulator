@@ -216,14 +216,22 @@ export class PublicSessionController {
     if (session.session_id !== sessionId) throw new Error('串口会话身份不匹配。');
     const size = serialChannelsFor(session).find(item => item.channel === channel)?.bytes;
     if (!Number.isSafeInteger(size) || size <= 0) throw new Error('当前通道没有可下载的串口日志。');
+    const epoch = session.serial_epoch;
+    if (!Number.isSafeInteger(epoch) || epoch < 0)
+      throw new Error('服务未提供有效的串口捕获版本，无法保证下载一致，已中止下载。');
 
     // Snapshot the byte count before paging so a live writer cannot extend the
     // download indefinitely. Polling may be on a different page or source.
+    // A capture reset truncates and regrows the log with valid-looking offsets,
+    // so every page must also belong to the same capture generation.
     const chunks = [];
     for (let offset = 0; offset < size;) {
       const page = await this.service.serial(sessionId, offset, {...options(), channel, raw: true});
-      if (page.session_id !== sessionId || page.channel !== channel || !Number.isSafeInteger(page.next_offset))
+      if (page.session_id !== sessionId || page.channel !== channel || !Number.isSafeInteger(page.next_offset)
+        || typeof page.data !== 'string')
         throw new Error('串口通道收据不匹配。');
+      if (page.serial_epoch !== epoch)
+        throw new Error('串口捕获在下载期间已重置，已中止下载，请重试。');
       const raw = serialPageBytes(page, offset);
       if (!raw.length) throw new Error(`串口日志不完整（仅取得 ${offset} / ${size} B）。`);
       chunks.push(raw.subarray(0, size - offset));

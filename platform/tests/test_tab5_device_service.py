@@ -212,6 +212,7 @@ class Tab5ServiceTests(unittest.TestCase):
     def test_native_reset_with_failed_save_stops_both_chips_without_relaunch(self):
         session = self.session()
         self.provision(session)
+        session.serial0.write_bytes(b"old capture\n")
         session._tab5_dsi_emulator = Path("/qualified/esp-emu")
         p4 = session._proc = mock.Mock(poll=mock.Mock(return_value=None), wait=mock.Mock(return_value=-9))
         c6 = session._c6_proc = mock.Mock(poll=mock.Mock(return_value=None), wait=mock.Mock(return_value=0))
@@ -225,6 +226,8 @@ class Tab5ServiceTests(unittest.TestCase):
         self.assertIsNone(session._c6_proc)
         p4.wait.assert_called_once()
         c6.wait.assert_called_once()
+        self.assertEqual(session.serial0.read_bytes(), b"")
+        self.assertEqual(session.snapshot()["serial_epoch"], 1)
 
     def test_dsi_candidate_runtime_is_explicit_and_does_not_replace_reference(self):
         self.service.tab5_dsi_emulator = "/missing/esp-emu"

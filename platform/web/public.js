@@ -378,6 +378,8 @@ function showSerialView(view) {
     if ($('serialDrawer').open && !output.contains(document.getSelection()?.anchorNode)) output.scrollTop = output.scrollHeight;
   }
   state.serial = view.text; state.serialBytes = view.bytes;
+  const source = state.run?.kind === 'service' ? state.run.controller?.serialChannels : null;
+  state.serialSource = typeof source?.slice === 'function' ? source : null;
   $('serialCount').textContent = bytes(view.bytes);
   renderSerialChannelSelect($('serialChannel'), {view: () => view});
   $('serialCopy').hidden = !view.text || !navigator.clipboard?.writeText || state.run?.kind !== 'service';
@@ -2470,6 +2472,7 @@ async function startRun(audio) {
   $('serialByteFormat').hidden = true;
   message('serialDownloadStatus');
   state.serialDownload = null;
+  state.serialSource = null;
   const consoleOption = document.createElement('option');
   consoleOption.value = 'console'; consoleOption.textContent = '默认控制台';
   $('serialChannel').replaceChildren(consoleOption);
@@ -4140,17 +4143,63 @@ $('serialChannel').addEventListener('change', () => {
   }
 });
 
+function serialTextOffset(output, node, offset) {
+  if (node === output) {
+    let total = 0;
+    for (let i = 0; i < offset && i < output.childNodes.length; i++) total += output.childNodes[i].textContent.length;
+    return total;
+  }
+  if (node?.nodeType === Node.TEXT_NODE && node.parentNode === output) {
+    let total = 0;
+    for (const child of output.childNodes) {
+      if (child === node) return total + offset;
+      total += child.textContent.length;
+    }
+  }
+  return null;
+}
+function serialClipboardItem(text, raw) {
+  const item = {'text/plain': new Blob([text], {type: 'text/plain'})};
+  if (raw) item['web application/octet-stream'] = new Blob([raw], {type: 'web application/octet-stream'});
+  return new ClipboardItem(item);
+}
+async function writeSerialClipboard(text, raw) {
+  if (raw && navigator.clipboard?.write && typeof ClipboardItem === 'function') {
+    try {
+      await navigator.clipboard.write([serialClipboardItem(text, raw)]);
+      return;
+    } catch {}
+  }
+  await navigator.clipboard?.writeText?.(text);
+}
 document.addEventListener('copy', event => {
   const selection = document.getSelection();
   const output = $('serialOutput');
   if (!selection?.rangeCount || selection.isCollapsed || !output.contains(selection.anchorNode)
       || !output.contains(selection.focusNode) || !event.clipboardData) return;
+  const range = selection.getRangeAt(0);
   // Chromium's rendered selection can omit the final newline of a <pre>.
-  event.clipboardData.setData('text/plain', selection.getRangeAt(0).toString());
+  let text = range.toString(), raw = null;
+  if (state.serialSource) {
+    const start = serialTextOffset(output, range.startContainer, range.startOffset);
+    const end = serialTextOffset(output, range.endContainer, range.endOffset);
+    if (start !== null && end !== null && end > start) {
+      const slice = state.serialSource.slice(start, end);
+      if (slice.bytes.length) {raw = slice.bytes; text = slice.text;}
+    }
+  }
+  event.clipboardData.setData('text/plain', text);
   event.preventDefault();
+  if (raw && navigator.clipboard?.write && typeof ClipboardItem === 'function') {
+    // Chromium only preserves custom binary formats through the async Clipboard
+    // API; keep the synchronous text/plain fallback when that write is denied.
+    void navigator.clipboard.write([serialClipboardItem(text, raw)]).catch(() => {});
+  }
 });
 $('serialCopy').addEventListener('click', () => {
-  void navigator.clipboard?.writeText?.(state.serial).catch(error);
+  const text = state.serial, source = state.serialSource;
+  const slice = source ? source.slice(0, text.length) : null;
+  void writeSerialClipboard(text, slice?.bytes.length ? slice.bytes : null).catch(error);
 });
 $('serialDownload').addEventListener('click', async () => {
   const controller = state.serialDownload;

@@ -3205,7 +3205,10 @@ paths:
             default: console
         - name: raw
           in: query
-          description: Set to 1 to also return the original bytes in data_base64.
+          description: >
+            Set to 1 to also return the original bytes in data_base64. Every
+            chunk echoes serial_epoch; paging clients must reject a page whose
+            epoch differs from the session snapshot.
           schema:
             type: integer
             enum: [0, 1]
@@ -7202,6 +7205,12 @@ components:
           items: {$ref: "#/components/schemas/SerialChannel"}
         serial_bytes:
           type: integer
+        serial_epoch:
+          type: integer
+          minimum: 0
+          description: >
+            Capture generation; increments when the captured stream is
+            truncated or recreated, such as a Tab5 reset or relaunch.
         created_at:
           type: string
           format: date-time
@@ -7726,7 +7735,7 @@ components:
           additionalProperties: true
     SerialChunk:
       type: object
-      required: [session_id, channel, offset, next_offset, data, bytes]
+      required: [session_id, channel, offset, next_offset, data, bytes, serial_epoch]
       properties:
         session_id:
           type: string
@@ -7743,6 +7752,10 @@ components:
           description: Original bytes of this chunk, present with raw=1.
         bytes:
           type: integer
+        serial_epoch:
+          type: integer
+          minimum: 0
+          description: Capture generation matching the session snapshot that admitted this read.
     InputRequest:
       oneOf:
         - type: object

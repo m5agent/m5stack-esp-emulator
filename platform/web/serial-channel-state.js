@@ -16,16 +16,26 @@ export function serialPageBytes(payload, offset) {
   return raw;
 }
 
-// Text selection and the clipboard carry Unicode. Escape invalid bytes and
-// NUL as ⟦HH⟧, and double a literal ⟦ so the exact bytes can be recovered.
-function decodeSerialBytes(raw, pending, final) {
+const escapeByte = byte => `⟦${byte.toString(16).padStart(2, '0').toUpperCase()}⟧`;
+const utf8Width = point => point <= 0x7f ? 1 : point <= 0x7ff ? 2 : point <= 0xffff ? 3 : 4;
+
+// Each display segment keeps the exact capture bytes it renders. Valid UTF-8
+// stays readable, a literal ⟦ becomes ⟦⟦, and every malformed byte becomes
+// ⟦HH⟧, so any selection can be mapped back to byte-exact original output.
+function decodeSerialSegments(raw, pending, final) {
   if (pending?.length) {
     const joined = new Uint8Array(pending.length + raw.length);
     joined.set(pending); joined.set(raw, pending.length);
     raw = joined;
   }
-  const decode = (start, end) => utf8.decode(raw.subarray(start, end)).replaceAll('⟦', '⟦⟦');
-  let text = '', start = 0, pos = 0;
+  const segments = [];
+  let start = 0, pos = 0;
+  const flush = end => {
+    if (start < end) {
+      const bytes = raw.slice(start, end);
+      segments.push({text: utf8.decode(bytes), bytes, token: false});
+    }
+  };
   while (pos < raw.length) {
     const lead = raw[pos];
     const width = lead > 0 && lead <= 0x7f ? 1
@@ -41,16 +51,75 @@ function decodeSerialBytes(raw, pending, final) {
       end++;
     }
     if (width && end === pos + width) {
+      if (lead === 0xe2 && raw[pos + 1] === 0x9f && raw[pos + 2] === 0xa6) {
+        flush(pos);
+        segments.push({text: '⟦⟦', bytes: raw.slice(pos, end), token: true});
+        start = end;
+      }
       pos = end;
       continue;
     }
     if (width && end === raw.length && !final) break;
-    if (start < pos) text += decode(start, pos);
-    text += `⟦${lead.toString(16).padStart(2, '0').toUpperCase()}⟧`;
+    flush(pos);
+    segments.push({text: escapeByte(lead), bytes: raw.slice(pos, pos + 1), token: true});
     start = ++pos;
   }
-  if (start < pos) text += decode(start, pos);
-  return {text, pending: pos < raw.length ? raw.slice(pos) : null};
+  flush(pos);
+  return {segments, pending: pos < raw.length ? raw.slice(pos) : null};
+}
+
+function pendingSegments(pending) {
+  return Array.from(pending, byte => ({text: escapeByte(byte), bytes: Uint8Array.of(byte), token: true}));
+}
+
+function segmentText(segments) {
+  let text = '';
+  for (const segment of segments) text += segment.text;
+  return text;
+}
+
+function trimSegments(segments, limit) {
+  if (!Number.isFinite(limit) || limit < 0) return segments;
+  let total = 0;
+  for (const segment of segments) total += segment.text.length;
+  let excess = total - limit;
+  if (excess <= 0) return segments;
+  const kept = [];
+  for (const segment of segments) {
+    if (excess <= 0) {kept.push(segment); continue;}
+    if (segment.text.length <= excess) {excess -= segment.text.length; continue;}
+    // Tokens and synthetic text are atomic so their byte mapping stays whole.
+    if (segment.token || !segment.bytes) {excess -= segment.text.length; continue;}
+    let chars = 0, bytes = 0;
+    for (const char of segment.text) {
+      if (chars + char.length > excess) break;
+      chars += char.length;
+      bytes += utf8Width(char.codePointAt(0));
+    }
+    if (!chars) {
+      const point = segment.text.codePointAt(0);
+      chars = point > 0xffff ? 2 : 1;
+      bytes = utf8Width(point);
+    }
+    kept.push({text: segment.text.slice(chars), bytes: segment.bytes.subarray(bytes), token: false});
+    excess = 0;
+  }
+  return kept;
+}
+
+function segmentSliceBytes(segment, start, end) {
+  if (segment.token) return segment.bytes;
+  let char = 0, byte = 0, first = -1, last = -1;
+  for (const point of segment.text) {
+    const length = point.length, width = utf8Width(point.codePointAt(0));
+    if (char + length > start && char < end) {
+      if (first < 0) first = byte;
+      last = byte + width;
+    }
+    char += length; byte += width;
+    if (char >= end) break;
+  }
+  return first < 0 ? new Uint8Array(0) : segment.bytes.subarray(first, last);
 }
 
 export function serialChannelLabel(item) {
@@ -76,7 +145,9 @@ export class SerialChannelState {
     return this.view();
   }
   buffer() {
-    if (!this.streams.has(this.channel)) this.streams.set(this.channel, {offset: 0, text: ''});
+    if (!this.streams.has(this.channel)) {
+      this.streams.set(this.channel, {offset: 0, segments: [], text: '', pending: null, hasRaw: false});
+    }
     return this.streams.get(this.channel);
   }
   select(channel) {
@@ -91,6 +162,10 @@ export class SerialChannelState {
       cursor: this.buffer().offset, offset: Math.max(this.buffer().offset, tailBytes ? size - tailBytes : 0)};
   }
   matches(request) { return request && request.sessionId === this.sessionId && request.channel === this.channel && request.epoch === this.epoch && request.cursor === this.buffer().offset; }
+  visibleSegments() {
+    const buffer = this.buffer();
+    return buffer.pending?.length ? buffer.segments.concat(pendingSegments(buffer.pending)) : buffer.segments;
+  }
   accept(request, payload, {final = false} = {}) {
     if (!this.matches(request)) return null;
     if (payload.session_id !== undefined && payload.session_id !== this.sessionId
@@ -108,21 +183,52 @@ export class SerialChannelState {
     const skipped = request.offset > buffer.offset;
     const raw = typeof payload.data_base64 === 'string' ? serialPageBytes(payload, request.offset) : null;
     let pending = skipped ? null : buffer.pending;
-    let data = payload.data;
+    let segments = skipped ? [{text: '…较早输出已省略…\n', bytes: null, token: false}] : buffer.segments;
+    let data = payload.data, added = [];
     if (raw) {
-      ({text: data, pending} = decodeSerialBytes(raw, pending, final));
+      const decoded = decodeSerialSegments(raw, pending, final);
+      added = decoded.segments; pending = decoded.pending;
+      data = segmentText(added);
     } else if (pending?.length) {
-      data = decodeSerialBytes(pending, null, true).text + data;
+      added = [...pendingSegments(pending), {text: payload.data, bytes: null, token: false}];
       pending = null;
+    } else if (payload.data) {
+      added = [{text: payload.data, bytes: null, token: false}];
     }
     buffer.pending = pending;
     buffer.hasRaw = !!raw;
     buffer.offset = payload.next_offset;
-    buffer.text = ((skipped ? '…较早输出已省略…\n' : buffer.text) + data).slice(-this.limit);
+    buffer.segments = trimSegments(segments.concat(added), this.limit);
+    buffer.text = segmentText(buffer.segments);
     return {reset, data, ...this.view()};
   }
+  // Byte-exact capture slice for display character offsets [start, end).
+  slice(start, end) {
+    const segments = this.visibleSegments();
+    const from = Math.max(0, start), to = Math.max(from, end);
+    const pieces = [];
+    let length = 0, total = 0;
+    for (const segment of segments) {
+      const segmentStart = length, segmentEnd = length + segment.text.length;
+      length = segmentEnd;
+      if (segmentEnd <= from) continue;
+      if (segmentStart >= to) break;
+      if (!segment.bytes) continue;
+      const a = Math.max(from, segmentStart) - segmentStart;
+      const b = Math.min(to, segmentEnd) - segmentStart;
+      if (b <= a) continue;
+      pieces.push(segmentSliceBytes(segment, a, b));
+      total += pieces.at(-1).length;
+    }
+    const bytes = new Uint8Array(total);
+    let offset = 0;
+    for (const piece of pieces) {bytes.set(piece, offset); offset += piece.length;}
+    const text = segmentText(decodeSerialSegments(bytes, null, true).segments);
+    return {bytes, text};
+  }
   view() {
-    const {text, offset, hasRaw} = this.buffer();
+    const {offset, hasRaw} = this.buffer();
+    const text = segmentText(this.visibleSegments());
     return {channel: this.channel, channels: this.channels, text, bytes: offset,
       downloadable: !!hasRaw && offset > 0, escaped: !!hasRaw && text.includes('⟦')};
   }

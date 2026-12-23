@@ -70,6 +70,21 @@ state.accept(state.request(),fresh);assert.equal(state.view().text,'new');assert
             input=json.dumps([first, truncated, fresh]), text=True, capture_output=True, timeout=10)
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_capture_epoch_changes_on_truncation(self):
+        self.assertEqual(self.session.snapshot()['serial_epoch'], 0)
+        first = self.session.serial_read(raw=True)
+        self.assertEqual((first['next_offset'], first['serial_epoch']), (4, 0))
+        self.session._reset_serial_capture()
+        self.assertEqual(self.session.serial0.read_bytes(), b'')
+        self.assertEqual(self.session.snapshot()['serial_epoch'], 1)
+        truncated = self.session.serial_read(4, raw=True)
+        self.assertEqual((truncated['offset'], truncated['next_offset'], truncated['serial_epoch']), (0, 0, 1))
+        # Regrowing to the old size does not reuse the previous generation.
+        self.session.serial0.write_bytes(b'REGROWN\n')
+        fresh = self.session.serial_read(0, raw=True)
+        self.assertEqual(base64.b64decode(fresh['data_base64']), b'REGROWN\n')
+        self.assertEqual((fresh['next_offset'], fresh['serial_epoch']), (8, 1))
+
     def test_identity_labels_do_not_call_hci_usb_console_uart0(self):
         self.uart0.unlink()
         self.session.network_config = {'profile': NANOC6_HCI_BLE_PROFILE}
