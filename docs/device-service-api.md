@@ -1425,7 +1425,15 @@ The current control bearer can query a key issued to an earlier bearer.
 If the binding may still allocate or run, the service returns `pending`
 without session details. A `terminal_only` request can observe terminal
 receipts without obtaining session details or cancelling a possible create.
-The service also accepts legacy `workbench-v1` keys.
+The service also accepts legacy `workbench-v1` keys. On upgrade, a retained
+Workbench journal keeps its original binding. A control caller can recover a
+session ID or replay a session snapshot only if the persisted session owner
+matches. For a pre-ownership session on an authenticated service, reconciliation
+returns `pending` while the lease is active or cannot be confirmed released,
+then `released` once release is confirmed. Both receipts have a null session
+ID. A create replay against that binding returns
+`409 session_create_binding_unavailable`. Administrators can inspect and stop
+these sessions through ordinary session routes.
 
 The workbench retains the record until the original instance confirms release
 or non-allocation. A connected alias can reconcile the record when the catalog
@@ -1704,6 +1712,8 @@ With control authentication configured, protected endpoints require:
 Authorization: Bearer <private-token>
 ```
 
+Send one `Authorization` header per request. The v1 API rejects repeated
+headers with `400 ambiguous_authorization` before selecting a credential role.
 The legacy catalog endpoints `/api/devices`, `/api/peripherals` and
 `/api/peripheral-interfaces` use the same token when one is configured.
 
@@ -1748,14 +1758,24 @@ orphaned directories eligible for cleanup. The administrator token also enables
 service-wide observatory reads, storage inspection and pruning, and local worker
 status, drain and resume. Regular control credentials receive `403` for these
 service-wide operations, except that worker status still provides readiness and
-aggregate counts. Health and capacity expose aggregate lease counts. Lease IDs,
-abandoned leases and recent worker results require administrator access.
+aggregate counts. Health and capacity expose aggregate lease counts. Worker status and
+`503 worker_not_accepting` admission errors use the same projection for
+control callers. Lease IDs, owner labels, abandoned leases and recent results
+require administrator access.
 
 Session creation, create recovery, Preview operations and remote worker
 authentication continue to use their control credentials. Runtime permissions,
 Preview management handles and retention protections still apply to
 administrator requests. The owner-only UIFlow push-download consent action
 requires the creating Bearer.
+
+Before upgrading an authenticated deployment, configure the separate
+administrator token file if you use the observatory, local worker drain/resume
+or cross-owner history and cleanup. These operations require that credential
+after upgrade. On `/observatory`, enter it in the credential prompt. The page
+stores it for the current browser tab and uses it for observatory and ordinary
+session reads. Preview-specific observations still use the workbench control
+credential from the same tab. See the [local observatory guide](local-observatory.md).
 
 On an authenticated service, history created before ownership was recorded,
 tokenless history and Preview-managed sessions are available through the
@@ -5209,6 +5229,11 @@ curl -sS -H 'Content-Type: application/json' \
 curl -sS -X DELETE \
   'http://127.0.0.1:8787/api/v1/sessions/<session-id>?purge=0&retain_flash=0'
 ```
+
+Both `POST /sessions/{id}/stop` and `DELETE /sessions/{id}` apply the same
+Preview protections. A purge returns `409 retained_preview_history` when
+retention protects the session or cannot establish that deletion is safe.
+Preview-managed session mutations require the Preview management handle.
 
 Without `purge=1`, `session.json`, the event timeline, serial/QEMU logs, the
 last frame and device state remain under the state directory. The mutable

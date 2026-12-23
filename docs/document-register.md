@@ -293,7 +293,7 @@
 | [StickS3 已配网 Flash 新会话](evidence/2026-11-18-sticks3-preconfigured-flash/README.md) | 原生来宾证据 | `2026-11-18` | 同一配置后 Flash 的新会话与抓包回读 |
 | [原版 Tab5 ST7123 输入](evidence/2026-11-17-tab5-st7123-touch/README.md) | 原生来宾证据 | `2026-11-17` | Arduventure 单点 A/B 和四方向、IRQ/I²C 来宾探针与 CarPlay GT911 对照 |
 | [Tab5 ST7123 与 GT911](evidence/2026-11-17-tab5-st7123-gt911-gestures/README.md) | 原生来宾证据 | `2026-11-17` | 原版 Arduventure 无 ELF 取帧、原版 CarPlay GT911 确认页与独立滑动协议的早期验证 |
-| [本地虚拟设备实验室](local-observatory.md) | 使用指南 | `2026-11-06` | 无输入自动巡展、短任务与黑屏、日志跟随和资源预算；不进入静态托管导出 |
+| [本地虚拟设备实验室](local-observatory.md) | 使用指南 | `2026-12-23` | 自动巡展、会话管理员鉴权、短任务与黑屏、日志跟随和资源预算；不进入静态托管导出 |
 | [外部 Agent Unit API](unit-agent-api.md) | 调用指南 | `2026-10-29` | UIFlow2 源码提交、caller-source pin、可见 session、Unit 配置和取证；CoreS3 选定场景的源码请求与原驱动/custom 边界，Relay/Relay2 hard-reset A/B 已限定闭环，硬件 NOT RUN |
 | [统一设备运行时契约](unified-device-runtime.md) | 契约 | `2026-10-26` | 单 lease、单 guest、单固件、单 evidence bundle 的不变量和状态语义 |
 | [Core2 native HCI backend](core2-native-hci-backend.md) | 设计 / 验证专题 | `2026-10-30` | native-HCI 数据面、PSRAM/MMU、长稳、重连、active-stop、post-reset stop、八实例容量和九实例 fail-closed 边界；轮次与哈希只在该专题的日期化证据中，旧失败 control 保留为历史 |

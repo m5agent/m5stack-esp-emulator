@@ -13607,8 +13607,7 @@ class DeviceService:
             if not workbench:
                 self._require_review_create_auth()
             journal = workbench or self._review_create
-            if not workbench:
-                self._require_create_binding_owner(journal.entries().get(key_hash), session_owner)
+            self._require_create_binding_owner(journal.entries().get(key_hash), session_owner)
             sid = journal.replay(key_hash, request_hash, expires_at)
             if sid is None:
                 return None
@@ -13750,7 +13749,8 @@ class DeviceService:
         if sid is not None:
             if sid not in active:
                 return "released", None
-            if not can_resolve:
+            session = self._sessions.get(sid)
+            if not can_resolve or session is None or not session.matches_session_owner(owner):
                 return "pending", None
             journal.seal(key_hash, entry, active)
             return "bound", sid
@@ -15047,7 +15047,7 @@ class DeviceService:
         return network_config, default_native_station
 
     def create_session(self, payload: dict, *, _management_binding: dict | None = None,
-                       _radio_slot: radio_pair.RadioSlot | None = None, _workbench_owner: str | None = None,
+                       _radio_slot: radio_pair.RadioSlot | None = None,
                        _session_owner: str | None = None) -> dict:
         if "uiflow_push_download" in payload:
             raise ServiceError("invalid_uiflow_push_download", "Use the live uiflow-push-download session action", 400)
@@ -15299,7 +15299,7 @@ class DeviceService:
                 raise ServiceError("service_stopping", "device service is shutting down", 503)
             if browser_create:
                 idempotency_key_hash, review_expires_at, create_journal = self._workbench_create_identity_locked(
-                    create_key, _workbench_owner)
+                    create_key, _session_owner)
             replayed = self._session_idempotency_replay_locked(
                 idempotency_key_hash,
                 idempotency_request_hash,
@@ -15907,7 +15907,7 @@ class DeviceService:
                 raise ServiceError("service_stopping", "device service is shutting down", 503)
             if browser_create:
                 idempotency_key_hash, review_expires_at, create_journal = self._workbench_create_identity_locked(
-                    create_key, _workbench_owner)
+                    create_key, _session_owner)
             replayed = self._session_idempotency_replay_locked(
                 idempotency_key_hash,
                 idempotency_request_hash,

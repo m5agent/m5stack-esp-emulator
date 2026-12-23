@@ -8,7 +8,8 @@ info:
     owns the lease and retained history through credential rotation and service
     restart. Ordinary session and radio-pair list, read and lifecycle operations
     enforce that ownership before inspecting the session or request inputs.
-    Missing or invalid credentials return 401. Inaccessible session and pair IDs
+    Missing or invalid credentials return 401. Duplicate Authorization headers
+    return 400 ambiguous_authorization. Inaccessible session and pair IDs
     return the same 404 as missing IDs. A configured session administrator can
     inspect and manage leases across owners, subject to runtime ACL, Preview
     management and retention restrictions. Without control authentication, only
@@ -2133,7 +2134,15 @@ paths:
               schema:
                 $ref: "#/components/schemas/Session"
         "409":
-          description: Session admission denied, idempotency conflict or review-v1 create already sealed.
+          description: Session admission denied, idempotency conflict, binding unavailable or create already sealed.
+        "503":
+          description: >
+            Service unavailable. Control callers receiving worker_not_accepting
+            see the same worker status projection as on GET /worker.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "410":
           description: review-v1 create key expired.
         "422":
@@ -2236,7 +2245,9 @@ paths:
         authentication. With a configured control bearer, workbench requests
         also require a valid bearer. A valid control bearer can read workbench
         terminal receipts. Only the owning bearer can receive the session ID
-        for a bound Reviewer or workbench attempt.
+        for a bound Reviewer or workbench attempt. A pre-ownership Workbench
+        binding on an authenticated service returns pending while the lease may
+        be active, then released when confirmed, with a null session ID.
         Without a configured control bearer, the private workbench key is the
         per-attempt capability. The terminal_only option still limits its use.
         This operation never creates or stops a session. A retained record can
@@ -2360,6 +2371,12 @@ paths:
           $ref: '#/components/responses/Error'
         '401':
           $ref: '#/components/responses/Error'
+        "409":
+          description: Preview management handle required or purge blocked by Preview retention.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "200":
           description: Stopped session
           content:
@@ -2385,6 +2402,12 @@ paths:
           $ref: '#/components/responses/Error'
         '401':
           $ref: '#/components/responses/Error'
+        "409":
+          description: Preview management handle required or purge blocked by Preview retention.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "200":
           description: Stopped session
           content:

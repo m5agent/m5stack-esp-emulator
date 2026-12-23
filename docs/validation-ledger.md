@@ -33,6 +33,15 @@ Virtual-device validation。通过隔离 Device Service 创建 NanoC6 会话，
 两次均未返回会话 ID。真机、浏览器 WASM 和完整来宾矩阵为 **NOT RUN**。
 问题背景见 [#480](https://github.com/m5agent/m5stack-esp-emulator/issues/480)。
 
+复核修正沿用上述 NanoC6 固件与原生运行时。外来租约活跃且 worker 正在排空时，
+普通控制凭据的创建请求返回 503，活动租约计数为 1，租约、归属与近期结果字段
+为空。重复 Authorization 返回 400。隔离测试将 Preview 保留账本置为不可读，
+POST Stop 与 DELETE purge 均返回 409，来宾继续运行。Chromium
+159.0.8154.113 在输入独立管理员令牌后读取实际观察事件与同会话启动串口，
+刷新页面后继续同步。管理员校验取证 ZIP 后通过 POST Stop 保留历史，活动租约
+回到 0。升级前两代 Workbench 账本的保留行为由独立 HTTP 回归验证。完整观察页
+多机矩阵为 **NOT RUN**。
+
 ## 2026-12-14 Chain Captain UIFlow2 推送下载重启复核
 
 Virtual-device validation。沿用下文官方 UIFlow2 v2.5.5 基底及同一

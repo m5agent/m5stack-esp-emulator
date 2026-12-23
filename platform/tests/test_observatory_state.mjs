@@ -78,17 +78,28 @@ pool.dispose();
 await assert.rejects(pool.run(() => {}), {name: 'AbortError'});
 
 const calls = [];
-const api = new ObservatoryAPI({token: 'test-private-token', fetchImpl: async (path, options) => {
+const api = new ObservatoryAPI({token: 'test-control', adminToken: 'test-admin', fetchImpl: async (path, options) => {
   calls.push({path, options}); return new Response('{"ok":true}', {headers: {'Content-Type': 'application/json'}});
 }});
 await assert.rejects(api.json('/api/v1/sessions', {method: 'POST', body: '{}'}), /只读/);
 await assert.rejects(api.json('//external.example/api/v1/sessions'), /路径/);
 await assert.rejects(api.json('/api/v1/../../secret'), /路径/);
 assert.equal(calls.length, 0);
-assert.deepEqual(await api.json('/api/v1/observatory/snapshot'), {ok: true});
-assert.equal(calls[0].options.headers.get('Authorization'), 'Bearer test-private-token');
-await api.json('/devices/catalog.json');
-assert.equal(calls[1].options.headers.has('Authorization'), false, 'no service token on assets');
+for (const [path, auth] of [
+  ['/api/v1/observatory/snapshot', 'Bearer test-admin'],
+  ['/api/v1/observatory/events?after=0', 'Bearer test-admin'],
+  ['/api/v1/sessions', 'Bearer test-admin'],
+  ['/api/v1/sessions/one/frame.png', 'Bearer test-admin'],
+  ['/api/v1/previews/one/runs/two/frame.png', 'Bearer test-control'],
+  ['/api/v1/devices', 'Bearer test-control'],
+  ['/devices/catalog.json', null],
+]) {
+  assert.deepEqual(await api.json(path), {ok: true});
+  assert.equal(calls.at(-1).options.headers.get('Authorization'), auth, path);
+}
+api.adminToken = '';
+await api.json('/api/v1/observatory/snapshot');
+assert.equal(calls.at(-1).options.headers.get('Authorization'), null, 'never reuse the control token as administrator');
 assert.ok(calls.every(x => x.options.method === 'GET' && x.options.redirect === 'error'));
 api.dispose();
 let resolveText, textStarted;

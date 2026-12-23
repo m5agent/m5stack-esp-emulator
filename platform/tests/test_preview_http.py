@@ -390,8 +390,10 @@ class PreviewHttpTests(unittest.TestCase):
                 response = self.request("POST", f"/api/v1/sessions/{SESSION_ID}/{action}", token=ADMIN_TOKEN, raw=b'{"management_handle":{},"preview_id":"forged","owner_epoch":"forged"}')
                 self.assert_error(response, 409, "session_managed_by_preview")
         self.assert_error(self.request("POST", f"/api/v1/sessions/{SESSION_ID}/program", token=ADMIN_TOKEN, raw=b'{"malformed":'), 409, "session_managed_by_preview")
+        self.assert_error(self.request("POST", f"/api/v1/sessions/{SESSION_ID}/stop", token=ADMIN_TOKEN,
+                                       payload={"purge": True}), 409, "session_managed_by_preview")
         self.assert_error(self.request("DELETE", f"/api/v1/sessions/{SESSION_ID}?purge=1", token=ADMIN_TOKEN), 409, "session_managed_by_preview")
-        self.assertEqual(self.session.require_management_handle.call_args_list, [mock.call()] * 10)
+        self.assertEqual(self.session.require_management_handle.call_args_list, [mock.call()] * 11)
         for method in LEGACY_MUTATIONS.values():
             getattr(self.session, method).assert_not_called()
         self.service.delete_session.assert_not_called()
@@ -417,12 +419,15 @@ class PreviewHttpTests(unittest.TestCase):
         for action, method in LEGACY_MUTATIONS.items():
             with self.subTest(action=action):
                 self.assertEqual(self.request("POST", f"/api/v1/sessions/{SESSION_ID}/{action}", payload=payload)[0], 200)
-                getattr(self.session, method).assert_called_once()
+                if action != "stop":
+                    getattr(self.session, method).assert_called_once()
         self.session.renew.assert_called_once_with(60)
-        self.session.stop.assert_called_once_with(purge=False, retain_flash=True)
         self.assertEqual(self.request("DELETE", f"/api/v1/sessions/{SESSION_ID}?purge=1&retain_flash=1")[0], 200)
-        self.service.delete_session.assert_called_once_with(
-            SESSION_ID, session_owner=f"Bearer {TOKEN}", purge=True, retain_flash=True)
+        self.assertEqual(self.service.delete_session.call_args_list, [
+            mock.call(SESSION_ID, session_owner=f"Bearer {TOKEN}", purge=False, retain_flash=True),
+            mock.call(SESSION_ID, session_owner=f"Bearer {TOKEN}", purge=True, retain_flash=True),
+        ])
+        self.session.stop.assert_not_called()
         self.session.require_management_handle.assert_not_called()
         self.handler.api_token = self.handler.previous_api_token = None
         self.assertEqual(self.request("GET", f"/api/v1/sessions/{SESSION_ID}/program", token=None)[0], 200)

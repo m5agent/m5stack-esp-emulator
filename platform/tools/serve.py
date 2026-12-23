@@ -33,7 +33,6 @@ from device_service import (
     ServiceError,
 )
 from device_service_namespace_recovery import GatewayColdRecoveryConfigError
-from device_service_create_recovery import workbench_key
 from evidence_store import MAX_EVIDENCE_BYTES
 from frame_presentation import frame_representation, presentation_headers
 from peripheral_inventory import build_inventory
@@ -446,7 +445,8 @@ class Handler(SimpleHTTPRequestHandler):
         if (
             path.startswith("/api/")
             and path != "/api/health"
-            and not self._authorized(path)
+            and (len(self.headers.get_all("Authorization", [])) > 1
+                 or not self._authorized(path, self.headers.get("Authorization", "")))
         ):
             self._json(
                 {
@@ -566,7 +566,14 @@ class Handler(SimpleHTTPRequestHandler):
             )
         return type(self).service
 
-    def _authorized(self, path: str) -> bool:
+    @staticmethod
+    def _worker_view(snapshot: dict, *, show_leases: bool) -> dict:
+        if show_leases:
+            return snapshot
+        return {**snapshot, "active_leases": {}, "active_lease_ids": [],
+                "abandoned_leases": [], "recent_results": []}
+
+    def _authorized(self, path: str, provided: str) -> bool:
         tokens = tuple(
             token
             for token in (
@@ -581,7 +588,6 @@ class Handler(SimpleHTTPRequestHandler):
             "/api/v1/openapi.yaml",
         }:
             return True
-        provided = self.headers.get("Authorization", "")
         return any(
             hmac.compare_digest(provided.encode(), f"Bearer {token}".encode())
             for token in tokens
@@ -591,7 +597,15 @@ class Handler(SimpleHTTPRequestHandler):
         request_id = uuid.uuid4().hex
         self._cached_body: bytes | None = None
         parts = [part for part in path.removeprefix("/api/v1").split("/") if part]
-        provided = self.headers.get("Authorization", "")
+        authorization = self.headers.get_all("Authorization", [])
+        if len(authorization) > 1:
+            self._json(
+                ServiceError("ambiguous_authorization", "only one Authorization header is accepted", 400).payload(),
+                400,
+                extra_headers={"X-Request-ID": request_id},
+            )
+            return
+        provided = authorization[0] if authorization else ""
         authenticated = bool(self.api_token or self.previous_api_token)
         admin_only = (
             parts[:1] == ["observatory"]
@@ -607,7 +621,7 @@ class Handler(SimpleHTTPRequestHandler):
             and (admin_only or parts == ["worker"] or (session_routes and not create))
             and hmac.compare_digest(provided.encode(), f"Bearer {self.session_admin_token}".encode())
         )
-        if not session_admin and not self._authorized(path):
+        if not session_admin and not self._authorized(path, provided):
             self._json(
                 {
                     "error": {
@@ -704,9 +718,7 @@ class Handler(SimpleHTTPRequestHandler):
             elif method == "GET" and parts == ["storage"]:
                 response = service.storage_stats()
             elif method == "GET" and parts == ["worker"]:
-                response = service.worker_status()
-                if authenticated and not session_admin:
-                    response.update(active_leases={}, active_lease_ids=[], abandoned_leases=[], recent_results=[])
+                response = self._worker_view(service.worker_status(), show_leases=not authenticated or session_admin)
             elif method == "GET" and parts == ["workers"]:
                 response = service.list_remote_workers()
             elif method == "GET" and parts == ["jobs"]:
@@ -1331,12 +1343,7 @@ class Handler(SimpleHTTPRequestHandler):
                 else:
                     response = service.reconcile_session_create(payload, session_owner=session_owner)
             elif method == "POST" and parts == ["sessions"]:
-                payload = self._read_json()
-                key = payload.get("idempotency_key")
-                if workbench_key(key):
-                    response = service.create_session(payload, _workbench_owner=session_owner, _session_owner=session_owner)
-                else:
-                    response = service.create_session(payload, _session_owner=session_owner)
+                response = service.create_session(self._read_json(), _session_owner=session_owner)
                 status = 202
             elif (
                 method == "POST"
@@ -1382,7 +1389,9 @@ class Handler(SimpleHTTPRequestHandler):
                     response = _wait_for_session(session, payload)
                 elif action == "stop":
                     retain_flash = payload.get("retain_flash")
-                    response = session.stop(
+                    response = service.delete_session(
+                        parts[1],
+                        session_owner=session_owner,
                         purge=bool(payload.get("purge", False)),
                         retain_flash=(
                             bool(retain_flash)
@@ -1448,11 +1457,12 @@ class Handler(SimpleHTTPRequestHandler):
                 "device_capacity_exhausted",
             }:
                 headers["Retry-After"] = "2"
-            self._json(
-                error.payload(),
-                error.status,
-                extra_headers=headers,
-            )
+            payload = error.payload()
+            if error.code == "worker_not_accepting" and "worker" in payload["error"]:
+                payload["error"]["worker"] = self._worker_view(
+                    payload["error"]["worker"], show_leases=not authenticated or session_admin,
+                )
+            self._json(payload, error.status, extra_headers=headers)
         except (ValueError, TypeError, KeyError) as error:
             self._json(
                 {
