@@ -3024,9 +3024,11 @@ class DeviceSession:
         management_binding: dict | None = None,
         efuse_identity: dict | None = None,
         device_identity: dict | None = None,
+        session_owner_digest: str | None = None,
     ):
         self.service = service
         self.id = session_id
+        self._session_owner_digest = session_owner_digest
         self.spec = spec
         self.firmware_id = firmware_id
         self.firmware_path = firmware_path
@@ -3372,10 +3374,19 @@ class DeviceSession:
         )
         return None
 
+    def matches_session_owner(self, owner: str) -> bool:
+        digest = self._session_owner_digest
+        if digest is None:
+            return owner == ""
+        return bool(owner and isinstance(digest, str) and re.fullmatch(r"[0-9a-f]{64}", digest)
+                    and hmac.compare_digest(digest, workbench_digest(owner)))
+
     def _session_record(self) -> dict:
         return {
             "schema_version": 1,
             "session_id": self.id,
+            **({"session_owner_digest": self._session_owner_digest}
+               if self._session_owner_digest is not None else {}),
             "device_id": self.spec.id,
             "state": self.state,
             "pid": self.pid,
@@ -11618,8 +11629,7 @@ class Esp32SimDeviceSession(DeviceSession):
     def __init__(self, *args, board=None, speaker_capture=False, speaker_recording_generation=None,
                  microphone_wav_artifact_id=None,
                  camera_image_artifact_id=None, radio_slot=None, ble_config=None,
-                 usb_msc_image_artifact_id=None, session_owner_digest=None, **kwargs):
-        self._session_owner_digest = session_owner_digest
+                 usb_msc_image_artifact_id=None, **kwargs):
         # Only ordered runtime notifications update the observed state.
         self._uiflow_push_download_state = (0, False)
         self._ble_config = ble_config
@@ -11695,13 +11705,9 @@ class Esp32SimDeviceSession(DeviceSession):
                    and row.get("dest_port") == 443 and row.get("dns_names", [])[:1] == [host]
                    for row in audit.get("attempts", ()))
 
-    def owns_uiflow_push_download(self, owner):
-        return bool(owner and self._session_owner_digest
-                    and hmac.compare_digest(self._session_owner_digest, workbench_digest(owner)))
-
     def owner_session_view(self, snapshot, owner):
         if (snapshot["state"] == "running" and self._can_toggle_uiflow_push_download()
-                and self.owns_uiflow_push_download(owner)):
+                and (owner and self.matches_session_owner(owner))):
             snapshot["uiflow_push_download"] = self._uiflow_push_download_state[1]
         return snapshot
 
@@ -11712,7 +11718,7 @@ class Esp32SimDeviceSession(DeviceSession):
                 and self._supports_service_feature(esp32sim.UIFLOW_PUSH_DOWNLOAD_FEATURE))
 
     def set_uiflow_push_download(self, payload, *, owner):
-        if not self.owns_uiflow_push_download(owner):
+        if not (owner and self.matches_session_owner(owner)):
             raise ServiceError("session_owner_required", "Use the Bearer token that created this session", 403)
         enabled = payload.get("enabled")
         if payload.keys() != {"enabled"} or type(enabled) is not bool:
@@ -13593,6 +13599,7 @@ class DeviceService:
         expires_at: int | None = None,
         *,
         workbench: SessionCreateRecovery | None = None,
+        session_owner: str | None = None,
     ) -> DeviceSession | None:
         if key_hash is None or request_hash is None:
             return None
@@ -13600,6 +13607,8 @@ class DeviceService:
             if not workbench:
                 self._require_review_create_auth()
             journal = workbench or self._review_create
+            if not workbench:
+                self._require_create_binding_owner(journal.entries().get(key_hash), session_owner)
             sid = journal.replay(key_hash, request_hash, expires_at)
             if sid is None:
                 return None
@@ -13610,6 +13619,8 @@ class DeviceService:
         entry = self._session_idempotency.get(key_hash)
         if entry is None:
             return None
+        if entry["session_id"] in self._sessions:
+            self._require_create_binding_owner(entry, session_owner)
         if entry["request_sha256"] != request_hash:
             raise ServiceError(
                 "session_idempotency_conflict",
@@ -13749,7 +13760,15 @@ class DeviceService:
             journal.seal(key_hash, entry, active)
         return "not_created", None
 
-    def reconcile_session_create(self, payload: dict, *, workbench_owner: str | None = None) -> dict:
+    def _require_create_binding_owner(self, entry: dict | None, session_owner: str | None) -> None:
+        if session_owner is None or entry is None or entry["session_id"] is None:
+            return
+        session = self._sessions.get(entry["session_id"])
+        if session is None or not session.matches_session_owner(session_owner):
+            raise ServiceError("session_create_binding_unavailable", "session create binding unavailable", 409)
+
+    def reconcile_session_create(self, payload: dict, *, workbench_owner: str | None = None,
+                                 session_owner: str | None = None) -> dict:
         with self._lock:
             if self._stop.is_set():
                 raise ServiceError("service_stopping", "device service is shutting down", 503)
@@ -13759,6 +13778,7 @@ class DeviceService:
                         "instance_id": self.workbench_instance_id}
             self._require_review_create_auth()
             key_hash, request_hash, expires_at = parse_reconcile(payload)
+            self._require_create_binding_owner(self._review_create.entries().get(key_hash), session_owner)
             sid = self._review_create.reconcile(key_hash, request_hash, expires_at, self._active_review_create_ids())
             return {"state": "bound" if sid is not None else "not_created", "session_id": sid,
                     "worker_id": self.worker.worker_id}
@@ -13917,6 +13937,7 @@ class DeviceService:
                 program_bootstrap=record.get("program_bootstrap") is True,
                 uiflow_startup=record.get("uiflow_startup"),
                 management_binding=record.get("management_binding"),
+                session_owner_digest=record.get("session_owner_digest"),
                 source_artifacts=[
                     artifact
                     for artifact in source_artifacts
@@ -14878,7 +14899,7 @@ class DeviceService:
         if getattr(session, "management_binding", None) != binding:
             raise ServiceError("session_managed_by_preview", "idempotent session binding differs", 409)
 
-    def create_radio_pair(self, payload: dict) -> dict:
+    def create_radio_pair(self, payload: dict, *, session_owner: str | None = None) -> dict:
         mode, firmware_ids = radio_pair.parse_pair(payload)
         device = radio_pair.PAIR_MODES[mode]
         medium = radio_pair.CoojaPair() if mode in radio_pair.COOJA_MODES else None
@@ -14892,7 +14913,8 @@ class DeviceService:
                         "device_id": device, "firmware_id": firmware_id, "runtime": esp32sim.RUNTIME,
                         **({"ttl_seconds": payload["ttl_seconds"]} if "ttl_seconds" in payload else {}),
                     }
-                    row = self.create_session(member, _radio_slot=radio_pair.RadioSlot(mode, index, ports, medium))
+                    row = self.create_session(member, _radio_slot=radio_pair.RadioSlot(mode, index, ports, medium),
+                                              _session_owner=session_owner)
                     sessions.append(self._sessions[row["session_id"]])
                 owner = sessions[0]
                 record = {"pair_id": owner.id, "mode": mode, "session_ids": [session.id for session in sessions]}
@@ -14907,23 +14929,23 @@ class DeviceService:
             raise
         return {**record, "sessions": [session.snapshot() for session in sessions]}
 
-    def _get_radio_pair(self, pair_id: str):
+    def _get_radio_pair(self, pair_id: str, *, session_owner: str | None = None):
         if not re.fullmatch(r"[0-9a-f]{32}", pair_id):
             raise ServiceError("unknown_radio_pair", "Radio pair was not found", 404)
         try:
-            path = self.get_session(pair_id).dir
+            path = self.get_session(pair_id, session_owner=session_owner).dir
             record = json.loads((path / "radio-pair.json").read_text())
-            sessions = [self.get_session(session_id) for session_id in record["session_ids"]]
+            sessions = [self.get_session(sid, session_owner=session_owner) for sid in record["session_ids"]]
         except (FileNotFoundError, ServiceError) as error:
             raise ServiceError("unknown_radio_pair", "Radio pair was not found", 404) from error
         return path, record, sessions
 
-    def get_radio_pair(self, pair_id: str) -> dict:
-        _, record, sessions = self._get_radio_pair(pair_id)
+    def get_radio_pair(self, pair_id: str, *, session_owner: str | None = None) -> dict:
+        _, record, sessions = self._get_radio_pair(pair_id, session_owner=session_owner)
         return {**record, "sessions": [session.snapshot() for session in sessions]}
 
-    def stop_radio_pair(self, pair_id: str) -> dict:
-        _, record, sessions = self._get_radio_pair(pair_id)
+    def stop_radio_pair(self, pair_id: str, *, session_owner: str | None = None) -> dict:
+        _, record, sessions = self._get_radio_pair(pair_id, session_owner=session_owner)
         return {**record, "sessions": self._stop_radio_members(sessions)}
 
     @staticmethod
@@ -14940,8 +14962,8 @@ class DeviceService:
             raise failure
         return results
 
-    def radio_pair_evidence(self, pair_id: str) -> bytes:
-        path, record, sessions = self._get_radio_pair(pair_id)
+    def radio_pair_evidence(self, pair_id: str, *, session_owner: str | None = None) -> bytes:
+        path, record, sessions = self._get_radio_pair(pair_id, session_owner=session_owner)
         output = io.BytesIO()
         with zipfile.ZipFile(output, "w") as archive:
             archive.writestr("pair.json", json.dumps(record, indent=2))
@@ -15026,7 +15048,7 @@ class DeviceService:
 
     def create_session(self, payload: dict, *, _management_binding: dict | None = None,
                        _radio_slot: radio_pair.RadioSlot | None = None, _workbench_owner: str | None = None,
-                       _session_owner: str = "") -> dict:
+                       _session_owner: str | None = None) -> dict:
         if "uiflow_push_download" in payload:
             raise ServiceError("invalid_uiflow_push_download", "Use the live uiflow-push-download session action", 400)
         if any(key in payload for key in ("management_binding", "management_handle", "_management_binding", "preview_id", "owner_epoch", "expected_reference_sha256", "program_capabilities", "runtime_capabilities", "loader_capabilities", "main_mpy", "mpy_entrypoint", "program_bootstrap")):
@@ -15283,6 +15305,7 @@ class DeviceService:
                 idempotency_request_hash,
                 review_expires_at,
                 workbench=create_journal,
+                session_owner=_session_owner,
             )
             if replayed is not None:
                 self._require_session_binding(replayed, _management_binding)
@@ -15890,6 +15913,7 @@ class DeviceService:
                 idempotency_request_hash,
                 review_expires_at,
                 workbench=create_journal,
+                session_owner=_session_owner,
             )
             if replayed is not None:
                 self._require_session_binding(replayed, _management_binding)
@@ -16241,6 +16265,7 @@ class DeviceService:
                     uiflow_startup=uiflow_startup,
                     device_identity=device_identity,
                     management_binding=_management_binding,
+                    session_owner_digest=workbench_digest(_session_owner) if _session_owner else None,
                     source_artifacts=source_artifacts,
                     firmware_provenance=(cloud_reference["provenance"] if uiflow_startup else
                         (firmware_source if firmware_source.get("kind") == "uiflow" else None)
@@ -16269,7 +16294,6 @@ class DeviceService:
                     } if session_class in {Tab5DeviceSession, Esp32SimDeviceSession} else {}),
                     **({"camera_image_artifact_id": camera_artifact_id, "board": native_board,
                         "radio_slot": _radio_slot, "ble_config": ble_config,
-                        "session_owner_digest": workbench_digest(_session_owner) if _session_owner else None,
                         "usb_msc_image_artifact_id": usb_msc_artifact_id} if use_esp32sim else {}),
                 )
             except Exception:
@@ -16337,11 +16361,17 @@ class DeviceService:
             if occupied:
                 raise ServiceError("device_identity_in_use", "device identity is already in use by an unfinished session", 409)
 
-    def get_session(self, session_id: str) -> DeviceSession:
+    @staticmethod
+    def _require_session_owner(session: DeviceSession, session_owner: str | None) -> None:
+        if session_owner is not None and not session.matches_session_owner(session_owner):
+            raise ServiceError("unknown_session", f"unknown session: {session.id}", 404)
+
+    def get_session(self, session_id: str, *, session_owner: str | None = None) -> DeviceSession:
         with self._lock:
             session = self._sessions.get(session_id)
         if session is None:
             raise ServiceError("unknown_session", f"unknown session: {session_id}", 404)
+        self._require_session_owner(session, session_owner)
         return session
 
     @staticmethod
@@ -16433,12 +16463,13 @@ class DeviceService:
         except ValueError as error:
             raise ServiceError("invalid_observation_cursor", str(error), 400) from error
 
-    def list_sessions(self, include_stopped: bool = True, *, session_owner="") -> dict:
+    def list_sessions(self, include_stopped: bool = True, *, session_owner: str | None = None) -> dict:
         with self._lock:
             sessions = [
                 session
                 for session in self._sessions.values()
-                if include_stopped or session.state in OCCUPIED_STATES
+                if (include_stopped or session.state in OCCUPIED_STATES)
+                and (session_owner is None or session.matches_session_owner(session_owner))
             ]
         return {"sessions": [session.owner_session_view(session.snapshot(), session_owner) for session in sessions]}
 
@@ -16448,8 +16479,9 @@ class DeviceService:
         purge: bool = False,
         *,
         retain_flash: bool | None = None,
+        session_owner: str | None = None,
     ) -> dict:
-        session = self.get_session(session_id)
+        session = self.get_session(session_id, session_owner=session_owner)
         if purge:
             with self._retention().session_deletion(
                 session.id, managed=getattr(session, "management_binding", None) is not None,
@@ -16470,12 +16502,14 @@ class DeviceService:
         purge: bool = True,
         *,
         retain_flash: bool | None = None,
+        session_owner: str | None = None,
     ) -> dict:
         with self._lock:
             sessions = [
                 session
                 for session in self._sessions.values()
                 if session.state in {"stopped", "failed"}
+                and (session_owner is None or session.matches_session_owner(session_owner))
             ]
             known_ids = set(self._sessions)
         protected_sessions = []
@@ -16505,7 +16539,7 @@ class DeviceService:
         orphaned = []
         orphaned_protected = []
         orphaned_skipped = []
-        if purge:
+        if purge and session_owner is None:
             sessions_root = self.state_dir / "sessions"
             try:
                 candidates = list(sessions_root.iterdir()) if sessions_root.is_dir() else []

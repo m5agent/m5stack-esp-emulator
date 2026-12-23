@@ -2,7 +2,7 @@
 
 Last reviewed: `2026-12-11`.
 
-Device Service uses runtime contract `1.106.0`.
+Device Service uses runtime contract `1.107.0`.
 
 The service creates an on-demand virtual M5Stack device, initializes its isolated
 virtual Flash with an exact firmware artifact once at session creation, and
@@ -490,7 +490,8 @@ boot generation and reports the retained state in a timestamped
 `uiflow_push_download_reboot` audit event. Writing measured executable Flash
 revokes the grant, including after a reboot. Stopping the session ends consent.
 
-A different valid Bearer token receives 403. Ineligible sessions and exhausted
+A different valid control Bearer receives 404. A session administrator receives
+403 on this owner-only operation. Ineligible sessions and exhausted
 grant budgets receive 409. If enabling cannot resolve a usable IPv4 address the
 API returns 503 and leaves the grant off. Each acknowledged change produces a
 timestamped `uiflow_push_download_changed` session event that is also included in
@@ -1337,15 +1338,18 @@ the original session ID, which the caller can verify and stop through the
 ordinary lifecycle. `not_created` seals an attempt that had not allocated. Both
 results seal subsequent creates and replay with the same key. Reconciliation
 neither starts nor stops a session. A mismatched identity or request hash
-returns HTTP 409. A retained record remains available after expiry. An expired
-key with no retained record returns HTTP 410 because there is no evidence that
-it *never* allocated. The worker still advertises `review-v1` when its journal
+returns HTTP 409. An owned binding remains available after key expiry while
+the session record is retained. A binding whose session record has been purged
+returns HTTP 409 `session_create_binding_unavailable`. An expired key with no
+retained binding returns HTTP 410 because there is no evidence that it *never*
+allocated. The worker still advertises `review-v1` when its journal
 is unavailable. Protected create and reconcile return HTTP 503 in that case.
-Ordinary create keys keep their existing behavior.
+Ordinary create keys remain available when the Reviewer journal is unavailable.
 
-The route requires configured Bearer control authentication. It is intended for
-trusted Reviewer recovery on the same worker state; `owner` labels and this
-protocol do not add tenant authorization to session lifecycle operations.
+The route requires configured Bearer control authentication. A bound attempt
+requires the original session owner's credential to resolve and seal it. A
+different control credential receives HTTP 409
+`session_create_binding_unavailable` without a session ID or a seal.
 
 Keep the same backend origin and worker identity in each pending attempt.
 Keep that connection available for recovery when disabling admission for new
@@ -1694,7 +1698,7 @@ export M5_SERVICE_API_TOKEN='<private-token>'
 python3 platform/tools/serve.py 8787 --bind 0.0.0.0
 ```
 
-When a token is configured, every `/api/v1` endpoint except health requires:
+With control authentication configured, protected endpoints require:
 
 ```http
 Authorization: Bearer <private-token>
@@ -1705,6 +1709,60 @@ The legacy catalog endpoints `/api/devices`, `/api/peripherals` and
 
 The service is intended for a trusted workstation or an isolated worker. Do not
 expose it directly to the public internet.
+
+### Session ownership and administration
+
+The control Bearer used at creation owns the session and its retained history.
+Clients sharing the same Bearer share ownership. The request body's `owner`
+field is a worker label. The service saves only a digest of the credential in
+private session state and keeps ownership across restart and supported
+reattachment.
+
+- `GET /sessions` lists only sessions owned by that credential, including its
+  retained history. `DELETE /sessions` clears only its stopped or failed history.
+- Every session ID route, including reads, evidence, actions, stop and purge,
+  checks ownership before inspecting session state or request inputs. A valid
+  control Bearer gets the same `404 unknown_session` as for a missing ID.
+  Missing, invalid or retired Bearers get `401`.
+- Radio-pair creation assigns the same owner to both members. Pair state,
+  evidence and stop require access to both members. An inaccessible pair
+  returns `404 unknown_radio_pair`.
+- During rotation overlap, each valid Bearer retains access to its own
+  sessions. Retiring a credential ends that access without transferring
+  ownership or stopping the lease. Keep an administrator credential available
+  to handle these leases before their TTL expires.
+- Ordinary and Reviewer create retries cannot replay a bound session for a
+  different owner. Workbench recovery retains its terminal-status contract.
+  An unrelated valid control Bearer can receive `pending` or `released` with a
+  null session ID.
+
+Configure a distinct administrator Bearer with `--session-admin-token-file`
+or `M5_SERVICE_SESSION_ADMIN_TOKEN_FILE`. This requires a configured control
+token. Load or rotate the administrator token with the same startup and
+`SIGHUP` rules as control tokens. The administrator token must differ from
+both current and previous control tokens.
+
+On ordinary session and radio-pair read and lifecycle routes, the administrator
+can inspect or stop sessions across owners and clear stopped history, including
+orphaned directories eligible for cleanup. The administrator token also enables
+service-wide observatory reads, storage inspection and pruning, and local worker
+status, drain and resume. Regular control credentials receive `403` for these
+service-wide operations, except that worker status still provides readiness and
+aggregate counts. Health and capacity expose aggregate lease counts. Lease IDs,
+abandoned leases and recent worker results require administrator access.
+
+Session creation, create recovery, Preview operations and remote worker
+authentication continue to use their control credentials. Runtime permissions,
+Preview management handles and retention protections still apply to
+administrator requests. The owner-only UIFlow push-download consent action
+requires the creating Bearer.
+
+On an authenticated service, history created before ownership was recorded,
+tokenless history and Preview-managed sessions are available through the
+administrator on ordinary session routes. Preview clients continue to use
+`/previews` for managed work. A service started without control authentication
+continues to share ownerless sessions across callers. Sessions that carry a
+credential binding remain hidden in that mode.
 
 ### HTTPS and mTLS
 

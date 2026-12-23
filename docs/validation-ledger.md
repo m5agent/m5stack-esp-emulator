@@ -14,6 +14,25 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-12-23 Device Service 会话所有权
+
+Virtual-device validation。通过隔离 Device Service 创建 NanoC6 会话，
+使用 esp32sim `3266dad3a5a506ff530ff2752d913a9bff5560ca` 与受限
+`esp32sim-sta` profile。运行时二进制 SHA-256
+`c4517222f758498ed5740b31dc1eb6f8cb77d05b122b5cf1ecdef7a716c70e1f`，
+合并镜像 SHA-256
+`99d980e58c49cdf5c807f75e92e3488d580b4284a636ddd40e7fb901539d3cd6`。
+同一来宾的 UART 显示二阶段引导与 4/4 ICMP 回复。虚拟 BLE central
+发起连接后，UART 报告 `connection established; status=0`，会话 QOM
+查询成功。
+
+两次 `SIGHUP` 完成凭据轮换。重叠期内原凭据仍能访问会话，替换凭据
+看到空列表，读取、取证与停止返回 404。退役凭据返回 401。显式管理员
+导出并检查证据 ZIP，再以 `purge=0` 停止并释放租约，活动租约从 1 降到 0。
+替换凭据的 Workbench 恢复响应由 `pending` 变为 `released`，
+两次均未返回会话 ID。真机、浏览器 WASM 和完整来宾矩阵为 **NOT RUN**。
+问题背景见 [#480](https://github.com/m5agent/m5stack-esp-emulator/issues/480)。
+
 ## 2026-12-14 Chain Captain UIFlow2 推送下载重启复核
 
 Virtual-device validation。沿用下文官方 UIFlow2 v2.5.5 基底及同一
