@@ -19,8 +19,8 @@ export class ReadPool {
 }
 
 export class ObservatoryAPI {
-  constructor({token = '', fetchImpl = globalThis.fetch, timeout = 4000} = {}) {
-    this.token = token; this.fetchImpl = (...args) => fetchImpl(...args); this.timeout = timeout;
+  constructor({token = '', adminToken = '', fetchImpl = globalThis.fetch, timeout = 4000} = {}) {
+    this.token = token; this.adminToken = adminToken; this.fetchImpl = (...args) => fetchImpl(...args); this.timeout = timeout;
     this.pool = new ReadPool(4); this.requests = new Set(); this.generation = 0;
   }
   response(path, options = {}) {
@@ -30,8 +30,10 @@ export class ObservatoryAPI {
     return this.pool.run(async () => {
       if (generation !== this.generation || options.signal?.aborted) throw new DOMException('Stale', 'AbortError');
       const controller = new AbortController(), headers = new Headers(options.headers);
-      // Only API requests receive the service credential.
-      if (this.token && path.startsWith('/api/v1/')) headers.set('Authorization', `Bearer ${this.token}`);
+      // The administrator credential is scoped to observatory and session reads.
+      const adminRead = /^\/api\/v1\/(?:observatory|sessions)(?:\/|\?|$)/.test(path);
+      const token = adminRead ? this.adminToken : this.token;
+      if (token && path.startsWith('/api/v1/')) headers.set('Authorization', `Bearer ${token}`);
       const cancel = () => controller.abort();
       options.signal?.addEventListener('abort', cancel, {once: true});
       const timer = setTimeout(cancel, this.timeout);

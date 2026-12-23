@@ -6,13 +6,16 @@ and successful functionality are separate coverage categories: an expected 400,
 401 or 404 does not prove a working Run, guest, controller, or lifecycle.
 
 The runners default to an offline plan. Execute against a local Device Service
-with a control-token file; never print its contents. Use a new ignored output
+with a control-token file and a session administrator token file. The safe
+sweep uses the administrator for service-wide storage and observatory reads.
+Use a new ignored output
 directory for each attempt. Raw HTTP responses, source, Flash snapshots, PNGs
 and evidence ZIPs remain outside source Git.
 
 ```sh
 python3 tests/uiflow2/api_sweep/run_device_api.py \
   --execute --api "$M5_API_URL" --token-file "$M5_TOKEN_FILE" \
+  --session-admin-token-file "$M5_SESSION_ADMIN_TOKEN_FILE" \
   --out-dir .work/api-sweep/read-new
 
 PYTHONPATH=.work/py312 python3.12 \

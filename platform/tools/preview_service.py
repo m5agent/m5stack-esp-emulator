@@ -15,6 +15,7 @@ import threading
 import time
 
 from device_service import ServiceError, _is_sha256, _require_live_package_entrypoint, _validate_checkpoint_bytecode
+from device_service_create_recovery import workbench_digest
 from program_packages import ProgramPackageError
 from preview_store import PreviewStore, PreviewStoreError, LOCAL_OWNER
 import device_service_esp32sim as esp32sim
@@ -108,6 +109,7 @@ class PreviewService:
     @staticmethod
     def _public(preview, runtime_capabilities=None):
         result = copy.deepcopy(preview)
+        result.pop("session_owner_digest", None)
         result["capabilities"] = copy.deepcopy(result["session_request"]["preview_capabilities"])
         # Creation receipts are frozen intent, never a later canary receipt.
         # Fresh reads supply an observation from the actual allocated session.
@@ -135,7 +137,7 @@ class PreviewService:
     def _mutate(self, preview_id, callback):
         return self._db(self.store.mutate, preview_id, callback)
 
-    def create(self, payload, *, owner, idempotency_key):
+    def create(self, payload, *, owner, idempotency_key, session_owner: str | None = None):
         payload = plain(payload)
         if not isinstance(payload, dict) or set(payload) - {"device_id", "runtime", "network", "units", "ttl_seconds", "base_firmware_id", "expected_base_sha256"}:
             raise ServiceError("invalid_preview_request", "Preview accepts device_id, runtime, network, units, ttl_seconds and an optional explicit base pair", 400)
@@ -186,7 +188,11 @@ class PreviewService:
                 "frozen_unit_contract": contract, "preview_capabilities": CAPABILITIES,
             }
             expiry = datetime.fromtimestamp(time.time() + ttl, timezone.utc).isoformat()
-            receipt, replayed = self._db(self.store.create, owner, idempotency_key, request, session_request, expiry)
+            session_owner_digest = workbench_digest(session_owner) if session_owner else None
+            receipt, replayed = self._db(
+                self.store.create, owner, idempotency_key, request, session_request, expiry,
+                session_owner_digest=session_owner_digest,
+            )
         if not replayed:
             self._context(receipt["preview_id"]).wake.set()
         return self._public(receipt)
@@ -589,7 +595,9 @@ class PreviewService:
             request["idempotency_key"] = preview["allocation_key"]
             try:
                 snapshot, context.handle = self.service.create_managed_session(
-                    request, preview_id=preview_id, owner_epoch=preview["owner_epoch"], expected_reference_sha256=reference,
+                    request, preview_id=preview_id, owner_epoch=preview["owner_epoch"],
+                    expected_reference_sha256=reference,
+                    session_owner_digest=preview.get("session_owner_digest"),
                 )
                 self._bind(preview, snapshot)
                 # Renew may have arrived while this asynchronous allocation

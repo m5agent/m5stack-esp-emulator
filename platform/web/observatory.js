@@ -11,9 +11,13 @@ const node = (tag, className, text) => { const n = document.createElement(tag); 
 const shortTime = value => { const at = new Date(value); return Number.isFinite(at.valueOf()) ? at.toLocaleTimeString('zh-CN', {hour12: false}) : '—'; };
 const store = new ObservatoryState();
 const tour = new ObservatoryTour();
-let token = '';
-try { token = sessionStorage.getItem('m5-service-token') || ''; } catch {}
-const api = new ObservatoryAPI({token});
+const adminTokenKey = 'm5-observatory-admin-token';
+let token = '', adminToken = '';
+try {
+  token = sessionStorage.getItem('m5-service-token') || '';
+  adminToken = sessionStorage.getItem(adminTokenKey) || '';
+} catch {}
+const api = new ObservatoryAPI({token, adminToken});
 const metadata = new Map(), catalog = new Map(), loadingMetadata = new Set(), observers = new Map();
 let scene, selected = null, stopped = false, authorized = true, syncing = false, lastSnapshot = 0, lastLive = 0;
 let pollingTimer, frameTimer, clockTimer, renderTimer, serialUrl = null, noticeText = '', generation = 0;
@@ -23,8 +27,11 @@ function notice(message = '') { noticeText = message; $('notice').textContent = 
 function failure(error) {
   if (stopped || error?.name === 'AbortError') return;
   store.connected = false;
-  if (error?.status === 401 || error?.status === 403) { authorized = false; notice('服务访问未获授权，等待访问配置恢复。'); }
-  else notice(`连接暂时中断，正在重试。${error?.message || ''}`);
+  if (error?.status === 401 || error?.status === 403) {
+    authorized = false;
+    notice();
+    $('observatoryAuth').hidden = false;
+  } else if (authorized) notice(`连接暂时中断，正在重试。${error?.message || ''}`);
   renderConnection();
 }
 function renderConnection() {
@@ -76,7 +83,6 @@ async function readTask(entry, row, kind, interval, task) {
   catch (error) {
     if (current(entry, row) && error?.name !== 'AbortError') {
       entry.errors ||= {}; entry.errors[kind] = error.message;
-      if (error.status === 401) failure(error);
     }
   } finally { entry.pendingKinds.delete(kind); entry.pending.delete(controller); }
 }
@@ -236,6 +242,7 @@ async function poll() {
     }
     updateObservers(); render();
     authorized = true;
+    $('observatoryAuth').hidden = true;
     if (store.status?.state === 'degraded' || store.status?.gap_possible) notice('观测记录不完整。当前可用设备继续显示，部分历史活动可能缺失。');
     else if (noticeText) notice();
   } catch (error) { if (epoch === generation) failure(error); }
@@ -307,13 +314,25 @@ document.addEventListener('visibilitychange', () => { scene?.setVisible(!documen
 window.addEventListener('pagehide', dispose, {once: true});
 window.addEventListener('beforeunload', dispose, {once: true});
 
+$('observatoryAuth').addEventListener('submit', event => {
+  event.preventDefault();
+  const input = $('observatoryAdminToken');
+  const value = input.value.trim();
+  input.value = '';
+  if (!value) return;
+  api.adminToken = value;
+  try { sessionStorage.setItem(adminTokenKey, value); } catch {}
+  clearTimeout(pollingTimer);
+  if (!syncing) void poll();
+});
+
 try {
   scene = new ObservatoryScene($('sceneMount'), {onError: error => { $('sceneError').textContent = `模型加载受限：${error.message || error}`; $('sceneError').hidden = false; }});
 } catch (error) {
   $('sceneError').textContent = `3D 场景暂不可用，设备信息继续自动展示。${error.message}`; $('sceneError').hidden = false;
 }
 // Read-only inspection references for reproducible UI/runtime acceptance.
-Object.defineProperty(globalThis, '__observatoryProbe', {value: Object.freeze({store, tour, get scene() { return scene; }, api, get selectedSessionId() { return selected; }}), configurable: true});
+Object.defineProperty(globalThis, '__observatoryProbe', {value: Object.freeze({store, tour, get scene() { return scene; }, get selectedSessionId() { return selected; }}), configurable: true});
 clockTimer = setInterval(() => { $('wallClock').textContent = new Date().toLocaleTimeString('zh-CN', {hour12: false}); }, 1000);
 renderTimer = setInterval(render, 1000);
 void Promise.allSettled([api.json('/devices/catalog.json'), api.json('/api/v1/devices')]).then(([deviceCatalog, serviceCatalog]) => {

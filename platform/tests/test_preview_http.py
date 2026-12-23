@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import base64
 import copy
+from dataclasses import replace
+import hashlib
 import http.client
 from http.server import ThreadingHTTPServer
 import json
@@ -14,6 +16,7 @@ from pathlib import Path
 import sys
 import tempfile
 import threading
+import time
 from types import SimpleNamespace
 import unittest
 from unittest import mock
@@ -21,7 +24,8 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "platform/tools"))
 
-from device_service import DeviceService, ServiceError
+import device_service as device_service_module
+from device_service import DeviceService, DeviceSession, ServiceError
 from serve import Handler
 
 
@@ -31,6 +35,7 @@ SESSION_ID = "c" * 32
 EPOCH = "d" * 32
 TOKEN = "synthetic-preview-http-current"
 OLD_TOKEN = "synthetic-preview-http-previous"
+ADMIN_TOKEN = "synthetic-preview-http-admin"
 PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jf1cAAAAASUVORK5CYII=")
 CONTROL_METHODS = ("create", "get", "list", "submit", "run", "cancel", "renew", "close", "input", "frame")
 LEGACY_MUTATIONS = {
@@ -68,6 +73,7 @@ class PreviewHttpTests(unittest.TestCase):
         class PreviewHandler(Handler):
             api_token = TOKEN
             previous_api_token = OLD_TOKEN
+            session_admin_token = ADMIN_TOKEN
 
             def log_message(self, *args):
                 pass
@@ -264,7 +270,8 @@ class PreviewHttpTests(unittest.TestCase):
         status, body, headers = self.request("POST", "/api/v1/previews", payload=create_payload, headers={"Idempotency-Key": "create-key"})
         self.assertEqual((status, body), (202, self.control.create.return_value))
         self.assertEqual(headers["Location"], f"/api/v1/previews/{PREVIEW_ID}")
-        self.control.create.assert_called_once_with(create_payload, owner="local-control", idempotency_key="create-key")
+        self.control.create.assert_called_once_with(create_payload, owner="local-control",
+                                                    idempotency_key="create-key", session_owner=f"Bearer {TOKEN}")
         submit_payload = {"revision_id": "f" * 64, "expected_owner_epoch": EPOCH, "expected_generation": 0, "unknown": [1, 2]}
         status, body, headers = self.request("POST", f"/api/v1/previews/{PREVIEW_ID}/runs", payload=submit_payload, headers={"Idempotency-Key": "run-key"})
         self.assertEqual((status, body), (202, self.control.submit.return_value))
@@ -276,7 +283,8 @@ class PreviewHttpTests(unittest.TestCase):
         self.control.create.side_effect = ServiceError("invalid_idempotency_key", "Idempotency-Key required", 400)
         payload = {"device_id": "cores3"}
         self.assert_error(self.request("POST", "/api/v1/previews", payload=payload), 400, "invalid_idempotency_key")
-        self.control.create.assert_called_once_with(payload, owner="local-control", idempotency_key="")
+        self.control.create.assert_called_once_with(payload, owner="local-control",
+                                                    idempotency_key="", session_owner=f"Bearer {TOKEN}")
 
     def test_duplicate_idempotency_headers_are_rejected_before_create_or_submit(self):
         raw = b'{"device_id":"cores3"}'
@@ -385,11 +393,13 @@ class PreviewHttpTests(unittest.TestCase):
         binding = copy.deepcopy(self.session.management_binding)
         for action in LEGACY_MUTATIONS:
             with self.subTest(action=action):
-                response = self.request("POST", f"/api/v1/sessions/{SESSION_ID}/{action}", raw=b'{"management_handle":{},"preview_id":"forged","owner_epoch":"forged"}')
+                response = self.request("POST", f"/api/v1/sessions/{SESSION_ID}/{action}", token=ADMIN_TOKEN, raw=b'{"management_handle":{},"preview_id":"forged","owner_epoch":"forged"}')
                 self.assert_error(response, 409, "session_managed_by_preview")
-        self.assert_error(self.request("POST", f"/api/v1/sessions/{SESSION_ID}/program", raw=b'{"malformed":'), 409, "session_managed_by_preview")
-        self.assert_error(self.request("DELETE", f"/api/v1/sessions/{SESSION_ID}?purge=1"), 409, "session_managed_by_preview")
-        self.assertEqual(self.session.require_management_handle.call_args_list, [mock.call()] * 10)
+        self.assert_error(self.request("POST", f"/api/v1/sessions/{SESSION_ID}/program", token=ADMIN_TOKEN, raw=b'{"malformed":'), 409, "session_managed_by_preview")
+        self.assert_error(self.request("POST", f"/api/v1/sessions/{SESSION_ID}/stop", token=ADMIN_TOKEN,
+                                       payload={"purge": True}), 409, "session_managed_by_preview")
+        self.assert_error(self.request("DELETE", f"/api/v1/sessions/{SESSION_ID}?purge=1", token=ADMIN_TOKEN), 409, "session_managed_by_preview")
+        self.assertEqual(self.session.require_management_handle.call_args_list, [mock.call()] * 11)
         for method in LEGACY_MUTATIONS.values():
             getattr(self.session, method).assert_not_called()
         self.service.delete_session.assert_not_called()
@@ -397,14 +407,14 @@ class PreviewHttpTests(unittest.TestCase):
 
     def test_managed_read_actions_preserve_binding_and_do_not_require_mutation_handle(self):
         binding = copy.deepcopy(self.session.management_binding)
-        self.assertEqual(self.request("POST", f"/api/v1/sessions/{SESSION_ID}/wait", payload={"ready": True})[0], 200)
+        self.assertEqual(self.request("POST", f"/api/v1/sessions/{SESSION_ID}/wait", token=ADMIN_TOKEN, payload={"ready": True})[0], 200)
         self.session.wait_ready.assert_called_once_with({"ready": True})
-        self.assertEqual(self.request("POST", f"/api/v1/sessions/{SESSION_ID}/qom-snapshot", payload={"path": "/machine", "depth": 3, "max_nodes": 12})[0], 200)
+        self.assertEqual(self.request("POST", f"/api/v1/sessions/{SESSION_ID}/qom-snapshot", token=ADMIN_TOKEN, payload={"path": "/machine", "depth": 3, "max_nodes": 12})[0], 200)
         self.session.qom_snapshot.assert_called_once_with(path="/machine", depth=3, max_nodes=12)
-        self.assertEqual(self.request("POST", f"/api/v1/sessions/{SESSION_ID}/flash-snapshot")[0], 200)
+        self.assertEqual(self.request("POST", f"/api/v1/sessions/{SESSION_ID}/flash-snapshot", token=ADMIN_TOKEN)[0], 200)
         self.session.flash_snapshot.assert_called_once_with()
-        self.assertEqual(self.request("GET", f"/api/v1/sessions/{SESSION_ID}/program")[0], 200)
-        self.assertEqual(self.request("GET", f"/api/v1/sessions/{SESSION_ID}/serial")[0], 200)
+        self.assertEqual(self.request("GET", f"/api/v1/sessions/{SESSION_ID}/program", token=ADMIN_TOKEN)[0], 200)
+        self.assertEqual(self.request("GET", f"/api/v1/sessions/{SESSION_ID}/serial", token=ADMIN_TOKEN)[0], 200)
         self.session.require_management_handle.assert_not_called()
         self.assertEqual(self.session.management_binding, binding)
 
@@ -415,11 +425,15 @@ class PreviewHttpTests(unittest.TestCase):
         for action, method in LEGACY_MUTATIONS.items():
             with self.subTest(action=action):
                 self.assertEqual(self.request("POST", f"/api/v1/sessions/{SESSION_ID}/{action}", payload=payload)[0], 200)
-                getattr(self.session, method).assert_called_once()
+                if action != "stop":
+                    getattr(self.session, method).assert_called_once()
         self.session.renew.assert_called_once_with(60)
-        self.session.stop.assert_called_once_with(purge=False, retain_flash=True)
         self.assertEqual(self.request("DELETE", f"/api/v1/sessions/{SESSION_ID}?purge=1&retain_flash=1")[0], 200)
-        self.service.delete_session.assert_called_once_with(SESSION_ID, purge=True, retain_flash=True)
+        self.assertEqual(self.service.delete_session.call_args_list, [
+            mock.call(SESSION_ID, session_owner=f"Bearer {TOKEN}", purge=False, retain_flash=True),
+            mock.call(SESSION_ID, session_owner=f"Bearer {TOKEN}", purge=True, retain_flash=True),
+        ])
+        self.session.stop.assert_not_called()
         self.session.require_management_handle.assert_not_called()
         self.handler.api_token = self.handler.previous_api_token = None
         self.assertEqual(self.request("GET", f"/api/v1/sessions/{SESSION_ID}/program", token=None)[0], 200)
@@ -447,7 +461,7 @@ class PreviewHttpTests(unittest.TestCase):
         history.write_text("synthetic retained evidence", encoding="utf-8")
         service._sessions = {managed.id: managed, legacy.id: legacy}
         self.handler.service = service
-        response = self.request("DELETE", "/api/v1/sessions?state=stopped&purge=1")
+        response = self.request("DELETE", "/api/v1/sessions?state=stopped&purge=1", token=ADMIN_TOKEN)
         self.assertEqual(response[0], 200, response[1])
         managed.stop.assert_not_called()
         legacy.stop.assert_called_once()
@@ -456,6 +470,190 @@ class PreviewHttpTests(unittest.TestCase):
         self.assertIs(service._sessions.get(managed.id), managed)
         self.assertNotIn(legacy.id, service._sessions)
         self.assertTrue(history.is_file())
+
+
+class PreviewManagedSessionHttpTests(unittest.TestCase):
+    """Real Preview-managed session plus ownership checks over HTTP, no guest."""
+
+    CONTROL = "synthetic-managed-preview-control"
+    OTHER = "synthetic-managed-preview-other"
+    ADMIN = "synthetic-managed-preview-admin"
+
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory(prefix="m5-preview-managed-http-")
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.service = DeviceService(state_dir=self.root / "state", api_token=self.CONTROL)
+        self.addCleanup(self.service.close_all)
+        self.reference = self.root / "reference.bin"
+        self.reference.write_bytes(b"\xff" * (4 << 20))
+        self.service.specs["cores3"] = replace(
+            self.service.specs["cores3"], qemu=Path(sys.executable), rom_dir=self.root,
+            flash_emulator=None, require_machine_probe=False, default_runtime="qemu",
+            reference_path=self.reference, state_probes={},
+        )
+        self.firmware = {
+            "firmware_id": "b" * 64, "sha256": "b" * 64, "device_id": "cores3",
+            "source": {"kind": "uiflow", "artifact_id": "a" * 64,
+                       "metadata": {"source_sha256": "a" * 64}},
+        }
+
+        class ManagedPreviewHandler(Handler):
+            api_token = self.CONTROL
+            previous_api_token = self.OTHER
+            session_admin_token = self.ADMIN
+
+            def log_message(self, *args):
+                pass
+
+        ManagedPreviewHandler.service = self.service
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), ManagedPreviewHandler)
+        self.server.daemon_threads = True
+        self.thread = threading.Thread(target=lambda: self.server.serve_forever(poll_interval=.01), daemon=True)
+        self.thread.start()
+        self.addCleanup(self.close_server)
+
+    def close_server(self):
+        self.server.shutdown()
+        self.server.server_close()
+        self.thread.join(timeout=2)
+        self.assertFalse(self.thread.is_alive())
+
+    def request(self, method, path, token, *, payload=None, headers=None):
+        request_headers = {"Content-Type": "application/json"}
+        if token is not None:
+            request_headers["Authorization"] = f"Bearer {token}"
+        request_headers.update(headers or {})
+        raw = None if payload is None else json.dumps(payload).encode("utf-8")
+        connection = http.client.HTTPConnection("127.0.0.1", self.server.server_port, timeout=5)
+        try:
+            connection.request(method, path, body=raw, headers=request_headers)
+            response = connection.getresponse()
+            data = response.read()
+            result_headers = dict(response.getheaders())
+            if "application/json" in result_headers.get("Content-Type", "") and data:
+                data = json.loads(data)
+            return response.status, data, result_headers
+        finally:
+            connection.close()
+
+    def wait_preview(self, preview_id, token, predicate):
+        deadline = time.time() + 5
+        while True:
+            status, preview, _ = self.request("GET", f"/api/v1/previews/{preview_id}", token)
+            self.assertEqual(status, 200, preview)
+            if predicate(preview):
+                return preview
+            self.assertNotIn(preview["state"], {"failed", "unknown"}, preview)
+            if time.time() >= deadline:
+                self.fail(f"Preview did not reach the expected state: {preview}")
+            time.sleep(0.02)
+
+    def test_preview_created_session_is_owned_by_creating_control_bearer(self):
+        def start(session):
+            session.state = "running"
+
+        with (
+            mock.patch.object(device_service_module, "session_runtime", side_effect=lambda payload: "qemu"),
+            mock.patch.object(device_service_module.esp32sim.Installation, "ready", return_value=True),
+            mock.patch.object(self.service, "create_uiflow_firmware", return_value=self.firmware),
+            mock.patch.object(self.service.firmware, "get", return_value=self.firmware),
+            mock.patch.object(self.service.firmware, "path", return_value=self.reference),
+            mock.patch.object(DeviceSession, "start", autospec=True, side_effect=start),
+        ):
+            status, created, headers = self.request(
+                "POST", "/api/v1/previews", self.CONTROL,
+                payload={"device_id": "cores3", "ttl_seconds": 120, "units": []},
+                headers={"Idempotency-Key": "managed-preview-ownership"},
+            )
+            self.assertEqual(status, 202, created)
+            self.assertEqual(headers["Location"], f"/api/v1/previews/{created['preview_id']}")
+            self.assertNotIn("session_owner_digest", json.dumps(created))
+            preview_id = created["preview_id"]
+            preview = self.wait_preview(
+                preview_id, self.CONTROL,
+                lambda row: row["state"] == "ready" and row["allocation_state"] == "bound"
+                and isinstance(row.get("session_id"), str),
+            )
+            self.assertNotIn("session_owner_digest", json.dumps(preview))
+            session_id = preview["session_id"]
+            digest = hashlib.sha256(f"Bearer {self.CONTROL}".encode()).hexdigest()
+            self.assertEqual(self.service.get_session(session_id)._session_owner_digest, digest)
+
+            detail = f"/api/v1/sessions/{session_id}"
+            status, session, _ = self.request("GET", detail, self.CONTROL)
+            self.assertEqual(status, 200, session)
+            self.assertEqual(session["management_binding"]["preview_id"], preview_id)
+            self.assertNotIn("session_owner_digest", json.dumps(session))
+            for suffix, field in (
+                ("/units", "units"),
+                ("/program", "program"),
+                ("/device-state", "components"),
+                ("/serial?offset=0&limit=64", "data"),
+            ):
+                with self.subTest(suffix=suffix):
+                    status, body, _ = self.request("GET", detail + suffix, self.CONTROL)
+                    self.assertEqual(status, 200, body)
+                    self.assertEqual(body["session_id"], session_id)
+                    self.assertIn(field, body)
+            status, evidence, evidence_headers = self.request("GET", detail + "/evidence", self.CONTROL)
+            self.assertEqual(status, 200, evidence)
+            self.assertIn("application/zip", evidence_headers["Content-Type"])
+            self.assertTrue(evidence.startswith(b"PK"))
+            status, listing, _ = self.request("GET", "/api/v1/sessions", self.CONTROL)
+            self.assertEqual(status, 200, listing)
+            self.assertIn(session_id, {row["session_id"] for row in listing["sessions"]})
+
+            for token in (self.ADMIN,):
+                status, admin_session, _ = self.request("GET", detail, token)
+                self.assertEqual(status, 200, admin_session)
+                self.assertEqual(admin_session["session_id"], session_id)
+                for suffix in ("/units", "/program", "/serial", "/device-state"):
+                    with self.subTest(admin_suffix=suffix):
+                        self.assertEqual(self.request("GET", detail + suffix, token)[0], 200)
+                self.assertEqual(self.request("GET", detail + "/evidence", token)[0], 200)
+                status, admin_list, _ = self.request("GET", "/api/v1/sessions", token)
+                self.assertEqual(status, 200, admin_list)
+                self.assertIn(session_id, {row["session_id"] for row in admin_list["sessions"]})
+
+            status, other_list, _ = self.request("GET", "/api/v1/sessions", self.OTHER)
+            self.assertEqual(status, 200, other_list)
+            self.assertNotIn(session_id, {row["session_id"] for row in other_list["sessions"]})
+            for method, suffix, payload in (
+                ("GET", "", None), ("GET", "/units", None), ("GET", "/program", None),
+                ("GET", "/device-state", None), ("GET", "/serial", None),
+                ("GET", "/evidence", None), ("POST", "/stop", {}),
+            ):
+                with self.subTest(other_method=method, other_suffix=suffix):
+                    status, denied, _ = self.request(method, detail + suffix, self.OTHER, payload=payload)
+                    self.assertEqual(status, 404, denied)
+                    self.assertEqual(denied["error"]["code"], "unknown_session")
+
+            status, blocked, _ = self.request("POST", detail + "/stop", self.CONTROL, payload={})
+            self.assertEqual((status, blocked["error"]["code"]), (409, "session_managed_by_preview"))
+            status, closing, _ = self.request(
+                "POST", f"/api/v1/previews/{preview_id}/close", self.CONTROL,
+                payload={"expected_owner_epoch": preview["owner_epoch"]},
+            )
+            self.assertEqual(status, 202, closing)
+            closed = self.wait_preview(preview_id, self.CONTROL, lambda row: row["state"] == "closed")
+            self.assertEqual(closed["close_evidence"]["status"], "captured")
+            deadline = time.time() + 5
+            while True:
+                status, stopped, _ = self.request("GET", detail, self.CONTROL)
+                self.assertEqual(status, 200, stopped)
+                if stopped["state"] == "stopped":
+                    break
+                if time.time() >= deadline:
+                    self.fail(f"managed session did not stop: {stopped}")
+                time.sleep(0.02)
+            self.assertFalse(stopped["worker"]["lease_active"])
+            status, after_list, _ = self.request("GET", "/api/v1/sessions", self.CONTROL)
+            self.assertEqual(status, 200, after_list)
+            self.assertIn(session_id, {row["session_id"] for row in after_list["sessions"]})
+            self.assertEqual(self.request("GET", detail, self.OTHER)[0], 404)
+            self.assertEqual(self.request("GET", detail, self.ADMIN)[0], 200)
+            self.assertEqual(self.service.get_session(session_id).state, "stopped")
 
 
 if __name__ == "__main__":

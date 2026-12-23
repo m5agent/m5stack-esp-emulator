@@ -137,7 +137,7 @@ class FramePreviewTests(_ProgramFixture):
 
     def test_http_conditional_preview_and_default_fresh_semantics(self):
         session = self.display_session()
-        local = type("PreviewHandler", (Handler,), {"service": SimpleNamespace(get_session=lambda _: session),
+        local = type("PreviewHandler", (Handler,), {"service": SimpleNamespace(get_session=lambda _, *, session_owner: session),
                                                     "api_token": None, "previous_api_token": None,
                                                     "log_message": lambda *args: None})
         server = ThreadingHTTPServer(("127.0.0.1", 0), local)

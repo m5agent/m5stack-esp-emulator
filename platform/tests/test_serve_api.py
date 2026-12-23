@@ -34,7 +34,17 @@ class ServeWorkbenchRouteTests(unittest.TestCase):
         (web / "sessions.html").write_bytes(cls.sessions)
         (web / "public.js").write_bytes(b"export const canonical = true;\n")
 
+        state = root / "private-state"
+        state.mkdir()
+        (state / "session.json").write_text("{}")
+        (root / "session-link.json").symlink_to(state / "session.json")
+        admin_path = root / "admin-file"
+        admin_path.touch()
+
         class RouteHandler(Handler):
+            service = Mock(state_dir=state)
+            private_files = (admin_path,)
+
             def _get_service(self):
                 raise AssertionError("static aliases must not allocate or adopt a session")
 
@@ -54,6 +64,15 @@ class ServeWorkbenchRouteTests(unittest.TestCase):
         cls.server.server_close()
         cls.thread.join(timeout=2)
         cls.tmp.cleanup()
+
+    def test_static_routes_do_not_serve_session_state_or_credential_files(self):
+        for method in ("GET", "HEAD"):
+            for path in ("/private-state/", "/private-state/session.json", "/PRIVATE-STATE/session.json",
+                         "/session-link.json", "/admin-file"):
+                with self.subTest(method=method, path=path), self.assertRaises(HTTPError) as denied:
+                    urlopen(Request(self.base + path, method=method), timeout=5)
+                self.assertEqual(denied.exception.code, 404)
+                denied.exception.close()
 
     def test_root_and_existing_workbench_urls_serve_one_canonical_page(self):
         for path in ("/", "/index.html", "/platform/web/", "/platform/web/index.html"):
@@ -407,18 +426,21 @@ class ServePeripheralApiTests(unittest.TestCase):
         session.owner_session_view.side_effect = lambda snapshot, owner: snapshot
         with patch.object(self.service, "get_session", return_value=session) as get_session:
             self.assertEqual(self.get_json("/api/v1/sessions/lease"), state)
-        get_session.assert_called_once_with("lease")
+        get_session.assert_called_once_with("lease", session_owner="")
         session.session_state.assert_called_once_with()
         session.owner_session_view.assert_called_once_with(state, "")
         session.snapshot.assert_not_called()
 
     def test_filesystem_source_query_requires_one_explicit_flag(self):
-        route = "/api/v1/sessions/missing/storage/filesystem"
-        for query in ("?include_source=", "?include_source=1&include_source=", "?include_source=2"):
-            with self.subTest(query=query), self.assertRaises(HTTPError) as rejected:
-                self.get_json(route + query)
-            self.assertEqual(rejected.exception.code, 400)
-        for query in ("", "?include_source=0", "?include_source=1"):
+        route = "/api/v1/sessions/lease/storage/filesystem"
+        session = Mock()
+        with patch.object(self.service, "get_session", return_value=session):
+            for query in ("?include_source=", "?include_source=1&include_source=", "?include_source=2"):
+                with self.subTest(query=query), self.assertRaises(HTTPError) as rejected:
+                    self.get_json(route + query)
+                self.assertEqual(rejected.exception.code, 400)
+        session.filesystem_storage_inventory.assert_not_called()
+        for query in ("", "?include_source=0", "?include_source=1", "?include_source=2"):
             with self.subTest(query=query), self.assertRaises(HTTPError) as missing:
                 self.get_json(route + query)
             self.assertEqual(missing.exception.code, 404)

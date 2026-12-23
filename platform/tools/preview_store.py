@@ -220,9 +220,14 @@ class PreviewStore:
             (owner, scope, key_hash, fingerprint, _canonical(receipt), receipt["preview_id"], receipt.get("run_id")),
         )
 
-    def create(self, owner: str, key: str, request: dict, session_request: dict, expires_at: str) -> tuple[dict, bool]:
+    def create(self, owner: str, key: str, request: dict, session_request: dict, expires_at: str,
+               *, session_owner_digest: str | None = None) -> tuple[dict, bool]:
         _owner(owner)
         request = _request(request)
+        if session_owner_digest is not None and (
+                not isinstance(session_owner_digest, str)
+                or _REVISION.fullmatch(session_owner_digest) is None):
+            raise PreviewStoreError("invalid_preview_request", "session_owner_digest must be a lowercase SHA256", 400)
         key_hash, fingerprint = _key_hash(key), _fingerprint(request)
         with self._transaction(write=True) as connection:
             replay = self._replay(connection, owner, "create-preview", key_hash, fingerprint)
@@ -247,6 +252,7 @@ class PreviewStore:
                 "active_run_id": None, "created_at": timestamp, "updated_at": timestamp,
                 "error": None, "limits": self.limits(), "capabilities": {},
                 "runtime_capabilities": {"schema_version": 1, "status": "unknown", "mpy_entrypoint": False},
+                **({"session_owner_digest": session_owner_digest} if session_owner_digest is not None else {}),
             }
             connection.execute("INSERT INTO previews(preview_id, owner, record) VALUES(?,?,?)", (preview_id, owner, _canonical(preview)))
             self._receipt(connection, owner, "create-preview", key_hash, fingerprint, preview)
@@ -398,6 +404,8 @@ class PreviewStore:
         for field in _PREVIEW_IMMUTABLE | {"generation"}:
             if field not in preview or preview[field] != old_preview[field]:
                 _transition_error(f"mutation cannot change preview {field}")
+        if old_preview.get("session_owner_digest") != preview.get("session_owner_digest"):
+            _transition_error("mutation cannot change preview session_owner_digest")
         if not isinstance(preview.get("state"), str) or preview["state"] not in _PREVIEW_STATES:
             _transition_error("invalid preview state")
         if old_preview["state"] == "closed" and preview["state"] != "closed":

@@ -18,6 +18,7 @@ import uuid
 import zipfile
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
+from http.client import HTTPConnection
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
@@ -587,7 +588,7 @@ class DeviceServiceUnitTests(unittest.TestCase):
         absent = {"idempotency_key": key()}
         expired = {"idempotency_key": f"workbench-v1:{int(time.time()) - 1}:{uuid.uuid4().hex}"}
         with mock.patch.object(DeviceSession, "start", autospec=True) as start:
-            actual = self.service.create_session(create, _workbench_owner="Bearer first-owner")
+            actual = self.service.create_session(create, _session_owner="Bearer first-owner")
             session = self.service.get_session(actual["session_id"])
             deadline = actual["workbench_lease_deadline_ms"]
             self.assertGreater(actual["workbench_lease_remaining_ms"], 0)
@@ -607,10 +608,10 @@ class DeviceServiceUnitTests(unittest.TestCase):
             self.assertEqual(self.service.reconcile_session_create(absent, workbench_owner="")["state"], "pending")
             self.assertEqual(self.service.reconcile_session_create(expired, workbench_owner="")["state"], "pending")
             with self.assertRaises(ServiceError) as late:
-                self.service.create_session({**create, **expired}, _workbench_owner="")
+                self.service.create_session({**create, **expired}, _session_owner="")
             self.assertEqual(late.exception.code, "session_create_expired")
             with self.assertRaises(ServiceError) as sealed:
-                self.service.create_session(create, _workbench_owner="Bearer first-owner")
+                self.service.create_session(create, _session_owner="Bearer first-owner")
             self.assertEqual(sealed.exception.code, "session_create_reconciled")
             start.assert_called_once()
         with self.assertRaises(ServiceError) as unauthorized:
@@ -646,10 +647,10 @@ class DeviceServiceUnitTests(unittest.TestCase):
         lookup = {"idempotency_key": key, "instance_id": instance_id}
         create = {"device_id": "sticks3", "ttl_seconds": 60, "idempotency_key": key}
         with self.assertRaises(ServiceError) as forbidden:
-            service.create_session(create, _workbench_owner=rotated)
+            service.create_session(create, _session_owner=rotated)
         self.assertEqual(forbidden.exception.status, 403)
         with mock.patch.object(DeviceSession, "start", autospec=True):
-            session_id = service.create_session(create, _workbench_owner=owner)["session_id"]
+            session_id = service.create_session(create, _session_owner=owner)["session_id"]
         for bearer, options in ((rotated, {}), (owner, {"terminal_only": True})):
             receipt = service.reconcile_session_create({**lookup, **options}, workbench_owner=bearer)
             self.assertEqual((receipt["instance_id"], receipt["state"], receipt["session_id"]), (instance_id, "pending", None))
@@ -802,7 +803,7 @@ time.sleep(30)
             self.assertEqual(service.reconcile_session_create({**query, "terminal_only": True}, workbench_owner="current")["state"], "pending")
             self.assertEqual(service.reconcile_session_create(query, workbench_owner=owner)["state"], "not_created")
             with self.assertRaises(ServiceError) as sealed:
-                service.create_session({**query, "device_id": "sticks3"}, _workbench_owner="original")
+                service.create_session({**query, "device_id": "sticks3"}, _session_owner="original")
             self.assertEqual(sealed.exception.code, "session_create_reconciled")
 
     def test_review_create_expiry_and_storage_error_fail_closed(self):
@@ -893,6 +894,52 @@ time.sleep(30)
             self.service.create_session({**request, "idempotency_key": "legacy-ordinary-key"})
             start.assert_called_once()
         self.assertEqual(journal.read_text(), "{broken")
+
+    def test_session_owner_binding_survives_restart_and_legacy_history_is_unassigned(self):
+        owner = "Bearer owning-control"
+        with mock.patch.object(DeviceSession, "start", autospec=True):
+            owned = self.service.create_session({"device_id": "sticks3"}, _session_owner=owner)
+            self.service.delete_session(owned["session_id"])
+            legacy = self.service.create_session({"device_id": "sticks3"})
+        owned_id = owned["session_id"]
+        legacy_id = legacy["session_id"]
+        state = self.service.state_dir
+        self.service.close_all()
+        self.service = DeviceService(state_dir=state, api_token="owning-control")
+        self.assertEqual([row["session_id"] for row in self.service.list_sessions(session_owner=owner)["sessions"]],
+                         [owned_id])
+        self.assertEqual([row["session_id"] for row in self.service.list_sessions(session_owner="")["sessions"]],
+                         [legacy_id])
+        self.assertEqual(self.service.get_session(owned_id, session_owner=owner).id, owned_id)
+        for sid in (owned_id, legacy_id):
+            self.assertEqual(self.service.get_session(sid).id, sid)
+            with self.assertRaises(ServiceError) as hidden:
+                self.service.get_session(sid, session_owner="Bearer replacement")
+            self.assertEqual((hidden.exception.status, hidden.exception.code), (404, "unknown_session"))
+        with self.assertRaises(ServiceError) as hidden:
+            self.service.get_session(owned_id, session_owner="")
+        self.assertEqual(hidden.exception.status, 404)
+
+    def test_radio_pair_checks_each_session_before_reading_or_stopping(self):
+        owner = "Bearer pair-owner"
+        other = "Bearer other"
+        with mock.patch.object(DeviceSession, "start", autospec=True):
+            a = self.service.create_session({"device_id": "sticks3"}, _session_owner=owner)
+            b = self.service.create_session({"device_id": "core2"}, _session_owner=other)
+        pair_id = a["session_id"]
+        member = self.service.get_session(pair_id)
+        pair = {"pair_id": pair_id, "mode": "test", "session_ids": [pair_id, b["session_id"]]}
+        (member.dir / "radio-pair.json").write_text(json.dumps(pair))
+        for operation in (self.service.get_radio_pair, self.service.radio_pair_evidence,
+                          self.service.stop_radio_pair):
+            for credential in (owner, other):
+                with self.assertRaises(ServiceError) as hidden:
+                    operation(pair_id, session_owner=credential)
+                self.assertEqual((hidden.exception.status, hidden.exception.code), (404, "unknown_radio_pair"))
+        self.assertEqual(self.service.worker_status()["active_lease_count"], 2)
+        self.assertEqual(self.service.get_radio_pair(pair_id)["session_ids"], pair["session_ids"])
+        self.service.stop_radio_pair(pair_id)
+        self.assertEqual(self.service.worker_status()["active_lease_count"], 0)
 
     def test_session_create_idempotency_replays_and_persists(self):
         request = {
@@ -7509,7 +7556,8 @@ time.sleep(30)
         self.assertEqual(policy["grants"], [broker])
         self.assertIs(owner_view(session)["uiflow_push_download"], True)
         self.assertNotIn("uiflow_push_download", session._session_record())
-        self.assertNotIn("session_owner_digest", session._session_record())
+        self.assertEqual(session._session_record()["session_owner_digest"], session_args["session_owner_digest"])
+        self.assertNotIn("session_owner_digest", session.snapshot())
         fresh = Esp32SimDeviceSession(
             self.service, session_id="b" * 32, network_config=session.network_config, **session_args,
         )
@@ -8595,6 +8643,293 @@ class DeviceServiceHttpTests(unittest.TestCase):
                 self.assertEqual(after["active_lease_count"], worker["active_lease_count"])
             self.assertEqual(journal.read_text(), "{corrupt")
 
+    def session_request(self, token, path, *, method="GET", payload=None):
+        headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
+        data = None if payload is None else json.dumps(payload).encode()
+        try:
+            return self.request(path, method=method, data=data, headers=headers)
+        except HTTPError as error:
+            with error:
+                return error.code, json.load(error)
+
+    def ready_sticks3_spec(self):
+        reference = Path(self.tmp.name) / "http-ownership-firmware.bin"
+        reference.write_bytes(b"\xff" * (4 << 20))
+        return replace(self.service.specs["sticks3"], qemu=Path(sys.executable),
+                       rom_dir=reference.parent, flash_emulator=None, require_machine_probe=False,
+                       default_runtime="qemu", reference_path=reference)
+
+    def test_draining_create_error_uses_the_control_worker_projection(self):
+        frozen_session_adapter(self)
+        worker = self.service.worker
+        active, recent = (uuid.uuid4().hex for _ in range(2))
+        label = "foreign-owner-label"
+        firmware_hash = "e" * 64
+        recent_error = "private-result-description"
+        worker.reserve_lease(active, owner=label)
+        worker.reserve_lease(recent, owner=label)
+        worker.release_lease(recent, result={"firmware_sha256": firmware_hash, "error": recent_error})
+        try:
+            with (mock.patch.object(Handler, "api_token", "test-auth-value"),
+                  mock.patch.object(Handler, "session_admin_token", "administrator"),
+                  mock.patch.dict(self.service.specs, {"sticks3": self.ready_sticks3_spec()})):
+                status, draining = self.session_request("administrator", "/api/v1/worker/drain", method="POST")
+                self.assertEqual(status, 200, draining)
+                status, admin = self.session_request("administrator", "/api/v1/worker")
+                self.assertEqual(status, 200, admin)
+                self.assertIn(active, admin["active_lease_ids"])
+                for value in (label, recent, firmware_hash, recent_error):
+                    self.assertIn(value, json.dumps(admin))
+                status, regular = self.session_request("test-auth-value", "/api/v1/worker")
+                self.assertEqual(status, 200, regular)
+                status, response = self.session_request("test-auth-value", "/api/v1/sessions",
+                                                        method="POST", payload={"device_id": "sticks3"})
+                self.assertEqual((status, response["error"]["code"]), (503, "worker_not_accepting"))
+                projection = response["error"]["worker"]
+                for key in ("accepting_leases", "active_lease_count", "active_lease_ids",
+                            "active_leases", "abandoned_leases", "recent_results"):
+                    self.assertEqual(projection[key], regular[key])
+                self.assertGreaterEqual(projection["active_lease_count"], 1)
+                for value in (active, label, recent, firmware_hash, recent_error):
+                    self.assertNotIn(value, json.dumps(response))
+        finally:
+            worker.release_lease(active)
+            self.service.resume_worker()
+
+    def test_pre_ownership_workbench_journals_keep_bindings_without_granting_access(self):
+        frozen_session_adapter(self)
+        ready = self.ready_sticks3_spec()
+        control, admin = "test-auth-value", "administrator"
+        collection = "/api/v1/sessions"
+        recovery = collection + "/reconcile-create"
+        for protocol in ("workbench-v1", "workbench-v2"):
+            with self.subTest(protocol=protocol), tempfile.TemporaryDirectory() as tmp:
+                state = Path(tmp)
+                old = DeviceService(state_dir=state, api_token=control)
+                try:
+                    old.specs["sticks3"] = ready
+                    instance_id = old.workbench_instance_id
+                    owner = f"Bearer {control}"
+                    if protocol == "workbench-v1":
+                        key = f"workbench-v1:{int(time.time()) + 120}:{uuid.uuid4().hex}"
+                    else:
+                        key = old.prepare_workbench_create({"instance_id": instance_id}, owner=owner)["idempotency_key"]
+                    payload = {"device_id": "sticks3", "idempotency_key": key}
+                    with mock.patch.object(DeviceSession, "start", autospec=True):
+                        sid = old.create_session(payload, _session_owner=owner)["session_id"]
+                finally:
+                    old.close_all()
+                record = state / "sessions" / sid / "session.json"
+                previous = json.loads(record.read_text())
+                # The pre-upgrade schema persisted the Workbench journal only.
+                del previous["session_owner_digest"]
+                record.write_text(json.dumps(previous))
+                restored = DeviceService(state_dir=state, api_token=control)
+                try:
+                    restored.specs["sticks3"] = ready
+                    # Model a retained worker lease while ordinary history is restored.
+                    restored.worker.reserve_lease(sid, owner="legacy-workbench")
+                    detail = collection + "/" + sid
+                    lookup = {"instance_id": instance_id, "idempotency_key": key}
+                    with (mock.patch.object(Handler, "service", restored),
+                          mock.patch.object(Handler, "api_token", control),
+                          mock.patch.object(Handler, "session_admin_token", admin),
+                          mock.patch.object(DeviceSession, "start", autospec=True) as start):
+                        self.assertEqual(self.session_request(control, detail)[0], 404)
+                        self.assertEqual(self.session_request(control, detail + "/stop", method="POST", payload={})[0], 404)
+                        self.assertEqual(self.session_request(admin, detail)[0], 200)
+                        status, replay = self.session_request(control, collection, method="POST", payload=payload)
+                        self.assertEqual((status, replay["error"]["code"]), (409, "session_create_binding_unavailable"))
+                        self.assertNotIn(sid, json.dumps(replay))
+                        status, receipt = self.session_request(control, recovery, method="POST", payload=lookup)
+                        self.assertEqual((status, receipt["state"], receipt["session_id"]), (200, "pending", None))
+                        restored.worker.release_lease(sid)
+                        status, receipt = self.session_request(control, recovery, method="POST", payload=lookup)
+                        self.assertEqual((status, receipt["state"], receipt["session_id"]), (200, "released", None))
+                        start.assert_not_called()
+                finally:
+                    restored.worker.release_lease(sid)
+                    restored.close_all()
+
+    def test_post_stop_and_delete_enforce_the_same_purge_retention(self):
+        sid = uuid.uuid4().hex
+        session = mock.Mock(id=sid, management_binding=None)
+        session.matches_session_owner.return_value = True
+        session.stop.return_value = {"state": "stopped"}
+        detail = "/api/v1/sessions/" + sid
+        retention = self.service._retention()
+        with (mock.patch.object(Handler, "api_token", "test-auth-value"),
+              mock.patch.dict(self.service._sessions, {sid: session}),
+              mock.patch.object(retention, "_ledger_roots", side_effect=ValueError("unreadable Preview ledger"))):
+            for method, path, payload in (("POST", detail + "/stop", {"purge": True}),
+                                          ("DELETE", detail + "?purge=1", None)):
+                with self.subTest(method=method):
+                    status, response = self.session_request("test-auth-value", path, method=method, payload=payload)
+                    self.assertEqual((status, response["error"]["code"], response["error"]["retention_reason"]),
+                                     (409, "retained_preview_history", "retention_barrier"))
+                    session.stop.assert_not_called()
+                    self.assertIn(sid, self.service._sessions)
+            status, _ = self.session_request("test-auth-value", detail + "/stop", method="POST", payload={})
+            self.assertEqual(status, 200)
+            session.stop.assert_called_once_with(purge=False, retain_flash=None)
+
+    def test_duplicate_authorization_is_rejected_before_role_selection(self):
+        with (mock.patch.object(Handler, "api_token", "test-auth-value"),
+              mock.patch.object(Handler, "session_admin_token", "administrator"),
+              mock.patch.object(self.service, "observatory_snapshot") as snapshot,
+              mock.patch.object(self.service, "list_sessions") as sessions):
+            for path, values in (
+                ("observatory/snapshot", ("administrator", "test-auth-value")),
+                ("observatory/snapshot", ("test-auth-value", "administrator")),
+                ("sessions", ("test-auth-value", "test-auth-value")),
+            ):
+                with self.subTest(path=path, values=values):
+                    connection = HTTPConnection("127.0.0.1", self.server.server_port, timeout=5)
+                    try:
+                        connection.putrequest("GET", f"/api/v1/{path}")
+                        connection.putheader("Authorization", f"Bearer {values[0]}")
+                        connection.putheader("authorization", f"Bearer {values[1]}")
+                        connection.endheaders()
+                        with connection.getresponse() as response:
+                            self.assertEqual(response.status, 400)
+                            self.assertIsNotNone(response.getheader("X-Request-ID"))
+                            self.assertEqual(json.load(response)["error"]["code"], "ambiguous_authorization")
+                    finally:
+                        connection.close()
+            snapshot.assert_not_called()
+            sessions.assert_not_called()
+
+    def test_session_ownership_rotation_and_admin(self):
+        frozen_session_adapter(self)
+        ready = self.ready_sticks3_spec()
+        recovery = "/api/v1/sessions/reconcile-create"
+        collection = "/api/v1/sessions"
+
+        def call(token, path, method="GET", payload=None):
+            headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
+            data = None if payload is None else json.dumps(payload).encode()
+            try:
+                return self.request(path, method=method, data=data, headers=headers)
+            except HTTPError as error:
+                with error:
+                    return error.code, json.load(error)
+
+        with (mock.patch.object(Handler, "api_token", "test-auth-value"),
+              mock.patch.object(Handler, "previous_api_token", "replacement"),
+              mock.patch.object(Handler, "session_admin_token", "administrator"),
+              mock.patch.dict(self.service.specs, {"sticks3": ready}),
+              mock.patch.object(DeviceSession, "start", autospec=True)):
+            owner, other, admin = "test-auth-value", "replacement", "administrator"
+            before = self.service.worker_status()["active_lease_count"]
+            instance = {"instance_id": self.service.workbench_instance_id}
+            _, ticket = call(owner, collection + "/prepare-create", "POST", instance)
+            lookup = {**instance, "idempotency_key": ticket["idempotency_key"]}
+            status, created = call(owner, collection, "POST", {
+                "device_id": "sticks3", "idempotency_key": ticket["idempotency_key"],
+            })
+            self.assertEqual(status, 202, created)
+            sid = created["session_id"]
+            detail = collection + "/" + sid
+            self.addCleanup(lambda: sid in self.service._sessions and self.service.delete_session(sid))
+            _, other_lease = call(other, collection, "POST", {"device_id": "sticks3"})
+            other_id = other_lease["session_id"]
+            self.addCleanup(lambda: other_id in self.service._sessions and self.service.delete_session(other_id))
+            for token, visible, hidden in ((owner, sid, other_id), (other, other_id, sid), (admin, sid, None)):
+                status, listing = call(token, collection)
+                self.assertEqual(status, 200)
+                ids = {row["session_id"] for row in listing["sessions"]}
+                self.assertIn(visible, ids)
+                self.assertNotIn(hidden, ids)
+                self.assertNotIn("session_owner_digest", json.dumps(listing))
+            for method, suffix in (
+                ("GET", ""), ("GET", "/frame.png"), ("GET", "/serial"),
+                ("GET", "/qom?path=/machine&property=type"), ("GET", "/evidence"),
+                ("GET", "/program"), ("GET", "/storage/filesystem?include_source=bad"),
+                ("POST", "/wait"), ("POST", "/qom-snapshot"), ("POST", "/flash-snapshot"),
+                ("POST", "/qom"), ("POST", "/input"), ("POST", "/renew"),
+                ("POST", "/stop"), ("POST", "/storage/sd/export"), ("DELETE", "?purge=1"),
+            ):
+                with self.subTest(method=method, suffix=suffix):
+                    result = call(other, detail + suffix, method)
+                    missing = collection + "/" + "0" * 32
+                    self.assertEqual(result[0], 404, result)
+                    self.assertEqual(result[1]["error"]["code"], call(other, missing + suffix, method)[1]["error"]["code"])
+            for token in (owner, admin):
+                self.assertEqual(call(token, detail)[0], 200)
+                self.assertEqual(call(token, detail + "/events")[0], 200)
+                self.assertEqual(call(token, detail + "/serial")[0], 200)
+            self.assertNotIn(sid, json.dumps(call(other, "/api/v1/worker")[1]))
+            self.assertIn(sid, call(admin, "/api/v1/worker")[1]["active_lease_ids"])
+            self.assertNotIn(sid, json.dumps(call(other, "/api/v1/health")[1]))
+            self.assertNotIn(sid, json.dumps(call(other, "/api/v1/capacity")[1]))
+            for method, path in (
+                ("GET", "/observatory/snapshot"), ("GET", "/storage"),
+                ("POST", "/storage/prune"), ("POST", "/worker/drain"), ("POST", "/worker/resume"),
+            ):
+                self.assertEqual(call(other, "/api/v1" + path, method)[0], 403)
+            self.assertEqual(call(admin, "/api/v1/observatory/snapshot")[0], 200)
+            self.assertEqual(call(admin, recovery, "POST", lookup)[0], 401)
+            self.assertEqual(self.service.worker_status()["active_lease_count"], before + 2)
+            _, bound = call(owner, recovery, "POST", lookup)
+            self.assertEqual((bound["state"], bound["session_id"]), ("bound", sid))
+
+            Handler.api_token, Handler.previous_api_token = other, owner
+            self.assertEqual(call(owner, detail)[0], 200)
+            self.assertEqual(call(other, detail)[0], 404)
+            Handler.previous_api_token = None
+            for method, path in (("GET", collection), ("GET", detail), ("DELETE", detail),
+                                 ("POST", recovery)):
+                self.assertEqual(call(owner, path, method, lookup if path == recovery else None)[0], 401)
+            self.assertEqual(call(other, detail, "DELETE")[0], 404)
+            _, pending = call(other, recovery, "POST", lookup)
+            self.assertEqual((pending["state"], pending["session_id"]), ("pending", None))
+            self.assertEqual(self.service.worker_status()["active_lease_count"], before + 2)
+            status, stopped = call(admin, detail, "DELETE")
+            self.assertEqual((status, stopped["state"], stopped["worker"]["lease_active"]), (200, "stopped", False))
+            _, released = call(other, recovery, "POST", lookup)
+            self.assertEqual((released["state"], released["session_id"]), ("released", None))
+            self.assertEqual(call(other, collection + "/" + other_id + "/stop", "POST", {})[1]["state"], "stopped")
+            self.assertEqual(self.service.worker_status()["active_lease_count"], before)
+            self.assertEqual(call(other, collection, "DELETE")[0], 200)
+            self.assertEqual(call(admin, detail)[0], 200)
+            self.assertEqual(call(admin, detail + "?purge=1", "DELETE")[0], 200)
+            self.assertEqual(call(admin, detail)[0], 404)
+
+    def test_session_create_replay_and_reviewer_recovery_require_the_owner(self):
+        frozen_session_adapter(self)
+        ready = self.ready_sticks3_spec()
+        review, proof = review_create_request()
+        collection = "/api/v1/sessions"
+        reconcile = collection + "/reconcile-create"
+
+        def post(path, payload, token):
+            return self.request(path, method="POST", data=json.dumps(payload).encode(),
+                                headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
+
+        with (mock.patch.object(Handler, "api_token", "test-auth-value"),
+              mock.patch.object(Handler, "previous_api_token", "other"),
+              mock.patch.dict(self.service.specs, {"sticks3": ready}),
+              mock.patch.object(DeviceSession, "start", autospec=True)):
+            for payload in (review, {**review, "idempotency_key": uuid.uuid4().hex}):
+                _, original = post(collection, payload, "test-auth-value")
+                sid = original["session_id"]
+                self.addCleanup(self.service.delete_session, sid)
+                attempts = [(collection, payload), (collection, {**payload, "ttl_seconds": 61})]
+                if payload is review:
+                    attempts.append((reconcile, proof))
+                for path, body in attempts:
+                    with self.assertRaises(HTTPError) as denied:
+                        post(path, body, "other")
+                    with denied.exception as response:
+                        self.assertEqual(response.code, 409)
+                        self.assertNotIn(sid, json.dumps(json.load(response)))
+                _, retry = post(collection, payload, "test-auth-value")
+                self.assertEqual(retry["session_id"], sid)
+                self.assertTrue(retry["idempotent_replay"])
+                if payload is review:
+                    _, binding = post(reconcile, proof, "test-auth-value")
+                    self.assertEqual(binding["session_id"], sid)
+
     def test_site_config_exposes_only_the_serving_device_service_origin(self):
         status, config = self.request("/platform/web/site-config.json")
         self.assertEqual(status, 200)
@@ -8737,16 +9072,17 @@ class DeviceServiceHttpTests(unittest.TestCase):
             mock.patch.object(Handler, "previous_api_token", "test-other"),
             mock.patch.dict(self.service._sessions, {session.id: session}),
         ):
-            for token, owner in (("test-creator", True), ("test-other", False)):
-                headers = {"Authorization": f"Bearer {token}"}
-                _, result = self.request(collection, headers=headers)
-                listed = next(row for row in result["sessions"] if row["session_id"] == session.id)
-                _, direct = self.request(detail, headers=headers)
-                for payload in (listed, direct):
-                    if owner:
-                        self.assertIs(payload["uiflow_push_download"], True)
-                    else:
-                        self.assertNotIn("uiflow_push_download", payload)
+            headers = {"Authorization": "Bearer test-creator"}
+            _, result = self.request(collection, headers=headers)
+            listed = next(row for row in result["sessions"] if row["session_id"] == session.id)
+            _, direct = self.request(detail, headers=headers)
+            for payload in (listed, direct):
+                self.assertIs(payload["uiflow_push_download"], True)
+            _, result = self.request(collection, headers={"Authorization": "Bearer test-other"})
+            self.assertNotIn(session.id, [row["session_id"] for row in result["sessions"]])
+            with self.assertRaises(HTTPError) as hidden:
+                self.request(detail, headers={"Authorization": "Bearer test-other"})
+            self.assertEqual(hidden.exception.code, 404)
             with self.assertRaises(HTTPError) as caught:
                 self.request(detail + "/uiflow-push-download", method="POST",
                              data=json.dumps({"enabled": False, "padding": "x" * 512}).encode(),

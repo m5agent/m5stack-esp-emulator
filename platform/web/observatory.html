@@ -24,6 +24,11 @@
       <div class="metric"><span>近期异常</span><strong id="metricFailed">—</strong><small>最近 1 小时</small></div>
     </section>
     <div id="notice" class="lab-notice" role="status" hidden></div>
+    <form id="observatoryAuth" class="lab-notice" hidden>
+      <label for="observatoryAdminToken">设备服务会话管理员令牌</label>
+      <input id="observatoryAdminToken" type="password" autocomplete="off" required>
+      <button type="submit">连接</button>
+    </form>
     <div class="lab-layout">
       <section class="space-panel" id="lab" aria-labelledby="spaceTitle">
         <div class="space-toolbar"><div><h2 id="spaceTitle">工作现场</h2><span id="spaceSummary">等待设备进入空间</span></div><div class="presentation-status"><span id="presentationMode">全景观察</span><span id="presentationCountdown"></span></div></div>

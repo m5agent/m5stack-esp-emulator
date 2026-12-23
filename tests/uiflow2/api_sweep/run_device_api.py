@@ -27,16 +27,19 @@ def save(path, value):
 
 
 class Client:
-    def __init__(self, api, token, output):
+    def __init__(self, api, token, output, *, admin_token=""):
         self.api = api.rstrip("/")
         self.token = token
+        self.admin_token = admin_token
         self.output = output
         self.index = 0
 
-    def call(self, method, path, payload=None, *, authenticated=True, extra_headers=None, raw_body=None):
+    def call(self, method, path, payload=None, *, authenticated=True, administrator=False,
+             extra_headers=None, raw_body=None):
         headers = dict(extra_headers or {})
-        if authenticated and self.token:
-            headers["Authorization"] = "Bearer " + self.token
+        credential = self.admin_token if administrator else self.token
+        if authenticated and credential:
+            headers["Authorization"] = "Bearer " + credential
         body = raw_body
         if payload is not None:
             body = json.dumps(payload, allow_nan=False).encode("utf-8")
@@ -57,7 +60,7 @@ class Client:
         public_headers = {key: value for key, value in response_headers.items()
                           if key.lower() not in {"set-cookie", "authorization"}}
         record = {"method": method, "path": path, "payload": payload,
-                  "authenticated": authenticated, "status": status,
+                  "authenticated": authenticated, "administrator": administrator, "status": status,
                   "headers": public_headers, "response_sha256": hashlib.sha256(raw).hexdigest(),
                   "response_bytes": len(raw), "elapsed_seconds": round(time.monotonic() - started, 4)}
         save(self.output / (stem + ".request.json"), record)
@@ -77,9 +80,13 @@ def run(args):
         return 0
     if args.out_dir is None:
         raise SystemExit("--out-dir is required with --execute")
-    args.out_dir.mkdir(parents=True, exist_ok=False)
     token = args.token_file.read_text(encoding="utf-8").strip() if args.token_file else ""
-    client = Client(args.api, token, args.out_dir)
+    admin = args.session_admin_token_file
+    if token and admin is None:
+        raise SystemExit("--session-admin-token-file is required for authenticated administration checks")
+    args.out_dir.mkdir(parents=True, exist_ok=False)
+    admin_token = admin.read_text(encoding="utf-8").strip() if admin else ""
+    client = Client(args.api, token, args.out_dir, admin_token=admin_token)
     results = []
     report = {"schema_version": 1, "validation": "live-device-service-http",
               "hardware_validation": "NOT RUN", "created_at": datetime.now(timezone.utc).isoformat(),
@@ -91,6 +98,7 @@ def run(args):
         for case in inventory["safe_cases"]:
             record, data = client.call(case["method"], case["path"], case.get("payload"),
                                        authenticated=case.get("authenticated", True),
+                                       administrator=case.get("administrator", False),
                                        extra_headers=case.get("headers"))
             error = data.get("error") if isinstance(data, dict) else None
             request_id = next((value for key, value in record["headers"].items()
@@ -140,6 +148,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--api", required=True)
     parser.add_argument("--token-file", type=Path)
+    parser.add_argument("--session-admin-token-file", type=Path)
     parser.add_argument("--out-dir", type=Path)
     parser.add_argument("--execute", action="store_true")
     raise SystemExit(run(parser.parse_args()))

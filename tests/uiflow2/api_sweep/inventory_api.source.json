@@ -2,8 +2,8 @@
   "schema_version": 1,
   "scope": "Every documented Device Service HTTP operation; positive functionality and rejection-only coverage are distinct.",
   "contract": "docs/device-service.openapi.yaml",
-  "contract_version": "1.106.0",
-  "contract_sha256": "563fb46c1830218edb71c4e475a4b5e8bab8704994a21801c768b4d7940004b1",
+  "contract_version": "1.107.0",
+  "contract_sha256": "978015689dd88237ad96d484c27fed0aead3c91581cfa7f2c30fa3f183352c87",
   "validation_category": "virtual-device and live HTTP; hardware NOT RUN",
   "operation_id_format": "METHOD /OpenAPI/path/{parameter}",
   "operations": [
@@ -972,6 +972,19 @@
       "positive_status": "NOT RUN"
     },
     {
+      "operation_id": "POST /sessions/{session_id}/stop",
+      "method": "POST",
+      "path": "/sessions/{session_id}/stop",
+      "phase": "visible-session",
+      "required_fixtures": [
+        "owned-visible-test-session"
+      ],
+      "case_ids": [
+        "POST /sessions/{session_id}/stop missing-resource"
+      ],
+      "positive_status": "NOT RUN"
+    },
+    {
       "operation_id": "GET /sessions/{session_id}/events",
       "method": "GET",
       "path": "/sessions/{session_id}/events",
@@ -1360,7 +1373,7 @@
         ],
         "case_ids": [
           "GET /sessions/{session_id}/storage/filesystem missing-resource",
-          "GET /sessions/{session_id}/storage/filesystem invalid-source-flag"
+          "GET /sessions/{session_id}/storage/filesystem invalid-source-flag-on-missing-resource"
         ],
         "positive_status": "NOT RUN"
       },
@@ -1470,6 +1483,7 @@
     {
       "case_id": "GET /observatory/snapshot",
       "operation_id": "GET /observatory/snapshot",
+      "administrator": true,
       "method": "GET",
       "path": "/observatory/snapshot",
       "coverage": "positive-read",
@@ -1478,6 +1492,7 @@
     {
       "case_id": "GET /observatory/events resync",
       "operation_id": "GET /observatory/events",
+      "administrator": true,
       "method": "GET",
       "path": "/observatory/events?after=0&journal_id=api-sweep-absent",
       "coverage": "positive-read",
@@ -1994,6 +2009,7 @@
     {
       "case_id": "GET /storage",
       "operation_id": "GET /storage",
+      "administrator": true,
       "method": "GET",
       "path": "/storage",
       "coverage": "positive-read",
@@ -2457,6 +2473,16 @@
         401,
         404,
         409
+      ]
+    },
+    {
+      "case_id": "POST /sessions/{session_id}/stop missing-resource",
+      "operation_id": "POST /sessions/{session_id}/stop",
+      "method": "POST",
+      "path": "/sessions/ffffffffffffffffffffffffffffffff/stop",
+      "coverage": "rejection-only",
+      "expected_status": [
+        404
       ]
     },
     {
@@ -2958,12 +2984,13 @@
         ]
       },
       {
-        "case_id": "GET /sessions/{session_id}/storage/filesystem invalid-source-flag",
+        "case_id": "GET /sessions/{session_id}/storage/filesystem invalid-source-flag-on-missing-resource",
         "operation_id": "GET /sessions/{session_id}/storage/filesystem",
         "method": "GET",
         "path": "/sessions/ffffffffffffffffffffffffffffffff/storage/filesystem?include_source=",
         "coverage": "rejection-only",
-        "expected_status": [400]
+        "expected_status": [404],
+        "error_codes": ["unknown_session"]
       },
       {
         "case_id": "POST /sessions/{session_id}/storage/filesystem/export missing-resource",

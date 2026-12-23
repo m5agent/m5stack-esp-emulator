@@ -14,6 +14,41 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
 
+## 2026-12-23 Device Service 会话所有权
+
+Virtual-device validation。通过隔离 Device Service 创建 NanoC6 会话，
+使用 esp32sim `3266dad3a5a506ff530ff2752d913a9bff5560ca` 与受限
+`esp32sim-sta` profile。运行时二进制 SHA-256
+`c4517222f758498ed5740b31dc1eb6f8cb77d05b122b5cf1ecdef7a716c70e1f`，
+合并镜像 SHA-256
+`99d980e58c49cdf5c807f75e92e3488d580b4284a636ddd40e7fb901539d3cd6`。
+同一来宾的 UART 显示二阶段引导与 4/4 ICMP 回复。虚拟 BLE central
+发起连接后，UART 报告 `connection established; status=0`，会话 QOM
+查询成功。
+
+两次 `SIGHUP` 完成凭据轮换。重叠期内原凭据仍能访问会话，替换凭据
+看到空列表，读取、取证与停止返回 404。退役凭据返回 401。显式管理员
+导出并检查证据 ZIP，再以 `purge=0` 停止并释放租约，活动租约从 1 降到 0。
+替换凭据的 Workbench 恢复响应由 `pending` 变为 `released`，
+两次均未返回会话 ID。真机、浏览器 WASM 和完整来宾矩阵为 **NOT RUN**。
+问题背景见 [#480](https://github.com/m5agent/m5stack-esp-emulator/issues/480)。
+
+复核修正沿用上述 NanoC6 固件与原生运行时。外来租约活跃且 worker 正在排空时，
+普通控制凭据的创建请求返回 503，活动租约计数为 1，租约、归属与近期结果字段
+为空。重复 Authorization 返回 400。隔离测试将 Preview 保留账本置为不可读，
+POST Stop 与 DELETE purge 均返回 409，来宾继续运行。Chromium
+159.0.8154.113 在输入独立管理员令牌后读取实际观察事件与同会话启动串口，
+刷新页面后继续同步。管理员校验取证 ZIP 后通过 POST Stop 保留历史，活动租约
+回到 0。升级前两代 Workbench 账本的保留行为由独立 HTTP 回归验证。完整观察页
+多机矩阵为 **NOT RUN**。
+
+认证服务的 Preview 托管会话归属由真实 DeviceService、PreviewService 与 HTTP
+Handler 的主机回归覆盖（无来宾执行）：创建控制凭据可读取 Preview 分配后的
+会话、Unit、程序、串口、设备状态与证据 ZIP，并在列表中看到；另一有效控制凭据
+上述路由均返回 404 且列表不含该会话；管理员仍可读取与列出。Preview close
+记录 before-close 证据并将会话停止为 `stopped` 且释放租约。新文档与实现一致，
+无设备启动。
+
 ## 2026-12-14 Chain Captain UIFlow2 推送下载重启复核
 
 Virtual-device validation。沿用下文官方 UIFlow2 v2.5.5 基底及同一
