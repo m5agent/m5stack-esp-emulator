@@ -4914,13 +4914,18 @@ The default JSON text and byte cursors are the same with or without this option.
 Every chunk and session snapshot carries `serial_epoch`, which increments
 whenever the capture is truncated or recreated (for example a legacy Tab5
 reset or relaunch). The generation is saved with the capture across Device
-Service restarts. The workbench clears cached sources and reads from byte zero
-when the epoch advances or it first observes an already-open session restored
-after a restart. This also covers older session records that lack a saved epoch
-and restored terminal sessions whose new log has already grown past the
-previous cursor. A paging download must verify that every page
-keeps the snapshot's epoch, and reject a missing or different epoch with an
-explicit error instead of returning bytes mixed from two capture generations.
+Service restarts. When the epoch changes, the workbench clears cached sources
+and reads from byte zero. When it first sees an already-open session restored
+with the same epoch, it replays the capture from byte zero because older
+session records can reuse an epoch. For a channel whose restored size reaches
+or exceeds the cached cursor, including unchanged or growing captures, the
+serial pane and Copy retain the previous cached output while replay pages are
+fetched. Only a complete replay replaces that cache. If the final page and
+its retry both fail, the pane and Copy still use the full previous cache.
+
+A paging download must verify that every page keeps the snapshot's epoch,
+and reject a missing or different epoch with an explicit error instead of
+returning bytes mixed from two capture generations.
 
 Every chunk echoes `channel` and `session_id`. Maintain offsets separately
 for each channel. Unknown channel names return `400 invalid_serial_channel`;
