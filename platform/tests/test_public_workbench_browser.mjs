@@ -34,6 +34,7 @@ const executedSourcePaths = [
   'platform/web/public-unit-assembly.js',
   'platform/web/unit-panel.js',
   'platform/web/public-session-controller.js',
+  'platform/web/serial-channel-state.js',
   'platform/web/public-service-program.js',
   'platform/web/public-service.js',
   'platform/web/uiflow-cloud-status.js',
@@ -531,6 +532,22 @@ async function testWorkbench() {
     assert.equal(url.pathname, '/showcase/'); assert.equal(url.searchParams.get('device'), 'papers3');
     assert.equal(url.searchParams.has('token'), false); assert.equal(url.href.includes('ignored-secret'), false);
   });
+  await test('share-shows-a-manual-link-without-clipboard', async () => {
+    await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', {value: undefined, configurable: true}));
+    try {
+      await page.locator('#shareBtn').click();
+      const status = await page.locator('#shareStatus').textContent();
+      assert.match(status, /^分享链接：/);
+      const url = new URL(status.slice('分享链接：'.length));
+      assert.equal(url.pathname, '/showcase/');
+      assert.equal(url.searchParams.get('device'), 'papers3');
+      assert.equal(url.searchParams.has('token'), false);
+      assert.equal(await page.locator('#errorBanner').isHidden(), true);
+      console.log('SHARE_FALLBACK_OK clipboard absent; manual link without credentials or error');
+    } finally {
+      await page.evaluate(() => delete navigator.clipboard);
+    }
+  });
   await test('four-controller-model-links-use-the-pinned-3d-shells', async () => {
     for (const id of ['paperdiy','papers3','cardputer','corematrix']) {
       await page.goto(`${base}/showcase/?device=${id}&mode=model&autostart=0`);
@@ -546,6 +563,8 @@ async function testWorkbench() {
   const originalService = 'https://original-service.public.invalid/device-center',
     candidateService = 'https://candidate-service.public.invalid/replacement';
   let candidateMode = 'invalid', candidateUnitReads = 0, fixtureSessions = [], serviceCalls = [], delayedSession = null, fixtureSerial = null, delayedSessionList = null, sessionListFailure = false;
+  const serialPageGates = new Map();
+  let emptySerialPageAt = null, serialEpochMismatchAt = null, fixtureCaptureEpoch = 0;
   let fixtureCloudStartup = false, fixtureIdentityCapability = true, fixtureCreates = [];
   const cloudStatusFixture = {source:'guest-pcap',state:'observed',pairing:{state:'code_received'},
     webrepl:{state:'identity_rejected',reason:'mac_not_bound',handshakes:1,disconnects:1},observation:{status:'complete'}};
@@ -577,7 +596,13 @@ async function testWorkbench() {
     else if (url.pathname.endsWith('/sessions')) body = sessionListFailure ? {error:{message:'session list unavailable'}} : {sessions:sessionList || fixtureSessions};
     else if (url.pathname.endsWith('/serial')) {
       const channel=url.searchParams.get('channel')||'console', offset=Number(url.searchParams.get('offset')||0), text=fixtureSerial?.[channel]||'';
-      body={session_id:url.pathname.split('/').at(-2),channel,data:text.slice(offset),next_offset:text.length};
+      const gate = channel === 'usb-serial-jtag' && serialPageGates.get(offset);
+      if (gate) await gate;
+      const raw=Buffer.from(text), clamped=Math.min(offset,raw.length),
+        chunk=raw.subarray(clamped, emptySerialPageAt === offset ? clamped : clamped+65536);
+      body={session_id:url.pathname.split('/').at(-2),channel,data:chunk.toString(),offset:clamped,next_offset:clamped+chunk.length,
+        serial_epoch:offset===serialEpochMismatchAt ? fixtureCaptureEpoch+1 : fixtureCaptureEpoch,
+        ...(url.searchParams.get('raw')==='1'?{data_base64:chunk.toString('base64')}:{})};
     }
     else if (method === 'POST' && url.pathname.endsWith('/uiflow-push-download')) {
       const id = url.pathname.split('/').at(-2);
@@ -728,7 +753,7 @@ async function testWorkbench() {
   });
   await test('borrowed-live-session-opens-in-place-without-create-or-delete-ui-fixture', async () => {
     fixtureSessions=[{session_id:'a'.repeat(32),device_id:'cores3',created_at:'2026-11-05T00:00:00Z',state:'running',
-      firmware_sha256:'1'.repeat(64),units:[],display:null,serial_bytes:0,device_state_supported:false}];
+      firmware_sha256:'1'.repeat(64),units:[],display:null,serial_bytes:0,serial_epoch:0,device_state_supported:false}];
     const before=serviceCalls.length; await page.locator('#serviceSessions').evaluate(node=>node.open=true);
     await page.locator('#refreshSessionsBtn').click(); await page.getByRole('button',{name:'在工作台打开',exact:true}).click();
     await page.waitForFunction(() => window.__publicWorkbenchProbe.run?.controller.current?.session_id === 'a'.repeat(32));
@@ -754,19 +779,454 @@ async function testWorkbench() {
     sessionListFailure=false;
   });
   await test('native-serial-channel-selection-keeps-independent-text-and-cursors-ui-fixture', async () => {
-    fixtureSessions[0].serial_channels=[{channel:'console',transport:'console',bytes:4},{channel:'usb-serial-jtag',transport:'usb-serial-jtag',bytes:3}];
-    fixtureSerial={console:'UART','usb-serial-jtag':'USB'};
-    await page.locator('#serialDrawer').evaluate(node=>node.open=true);
+    // Chain Captain S3 ROM header and the USB-first order seen at cold boot.
+    const banner = 'ESP-ROM:esp32s3-20210327\r\n';
+    const uart0 = banner + 'same\r\nsame\r\n>>> ';
+    const usb = banner + 'same\r\nUSB only\r\n';
+    const merged = banner + banner + 'same\r\nsame\r\nsame\r\nUSB only\r\n>>> ';
+    fixtureSerial={console:merged,uart0,'usb-serial-jtag':usb};
+    fixtureSessions[0].serial_channels=Object.entries(fixtureSerial).map(([channel, text]) =>
+      ({channel, transport:channel, bytes:Buffer.byteLength(text), ...(channel==='console'?{merged:true}:{})}));
+    const drawer = page.locator('#serialDrawer'), selector = page.locator('#serialChannel');
+    await drawer.evaluate(node=>node.open=true);
     await page.waitForFunction(()=>!document.querySelector('#serialChannel').disabled);
-    await page.waitForFunction(()=>document.querySelector('#serialOutput').textContent==='UART');
-    await page.locator('#serialChannel').selectOption('usb-serial-jtag');
-    await page.waitForFunction(()=>document.querySelector('#serialOutput').textContent==='USB');
-    await page.locator('#serialDrawer').screenshot({path:resolve(out,'serial-channel-usb.png')});
-    await page.locator('#serialChannel').selectOption('console');
-    await page.waitForFunction(()=>document.querySelector('#serialOutput').textContent==='UART');
-    assert.equal(await page.locator('#serialCount').textContent(),'4 B');
+    assert.deepEqual(await selector.locator('option').allTextContents(), ['合并输出','UART0','USB Serial/JTAG']);
+    const waitForText = text => page.waitForFunction(expected=>document.querySelector('#serialOutput').textContent===expected,text);
+    const serialClipboard = async () => {
+      for (let attempt = 0; attempt < 50; attempt++) {
+        let value;
+        try {
+          value = await page.evaluate(async () => {
+            const items = await navigator.clipboard.read();
+            let bytes = null;
+            for (const item of items) if (item.types.includes('web application/octet-stream'))
+              bytes = Array.from(new Uint8Array(await (await item.getType('web application/octet-stream')).arrayBuffer()));
+            return {text: await navigator.clipboard.readText(), bytes};
+          });
+        } catch {
+          await page.waitForTimeout(10);
+          continue;
+        }
+        if (value.bytes !== null) return {text: value.text, bytes: Buffer.from(value.bytes)};
+        await page.waitForTimeout(10);
+      }
+      throw new Error('binary serial clipboard flavor was not written');
+    };
+    for (const [channel, text] of Object.entries(fixtureSerial)) {
+      await selector.selectOption(channel);
+      await waitForText(text);
+      const selection = await page.locator('#serialOutput').evaluate(node=>{
+        const range=document.createRange();
+        range.selectNodeContents(node);
+        const selection=window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        if (!document.execCommand('copy')) throw new Error('copy command was rejected');
+        return selection.getRangeAt(0).toString();
+      });
+      assert.equal(selection,text);
+      const selectionClipboard = await serialClipboard();
+      assert.equal(selectionClipboard.text,text);
+      assert.deepEqual(selectionClipboard.bytes,Buffer.from(text));
+      await page.locator('#serialCopy').click();
+      const buttonClipboard = await serialClipboard();
+      assert.equal(buttonClipboard.text,text);
+      assert.deepEqual(buttonClipboard.bytes,Buffer.from(text));
+      const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#serialDownload').click()]);
+      assert.equal(download.suggestedFilename(),channel+'.log');
+      assert.deepEqual(await readFile(await download.path()),Buffer.from(text));
+    }
+    await selector.selectOption('uart0');
+    await waitForText(uart0);
+    for (const char of '1+2') {
+      fixtureSerial.uart0+=char;
+      fixtureSessions[0].serial_channels[1].bytes++;
+      await waitForText(fixtureSerial.uart0);
+    }
+    await drawer.screenshot({path:resolve(out,'serial-channel-uart0.png')});
+    await selector.selectOption('console');
+    await waitForText(merged);
+    assert.equal(await page.locator('#serialCount').textContent(),Buffer.byteLength(merged)+' B');
+
+    const capture = Buffer.concat([
+      Buffer.from(usb), Buffer.from([0xff, 0, 0xc0, 0xaf, 0xe2]),
+      Buffer.from('<b>中😀ÿ�⟦FF⟧</b>\x1b[31m\r\n'), Buffer.alloc(135000, 97),
+    ]);
+    const expected = usb + '⟦FF⟧⟦00⟧⟦C0⟧⟦AF⟧⟦E2⟧<b>中😀ÿ�⟦⟦FF⟧</b>\x1b[31m\r\n';
+    const pollOffset = Buffer.byteLength(usb) + 65536;
+    const holdSerialPage = offset => {
+      const gate = Promise.withResolvers();
+      serialPageGates.set(offset, gate.promise);
+      return () => {serialPageGates.delete(offset); gate.resolve();};
+    };
+    const requestForPage = offset => page.waitForRequest(request => {
+      const url = new URL(request.url());
+      return url.pathname.endsWith('/serial') && url.searchParams.get('channel') === 'usb-serial-jtag'
+        && Number(url.searchParams.get('offset')) === offset;
+    });
+    const releasePollPage = holdSerialPage(pollOffset), releaseDownloadPage = holdSerialPage(65536);
+    const button = page.locator('#serialDownload'), output = page.locator('#serialOutput');
+    const downloads = [], noteDownload = download => downloads.push(download);
+    page.on('download', noteDownload);
+    try {
+      fixtureSerial['usb-serial-jtag'] = capture;
+      fixtureSessions[0].serial_channels[2].bytes = capture.length;
+      await Promise.all([requestForPage(pollOffset), selector.selectOption('usb-serial-jtag')]);
+      const prefix = capture.subarray(0, pollOffset);
+      const expectedPrefix = expected + 'a'.repeat(pollOffset - (capture.length - 135000));
+      await waitForText(expectedPrefix);
+      assert.equal(await output.locator('b').count(), 0);
+      assert.ok(await page.locator('#serialByteFormat').isVisible());
+      const selected = await output.evaluate(node => {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const selection = document.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        if (!document.execCommand('copy')) throw new Error('copy command was rejected');
+        return selection.getRangeAt(0).toString();
+      });
+      const assertBytes = text => {
+        assert.equal(text, expectedPrefix);
+        const parts = [...text.matchAll(/⟦⟦|⟦([0-9A-F]{2})⟧|[^⟦]+/gu)];
+        assert.equal(parts.map(([part]) => part).join(''), text);
+        const recovered = Buffer.concat(parts.map(([part, hex]) => hex
+          ? Buffer.from(hex, 'hex') : Buffer.from(part === '⟦⟦' ? '⟦' : part)));
+        assert.deepEqual(recovered, prefix);
+        assert.equal(recovered[Buffer.byteLength(usb)], 0xff);
+      };
+      assertBytes(selected);
+      const selectionBytes = await serialClipboard();
+      assert.equal(selectionBytes.text, expectedPrefix);
+      assert.deepEqual(selectionBytes.bytes, prefix);
+      await page.evaluate(() => navigator.clipboard.writeText('clipboard sentinel'));
+      await page.locator('#serialCopy').click();
+      await page.waitForFunction(async () => (await navigator.clipboard.readText()) !== 'clipboard sentinel');
+      const buttonBytes = await serialClipboard();
+      assert.equal(buttonBytes.text, expectedPrefix);
+      assert.deepEqual(buttonBytes.bytes, prefix);
+      for (const [method, value] of Object.entries({selection: selectionBytes, button: buttonBytes})) {
+        assert.equal(value.bytes.subarray(Buffer.byteLength(usb), Buffer.byteLength(usb) + 8).toString('hex'), 'ff00c0afe23c623e');
+        assert.ok(value.text.includes('\x1b[31m\r\n'));
+        assert.ok(value.text.includes('⟦⟦FF⟧</b>'));
+        console.log('REVIEW_CLIPBOARD', method, 'byte-exact raw capture', value.bytes.length, 'bytes', 'mixed ANSI/CRLF preserved', 'literal bracket doubled');
+      }
+      const copySelection = async (needle, begin, end) => {
+        return output.evaluate((node, {needle, begin, end}) => {
+          const text = node.firstChild;
+          const start = text.data.indexOf(needle);
+          if (start < 0) throw new Error('selection sample missing');
+          const range = document.createRange();
+          range.setStart(text, start + begin);
+          range.setEnd(text, start + end);
+          window.getSelection().removeAllRanges();
+          window.getSelection().addRange(range);
+          if (!document.execCommand('copy')) throw new Error('copy rejected');
+          return range.toString();
+        }, {needle, begin, end});
+      };
+      const selectedClipboard = await copySelection('⟦FF⟧', 0, 4);
+      const selectedRaw = await serialClipboard();
+      assert.equal(selectedClipboard, '⟦FF⟧');
+      assert.equal(selectedRaw.text, '⟦FF⟧');
+      assert.deepEqual(selectedRaw.bytes, Buffer.from([0xff]));
+      const partial = await copySelection('⟦FF⟧', 1, 3);
+      const partialClipboard = await serialClipboard();
+      assert.equal(partial, 'FF');
+      assert.equal(partialClipboard.text, '⟦FF⟧');
+      assert.deepEqual(partialClipboard.bytes, Buffer.from([0xff]));
+      const halfEmoji = await copySelection('😀', 0, 1);
+      const halfEmojiClipboard = await serialClipboard();
+      assert.equal(halfEmoji, '\ud83d');
+      assert.equal(halfEmojiClipboard.text, '😀');
+      assert.deepEqual(halfEmojiClipboard.bytes, Buffer.from('😀', 'utf8'));
+      console.log('REVIEW_PARTIAL_SELECTION', 'escape interior and surrogate half copy byte-exact raw tokens');
+
+      const copyStatus = page.locator('#serialCopyStatus');
+      await page.evaluate(async () => {
+        await navigator.clipboard.writeText('clipboard sentinel');
+        const write = navigator.clipboard.write.bind(navigator.clipboard);
+        navigator.clipboard.write = items => items.some(item => item.types.includes('web application/octet-stream'))
+          ? Promise.reject(new DOMException('Binary clipboard denied by fixture', 'NotAllowedError'))
+          : write(items);
+      });
+      try {
+        await copySelection('⟦FF⟧', 1, 3);
+        await copyStatus.waitFor({state:'visible'});
+        assert.match(await copyStatus.textContent(), /无法复制原始字节.*下载原始日志/);
+        assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'clipboard sentinel');
+        // Clear the error before testing the other entry point independently.
+        await page.evaluate(() => {document.querySelector('#serialCopyStatus').hidden = true;});
+        await page.locator('#serialCopy').click();
+        await copyStatus.waitFor({state:'visible'});
+        assert.match(await copyStatus.textContent(), /无法复制原始字节.*下载原始日志/);
+        assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'clipboard sentinel');
+        assert.equal(await button.isVisible(), true);
+      } finally {
+        await page.evaluate(() => {delete navigator.clipboard.write;});
+      }
+      console.log('SERIAL_CLIPBOARD_DENIED_OK selection and Copy leave clipboard unchanged; visible error offers raw download');
+
+      await Promise.all([requestForPage(65536), button.click()]);
+      assert.equal(await button.isDisabled(), true);
+      assert.match(await page.locator('#serialDownloadStatus').textContent(), /正在读取完整/);
+      assert.equal(downloads.length, 0);
+      const completed = page.waitForEvent('download');
+      releaseDownloadPage();
+      const download = await completed;
+      assert.equal(download.suggestedFilename(), 'usb-serial-jtag.log');
+      assert.deepEqual(await readFile(await download.path()), capture);
+      assert.equal(await output.textContent(), expectedPrefix, 'polling was still blocked when the whole capture downloaded');
+      console.log(`SERIAL_BINARY_OK selection and both copies recover FF and all ${prefix.length} visible bytes; downloaded all ${capture.length} bytes while polling was blocked`);
+
+      emptySerialPageAt = 65536;
+      await button.click();
+      await page.waitForFunction(() => document.querySelector('#serialDownloadStatus').textContent.includes('串口日志不完整'));
+      assert.equal(downloads.length, 1, 'an incomplete export must emit no download');
+      console.log('SERIAL_INCOMPLETE_OK visible error; no partial file');
+    } finally {
+      page.off('download', noteDownload);
+      emptySerialPageAt = null;
+      releasePollPage();
+      releaseDownloadPage();
+    }
+    await waitForText(expected + 'a'.repeat(135000));
+    const eofBytes = Buffer.concat([capture, Buffer.from([0xe2, 0x82])]);
+    const liveEofText = expected + 'a'.repeat(135000) + '⟦E2⟧⟦82⟧';
+    fixtureSerial['usb-serial-jtag'] = eofBytes;
+    fixtureSessions[0].serial_channels[2].bytes = eofBytes.length;
+    await page.waitForFunction(size => window.__publicWorkbenchProbe.serialBytes === size, eofBytes.length);
+    await waitForText(liveEofText);
+    await page.evaluate(() => navigator.clipboard.writeText('truncated tail sentinel'));
+    await page.locator('#serialCopy').click();
+    await page.waitForFunction(async () => (await navigator.clipboard.readText()) !== 'truncated tail sentinel');
+    const eofClipboard = await serialClipboard();
+    assert.equal(eofClipboard.text, liveEofText);
+    assert.deepEqual(eofClipboard.bytes, eofBytes);
+    const [eofDownload] = await Promise.all([page.waitForEvent('download'), button.click()]);
+    assert.deepEqual(await readFile(await eofDownload.path()), eofBytes);
+    console.log('REVIEW_LIVE_EOF', 'cursor', eofBytes.length, 'live view and Copy keep the truncated e282 suffix as bytes');
+    fixtureSessions[0].state = 'stopped';
+    await page.waitForFunction(() => window.__publicWorkbenchProbe.run?.controller?.current?.state === 'stopped');
+    await waitForText(liveEofText);
+    console.log('REVIEW_FINAL_EOF', 'terminal poll renders both truncated bytes');
+    fixtureSessions[0].state = 'running';
+
+    // A capture reset between pages must abort the export instead of mixing bytes.
+    await selector.selectOption('console');
+    await waitForText(merged);
+    const resetCapture = Buffer.concat([Buffer.from(usb), Buffer.alloc(2 * 65536, 0x7a)]);
+    fixtureSerial['usb-serial-jtag'] = resetCapture;
+    fixtureSessions[0].serial_channels[2].bytes = resetCapture.length;
+    await selector.selectOption('usb-serial-jtag');
+    await page.waitForFunction(size => window.__publicWorkbenchProbe.serialBytes === size, resetCapture.length);
+    await waitForText(usb + 'z'.repeat(2 * 65536));
+    const resetDownloads = [], noteResetDownload = download => resetDownloads.push(download);
+    page.on('download', noteResetDownload);
+    try {
+      serialEpochMismatchAt = 65536;
+      await button.click();
+      await page.waitForFunction(() => document.querySelector('#serialDownloadStatus').textContent.includes('已重置'));
+      assert.equal(resetDownloads.length, 0, 'a mixed capture must not emit a download');
+      console.log('SERIAL_RESET_OK reset between pages aborts with visible error and no file');
+    } finally {
+      page.off('download', noteResetDownload);
+      serialEpochMismatchAt = null;
+    }
+    await selector.selectOption('console');
+    await waitForText(merged);
+    const fresh = 'new capture\r\n' + 'regrown\r\n'.repeat(merged.length);
+    const staleOffsetRead = page.waitForRequest(request => {
+      const url = new URL(request.url());
+      return url.pathname.endsWith('/serial') && url.searchParams.get('channel') === 'console'
+        && Number(url.searchParams.get('offset')) === Buffer.byteLength(merged);
+    });
+    fixtureSerial.console = fresh;
+    fixtureSessions[0].serial_channels[0].bytes = Buffer.byteLength(fresh);
+    fixtureCaptureEpoch++;
+    // The page observes the new epoch before the snapshot has caught up.
+    await staleOffsetRead;
+    await waitForText(fresh);
+    fixtureSessions[0].serial_epoch = fixtureCaptureEpoch;
+    await page.locator('#serialCopy').click();
+    await page.waitForFunction(async expected => (await navigator.clipboard.readText()) === expected, fresh);
+    assert.deepEqual((await serialClipboard()).bytes, Buffer.from(fresh));
+    console.log('SERIAL_LIVE_RESET_OK regrown capture starts at its first line in Live and Copy');
+
+    const restored = 'restored capture\r\n' + fresh;
+    const rewind = page.waitForRequest(request => {
+      const url = new URL(request.url());
+      return url.pathname.endsWith('/serial') && url.searchParams.get('channel') === 'console'
+        && url.searchParams.get('offset') === '0';
+    });
+    fixtureCaptureEpoch = 0;
+    fixtureSerial.console = restored;
+    Object.assign(fixtureSessions[0], {state:'failed', restored:true, serial_epoch:fixtureCaptureEpoch});
+    fixtureSessions[0].serial_channels[0].bytes = Buffer.byteLength(restored);
+    await rewind;
+    await waitForText(restored);
+    await page.locator('#serialCopy').click();
+    await page.waitForFunction(async expected => (await navigator.clipboard.readText()) === expected, restored);
+    assert.deepEqual((await serialClipboard()).bytes, Buffer.from(restored));
+    assert.equal(await page.evaluate(() => window.__publicWorkbenchProbe.run.controller.current.state), 'failed');
+    console.log('SERIAL_RESTORED_TERMINAL_OK lower legacy epoch rewinds to byte zero and replaces Live and Copy');
+
+    fixtureSessions[0].state = 'running';
+    delete fixtureSessions[0].restored;
+    // The terminal poll has stopped. Selecting another source resumes it for the following checks.
+    await selector.selectOption('uart0');
+    await page.waitForFunction(() => window.__publicWorkbenchProbe.run.controller.current.state === 'running');
     fixtureSerial=null;delete fixtureSessions[0].serial_channels;
   });
+  await test('same-epoch-terminal-restore-keeps-serial-visible-through-one-aborted-read-ui-fixture', async () => {
+    await page.locator('#stopBtn').click();
+    await page.waitForFunction(() => window.__publicWorkbenchProbe.run === null);
+    const capture = 'old log\r\nnext\r\n';
+    fixtureSerial = {console: capture, uart0: ''};
+    Object.assign(fixtureSessions[0], {serial_epoch: fixtureCaptureEpoch, serial_channels: [
+      {channel:'console', transport:'console', bytes:Buffer.byteLength(capture)},
+      {channel:'uart0', transport:'uart0', bytes:0},
+    ]});
+    await page.getByRole('button',{name:'在工作台打开',exact:true}).click();
+    await page.locator('#serialDrawer').evaluate(node => {node.open = true;});
+    const output = page.locator('#serialOutput'), copy = page.locator('#serialCopy'), download = page.locator('#serialDownload');
+    await page.waitForFunction(expected => document.querySelector('#serialOutput').textContent === expected, capture);
+    const retry = Promise.withResolvers();
+    let offsetZeroReads = 0;
+    const matchesRewind = url => url.origin === new URL(originalService).origin && url.pathname.endsWith('/serial')
+      && url.searchParams.get('channel') === 'console' && url.searchParams.get('offset') === '0';
+    const abortThenHoldRetry = async route => {
+      offsetZeroReads++;
+      if (offsetZeroReads === 1) return route.abort('failed');
+      if (offsetZeroReads === 2) await retry.promise;
+      return route.fallback();
+    };
+    await page.route(matchesRewind, abortThenHoldRetry);
+    try {
+      const retryRequested = page.waitForRequest(request => offsetZeroReads === 1 && matchesRewind(new URL(request.url())));
+      Object.assign(fixtureSessions[0], {state:'failed', restored:true});
+      await retryRequested;
+      assert.equal(await output.textContent(), capture);
+      assert.equal(await page.locator('#serialCount').textContent(), '15 B');
+      assert.ok(await copy.isVisible());
+      assert.ok(await download.isVisible());
+      await page.evaluate(() => navigator.clipboard.writeText('restore clipboard sentinel'));
+      await copy.click();
+      await page.waitForFunction(async expected => (await navigator.clipboard.readText()) === expected, capture);
+      const raw = await page.evaluate(async () => {
+        const mime = 'web application/octet-stream';
+        const item = (await navigator.clipboard.read()).find(item => item.types.includes(mime));
+        return Array.from(new Uint8Array(await (await item.getType(mime)).arrayBuffer()));
+      });
+      assert.deepEqual(Buffer.from(raw), Buffer.from(capture));
+
+      const recovered = page.waitForResponse(response => matchesRewind(new URL(response.url())));
+      retry.resolve();
+      await (await recovered).finished();
+      await page.waitForFunction(() => {
+        const controller = window.__publicWorkbenchProbe.run.controller;
+        return controller.current.state === 'failed' && !controller.metadataFlight;
+      });
+      assert.equal(offsetZeroReads, 2);
+      assert.equal(await output.textContent(), capture);
+      const [file] = await Promise.all([page.waitForEvent('download'), download.click()]);
+      assert.deepEqual(await readFile(await file.path()), Buffer.from(capture));
+      console.log('SERIAL_RESTORED_FAULT_OK 15 bytes stayed visible and copyable; one offset-zero retry recovered, download byte-exact');
+    } finally {
+      retry.resolve();
+      await page.unroute(matchesRewind, abortThenHoldRetry);
+    }
+    fixtureSessions[0].state = 'running';
+    delete fixtureSessions[0].restored;
+    await page.locator('#serialChannel').selectOption('uart0');
+    await page.waitForFunction(() => window.__publicWorkbenchProbe.run.controller.current.state === 'running');
+    fixtureSerial = null;
+    delete fixtureSessions[0].serial_channels;
+  });
+  for (const [grew, retrySucceeds] of [[false, false], [false, true], [true, false], [true, true]]) {
+    await test(`same-epoch-${grew ? 'growing' : 'unchanged'}-multipage-restore-keeps-full-serial-when-retry-${retrySucceeds ? 'succeeds' : 'fails'}-ui-fixture`, async () => {
+      await page.locator('#stopBtn').click();
+      await page.waitForFunction(() => window.__publicWorkbenchProbe.run === null);
+      const pageSize = 65536;
+      const capture = 'A\r\n'.repeat(grew ? 23250 : 21845) + '\ntail on page two\r\n';
+      const restored = grew ? capture + 'G'.repeat(43) + '\r\n' : capture;
+      const raw = Buffer.from(capture);
+      assert.equal(raw.length, grew ? 69769 : 65554);
+      assert.equal(Buffer.byteLength(restored), grew ? 69814 : 65554);
+      fixtureSerial = {console: capture, uart0: ''};
+      Object.assign(fixtureSessions[0], {serial_epoch: fixtureCaptureEpoch, serial_channels: [
+        {channel:'console', transport:'console', bytes:raw.length},
+        {channel:'uart0', transport:'uart0', bytes:0},
+      ]});
+      await page.getByRole('button',{name:'在工作台打开',exact:true}).click();
+      await page.locator('#serialDrawer').evaluate(node => {node.open = true;});
+      const output = page.locator('#serialOutput'), copy = page.locator('#serialCopy'), download = page.locator('#serialDownload');
+      await page.waitForFunction(expected => document.querySelector('#serialOutput').textContent === expected, capture);
+      const assertFullCapture = async expected => {
+        assert.equal(await output.textContent(), expected);
+        assert.equal(await page.locator('#serialCount').textContent(), `${Buffer.byteLength(expected)} B`);
+        assert.ok(await download.isVisible());
+        await page.evaluate(() => navigator.clipboard.writeText('restore clipboard sentinel'));
+        await copy.click();
+        await page.waitForFunction(async () => (await navigator.clipboard.readText()) !== 'restore clipboard sentinel');
+        const copied = await page.evaluate(async () => {
+          const mime = 'web application/octet-stream';
+          const item = (await navigator.clipboard.read()).find(item => item.types.includes(mime));
+          return Array.from(new Uint8Array(await (await item.getType(mime)).arrayBuffer()));
+        });
+        assert.deepEqual(Buffer.from(copied), Buffer.from(expected));
+      };
+      await assertFullCapture(capture);
+
+      const serialRoute = url => url.origin === new URL(originalService).origin && url.pathname.endsWith('/serial')
+        && url.searchParams.get('channel') === 'console';
+      const offsets = [], retry = Promise.withResolvers();
+      const readPage = async route => {
+        const offset = Number(new URL(route.request().url()).searchParams.get('offset'));
+        if (!offsets.length && offset !== 0) return route.fallback();
+        offsets.push(offset);
+        if (offsets.length === 2) return route.abort('failed');
+        if (offsets.length === 3) {
+          await retry.promise;
+          if (!retrySucceeds) return route.abort('failed');
+        }
+        return route.fallback();
+      };
+      await page.route(serialRoute, readPage);
+      const expected = retrySucceeds ? restored : capture;
+      try {
+        const retryRequested = page.waitForRequest(request => {
+          const url = new URL(request.url());
+          return offsets.length === 2 && serialRoute(url) && Number(url.searchParams.get('offset')) === pageSize;
+        });
+        fixtureSerial.console = restored;
+        fixtureSessions[0].serial_channels[0].bytes = Buffer.byteLength(restored);
+        Object.assign(fixtureSessions[0], {state:'failed', restored:true});
+        await retryRequested;
+        await assertFullCapture(capture);
+        retry.resolve();
+        await page.waitForFunction(() => {
+          const controller = window.__publicWorkbenchProbe.run.controller;
+          return controller.current.state === 'failed' && !controller.metadataFlight;
+        });
+        assert.deepEqual(offsets, [0, pageSize, pageSize]);
+        await assertFullCapture(expected);
+      } finally {
+        retry.resolve();
+        await page.unroute(serialRoute, readPage);
+      }
+
+      const [file] = await Promise.all([page.waitForEvent('download'), download.click()]);
+      assert.deepEqual(await readFile(await file.path()), Buffer.from(restored));
+      console.log(`SERIAL_MULTIPAGE_RESTORE_OK growth=${grew} retry=${retrySucceeds ? 'success' : 'failure'} offsets=${offsets.join(',')} visible=${Buffer.byteLength(expected)} copied=${Buffer.byteLength(expected)} downloaded=${Buffer.byteLength(restored)}`);
+      fixtureSessions[0].state = 'running';
+      delete fixtureSessions[0].restored;
+      await page.locator('#serialChannel').selectOption('uart0');
+      await page.waitForFunction(() => window.__publicWorkbenchProbe.run.controller.current.state === 'running');
+      fixtureSerial = null;
+      delete fixtureSessions[0].serial_channels;
+    });
+  }
   await test('cloud-observations-stay-independent-of-pairing-and-running-ui-fixture', async () => {
     fixtureSessions[0].uiflow_startup={mode:'cloud'};
     fixtureSessions[0].uiflow_cloud_status=structuredClone(cloudStatusFixture);

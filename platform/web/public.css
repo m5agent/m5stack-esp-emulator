@@ -793,6 +793,13 @@ summary {
 .console-content {
   padding: 0 var(--m5-space-xl) var(--m5-space-l);
 }
+.serial-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--m5-space-s);
+  margin-bottom: var(--m5-space-s);
+}
 #serialOutput {
   max-height: 260px;
   min-height: 120px;

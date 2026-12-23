@@ -3417,12 +3417,22 @@ paths:
           in: query
           description: >
             console preserves the primary log; it is not necessarily UART0.
-            usb-serial-jtag and usb-cdc select independent retained captures
+            uart0, usb-serial-jtag and usb-cdc select independent retained captures
             when listed in serial_channels.
           schema:
             type: string
-            enum: [console, usb-serial-jtag, usb-cdc]
+            enum: [console, uart0, usb-serial-jtag, usb-cdc]
             default: console
+        - name: raw
+          in: query
+          description: >
+            Set to 1 to also return the original bytes in data_base64. Every
+            chunk echoes serial_epoch; paging clients must reject a page whose
+            epoch differs from the session snapshot.
+          schema:
+            type: integer
+            enum: [0, 1]
+            default: 0
         - name: offset
           in: query
           schema:
@@ -7464,6 +7474,14 @@ components:
           items: {$ref: "#/components/schemas/SerialChannel"}
         serial_bytes:
           type: integer
+        serial_epoch:
+          type: integer
+          minimum: 0
+          description: >
+            Capture generation; increments when the captured stream is
+            truncated or recreated, such as a Tab5 reset or relaunch. Saved
+            with the capture across service restarts. Legacy captures without
+            a saved generation start at zero on restoration.
         created_at:
           type: string
           format: date-time
@@ -7568,12 +7586,15 @@ components:
       type: object
       required: [channel, transport, bytes]
       properties:
-        channel: {type: string, enum: [console, usb-serial-jtag, usb-cdc]}
+        channel: {type: string, enum: [console, uart0, usb-serial-jtag, usb-cdc]}
         transport:
           type: string
-          enum: [console, usb-serial-jtag, usb-cdc]
+          enum: [console, uart0, usb-serial-jtag, usb-cdc]
           description: console is an unspecified primary transport, not a UART0 assertion.
         bytes: {type: integer, minimum: 0}
+        merged:
+          type: boolean
+          description: Present and true when the native console combines UART0 and USB Serial/JTAG.
     CpuPcSample:
       type: object
       additionalProperties: false
@@ -7985,19 +8006,27 @@ components:
           additionalProperties: true
     SerialChunk:
       type: object
-      required: [session_id, channel, offset, next_offset, data, bytes]
+      required: [session_id, channel, offset, next_offset, data, bytes, serial_epoch]
       properties:
         session_id:
           type: string
-        channel: {type: string, enum: [console, usb-serial-jtag, usb-cdc]}
+        channel: {type: string, enum: [console, uart0, usb-serial-jtag, usb-cdc]}
         offset:
           type: integer
         next_offset:
           type: integer
         data:
           type: string
+        data_base64:
+          type: string
+          contentEncoding: base64
+          description: Original bytes of this chunk, present with raw=1.
         bytes:
           type: integer
+        serial_epoch:
+          type: integer
+          minimum: 0
+          description: Capture generation of the returned bytes. Compare with the session snapshot before reusing a cursor.
     InputRequest:
       oneOf:
         - type: object

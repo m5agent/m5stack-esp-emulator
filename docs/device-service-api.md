@@ -4889,14 +4889,38 @@ replacement characters; the underlying file remains the authoritative evidence.
 `channel` defaults to `console`, the existing primary log and byte-offset
 contract. It does **not** imply UART0: NanoC6 HCI and Nesso unified profiles
 route their USB Serial/JTAG console there. For a separately captured native
-USB stream, request `channel=usb-serial-jtag`. The service reads only that
-retained log. Use `channel=usb-cdc` for the CoreS3 USB OTG CDC capture.
-`serial_channels` in the session/observation metadata lists readable channels, their `transport`
-and separate `bytes`. The USB option appears only when its capture exists.
-A default console already carried by USB is labeled accordingly and has no
-duplicate USB option. USB Serial/JTAG esp32sim boards additionally retain UART0
-as `uart0.log` in the serial evidence selection; it is archived and analysed by
-`/crash` but is not another selectable console.
+USB stream, request `channel=usb-serial-jtag`. Use `channel=uart0` for
+the independent native UART0 capture, or `channel=usb-cdc` for the CoreS3 USB
+OTG CDC capture. `serial_channels` in the session and observation metadata
+lists the readable captures and their byte counts. Each separate option
+appears when its capture file exists. A default console already carried by USB
+has no duplicate USB option. An esp32sim console that combines both sources
+advertises `merged: true` on the `console` entry.
+
+Set `raw=1` to also receive the exact chunk bytes as `data_base64`, including
+line endings and any bytes that are invalid UTF-8. The native workbench uses
+this field to decode UTF-8 across chunk boundaries, copy byte-exact selections
+and download the full capture for the selected source. Valid UTF-8 stays
+readable, a literal `⟦` is shown as `⟦⟦`, and malformed or incomplete trailing
+bytes are rendered as `⟦HH⟧` while remaining recoverable as their original
+bytes. In Chromium, selection Copy and the Copy button write the exact capture
+bytes for the selected range as a `web application/octet-stream` clipboard
+flavor alongside the readable `text/plain` rendering. Byte-exact paste requires
+a reader that accepts the binary flavor. If binary clipboard writes are
+unavailable or denied, the workbench cancels Copy, shows an error, and directs
+the user to **下载原始日志** (Download raw log) for the full channel capture.
+The default JSON text and byte cursors are the same with or without this option.
+
+Every chunk and session snapshot carries `serial_epoch`, which increments
+whenever the capture is truncated or recreated (for example a legacy Tab5
+reset or relaunch). The generation is saved with the capture across Device
+Service restarts. The workbench clears cached sources and reads from byte zero
+when the epoch advances or it first observes an already-open session restored
+after a restart. This also covers older session records that lack a saved epoch
+and restored terminal sessions whose new log has already grown past the
+previous cursor. A paging download must verify that every page
+keeps the snapshot's epoch, and reject a missing or different epoch with an
+explicit error instead of returning bytes mixed from two capture generations.
 
 Every chunk echoes `channel` and `session_id`. Maintain offsets separately
 for each channel. Unknown channel names return `400 invalid_serial_channel`;

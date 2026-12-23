@@ -1,6 +1,7 @@
 """Tab5 service admission and launch contracts; no emulator executes here."""
 from __future__ import annotations
 
+import base64
 from dataclasses import replace
 from http.server import ThreadingHTTPServer
 from io import BytesIO
@@ -190,6 +191,33 @@ class Tab5ServiceTests(unittest.TestCase):
         self.provision(session)
         self.assertNotIn("--elf", self.launch_commands(session)[1])
 
+    def test_serial_epoch_survives_service_restart_after_tab5_capture_replacement(self):
+        session = self.session()
+        self.provision(session)
+        session._set_state("running")
+        self.launch_commands(session)
+        session.serial0.write_bytes(b"old\r\n")
+        self.assertEqual(session.serial_read(raw=True)["serial_epoch"], 1)
+
+        session._reset_serial_capture()
+        self.launch_commands(session)
+        capture = b"new\r\nnext\r\n"
+        session.serial0.write_bytes(capture)
+        self.assertEqual(session.snapshot()["serial_epoch"], 3)
+
+        # Leave the on-disk running record untouched, as an interrupted
+        # service would, and restore it as terminal retained history.
+        self.service.close_all()
+        restored_service = service_module.DeviceService(state_dir=self.service.state_dir)
+        self.addCleanup(restored_service.close_all)
+        restored = restored_service.get_session(session.id)
+        snapshot = restored.snapshot()
+        self.assertEqual((snapshot["state"], snapshot["restored"], snapshot["serial_epoch"]),
+                         ("failed", True, 3))
+        page = restored.serial_read(raw=True)
+        self.assertEqual((page["offset"], page["next_offset"], page["serial_epoch"]), (0, len(capture), 3))
+        self.assertEqual(base64.b64decode(page["data_base64"]), capture)
+
     def test_native_p4_persists_only_its_owned_flash(self):
         candidate = Path("/qualified/esp-emu")
         session = self.session()
@@ -212,6 +240,7 @@ class Tab5ServiceTests(unittest.TestCase):
     def test_native_reset_with_failed_save_stops_both_chips_without_relaunch(self):
         session = self.session()
         self.provision(session)
+        session.serial0.write_bytes(b"old capture\n")
         session._tab5_dsi_emulator = Path("/qualified/esp-emu")
         p4 = session._proc = mock.Mock(poll=mock.Mock(return_value=None), wait=mock.Mock(return_value=-9))
         c6 = session._c6_proc = mock.Mock(poll=mock.Mock(return_value=None), wait=mock.Mock(return_value=0))
@@ -225,6 +254,8 @@ class Tab5ServiceTests(unittest.TestCase):
         self.assertIsNone(session._c6_proc)
         p4.wait.assert_called_once()
         c6.wait.assert_called_once()
+        self.assertEqual(session.serial0.read_bytes(), b"")
+        self.assertEqual(session.snapshot()["serial_epoch"], 1)
 
     def test_dsi_candidate_runtime_is_explicit_and_does_not_replace_reference(self):
         self.service.tab5_dsi_emulator = "/missing/esp-emu"

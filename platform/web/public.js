@@ -367,10 +367,26 @@ function deviceRuntimeLabel(device) {
   return '连接服务';
 }
 function showSerialView(view) {
+  const output = $('serialOutput');
+  const sameChannel = $('serialChannel').value === view.channel;
+  if (!sameChannel || output.textContent !== view.text) {
+    if (sameChannel && output.firstChild?.nodeType === Node.TEXT_NODE && view.text.startsWith(output.firstChild.data)) {
+      output.firstChild.appendData(view.text.slice(output.firstChild.length));
+    } else {
+      output.textContent = view.text;
+    }
+    if ($('serialDrawer').open && !output.contains(document.getSelection()?.anchorNode)) output.scrollTop = output.scrollHeight;
+  }
   state.serial = view.text; state.serialBytes = view.bytes;
-  $('serialOutput').textContent = view.text; $('serialCount').textContent = bytes(view.bytes);
+  const source = state.run?.kind === 'service' ? state.run.controller?.serialChannels : null;
+  state.serialSource = typeof source?.slice === 'function' ? source : null;
+  $('serialCount').textContent = bytes(view.bytes);
   renderSerialChannelSelect($('serialChannel'), {view: () => view});
-  if ($('serialDrawer').open) $('serialOutput').scrollTop = $('serialOutput').scrollHeight;
+  $('serialCopy').hidden = !view.text || state.run?.kind !== 'service'
+    || (!view.downloadable && !navigator.clipboard?.writeText);
+  $('serialByteFormat').hidden = !view.escaped;
+  state.serialDownload = view.downloadable ? state.run?.controller : null;
+  $('serialDownload').hidden = !state.serialDownload;
 }
 
 function appendSerial(text) {
@@ -2453,6 +2469,12 @@ async function startRun(audio) {
   $('serialOutput').textContent = '';
   $('serialCount').textContent = '0 B';
   $('serialChannel').disabled = true;
+  $('serialCopy').hidden = $('serialDownload').hidden = true;
+  $('serialByteFormat').hidden = true;
+  message('serialDownloadStatus');
+  message('serialCopyStatus');
+  state.serialDownload = null;
+  state.serialSource = null;
   const consoleOption = document.createElement('option');
   consoleOption.value = 'console'; consoleOption.textContent = '默认控制台';
   $('serialChannel').replaceChildren(consoleOption);
@@ -2513,7 +2535,7 @@ async function startRun(audio) {
       usbHidId:source()==='reference'?ref?.usbHidId:undefined,usbHidSource:source()==='reference'?ref?.usbHidSource:undefined};
     const callbacks = {
       onSerial: (text) => {
-        if (active(run)&&!(run.controller instanceof PublicQemuRuntime&&run.controller.receipt?.usbSerialJtag)) appendSerial(text);
+        if (active(run)&&run.kind==='browser'&&!(run.controller instanceof PublicQemuRuntime&&run.controller.receipt?.usbSerialJtag)) appendSerial(text);
       },
       onSerialView: view => {if (active(run)) showSerialView(view);},
       onError: (cause) => {
@@ -2881,7 +2903,7 @@ async function openServiceSession(id) {
   if(!current())return;
   const run={kind:'service',generation:++state.runGeneration,owned:false,cloudStartup:session.uiflow_startup?.mode==='cloud'};
   run.controller=new PublicSessionController({service,shell:state.shell,unitContainer:$('runtimeUnitPanel'),
-    onSerial:text=>{if(active(run))appendSerial(text);},onSerialView:view=>{if(active(run))showSerialView(view);},onError:cause=>{if(active(run))error(cause);},
+    onSerialView:view=>{if(active(run))showSerialView(view);},onError:cause=>{if(active(run))error(cause);},
     onState:value=>{if(active(run)){run.python?.bindSession(value.session);status(value.status,value.frameReady?'实际会话屏幕已更新':'等待应用显示帧',value.session);}}});
   state.run=run;await state.picker?.setLocked(true,'当前显示已创建的会话，停止查看后可修改装配草稿。');
   if(!current()||!active(run))return;
@@ -4120,6 +4142,81 @@ $('serialChannel').addEventListener('change', () => {
       run.controller.selectSerialChannel($('serialChannel').value);
       if (run.controller instanceof PublicQemuRuntime) updatePythonControls();
     } catch (cause) {error(cause);}
+  }
+});
+
+function serialTextOffset(output, node, offset) {
+  if (node === output) {
+    let total = 0;
+    for (let i = 0; i < offset && i < output.childNodes.length; i++) total += output.childNodes[i].textContent.length;
+    return total;
+  }
+  if (node?.nodeType === Node.TEXT_NODE && node.parentNode === output) {
+    let total = 0;
+    for (const child of output.childNodes) {
+      if (child === node) return total + offset;
+      total += child.textContent.length;
+    }
+  }
+  return null;
+}
+async function copyRawSerial({text, bytes}) {
+  message('serialCopyStatus');
+  try {
+    if (!bytes?.length) throw new Error('无法确定所选内容的原始字节。');
+    await navigator.clipboard.write([new ClipboardItem({
+      'text/plain': new Blob([text], {type: 'text/plain'}),
+      'web application/octet-stream': new Blob([bytes], {type: 'web application/octet-stream'}),
+    })]);
+  } catch {
+    message('serialCopyStatus', '无法复制原始字节。请允许浏览器写入二进制剪贴板，或使用「下载原始日志」。');
+  }
+}
+document.addEventListener('copy', event => {
+  const selection = document.getSelection();
+  const output = $('serialOutput');
+  if (!selection?.rangeCount || selection.isCollapsed || !output.contains(selection.anchorNode)
+      || !output.contains(selection.focusNode)) return;
+  const range = selection.getRangeAt(0);
+  const source = state.serialSource;
+  if (source?.view().downloadable) {
+    event.preventDefault();
+    const start = serialTextOffset(output, range.startContainer, range.startOffset);
+    const end = serialTextOffset(output, range.endContainer, range.endOffset);
+    void copyRawSerial(start === null || end === null ? {} : source.slice(start, end));
+  } else if (event.clipboardData) {
+    // Chromium's rendered selection can omit the final newline of a <pre>.
+    event.clipboardData.setData('text/plain', range.toString());
+    event.preventDefault();
+  }
+});
+$('serialCopy').addEventListener('click', () => {
+  const source = state.serialSource;
+  if (source?.view().downloadable) {
+    void copyRawSerial(source.slice(0, state.serial.length));
+  } else {
+    void navigator.clipboard.writeText(state.serial).catch(error);
+  }
+});
+$('serialDownload').addEventListener('click', async () => {
+  const controller = state.serialDownload;
+  if (!controller) return;
+  const button = $('serialDownload');
+  button.disabled = true;
+  message('serialDownloadStatus', '正在读取完整串口日志…');
+  try {
+    const {channel, blob} = await controller.downloadSerial();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${channel}.log`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    message('serialDownloadStatus');
+  } catch (cause) {
+    message('serialDownloadStatus', `下载失败：${cause.message}`);
+  } finally {
+    button.disabled = false;
   }
 });
 

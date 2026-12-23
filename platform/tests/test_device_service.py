@@ -7257,7 +7257,8 @@ time.sleep(30)
         self.assertEqual(reads, [5])
         self.assertEqual(result, {"session_id": session.id, "channel": "console",
                          "offset": prefix_size + 2, "next_offset": prefix_size + 7,
-                         "data": tail[2:7].decode("utf-8", errors="replace"), "bytes": 5})
+                         "data": tail[2:7].decode("utf-8", errors="replace"), "bytes": 5,
+                         "serial_epoch": 0})
 
     def test_serial_read_keeps_empty_clamping_and_stopped_history_contract(self):
         session = self._stopped_session()
@@ -7265,16 +7266,16 @@ time.sleep(30)
         self.assertEqual(session.state, "stopped")
         self.assertEqual(session.serial_read(-10, 0), {
             "session_id": session.id, "channel": "console", "offset": 0, "next_offset": 1,
-            "data": "a", "bytes": 1})
+            "data": "a", "bytes": 1, "serial_epoch": 0})
         self.assertEqual(session.serial_read(100, 5), {
             "session_id": session.id, "channel": "console", "offset": 3, "next_offset": 3,
-            "data": "", "bytes": 0})
+            "data": "", "bytes": 0, "serial_epoch": 0})
         session.serial0.write_bytes(b"")
         self.assertEqual(session.serial_read(100)["next_offset"], 0)
         session.serial0.unlink()
         self.assertEqual(session.serial_read(37), {
             "session_id": session.id, "channel": "console", "offset": 37, "next_offset": 37,
-            "data": "", "bytes": 0})
+            "data": "", "bytes": 0, "serial_epoch": 0})
 
     def test_serial_readiness_and_evidence_bundle(self):
         session = self._stopped_session()

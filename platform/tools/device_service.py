@@ -9,6 +9,7 @@ warning.
 """
 from __future__ import annotations
 
+import base64
 import fcntl
 import hashlib
 import hmac
@@ -38,7 +39,7 @@ from dataclasses import replace
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any
+from typing import Any, BinaryIO
 from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -3114,6 +3115,15 @@ class DeviceSession:
         self.dir = service.state_dir / "sessions" / session_id
         self.dir.mkdir(parents=True, exist_ok=True)
         self.serial0 = self.dir / "serial.log"
+        self._serial_epoch_path = self.dir / "serial-epoch.json"
+        self._serial_epoch = 0
+        if restored:
+            try:
+                epoch = json.loads(self._serial_epoch_path.read_text())
+            except (OSError, ValueError):
+                epoch = 0
+            if type(epoch) is int and 0 <= epoch < 2**53:
+                self._serial_epoch = epoch
         self.serial1 = self.dir / "serial1.log"
         self.console_path = Path("/tmp") / f"m5-console-{session_id}.sock"
         self.program_path = self.dir / "program.json"
@@ -4036,6 +4046,7 @@ class DeviceSession:
                     and self.virtual_flash.is_file()
                 ),
                 "serial_bytes": serial_size,
+                "serial_epoch": self._serial_epoch,
                 "serial_channels": self.serial_channels(),
                 "created_at": self.created_at,
                 "expires_at": datetime.fromtimestamp(
@@ -7462,11 +7473,18 @@ class DeviceSession:
             NANOC6_HCI_BLE_PROFILE, NESSO_UNIFIED_PROFILE,
         } else "console")
         streams = [("console", console_transport, self.serial0)]
+        uart0 = self.dir / UART0_SERIAL_LOG_NAME
         usb = self.dir / USB_SERIAL_JTAG_LOG_NAME
+        has_uart0 = uart0.is_file()
+        if has_uart0:
+            streams.append(("uart0", "uart0", uart0))
         # A separate capture is advertised only once the launcher has created
         # its file. HCI profiles already use USB as their default console.
-        if console_transport != "usb-serial-jtag" and usb.is_file():
+        has_separate_usb = console_transport != "usb-serial-jtag" and usb.is_file()
+        if has_separate_usb:
             streams.append(("usb-serial-jtag", "usb-serial-jtag", usb))
+        merged = (self.runtime == esp32sim.RUNTIME and not self.program_transport
+                  and has_uart0 and has_separate_usb)
         cdc = self.dir / USB_CDC_LOG_NAME
         if cdc.is_file():
             streams.append(("usb-cdc", "usb-cdc", cdc))
@@ -7476,21 +7494,26 @@ class DeviceSession:
                 size = path.stat().st_size
             except FileNotFoundError:
                 size = 0
-            result.append({"channel": channel, "transport": transport, "bytes": size})
+            item = {"channel": channel, "transport": transport, "bytes": size}
+            if channel == "console" and merged:
+                item["merged"] = True
+            result.append(item)
         return result
 
-    def serial_read(self, offset: int = 0, limit: int = 65536, *, channel: str = "console") -> dict:
+    def serial_read(self, offset: int = 0, limit: int = 65536, *,
+                    channel: str = "console", raw: bool = False) -> dict:
         DeviceSession._require_runtime_permission(self, "serial.read")
         paths = {"console": self.serial0, "usb-serial-jtag": self.dir / USB_SERIAL_JTAG_LOG_NAME,
-                 "usb-cdc": self.dir / USB_CDC_LOG_NAME}
+                 "usb-cdc": self.dir / USB_CDC_LOG_NAME, "uart0": self.dir / UART0_SERIAL_LOG_NAME}
         if channel not in paths:
             raise ServiceError("invalid_serial_channel", "unknown serial channel", 400)
         if channel != "console" and not any(item["channel"] == channel for item in self.serial_channels()):
-            name = "USB Serial/JTAG" if channel == "usb-serial-jtag" else "USB OTG CDC"
+            name = {"uart0": "UART0", "usb-serial-jtag": "USB Serial/JTAG", "usb-cdc": "USB OTG CDC"}[channel]
             raise ServiceError("serial_channel_unavailable", f"separate {name} capture is unavailable", 409)
         path = paths[channel]
         limit = min(max(int(limit), 1), MAX_SERIAL_READ)
         with self._lock:
+            serial_epoch = self._serial_epoch
             try:
                 with path.open("rb") as stream:
                     size = stream.seek(0, os.SEEK_END)
@@ -7498,14 +7521,7 @@ class DeviceSession:
                     stream.seek(offset)
                     chunk = stream.read(min(limit, size - offset))
             except FileNotFoundError:
-                return {
-                    "session_id": self.id,
-                    "channel": channel,
-                    "offset": offset,
-                    "next_offset": offset,
-                    "data": "",
-                    "bytes": 0,
-                }
+                chunk = b""
         return {
             "session_id": self.id,
             "channel": channel,
@@ -7513,7 +7529,22 @@ class DeviceSession:
             "next_offset": offset + len(chunk),
             "data": chunk.decode("utf-8", errors="replace"),
             "bytes": len(chunk),
+            "serial_epoch": serial_epoch,
+            **({"data_base64": base64.b64encode(chunk).decode("ascii")} if raw else {}),
         }
+
+    def _reset_serial_capture(self) -> None:
+        """Truncate the console capture and invalidate readers of older bytes."""
+        self._open_new_serial_capture().close()
+
+    def _open_new_serial_capture(self) -> BinaryIO:
+        with self._lock:
+            # Save the epoch before truncating, independently of lifecycle
+            # records. A restart between the two can only force a safe reread.
+            epoch = self._serial_epoch + 1
+            atomic_write_json(self._serial_epoch_path, epoch)
+            self._serial_epoch = epoch
+            return self.serial0.open("wb")
 
     def crash_diagnostics(
         self, elf_artifact_id: str | None = None, *, console_bytes: bytes | None = None,
@@ -11205,7 +11236,7 @@ class Tab5DeviceSession(DeviceSession):
             wait_for_fs_path(self._hosted_socket, self._c6_proc, 25)
             self._check_cancelled()
         self._gdb_port = free_tcp_port()
-        p4_stdout = self.serial0.open("wb")
+        p4_stdout = self._open_new_serial_capture()
         p4_stderr = self.stderr_path.open("wb")
         command = [
             str(emulator),
@@ -11600,7 +11631,7 @@ class Tab5DeviceSession(DeviceSession):
                         self.last_frame_meta_path.unlink(missing_ok=True)
                         self.device_state_path.unlink(missing_ok=True)
                         self._last_frame_persisted_at = 0
-                self.serial0.write_bytes(b"")
+                self._reset_serial_capture()
                 p4_exit_code = self._terminate_tab5()
                 if self._tab5_dsi_emulator is not None and p4_exit_code != 0:
                     raise ServiceError(

@@ -998,6 +998,369 @@ console.log('PUBLIC_SESSION_CONTROLLER_OK: independent single-flight frame/metad
   await controller.stop();
 }
 
+// A stopped session can be paged from zero and switched to another raw
+// source. An arbitrary byte-page boundary can split a UTF-8 character.
+{
+  const service = fakeService(), views = [];
+  const prefix = 'a'.repeat(65535) + '中\r\n>>> ';
+  const uart = Buffer.concat([Buffer.from(prefix + '\uFEFFÿ�⟦FF⟧😀'), Buffer.from([0xff, 0, 0xed, 0xa0, 0x80, 0xe2, 0x82])]);
+  const captures = {console: Buffer.from('merged\r\n'), uart0: uart};
+  const session = {...result('own1'), state:'stopped', serial_epoch:0,
+    serial_channels: Object.entries(captures).map(([channel, raw]) => ({channel, transport:channel, bytes:raw.length}))};
+  service.session = async () => session;
+  service.serial = async (id, offset, {channel, raw}) => {
+    assert.equal(raw, true);
+    const bytes = captures[channel].subarray(offset, offset + 65536);
+    return {session_id:id, channel, data:bytes.toString(), offset, next_offset:offset+bytes.length,
+      serial_epoch:0, data_base64:bytes.toString('base64')};
+  };
+  const controller = new PublicSessionController({service, onSerialView:view => views.push(view)});
+  await controller.adoptSession(session);
+  await until(() => views.at(-1)?.text === 'merged\r\n');
+  controller.selectSerialChannel('uart0');
+  await until(() => views.at(-1)?.bytes === uart.length);
+  assert.equal(views.at(-1).text, prefix + '\uFEFFÿ�⟦⟦FF⟧😀⟦FF⟧⟦00⟧⟦ED⟧⟦A0⟧⟦80⟧⟦E2⟧⟦82⟧');
+  assert.equal(views.at(-1).escaped, true);
+  const {channel, blob} = await controller.downloadSerial();
+  assert.equal(channel, 'uart0');
+  assert.deepEqual(Buffer.from(await blob.arrayBuffer()), uart);
+  controller.selectSerialChannel('console');
+  assert.equal(views.at(-1).text, 'merged\r\n');
+  await controller.stop();
+  const retained = await controller.downloadSerial();
+  assert.equal(retained.channel, 'console');
+  assert.equal(await retained.blob.text(), 'merged\r\n');
+}
+
+// Either metadata or a serial page can be the first to observe a reset.
+for (const viaSnapshot of [true, false]) {
+  const stream = new SerialChannelState('own1', Infinity);
+  const before = Buffer.from('old\r\n');
+  const after = Buffer.from('new\r\nnext\r\n');
+  const snapshot = (raw, epoch) => ({session_id: 'own1', serial_epoch: epoch, serial_channels:
+    ['console', 'uart0'].map(channel => ({channel, transport: channel, bytes: raw.length}))});
+  const receipt = ({channel, offset}, raw, epoch) => ({
+    session_id: 'own1', channel, offset, next_offset: raw.length, serial_epoch: epoch,
+    data: raw.subarray(offset).toString(), data_base64: raw.subarray(offset).toString('base64'),
+  });
+
+  stream.update(snapshot(before, 1));
+  for (const channel of ['uart0', 'console']) {
+    stream.select(channel);
+    const request = stream.request();
+    stream.accept(request, receipt(request, before, 1));
+  }
+
+  const oldRequest = stream.request();
+  assert.equal(oldRequest.offset, before.length);
+  if (viaSnapshot) {
+    stream.update(snapshot(after, 2));
+  } else {
+    const reset = stream.accept(oldRequest, receipt(oldRequest, after, 2));
+    assert.equal(reset.reset, true);
+    stream.update(snapshot(before, 1)); // The snapshot can lag the serial page.
+  }
+  assert.equal(stream.view().text, '');
+  assert.equal(stream.accept(oldRequest, receipt(oldRequest, before, 1)), null);
+  const nextRequest = stream.request();
+  assert.equal(nextRequest.offset, 0);
+  const current = stream.accept(nextRequest, receipt(nextRequest, after, 2));
+  assert.equal(current.text, after.toString());
+  assert.deepEqual(Buffer.from(stream.slice(0, current.text.length).bytes), after);
+  assert.equal(stream.select('uart0').text, '');
+  assert.equal(stream.request().offset, 0);
+}
+console.log('PASS serial capture epoch clears all cached sources and rereads a regrown capture from byte zero');
+
+// A final poll after service restoration must replace the rendered and
+// copyable bytes even when older services reused a lower or equal epoch.
+for (const restoredEpoch of [3, 0, 1]) {
+  const sessionId = 'restored-tab5';
+  const oldBytes = Buffer.from('old\r\n'), freshBytes = Buffer.from('new\r\nnext\r\n');
+  const session = (state, restored, serial_epoch, bytes) => ({
+    session_id: sessionId, device_id: 'tab5', state, restored, serial_epoch, serial_bytes: bytes.length,
+  });
+  const page = (bytes, serial_epoch) => ({
+    session_id: sessionId, channel: 'console', serial_epoch, offset: 0, next_offset: bytes.length,
+    data: bytes.toString(), data_base64: bytes.toString('base64'),
+  });
+  const restored = session('failed', true, restoredEpoch, freshBytes);
+  const service = {
+    session: async () => restored,
+    serial: async (id, offset) => {
+      assert.equal(id, sessionId);
+      assert.equal(offset, 0);
+      return page(freshBytes, restoredEpoch);
+    },
+  };
+  const rendered = [], errors = [];
+  const controller = new PublicSessionController({service,
+    onSerialView: view => rendered.push(view.text), onError: error => errors.push(error)});
+  controller.current = session('running', false, 1, oldBytes);
+  controller.pollAbort = new AbortController();
+  const state = controller.serialChannels = new SerialChannelState(sessionId, Infinity);
+  state.update(controller.current);
+  assert.equal(state.accept(state.request(), page(oldBytes, 1)).text, oldBytes.toString());
+  const staleRequest = state.request();
+
+  await controller.poll(controller.generation, sessionId);
+  assert.equal(controller.current.state, 'failed');
+  assert.deepEqual(errors, []);
+  const initialText = restoredEpoch === 1 ? oldBytes.toString() : '';
+  assert.deepEqual(rendered, [initialText, freshBytes.toString()]);
+  assert.deepEqual(Buffer.from(state.slice(0, rendered.at(-1).length).bytes), freshBytes);
+  assert.equal(state.accept(staleRequest, page(oldBytes, 1)), null);
+  assert.equal(state.update(restored).text, freshBytes.toString());
+  assert.ok(!controller.timer);
+}
+console.log('PASS restored terminal serial view and Copy use the complete replacement capture');
+
+// A same-epoch restore can preserve an unchanged capture through a failed
+// read, but a successful rewind must still replace same-size legacy captures.
+for (const replacement of ['old log\r\nnext\r\n', 'new log\r\nnext\r\n', null]) {
+  const sessionId = 'restored-tab5';
+  const capture = Buffer.from('old log\r\nnext\r\n');
+  const session = {session_id: sessionId, device_id: 'tab5', state: 'running', serial_epoch: 1, serial_bytes: capture.length};
+  const restored = {...session, state: 'failed', restored: true};
+  const receipt = bytes => ({session_id: sessionId, channel: 'console', serial_epoch: 1, offset: 0,
+    next_offset: bytes.length, data: bytes.toString(), data_base64: bytes.toString('base64')});
+  const views = [], offsets = [], errors = [];
+  let finish;
+  const completed = new Promise(resolve => {finish = resolve;});
+  const service = {
+    session: async () => restored,
+    serial: async (id, offset) => {
+      assert.equal(id, sessionId);
+      offsets.push(offset);
+      if (offsets.length === 1) throw new DOMException('interrupted serial request', 'AbortError');
+      if (replacement === null) throw new Error('serial is still unavailable');
+      return receipt(Buffer.from(replacement));
+    },
+  };
+  const controller = new PublicSessionController({service, pollIntervalMs: 1,
+    onSerialView: view => {views.push(view); if (views.length === 3) finish();},
+    onError: error => {errors.push(error.message); finish();}});
+  controller.current = session;
+  controller.pollAbort = new AbortController();
+  const state = controller.serialChannels = new SerialChannelState(sessionId, Infinity);
+  state.update(session);
+  state.accept(state.request(), receipt(capture));
+  const oldRequest = state.request();
+  await controller.poll(controller.generation, sessionId);
+  try {
+    assert.equal(controller.current.state, 'failed');
+    assert.deepEqual(offsets, [0]);
+    assert.deepEqual(views.map(view => view.text), [capture.toString()]);
+    assert.equal(state.view().downloadable, true);
+    assert.deepEqual(Buffer.from(state.slice(0, Infinity).bytes), capture);
+    assert.equal(state.accept(oldRequest, receipt(capture)), null);
+    await completed;
+    // Check terminal polling is quiescent after a success or the one retry.
+    await new Promise(resolve => setTimeout(resolve, 10));
+    assert.deepEqual(offsets, [0, 0]);
+    const expected = replacement ?? capture.toString();
+    assert.equal(state.view().text, expected);
+    assert.deepEqual(Buffer.from(state.slice(0, Infinity).bytes), Buffer.from(expected));
+    assert.deepEqual(errors, replacement === null ? ['serial is still unavailable'] : []);
+  } finally {
+    controller.stopPolling();
+  }
+}
+console.log('PASS same-epoch terminal restore keeps 15 copyable bytes through a failed read and retries once from zero');
+
+// A retry at the second page must leave the committed view and raw Copy data
+// intact until the replay is complete, including UTF-8 split across pages.
+{
+  const pageSize = 65536;
+  const capture = Buffer.from('a'.repeat(pageSize - 2) + '中' + 'b'.repeat(16) + '\n');
+  const changed = Buffer.from(capture.toString().replace(/^a/, 'A').replace(/b\n$/, 'B\n'));
+  const beforeGrowth = Buffer.concat([capture, Buffer.alloc(4215, 0x63)]);
+  const grown = Buffer.concat([beforeGrowth, Buffer.alloc(45, 0x64)]);
+  assert.equal(beforeGrowth.length, 69769);
+  assert.equal(grown.length, 69814);
+  for (const [cached, restoredCapture, retrySucceeds] of [
+    [capture, capture, false],
+    [capture, capture, true],
+    [capture, changed, true],
+    [beforeGrowth, grown, false],
+    [beforeGrowth, grown, true],
+  ]) {
+    const sessionId = 'restored-tab5';
+    const session = {session_id: sessionId, device_id: 'tab5', state: 'running', serial_epoch: 0, serial_bytes: cached.length};
+    const restored = {...session, state: 'failed', restored: true, serial_bytes: restoredCapture.length};
+    const receipt = (bytes, offset) => {
+      const page = bytes.subarray(offset, offset + pageSize);
+      return {session_id: sessionId, channel: 'console', serial_epoch: 0, offset, next_offset: offset + page.length,
+        data: page.toString(), data_base64: page.toString('base64')};
+    };
+    const retry = deferred();
+    const views = [], offsets = [], errors = [];
+    const service = {
+      session: async () => restored,
+      serial: async (id, offset) => {
+        assert.equal(id, sessionId);
+        offsets.push(offset);
+        if (offsets.length === 2) throw new DOMException('interrupted serial request', 'AbortError');
+        if (offsets.length === 3) {
+          await retry.promise;
+          if (!retrySucceeds) throw new Error('serial page still unavailable');
+        }
+        return receipt(restoredCapture, offset);
+      },
+    };
+    const controller = new PublicSessionController({service, pollIntervalMs: 1,
+      onSerialView: view => views.push(view), onError: error => errors.push(error.message)});
+    controller.current = session;
+    controller.pollAbort = new AbortController();
+    const state = controller.serialChannels = new SerialChannelState(sessionId, Infinity);
+    state.update(session);
+    for (const offset of [0, pageSize]) state.accept(state.request(), receipt(cached, offset));
+
+    try {
+      await controller.poll(controller.generation, sessionId);
+      await until(() => offsets.length === 3);
+      assert.deepEqual(offsets, [0, pageSize, pageSize]);
+      assert.ok(views.every(view => view.text === cached.toString() && view.bytes === cached.length && view.downloadable));
+      assert.deepEqual(Buffer.from(state.slice(0, Infinity).bytes), cached);
+      retry.resolve();
+      await until(() => !controller.metadataFlight);
+      const expected = retrySucceeds ? restoredCapture : cached;
+      assert.equal(controller.current.state, 'failed');
+      assert.equal(state.view().bytes, expected.length);
+      assert.equal(state.view().text, expected.toString());
+      assert.equal(state.view().downloadable, true);
+      assert.deepEqual(Buffer.from(state.slice(0, Infinity).bytes), expected);
+      assert.deepEqual(errors, retrySucceeds ? [] : ['serial page still unavailable']);
+    } finally {
+      retry.resolve();
+      controller.stopPolling();
+    }
+  }
+}
+console.log('PASS unchanged and growing same-epoch multipage restores keep 65554 or 69769 visible and copyable bytes through a failed retry and publish complete replays once (69814 bytes after growth)');
+
+// Stream valid UTF-8 and escape malformed bytes regardless of the page boundary.
+{
+  const raw = Buffer.from([0xe2, 0x3e, 0xc0, 0xaf, 0xe0, 0x9f, 0xff, 0xf0, 0x9f, 0x98, 0x80, 0xf4, 0x90, 0x80, 0xf0, 0x9f]);
+  for (let split = 0; split <= raw.length; split++) {
+    const state = new SerialChannelState('own1');
+    for (const [offset, end, final] of [[0, split, false], [split, raw.length, true]]) {
+      state.accept(state.request(), {session_id:'own1', channel:'console', offset, next_offset:end,
+        data:'', data_base64:raw.subarray(offset, end).toString('base64')}, {final});
+    }
+    assert.equal(state.view().text, '⟦E2⟧>⟦C0⟧⟦AF⟧⟦E0⟧⟦9F⟧⟦FF⟧😀⟦F4⟧⟦90⟧⟦80⟧⟦F0⟧⟦9F⟧');
+  }
+}
+
+// A partial multibyte suffix stays visible and recoverable while the stream is
+// live, and becomes readable once the next page completes the character.
+{
+  const state = new SerialChannelState('own1');
+  state.update({...result('own1'), serial_channels:[{channel:'console',transport:'console',bytes:3}]});
+  state.accept(state.request(), {session_id:'own1', channel:'console', offset:0, next_offset:3,
+    data:'', data_base64:Buffer.from([0x41, 0xe4, 0xb8]).toString('base64')});
+  assert.equal(state.view().text, 'A⟦E4⟧⟦B8⟧');
+  assert.equal(state.view().escaped, true);
+  let slice = state.slice(0, state.view().text.length);
+  assert.deepEqual(Buffer.from(slice.bytes), Buffer.from([0x41, 0xe4, 0xb8]));
+  assert.equal(slice.text, 'A⟦E4⟧⟦B8⟧');
+  slice = state.slice(1, 3); // interior of the E4 escape still maps to that byte
+  assert.deepEqual(Buffer.from(slice.bytes), Buffer.from([0xe4]));
+  assert.equal(slice.text, '⟦E4⟧');
+  state.update({...result('own1'), serial_channels:[{channel:'console',transport:'console',bytes:6}]});
+  state.accept(state.request(), {session_id:'own1', channel:'console', offset:3, next_offset:6,
+    data:'', data_base64:Buffer.from([0xad, 0x42, 0xff]).toString('base64')});
+  assert.equal(state.view().text, 'A中B⟦FF⟧');
+  slice = state.slice(0, state.view().text.length);
+  assert.deepEqual(Buffer.from(slice.bytes), Buffer.from([0x41, 0xe4, 0xb8, 0xad, 0x42, 0xff]));
+  assert.equal(slice.text, 'A中B⟦FF⟧');
+  // A selection touching any part of a token maps to that token's exact bytes.
+  const text = state.view().text, at = text.indexOf('⟦FF⟧');
+  slice = state.slice(at + 1, at + 3);
+  assert.deepEqual(Buffer.from(slice.bytes), Buffer.from([0xff]));
+  assert.equal(slice.text, '⟦FF⟧');
+  // A surrogate pair maps to its four UTF-8 bytes; a literal ⟦ to its three.
+  const literal = new SerialChannelState('own1');
+  literal.update({...result('own1'), serial_channels:[{channel:'console',transport:'console',bytes:7}]});
+  literal.accept(literal.request(), {session_id:'own1', channel:'console', offset:0, next_offset:7,
+    data:'', data_base64:Buffer.from('⟦😀', 'utf8').toString('base64')});
+  assert.equal(literal.view().text, '⟦⟦😀');
+  slice = literal.slice(0, 1);
+  assert.deepEqual(Buffer.from(slice.bytes), Buffer.from('⟦', 'utf8'));
+  assert.equal(slice.text, '⟦⟦');
+  slice = literal.slice(2, 3); // half of the emoji's surrogate pair
+  assert.deepEqual(Buffer.from(slice.bytes), Buffer.from('😀', 'utf8'));
+  assert.equal(slice.text, '😀');
+}
+
+// Download starts at zero and is bound to the selected source and snapshot
+// size even if selection changes and more serial bytes arrive during export.
+{
+  const service = fakeService(), firstPage = deferred(), calls = [];
+  const controller = new PublicSessionController({service});
+  controller.serialChannels = new SerialChannelState('own1');
+  const session = {...result('own1'), serial_epoch: 4, serial_channels: [
+    {channel:'console', transport:'console', bytes:0}, {channel:'usb-serial-jtag', transport:'usb-serial-jtag', bytes:3},
+  ]};
+  controller.serialChannels.update(session);
+  controller.serialChannels.select('usb-serial-jtag');
+  service.session = async () => session;
+  service.serial = async (id, offset, {channel, raw}) => {
+    calls.push([id, offset, channel, raw]);
+    const chunk = offset === 0 ? await firstPage.promise : Buffer.from([0xff, 0x44]);
+    return {session_id:id, channel, offset, next_offset:offset+chunk.length, data:chunk.toString(), serial_epoch:4,
+      data_base64:chunk.toString('base64')};
+  };
+  const download = controller.downloadSerial();
+  await until(() => calls.length === 1);
+  controller.serialChannels.select('console');
+  firstPage.resolve(Buffer.from('AB'));
+  const {channel, blob} = await download;
+  assert.equal(channel, 'usb-serial-jtag');
+  assert.deepEqual(Buffer.from(await blob.arrayBuffer()), Buffer.from([0x41, 0x42, 0xff]));
+  assert.deepEqual(calls, [['own1',0,channel,true], ['own1',2,channel,true]]);
+
+  controller.serialChannels.select(channel);
+  service.serial = async id => ({session_id:id, channel, offset:0, next_offset:0, data:'', serial_epoch:4, data_base64:''});
+  await assert.rejects(controller.downloadSerial(), /不完整/);
+  service.serial = async id => ({session_id:id, channel, offset:0, next_offset:3, data:'ABC', serial_epoch:4});
+  await assert.rejects(controller.downloadSerial(), /未返回原始串口字节/);
+
+  // A reset that truncates and regrows the capture between pages keeps valid
+  // session, channel and offset receipts, but changes the capture generation.
+  const resetService = fakeService();
+  const resetController = new PublicSessionController({service: resetService});
+  resetController.serialChannels = new SerialChannelState('reset');
+  const resetSession = {session_id:'reset', device_id:'tab5', state:'running', serial_epoch:7,
+    serial_channels:[{channel:'console', transport:'console', bytes:4}]};
+  resetController.serialChannels.update(resetSession);
+  resetService.session = async () => resetSession;
+  resetService.serial = async (id, offset, {channel}) => ({
+    session_id:id, channel, offset, next_offset:offset + 2, data:'AB', serial_epoch: offset ? 8 : 7,
+    data_base64:Buffer.from(offset ? 'CD' : 'AB').toString('base64')});
+  await assert.rejects(resetController.downloadSerial(), /已重置/);
+  // A page without the capture generation cannot be proven consistent either.
+  resetService.serial = async (id, offset, {channel}) => ({
+    session_id:id, channel, offset, next_offset:offset + 2, data:'AB',
+    data_base64:Buffer.from(offset ? 'CD' : 'AB').toString('base64')});
+  await assert.rejects(resetController.downloadSerial(), /已重置/);
+  // Legacy receipts without a capture generation fail closed rather than mixing.
+  resetService.session = async () => ({...resetSession, serial_epoch: undefined});
+  await assert.rejects(resetController.downloadSerial(), /捕获版本/);
+  resetService.session = async () => resetSession;
+  resetService.serial = async (id, offset, {channel}) => ({
+    session_id:id, channel, offset, next_offset:offset + 2, data:'AB', serial_epoch: 7,
+    data_base64:Buffer.from(offset ? 'CD' : 'AB').toString('base64')});
+  const consistent = await resetController.downloadSerial();
+  assert.equal(await consistent.blob.text(), 'ABCD');
+  // A raw download without the documented text receipt is rejected instead of mixed.
+  resetService.serial = async (id, offset, {channel}) => ({
+    session_id:id, channel, offset, next_offset:offset + 2, serial_epoch: 7,
+    data_base64:Buffer.from('AB').toString('base64')});
+  await assert.rejects(resetController.downloadSerial(), /收据不匹配/);
+}
+console.log('SERIAL_SOURCE_OK: source-bound downloads, capture generation fencing, incomplete capture rejection and reversible UTF-8');
+
 // Identity negotiation uses the actual client/controller, not version guesses.
 // These are HTTP host fixtures: no guest or cloud identity is synthesized.
 const identityCapability = {schema_version:1,selectors:['key','mac'],runtimes:['qemu','qemu-wifi'],cloud_default:'persistent-key'};

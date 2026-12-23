@@ -960,7 +960,8 @@ class Handler(SimpleHTTPRequestHandler):
                 offset = int(query.get("offset", ["0"])[0])
                 limit = int(query.get("limit", ["65536"])[0])
                 response = session.serial_read(offset=offset, limit=limit,
-                                               channel=query.get("channel", ["console"])[0])
+                                               channel=query.get("channel", ["console"])[0],
+                                               raw=query.get("raw", ["0"])[0] == "1")
             elif (
                 method == "GET"
                 and len(parts) == 3

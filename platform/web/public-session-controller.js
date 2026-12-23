@@ -1,4 +1,4 @@
-import {SerialChannelState} from './serial-channel-state.js';
+import {SerialChannelState, serialChannelsFor, serialPageBytes} from './serial-channel-state.js';
 import { createUnitPanel } from './unit-panel.js';
 import {validateQemuServoOutputProfile, validateQemuServoState} from './public-qemu-servo.js';
 import {Sha256} from './sha256.js';
@@ -85,7 +85,7 @@ export class PublicSessionController {
     this.generation++; this.current = structuredClone(session); this.owned = owned;
     this.previewClient = previewClient; this.managedStop = stop;
     this.pendingManagedStop = null;
-    this.serialOffset = 0; this.serialChannels = new SerialChannelState(session.session_id); this.serialChannels.update(session); this.frameReady = false; this.frameSequence = 0; this.etag = null;
+    this.serialOffset = 0; this.serialChannels = new SerialChannelState(session.session_id, Infinity); this.serialChannels.update(session); this.frameReady = false; this.frameSequence = 0; this.etag = null;
     this.frameContextKey = null; this.pollAbort = new AbortController();
     const generation = this.generation, id = session.session_id;
     if (this.unitContainer && session.units?.length) {
@@ -134,7 +134,7 @@ export class PublicSessionController {
       // Keep ownership until DELETE succeeds, including a late create whose
       // cancellation cleanup fails. A later stop can retry the same identity.
       this.current = session;
-      this.serialChannels = new SerialChannelState(session.session_id); this.serialChannels.update(session);
+      this.serialChannels = new SerialChannelState(session.session_id, Infinity); this.serialChannels.update(session);
       if (generation !== this.generation || this.disposed || signal?.aborted) {
         await this.stopOwnedSession(session);
         throw abortError();
@@ -205,13 +205,46 @@ export class PublicSessionController {
     const view = this.serialChannels.select(channel);
     this.serialOffset = view.bytes;
     this.onSerialView(view);
+    clearTimeout(this.timer);
+    void this.poll(this.generation, this.current.session_id);
   }
 
-  async poll(generation, id) {
+  async downloadSerial() {
+    const {sessionId, channel} = this.serialChannels;
+    const options = () => ({cache: 'no-store', signal: AbortSignal.timeout(30000)});
+    const session = await this.service.session(sessionId, options());
+    if (session.session_id !== sessionId) throw new Error('串口会话身份不匹配。');
+    const size = serialChannelsFor(session).find(item => item.channel === channel)?.bytes;
+    if (!Number.isSafeInteger(size) || size <= 0) throw new Error('当前通道没有可下载的串口日志。');
+    const epoch = session.serial_epoch;
+    if (!Number.isSafeInteger(epoch) || epoch < 0)
+      throw new Error('服务未提供有效的串口捕获版本，无法保证下载一致，已中止下载。');
+
+    // Snapshot the byte count before paging so a live writer cannot extend the
+    // download indefinitely. Polling may be on a different page or source.
+    // A capture reset truncates and regrows the log with valid-looking offsets,
+    // so every page must also belong to the same capture generation.
+    const chunks = [];
+    for (let offset = 0; offset < size;) {
+      const page = await this.service.serial(sessionId, offset, {...options(), channel, raw: true});
+      if (page.session_id !== sessionId || page.channel !== channel || !Number.isSafeInteger(page.next_offset)
+        || typeof page.data !== 'string')
+        throw new Error('串口通道收据不匹配。');
+      if (page.serial_epoch !== epoch)
+        throw new Error('串口捕获在下载期间已重置，已中止下载，请重试。');
+      const raw = serialPageBytes(page, offset);
+      if (!raw.length) throw new Error(`串口日志不完整（仅取得 ${offset} / ${size} B）。`);
+      chunks.push(raw.subarray(0, size - offset));
+      offset = page.next_offset;
+    }
+    return {channel, blob: new Blob(chunks, {type: 'application/octet-stream'})};
+  }
+
+  async poll(generation, id, canRetryTerminalSerial = true) {
     if (!this.matches(generation, id) || this.metadataFlight?.generation === generation) return;
     const flight = this.metadataFlight = {generation};
     const signal = this.pollAbort.signal;
-    let serialRequest = null;
+    let serialRequest = null, readAgain = false, retryTerminalSerial = false;
     try {
       const session = await this.service.session(id, {signal});
       if (!this.matches(generation, id)) return;
@@ -227,19 +260,35 @@ export class PublicSessionController {
       this.onSerialView(this.serialChannels.view());
       const request = serialRequest = this.serialChannels.request();
       if (!request) return;
-      const serial = await this.service.serial(id, request.offset, {signal, channel: request.channel});
+      const serial = await this.service.serial(id, request.offset, {signal, channel: request.channel, raw: true});
       if (!this.matches(generation, id)) return;
-      const accepted = this.serialChannels.accept(request, serial);
-      if (!accepted) return;
+      const size = this.serialChannels.channels.find(item => item.channel === request.channel)?.bytes;
+      const accepted = this.serialChannels.accept(request, serial, {
+        final: !ACTIVE.has(session.state) && serial.next_offset >= size,
+      });
+      if (!accepted) {
+        readAgain = request.epoch !== this.serialChannels.epoch;
+        return;
+      }
+      readAgain = accepted.reset || (serial.next_offset > request.offset && serial.next_offset < size);
       this.serialOffset = accepted.bytes;
       if (accepted.reset) this.onSerial('\n[串口已重置]\n');
       if (accepted.data) this.onSerial(accepted.data);
       this.onSerialView(accepted);
     } catch (error) {
-      if (this.matches(generation, id) && (!serialRequest || this.serialChannels.matches(serialRequest)) && error.name !== 'AbortError') this.onError(error);
+      if (this.matches(generation, id)) {
+        readAgain = !!serialRequest && serialRequest.epoch !== this.serialChannels.epoch;
+        // A terminal snapshot stops normal polling. Give an interrupted final
+        // serial read one delayed retry, including a transient network abort.
+        retryTerminalSerial = !!serialRequest && !signal.aborted && canRetryTerminalSerial
+          && !readAgain && !ACTIVE.has(this.current.state);
+        if (!readAgain && !retryTerminalSerial && error.name !== 'AbortError') this.onError(error);
+      }
     } finally {
       if (this.metadataFlight === flight) this.metadataFlight = null;
-      if (this.matches(generation, id) && ACTIVE.has(this.current.state)) this.timer = setTimeout(() => void this.poll(generation, id), this.pollIntervalMs);
+      if (this.matches(generation, id) && (readAgain || retryTerminalSerial || ACTIVE.has(this.current.state))) {
+        this.timer = setTimeout(() => void this.poll(generation, id, !retryTerminalSerial), readAgain ? 0 : this.pollIntervalMs);
+      }
     }
   }
 
