@@ -16,7 +16,7 @@ const option = (name, fallback) => args.includes(name) ? args[args.indexOf(name)
 export function observatoryAcceptancePlan() {
   return {
     kind: 'local-observatory-acceptance-plan', status: 'NOT RUN',
-    execute: 'node platform/tests/test_observatory_browser.mjs --execute --service <owned-loopback-service> --token-file <private-file> --out <new-.work-directory>',
+    execute: 'node platform/tests/test_observatory_browser.mjs --execute --service <owned-loopback-service> --token-file <private-file> --session-admin-token-file <private-admin-file> --out <new-.work-directory>',
     real_guest_scope: ['Mixed and repeated models, same-session screen/Unit/serial observations',
       'Black-screen short task, stop and purge between observer refreshes',
       'Automatic overview/group/device tour and serial presentation without user input',
@@ -27,7 +27,8 @@ export function observatoryAcceptancePlan() {
 }
 
 export function validateOptions(options) {
-  assert.ok(options.service && options.token_file && options.out, 'Explicit service, token file and output directory required');
+  assert.ok(options.service && options.token_file && options.admin_token_file && options.out,
+    'Explicit service, control and administrator token files, and output directory required');
   const service = new URL(options.service);
   assert.ok(service.protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(service.hostname)
     && service.port && !['8787', '8830'].includes(service.port) && service.pathname === '/'
@@ -64,7 +65,9 @@ function fixtureSource(nonce, {black = false, relay = false, pins} = {}) {
 export async function execute(options) {
   const {service, output} = validateOptions(options), origin = service.origin;
   const token = (await readFile(resolve(options.token_file), 'utf8')).trim();
-  assert.ok(token.length >= 32, 'Use a dedicated private control token');
+  const adminToken = (await readFile(resolve(options.admin_token_file), 'utf8')).trim();
+  assert.ok(token.length >= 32 && adminToken.length >= 32 && token !== adminToken,
+    'Use distinct private control and administrator credentials');
   await mkdir(output, {recursive: false});
   const python = options.python || process.env.M5_PYTHON || 'python3';
   const report = {kind: 'local-observatory-acceptance', status: 'FAIL', started_at: new Date().toISOString(),
@@ -101,7 +104,7 @@ export async function execute(options) {
 
   async function api(path, {method = 'GET', body, binary = false, allowError = false, timeout = 30000} = {}) {
     const response = await fetch(origin + '/api/v1/' + path, {method,
-      headers: {Authorization: `Bearer ${token}`, ...(body === undefined ? {} : {'Content-Type': 'application/json'})},
+      headers: {Authorization: `Bearer ${path.startsWith('observatory/') ? adminToken : token}`, ...(body === undefined ? {} : {'Content-Type': 'application/json'})},
       ...(body === undefined ? {} : {body: JSON.stringify(body)}), signal: AbortSignal.timeout(timeout)});
     const bytes = Buffer.from(await response.arrayBuffer());
     report.http.push({path, method, status: response.status, bytes: bytes.length, sha256: sha(bytes)});
@@ -251,6 +254,12 @@ export async function execute(options) {
     });
     const document = await page.goto(origin + '/observatory', {waitUntil: 'domcontentloaded'});
     assert.ok(document.ok());
+    const auth = page.locator('#observatoryAuth');
+    await auth.waitFor({state: 'visible'});
+    await auth.locator('input').fill(adminToken);
+    await auth.locator('button').click();
+    await auth.waitFor({state: 'hidden'});
+    check('administrator-credential-sign-in-restores-observation', await page.evaluate(() => globalThis.__observatoryProbe.store.connected));
     await page.waitForFunction(() => !!globalThis.__observatoryProbe?.scene, undefined, {timeout: 60000});
     await until(() => page.locator(`[data-session-id="${initial.session_id}"]`).count(), n => n > 0);
     check('external-mixed-and-repeated-sessions-discovered', await page.locator('[data-session-id]').count() >= 4);
@@ -378,7 +387,10 @@ export async function execute(options) {
 
     // Separate synthetic data is used only to stress display/layout behavior.
     const fixtureContext = await browser.newContext({viewport: {width: 1920, height: 1080}});
-    await fixtureContext.addInitScript(value => sessionStorage.setItem('m5-service-token', value), token);
+    await fixtureContext.addInitScript(({control, admin}) => {
+      sessionStorage.setItem('m5-service-token', control);
+      sessionStorage.setItem('m5-observatory-admin-token', admin);
+    }, {control: token, admin: adminToken});
     pressurePage = await fixtureContext.newPage();
     const logical = Array.from({length: 64}, (_, i) => ({...initial,
       session_id: (i + 1).toString(16).padStart(32, '0'), device_id: i < 40 ? 'cores3' : 'atoms3r',
@@ -476,6 +488,7 @@ export async function execute(options) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (!args.includes('--execute')) console.log(JSON.stringify(observatoryAcceptancePlan(), null, 2));
-  else await execute({service: option('--service'), token_file: option('--token-file'), out: option('--out'),
+  else await execute({service: option('--service'), token_file: option('--token-file'),
+    admin_token_file: option('--session-admin-token-file'), out: option('--out'),
     python: option('--python'), chrome: option('--chrome')});
 }

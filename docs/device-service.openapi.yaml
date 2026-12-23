@@ -1,10 +1,22 @@
 openapi: 3.1.0
 info:
   title: M5Stack Device Service API
-  version: 1.106.0
+  version: 1.107.0
   description: >
     Leased, on-demand esp32sim device service. Each new session uses an isolated
-    firmware copy. Retained history can contain QEMU or esp-emu sessions from
+    firmware copy. With Bearer authentication, the credential used at creation
+    owns the lease and retained history through credential rotation and service
+    restart. Ordinary session and radio-pair list, read and lifecycle operations
+    enforce that ownership before inspecting the session or request inputs.
+    Missing or invalid credentials return 401. Duplicate Authorization headers
+    return 400 ambiguous_authorization. Inaccessible session and pair IDs
+    return the same 404 as missing IDs. A Preview created with a control Bearer
+    binds its managed session to that creating Bearer; the Workbench continues
+    to use ordinary session routes alongside /previews for Preview work. A
+    configured session administrator can inspect and manage leases across
+    owners, subject to runtime ACL, Preview management and retention
+    restrictions. Without control authentication, only
+    ownerless sessions are shared. Retained history can contain QEMU or esp-emu sessions from
     older versions. The local worker persists heartbeat, lease, drain and
     restart-classification state under an exclusive state-directory lock. A
     persistent directory records remote-worker identity, generation,
@@ -72,6 +84,7 @@ security:
 paths:
   /observatory/snapshot:
     get:
+      security: [{sessionAdminAuth: []}, {}]
       summary: Read the local device observatory snapshot
       description: >
         Read-only local-service metadata. Session projections and journal cursor
@@ -80,6 +93,8 @@ paths:
         Lifecycle metadata survives session purge; guest contents do not.
         A degraded index never blocks guest stop or purge.
       responses:
+        '403':
+          $ref: '#/components/responses/Error'
         '200':
           description: Active/recent metadata, journal position and availability
           content:
@@ -90,6 +105,7 @@ paths:
           $ref: '#/components/responses/Error'
   /observatory/events:
     get:
+      security: [{sessionAdminAuth: []}, {}]
       summary: Read ordered local-device lifecycle changes
       description: >
         Each row is a complete allowlisted metadata projection, never guest
@@ -108,6 +124,8 @@ paths:
           in: query
           schema: {type: integer, minimum: 1, maximum: 500, default: 200}
       responses:
+        '403':
+          $ref: '#/components/responses/Error'
         '200':
           description: Ordered event page or explicit resynchronization request
           content:
@@ -121,7 +139,7 @@ paths:
   /previews:
     post:
       summary: Allocate a stable same-guest UIFlow Preview
-      description: Configured current/rotation tokens always require verified Bearer auth. Without tokens, only a loopback-bound listener and peer with a strict matching loopback Host and same-origin browser context (or local CLI) are allowed; other tokenless contexts return 503. The shared principal is local-control; no tenant isolation or body owner is accepted. Persists allocation intent before creating a visible managed session. TTL 30–3600 seconds. Creation retries do not allocate a second guest.
+      description: Configured current/rotation tokens always require verified Bearer auth. Without tokens, only a loopback-bound listener and peer with a strict matching loopback Host and same-origin browser context (or local CLI) are allowed; other tokenless contexts return 503. The shared Preview ledger principal is local-control; no tenant isolation or body owner is accepted. A Preview-created managed session is owned by the creating control Bearer (or ownerless on a tokenless service) on ordinary session routes. Persists allocation intent before creating a visible managed session. TTL 30–3600 seconds. Creation retries do not allocate a second guest.
       security:
         - bearerAuth: []
         - {}
@@ -166,7 +184,7 @@ paths:
         description: One header only. Same scoped key and request returns the original receipt, even after state changes; different content returns 409.
     get:
       summary: List retained Previews
-      description: 'Configured current/rotation tokens always require verified Bearer auth. Without tokens, only a loopback-bound listener and peer with a strict matching loopback Host and same-origin browser context (or local CLI) are allowed; other tokenless contexts return 503. The shared principal is local-control; no tenant isolation or body owner is accepted. '
+      description: 'Configured current/rotation tokens always require verified Bearer auth. Without tokens, only a loopback-bound listener and peer with a strict matching loopback Host and same-origin browser context (or local CLI) are allowed; other tokenless contexts return 503. The shared Preview ledger principal is local-control; no tenant isolation or body owner is accepted. A Preview-created managed session is owned by the creating control Bearer (or ownerless on a tokenless service) on ordinary session routes. '
       security:
         - bearerAuth: []
         - {}
@@ -214,7 +232,7 @@ paths:
         pattern: ^[0-9a-f]{32}$
     get:
       summary: Poll a Preview
-      description: Configured current/rotation tokens always require verified Bearer auth. Without tokens, only a loopback-bound listener and peer with a strict matching loopback Host and same-origin browser context (or local CLI) are allowed; other tokenless contexts return 503. The shared principal is local-control; no tenant isolation or body owner is accepted. The current generation is required for the next Run submission.
+      description: Configured current/rotation tokens always require verified Bearer auth. Without tokens, only a loopback-bound listener and peer with a strict matching loopback Host and same-origin browser context (or local CLI) are allowed; other tokenless contexts return 503. The shared Preview ledger principal is local-control; no tenant isolation or body owner is accepted. A Preview-created managed session is owned by the creating control Bearer (or ownerless on a tokenless service) on ordinary session routes. The current generation is required for the next Run submission.
       security:
         - bearerAuth: []
         - {}
@@ -251,7 +269,7 @@ paths:
         pattern: ^[0-9a-f]{32}$
     post:
       summary: Queue an immutable checkpoint Run
-      description: Configured current/rotation tokens always require verified Bearer auth. Without tokens, only a loopback-bound listener and peer with a strict matching loopback Host and same-origin browser context (or local CLI) are allowed; other tokenless contexts return 503. The shared principal is local-control; no tenant isolation or body owner is accepted. Persists reserved execution identity before UART transfer. One UART owner and latest pending intent per Preview. Queued runs may be superseded; cancellation during transmission cannot guarantee no transient START. Known host package errors do not interrupt the old Run.
+      description: Configured current/rotation tokens always require verified Bearer auth. Without tokens, only a loopback-bound listener and peer with a strict matching loopback Host and same-origin browser context (or local CLI) are allowed; other tokenless contexts return 503. The shared Preview ledger principal is local-control; no tenant isolation or body owner is accepted. A Preview-created managed session is owned by the creating control Bearer (or ownerless on a tokenless service) on ordinary session routes. Persists reserved execution identity before UART transfer. One UART owner and latest pending intent per Preview. Queued runs may be superseded; cancellation during transmission cannot guarantee no transient START. Known host package errors do not interrupt the old Run.
       security:
         - bearerAuth: []
         - {}
@@ -310,7 +328,7 @@ paths:
         pattern: ^[0-9a-f]{32}$
     get:
       summary: Poll a Run
-      description: Configured current/rotation tokens always require verified Bearer auth. Without tokens, only a loopback-bound listener and peer with a strict matching loopback Host and same-origin browser context (or local CLI) are allowed; other tokenless contexts return 503. The shared principal is local-control; no tenant isolation or body owner is accepted. START is not application readiness. Cancelling remains unconfirmed until a fresh raw prompt is observed; no automatic replay of unknown execution.
+      description: Configured current/rotation tokens always require verified Bearer auth. Without tokens, only a loopback-bound listener and peer with a strict matching loopback Host and same-origin browser context (or local CLI) are allowed; other tokenless contexts return 503. The shared Preview ledger principal is local-control; no tenant isolation or body owner is accepted. A Preview-created managed session is owned by the creating control Bearer (or ownerless on a tokenless service) on ordinary session routes. START is not application readiness. Cancelling remains unconfirmed until a fresh raw prompt is observed; no automatic replay of unknown execution.
       security:
         - bearerAuth: []
         - {}
@@ -353,7 +371,7 @@ paths:
         pattern: ^[0-9a-f]{32}$
     post:
       summary: Request cancellation without stopping the VM
-      description: Configured current/rotation tokens always require verified Bearer auth. Without tokens, only a loopback-bound listener and peer with a strict matching loopback Host and same-origin browser context (or local CLI) are allowed; other tokenless contexts return 503. The shared principal is local-control; no tenant isolation or body owner is accepted. Untouched queued work needs no interrupt. Otherwise wait for interrupt_ack=confirmed. Explicit retry may request a fresh prompt; native modules, IRQ, timers and threads are not fully reset.
+      description: Configured current/rotation tokens always require verified Bearer auth. Without tokens, only a loopback-bound listener and peer with a strict matching loopback Host and same-origin browser context (or local CLI) are allowed; other tokenless contexts return 503. The shared Preview ledger principal is local-control; no tenant isolation or body owner is accepted. A Preview-created managed session is owned by the creating control Bearer (or ownerless on a tokenless service) on ordinary session routes. Untouched queued work needs no interrupt. Otherwise wait for interrupt_ack=confirmed. Explicit retry may request a fresh prompt; native modules, IRQ, timers and threads are not fully reset.
       security:
         - bearerAuth: []
         - {}
@@ -396,7 +414,7 @@ paths:
         pattern: ^[0-9a-f]{32}$
     post:
       summary: Renew Preview and managed session lease
-      description: 'Configured current/rotation tokens always require verified Bearer auth. Without tokens, only a loopback-bound listener and peer with a strict matching loopback Host and same-origin browser context (or local CLI) are allowed; other tokenless contexts return 503. The shared principal is local-control; no tenant isolation or body owner is accepted. '
+      description: 'Configured current/rotation tokens always require verified Bearer auth. Without tokens, only a loopback-bound listener and peer with a strict matching loopback Host and same-origin browser context (or local CLI) are allowed; other tokenless contexts return 503. The shared Preview ledger principal is local-control; no tenant isolation or body owner is accepted. A Preview-created managed session is owned by the creating control Bearer (or ownerless on a tokenless service) on ordinary session routes. '
       security:
         - bearerAuth: []
         - {}
@@ -439,7 +457,7 @@ paths:
         pattern: ^[0-9a-f]{32}$
     post:
       summary: Capture evidence and stop the managed guest
-      description: Configured current/rotation tokens always require verified Bearer auth. Without tokens, only a loopback-bound listener and peer with a strict matching loopback Host and same-origin browser context (or local CLI) are allowed; other tokenless contexts return 503. The shared principal is local-control; no tenant isolation or body owner is accepted. Drains input and captures before-close.zip before stop(purge=0). Evidence/release failures remain explicit; cleanup still stops the VM, releases mutable Flash and preserves history. Poll for closed.
+      description: Configured current/rotation tokens always require verified Bearer auth. Without tokens, only a loopback-bound listener and peer with a strict matching loopback Host and same-origin browser context (or local CLI) are allowed; other tokenless contexts return 503. The shared Preview ledger principal is local-control; no tenant isolation or body owner is accepted. A Preview-created managed session is owned by the creating control Bearer (or ownerless on a tokenless service) on ordinary session routes. Drains input and captures before-close.zip before stop(purge=0). Evidence/release failures remain explicit; cleanup still stops the VM, releases mutable Flash and preserves history. Poll for closed.
       security:
         - bearerAuth: []
         - {}
@@ -482,7 +500,7 @@ paths:
         pattern: ^[0-9a-f]{32}$
     post:
       summary: Apply host or Unit input to the expected running Run
-      description: Configured current/rotation tokens always require verified Bearer auth. Without tokens, only a loopback-bound listener and peer with a strict matching loopback Host and same-origin browser context (or local CLI) are allowed; other tokenless contexts return 503. The shared principal is local-control; no tenant isolation or body owner is accepted. A permit drains before switching programs; momentary inputs are released before replacement. If a transition begins while the operation is in flight, 409 may indicate effect_possible=true. Input and framebuffer are separate samples.
+      description: Configured current/rotation tokens always require verified Bearer auth. Without tokens, only a loopback-bound listener and peer with a strict matching loopback Host and same-origin browser context (or local CLI) are allowed; other tokenless contexts return 503. The shared Preview ledger principal is local-control; no tenant isolation or body owner is accepted. A Preview-created managed session is owned by the creating control Bearer (or ownerless on a tokenless service) on ordinary session routes. A permit drains before switching programs; momentary inputs are released before replacement. If a transition begins while the operation is in flight, 409 may indicate effect_possible=true. Input and framebuffer are separate samples.
       security:
         - bearerAuth: []
         - {}
@@ -533,7 +551,7 @@ paths:
         pattern: ^[0-9a-f]{32}$
     get:
       summary: Capture a frame fenced to Run identity
-      description: Configured current/rotation tokens always require verified Bearer auth. Without tokens, only a loopback-bound listener and peer with a strict matching loopback Host and same-origin browser context (or local CLI) are allowed; other tokenless contexts return 503. The shared principal is local-control; no tenant isolation or body owner is accepted. Checks execution/revision before and after capture. A switch during capture returns 409; a historical Run without a retained sample returns 410. ETag includes Preview, Run, revision and PNG hash.
+      description: Configured current/rotation tokens always require verified Bearer auth. Without tokens, only a loopback-bound listener and peer with a strict matching loopback Host and same-origin browser context (or local CLI) are allowed; other tokenless contexts return 503. The shared Preview ledger principal is local-control; no tenant isolation or body owner is accepted. A Preview-created managed session is owned by the creating control Bearer (or ownerless on a tokenless service) on ordinary session routes. Checks execution/revision before and after capture. A switch during capture returns 409; a historical Run without a retained sample returns 410. ETag includes Preview, Run, revision and PNG hash.
       security:
         - bearerAuth: []
         - {}
@@ -716,10 +734,13 @@ paths:
           $ref: "#/components/responses/Error"
   /sessions/{session_id}/program:
     get:
+      security: [{bearerAuth: []}, {sessionAdminAuth: []}, {}]
       summary: Observe the latest same-guest MicroPython execution
       parameters:
         - $ref: "#/components/parameters/SessionId"
       responses:
+        '401':
+          $ref: '#/components/responses/Error'
         "200":
           description: Latest execution identity and observed state; null program before first submission
           content:
@@ -731,6 +752,7 @@ paths:
         "403":
           $ref: "#/components/responses/Error"
     post:
+      security: [{bearerAuth: []}, {sessionAdminAuth: []}, {}]
       summary: Interrupt and run source in the existing UIFlow2 guest without flashing or resetting
       description: >
         Requires a running session created with program_transport=uart-repl
@@ -772,6 +794,8 @@ paths:
             schema:
               $ref: "#/components/schemas/RunProgramRequest"
       responses:
+        '401':
+          $ref: '#/components/responses/Error'
         "200":
           description: Guest execution marker observed; program state can be running, completed or failed
           content:
@@ -845,10 +869,13 @@ paths:
           $ref: "#/components/responses/Error"
   /sessions/{session_id}/units:
     get:
+      security: [{bearerAuth: []}, {sessionAdminAuth: []}, {}]
       summary: Read Unit properties from the attached guest controllers
       parameters:
         - $ref: "#/components/parameters/SessionId"
       responses:
+        '401':
+          $ref: '#/components/responses/Error'
         "200":
           description: Live QOM values or explicitly marked persisted terminal state, with session-frozen definitions, contract_hashes and contract_status. Unrecorded or invalid legacy contracts retain old values but disable writes; individual read failures remain unavailable
           content:
@@ -860,6 +887,7 @@ paths:
           $ref: "#/components/responses/Error"
   /sessions/{session_id}/unit-input:
     post:
+      security: [{bearerAuth: []}, {sessionAdminAuth: []}, {}]
       summary: Change an attached Unit physical input through QOM
       description: >
         Accepting an input is not proof that firmware consumed it. Output-only
@@ -890,6 +918,8 @@ paths:
                   type: object
                   additionalProperties: true
       responses:
+        '401':
+          $ref: '#/components/responses/Error'
         "200":
           description: Controller state read back after the physical input update
           content:
@@ -1010,8 +1040,12 @@ paths:
                 $ref: "#/components/schemas/Capacity"
   /worker:
     get:
+      security: [{bearerAuth: []}, {sessionAdminAuth: []}, {}]
       summary: Read the local worker lifecycle state
+      description: Control Bearers receive readiness and counts. Active lease IDs, abandoned leases and recent results require administrator access when authentication is configured.
       responses:
+        '401':
+          $ref: '#/components/responses/Error'
         "200":
           description: Worker identity, generation, heartbeat and lease state
           content:
@@ -1022,8 +1056,13 @@ paths:
           $ref: "#/components/responses/Error"
   /worker/drain:
     post:
+      security: [{sessionAdminAuth: []}, {}]
       summary: Stop admitting new leases and drain active leases
       responses:
+        '403':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
         "200":
           description: Worker and currently active session leases
           content:
@@ -1043,8 +1082,13 @@ paths:
           $ref: "#/components/responses/Error"
   /worker/resume:
     post:
+      security: [{sessionAdminAuth: []}, {}]
       summary: Resume lease admission for a drained worker
       responses:
+        '403':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
         "200":
           description: Worker resumed
           content:
@@ -1374,8 +1418,13 @@ paths:
           $ref: "#/components/responses/Error"
   /storage:
     get:
+      security: [{sessionAdminAuth: []}, {}]
       summary: Read retained-session, cache and disk usage
       responses:
+        '403':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
         "200":
           description: Storage inventory and active retention policy
           content:
@@ -1385,6 +1434,7 @@ paths:
                 additionalProperties: true
   /storage/prune:
     post:
+      security: [{sessionAdminAuth: []}, {}]
       summary: Apply retention and optionally garbage-collect unreferenced caches
       parameters:
         - name: include_cache
@@ -1393,6 +1443,10 @@ paths:
             type: boolean
             default: true
       responses:
+        '403':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
         "200":
           description: Prune result
           content:
@@ -1988,8 +2042,11 @@ paths:
         required: true
         schema: {type: string, pattern: "^[0-9a-f]{32}$"}
     get:
+      security: [{bearerAuth: []}, {sessionAdminAuth: []}, {}]
       summary: Read both session states for a radio pair
       responses:
+        '401':
+          $ref: '#/components/responses/Error'
         "200":
           description: Paired lease state
           content:
@@ -1999,8 +2056,11 @@ paths:
         "404":
           $ref: "#/components/responses/Error"
     delete:
+      security: [{bearerAuth: []}, {sessionAdminAuth: []}, {}]
       summary: Stop both members and retain session evidence
       responses:
+        '401':
+          $ref: '#/components/responses/Error'
         "200":
           description: Paired lease state after requesting teardown
           content:
@@ -2011,6 +2071,7 @@ paths:
           $ref: "#/components/responses/Error"
   /radio-pairs/{pair_id}/evidence:
     get:
+      security: [{bearerAuth: []}, {sessionAdminAuth: []}, {}]
       summary: Download evidence from both radio pair members
       parameters:
         - name: pair_id
@@ -2018,6 +2079,8 @@ paths:
           required: true
           schema: {type: string, pattern: "^[0-9a-f]{32}$"}
       responses:
+        '401':
+          $ref: '#/components/responses/Error'
         "200":
           description: ZIP with pair.json, both member archives and the available Cooja timing trace
           content:
@@ -2029,7 +2092,8 @@ paths:
           $ref: "#/components/responses/Error"
   /sessions:
     get:
-      summary: List leases and retained session history
+      security: [{bearerAuth: []}, {sessionAdminAuth: []}, {}]
+      summary: List owned leases and retained session history
       parameters:
         - name: include_stopped
           in: query
@@ -2039,6 +2103,8 @@ paths:
             enum: ["0", "1"]
             default: "1"
       responses:
+        '401':
+          $ref: '#/components/responses/Error'
         "200":
           description: Session list
           content:
@@ -2071,7 +2137,15 @@ paths:
               schema:
                 $ref: "#/components/schemas/Session"
         "409":
-          description: Session admission denied, idempotency conflict or review-v1 create already sealed.
+          description: Session admission denied, idempotency conflict, binding unavailable or create already sealed.
+        "503":
+          description: >
+            Service unavailable. Control callers receiving worker_not_accepting
+            see the same worker status projection as on GET /worker.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "410":
           description: review-v1 create key expired.
         "422":
@@ -2081,7 +2155,8 @@ paths:
         "429":
           $ref: "#/components/responses/Error"
     delete:
-      summary: Clear stopped or failed session history
+      security: [{bearerAuth: []}, {sessionAdminAuth: []}, {}]
+      summary: Clear owned stopped or failed session history
       parameters:
         - name: state
           in: query
@@ -2100,6 +2175,8 @@ paths:
             type: boolean
             default: false
       responses:
+        '401':
+          $ref: '#/components/responses/Error'
         "200":
           description: Clear result
           content:
@@ -2169,8 +2246,11 @@ paths:
         Resolve the exact attempt and persist a seal under the session allocation
         lock. The Reviewer request shape requires configured Bearer control
         authentication. With a configured control bearer, workbench requests
-        also require a valid bearer. A valid current bearer can read terminal
-        receipts, and only the owning bearer can receive a live session ID.
+        also require a valid bearer. A valid control bearer can read workbench
+        terminal receipts. Only the owning bearer can receive the session ID
+        for a bound Reviewer or workbench attempt. A pre-ownership Workbench
+        binding on an authenticated service returns pending while the lease may
+        be active, then released when confirmed, with a null session ID.
         Without a configured control bearer, the private workbench key is the
         per-attempt capability. The terminal_only option still limits its use.
         This operation never creates or stops a session. A retained record can
@@ -2250,7 +2330,7 @@ paths:
           $ref: "#/components/responses/Error"
           description: The configured control bearer is missing or invalid.
         "409":
-          description: Service instance, key identity or canonical request hash conflicts.
+          description: Service instance, key identity or canonical request hash conflicts, or the Reviewer binding is unavailable to this caller.
         "410":
           description: Reviewer only. The review-v1 key has expired and has no retained create record.
         "503":
@@ -2258,10 +2338,13 @@ paths:
           description: Recovery unavailable, or Reviewer recovery requested without configured Bearer control authentication.
   /sessions/{session_id}:
     get:
+      security: [{bearerAuth: []}, {sessionAdminAuth: []}, {}]
       summary: Read session state
       parameters:
         - $ref: "#/components/parameters/SessionId"
       responses:
+        '401':
+          $ref: '#/components/responses/Error'
         "200":
           description: Session state
           content:
@@ -2271,6 +2354,7 @@ paths:
         "404":
           $ref: "#/components/responses/Error"
     delete:
+      security: [{bearerAuth: []}, {sessionAdminAuth: []}, {}]
       summary: Stop a session
       parameters:
         - $ref: "#/components/parameters/SessionId"
@@ -2286,6 +2370,47 @@ paths:
             type: boolean
             default: false
       responses:
+        '404':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        "409":
+          description: Preview management handle required or purge blocked by Preview retention.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "200":
+          description: Stopped session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+  /sessions/{session_id}/stop:
+    post:
+      security: [{bearerAuth: []}, {sessionAdminAuth: []}, {}]
+      summary: Stop a session
+      parameters:
+        - $ref: "#/components/parameters/SessionId"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                purge: {type: boolean, default: false}
+                retain_flash: {type: boolean, default: false}
+      responses:
+        '404':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        "409":
+          description: Preview management handle required or purge blocked by Preview retention.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "200":
           description: Stopped session
           content:
@@ -2294,10 +2419,15 @@ paths:
                 $ref: "#/components/schemas/Session"
   /sessions/{session_id}/events:
     get:
+      security: [{bearerAuth: []}, {sessionAdminAuth: []}, {}]
       summary: Read session lifecycle events
       parameters:
         - $ref: "#/components/parameters/SessionId"
       responses:
+        '404':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
         "200":
           description: >-
             Session events. Supported native STA sessions include tcp_egress
@@ -2327,10 +2457,15 @@ paths:
                       additionalProperties: true
   /sessions/{session_id}/network:
     get:
+      security: [{bearerAuth: []}, {sessionAdminAuth: []}, {}]
       summary: Read machine-readable radio evidence for one session
       parameters:
         - $ref: "#/components/parameters/SessionId"
       responses:
+        '404':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
         "200":
           description: >
             Native station configuration or observed Wi-Fi/BLE evidence.
@@ -2346,9 +2481,11 @@ paths:
           $ref: "#/components/responses/Error"
   /sessions/{session_id}/uiflow-push-download:
     post:
+      security: [{bearerAuth: []}, {sessionAdminAuth: []}]
       summary: Set consent for UIFlow push downloads in one running session
       description: >-
         Requires the Bearer token used to create the session and input.write.
+        Another control Bearer receives 404. The administrator receives 403.
         The running native session must have an active official-image measured
         cloud grant. Every session starts off. When enabled, the exact OSS
         download host receives pinned IPv4 DNS and matching TLS SNI admission.
@@ -2370,6 +2507,8 @@ paths:
                 enabled:
                   type: boolean
       responses:
+        '404':
+          $ref: '#/components/responses/Error'
         "200":
           description: Confirmed live download state
           content:
@@ -2406,6 +2545,7 @@ paths:
           $ref: "#/components/responses/Error"
   /sessions/{session_id}/network-fault:
     post:
+      security: [{bearerAuth: []}, {sessionAdminAuth: []}, {}]
       summary: Remove or restore a QEMU link/radio for reconnect tests
       parameters:
         - $ref: "#/components/parameters/SessionId"
@@ -2430,6 +2570,10 @@ paths:
                     WiFi model's radio-enabled QOM property so beacons and
                     management replies stop.
       responses:
+        '404':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
         "200":
           description: Link state changed
           content:
@@ -2441,10 +2585,15 @@ paths:
           $ref: "#/components/responses/Error"
   /sessions/{session_id}/device-state:
     get:
+      security: [{bearerAuth: []}, {sessionAdminAuth: []}, {}]
       summary: Read normalized device runtime state
       parameters:
         - $ref: "#/components/parameters/SessionId"
       responses:
+        '404':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
         "200":
           description: >-
             Live or persisted device component state. esp32sim installations
@@ -2492,6 +2641,7 @@ paths:
                     additionalProperties: true
   /sessions/{session_id}/evidence:
     get:
+      security: [{bearerAuth: []}, {sessionAdminAuth: []}, {}]
       summary: Download an evidence ZIP
       parameters:
         - $ref: "#/components/parameters/SessionId"
@@ -2518,6 +2668,10 @@ paths:
           in: query
           schema: {type: string, pattern: '^[0-9a-f]{64}$'}
       responses:
+        '404':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
         "200":
           description: >-
             Evidence ZIP. An exact Tab5 audio selection requires audio.read and
@@ -2546,6 +2700,7 @@ paths:
           $ref: "#/components/responses/Error"
   /sessions/{session_id}/qom/list:
     get:
+      security: [{bearerAuth: []}, {sessionAdminAuth: []}, {}]
       summary: List QOM properties at a path
       parameters:
         - $ref: "#/components/parameters/SessionId"
@@ -2555,6 +2710,10 @@ paths:
             type: string
             default: /machine
       responses:
+        '404':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
         "200":
           description: QOM property list
           content:
@@ -2564,6 +2723,7 @@ paths:
                 additionalProperties: true
   /sessions/{session_id}/qom-snapshot:
     post:
+      security: [{bearerAuth: []}, {sessionAdminAuth: []}, {}]
       summary: Store a recursive QOM snapshot
       description: >
         On esp32sim with state-snapshot support, samples modeled paths under
@@ -2591,6 +2751,10 @@ paths:
                   type: integer
                   default: 500
       responses:
+        '404':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
         "200":
           description: QOM snapshot
           content:
@@ -2600,6 +2764,7 @@ paths:
                 additionalProperties: true
   /sessions/{session_id}/qom/diff:
     get:
+      security: [{bearerAuth: []}, {sessionAdminAuth: []}, {}]
       summary: Diff two stored QOM snapshots
       parameters:
         - $ref: "#/components/parameters/SessionId"
@@ -2614,6 +2779,10 @@ paths:
           schema:
             type: string
       responses:
+        '404':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
         "200":
           description: QOM snapshot diff
           content:
@@ -2623,6 +2792,7 @@ paths:
                 additionalProperties: true
   /sessions/{session_id}/storage/sd:
     get:
+      security: [{bearerAuth: []}, {sessionAdminAuth: []}, {}]
       summary: Inventory a stopped session's retained SD media
       description: >-
         Requires storage.read when a runtime ACL is active. Returns bounded
@@ -2630,6 +2800,8 @@ paths:
       parameters:
         - $ref: "#/components/parameters/SessionId"
       responses:
+        '401':
+          $ref: '#/components/responses/Error'
         "200":
           description: Retained SD identity and filesystem inventory
           content:
@@ -2660,6 +2832,7 @@ paths:
           $ref: "#/components/responses/Error"
   /sessions/{session_id}/storage/sd/write-stamp:
     get:
+      security: [{bearerAuth: []}, {sessionAdminAuth: []}, {}]
       summary: Sample the write stamp of an attached native SD fixture
       description: >-
         Requires storage.read when a runtime ACL is active. Returns metadata
@@ -2675,6 +2848,8 @@ paths:
       parameters:
         - $ref: "#/components/parameters/SessionId"
       responses:
+        '401':
+          $ref: '#/components/responses/Error'
         "200":
           description: Session-bound SD write stamp
           content:
@@ -2706,6 +2881,7 @@ paths:
           $ref: "#/components/responses/Error"
   /sessions/{session_id}/storage/sd/read-stats:
     get:
+      security: [{bearerAuth: []}, {sessionAdminAuth: []}, {}]
       summary: Sample the native Cardputer or Cardputer ADV SPI SD read counters
       description: >-
         Requires storage.read when a runtime ACL is active. Samples one native
@@ -2718,6 +2894,8 @@ paths:
       parameters:
         - $ref: "#/components/parameters/SessionId"
       responses:
+        '401':
+          $ref: '#/components/responses/Error'
         "200":
           description: Atomic controller counters with session and attachment identity
           content:
@@ -2809,6 +2987,7 @@ paths:
                 $ref: "#/components/schemas/Error"
   /sessions/{session_id}/storage/sd/export:
     post:
+      security: [{bearerAuth: []}, {sessionAdminAuth: []}, {}]
       summary: Export a stopped session's retained SD media as an artifact
       description: >-
         Requires storage.read when a runtime ACL is active. An identical
@@ -2817,6 +2996,8 @@ paths:
       parameters:
         - $ref: "#/components/parameters/SessionId"
       responses:
+        '401':
+          $ref: '#/components/responses/Error'
         "200":
           description: Reusable immutable SD artifact receipt
           content:
@@ -2838,6 +3019,7 @@ paths:
           $ref: "#/components/responses/Error"
   /sessions/{session_id}/storage/filesystem:
     get:
+      security: [{bearerAuth: []}, {sessionAdminAuth: []}, {}]
       summary: Inventory a stopped session's retained internal filesystem fixture
       description: >-
         Stop with purge=0 and retain_flash=1 first. Requires storage.read and
@@ -2855,6 +3037,8 @@ paths:
             enum: [0, 1]
             default: 0
       responses:
+        '401':
+          $ref: '#/components/responses/Error'
         "200":
           description: Partition identity and bounded filesystem inventory
           content:
@@ -2884,6 +3068,7 @@ paths:
           $ref: "#/components/responses/Error"
   /sessions/{session_id}/storage/filesystem/export:
     post:
+      security: [{bearerAuth: []}, {sessionAdminAuth: []}, {}]
       summary: Export the retained internal filesystem partition as an artifact
       description: >-
         Stop with purge=0 and retain_flash=1 first. Requires storage.read and
@@ -2893,6 +3078,8 @@ paths:
       parameters:
         - $ref: "#/components/parameters/SessionId"
       responses:
+        '401':
+          $ref: '#/components/responses/Error'
         "200":
           description: Reusable immutable filesystem partition artifact
           content:
@@ -2920,6 +3107,7 @@ paths:
           $ref: "#/components/responses/Error"
   /sessions/{session_id}/audio.pcm:
     get:
+      security: [{bearerAuth: []}, {sessionAdminAuth: []}, {}]
       summary: Read native PCM, metrics, or a Tab5 recording cursor
       description: >
         Requires audio.read under a runtime ACL. Captured bytes are retained
@@ -2967,6 +3155,8 @@ paths:
             samples. Omit this parameter for raw PCM.
           schema: {type: integer, minimum: 8000, maximum: 192000}
       responses:
+        '401':
+          $ref: '#/components/responses/Error'
         "200":
           description: Capture bytes, finalized metrics, or a live Tab5 byte cursor
           headers:
@@ -2994,6 +3184,7 @@ paths:
           $ref: "#/components/responses/Error"
   /sessions/{session_id}/audio.inject:
     post:
+      security: [{bearerAuth: []}, {sessionAdminAuth: []}, {}]
       summary: Stage a WAV artifact for the next native Cardputer I2S RX start
       description: >
         Requires audio.inject under a runtime ACL and a running native Cardputer
@@ -3013,6 +3204,8 @@ paths:
               properties:
                 artifact_id: {type: string, pattern: '^[0-9a-f]{64}$'}
       responses:
+        '401':
+          $ref: '#/components/responses/Error'
         "200":
           description: Staged 16 kHz signed 16-bit mono WAV fixture, at most 10 seconds
           content:
@@ -3031,6 +3224,7 @@ paths:
           $ref: "#/components/responses/Error"
   /sessions/{session_id}/flash:
     get:
+      security: [{bearerAuth: []}, {sessionAdminAuth: []}, {}]
       summary: Read current virtual flash metadata or bytes
       parameters:
         - $ref: "#/components/parameters/SessionId"
@@ -3041,6 +3235,10 @@ paths:
             enum: [sha256, bin]
             default: sha256
       responses:
+        '404':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
         "200":
           description: Flash metadata or binary image
           content:
@@ -3056,10 +3254,15 @@ paths:
           $ref: "#/components/responses/Error"
   /sessions/{session_id}/flash-snapshot:
     post:
+      security: [{bearerAuth: []}, {sessionAdminAuth: []}, {}]
       summary: Store a virtual flash snapshot
       parameters:
         - $ref: "#/components/parameters/SessionId"
       responses:
+        '404':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
         "200":
           description: Flash snapshot metadata
           content:
@@ -3071,6 +3274,7 @@ paths:
           $ref: "#/components/responses/Error"
   /sessions/{session_id}/flash/diff:
     get:
+      security: [{bearerAuth: []}, {sessionAdminAuth: []}, {}]
       summary: Diff two virtual flash snapshots
       parameters:
         - $ref: "#/components/parameters/SessionId"
@@ -3085,6 +3289,10 @@ paths:
           schema:
             type: string
       responses:
+        '404':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
         "200":
           description: Flash snapshot diff
           content:
@@ -3096,6 +3304,7 @@ paths:
           $ref: "#/components/responses/Error"
   /sessions/{session_id}/wait:
     post:
+      security: [{bearerAuth: []}, {sessionAdminAuth: []}, {}]
       summary: Wait for running state or a serial marker
       parameters:
         - $ref: "#/components/parameters/SessionId"
@@ -3118,6 +3327,10 @@ paths:
                 ready:
                   $ref: "#/components/schemas/ReadyConditions"
       responses:
+        '404':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
         "200":
           description: Session is ready
           content:
@@ -3130,6 +3343,7 @@ paths:
           $ref: "#/components/responses/Error"
   /sessions/{session_id}/crash:
     get:
+      security: [{bearerAuth: []}, {sessionAdminAuth: []}, {}]
       summary: Read retained guest crash observations
       description: >
         Requires serial.read when runtime ACL is configured. Reads bounded
@@ -3146,6 +3360,8 @@ paths:
         - $ref: "#/components/parameters/SessionId"
         - $ref: "#/components/parameters/CrashElfArtifactId"
       responses:
+        '401':
+          $ref: '#/components/responses/Error'
         "200":
           description: Same-session bounded crash diagnostics
           content:
@@ -3160,6 +3376,7 @@ paths:
           $ref: "#/components/responses/Error"
   /sessions/{session_id}/crash/cpu-pc:
     get:
+      security: [{bearerAuth: []}, {sessionAdminAuth: []}, {}]
       summary: Sample current PCs on native Xtensa or plain native ESP32-C6 QEMU
       description: >
         Requires serial.read when runtime ACL is configured. Uses an existing
@@ -3172,6 +3389,8 @@ paths:
       parameters:
         - $ref: "#/components/parameters/SessionId"
       responses:
+        '401':
+          $ref: '#/components/responses/Error'
         "200":
           description: Live same-session current PC sample
           content:
@@ -3190,6 +3409,7 @@ paths:
           $ref: "#/components/responses/Error"
   /sessions/{session_id}/serial:
     get:
+      security: [{bearerAuth: []}, {sessionAdminAuth: []}, {}]
       summary: Read serial output incrementally
       parameters:
         - $ref: "#/components/parameters/SessionId"
@@ -3227,6 +3447,10 @@ paths:
             maximum: 262144
             default: 65536
       responses:
+        '404':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
         "200":
           description: Serial chunk
           content:
@@ -3241,10 +3465,15 @@ paths:
           $ref: "#/components/responses/Error"
   /sessions/{session_id}/logs:
     get:
+      security: [{bearerAuth: []}, {sessionAdminAuth: []}, {}]
       summary: Read serial plus runtime log tails
       parameters:
         - $ref: "#/components/parameters/SessionId"
       responses:
+        '404':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
         "200":
           description: Log chunks
           content:
@@ -3270,6 +3499,7 @@ paths:
           $ref: "#/components/responses/Error"
   /sessions/{session_id}/frame.png:
     get:
+      security: [{bearerAuth: []}, {sessionAdminAuth: []}, {}]
       summary: Capture the current framebuffer
       description: >
         By default, every request captures a fresh frame (or reads retained history
@@ -3321,6 +3551,10 @@ paths:
             default: panel
           description: Explicit display orientation leaves raw storage, physical 3D and touch coordinates unchanged. Repeated or invalid values return invalid_frame_orientation.
       responses:
+        '404':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
         "200":
           description: PNG framebuffer
           headers:
@@ -3399,6 +3633,7 @@ paths:
           $ref: "#/components/responses/Error"
   /sessions/{session_id}/input:
     post:
+      security: [{bearerAuth: []}, {sessionAdminAuth: []}, {}]
       summary: Inject native controls or send a virtual BLE central command
       description: >-
         Native AtomS3 (C123) ST7735S and GC9107 use kind=button with control=a
@@ -3442,6 +3677,10 @@ paths:
             schema:
               $ref: "#/components/schemas/InputRequest"
       responses:
+        '404':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
         "200":
           description: >
             Input submitted. Independent QMP key taps return timing.clock=virtual,
@@ -3481,6 +3720,7 @@ paths:
           $ref: "#/components/responses/Error"
   /sessions/{session_id}/qom:
     post:
+      security: [{bearerAuth: []}, {sessionAdminAuth: []}, {}]
       summary: Set a QOM property
       description: >-
         The PaperDIY boolean sd-card-present property at /machine/et047tc1
@@ -3507,6 +3747,10 @@ paths:
                   example: accel-x
                 value: {}
       responses:
+        '404':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
         "200":
           description: QOM result
           content:
@@ -3515,6 +3759,7 @@ paths:
                 type: object
                 additionalProperties: true
     get:
+      security: [{bearerAuth: []}, {sessionAdminAuth: []}, {}]
       summary: Read a QOM property
       parameters:
         - $ref: "#/components/parameters/SessionId"
@@ -3529,6 +3774,10 @@ paths:
           schema:
             type: string
       responses:
+        '404':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
         "200":
           description: QOM value
           content:
@@ -3538,6 +3787,7 @@ paths:
                 additionalProperties: true
   /sessions/{session_id}/reset:
     post:
+      security: [{bearerAuth: []}, {sessionAdminAuth: []}, {}]
       summary: Reset the guest
       description: >
         Resets the current guest. If native QEMU had suspended for guest
@@ -3548,6 +3798,10 @@ paths:
       parameters:
         - $ref: "#/components/parameters/SessionId"
       responses:
+        '404':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
         "200":
           description: Reset accepted
           content:
@@ -3569,6 +3823,7 @@ paths:
           $ref: "#/components/responses/Error"
   /sessions/{session_id}/renew:
     post:
+      security: [{bearerAuth: []}, {sessionAdminAuth: []}, {}]
       summary: Extend a lease
       parameters:
         - $ref: "#/components/parameters/SessionId"
@@ -3583,6 +3838,10 @@ paths:
                   type: integer
                   minimum: 30
       responses:
+        '404':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
         "200":
           description: Renewed session
           content:
@@ -3593,6 +3852,16 @@ paths:
           $ref: "#/components/responses/Error"
 components:
   securitySchemes:
+    sessionAdminAuth:
+      type: http
+      scheme: bearer
+      description: >
+        Separate session administrator credential loaded from
+        --session-admin-token-file or M5_SERVICE_SESSION_ADMIN_TOKEN_FILE.
+        Permits cross-owner session and pair reads and lifecycle operations,
+        service-wide observatory and storage access, and local worker operations.
+        Control token authentication must also be configured. This credential
+        cannot create or recover sessions or grant owner-only download consent.
     bearerAuth:
       type: http
       scheme: bearer

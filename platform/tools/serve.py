@@ -33,7 +33,6 @@ from device_service import (
     ServiceError,
 )
 from device_service_namespace_recovery import GatewayColdRecoveryConfigError
-from device_service_create_recovery import workbench_key
 from evidence_store import MAX_EVIDENCE_BYTES
 from frame_presentation import frame_representation, presentation_headers
 from peripheral_inventory import build_inventory
@@ -354,6 +353,8 @@ class Handler(SimpleHTTPRequestHandler):
     service: DeviceService | None = None
     api_token: str | None = None
     previous_api_token: str | None = None
+    session_admin_token: str | None = None
+    private_files: tuple[Path, ...] = ()
     browser_site: BrowserSite | None = None
 
     extensions_map = {
@@ -389,6 +390,17 @@ class Handler(SimpleHTTPRequestHandler):
         }
         parsed = urlparse(self.path)
         target = aliases.get(parsed.path)
+        # Also reject alternate casing on volumes with case-insensitive lookup.
+        source = Path(self.translate_path(target or self.path)).resolve()
+        state_dir = getattr(self.service, "state_dir", DEFAULT_STATE_DIR)
+        source_parts = tuple(part.casefold() for part in source.parts)
+        state_parts = tuple(part.casefold() for part in state_dir.resolve().parts)
+        if source_parts[:len(state_parts)] == state_parts or any(
+            source_parts == tuple(part.casefold() for part in path.resolve().parts)
+            for path in self.private_files
+        ):
+            self.send_error(404)
+            return None
         if target is None:
             return super().send_head()
         original_path = self.path
@@ -433,7 +445,8 @@ class Handler(SimpleHTTPRequestHandler):
         if (
             path.startswith("/api/")
             and path != "/api/health"
-            and not self._authorized(path)
+            and (len(self.headers.get_all("Authorization", [])) > 1
+                 or not self._authorized(path, self.headers.get("Authorization", "")))
         ):
             self._json(
                 {
@@ -553,7 +566,14 @@ class Handler(SimpleHTTPRequestHandler):
             )
         return type(self).service
 
-    def _authorized(self, path: str) -> bool:
+    @staticmethod
+    def _worker_view(snapshot: dict, *, show_leases: bool) -> dict:
+        if show_leases:
+            return snapshot
+        return {**snapshot, "active_leases": {}, "active_lease_ids": [],
+                "abandoned_leases": [], "recent_results": []}
+
+    def _authorized(self, path: str, provided: str) -> bool:
         tokens = tuple(
             token
             for token in (
@@ -568,16 +588,40 @@ class Handler(SimpleHTTPRequestHandler):
             "/api/v1/openapi.yaml",
         }:
             return True
-        provided = self.headers.get("Authorization", "")
         return any(
-            hmac.compare_digest(provided, f"Bearer {token}")
+            hmac.compare_digest(provided.encode(), f"Bearer {token}".encode())
             for token in tokens
         )
 
     def _handle_v1(self, method: str, path: str, query: dict[str, list[str]]) -> None:
         request_id = uuid.uuid4().hex
         self._cached_body: bytes | None = None
-        if not self._authorized(path):
+        parts = [part for part in path.removeprefix("/api/v1").split("/") if part]
+        authorization = self.headers.get_all("Authorization", [])
+        if len(authorization) > 1:
+            self._json(
+                ServiceError("ambiguous_authorization", "only one Authorization header is accepted", 400).payload(),
+                400,
+                extra_headers={"X-Request-ID": request_id},
+            )
+            return
+        provided = authorization[0] if authorization else ""
+        authenticated = bool(self.api_token or self.previous_api_token)
+        admin_only = (
+            parts[:1] == ["observatory"]
+            or parts == ["storage"]
+            or (method == "POST" and parts in (["storage", "prune"], ["worker", "drain"], ["worker", "resume"]))
+        )
+        create = method == "POST" and parts in (
+            ["sessions"], ["sessions", "prepare-create"], ["sessions", "reconcile-create"], ["radio-pairs"],
+        )
+        session_routes = parts[:1] in (["sessions"], ["radio-pairs"])
+        session_admin = (
+            authenticated and self.session_admin_token is not None
+            and (admin_only or parts == ["worker"] or (session_routes and not create))
+            and hmac.compare_digest(provided.encode(), f"Bearer {self.session_admin_token}".encode())
+        )
+        if not session_admin and not self._authorized(path, provided):
             self._json(
                 {
                     "error": {
@@ -591,26 +635,23 @@ class Handler(SimpleHTTPRequestHandler):
             return
         try:
             service = self._get_service()
-            parts = [
-                part
-                for part in path.removeprefix("/api/v1").split("/")
-                if part
-            ]
             response: Any
             status = 200
             headers = {"X-Request-ID": request_id}
-            session_owner = self.headers.get("Authorization", "") if self.api_token or self.previous_api_token else ""
+            session_owner = None if session_admin else provided if authenticated else ""
+            if authenticated and admin_only and not session_admin:
+                raise ServiceError("session_admin_required", "session administrator Bearer token required", 403)
             verified_worker: dict[str, Any] | None = None
             if parts and parts[0] == "previews":
-                self._handle_preview(method, parts, query, request_id)
+                self._handle_preview(method, parts, query, request_id, session_owner)
                 return
-            if (method in {"POST", "DELETE"} and len(parts) >= 2 and parts[0] == "sessions"
-                    and not (method == "POST" and len(parts) == 2 and parts[1] in {"prepare-create", "reconcile-create"})):
+            # Gate every per-session route before validation, reads, or side effects.
+            if len(parts) >= 2 and parts[0] == "sessions" and not create:
+                session = service.get_session(parts[1], session_owner=session_owner)
                 read_actions = {"wait", "qom-snapshot", "flash-snapshot"}
-                if method == "DELETE" or len(parts) < 3 or parts[2] not in read_actions:
-                    target_session = service.get_session(parts[1])
-                    if getattr(target_session, "management_binding", None) is not None:
-                        target_session.require_management_handle()
+                if method == "DELETE" or (method == "POST" and (len(parts) < 3 or parts[2] not in read_actions)):
+                    if getattr(session, "management_binding", None) is not None:
+                        session.require_management_handle()
             if (
                 self.api_token or self.previous_api_token
             ) and is_worker_auth_path(method, path):
@@ -633,6 +674,8 @@ class Handler(SimpleHTTPRequestHandler):
                     "api_version": "v1",
                     "capacity": service.capacity(),
                 }
+                if authenticated:
+                    response["capacity"]["worker"]["active_lease_ids"] = []
             elif method == "GET" and parts == ["observatory", "snapshot"]:
                 response = service.observatory_snapshot()
             elif method == "GET" and parts == ["observatory", "events"]:
@@ -656,6 +699,8 @@ class Handler(SimpleHTTPRequestHandler):
                 headers["Cache-Control"] = "no-store"
             elif method == "GET" and parts == ["capacity"]:
                 response = service.capacity()
+                if authenticated:
+                    response["worker"]["active_lease_ids"] = []
             elif method == "GET" and len(parts) == 2 and parts[0] == "program-revisions":
                 response = service.get_program_revision(parts[1])
             elif method == "GET" and len(parts) == 3 and parts[0] == "program-revisions" and parts[2] == "files":
@@ -673,7 +718,7 @@ class Handler(SimpleHTTPRequestHandler):
             elif method == "GET" and parts == ["storage"]:
                 response = service.storage_stats()
             elif method == "GET" and parts == ["worker"]:
-                response = service.worker_status()
+                response = self._worker_view(service.worker_status(), show_leases=not authenticated or session_admin)
             elif method == "GET" and parts == ["workers"]:
                 response = service.list_remote_workers()
             elif method == "GET" and parts == ["jobs"]:
@@ -745,32 +790,30 @@ class Handler(SimpleHTTPRequestHandler):
                 }
                 response = service.list_sessions(include_stopped=include_stopped, session_owner=session_owner)
             elif method == "GET" and len(parts) == 2 and parts[0] == "sessions":
-                session = service.get_session(parts[1])
                 response = session.owner_session_view(session.session_state(), session_owner)
             elif (
                 method == "GET" and len(parts) == 3
                 and parts[0] == "sessions" and parts[2] == "units"
             ):
-                response = service.get_session(parts[1]).unit_state()
+                response = session.unit_state()
             elif (
                 method == "GET" and len(parts) == 3
                 and parts[0] == "sessions" and parts[2] == "program"
             ):
-                response = service.get_session(parts[1]).program_status()
+                response = session.program_status()
             elif (
                 method == "GET"
                 and len(parts) == 3
                 and parts[0] == "sessions"
                 and parts[2] == "events"
             ):
-                response = service.session_events(parts[1])
+                response = {"session_id": session.id, "events": session.visible_events()}
             elif (
                 method == "GET"
                 and len(parts) == 3
                 and parts[0] == "sessions"
                 and parts[2] == "network"
             ):
-                session = service.get_session(parts[1])
                 network_evidence = getattr(session, "network_evidence", None)
                 if network_evidence is None:
                     raise ServiceError(
@@ -780,28 +823,28 @@ class Handler(SimpleHTTPRequestHandler):
                     )
                 response = network_evidence()
             elif method == "GET" and len(parts) == 5 and parts[0] == "sessions" and parts[2:] == ["storage", "sd", "write-stamp"]:
-                response = service.get_session(parts[1]).sd_write_stamp()
+                response = session.sd_write_stamp()
             elif method == "GET" and len(parts) == 5 and parts[0] == "sessions" and parts[2:] == ["storage", "sd", "read-stats"]:
-                response = service.get_session(parts[1]).sd_read_stats()
+                response = session.sd_read_stats()
             elif method == "GET" and len(parts) == 4 and parts[0] == "sessions" and parts[2:] == ["storage", "sd"]:
-                response = service.get_session(parts[1]).sd_storage_inventory()
+                response = session.sd_storage_inventory()
             elif method == "POST" and len(parts) == 5 and parts[0] == "sessions" and parts[2:] == ["storage", "sd", "export"]:
                 if self._read_json(required=False, max_bytes=512):
                     raise ServiceError("invalid_request", "SD export does not accept options", 400)
-                response = service.get_session(parts[1]).sd_storage_export()
+                response = session.sd_storage_export()
             elif method == "GET" and len(parts) == 4 and parts[0] == "sessions" and parts[2:] == ["storage", "filesystem"]:
                 include_source = parse_qs(urlparse(self.path).query, keep_blank_values=True).get(
                     "include_source", ["0"],
                 )
                 if len(include_source) != 1 or include_source[0] not in {"0", "1"}:
                     raise ServiceError("invalid_filesystem_source_flag", "include_source must be 0 or 1", 400)
-                response = service.get_session(parts[1]).filesystem_storage_inventory(
+                response = session.filesystem_storage_inventory(
                     include_source=include_source[0] == "1",
                 )
             elif method == "POST" and len(parts) == 5 and parts[0] == "sessions" and parts[2:] == ["storage", "filesystem", "export"]:
                 if self._read_json(required=False, max_bytes=512):
                     raise ServiceError("invalid_request", "filesystem export does not accept options", 400)
-                response = service.get_session(parts[1]).filesystem_storage_export()
+                response = session.filesystem_storage_export()
             elif method == "GET" and len(parts) == 3 and parts[0] == "sessions" and parts[2] == "audio.pcm":
                 audio_query = parse_qs(urlparse(self.path).query, keep_blank_values=True)
                 output_format = query.get("format", ["pcm"])[0]
@@ -818,7 +861,7 @@ class Handler(SimpleHTTPRequestHandler):
                     rate = int(query["sample_rate_hz"][0]) if "sample_rate_hz" in query else None
                 except ValueError as error:
                     raise ServiceError("invalid_audio_range", "audio range and sample rate must be integers", 400) from error
-                data, receipt = service.get_session(parts[1]).audio_capture(
+                data, receipt = session.audio_capture(
                     output_format, offset, limit, rate,
                     source=query.get("source", ["speaker"])[0],
                     **({"expected_recording_id": recording_ids[0]} if recording_ids else {}),
@@ -834,7 +877,7 @@ class Handler(SimpleHTTPRequestHandler):
                     return
                 response = receipt
             elif method == "POST" and len(parts) == 3 and parts[0] == "sessions" and parts[2] == "audio.inject":
-                response = service.get_session(parts[1]).audio_inject(
+                response = session.audio_inject(
                     self._read_json(max_bytes=512, reject_duplicate_keys=True),
                 )
             elif (
@@ -843,7 +886,6 @@ class Handler(SimpleHTTPRequestHandler):
                 and parts[0] == "sessions"
                 and parts[2] == "flash"
             ):
-                session = service.get_session(parts[1])
                 output_format = query.get("format", ["sha256"])[0]
                 data, metadata = session.flash_get(output_format)
                 if data is not None:
@@ -864,7 +906,6 @@ class Handler(SimpleHTTPRequestHandler):
                 and parts[2] == "flash"
                 and parts[3] == "diff"
             ):
-                session = service.get_session(parts[1])
                 response = session.flash_diff(
                     query.get("before", [""])[0],
                     query.get("after", [""])[0],
@@ -876,7 +917,6 @@ class Handler(SimpleHTTPRequestHandler):
                 and parts[2] == "qom"
                 and parts[3] == "list"
             ):
-                session = service.get_session(parts[1])
                 response = session.qom_list(query.get("path", ["/machine"])[0])
             elif (
                 method == "GET"
@@ -885,7 +925,6 @@ class Handler(SimpleHTTPRequestHandler):
                 and parts[2] == "qom"
                 and parts[3] == "diff"
             ):
-                session = service.get_session(parts[1])
                 response = session.qom_diff(
                     query.get("before", [""])[0],
                     query.get("after", [""])[0],
@@ -896,7 +935,6 @@ class Handler(SimpleHTTPRequestHandler):
                 and parts[0] == "sessions"
                 and parts[2] == "device-state"
             ):
-                session = service.get_session(parts[1])
                 response = session.device_state()
             elif (
                 method == "GET"
@@ -904,7 +942,6 @@ class Handler(SimpleHTTPRequestHandler):
                 and parts[0] == "sessions"
                 and parts[2] == "crash"
             ):
-                session = service.get_session(parts[1])
                 response = session.crash_diagnostics(query.get("elf_artifact_id", [None])[0])
             elif (
                 method == "GET"
@@ -912,7 +949,6 @@ class Handler(SimpleHTTPRequestHandler):
                 and parts[0] == "sessions"
                 and parts[2:] == ["crash", "cpu-pc"]
             ):
-                session = service.get_session(parts[1])
                 response = session.live_cpu_pcs()
                 headers["Cache-Control"] = "no-store"
             elif (
@@ -921,7 +957,6 @@ class Handler(SimpleHTTPRequestHandler):
                 and parts[0] == "sessions"
                 and parts[2] == "serial"
             ):
-                session = service.get_session(parts[1])
                 offset = int(query.get("offset", ["0"])[0])
                 limit = int(query.get("limit", ["65536"])[0])
                 response = session.serial_read(offset=offset, limit=limit,
@@ -933,7 +968,6 @@ class Handler(SimpleHTTPRequestHandler):
                 and parts[0] == "sessions"
                 and parts[2] == "logs"
             ):
-                session = service.get_session(parts[1])
                 offset = int(query.get("offset", ["0"])[0])
                 limit = int(query.get("limit", ["65536"])[0])
                 serial = session.serial_read(offset=offset, limit=limit)
@@ -953,7 +987,6 @@ class Handler(SimpleHTTPRequestHandler):
                 and parts[0] == "sessions"
                 and parts[2] == "evidence"
             ):
-                session = service.get_session(parts[1])
                 include = {
                     item.strip()
                     for item in query.get(
@@ -995,7 +1028,6 @@ class Handler(SimpleHTTPRequestHandler):
                 and parts[0] == "sessions"
                 and parts[2] in {"frame", "frame.png"}
             ):
-                session = service.get_session(parts[1])
                 ages = query.get("max_age_ms", ["0"])
                 if len(ages) != 1 or not 1 <= len(ages[0]) <= 4 or not ages[0].isascii() or not ages[0].isdigit() or not 0 <= int(ages[0]) <= 1000:
                     raise ServiceError("invalid_frame_age", "max_age_ms must be an integer between 0 and 1000", 400)
@@ -1050,7 +1082,6 @@ class Handler(SimpleHTTPRequestHandler):
                 and parts[0] == "sessions"
                 and parts[2] == "qom"
             ):
-                session = service.get_session(parts[1])
                 path_value = query.get("path", [""])[0]
                 prop = query.get("property", [""])[0]
                 if not path_value or not prop:
@@ -1286,47 +1317,40 @@ class Handler(SimpleHTTPRequestHandler):
                         404,
                     )
             elif method == "POST" and parts == ["radio-pairs"]:
-                response = service.create_radio_pair(self._read_json(max_bytes=4096, reject_duplicate_keys=True))
+                response = service.create_radio_pair(self._read_json(max_bytes=4096, reject_duplicate_keys=True),
+                                                     session_owner=session_owner)
                 status = 202
             elif len(parts) == 2 and parts[0] == "radio-pairs" and method in {"GET", "DELETE"}:
-                response = service.get_radio_pair(parts[1]) if method == "GET" else service.stop_radio_pair(parts[1])
+                action = service.get_radio_pair if method == "GET" else service.stop_radio_pair
+                response = action(parts[1], session_owner=session_owner)
             elif method == "GET" and len(parts) == 3 and parts[0] == "radio-pairs" and parts[2] == "evidence":
                 self._send_bytes(
-                    service.radio_pair_evidence(parts[1]), "application/zip",
+                    service.radio_pair_evidence(parts[1], session_owner=session_owner), "application/zip",
                     extra_headers={**headers, "Content-Disposition": f'attachment; filename="radio-pair-{parts[1]}.zip"'},
                 )
                 return
             elif method == "POST" and parts == ["sessions", "prepare-create"]:
-                owner = self.headers.get("Authorization", "") if self.api_token or self.previous_api_token else ""
                 response = service.prepare_workbench_create(
-                    self._read_json(max_bytes=4096, reject_duplicate_keys=True), owner=owner)
+                    self._read_json(max_bytes=4096, reject_duplicate_keys=True), owner=session_owner)
                 status = 201
                 headers["Cache-Control"] = "no-store"
             elif method == "POST" and parts == ["sessions", "reconcile-create"]:
                 payload = self._read_json(max_bytes=4096, reject_duplicate_keys=True)
-                authenticated = bool(self.api_token or self.previous_api_token)
                 if "idempotency_key" in payload:
-                    owner = self.headers.get("Authorization", "") if authenticated else ""
-                    response = service.reconcile_session_create(payload, workbench_owner=owner)
+                    response = service.reconcile_session_create(payload, workbench_owner=session_owner)
                 elif not authenticated:
                     raise ServiceError("session_create_recovery_auth_required",
                                        "review-v1 requires configured Bearer authentication", 503)
                 else:
-                    response = service.reconcile_session_create(payload)
+                    response = service.reconcile_session_create(payload, session_owner=session_owner)
             elif method == "POST" and parts == ["sessions"]:
-                payload = self._read_json()
-                key = payload.get("idempotency_key")
-                if workbench_key(key):
-                    response = service.create_session(payload, _workbench_owner=session_owner, _session_owner=session_owner)
-                else:
-                    response = service.create_session(payload, _session_owner=session_owner)
+                response = service.create_session(self._read_json(), _session_owner=session_owner)
                 status = 202
             elif (
                 method == "POST"
                 and len(parts) == 3
                 and parts[0] == "sessions"
             ):
-                session = service.get_session(parts[1])
                 action = parts[2]
                 payload = (
                     self._read_json(max_bytes=512, reject_duplicate_keys=True)
@@ -1366,7 +1390,9 @@ class Handler(SimpleHTTPRequestHandler):
                     response = _wait_for_session(session, payload)
                 elif action == "stop":
                     retain_flash = payload.get("retain_flash")
-                    response = session.stop(
+                    response = service.delete_session(
+                        parts[1],
+                        session_owner=session_owner,
                         purge=bool(payload.get("purge", False)),
                         retain_flash=(
                             bool(retain_flash)
@@ -1381,6 +1407,7 @@ class Handler(SimpleHTTPRequestHandler):
                 retain_flash = query.get("retain_flash", [""])[0]
                 response = service.delete_session(
                     parts[1],
+                    session_owner=session_owner,
                     purge=purge,
                     retain_flash=(
                         retain_flash.lower() in {"1", "true", "yes"}
@@ -1412,6 +1439,7 @@ class Handler(SimpleHTTPRequestHandler):
                 purge = query.get("purge", ["1"])[0] in {"1", "true", "yes"}
                 retain_flash = query.get("retain_flash", [""])[0]
                 response = service.clear_stopped(
+                    session_owner=session_owner,
                     purge=purge,
                     retain_flash=(
                         retain_flash.lower() in {"1", "true", "yes"}
@@ -1430,11 +1458,12 @@ class Handler(SimpleHTTPRequestHandler):
                 "device_capacity_exhausted",
             }:
                 headers["Retry-After"] = "2"
-            self._json(
-                error.payload(),
-                error.status,
-                extra_headers=headers,
-            )
+            payload = error.payload()
+            if error.code == "worker_not_accepting" and "worker" in payload["error"]:
+                payload["error"]["worker"] = self._worker_view(
+                    payload["error"]["worker"], show_leases=not authenticated or session_admin,
+                )
+            self._json(payload, error.status, extra_headers=headers)
         except (ValueError, TypeError, KeyError) as error:
             self._json(
                 {
@@ -1458,7 +1487,7 @@ class Handler(SimpleHTTPRequestHandler):
                 extra_headers={"X-Request-ID": request_id},
             )
 
-    def _handle_preview(self, method, parts, query, request_id):
+    def _handle_preview(self, method, parts, query, request_id, session_owner=""):
         """Preview facade: configured auth or scoped loopback local control."""
         if not (type(self).api_token or type(self).previous_api_token) and not tokenless_preview_local_control(
             server_address=self.server.server_address,
@@ -1479,7 +1508,7 @@ class Handler(SimpleHTTPRequestHandler):
         def body():
             return self._read_json(max_bytes=1024 * 1024, reject_duplicate_keys=True)
         if parts == ["previews"] and method == "POST":
-            response = control.create(body(), owner=owner, idempotency_key=key)
+            response = control.create(body(), owner=owner, idempotency_key=key, session_owner=session_owner)
             status = 202
             headers["Location"] = f"/api/v1/previews/{response['preview_id']}"
         elif parts == ["previews"] and method == "GET":
@@ -1744,6 +1773,11 @@ def main() -> None:
         ),
     )
     parser.add_argument(
+        "--session-admin-token-file", type=Path,
+        default=os.environ.get("M5_SERVICE_SESSION_ADMIN_TOKEN_FILE"),
+        help="separate Bearer credential for cross-owner session administration",
+    )
+    parser.add_argument(
         "--tls-cert",
         type=Path,
         default=(
@@ -1852,6 +1886,10 @@ def main() -> None:
         ),
     )
     args = parser.parse_args()
+    for field in ("api_token_file", "api_token_previous_file", "session_admin_token_file"):
+        path = getattr(args, field)
+        if path is not None:
+            setattr(args, field, path.absolute())
     if (args.browser_site is None) != (args.browser_site_sha256 is None):
         parser.error("--browser-site and --browser-site-sha256 must be provided together")
     try:
@@ -1873,6 +1911,8 @@ def main() -> None:
         parser.error(
             "--api-token-previous-file requires an active API token"
         )
+    if args.session_admin_token_file and not (args.api_token or args.api_token_file):
+        parser.error("--session-admin-token-file requires an active API token")
     if (args.tls_cert is None) != (args.tls_key is None):
         parser.error("--tls-cert and --tls-key must be provided together")
     if args.tls_client_ca is not None and args.tls_cert is None:
@@ -1912,6 +1952,14 @@ def main() -> None:
             raise TransportSecurityError(error.message) from error
         return token if token != active_token else None
 
+    def load_session_admin_token(active: str | None, previous: str | None) -> str | None:
+        if args.session_admin_token_file is None:
+            return None
+        token = read_master_token_file(args.session_admin_token_file)
+        if token in (active, previous):
+            raise TransportSecurityError("session administrator token must differ from both control tokens")
+        return token
+
     def load_tls_context() -> ssl.SSLContext | None:
         if args.tls_cert is None or args.tls_key is None:
             return None
@@ -1935,6 +1983,7 @@ def main() -> None:
         initial_previous_api_token = load_previous_api_token(
             initial_api_token
         )
+        initial_session_admin_token = load_session_admin_token(initial_api_token, initial_previous_api_token)
         tls_context = load_tls_context()
         runtime_acl = (
             RuntimeACL.from_file(args.runtime_acl_file)
@@ -1968,10 +2017,16 @@ def main() -> None:
     Handler.browser_site = browser_site
     Handler.api_token = initial_api_token
     Handler.previous_api_token = initial_previous_api_token
+    Handler.session_admin_token = initial_session_admin_token
+    Handler.private_files = tuple(Path(path).absolute() for path in (
+        args.api_token_file, args.api_token_previous_file, args.session_admin_token_file,
+        args.tls_key, service.worker.state_path,
+    ) if path is not None)
 
     def reload_security():
         new_token = load_api_token()
         new_previous_token = load_previous_api_token(new_token)
+        new_session_admin_token = load_session_admin_token(new_token, new_previous_token)
         new_context = load_tls_context()
         new_runtime_acl = (
             RuntimeACL.from_file(args.runtime_acl_file)
@@ -1983,11 +2038,13 @@ def main() -> None:
         service.runtime_acl = new_runtime_acl
         Handler.api_token = new_token
         Handler.previous_api_token = new_previous_token
+        Handler.session_admin_token = new_session_admin_token
         return new_context
 
     needs_reload = (
         args.api_token_file is not None
         or args.api_token_previous_file is not None
+        or args.session_admin_token_file is not None
         or args.tls_cert is not None
         or args.tls_client_ca_previous is not None
         or args.runtime_acl_file is not None

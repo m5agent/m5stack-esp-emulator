@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import unittest
 from http.server import ThreadingHTTPServer
+from device_service_create_recovery import workbench_digest
 from device_service import DeviceService, DeviceSession, ServiceError, NANOC6_HCI_BLE_PROFILE
 from observation_store import display_projection
 from runtime_acl import RuntimeACL
@@ -23,7 +24,8 @@ class SerialChannelTests(unittest.TestCase):
         self.session = DeviceSession(self.service, session_id='a'*32, spec=self.service.specs['nanoc6'],
             firmware_id='b'*64, firmware_path=firmware, firmware_sha='b'*64, firmware_source='uploaded',
             source_artifacts=[], ttl_seconds=60, ready_marker=None, ready_timeout=10, ready_conditions=None,
-            initial_state='stopped', persist=False)
+            initial_state='stopped', persist=False,
+            session_owner_digest=workbench_digest('Bearer test-only-serial'))
         self.session.serial0.write_bytes(b'ROM\n')
         self.uart0 = self.session.dir / 'uart0.log'; self.uart0.write_bytes(b'ROM\r\n\xff')
         self.usb = self.session.dir / 'usb-serial-jtag.log'; self.usb.write_bytes('USB 中文\n'.encode())

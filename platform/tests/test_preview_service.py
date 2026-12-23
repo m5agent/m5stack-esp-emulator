@@ -29,7 +29,7 @@ sys.path.insert(0, str(ROOT / "platform/tools"))
 
 from device_service import DeviceSession, ServiceError
 from preview_service import PreviewService
-from preview_store import LOCAL_OWNER, PreviewStore
+from preview_store import LOCAL_OWNER, PreviewStore, PreviewStoreError
 from program_packages import ProgramPackageStore
 from test_mpy_bytecode import HELPER
 from test_main_loader_admission import verified_core
@@ -194,6 +194,7 @@ class _Service:
         )}
         self.program_packages = ProgramPackageStore(state_dir / "packages")
         self.sessions, self.allocations = {}, []
+        self.session_owner_digests = []
         self._sessions = self.sessions
         self._lock = threading.RLock()
         self.allocation_hook = None
@@ -212,7 +213,7 @@ class _Service:
     def preview_allocation_guard(self):
         return nullcontext()
 
-    def create_managed_session(self, payload, **binding):
+    def create_managed_session(self, payload, *, session_owner_digest=None, **binding):
         if binding["expected_reference_sha256"] != payload.get("expected_base_sha256", self.reference_sha):
             raise ServiceError("uiflow_base_sha256_mismatch", "host fixture reference changed", 409)
         if self.allocation_hook:
@@ -220,6 +221,7 @@ class _Service:
         session = _Session(self, binding, payload)
         self.sessions[session.id] = session
         self.allocations.append((deepcopy(payload), deepcopy(binding)))
+        self.session_owner_digests.append(session_owner_digest)
         return session.snapshot(), session.handle
 
     def get_session(self, session_id):
@@ -336,6 +338,36 @@ class PreviewServiceTests(unittest.TestCase):
         self.assertEqual(preview["capabilities"]["application_ready"], "unknown")
         self.assertFalse(self.service.allocations)
         self.assertEqual(self.create(), preview)
+
+    def test_create_binds_managed_session_owner_digest_privately_and_survives_restart(self):
+        owner = "Bearer preview-creator"
+        digest = hashlib.sha256(owner.encode()).hexdigest()
+        preview = self.control.create(
+            {"device_id": "cores3", "units": [], "ttl_seconds": 300},
+            owner=LOCAL_OWNER, idempotency_key="owned-preview", session_owner=owner,
+        )
+        pid = preview["preview_id"]
+        self.assertNotIn("session_owner_digest", preview)
+        stored = self.control.store.get_preview(LOCAL_OWNER, pid)
+        self.assertEqual(stored["session_owner_digest"], digest)
+        with self.assertRaises(ServiceError) as changed:
+            self.control._mutate(pid, lambda state: state["preview"].update(session_owner_digest="f" * 64))
+        self.assertEqual(changed.exception.code, "preview_transition_conflict")
+        replayed = self.control.create(
+            {"device_id": "cores3", "units": [], "ttl_seconds": 300},
+            owner=LOCAL_OWNER, idempotency_key="owned-preview", session_owner="Bearer different",
+        )
+        self.assertEqual(replayed, preview)
+        restored = PreviewService(self.service, _start_workers=False)
+        self.controls.append(restored)
+        restored._allocate(restored._get(pid), restored._context(pid))
+        self.assertEqual(self.service.session_owner_digests, [digest])
+        with self.assertRaises(PreviewStoreError) as invalid:
+            self.control.store.create(
+                LOCAL_OWNER, "bad", {}, {}, "2030-01-01T00:00:00+00:00",
+                session_owner_digest="not-a-digest",
+            )
+        self.assertEqual(invalid.exception.code, "invalid_preview_request")
 
     def test_esp32sim_preview_freezes_network_opt_out(self):
         spec = self.service.specs["cores3"]
