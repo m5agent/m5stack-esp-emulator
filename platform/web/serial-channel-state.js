@@ -144,12 +144,13 @@ export class SerialChannelState {
     const channels = serialChannelsFor(session);
     if (newlyRestored && this.captureEpoch !== undefined && session.serial_epoch === this.captureEpoch) {
       // A legacy restart can reuse an epoch. Recheck from the beginning, but
-      // keep compatible cached bytes visible until a replacement page arrives.
+      // keep compatible cached bytes visible until the whole replay arrives.
       for (const [channel, buffer] of this.streams) {
         const size = channels.find(item => item.channel === channel)?.bytes;
         const previousSize = this.channels.find(item => item.channel === channel)?.bytes;
-        if (buffer.offset <= size && (size === previousSize || size === buffer.offset)) buffer.replay = true;
-        else this.streams.delete(channel);
+        if (buffer.offset <= size && (size === previousSize || size === buffer.offset)) {
+          buffer.replay = {offset: 0, segments: [], pending: null, hasRaw: false};
+        } else this.streams.delete(channel);
       }
       this.epoch++;
     } else {
@@ -175,7 +176,7 @@ export class SerialChannelState {
   }
   buffer() {
     if (!this.streams.has(this.channel)) {
-      this.streams.set(this.channel, {offset: 0, segments: [], text: '', pending: null, hasRaw: false});
+      this.streams.set(this.channel, {offset: 0, segments: [], pending: null, hasRaw: false});
     }
     return this.streams.get(this.channel);
   }
@@ -193,7 +194,7 @@ export class SerialChannelState {
   }
   cursor() {
     const buffer = this.buffer();
-    return buffer.replay ? 0 : buffer.offset;
+    return (buffer.replay ?? buffer).offset;
   }
   matches(request) { return request && request.sessionId === this.sessionId && request.channel === this.channel && request.epoch === this.epoch && request.cursor === this.cursor(); }
   visibleSegments() {
@@ -224,9 +225,10 @@ export class SerialChannelState {
     }
     const skipped = request.offset > request.cursor;
     const raw = typeof payload.data_base64 === 'string' ? serialPageBytes(payload, request.offset) : null;
-    let pending = skipped || buffer.replay ? null : buffer.pending;
-    let segments = skipped ? [{text: '…较早输出已省略…\n', bytes: null, token: false}]
-      : buffer.replay ? [] : buffer.segments;
+    const target = buffer.replay ?? buffer;
+    let pending = skipped ? null : target.pending;
+    const segments = skipped ? [{text: '…较早输出已省略…\n', bytes: null, token: false}]
+      : target.segments;
     let data = payload.data, added = [];
     if (raw) {
       const decoded = decodeSerialSegments(raw, pending, final);
@@ -238,12 +240,16 @@ export class SerialChannelState {
     } else if (payload.data) {
       added = [{text: payload.data, bytes: null, token: false}];
     }
-    buffer.replay = false;
-    buffer.pending = pending;
-    buffer.hasRaw = !!raw;
-    buffer.offset = payload.next_offset;
-    buffer.segments = trimSegments(segments.concat(added), this.limit);
-    buffer.text = segmentText(buffer.segments);
+    target.pending = pending;
+    target.hasRaw = !!raw;
+    target.offset = payload.next_offset;
+    target.segments = trimSegments(segments.concat(added), this.limit);
+    if (buffer.replay) {
+      const size = this.channels.find(item => item.channel === request.channel).bytes;
+      if (target.offset < size) return {reset, data: '', ...this.view()};
+      this.streams.set(request.channel, target);
+      data = segmentText(target.segments);
+    }
     return {reset, data, ...this.view()};
   }
   // Byte-exact capture slice for display character offsets [start, end).

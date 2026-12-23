@@ -1167,6 +1167,67 @@ for (const replacement of ['old log\r\nnext\r\n', 'new log\r\nnext\r\n', null]) 
 }
 console.log('PASS same-epoch terminal restore keeps 15 copyable bytes through a failed read and retries once from zero');
 
+// A retry at the second page must leave the committed view and raw Copy data
+// intact until the replay is complete, including UTF-8 split across pages.
+{
+  const pageSize = 65536;
+  const capture = Buffer.from('a'.repeat(pageSize - 2) + '中' + 'b'.repeat(16) + '\n');
+  const changed = Buffer.from(capture.toString().replace(/^a/, 'A').replace(/b\n$/, 'B\n'));
+  for (const replacement of [null, capture, changed]) {
+    const sessionId = 'restored-tab5';
+    const session = {session_id: sessionId, device_id: 'tab5', state: 'running', serial_epoch: 0, serial_bytes: capture.length};
+    const restored = {...session, state: 'failed', restored: true};
+    const receipt = (bytes, offset) => {
+      const page = bytes.subarray(offset, offset + pageSize);
+      return {session_id: sessionId, channel: 'console', serial_epoch: 0, offset, next_offset: offset + page.length,
+        data: page.toString(), data_base64: page.toString('base64')};
+    };
+    const retry = deferred();
+    const views = [], offsets = [], errors = [];
+    const service = {
+      session: async () => restored,
+      serial: async (id, offset) => {
+        assert.equal(id, sessionId);
+        offsets.push(offset);
+        if (offsets.length === 2) throw new DOMException('interrupted serial request', 'AbortError');
+        if (offsets.length === 3) {
+          await retry.promise;
+          if (!replacement) throw new Error('serial page still unavailable');
+        }
+        return receipt(replacement ?? capture, offset);
+      },
+    };
+    const controller = new PublicSessionController({service, pollIntervalMs: 1,
+      onSerialView: view => views.push(view), onError: error => errors.push(error.message)});
+    controller.current = session;
+    controller.pollAbort = new AbortController();
+    const state = controller.serialChannels = new SerialChannelState(sessionId, Infinity);
+    state.update(session);
+    for (const offset of [0, pageSize]) state.accept(state.request(), receipt(capture, offset));
+
+    try {
+      await controller.poll(controller.generation, sessionId);
+      await until(() => offsets.length === 3);
+      assert.deepEqual(offsets, [0, pageSize, pageSize]);
+      assert.ok(views.every(view => view.text === capture.toString() && view.bytes === 65554 && view.downloadable));
+      assert.deepEqual(Buffer.from(state.slice(0, Infinity).bytes), capture);
+      retry.resolve();
+      await until(() => !controller.metadataFlight);
+      const expected = replacement ?? capture;
+      assert.equal(controller.current.state, 'failed');
+      assert.equal(state.view().bytes, 65554);
+      assert.equal(state.view().text, expected.toString());
+      assert.equal(state.view().downloadable, true);
+      assert.deepEqual(Buffer.from(state.slice(0, Infinity).bytes), expected);
+      assert.deepEqual(errors, replacement ? [] : ['serial page still unavailable']);
+    } finally {
+      retry.resolve();
+      controller.stopPolling();
+    }
+  }
+}
+console.log('PASS same-epoch multipage restore keeps 65554 visible and copyable bytes through a failed retry and publishes complete successful replays once');
+
 // Stream valid UTF-8 and escape malformed bytes regardless of the page boundary.
 {
   const raw = Buffer.from([0xe2, 0x3e, 0xc0, 0xaf, 0xe0, 0x9f, 0xff, 0xf0, 0x9f, 0x98, 0x80, 0xf4, 0x90, 0x80, 0xf0, 0x9f]);
