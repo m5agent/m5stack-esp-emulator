@@ -1114,6 +1114,59 @@ for (const restoredEpoch of [3, 0, 1]) {
 }
 console.log('PASS restored terminal serial view and Copy use the complete replacement capture');
 
+// A same-epoch restore can preserve an unchanged capture through a failed
+// read, but a successful rewind must still replace same-size legacy captures.
+for (const replacement of ['old log\r\nnext\r\n', 'new log\r\nnext\r\n', null]) {
+  const sessionId = 'restored-tab5';
+  const capture = Buffer.from('old log\r\nnext\r\n');
+  const session = {session_id: sessionId, device_id: 'tab5', state: 'running', serial_epoch: 1, serial_bytes: capture.length};
+  const restored = {...session, state: 'failed', restored: true};
+  const receipt = bytes => ({session_id: sessionId, channel: 'console', serial_epoch: 1, offset: 0,
+    next_offset: bytes.length, data: bytes.toString(), data_base64: bytes.toString('base64')});
+  const views = [], offsets = [], errors = [];
+  let finish;
+  const completed = new Promise(resolve => {finish = resolve;});
+  const service = {
+    session: async () => restored,
+    serial: async (id, offset) => {
+      assert.equal(id, sessionId);
+      offsets.push(offset);
+      if (offsets.length === 1) throw new DOMException('interrupted serial request', 'AbortError');
+      if (replacement === null) throw new Error('serial is still unavailable');
+      return receipt(Buffer.from(replacement));
+    },
+  };
+  const controller = new PublicSessionController({service, pollIntervalMs: 1,
+    onSerialView: view => {views.push(view); if (views.length === 3) finish();},
+    onError: error => {errors.push(error.message); finish();}});
+  controller.current = session;
+  controller.pollAbort = new AbortController();
+  const state = controller.serialChannels = new SerialChannelState(sessionId, Infinity);
+  state.update(session);
+  state.accept(state.request(), receipt(capture));
+  const oldRequest = state.request();
+  await controller.poll(controller.generation, sessionId);
+  try {
+    assert.equal(controller.current.state, 'failed');
+    assert.deepEqual(offsets, [0]);
+    assert.deepEqual(views.map(view => view.text), [capture.toString()]);
+    assert.equal(state.view().downloadable, true);
+    assert.deepEqual(Buffer.from(state.slice(0, Infinity).bytes), capture);
+    assert.equal(state.accept(oldRequest, receipt(capture)), null);
+    await completed;
+    // Check terminal polling is quiescent after a success or the one retry.
+    await new Promise(resolve => setTimeout(resolve, 10));
+    assert.deepEqual(offsets, [0, 0]);
+    const expected = replacement ?? capture.toString();
+    assert.equal(state.view().text, expected);
+    assert.deepEqual(Buffer.from(state.slice(0, Infinity).bytes), Buffer.from(expected));
+    assert.deepEqual(errors, replacement === null ? ['serial is still unavailable'] : []);
+  } finally {
+    controller.stopPolling();
+  }
+}
+console.log('PASS same-epoch terminal restore keeps 15 copyable bytes through a failed read and retries once from zero');
+
 // Stream valid UTF-8 and escape malformed bytes regardless of the page boundary.
 {
   const raw = Buffer.from([0xe2, 0x3e, 0xc0, 0xaf, 0xe0, 0x9f, 0xff, 0xf0, 0x9f, 0x98, 0x80, 0xf4, 0x90, 0x80, 0xf0, 0x9f]);

@@ -140,12 +140,23 @@ export class SerialChannelState {
   }
   update(session) {
     if (session.session_id !== this.sessionId) throw new Error('串口会话身份不匹配。');
-    // A legacy session record may have reused an epoch on service restart.
-    // The first restored snapshot can reset the cursor even at the same epoch.
     const newlyRestored = session.restored === true && !this.restored;
-    this.observeCaptureEpoch(session.serial_epoch, newlyRestored);
+    const channels = serialChannelsFor(session);
+    if (newlyRestored && this.captureEpoch !== undefined && session.serial_epoch === this.captureEpoch) {
+      // A legacy restart can reuse an epoch. Recheck from the beginning, but
+      // keep compatible cached bytes visible until a replacement page arrives.
+      for (const [channel, buffer] of this.streams) {
+        const size = channels.find(item => item.channel === channel)?.bytes;
+        const previousSize = this.channels.find(item => item.channel === channel)?.bytes;
+        if (buffer.offset <= size && (size === previousSize || size === buffer.offset)) buffer.replay = true;
+        else this.streams.delete(channel);
+      }
+      this.epoch++;
+    } else {
+      this.observeCaptureEpoch(session.serial_epoch, newlyRestored);
+    }
     this.restored ||= session.restored === true;
-    this.channels = serialChannelsFor(session);
+    this.channels = channels;
     if (!this.channels.some(item => item.channel === this.channel)) {
       this.channel = this.channels[0]?.channel || 'console'; this.epoch++;
     }
@@ -176,10 +187,15 @@ export class SerialChannelState {
   request(tailBytes = 0) {
     if (!this.channels.some(item => item.channel === this.channel)) return null;
     const size = this.channels.find(item => item.channel === this.channel).bytes;
+    const cursor = this.cursor();
     return {sessionId: this.sessionId, channel: this.channel, epoch: this.epoch,
-      cursor: this.buffer().offset, offset: Math.max(this.buffer().offset, tailBytes ? size - tailBytes : 0)};
+      cursor, offset: Math.max(cursor, tailBytes ? size - tailBytes : 0)};
   }
-  matches(request) { return request && request.sessionId === this.sessionId && request.channel === this.channel && request.epoch === this.epoch && request.cursor === this.buffer().offset; }
+  cursor() {
+    const buffer = this.buffer();
+    return buffer.replay ? 0 : buffer.offset;
+  }
+  matches(request) { return request && request.sessionId === this.sessionId && request.channel === this.channel && request.epoch === this.epoch && request.cursor === this.cursor(); }
   visibleSegments() {
     const buffer = this.buffer();
     return buffer.pending?.length ? buffer.segments.concat(pendingSegments(buffer.pending)) : buffer.segments;
@@ -206,10 +222,11 @@ export class SerialChannelState {
       this.streams.delete(this.channel);
       return {reset: true, data: '', ...this.view()};
     }
-    const skipped = request.offset > buffer.offset;
+    const skipped = request.offset > request.cursor;
     const raw = typeof payload.data_base64 === 'string' ? serialPageBytes(payload, request.offset) : null;
-    let pending = skipped ? null : buffer.pending;
-    let segments = skipped ? [{text: '…较早输出已省略…\n', bytes: null, token: false}] : buffer.segments;
+    let pending = skipped || buffer.replay ? null : buffer.pending;
+    let segments = skipped ? [{text: '…较早输出已省略…\n', bytes: null, token: false}]
+      : buffer.replay ? [] : buffer.segments;
     let data = payload.data, added = [];
     if (raw) {
       const decoded = decodeSerialSegments(raw, pending, final);
@@ -221,6 +238,7 @@ export class SerialChannelState {
     } else if (payload.data) {
       added = [{text: payload.data, bytes: null, token: false}];
     }
+    buffer.replay = false;
     buffer.pending = pending;
     buffer.hasRaw = !!raw;
     buffer.offset = payload.next_offset;

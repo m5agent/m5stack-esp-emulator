@@ -1078,6 +1078,71 @@ async function testWorkbench() {
     await page.waitForFunction(() => window.__publicWorkbenchProbe.run.controller.current.state === 'running');
     fixtureSerial=null;delete fixtureSessions[0].serial_channels;
   });
+  await test('same-epoch-terminal-restore-keeps-serial-visible-through-one-aborted-read-ui-fixture', async () => {
+    await page.locator('#stopBtn').click();
+    await page.waitForFunction(() => window.__publicWorkbenchProbe.run === null);
+    const capture = 'old log\r\nnext\r\n';
+    fixtureSerial = {console: capture, uart0: ''};
+    Object.assign(fixtureSessions[0], {serial_epoch: fixtureCaptureEpoch, serial_channels: [
+      {channel:'console', transport:'console', bytes:Buffer.byteLength(capture)},
+      {channel:'uart0', transport:'uart0', bytes:0},
+    ]});
+    await page.getByRole('button',{name:'在工作台打开',exact:true}).click();
+    await page.locator('#serialDrawer').evaluate(node => {node.open = true;});
+    const output = page.locator('#serialOutput'), copy = page.locator('#serialCopy'), download = page.locator('#serialDownload');
+    await page.waitForFunction(expected => document.querySelector('#serialOutput').textContent === expected, capture);
+    const retry = Promise.withResolvers();
+    let offsetZeroReads = 0;
+    const matchesRewind = url => url.origin === new URL(originalService).origin && url.pathname.endsWith('/serial')
+      && url.searchParams.get('channel') === 'console' && url.searchParams.get('offset') === '0';
+    const abortThenHoldRetry = async route => {
+      offsetZeroReads++;
+      if (offsetZeroReads === 1) return route.abort('failed');
+      if (offsetZeroReads === 2) await retry.promise;
+      return route.fallback();
+    };
+    await page.route(matchesRewind, abortThenHoldRetry);
+    try {
+      const retryRequested = page.waitForRequest(request => offsetZeroReads === 1 && matchesRewind(new URL(request.url())));
+      Object.assign(fixtureSessions[0], {state:'failed', restored:true});
+      await retryRequested;
+      assert.equal(await output.textContent(), capture);
+      assert.equal(await page.locator('#serialCount').textContent(), '15 B');
+      assert.ok(await copy.isVisible());
+      assert.ok(await download.isVisible());
+      await page.evaluate(() => navigator.clipboard.writeText('restore clipboard sentinel'));
+      await copy.click();
+      await page.waitForFunction(async expected => (await navigator.clipboard.readText()) === expected, capture);
+      const raw = await page.evaluate(async () => {
+        const mime = 'web application/octet-stream';
+        const item = (await navigator.clipboard.read()).find(item => item.types.includes(mime));
+        return Array.from(new Uint8Array(await (await item.getType(mime)).arrayBuffer()));
+      });
+      assert.deepEqual(Buffer.from(raw), Buffer.from(capture));
+
+      const recovered = page.waitForResponse(response => matchesRewind(new URL(response.url())));
+      retry.resolve();
+      await (await recovered).finished();
+      await page.waitForFunction(() => {
+        const controller = window.__publicWorkbenchProbe.run.controller;
+        return controller.current.state === 'failed' && !controller.metadataFlight;
+      });
+      assert.equal(offsetZeroReads, 2);
+      assert.equal(await output.textContent(), capture);
+      const [file] = await Promise.all([page.waitForEvent('download'), download.click()]);
+      assert.deepEqual(await readFile(await file.path()), Buffer.from(capture));
+      console.log('SERIAL_RESTORED_FAULT_OK 15 bytes stayed visible and copyable; one offset-zero retry recovered, download byte-exact');
+    } finally {
+      retry.resolve();
+      await page.unroute(matchesRewind, abortThenHoldRetry);
+    }
+    fixtureSessions[0].state = 'running';
+    delete fixtureSessions[0].restored;
+    await page.locator('#serialChannel').selectOption('uart0');
+    await page.waitForFunction(() => window.__publicWorkbenchProbe.run.controller.current.state === 'running');
+    fixtureSerial = null;
+    delete fixtureSessions[0].serial_channels;
+  });
   await test('cloud-observations-stay-independent-of-pairing-and-running-ui-fixture', async () => {
     fixtureSessions[0].uiflow_startup={mode:'cloud'};
     fixtureSessions[0].uiflow_cloud_status=structuredClone(cloudStatusFixture);

@@ -240,11 +240,11 @@ export class PublicSessionController {
     return {channel, blob: new Blob(chunks, {type: 'application/octet-stream'})};
   }
 
-  async poll(generation, id) {
+  async poll(generation, id, canRetryTerminalSerial = true) {
     if (!this.matches(generation, id) || this.metadataFlight?.generation === generation) return;
     const flight = this.metadataFlight = {generation};
     const signal = this.pollAbort.signal;
-    let serialRequest = null, readAgain = false;
+    let serialRequest = null, readAgain = false, retryTerminalSerial = false;
     try {
       const session = await this.service.session(id, {signal});
       if (!this.matches(generation, id)) return;
@@ -278,12 +278,16 @@ export class PublicSessionController {
     } catch (error) {
       if (this.matches(generation, id)) {
         readAgain = !!serialRequest && serialRequest.epoch !== this.serialChannels.epoch;
-        if (!readAgain && error.name !== 'AbortError') this.onError(error);
+        // A terminal snapshot stops normal polling. Give an interrupted final
+        // serial read one delayed retry, including a transient network abort.
+        retryTerminalSerial = !!serialRequest && !signal.aborted && canRetryTerminalSerial
+          && !readAgain && !ACTIVE.has(this.current.state);
+        if (!readAgain && !retryTerminalSerial && error.name !== 'AbortError') this.onError(error);
       }
     } finally {
       if (this.metadataFlight === flight) this.metadataFlight = null;
-      if (this.matches(generation, id) && (readAgain || ACTIVE.has(this.current.state))) {
-        this.timer = setTimeout(() => void this.poll(generation, id), readAgain ? 0 : this.pollIntervalMs);
+      if (this.matches(generation, id) && (readAgain || retryTerminalSerial || ACTIVE.has(this.current.state))) {
+        this.timer = setTimeout(() => void this.poll(generation, id, !retryTerminalSerial), readAgain ? 0 : this.pollIntervalMs);
       }
     }
   }

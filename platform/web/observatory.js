@@ -288,7 +288,7 @@ function contentTick() {
       });
       const serialRequest = entry.serialChannels.request(16384);
       const serialSize = entry.serialChannels.channels.find(item => item.channel === serialRequest?.channel)?.bytes || 0;
-      if (focused && serialRequest && (active || entry.serialChannels.view().bytes < serialSize)) void readTask(entry, row, 'serial', 500, async signal => {
+      if (focused && serialRequest && (active || serialRequest.offset < serialSize)) void readTask(entry, row, 'serial', 500, async signal => {
         let payload;
         try {payload = await api.json(`${root}/serial?offset=${serialRequest.offset}&limit=16384&channel=${encodeURIComponent(serialRequest.channel)}`, {signal});}
         catch (error) {if (entry.serialChannels.matches(serialRequest)) throw error; return;}
