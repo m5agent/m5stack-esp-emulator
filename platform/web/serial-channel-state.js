@@ -135,19 +135,24 @@ export class SerialChannelState {
   constructor(sessionId, limit = 65536) {
     this.sessionId = sessionId; this.limit = limit; this.channel = 'console'; this.epoch = 0;
     this.captureEpoch = undefined;
+    this.restored = false;
     this.streams = new Map(); this.channels = [{channel: 'console', transport: 'console', bytes: 0}];
   }
   update(session) {
     if (session.session_id !== this.sessionId) throw new Error('串口会话身份不匹配。');
-    this.observeCaptureEpoch(session.serial_epoch);
+    // A legacy session record may have reused an epoch on service restart.
+    // The first restored snapshot can reset the cursor even at the same epoch.
+    const newlyRestored = session.restored === true && !this.restored;
+    this.observeCaptureEpoch(session.serial_epoch, newlyRestored);
+    this.restored ||= session.restored === true;
     this.channels = serialChannelsFor(session);
     if (!this.channels.some(item => item.channel === this.channel)) {
       this.channel = this.channels[0]?.channel || 'console'; this.epoch++;
     }
     return this.view();
   }
-  observeCaptureEpoch(epoch) {
-    if (!Number.isSafeInteger(epoch) || epoch < 0 || epoch <= this.captureEpoch) return false;
+  observeCaptureEpoch(epoch, newlyRestored = false) {
+    if (!Number.isSafeInteger(epoch) || epoch < 0 || (!newlyRestored && epoch <= this.captureEpoch)) return false;
     const reset = this.captureEpoch !== undefined
       || [...this.streams.values()].some(buffer => buffer.offset > 0);
     this.captureEpoch = epoch;

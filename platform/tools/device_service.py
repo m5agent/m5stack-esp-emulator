@@ -39,7 +39,7 @@ from dataclasses import replace
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any
+from typing import Any, BinaryIO
 from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -3115,7 +3115,15 @@ class DeviceSession:
         self.dir = service.state_dir / "sessions" / session_id
         self.dir.mkdir(parents=True, exist_ok=True)
         self.serial0 = self.dir / "serial.log"
+        self._serial_epoch_path = self.dir / "serial-epoch.json"
         self._serial_epoch = 0
+        if restored:
+            try:
+                epoch = json.loads(self._serial_epoch_path.read_text())
+            except (OSError, ValueError):
+                epoch = 0
+            if type(epoch) is int and 0 <= epoch < 2**53:
+                self._serial_epoch = epoch
         self.serial1 = self.dir / "serial1.log"
         self.console_path = Path("/tmp") / f"m5-console-{session_id}.sock"
         self.program_path = self.dir / "program.json"
@@ -7527,9 +7535,16 @@ class DeviceSession:
 
     def _reset_serial_capture(self) -> None:
         """Truncate the console capture and invalidate readers of older bytes."""
+        self._open_new_serial_capture().close()
+
+    def _open_new_serial_capture(self) -> BinaryIO:
         with self._lock:
-            self._serial_epoch += 1
-            self.serial0.write_bytes(b"")
+            # Save the epoch before truncating, independently of lifecycle
+            # records. A restart between the two can only force a safe reread.
+            epoch = self._serial_epoch + 1
+            atomic_write_json(self._serial_epoch_path, epoch)
+            self._serial_epoch = epoch
+            return self.serial0.open("wb")
 
     def crash_diagnostics(
         self, elf_artifact_id: str | None = None, *, console_bytes: bytes | None = None,
@@ -11221,9 +11236,7 @@ class Tab5DeviceSession(DeviceSession):
             wait_for_fs_path(self._hosted_socket, self._c6_proc, 25)
             self._check_cancelled()
         self._gdb_port = free_tcp_port()
-        with self._lock:
-            self._serial_epoch += 1
-            p4_stdout = self.serial0.open("wb")
+        p4_stdout = self._open_new_serial_capture()
         p4_stderr = self.stderr_path.open("wb")
         command = [
             str(emulator),

@@ -8,6 +8,7 @@ import threading
 import shutil
 import subprocess
 import unittest
+from unittest import mock
 from http.server import ThreadingHTTPServer
 from device_service_create_recovery import workbench_digest
 from device_service import DeviceService, DeviceSession, ServiceError, NANOC6_HCI_BLE_PROFILE
@@ -48,6 +49,7 @@ class SerialChannelTests(unittest.TestCase):
         self.service = DeviceService(state_dir=Path(self.tmp.name))
         restored = self.service.get_session(self.session.id)
         self.assertEqual(restored.serial_read(channel='usb-serial-jtag')['data'], 'x')
+        self.assertEqual(restored.snapshot()['serial_epoch'], 0)  # No saved epoch in legacy history.
         self.assertEqual([x['channel'] for x in restored.snapshot()['serial_channels']], ['console', 'uart0', 'usb-serial-jtag'])
 
     @unittest.skipUnless(shutil.which("node"), "Node is required for the actual frontend cursor control")
@@ -86,6 +88,14 @@ state.accept(state.request(),fresh);assert.equal(state.view().text,'new');assert
         fresh = self.session.serial_read(0, raw=True)
         self.assertEqual(base64.b64decode(fresh['data_base64']), b'REGROWN\n')
         self.assertEqual((fresh['next_offset'], fresh['serial_epoch']), (8, 1))
+
+    def test_capture_is_preserved_if_the_new_epoch_cannot_be_saved(self):
+        with mock.patch('device_service.atomic_write_json', side_effect=OSError('write failed')):
+            with self.assertRaises(OSError):
+                self.session._reset_serial_capture()
+        receipt = self.session.serial_read(raw=True)
+        self.assertEqual(receipt['serial_epoch'], 0)
+        self.assertEqual(base64.b64decode(receipt['data_base64']), b'ROM\n')
 
     def test_identity_labels_do_not_call_hci_usb_console_uart0(self):
         self.uart0.unlink()

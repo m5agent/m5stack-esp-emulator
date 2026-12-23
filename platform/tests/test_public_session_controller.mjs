@@ -1072,6 +1072,48 @@ for (const viaSnapshot of [true, false]) {
 }
 console.log('PASS serial capture epoch clears all cached sources and rereads a regrown capture from byte zero');
 
+// A final poll after service restoration must replace the rendered and
+// copyable bytes even when older services reused a lower or equal epoch.
+for (const restoredEpoch of [3, 0, 1]) {
+  const sessionId = 'restored-tab5';
+  const oldBytes = Buffer.from('old\r\n'), freshBytes = Buffer.from('new\r\nnext\r\n');
+  const session = (state, restored, serial_epoch, bytes) => ({
+    session_id: sessionId, device_id: 'tab5', state, restored, serial_epoch, serial_bytes: bytes.length,
+  });
+  const page = (bytes, serial_epoch) => ({
+    session_id: sessionId, channel: 'console', serial_epoch, offset: 0, next_offset: bytes.length,
+    data: bytes.toString(), data_base64: bytes.toString('base64'),
+  });
+  const restored = session('failed', true, restoredEpoch, freshBytes);
+  const service = {
+    session: async () => restored,
+    serial: async (id, offset) => {
+      assert.equal(id, sessionId);
+      assert.equal(offset, 0);
+      return page(freshBytes, restoredEpoch);
+    },
+  };
+  const rendered = [], errors = [];
+  const controller = new PublicSessionController({service,
+    onSerialView: view => rendered.push(view.text), onError: error => errors.push(error)});
+  controller.current = session('running', false, 1, oldBytes);
+  controller.pollAbort = new AbortController();
+  const state = controller.serialChannels = new SerialChannelState(sessionId, Infinity);
+  state.update(controller.current);
+  assert.equal(state.accept(state.request(), page(oldBytes, 1)).text, oldBytes.toString());
+  const staleRequest = state.request();
+
+  await controller.poll(controller.generation, sessionId);
+  assert.equal(controller.current.state, 'failed');
+  assert.deepEqual(errors, []);
+  assert.deepEqual(rendered, ['', freshBytes.toString()]);
+  assert.deepEqual(Buffer.from(state.slice(0, rendered.at(-1).length).bytes), freshBytes);
+  assert.equal(state.accept(staleRequest, page(oldBytes, 1)), null);
+  assert.equal(state.update(restored).text, freshBytes.toString());
+  assert.ok(!controller.timer);
+}
+console.log('PASS restored terminal serial view and Copy use the complete replacement capture');
+
 // Stream valid UTF-8 and escape malformed bytes regardless of the page boundary.
 {
   const raw = Buffer.from([0xe2, 0x3e, 0xc0, 0xaf, 0xe0, 0x9f, 0xff, 0xf0, 0x9f, 0x98, 0x80, 0xf4, 0x90, 0x80, 0xf0, 0x9f]);

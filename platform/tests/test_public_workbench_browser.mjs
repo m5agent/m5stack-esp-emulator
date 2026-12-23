@@ -1053,6 +1053,29 @@ async function testWorkbench() {
     assert.deepEqual((await serialClipboard()).bytes, Buffer.from(fresh));
     console.log('SERIAL_LIVE_RESET_OK regrown capture starts at its first line in Live and Copy');
 
+    const restored = 'restored capture\r\n' + fresh;
+    const rewind = page.waitForRequest(request => {
+      const url = new URL(request.url());
+      return url.pathname.endsWith('/serial') && url.searchParams.get('channel') === 'console'
+        && url.searchParams.get('offset') === '0';
+    });
+    fixtureCaptureEpoch = 0;
+    fixtureSerial.console = restored;
+    Object.assign(fixtureSessions[0], {state:'failed', restored:true, serial_epoch:fixtureCaptureEpoch});
+    fixtureSessions[0].serial_channels[0].bytes = Buffer.byteLength(restored);
+    await rewind;
+    await waitForText(restored);
+    await page.locator('#serialCopy').click();
+    await page.waitForFunction(async expected => (await navigator.clipboard.readText()) === expected, restored);
+    assert.deepEqual((await serialClipboard()).bytes, Buffer.from(restored));
+    assert.equal(await page.evaluate(() => window.__publicWorkbenchProbe.run.controller.current.state), 'failed');
+    console.log('SERIAL_RESTORED_TERMINAL_OK lower legacy epoch rewinds to byte zero and replaces Live and Copy');
+
+    fixtureSessions[0].state = 'running';
+    delete fixtureSessions[0].restored;
+    // The terminal poll has stopped. Selecting another source resumes it for the following checks.
+    await selector.selectOption('uart0');
+    await page.waitForFunction(() => window.__publicWorkbenchProbe.run.controller.current.state === 'running');
     fixtureSerial=null;delete fixtureSessions[0].serial_channels;
   });
   await test('cloud-observations-stay-independent-of-pairing-and-running-ui-fixture', async () => {

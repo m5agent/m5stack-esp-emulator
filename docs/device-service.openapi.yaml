@@ -7479,7 +7479,9 @@ components:
           minimum: 0
           description: >
             Capture generation; increments when the captured stream is
-            truncated or recreated, such as a Tab5 reset or relaunch.
+            truncated or recreated, such as a Tab5 reset or relaunch. Saved
+            with the capture across service restarts. Legacy captures without
+            a saved generation start at zero on restoration.
         created_at:
           type: string
           format: date-time
@@ -8024,7 +8026,7 @@ components:
         serial_epoch:
           type: integer
           minimum: 0
-          description: Capture generation matching the session snapshot that admitted this read.
+          description: Capture generation of the returned bytes. Compare with the session snapshot before reusing a cursor.
     InputRequest:
       oneOf:
         - type: object

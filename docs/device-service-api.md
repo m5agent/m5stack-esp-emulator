@@ -4913,9 +4913,12 @@ The default JSON text and byte cursors are the same with or without this option.
 
 Every chunk and session snapshot carries `serial_epoch`, which increments
 whenever the capture is truncated or recreated (for example a legacy Tab5
-reset or relaunch). Live polling clears the old buffers and reads from byte
-zero when the capture epoch advances, including when the new log has already
-grown past the previous cursor. A paging download must verify that every page
+reset or relaunch). The generation is saved with the capture across Device
+Service restarts. The workbench clears cached sources and reads from byte zero
+when the epoch advances or it first observes an already-open session restored
+after a restart. This also covers older session records that lack a saved epoch
+and restored terminal sessions whose new log has already grown past the
+previous cursor. A paging download must verify that every page
 keeps the snapshot's epoch, and reject a missing or different epoch with an
 explicit error instead of returning bytes mixed from two capture generations.
 
