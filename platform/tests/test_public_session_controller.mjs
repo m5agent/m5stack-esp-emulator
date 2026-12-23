@@ -1106,7 +1106,8 @@ for (const restoredEpoch of [3, 0, 1]) {
   await controller.poll(controller.generation, sessionId);
   assert.equal(controller.current.state, 'failed');
   assert.deepEqual(errors, []);
-  assert.deepEqual(rendered, ['', freshBytes.toString()]);
+  const initialText = restoredEpoch === 1 ? oldBytes.toString() : '';
+  assert.deepEqual(rendered, [initialText, freshBytes.toString()]);
   assert.deepEqual(Buffer.from(state.slice(0, rendered.at(-1).length).bytes), freshBytes);
   assert.equal(state.accept(staleRequest, page(oldBytes, 1)), null);
   assert.equal(state.update(restored).text, freshBytes.toString());
@@ -1173,10 +1174,20 @@ console.log('PASS same-epoch terminal restore keeps 15 copyable bytes through a 
   const pageSize = 65536;
   const capture = Buffer.from('a'.repeat(pageSize - 2) + '中' + 'b'.repeat(16) + '\n');
   const changed = Buffer.from(capture.toString().replace(/^a/, 'A').replace(/b\n$/, 'B\n'));
-  for (const replacement of [null, capture, changed]) {
+  const beforeGrowth = Buffer.concat([capture, Buffer.alloc(4215, 0x63)]);
+  const grown = Buffer.concat([beforeGrowth, Buffer.alloc(45, 0x64)]);
+  assert.equal(beforeGrowth.length, 69769);
+  assert.equal(grown.length, 69814);
+  for (const [cached, restoredCapture, retrySucceeds] of [
+    [capture, capture, false],
+    [capture, capture, true],
+    [capture, changed, true],
+    [beforeGrowth, grown, false],
+    [beforeGrowth, grown, true],
+  ]) {
     const sessionId = 'restored-tab5';
-    const session = {session_id: sessionId, device_id: 'tab5', state: 'running', serial_epoch: 0, serial_bytes: capture.length};
-    const restored = {...session, state: 'failed', restored: true};
+    const session = {session_id: sessionId, device_id: 'tab5', state: 'running', serial_epoch: 0, serial_bytes: cached.length};
+    const restored = {...session, state: 'failed', restored: true, serial_bytes: restoredCapture.length};
     const receipt = (bytes, offset) => {
       const page = bytes.subarray(offset, offset + pageSize);
       return {session_id: sessionId, channel: 'console', serial_epoch: 0, offset, next_offset: offset + page.length,
@@ -1192,9 +1203,9 @@ console.log('PASS same-epoch terminal restore keeps 15 copyable bytes through a 
         if (offsets.length === 2) throw new DOMException('interrupted serial request', 'AbortError');
         if (offsets.length === 3) {
           await retry.promise;
-          if (!replacement) throw new Error('serial page still unavailable');
+          if (!retrySucceeds) throw new Error('serial page still unavailable');
         }
-        return receipt(replacement ?? capture, offset);
+        return receipt(restoredCapture, offset);
       },
     };
     const controller = new PublicSessionController({service, pollIntervalMs: 1,
@@ -1203,30 +1214,30 @@ console.log('PASS same-epoch terminal restore keeps 15 copyable bytes through a 
     controller.pollAbort = new AbortController();
     const state = controller.serialChannels = new SerialChannelState(sessionId, Infinity);
     state.update(session);
-    for (const offset of [0, pageSize]) state.accept(state.request(), receipt(capture, offset));
+    for (const offset of [0, pageSize]) state.accept(state.request(), receipt(cached, offset));
 
     try {
       await controller.poll(controller.generation, sessionId);
       await until(() => offsets.length === 3);
       assert.deepEqual(offsets, [0, pageSize, pageSize]);
-      assert.ok(views.every(view => view.text === capture.toString() && view.bytes === 65554 && view.downloadable));
-      assert.deepEqual(Buffer.from(state.slice(0, Infinity).bytes), capture);
+      assert.ok(views.every(view => view.text === cached.toString() && view.bytes === cached.length && view.downloadable));
+      assert.deepEqual(Buffer.from(state.slice(0, Infinity).bytes), cached);
       retry.resolve();
       await until(() => !controller.metadataFlight);
-      const expected = replacement ?? capture;
+      const expected = retrySucceeds ? restoredCapture : cached;
       assert.equal(controller.current.state, 'failed');
-      assert.equal(state.view().bytes, 65554);
+      assert.equal(state.view().bytes, expected.length);
       assert.equal(state.view().text, expected.toString());
       assert.equal(state.view().downloadable, true);
       assert.deepEqual(Buffer.from(state.slice(0, Infinity).bytes), expected);
-      assert.deepEqual(errors, replacement ? [] : ['serial page still unavailable']);
+      assert.deepEqual(errors, retrySucceeds ? [] : ['serial page still unavailable']);
     } finally {
       retry.resolve();
       controller.stopPolling();
     }
   }
 }
-console.log('PASS same-epoch multipage restore keeps 65554 visible and copyable bytes through a failed retry and publishes complete successful replays once');
+console.log('PASS unchanged and growing same-epoch multipage restores keep 65554 or 69769 visible and copyable bytes through a failed retry and publish complete replays once (69814 bytes after growth)');
 
 // Stream valid UTF-8 and escape malformed bytes regardless of the page boundary.
 {

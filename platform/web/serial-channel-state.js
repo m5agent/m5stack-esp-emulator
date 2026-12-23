@@ -144,11 +144,10 @@ export class SerialChannelState {
     const channels = serialChannelsFor(session);
     if (newlyRestored && this.captureEpoch !== undefined && session.serial_epoch === this.captureEpoch) {
       // A legacy restart can reuse an epoch. Recheck from the beginning, but
-      // keep compatible cached bytes visible until the whole replay arrives.
+      // keep cached bytes visible until the whole replay arrives, even if the log grew.
       for (const [channel, buffer] of this.streams) {
         const size = channels.find(item => item.channel === channel)?.bytes;
-        const previousSize = this.channels.find(item => item.channel === channel)?.bytes;
-        if (buffer.offset <= size && (size === previousSize || size === buffer.offset)) {
+        if (buffer.offset <= size) {
           buffer.replay = {offset: 0, segments: [], pending: null, hasRaw: false};
         } else this.streams.delete(channel);
       }
