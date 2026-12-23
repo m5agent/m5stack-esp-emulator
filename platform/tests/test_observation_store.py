@@ -240,6 +240,7 @@ class ObservationServiceTests(unittest.TestCase):
         class TestHandler(Handler):
             api_token = "observer-test"
             previous_api_token = "old-observer-test"
+            session_admin_token = "admin-observer-test"
             def log_message(self, *args):
                 pass
         TestHandler.service = service
@@ -252,22 +253,28 @@ class ObservationServiceTests(unittest.TestCase):
                 urlopen(url)
             self.assertEqual(error.exception.code, 401)
             for token in ("observer-test", "old-observer-test"):
-                with urlopen(Request(url, headers={"Authorization": f"Bearer {token}"})) as response:
-                    snapshot = json.load(response)
-                    self.assertIn("server_time", snapshot)
-                    self.assertIn("jobs", snapshot)
+                with self.assertRaises(HTTPError) as error:
+                    urlopen(Request(url, headers={"Authorization": f"Bearer {token}"}))
+                with error.exception as response:
+                    self.assertEqual(response.code, 403)
+                    self.assertEqual(json.load(response)["error"]["code"], "session_admin_required")
+            admin = {"Authorization": "Bearer admin-observer-test"}
+            with urlopen(Request(url, headers=admin)) as response:
+                snapshot = json.load(response)
+                self.assertIn("server_time", snapshot)
+                self.assertIn("jobs", snapshot)
             events_url = url.replace("snapshot", "events")
             with urlopen(Request(events_url + f"?journal_id={snapshot['journal_id']}&after={snapshot['cursor']}",
-                                 headers={"Authorization": "Bearer observer-test"})) as response:
+                                 headers=admin)) as response:
                 self.assertFalse(json.load(response)["resync"])
             for alias in ("/observatory", "/observatory/", "/observatory.html"):
                 with urlopen(f"http://127.0.0.1:{server.server_port}{alias}") as response:
                     self.assertEqual(response.read(), (ROOT / "platform/web/observatory.html").read_bytes())
             with self.assertRaises(HTTPError) as error:
-                urlopen(Request(events_url + "?after=bad", headers={"Authorization": "Bearer observer-test"}))
+                urlopen(Request(events_url + "?after=bad", headers=admin))
             self.assertEqual(error.exception.code, 400)
             with self.assertRaises(HTTPError) as error:
-                urlopen(Request(url, data=b"{}", headers={"Authorization": "Bearer observer-test", "Content-Type": "application/json"}))
+                urlopen(Request(url, data=b"{}", headers={**admin, "Content-Type": "application/json"}))
             self.assertEqual(error.exception.code, 404)
         finally:
             server.shutdown()

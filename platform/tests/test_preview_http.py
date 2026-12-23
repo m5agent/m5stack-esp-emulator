@@ -31,6 +31,7 @@ SESSION_ID = "c" * 32
 EPOCH = "d" * 32
 TOKEN = "synthetic-preview-http-current"
 OLD_TOKEN = "synthetic-preview-http-previous"
+ADMIN_TOKEN = "synthetic-preview-http-admin"
 PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jf1cAAAAASUVORK5CYII=")
 CONTROL_METHODS = ("create", "get", "list", "submit", "run", "cancel", "renew", "close", "input", "frame")
 LEGACY_MUTATIONS = {
@@ -68,6 +69,7 @@ class PreviewHttpTests(unittest.TestCase):
         class PreviewHandler(Handler):
             api_token = TOKEN
             previous_api_token = OLD_TOKEN
+            session_admin_token = ADMIN_TOKEN
 
             def log_message(self, *args):
                 pass
@@ -385,10 +387,10 @@ class PreviewHttpTests(unittest.TestCase):
         binding = copy.deepcopy(self.session.management_binding)
         for action in LEGACY_MUTATIONS:
             with self.subTest(action=action):
-                response = self.request("POST", f"/api/v1/sessions/{SESSION_ID}/{action}", raw=b'{"management_handle":{},"preview_id":"forged","owner_epoch":"forged"}')
+                response = self.request("POST", f"/api/v1/sessions/{SESSION_ID}/{action}", token=ADMIN_TOKEN, raw=b'{"management_handle":{},"preview_id":"forged","owner_epoch":"forged"}')
                 self.assert_error(response, 409, "session_managed_by_preview")
-        self.assert_error(self.request("POST", f"/api/v1/sessions/{SESSION_ID}/program", raw=b'{"malformed":'), 409, "session_managed_by_preview")
-        self.assert_error(self.request("DELETE", f"/api/v1/sessions/{SESSION_ID}?purge=1"), 409, "session_managed_by_preview")
+        self.assert_error(self.request("POST", f"/api/v1/sessions/{SESSION_ID}/program", token=ADMIN_TOKEN, raw=b'{"malformed":'), 409, "session_managed_by_preview")
+        self.assert_error(self.request("DELETE", f"/api/v1/sessions/{SESSION_ID}?purge=1", token=ADMIN_TOKEN), 409, "session_managed_by_preview")
         self.assertEqual(self.session.require_management_handle.call_args_list, [mock.call()] * 10)
         for method in LEGACY_MUTATIONS.values():
             getattr(self.session, method).assert_not_called()
@@ -397,14 +399,14 @@ class PreviewHttpTests(unittest.TestCase):
 
     def test_managed_read_actions_preserve_binding_and_do_not_require_mutation_handle(self):
         binding = copy.deepcopy(self.session.management_binding)
-        self.assertEqual(self.request("POST", f"/api/v1/sessions/{SESSION_ID}/wait", payload={"ready": True})[0], 200)
+        self.assertEqual(self.request("POST", f"/api/v1/sessions/{SESSION_ID}/wait", token=ADMIN_TOKEN, payload={"ready": True})[0], 200)
         self.session.wait_ready.assert_called_once_with({"ready": True})
-        self.assertEqual(self.request("POST", f"/api/v1/sessions/{SESSION_ID}/qom-snapshot", payload={"path": "/machine", "depth": 3, "max_nodes": 12})[0], 200)
+        self.assertEqual(self.request("POST", f"/api/v1/sessions/{SESSION_ID}/qom-snapshot", token=ADMIN_TOKEN, payload={"path": "/machine", "depth": 3, "max_nodes": 12})[0], 200)
         self.session.qom_snapshot.assert_called_once_with(path="/machine", depth=3, max_nodes=12)
-        self.assertEqual(self.request("POST", f"/api/v1/sessions/{SESSION_ID}/flash-snapshot")[0], 200)
+        self.assertEqual(self.request("POST", f"/api/v1/sessions/{SESSION_ID}/flash-snapshot", token=ADMIN_TOKEN)[0], 200)
         self.session.flash_snapshot.assert_called_once_with()
-        self.assertEqual(self.request("GET", f"/api/v1/sessions/{SESSION_ID}/program")[0], 200)
-        self.assertEqual(self.request("GET", f"/api/v1/sessions/{SESSION_ID}/serial")[0], 200)
+        self.assertEqual(self.request("GET", f"/api/v1/sessions/{SESSION_ID}/program", token=ADMIN_TOKEN)[0], 200)
+        self.assertEqual(self.request("GET", f"/api/v1/sessions/{SESSION_ID}/serial", token=ADMIN_TOKEN)[0], 200)
         self.session.require_management_handle.assert_not_called()
         self.assertEqual(self.session.management_binding, binding)
 
@@ -419,7 +421,8 @@ class PreviewHttpTests(unittest.TestCase):
         self.session.renew.assert_called_once_with(60)
         self.session.stop.assert_called_once_with(purge=False, retain_flash=True)
         self.assertEqual(self.request("DELETE", f"/api/v1/sessions/{SESSION_ID}?purge=1&retain_flash=1")[0], 200)
-        self.service.delete_session.assert_called_once_with(SESSION_ID, purge=True, retain_flash=True)
+        self.service.delete_session.assert_called_once_with(
+            SESSION_ID, session_owner=f"Bearer {TOKEN}", purge=True, retain_flash=True)
         self.session.require_management_handle.assert_not_called()
         self.handler.api_token = self.handler.previous_api_token = None
         self.assertEqual(self.request("GET", f"/api/v1/sessions/{SESSION_ID}/program", token=None)[0], 200)
@@ -447,7 +450,7 @@ class PreviewHttpTests(unittest.TestCase):
         history.write_text("synthetic retained evidence", encoding="utf-8")
         service._sessions = {managed.id: managed, legacy.id: legacy}
         self.handler.service = service
-        response = self.request("DELETE", "/api/v1/sessions?state=stopped&purge=1")
+        response = self.request("DELETE", "/api/v1/sessions?state=stopped&purge=1", token=ADMIN_TOKEN)
         self.assertEqual(response[0], 200, response[1])
         managed.stop.assert_not_called()
         legacy.stop.assert_called_once()

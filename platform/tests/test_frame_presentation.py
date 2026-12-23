@@ -122,7 +122,7 @@ class FramePresentationIntegrationTests(_ProgramFixture):
 
     @contextmanager
     def http(self, session):
-        handler = type("OrientationHandler", (Handler,), {"service": SimpleNamespace(get_session=lambda _: session),
+        handler = type("OrientationHandler", (Handler,), {"service": SimpleNamespace(get_session=lambda _, *, session_owner: session),
                        "api_token": None, "previous_api_token": None, "log_message": lambda *args: None})
         server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
         thread = threading.Thread(target=server.serve_forever, daemon=True)
