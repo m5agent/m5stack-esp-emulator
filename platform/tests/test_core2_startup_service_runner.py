@@ -130,7 +130,7 @@ class Core2StartupRunnerTests(unittest.TestCase):
         )
 
         class LocalHandler(Handler):
-            service = SimpleNamespace(get_session=lambda _id: session)
+            service = SimpleNamespace(get_session=lambda _id, *, session_owner: session)
             api_token = previous_api_token = None
 
             def log_message(self, *args):

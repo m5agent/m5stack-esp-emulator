@@ -43,11 +43,13 @@ def run(args):
         raise SystemExit("--out-dir is required with --execute")
     args.out_dir.mkdir(parents=True, exist_ok=False)
     token = secrets.token_urlsafe(32)
+    admin_token = secrets.token_urlsafe(32)
     service = DeviceService(state_dir=args.out_dir / "service-state", api_token=token)
 
     class AuditHandler(Handler):
         api_token = token
         previous_api_token = None
+        session_admin_token = admin_token
 
         def log_message(self, *_args):
             pass
@@ -56,7 +58,7 @@ def run(args):
     server = ThreadingHTTPServer(("127.0.0.1", 0), AuditHandler)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
-    client = Client(f"http://127.0.0.1:{server.server_port}/api/v1", token, args.out_dir)
+    client = Client(f"http://127.0.0.1:{server.server_port}/api/v1", token, args.out_dir, admin_token=admin_token)
     results = []
     report = {"schema_version": 1, "validation": "real-http-owned-control-plane",
               "runtime_mocked": False, "hardware_validation": "NOT RUN", "guests_allocated": 0,
@@ -64,14 +66,14 @@ def run(args):
               "inventory_sha256": hashlib.sha256(INVENTORY.read_bytes()).hexdigest(), "cases": results,
               "status": "FAIL"}
 
-    def call(operation, path=None, payload=None, *, status=200, signed=None, headers=None, raw=None, label=""):
+    def call(operation, path=None, payload=None, *, status=200, signed=None, headers=None, raw=None, label="", administrator=False):
         method, template = operation.split(" ", 1)
         path = path or template
         headers = dict(headers or {})
         if signed:
             body = json.dumps(payload, allow_nan=False).encode("utf-8") if payload is not None else (raw or b"")
             headers.update(sign_worker_request(token, signed, method, "/api/v1" + path, body))
-        record, data = client.call(method, path, payload, extra_headers=headers, raw_body=raw)
+        record, data = client.call(method, path, payload, extra_headers=headers, raw_body=raw, administrator=administrator)
         row = {"operation_id": operation, "label": label, "coverage": "positive" if status < 400 else "rejection-only",
                "http_status": record["status"], "expected_status": status,
                "response_sha256": record["response_sha256"], "response_bytes": record["response_bytes"],
@@ -82,9 +84,9 @@ def run(args):
         return data
 
     try:
-        local = call("POST /worker/drain")
+        local = call("POST /worker/drain", administrator=True)
         require(local["worker"]["state"] == "drained", "local worker did not drain")
-        local = call("POST /worker/resume")
+        local = call("POST /worker/resume", administrator=True)
         require(local["worker"]["state"] == "ready", "local worker did not resume")
 
         contents = b"M5 Device Service actual HTTP artifact\n"
@@ -191,7 +193,7 @@ def run(args):
         require(call("POST /workers/{worker_id}/drain", worker_path + "/drain", identity, signed=identity)["worker"]["state"] == "drained", "remote directory worker did not drain")
         require(call("POST /workers/{worker_id}/stop", worker_path + "/stop", identity, signed=identity)["worker"]["state"] == "stopped", "remote directory worker did not stop")
 
-        call("POST /storage/prune", "/storage/prune?include_cache=0")
+        call("POST /storage/prune", "/storage/prune?include_cache=0", administrator=True)
         require(call("DELETE /sessions", "/sessions?state=stopped&purge=0")["cleared"] == 0, "isolated service unexpectedly had guest history")
         require(call("GET /sessions")["sessions"] == [], "isolated HTTP mutations allocated a guest")
         report["status"] = "PASS"
