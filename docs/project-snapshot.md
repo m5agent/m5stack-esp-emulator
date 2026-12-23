@@ -182,20 +182,20 @@
 
 ## 代码与文档规模
 
-- `platform/tools`：`106` 个 Python 模块，`65972` 行；规模最大的模块如下。
+- `platform/tools`：`106` 个 Python 模块，`65980` 行；规模最大的模块如下。
 
 | 模块 | 行数 |
 | --- | ---: |
-| `device_service.py` | 17745 |
+| `device_service.py` | 17751 |
 | `firmware_manifest.py` | 3640 |
 | `user_firmware_matrix.py` | 2349 |
 | `network_sandbox.py` | 2171 |
-| `serve.py` | 2071 |
+| `serve.py` | 2072 |
 | `firmware_filesystems.py` | 1532 |
 
 - `tests/`：`203` 个可执行 Python 测试文件，分布在 `100` 个目录；`253` 个 evidence JSON。
 - `patches/`：`17` 个补丁组，`387` 个 patch 文件。
-- 文档：`825` 个 Markdown 页面；除本生成页外共 `91087` 行。
+- 文档：`825` 个 Markdown 页面；除本生成页外共 `91092` 行。
 
 ## 文档与测试
 

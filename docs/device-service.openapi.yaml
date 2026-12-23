@@ -3197,12 +3197,19 @@ paths:
           in: query
           description: >
             console preserves the primary log; it is not necessarily UART0.
-            usb-serial-jtag and usb-cdc select independent retained captures
+            uart0, usb-serial-jtag and usb-cdc select independent retained captures
             when listed in serial_channels.
           schema:
             type: string
-            enum: [console, usb-serial-jtag, usb-cdc]
+            enum: [console, uart0, usb-serial-jtag, usb-cdc]
             default: console
+        - name: raw
+          in: query
+          description: Set to 1 to also return the original bytes in data_base64.
+          schema:
+            type: integer
+            enum: [0, 1]
+            default: 0
         - name: offset
           in: query
           schema:
@@ -7299,12 +7306,15 @@ components:
       type: object
       required: [channel, transport, bytes]
       properties:
-        channel: {type: string, enum: [console, usb-serial-jtag, usb-cdc]}
+        channel: {type: string, enum: [console, uart0, usb-serial-jtag, usb-cdc]}
         transport:
           type: string
-          enum: [console, usb-serial-jtag, usb-cdc]
+          enum: [console, uart0, usb-serial-jtag, usb-cdc]
           description: console is an unspecified primary transport, not a UART0 assertion.
         bytes: {type: integer, minimum: 0}
+        merged:
+          type: boolean
+          description: Present and true when the native console combines UART0 and USB Serial/JTAG.
     CpuPcSample:
       type: object
       additionalProperties: false
@@ -7720,13 +7730,17 @@ components:
       properties:
         session_id:
           type: string
-        channel: {type: string, enum: [console, usb-serial-jtag, usb-cdc]}
+        channel: {type: string, enum: [console, uart0, usb-serial-jtag, usb-cdc]}
         offset:
           type: integer
         next_offset:
           type: integer
         data:
           type: string
+        data_base64:
+          type: string
+          contentEncoding: base64
+          description: Original bytes of this chunk, present with raw=1.
         bytes:
           type: integer
     InputRequest:

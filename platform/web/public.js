@@ -367,10 +367,22 @@ function deviceRuntimeLabel(device) {
   return '连接服务';
 }
 function showSerialView(view) {
+  const output = $('serialOutput');
+  const sameChannel = $('serialChannel').value === view.channel;
+  if (!sameChannel || output.textContent !== view.text) {
+    if (sameChannel && output.firstChild?.nodeType === Node.TEXT_NODE && view.text.startsWith(output.firstChild.data)) {
+      output.firstChild.appendData(view.text.slice(output.firstChild.length));
+    } else {
+      output.textContent = view.text;
+    }
+    if ($('serialDrawer').open && !output.contains(document.getSelection()?.anchorNode)) output.scrollTop = output.scrollHeight;
+  }
   state.serial = view.text; state.serialBytes = view.bytes;
-  $('serialOutput').textContent = view.text; $('serialCount').textContent = bytes(view.bytes);
+  $('serialCount').textContent = bytes(view.bytes);
   renderSerialChannelSelect($('serialChannel'), {view: () => view});
-  if ($('serialDrawer').open) $('serialOutput').scrollTop = $('serialOutput').scrollHeight;
+  $('serialCopy').hidden = !view.text || !navigator.clipboard || state.run?.kind !== 'service';
+  state.serialDownload = view.downloadable ? state.run?.controller.serialChannels : null;
+  $('serialDownload').hidden = !state.serialDownload;
 }
 
 function appendSerial(text) {
@@ -2453,6 +2465,8 @@ async function startRun(audio) {
   $('serialOutput').textContent = '';
   $('serialCount').textContent = '0 B';
   $('serialChannel').disabled = true;
+  $('serialCopy').hidden = $('serialDownload').hidden = true;
+  state.serialDownload = null;
   const consoleOption = document.createElement('option');
   consoleOption.value = 'console'; consoleOption.textContent = '默认控制台';
   $('serialChannel').replaceChildren(consoleOption);
@@ -2513,7 +2527,7 @@ async function startRun(audio) {
       usbHidId:source()==='reference'?ref?.usbHidId:undefined,usbHidSource:source()==='reference'?ref?.usbHidSource:undefined};
     const callbacks = {
       onSerial: (text) => {
-        if (active(run)&&!(run.controller instanceof PublicQemuRuntime&&run.controller.receipt?.usbSerialJtag)) appendSerial(text);
+        if (active(run)&&run.kind==='browser'&&!(run.controller instanceof PublicQemuRuntime&&run.controller.receipt?.usbSerialJtag)) appendSerial(text);
       },
       onSerialView: view => {if (active(run)) showSerialView(view);},
       onError: (cause) => {
@@ -2881,7 +2895,7 @@ async function openServiceSession(id) {
   if(!current())return;
   const run={kind:'service',generation:++state.runGeneration,owned:false,cloudStartup:session.uiflow_startup?.mode==='cloud'};
   run.controller=new PublicSessionController({service,shell:state.shell,unitContainer:$('runtimeUnitPanel'),
-    onSerial:text=>{if(active(run))appendSerial(text);},onSerialView:view=>{if(active(run))showSerialView(view);},onError:cause=>{if(active(run))error(cause);},
+    onSerialView:view=>{if(active(run))showSerialView(view);},onError:cause=>{if(active(run))error(cause);},
     onState:value=>{if(active(run)){run.python?.bindSession(value.session);status(value.status,value.frameReady?'实际会话屏幕已更新':'等待应用显示帧',value.session);}}});
   state.run=run;await state.picker?.setLocked(true,'当前显示已创建的会话，停止查看后可修改装配草稿。');
   if(!current()||!active(run))return;
@@ -3034,7 +3048,7 @@ async function share() {
     );
     if (state.config.browser_qemu_available && state.config.browser_esp32sim_profiles?.length &&
         state.config.browser_runtime_engine === 'qemu-wasm') url.searchParams.set('engine','qemu-wasm');
-    if (navigator.clipboard?.writeText) {
+    if (navigator.clipboard.writeText) {
       await navigator.clipboard.writeText(url);
       $('shareStatus').textContent =
         selectedSource === 'reference'&&ref?.nativeCloud
@@ -4121,6 +4135,30 @@ $('serialChannel').addEventListener('change', () => {
       if (run.controller instanceof PublicQemuRuntime) updatePythonControls();
     } catch (cause) {error(cause);}
   }
+});
+
+document.addEventListener('copy', event => {
+  const selection = document.getSelection();
+  const output = $('serialOutput');
+  if (!selection?.rangeCount || selection.isCollapsed || !output.contains(selection.anchorNode)
+      || !output.contains(selection.focusNode) || !event.clipboardData) return;
+  // Chromium's rendered selection can omit the final newline of a <pre>.
+  event.clipboardData.setData('text/plain', selection.getRangeAt(0).toString());
+  event.preventDefault();
+});
+$('serialCopy').addEventListener('click', () => {
+  void navigator.clipboard.writeText(state.serial).catch(error);
+});
+$('serialDownload').addEventListener('click', () => {
+  const serial = state.serialDownload;
+  const blob = serial?.download();
+  if (!blob) return;
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `${serial.channel}.log`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
 
 void init().catch(error);

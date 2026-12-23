@@ -34,6 +34,7 @@ const executedSourcePaths = [
   'platform/web/public-unit-assembly.js',
   'platform/web/unit-panel.js',
   'platform/web/public-session-controller.js',
+  'platform/web/serial-channel-state.js',
   'platform/web/public-service-program.js',
   'platform/web/public-service.js',
   'platform/web/uiflow-cloud-status.js',
@@ -577,7 +578,9 @@ async function testWorkbench() {
     else if (url.pathname.endsWith('/sessions')) body = sessionListFailure ? {error:{message:'session list unavailable'}} : {sessions:sessionList || fixtureSessions};
     else if (url.pathname.endsWith('/serial')) {
       const channel=url.searchParams.get('channel')||'console', offset=Number(url.searchParams.get('offset')||0), text=fixtureSerial?.[channel]||'';
-      body={session_id:url.pathname.split('/').at(-2),channel,data:text.slice(offset),next_offset:text.length};
+      const raw=Buffer.from(text), chunk=raw.subarray(offset, offset+65536);
+      body={session_id:url.pathname.split('/').at(-2),channel,data:chunk.toString(),next_offset:offset+chunk.length,
+        ...(url.searchParams.get('raw')==='1'?{data_base64:chunk.toString('base64')}:{})};
     }
     else if (method === 'POST' && url.pathname.endsWith('/uiflow-push-download')) {
       const id = url.pathname.split('/').at(-2);
@@ -754,17 +757,50 @@ async function testWorkbench() {
     sessionListFailure=false;
   });
   await test('native-serial-channel-selection-keeps-independent-text-and-cursors-ui-fixture', async () => {
-    fixtureSessions[0].serial_channels=[{channel:'console',transport:'console',bytes:4},{channel:'usb-serial-jtag',transport:'usb-serial-jtag',bytes:3}];
-    fixtureSerial={console:'UART','usb-serial-jtag':'USB'};
-    await page.locator('#serialDrawer').evaluate(node=>node.open=true);
+    // Chain Captain S3 ROM header and the USB-first order seen at cold boot.
+    const banner = 'ESP-ROM:esp32s3-20210327\r\n';
+    const uart0 = banner + 'same\r\nsame\r\n>>> ';
+    const usb = banner + 'same\r\nUSB only\r\n';
+    const merged = banner + banner + 'same\r\nsame\r\nsame\r\nUSB only\r\n>>> ';
+    fixtureSerial={console:merged,uart0,'usb-serial-jtag':usb};
+    fixtureSessions[0].serial_channels=Object.entries(fixtureSerial).map(([channel, text]) =>
+      ({channel, transport:channel, bytes:Buffer.byteLength(text), ...(channel==='console'?{merged:true}:{})}));
+    const drawer = page.locator('#serialDrawer'), selector = page.locator('#serialChannel');
+    await drawer.evaluate(node=>node.open=true);
     await page.waitForFunction(()=>!document.querySelector('#serialChannel').disabled);
-    await page.waitForFunction(()=>document.querySelector('#serialOutput').textContent==='UART');
-    await page.locator('#serialChannel').selectOption('usb-serial-jtag');
-    await page.waitForFunction(()=>document.querySelector('#serialOutput').textContent==='USB');
-    await page.locator('#serialDrawer').screenshot({path:resolve(out,'serial-channel-usb.png')});
-    await page.locator('#serialChannel').selectOption('console');
-    await page.waitForFunction(()=>document.querySelector('#serialOutput').textContent==='UART');
-    assert.equal(await page.locator('#serialCount').textContent(),'4 B');
+    assert.deepEqual(await selector.locator('option').allTextContents(), ['合并输出','UART0','USB Serial/JTAG']);
+    const waitForText = text => page.waitForFunction(expected=>document.querySelector('#serialOutput').textContent===expected,text);
+    for (const [channel, text] of Object.entries(fixtureSerial)) {
+      await selector.selectOption(channel);
+      await waitForText(text);
+      const selection = await page.locator('#serialOutput').evaluate(node=>{
+        const range=document.createRange();
+        range.selectNodeContents(node);
+        const selection=window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        if (!document.execCommand('copy')) throw new Error('copy command was rejected');
+        return selection.getRangeAt(0).toString();
+      });
+      assert.equal(selection,text);
+      assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),text);
+      await page.locator('#serialCopy').click();
+      assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),text);
+      const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#serialDownload').click()]);
+      assert.equal(download.suggestedFilename(),channel+'.log');
+      assert.deepEqual(await readFile(await download.path()),Buffer.from(text));
+    }
+    await selector.selectOption('uart0');
+    await waitForText(uart0);
+    for (const char of '1+2') {
+      fixtureSerial.uart0+=char;
+      fixtureSessions[0].serial_channels[1].bytes++;
+      await waitForText(fixtureSerial.uart0);
+    }
+    await drawer.screenshot({path:resolve(out,'serial-channel-uart0.png')});
+    await selector.selectOption('console');
+    await waitForText(merged);
+    assert.equal(await page.locator('#serialCount').textContent(),Buffer.byteLength(merged)+' B');
     fixtureSerial=null;delete fixtureSessions[0].serial_channels;
   });
   await test('cloud-observations-stay-independent-of-pairing-and-running-ui-fixture', async () => {

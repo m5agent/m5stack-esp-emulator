@@ -998,6 +998,33 @@ console.log('PUBLIC_SESSION_CONTROLLER_OK: independent single-flight frame/metad
   await controller.stop();
 }
 
+// A stopped session can be paged from zero and switched to another raw
+// source. An arbitrary byte-page boundary can split a UTF-8 character.
+{
+  const service = fakeService(), views = [];
+  const uart = Buffer.concat([Buffer.from('a'.repeat(65535) + '中\r\n>>> '), Buffer.from([0xff])]);
+  const captures = {console: Buffer.from('merged\r\n'), uart0: uart};
+  const session = {...result('own1'), state:'stopped',
+    serial_channels: Object.entries(captures).map(([channel, raw]) => ({channel, transport:channel, bytes:raw.length}))};
+  service.session = async () => session;
+  service.serial = async (id, offset, {channel, raw}) => {
+    assert.equal(raw, true);
+    const bytes = captures[channel].subarray(offset, offset + 65536);
+    return {session_id:id, channel, data:bytes.toString(), next_offset:offset+bytes.length, data_base64:bytes.toString('base64')};
+  };
+  const controller = new PublicSessionController({service, onSerialView:view => views.push(view)});
+  await controller.adoptSession(session);
+  await until(() => views.at(-1)?.text === 'merged\r\n');
+  controller.selectSerialChannel('uart0');
+  await until(() => views.at(-1)?.bytes === uart.length);
+  assert.equal(views.at(-1).text, uart.toString());
+  assert.deepEqual(Buffer.from(await controller.serialChannels.download().arrayBuffer()), uart);
+  controller.selectSerialChannel('console');
+  assert.equal(views.at(-1).text, 'merged\r\n');
+  await controller.stop();
+}
+console.log('SERIAL_SOURCE_OK: independent cursors, retained multi-page UTF-8, and byte-exact download');
+
 // Identity negotiation uses the actual client/controller, not version guesses.
 // These are HTTP host fixtures: no guest or cloud identity is synthesized.
 const identityCapability = {schema_version:1,selectors:['key','mac'],runtimes:['qemu','qemu-wifi'],cloud_default:'persistent-key'};

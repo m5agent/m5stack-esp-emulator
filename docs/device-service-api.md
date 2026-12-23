@@ -4800,14 +4800,19 @@ replacement characters; the underlying file remains the authoritative evidence.
 `channel` defaults to `console`, the existing primary log and byte-offset
 contract. It does **not** imply UART0: NanoC6 HCI and Nesso unified profiles
 route their USB Serial/JTAG console there. For a separately captured native
-USB stream, request `channel=usb-serial-jtag`. The service reads only that
-retained log. Use `channel=usb-cdc` for the CoreS3 USB OTG CDC capture.
-`serial_channels` in the session/observation metadata lists readable channels, their `transport`
-and separate `bytes`. The USB option appears only when its capture exists.
-A default console already carried by USB is labeled accordingly and has no
-duplicate USB option. USB Serial/JTAG esp32sim boards additionally retain UART0
-as `uart0.log` in the serial evidence selection; it is archived and analysed by
-`/crash` but is not another selectable console.
+USB stream, request `channel=usb-serial-jtag`. Use `channel=uart0` for
+the independent native UART0 capture, or `channel=usb-cdc` for the CoreS3 USB
+OTG CDC capture. `serial_channels` in the session and observation metadata
+lists the readable captures and their byte counts. Each separate option
+appears when its capture file exists. A default console already carried by USB
+has no duplicate USB option. An esp32sim console that combines both sources
+advertises `merged: true` on the `console` entry.
+
+Set `raw=1` to also receive the exact chunk bytes as `data_base64`, including
+line endings and any bytes that are invalid UTF-8. The native workbench uses
+this field to decode UTF-8 across chunk boundaries and download the bytes
+loaded for the selected source. The default JSON text and byte cursors are the
+same with or without this option.
 
 Every chunk echoes `channel` and `session_id`. Maintain offsets separately
 for each channel. Unknown channel names return `400 invalid_serial_channel`;

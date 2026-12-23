@@ -9,6 +9,7 @@ warning.
 """
 from __future__ import annotations
 
+import base64
 import fcntl
 import hashlib
 import hmac
@@ -7451,11 +7452,18 @@ class DeviceSession:
             NANOC6_HCI_BLE_PROFILE, NESSO_UNIFIED_PROFILE,
         } else "console")
         streams = [("console", console_transport, self.serial0)]
+        uart0 = self.dir / UART0_SERIAL_LOG_NAME
         usb = self.dir / USB_SERIAL_JTAG_LOG_NAME
+        has_uart0 = uart0.is_file()
+        if has_uart0:
+            streams.append(("uart0", "uart0", uart0))
         # A separate capture is advertised only once the launcher has created
         # its file. HCI profiles already use USB as their default console.
-        if console_transport != "usb-serial-jtag" and usb.is_file():
+        has_separate_usb = console_transport != "usb-serial-jtag" and usb.is_file()
+        if has_separate_usb:
             streams.append(("usb-serial-jtag", "usb-serial-jtag", usb))
+        merged = (self.runtime == esp32sim.RUNTIME and not self.program_transport
+                  and has_uart0 and has_separate_usb)
         cdc = self.dir / USB_CDC_LOG_NAME
         if cdc.is_file():
             streams.append(("usb-cdc", "usb-cdc", cdc))
@@ -7465,17 +7473,21 @@ class DeviceSession:
                 size = path.stat().st_size
             except FileNotFoundError:
                 size = 0
-            result.append({"channel": channel, "transport": transport, "bytes": size})
+            item = {"channel": channel, "transport": transport, "bytes": size}
+            if channel == "console" and merged:
+                item["merged"] = True
+            result.append(item)
         return result
 
-    def serial_read(self, offset: int = 0, limit: int = 65536, *, channel: str = "console") -> dict:
+    def serial_read(self, offset: int = 0, limit: int = 65536, *,
+                    channel: str = "console", raw: bool = False) -> dict:
         DeviceSession._require_runtime_permission(self, "serial.read")
         paths = {"console": self.serial0, "usb-serial-jtag": self.dir / USB_SERIAL_JTAG_LOG_NAME,
-                 "usb-cdc": self.dir / USB_CDC_LOG_NAME}
+                 "usb-cdc": self.dir / USB_CDC_LOG_NAME, "uart0": self.dir / UART0_SERIAL_LOG_NAME}
         if channel not in paths:
             raise ServiceError("invalid_serial_channel", "unknown serial channel", 400)
         if channel != "console" and not any(item["channel"] == channel for item in self.serial_channels()):
-            name = "USB Serial/JTAG" if channel == "usb-serial-jtag" else "USB OTG CDC"
+            name = {"uart0": "UART0", "usb-serial-jtag": "USB Serial/JTAG", "usb-cdc": "USB OTG CDC"}[channel]
             raise ServiceError("serial_channel_unavailable", f"separate {name} capture is unavailable", 409)
         path = paths[channel]
         limit = min(max(int(limit), 1), MAX_SERIAL_READ)
@@ -7487,14 +7499,7 @@ class DeviceSession:
                     stream.seek(offset)
                     chunk = stream.read(min(limit, size - offset))
             except FileNotFoundError:
-                return {
-                    "session_id": self.id,
-                    "channel": channel,
-                    "offset": offset,
-                    "next_offset": offset,
-                    "data": "",
-                    "bytes": 0,
-                }
+                chunk = b""
         return {
             "session_id": self.id,
             "channel": channel,
@@ -7502,6 +7507,7 @@ class DeviceSession:
             "next_offset": offset + len(chunk),
             "data": chunk.decode("utf-8", errors="replace"),
             "bytes": len(chunk),
+            **({"data_base64": base64.b64encode(chunk).decode("ascii")} if raw else {}),
         }
 
     def crash_diagnostics(

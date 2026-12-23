@@ -85,7 +85,7 @@ export class PublicSessionController {
     this.generation++; this.current = structuredClone(session); this.owned = owned;
     this.previewClient = previewClient; this.managedStop = stop;
     this.pendingManagedStop = null;
-    this.serialOffset = 0; this.serialChannels = new SerialChannelState(session.session_id); this.serialChannels.update(session); this.frameReady = false; this.frameSequence = 0; this.etag = null;
+    this.serialOffset = 0; this.serialChannels = new SerialChannelState(session.session_id, Infinity); this.serialChannels.update(session); this.frameReady = false; this.frameSequence = 0; this.etag = null;
     this.frameContextKey = null; this.pollAbort = new AbortController();
     const generation = this.generation, id = session.session_id;
     if (this.unitContainer && session.units?.length) {
@@ -134,7 +134,7 @@ export class PublicSessionController {
       // Keep ownership until DELETE succeeds, including a late create whose
       // cancellation cleanup fails. A later stop can retry the same identity.
       this.current = session;
-      this.serialChannels = new SerialChannelState(session.session_id); this.serialChannels.update(session);
+      this.serialChannels = new SerialChannelState(session.session_id, Infinity); this.serialChannels.update(session);
       if (generation !== this.generation || this.disposed || signal?.aborted) {
         await this.stopOwnedSession(session);
         throw abortError();
@@ -205,13 +205,15 @@ export class PublicSessionController {
     const view = this.serialChannels.select(channel);
     this.serialOffset = view.bytes;
     this.onSerialView(view);
+    clearTimeout(this.timer);
+    void this.poll(this.generation, this.current.session_id);
   }
 
   async poll(generation, id) {
     if (!this.matches(generation, id) || this.metadataFlight?.generation === generation) return;
     const flight = this.metadataFlight = {generation};
     const signal = this.pollAbort.signal;
-    let serialRequest = null;
+    let serialRequest = null, readAgain = false;
     try {
       const session = await this.service.session(id, {signal});
       if (!this.matches(generation, id)) return;
@@ -227,19 +229,31 @@ export class PublicSessionController {
       this.onSerialView(this.serialChannels.view());
       const request = serialRequest = this.serialChannels.request();
       if (!request) return;
-      const serial = await this.service.serial(id, request.offset, {signal, channel: request.channel});
+      const serial = await this.service.serial(id, request.offset, {signal, channel: request.channel, raw: true});
       if (!this.matches(generation, id)) return;
-      const accepted = this.serialChannels.accept(request, serial);
-      if (!accepted) return;
+      const size = this.serialChannels.channels.find(item => item.channel === request.channel)?.bytes;
+      const accepted = this.serialChannels.accept(request, serial, {
+        final: !ACTIVE.has(session.state) && serial.next_offset >= size,
+      });
+      if (!accepted) {
+        readAgain = request.epoch !== this.serialChannels.epoch;
+        return;
+      }
+      readAgain = accepted.reset || (serial.next_offset > request.offset && serial.next_offset < size);
       this.serialOffset = accepted.bytes;
       if (accepted.reset) this.onSerial('\n[串口已重置]\n');
       if (accepted.data) this.onSerial(accepted.data);
       this.onSerialView(accepted);
     } catch (error) {
-      if (this.matches(generation, id) && (!serialRequest || this.serialChannels.matches(serialRequest)) && error.name !== 'AbortError') this.onError(error);
+      if (this.matches(generation, id)) {
+        readAgain = !!serialRequest && serialRequest.epoch !== this.serialChannels.epoch;
+        if (!readAgain && error.name !== 'AbortError') this.onError(error);
+      }
     } finally {
       if (this.metadataFlight === flight) this.metadataFlight = null;
-      if (this.matches(generation, id) && ACTIVE.has(this.current.state)) this.timer = setTimeout(() => void this.poll(generation, id), this.pollIntervalMs);
+      if (this.matches(generation, id) && (readAgain || ACTIVE.has(this.current.state))) {
+        this.timer = setTimeout(() => void this.poll(generation, id), readAgain ? 0 : this.pollIntervalMs);
+      }
     }
   }
 

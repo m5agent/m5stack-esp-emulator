@@ -1,4 +1,5 @@
 """Separate real retained logs, existing ACLs and actual HTTP channel routing."""
+import base64
 import http.client
 import json
 from pathlib import Path
@@ -24,6 +25,7 @@ class SerialChannelTests(unittest.TestCase):
             source_artifacts=[], ttl_seconds=60, ready_marker=None, ready_timeout=10, ready_conditions=None,
             initial_state='stopped', persist=False)
         self.session.serial0.write_bytes(b'ROM\n')
+        self.uart0 = self.session.dir / 'uart0.log'; self.uart0.write_bytes(b'ROM\r\n\xff')
         self.usb = self.session.dir / 'usb-serial-jtag.log'; self.usb.write_bytes('USB 中文\n'.encode())
         self.service._sessions[self.session.id] = self.session
 
@@ -44,7 +46,7 @@ class SerialChannelTests(unittest.TestCase):
         self.service = DeviceService(state_dir=Path(self.tmp.name))
         restored = self.service.get_session(self.session.id)
         self.assertEqual(restored.serial_read(channel='usb-serial-jtag')['data'], 'x')
-        self.assertEqual([x['channel'] for x in restored.snapshot()['serial_channels']], ['console', 'usb-serial-jtag'])
+        self.assertEqual([x['channel'] for x in restored.snapshot()['serial_channels']], ['console', 'uart0', 'usb-serial-jtag'])
 
     @unittest.skipUnless(shutil.which("node"), "Node is required for the actual frontend cursor control")
     def test_truncated_backend_response_rewinds_frontend_and_reads_new_prefix(self):
@@ -69,6 +71,7 @@ state.accept(state.request(),fresh);assert.equal(state.view().text,'new');assert
         self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_identity_labels_do_not_call_hci_usb_console_uart0(self):
+        self.uart0.unlink()
         self.session.network_config = {'profile': NANOC6_HCI_BLE_PROFILE}
         self.assertEqual(self.session.serial_channels(), [{'channel':'console','transport':'usb-serial-jtag','bytes':4}])
         with self.assertRaises(ServiceError) as error:self.session.serial_read(channel='usb-serial-jtag')
@@ -78,9 +81,10 @@ state.accept(state.request(),fresh);assert.equal(state.view().text,'new');assert
         projected = display_projection({'serial_channels': self.session.serial_channels() + [
             {'channel':'console','transport':'console','bytes':12,'path':'private-path','data':'private-log'}]})
         self.assertNotIn('private', json.dumps(projected))
+        self.assertIn({'channel':'uart0','transport':'uart0','bytes':6}, projected['serial_channels'])
         self.service.runtime_acl = RuntimeACL.from_document({'schema_version':1,'devices':{'nanoc6':{'allow':['program.read']}}})
         self.assertEqual(self.session.serial_channels(), [])
-        for channel in ('console','usb-serial-jtag','../../secret'):
+        for channel in ('console','usb-serial-jtag','uart0','../../secret'):
             with self.subTest(channel=channel), self.assertRaises(ServiceError) as error:
                 self.session.serial_read(channel=channel)
             self.assertEqual(error.exception.status, 403)
@@ -104,6 +108,14 @@ state.accept(state.request(),fresh);assert.equal(state.view().text,'new');assert
             status,payload=get('?channel=usb-serial-jtag&offset=4&limit=3')
             self.assertEqual((status,payload['data'],payload['channel']),(200,'中','usb-serial-jtag'))
             self.assertEqual(get('?channel=usb-serial-jtag',False)[0],401)
+            status, payload = get('?channel=uart0&offset=1&limit=5&raw=1')
+            self.assertEqual((status, payload['channel'], payload['next_offset']), (200, 'uart0', 6))
+            self.assertEqual(base64.b64decode(payload['data_base64']), b'OM\r\n\xff')
+            self.assertEqual(payload['data'], 'OM\r\n\ufffd')
+            self.assertNotIn('data_base64', get('?channel=uart0')[1])
+            self.assertEqual(get('?channel=uart0', False)[0], 401)
+            self.uart0.unlink()
+            self.assertEqual(get('?channel=uart0&raw=1')[0], 409)
             self.assertEqual(get('?channel=unknown')[0],400)
             self.usb.unlink(); self.assertEqual(get('?channel=usb-serial-jtag')[0],409)
         finally:server.shutdown();server.server_close();thread.join(timeout=2)

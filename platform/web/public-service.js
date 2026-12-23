@@ -128,7 +128,11 @@ export class PublicDeviceService {
       {...options, signal: requestSignal}), {signal, timeoutMs: this.healthTimeoutMs, label: '设备 Unit 目录查询'});
   }
   session(id, options) { return this.request(`/api/v1/sessions/${encodeURIComponent(id)}`, options); }
-  serial(id, offset = 0, {channel = "console", ...options} = {}) { return this.request(`/api/v1/sessions/${encodeURIComponent(id)}/serial?offset=${offset}&limit=65536&channel=${encodeURIComponent(channel)}`, options); }
+  serial(id, offset = 0, {channel = "console", raw = false, ...options} = {}) {
+    const query = new URLSearchParams({offset, limit: 65536, channel});
+    if (raw) query.set('raw', '1');
+    return this.request(`/api/v1/sessions/${encodeURIComponent(id)}/serial?${query}`, options);
+  }
   input(id, body, options) { return this.request(`/api/v1/sessions/${encodeURIComponent(id)}/input`, {...options, method: 'POST', body}); }
 
   async importFirmware(file, deviceId, {signal, onProgress} = {}) {

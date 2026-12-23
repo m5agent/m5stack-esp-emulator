@@ -1,5 +1,7 @@
-const IDS = new Set(['console', 'usb-serial-jtag', 'usb-cdc']);
+const IDS = new Set(['console', 'uart0', 'usb-serial-jtag', 'usb-cdc']);
 export function serialChannelLabel(item) {
+  if (item.merged) return '合并输出';
+  if (item.channel === 'uart0') return 'UART0';
   if (item.channel === 'usb-cdc') return 'USB OTG CDC';
   return item.channel === 'usb-serial-jtag' ? 'USB Serial/JTAG'
     : item.transport === 'usb-serial-jtag' ? '默认控制台 · USB Serial/JTAG' : '默认控制台';
@@ -38,7 +40,7 @@ export class SerialChannelState {
       cursor: this.buffer().offset, offset: Math.max(this.buffer().offset, tailBytes ? size - tailBytes : 0)};
   }
   matches(request) { return request && request.sessionId === this.sessionId && request.channel === this.channel && request.epoch === this.epoch && request.cursor === this.buffer().offset; }
-  accept(request, payload) {
+  accept(request, payload, {final = false} = {}) {
     if (!this.matches(request)) return null;
     if (payload.session_id !== undefined && payload.session_id !== this.sessionId
       || (payload.channel ?? 'console') !== request.channel
@@ -49,19 +51,42 @@ export class SerialChannelState {
     if (reset) {
       // The service clamps an old cursor to the truncated file's new EOF.
       // Restart at zero so the already-written prefix is not lost forever.
-      buffer.text = ''; buffer.offset = 0;
+      this.streams.delete(this.channel);
       return {reset: true, data: '', ...this.view()};
     }
-    if (request.offset > buffer.offset) buffer.text = '…较早输出已省略…\n';
+    let data = payload.data;
+    if (typeof payload.data_base64 === 'string') {
+      const raw = Uint8Array.from(atob(payload.data_base64), char => char.charCodeAt(0));
+      if (raw.length !== payload.next_offset - request.offset) throw new Error('串口字节数与收据不匹配。');
+      buffer.decoder ??= new TextDecoder('utf-8', {ignoreBOM: true});
+      data = buffer.decoder.decode(raw, {stream: !final});
+      if (request.offset === 0) buffer.raw = [];
+      if (raw.length) buffer.raw?.push(raw);
+    } else {
+      if (buffer.decoder) data = buffer.decoder.decode() + data;
+      delete buffer.decoder;
+      delete buffer.raw;
+    }
+    if (request.offset > buffer.offset) {
+      buffer.text = '…较早输出已省略…\n';
+      delete buffer.raw;
+    }
     buffer.offset = payload.next_offset;
-    buffer.text = (buffer.text + payload.data).slice(-this.limit);
-    return {reset, data: payload.data, ...this.view()};
+    buffer.text = (buffer.text + data).slice(-this.limit);
+    return {reset, data, ...this.view()};
   }
-  view() { return {channel: this.channel, channels: this.channels, text: this.buffer().text, bytes: this.buffer().offset}; }
+  download() {
+    const chunks = this.buffer().raw;
+    return chunks?.length ? new Blob(chunks, {type: 'application/octet-stream'}) : null;
+  }
+  view() {
+    const {text, offset, raw} = this.buffer();
+    return {channel: this.channel, channels: this.channels, text, bytes: offset, downloadable: !!raw?.length};
+  }
 }
 
 export function renderSerialChannelSelect(select, state, disabled = false) {
-  const view = state.view(), signature = JSON.stringify(view.channels.map(item => [item.channel, item.transport]));
+  const view = state.view(), signature = JSON.stringify(view.channels.map(item => [item.channel, item.transport, item.merged]));
   if (select.dataset.channels !== signature) {
     select.replaceChildren(...view.channels.map(item => {
       const option = document.createElement('option'); option.value = item.channel;
