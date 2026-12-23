@@ -14876,12 +14876,15 @@ class DeviceService:
             return self._preview_control
 
     def create_managed_session(self, payload: dict, *, preview_id: str, owner_epoch: str,
-                               expected_reference_sha256: str) -> tuple[dict, object]:
+                               expected_reference_sha256: str,
+                               session_owner_digest: str | None = None) -> tuple[dict, object]:
         binding = _normalize_management_binding({"preview_id": preview_id, "owner_epoch": owner_epoch,
                                                  "expected_reference_sha256": expected_reference_sha256})
         if payload.get("program_mode") != "uiflow-live":
             raise ServiceError("unsupported_program_mode", "managed sessions require uiflow-live", 409)
-        snapshot = self.create_session(payload, _management_binding=binding)
+        snapshot = self.create_session(
+            payload, _management_binding=binding, _session_owner_digest=session_owner_digest,
+        )
         handle = self.recover_management_handle(snapshot["session_id"], **binding)
         return snapshot, handle
 
@@ -15048,11 +15051,20 @@ class DeviceService:
 
     def create_session(self, payload: dict, *, _management_binding: dict | None = None,
                        _radio_slot: radio_pair.RadioSlot | None = None,
-                       _session_owner: str | None = None) -> dict:
+                       _session_owner: str | None = None,
+                       _session_owner_digest: str | None = None) -> dict:
         if "uiflow_push_download" in payload:
             raise ServiceError("invalid_uiflow_push_download", "Use the live uiflow-push-download session action", 400)
         if any(key in payload for key in ("management_binding", "management_handle", "_management_binding", "preview_id", "owner_epoch", "expected_reference_sha256", "program_capabilities", "runtime_capabilities", "loader_capabilities", "main_mpy", "mpy_entrypoint", "program_bootstrap")):
             raise ServiceError("invalid_request", "Preview management fields are internal and cannot be supplied in a session body", 400)
+        if _session_owner_digest is not None:
+            if not isinstance(_session_owner_digest, str) or not _is_sha256(_session_owner_digest):
+                raise ServiceError("invalid_session_owner_digest", "session owner digest must be a lowercase SHA256", 400)
+            if _session_owner is not None and workbench_digest(_session_owner) != _session_owner_digest:
+                raise ServiceError("invalid_session_owner_digest", "session owner digest differs from the owner", 400)
+            session_owner_digest = _session_owner_digest
+        else:
+            session_owner_digest = workbench_digest(_session_owner) if _session_owner else None
         if _management_binding is not None:
             _management_binding = _normalize_management_binding(_management_binding)
         if self._stop.is_set():
@@ -16265,7 +16277,7 @@ class DeviceService:
                     uiflow_startup=uiflow_startup,
                     device_identity=device_identity,
                     management_binding=_management_binding,
-                    session_owner_digest=workbench_digest(_session_owner) if _session_owner else None,
+                    session_owner_digest=session_owner_digest,
                     source_artifacts=source_artifacts,
                     firmware_provenance=(cloud_reference["provenance"] if uiflow_startup else
                         (firmware_source if firmware_source.get("kind") == "uiflow" else None)

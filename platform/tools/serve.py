@@ -643,7 +643,7 @@ class Handler(SimpleHTTPRequestHandler):
                 raise ServiceError("session_admin_required", "session administrator Bearer token required", 403)
             verified_worker: dict[str, Any] | None = None
             if parts and parts[0] == "previews":
-                self._handle_preview(method, parts, query, request_id)
+                self._handle_preview(method, parts, query, request_id, session_owner)
                 return
             # Gate every per-session route before validation, reads, or side effects.
             if len(parts) >= 2 and parts[0] == "sessions" and not create:
@@ -1486,7 +1486,7 @@ class Handler(SimpleHTTPRequestHandler):
                 extra_headers={"X-Request-ID": request_id},
             )
 
-    def _handle_preview(self, method, parts, query, request_id):
+    def _handle_preview(self, method, parts, query, request_id, session_owner=""):
         """Preview facade: configured auth or scoped loopback local control."""
         if not (type(self).api_token or type(self).previous_api_token) and not tokenless_preview_local_control(
             server_address=self.server.server_address,
@@ -1507,7 +1507,7 @@ class Handler(SimpleHTTPRequestHandler):
         def body():
             return self._read_json(max_bytes=1024 * 1024, reject_duplicate_keys=True)
         if parts == ["previews"] and method == "POST":
-            response = control.create(body(), owner=owner, idempotency_key=key)
+            response = control.create(body(), owner=owner, idempotency_key=key, session_owner=session_owner)
             status = 202
             headers["Location"] = f"/api/v1/previews/{response['preview_id']}"
         elif parts == ["previews"] and method == "GET":

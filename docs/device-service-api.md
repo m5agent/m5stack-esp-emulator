@@ -901,8 +901,14 @@ they do not add a global policy to the legacy local-control APIs.
 The browser distinctions follow the [Fetch Origin algorithm](https://fetch.spec.whatwg.org/#append-a-request-origin-header)
 and [Fetch Metadata request context](https://w3c.github.io/webappsec-fetch-metadata/#sec-fetch-site-header).
 Both accepted local requests and verified active/rotation tokens share the
-server principal `local-control`. A body cannot declare owner; this remains a
-shared local control scope, without tenant isolation.
+Preview ledger principal `local-control`. A body cannot declare owner and the
+Preview/Run ledger itself has no tenant isolation. The managed session allocated
+for a Preview is separate: it records the control Bearer that created the
+Preview as its session owner (tokenless local control creates an ownerless
+session). Ordinary `/sessions` reads, lists, evidence and lifecycle checks apply
+the same ownership rules to it as to any other session: the creating Bearer and
+the session administrator can access it, while an unrelated valid control Bearer
+gets `404 unknown_session` and does not see it in `GET /sessions`.
 `POST /previews` accepts `device_id`, optional `runtime` (`esp32sim`),
 `units` and `ttl_seconds`
 (30–3600, default 300). An esp32sim Preview accepts `network: null` to opt out
@@ -1778,11 +1784,16 @@ session reads. Preview-specific observations still use the workbench control
 credential from the same tab. See the [local observatory guide](local-observatory.md).
 
 On an authenticated service, history created before ownership was recorded,
-tokenless history and Preview-managed sessions are available through the
-administrator on ordinary session routes. Preview clients continue to use
-`/previews` for managed work. A service started without control authentication
-continues to share ownerless sessions across callers. Sessions that carry a
-credential binding remain hidden in that mode.
+tokenless history and legacy Preview-managed sessions whose creating credential
+was not recorded are available through the administrator on ordinary session
+routes. A Preview created with a control Bearer binds its managed session to that
+creating Bearer. The Workbench uses `/previews` for allocation and lifecycle and
+ordinary `/sessions/{id}` routes for session, Unit, program, serial,
+device-state and evidence reads; those requests succeed for the creating Bearer
+and the administrator, while unrelated valid control tokens receive
+`404 unknown_session` and do not see the session in listings. A service started
+without control authentication continues to share ownerless sessions across
+callers. Sessions that carry a credential binding remain hidden in that mode.
 
 ### HTTPS and mTLS
 

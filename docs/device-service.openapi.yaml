@@ -10,9 +10,12 @@ info:
     enforce that ownership before inspecting the session or request inputs.
     Missing or invalid credentials return 401. Duplicate Authorization headers
     return 400 ambiguous_authorization. Inaccessible session and pair IDs
-    return the same 404 as missing IDs. A configured session administrator can
-    inspect and manage leases across owners, subject to runtime ACL, Preview
-    management and retention restrictions. Without control authentication, only
+    return the same 404 as missing IDs. A Preview created with a control Bearer
+    binds its managed session to that creating Bearer; the Workbench continues
+    to use ordinary session routes alongside /previews for Preview work. A
+    configured session administrator can inspect and manage leases across
+    owners, subject to runtime ACL, Preview management and retention
+    restrictions. Without control authentication, only
     ownerless sessions are shared. Retained history can contain QEMU or esp-emu sessions from
     older versions. The local worker persists heartbeat, lease, drain and
     restart-classification state under an exclusive state-directory lock. A
@@ -136,7 +139,7 @@ paths:
   /previews:
     post:
       summary: Allocate a stable same-guest UIFlow Preview
-      description: Configured current/rotation tokens always require verified Bearer auth. Without tokens, only a loopback-bound listener and peer with a strict matching loopback Host and same-origin browser context (or local CLI) are allowed; other tokenless contexts return 503. The shared principal is local-control; no tenant isolation or body owner is accepted. Persists allocation intent before creating a visible managed session. TTL 30–3600 seconds. Creation retries do not allocate a second guest.
+      description: Configured current/rotation tokens always require verified Bearer auth. Without tokens, only a loopback-bound listener and peer with a strict matching loopback Host and same-origin browser context (or local CLI) are allowed; other tokenless contexts return 503. The shared Preview ledger principal is local-control; no tenant isolation or body owner is accepted. A Preview-created managed session is owned by the creating control Bearer (or ownerless on a tokenless service) on ordinary session routes. Persists allocation intent before creating a visible managed session. TTL 30–3600 seconds. Creation retries do not allocate a second guest.
       security:
         - bearerAuth: []
         - {}
@@ -181,7 +184,7 @@ paths:
         description: One header only. Same scoped key and request returns the original receipt, even after state changes; different content returns 409.
     get:
       summary: List retained Previews
-      description: 'Configured current/rotation tokens always require verified Bearer auth. Without tokens, only a loopback-bound listener and peer with a strict matching loopback Host and same-origin browser context (or local CLI) are allowed; other tokenless contexts return 503. The shared principal is local-control; no tenant isolation or body owner is accepted. '
+      description: 'Configured current/rotation tokens always require verified Bearer auth. Without tokens, only a loopback-bound listener and peer with a strict matching loopback Host and same-origin browser context (or local CLI) are allowed; other tokenless contexts return 503. The shared Preview ledger principal is local-control; no tenant isolation or body owner is accepted. A Preview-created managed session is owned by the creating control Bearer (or ownerless on a tokenless service) on ordinary session routes. '
       security:
         - bearerAuth: []
         - {}
@@ -229,7 +232,7 @@ paths:
         pattern: ^[0-9a-f]{32}$
     get:
       summary: Poll a Preview
-      description: Configured current/rotation tokens always require verified Bearer auth. Without tokens, only a loopback-bound listener and peer with a strict matching loopback Host and same-origin browser context (or local CLI) are allowed; other tokenless contexts return 503. The shared principal is local-control; no tenant isolation or body owner is accepted. The current generation is required for the next Run submission.
+      description: Configured current/rotation tokens always require verified Bearer auth. Without tokens, only a loopback-bound listener and peer with a strict matching loopback Host and same-origin browser context (or local CLI) are allowed; other tokenless contexts return 503. The shared Preview ledger principal is local-control; no tenant isolation or body owner is accepted. A Preview-created managed session is owned by the creating control Bearer (or ownerless on a tokenless service) on ordinary session routes. The current generation is required for the next Run submission.
       security:
         - bearerAuth: []
         - {}
@@ -266,7 +269,7 @@ paths:
         pattern: ^[0-9a-f]{32}$
     post:
       summary: Queue an immutable checkpoint Run
-      description: Configured current/rotation tokens always require verified Bearer auth. Without tokens, only a loopback-bound listener and peer with a strict matching loopback Host and same-origin browser context (or local CLI) are allowed; other tokenless contexts return 503. The shared principal is local-control; no tenant isolation or body owner is accepted. Persists reserved execution identity before UART transfer. One UART owner and latest pending intent per Preview. Queued runs may be superseded; cancellation during transmission cannot guarantee no transient START. Known host package errors do not interrupt the old Run.
+      description: Configured current/rotation tokens always require verified Bearer auth. Without tokens, only a loopback-bound listener and peer with a strict matching loopback Host and same-origin browser context (or local CLI) are allowed; other tokenless contexts return 503. The shared Preview ledger principal is local-control; no tenant isolation or body owner is accepted. A Preview-created managed session is owned by the creating control Bearer (or ownerless on a tokenless service) on ordinary session routes. Persists reserved execution identity before UART transfer. One UART owner and latest pending intent per Preview. Queued runs may be superseded; cancellation during transmission cannot guarantee no transient START. Known host package errors do not interrupt the old Run.
       security:
         - bearerAuth: []
         - {}
@@ -325,7 +328,7 @@ paths:
         pattern: ^[0-9a-f]{32}$
     get:
       summary: Poll a Run
-      description: Configured current/rotation tokens always require verified Bearer auth. Without tokens, only a loopback-bound listener and peer with a strict matching loopback Host and same-origin browser context (or local CLI) are allowed; other tokenless contexts return 503. The shared principal is local-control; no tenant isolation or body owner is accepted. START is not application readiness. Cancelling remains unconfirmed until a fresh raw prompt is observed; no automatic replay of unknown execution.
+      description: Configured current/rotation tokens always require verified Bearer auth. Without tokens, only a loopback-bound listener and peer with a strict matching loopback Host and same-origin browser context (or local CLI) are allowed; other tokenless contexts return 503. The shared Preview ledger principal is local-control; no tenant isolation or body owner is accepted. A Preview-created managed session is owned by the creating control Bearer (or ownerless on a tokenless service) on ordinary session routes. START is not application readiness. Cancelling remains unconfirmed until a fresh raw prompt is observed; no automatic replay of unknown execution.
       security:
         - bearerAuth: []
         - {}
@@ -368,7 +371,7 @@ paths:
         pattern: ^[0-9a-f]{32}$
     post:
       summary: Request cancellation without stopping the VM
-      description: Configured current/rotation tokens always require verified Bearer auth. Without tokens, only a loopback-bound listener and peer with a strict matching loopback Host and same-origin browser context (or local CLI) are allowed; other tokenless contexts return 503. The shared principal is local-control; no tenant isolation or body owner is accepted. Untouched queued work needs no interrupt. Otherwise wait for interrupt_ack=confirmed. Explicit retry may request a fresh prompt; native modules, IRQ, timers and threads are not fully reset.
+      description: Configured current/rotation tokens always require verified Bearer auth. Without tokens, only a loopback-bound listener and peer with a strict matching loopback Host and same-origin browser context (or local CLI) are allowed; other tokenless contexts return 503. The shared Preview ledger principal is local-control; no tenant isolation or body owner is accepted. A Preview-created managed session is owned by the creating control Bearer (or ownerless on a tokenless service) on ordinary session routes. Untouched queued work needs no interrupt. Otherwise wait for interrupt_ack=confirmed. Explicit retry may request a fresh prompt; native modules, IRQ, timers and threads are not fully reset.
       security:
         - bearerAuth: []
         - {}
@@ -411,7 +414,7 @@ paths:
         pattern: ^[0-9a-f]{32}$
     post:
       summary: Renew Preview and managed session lease
-      description: 'Configured current/rotation tokens always require verified Bearer auth. Without tokens, only a loopback-bound listener and peer with a strict matching loopback Host and same-origin browser context (or local CLI) are allowed; other tokenless contexts return 503. The shared principal is local-control; no tenant isolation or body owner is accepted. '
+      description: 'Configured current/rotation tokens always require verified Bearer auth. Without tokens, only a loopback-bound listener and peer with a strict matching loopback Host and same-origin browser context (or local CLI) are allowed; other tokenless contexts return 503. The shared Preview ledger principal is local-control; no tenant isolation or body owner is accepted. A Preview-created managed session is owned by the creating control Bearer (or ownerless on a tokenless service) on ordinary session routes. '
       security:
         - bearerAuth: []
         - {}
@@ -454,7 +457,7 @@ paths:
         pattern: ^[0-9a-f]{32}$
     post:
       summary: Capture evidence and stop the managed guest
-      description: Configured current/rotation tokens always require verified Bearer auth. Without tokens, only a loopback-bound listener and peer with a strict matching loopback Host and same-origin browser context (or local CLI) are allowed; other tokenless contexts return 503. The shared principal is local-control; no tenant isolation or body owner is accepted. Drains input and captures before-close.zip before stop(purge=0). Evidence/release failures remain explicit; cleanup still stops the VM, releases mutable Flash and preserves history. Poll for closed.
+      description: Configured current/rotation tokens always require verified Bearer auth. Without tokens, only a loopback-bound listener and peer with a strict matching loopback Host and same-origin browser context (or local CLI) are allowed; other tokenless contexts return 503. The shared Preview ledger principal is local-control; no tenant isolation or body owner is accepted. A Preview-created managed session is owned by the creating control Bearer (or ownerless on a tokenless service) on ordinary session routes. Drains input and captures before-close.zip before stop(purge=0). Evidence/release failures remain explicit; cleanup still stops the VM, releases mutable Flash and preserves history. Poll for closed.
       security:
         - bearerAuth: []
         - {}
@@ -497,7 +500,7 @@ paths:
         pattern: ^[0-9a-f]{32}$
     post:
       summary: Apply host or Unit input to the expected running Run
-      description: Configured current/rotation tokens always require verified Bearer auth. Without tokens, only a loopback-bound listener and peer with a strict matching loopback Host and same-origin browser context (or local CLI) are allowed; other tokenless contexts return 503. The shared principal is local-control; no tenant isolation or body owner is accepted. A permit drains before switching programs; momentary inputs are released before replacement. If a transition begins while the operation is in flight, 409 may indicate effect_possible=true. Input and framebuffer are separate samples.
+      description: Configured current/rotation tokens always require verified Bearer auth. Without tokens, only a loopback-bound listener and peer with a strict matching loopback Host and same-origin browser context (or local CLI) are allowed; other tokenless contexts return 503. The shared Preview ledger principal is local-control; no tenant isolation or body owner is accepted. A Preview-created managed session is owned by the creating control Bearer (or ownerless on a tokenless service) on ordinary session routes. A permit drains before switching programs; momentary inputs are released before replacement. If a transition begins while the operation is in flight, 409 may indicate effect_possible=true. Input and framebuffer are separate samples.
       security:
         - bearerAuth: []
         - {}
@@ -548,7 +551,7 @@ paths:
         pattern: ^[0-9a-f]{32}$
     get:
       summary: Capture a frame fenced to Run identity
-      description: Configured current/rotation tokens always require verified Bearer auth. Without tokens, only a loopback-bound listener and peer with a strict matching loopback Host and same-origin browser context (or local CLI) are allowed; other tokenless contexts return 503. The shared principal is local-control; no tenant isolation or body owner is accepted. Checks execution/revision before and after capture. A switch during capture returns 409; a historical Run without a retained sample returns 410. ETag includes Preview, Run, revision and PNG hash.
+      description: Configured current/rotation tokens always require verified Bearer auth. Without tokens, only a loopback-bound listener and peer with a strict matching loopback Host and same-origin browser context (or local CLI) are allowed; other tokenless contexts return 503. The shared Preview ledger principal is local-control; no tenant isolation or body owner is accepted. A Preview-created managed session is owned by the creating control Bearer (or ownerless on a tokenless service) on ordinary session routes. Checks execution/revision before and after capture. A switch during capture returns 409; a historical Run without a retained sample returns 410. ETag includes Preview, Run, revision and PNG hash.
       security:
         - bearerAuth: []
         - {}

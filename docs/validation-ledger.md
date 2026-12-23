@@ -42,6 +42,13 @@ POST Stop 与 DELETE purge 均返回 409，来宾继续运行。Chromium
 回到 0。升级前两代 Workbench 账本的保留行为由独立 HTTP 回归验证。完整观察页
 多机矩阵为 **NOT RUN**。
 
+认证服务的 Preview 托管会话归属由真实 DeviceService、PreviewService 与 HTTP
+Handler 的主机回归覆盖（无来宾执行）：创建控制凭据可读取 Preview 分配后的
+会话、Unit、程序、串口、设备状态与证据 ZIP，并在列表中看到；另一有效控制凭据
+上述路由均返回 404 且列表不含该会话；管理员仍可读取与列出。Preview close
+记录 before-close 证据并将会话停止为 `stopped` 且释放租约。新文档与实现一致，
+无设备启动。
+
 ## 2026-12-14 Chain Captain UIFlow2 推送下载重启复核
 
 Virtual-device validation。沿用下文官方 UIFlow2 v2.5.5 基底及同一
