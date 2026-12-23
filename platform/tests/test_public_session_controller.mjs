@@ -1002,7 +1002,8 @@ console.log('PUBLIC_SESSION_CONTROLLER_OK: independent single-flight frame/metad
 // source. An arbitrary byte-page boundary can split a UTF-8 character.
 {
   const service = fakeService(), views = [];
-  const uart = Buffer.concat([Buffer.from('a'.repeat(65535) + '中\r\n>>> '), Buffer.from([0xff])]);
+  const prefix = 'a'.repeat(65535) + '中\r\n>>> ';
+  const uart = Buffer.concat([Buffer.from(prefix + '\uFEFFÿ�⟦FF⟧😀'), Buffer.from([0xff, 0, 0xed, 0xa0, 0x80, 0xe2, 0x82])]);
   const captures = {console: Buffer.from('merged\r\n'), uart0: uart};
   const session = {...result('own1'), state:'stopped',
     serial_channels: Object.entries(captures).map(([channel, raw]) => ({channel, transport:channel, bytes:raw.length}))};
@@ -1010,20 +1011,72 @@ console.log('PUBLIC_SESSION_CONTROLLER_OK: independent single-flight frame/metad
   service.serial = async (id, offset, {channel, raw}) => {
     assert.equal(raw, true);
     const bytes = captures[channel].subarray(offset, offset + 65536);
-    return {session_id:id, channel, data:bytes.toString(), next_offset:offset+bytes.length, data_base64:bytes.toString('base64')};
+    return {session_id:id, channel, data:bytes.toString(), offset, next_offset:offset+bytes.length, data_base64:bytes.toString('base64')};
   };
   const controller = new PublicSessionController({service, onSerialView:view => views.push(view)});
   await controller.adoptSession(session);
   await until(() => views.at(-1)?.text === 'merged\r\n');
   controller.selectSerialChannel('uart0');
   await until(() => views.at(-1)?.bytes === uart.length);
-  assert.equal(views.at(-1).text, uart.toString());
-  assert.deepEqual(Buffer.from(await controller.serialChannels.download().arrayBuffer()), uart);
+  assert.equal(views.at(-1).text, prefix + '\uFEFFÿ�⟦⟦FF⟧😀⟦FF⟧⟦00⟧⟦ED⟧⟦A0⟧⟦80⟧⟦E2⟧⟦82⟧');
+  assert.equal(views.at(-1).escaped, true);
+  const {channel, blob} = await controller.downloadSerial();
+  assert.equal(channel, 'uart0');
+  assert.deepEqual(Buffer.from(await blob.arrayBuffer()), uart);
   controller.selectSerialChannel('console');
   assert.equal(views.at(-1).text, 'merged\r\n');
   await controller.stop();
+  const retained = await controller.downloadSerial();
+  assert.equal(retained.channel, 'console');
+  assert.equal(await retained.blob.text(), 'merged\r\n');
 }
-console.log('SERIAL_SOURCE_OK: independent cursors, retained multi-page UTF-8, and byte-exact download');
+
+// Stream valid UTF-8 and escape malformed bytes regardless of the page boundary.
+{
+  const raw = Buffer.from([0xe2, 0x3e, 0xc0, 0xaf, 0xe0, 0x9f, 0xff, 0xf0, 0x9f, 0x98, 0x80, 0xf4, 0x90, 0x80, 0xf0, 0x9f]);
+  for (let split = 0; split <= raw.length; split++) {
+    const state = new SerialChannelState('own1');
+    for (const [offset, end, final] of [[0, split, false], [split, raw.length, true]]) {
+      state.accept(state.request(), {session_id:'own1', channel:'console', offset, next_offset:end,
+        data:'', data_base64:raw.subarray(offset, end).toString('base64')}, {final});
+    }
+    assert.equal(state.view().text, '⟦E2⟧>⟦C0⟧⟦AF⟧⟦E0⟧⟦9F⟧⟦FF⟧😀⟦F4⟧⟦90⟧⟦80⟧⟦F0⟧⟦9F⟧');
+  }
+}
+
+// Download starts at zero and is bound to the selected source and snapshot
+// size even if selection changes and more serial bytes arrive during export.
+{
+  const service = fakeService(), firstPage = deferred(), calls = [];
+  const controller = new PublicSessionController({service});
+  controller.serialChannels = new SerialChannelState('own1');
+  const session = {...result('own1'), serial_channels: [
+    {channel:'console', transport:'console', bytes:0}, {channel:'usb-serial-jtag', transport:'usb-serial-jtag', bytes:3},
+  ]};
+  controller.serialChannels.update(session);
+  controller.serialChannels.select('usb-serial-jtag');
+  service.session = async () => session;
+  service.serial = async (id, offset, {channel, raw}) => {
+    calls.push([id, offset, channel, raw]);
+    const chunk = offset === 0 ? await firstPage.promise : Buffer.from([0xff, 0x44]);
+    return {session_id:id, channel, offset, next_offset:offset+chunk.length, data_base64:chunk.toString('base64')};
+  };
+  const download = controller.downloadSerial();
+  await until(() => calls.length === 1);
+  controller.serialChannels.select('console');
+  firstPage.resolve(Buffer.from('AB'));
+  const {channel, blob} = await download;
+  assert.equal(channel, 'usb-serial-jtag');
+  assert.deepEqual(Buffer.from(await blob.arrayBuffer()), Buffer.from([0x41, 0x42, 0xff]));
+  assert.deepEqual(calls, [['own1',0,channel,true], ['own1',2,channel,true]]);
+
+  controller.serialChannels.select(channel);
+  service.serial = async id => ({session_id:id, channel, offset:0, next_offset:0, data_base64:''});
+  await assert.rejects(controller.downloadSerial(), /不完整/);
+  service.serial = async id => ({session_id:id, channel, offset:0, next_offset:3, data:'ABC'});
+  await assert.rejects(controller.downloadSerial(), /未返回原始串口字节/);
+}
+console.log('SERIAL_SOURCE_OK: source-bound downloads, incomplete capture rejection and reversible UTF-8');
 
 // Identity negotiation uses the actual client/controller, not version guesses.
 // These are HTTP host fixtures: no guest or cloud identity is synthesized.

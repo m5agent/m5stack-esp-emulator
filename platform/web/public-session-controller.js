@@ -1,4 +1,4 @@
-import {SerialChannelState} from './serial-channel-state.js';
+import {SerialChannelState, serialChannelsFor, serialPageBytes} from './serial-channel-state.js';
 import { createUnitPanel } from './unit-panel.js';
 import {validateQemuServoOutputProfile, validateQemuServoState} from './public-qemu-servo.js';
 import {Sha256} from './sha256.js';
@@ -207,6 +207,29 @@ export class PublicSessionController {
     this.onSerialView(view);
     clearTimeout(this.timer);
     void this.poll(this.generation, this.current.session_id);
+  }
+
+  async downloadSerial() {
+    const {sessionId, channel} = this.serialChannels;
+    const options = () => ({cache: 'no-store', signal: AbortSignal.timeout(30000)});
+    const session = await this.service.session(sessionId, options());
+    if (session.session_id !== sessionId) throw new Error('串口会话身份不匹配。');
+    const size = serialChannelsFor(session).find(item => item.channel === channel)?.bytes;
+    if (!Number.isSafeInteger(size) || size <= 0) throw new Error('当前通道没有可下载的串口日志。');
+
+    // Snapshot the byte count before paging so a live writer cannot extend the
+    // download indefinitely. Polling may be on a different page or source.
+    const chunks = [];
+    for (let offset = 0; offset < size;) {
+      const page = await this.service.serial(sessionId, offset, {...options(), channel, raw: true});
+      if (page.session_id !== sessionId || page.channel !== channel || !Number.isSafeInteger(page.next_offset))
+        throw new Error('串口通道收据不匹配。');
+      const raw = serialPageBytes(page, offset);
+      if (!raw.length) throw new Error(`串口日志不完整（仅取得 ${offset} / ${size} B）。`);
+      chunks.push(raw.subarray(0, size - offset));
+      offset = page.next_offset;
+    }
+    return {channel, blob: new Blob(chunks, {type: 'application/octet-stream'})};
   }
 
   async poll(generation, id) {

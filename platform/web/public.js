@@ -380,8 +380,9 @@ function showSerialView(view) {
   state.serial = view.text; state.serialBytes = view.bytes;
   $('serialCount').textContent = bytes(view.bytes);
   renderSerialChannelSelect($('serialChannel'), {view: () => view});
-  $('serialCopy').hidden = !view.text || !navigator.clipboard || state.run?.kind !== 'service';
-  state.serialDownload = view.downloadable ? state.run?.controller.serialChannels : null;
+  $('serialCopy').hidden = !view.text || !navigator.clipboard?.writeText || state.run?.kind !== 'service';
+  $('serialByteFormat').hidden = !view.escaped;
+  state.serialDownload = view.downloadable ? state.run?.controller : null;
   $('serialDownload').hidden = !state.serialDownload;
 }
 
@@ -2466,6 +2467,8 @@ async function startRun(audio) {
   $('serialCount').textContent = '0 B';
   $('serialChannel').disabled = true;
   $('serialCopy').hidden = $('serialDownload').hidden = true;
+  $('serialByteFormat').hidden = true;
+  message('serialDownloadStatus');
   state.serialDownload = null;
   const consoleOption = document.createElement('option');
   consoleOption.value = 'console'; consoleOption.textContent = '默认控制台';
@@ -3048,7 +3051,7 @@ async function share() {
     );
     if (state.config.browser_qemu_available && state.config.browser_esp32sim_profiles?.length &&
         state.config.browser_runtime_engine === 'qemu-wasm') url.searchParams.set('engine','qemu-wasm');
-    if (navigator.clipboard.writeText) {
+    if (navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(url);
       $('shareStatus').textContent =
         selectedSource === 'reference'&&ref?.nativeCloud
@@ -4147,18 +4150,28 @@ document.addEventListener('copy', event => {
   event.preventDefault();
 });
 $('serialCopy').addEventListener('click', () => {
-  void navigator.clipboard.writeText(state.serial).catch(error);
+  void navigator.clipboard?.writeText?.(state.serial).catch(error);
 });
-$('serialDownload').addEventListener('click', () => {
-  const serial = state.serialDownload;
-  const blob = serial?.download();
-  if (!blob) return;
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `${serial.channel}.log`;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+$('serialDownload').addEventListener('click', async () => {
+  const controller = state.serialDownload;
+  if (!controller) return;
+  const button = $('serialDownload');
+  button.disabled = true;
+  message('serialDownloadStatus', '正在读取完整串口日志…');
+  try {
+    const {channel, blob} = await controller.downloadSerial();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${channel}.log`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    message('serialDownloadStatus');
+  } catch (cause) {
+    message('serialDownloadStatus', `下载失败：${cause.message}`);
+  } finally {
+    button.disabled = false;
+  }
 });
 
 void init().catch(error);
