@@ -134,15 +134,28 @@ export function serialChannelLabel(item) {
 export class SerialChannelState {
   constructor(sessionId, limit = 65536) {
     this.sessionId = sessionId; this.limit = limit; this.channel = 'console'; this.epoch = 0;
+    this.captureEpoch = undefined;
     this.streams = new Map(); this.channels = [{channel: 'console', transport: 'console', bytes: 0}];
   }
   update(session) {
     if (session.session_id !== this.sessionId) throw new Error('串口会话身份不匹配。');
+    this.observeCaptureEpoch(session.serial_epoch);
     this.channels = serialChannelsFor(session);
     if (!this.channels.some(item => item.channel === this.channel)) {
       this.channel = this.channels[0]?.channel || 'console'; this.epoch++;
     }
     return this.view();
+  }
+  observeCaptureEpoch(epoch) {
+    if (!Number.isSafeInteger(epoch) || epoch < 0 || epoch <= this.captureEpoch) return false;
+    const reset = this.captureEpoch !== undefined
+      || [...this.streams.values()].some(buffer => buffer.offset > 0);
+    this.captureEpoch = epoch;
+    if (reset) {
+      this.streams.clear();
+      this.epoch++;
+    }
+    return reset;
   }
   buffer() {
     if (!this.streams.has(this.channel)) {
@@ -173,6 +186,14 @@ export class SerialChannelState {
       || !Number.isSafeInteger(payload.next_offset) || payload.next_offset < 0 || typeof payload.data !== 'string') {
       throw new Error('串口通道收据不匹配。');
     }
+    if (this.captureEpoch !== undefined) {
+      if (!Number.isSafeInteger(payload.serial_epoch) || payload.serial_epoch < 0)
+        throw new Error('服务未提供有效的串口捕获版本。');
+      if (payload.serial_epoch < this.captureEpoch) return null;
+    }
+    // A reset replaces every channel, even when the new log has grown past
+    // the old cursor. Discard that receipt and reread the new capture at zero.
+    if (this.observeCaptureEpoch(payload.serial_epoch)) return {reset: true, data: '', ...this.view()};
     const buffer = this.buffer(), reset = payload.next_offset < request.offset;
     if (reset) {
       // The service clamps an old cursor to the truncated file's new EOF.

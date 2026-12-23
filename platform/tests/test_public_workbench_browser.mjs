@@ -564,7 +564,7 @@ async function testWorkbench() {
     candidateService = 'https://candidate-service.public.invalid/replacement';
   let candidateMode = 'invalid', candidateUnitReads = 0, fixtureSessions = [], serviceCalls = [], delayedSession = null, fixtureSerial = null, delayedSessionList = null, sessionListFailure = false;
   const serialPageGates = new Map();
-  let emptySerialPageAt = null, serialEpochMismatchAt = null;
+  let emptySerialPageAt = null, serialEpochMismatchAt = null, fixtureCaptureEpoch = 0;
   let fixtureCloudStartup = false, fixtureIdentityCapability = true, fixtureCreates = [];
   const cloudStatusFixture = {source:'guest-pcap',state:'observed',pairing:{state:'code_received'},
     webrepl:{state:'identity_rejected',reason:'mac_not_bound',handshakes:1,disconnects:1},observation:{status:'complete'}};
@@ -601,7 +601,7 @@ async function testWorkbench() {
       const raw=Buffer.from(text), clamped=Math.min(offset,raw.length),
         chunk=raw.subarray(clamped, emptySerialPageAt === offset ? clamped : clamped+65536);
       body={session_id:url.pathname.split('/').at(-2),channel,data:chunk.toString(),offset:clamped,next_offset:clamped+chunk.length,
-        serial_epoch:offset===serialEpochMismatchAt?1:0,
+        serial_epoch:offset===serialEpochMismatchAt ? fixtureCaptureEpoch+1 : fixtureCaptureEpoch,
         ...(url.searchParams.get('raw')==='1'?{data_base64:chunk.toString('base64')}:{})};
     }
     else if (method === 'POST' && url.pathname.endsWith('/uiflow-push-download')) {
@@ -942,6 +942,31 @@ async function testWorkbench() {
       assert.deepEqual(halfEmojiClipboard.bytes, Buffer.from('😀', 'utf8'));
       console.log('REVIEW_PARTIAL_SELECTION', 'escape interior and surrogate half copy byte-exact raw tokens');
 
+      const copyStatus = page.locator('#serialCopyStatus');
+      await page.evaluate(async () => {
+        await navigator.clipboard.writeText('clipboard sentinel');
+        const write = navigator.clipboard.write.bind(navigator.clipboard);
+        navigator.clipboard.write = items => items.some(item => item.types.includes('web application/octet-stream'))
+          ? Promise.reject(new DOMException('Binary clipboard denied by fixture', 'NotAllowedError'))
+          : write(items);
+      });
+      try {
+        await copySelection('⟦FF⟧', 1, 3);
+        await copyStatus.waitFor({state:'visible'});
+        assert.match(await copyStatus.textContent(), /无法复制原始字节.*下载原始日志/);
+        assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'clipboard sentinel');
+        // Clear the error before testing the other entry point independently.
+        await page.evaluate(() => {document.querySelector('#serialCopyStatus').hidden = true;});
+        await page.locator('#serialCopy').click();
+        await copyStatus.waitFor({state:'visible'});
+        assert.match(await copyStatus.textContent(), /无法复制原始字节.*下载原始日志/);
+        assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'clipboard sentinel');
+        assert.equal(await button.isVisible(), true);
+      } finally {
+        await page.evaluate(() => {delete navigator.clipboard.write;});
+      }
+      console.log('SERIAL_CLIPBOARD_DENIED_OK selection and Copy leave clipboard unchanged; visible error offers raw download');
+
       await Promise.all([requestForPage(65536), button.click()]);
       assert.equal(await button.isDisabled(), true);
       assert.match(await page.locator('#serialDownloadStatus').textContent(), /正在读取完整/);
@@ -1010,6 +1035,24 @@ async function testWorkbench() {
     }
     await selector.selectOption('console');
     await waitForText(merged);
+    const fresh = 'new capture\r\n' + 'regrown\r\n'.repeat(merged.length);
+    const staleOffsetRead = page.waitForRequest(request => {
+      const url = new URL(request.url());
+      return url.pathname.endsWith('/serial') && url.searchParams.get('channel') === 'console'
+        && Number(url.searchParams.get('offset')) === Buffer.byteLength(merged);
+    });
+    fixtureSerial.console = fresh;
+    fixtureSessions[0].serial_channels[0].bytes = Buffer.byteLength(fresh);
+    fixtureCaptureEpoch++;
+    // The page observes the new epoch before the snapshot has caught up.
+    await staleOffsetRead;
+    await waitForText(fresh);
+    fixtureSessions[0].serial_epoch = fixtureCaptureEpoch;
+    await page.locator('#serialCopy').click();
+    await page.waitForFunction(async expected => (await navigator.clipboard.readText()) === expected, fresh);
+    assert.deepEqual((await serialClipboard()).bytes, Buffer.from(fresh));
+    console.log('SERIAL_LIVE_RESET_OK regrown capture starts at its first line in Live and Copy');
+
     fixtureSerial=null;delete fixtureSessions[0].serial_channels;
   });
   await test('cloud-observations-stay-independent-of-pairing-and-running-ui-fixture', async () => {

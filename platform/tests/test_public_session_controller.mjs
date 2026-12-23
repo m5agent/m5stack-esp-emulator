@@ -1032,6 +1032,46 @@ console.log('PUBLIC_SESSION_CONTROLLER_OK: independent single-flight frame/metad
   assert.equal(await retained.blob.text(), 'merged\r\n');
 }
 
+// Either metadata or a serial page can be the first to observe a reset.
+for (const viaSnapshot of [true, false]) {
+  const stream = new SerialChannelState('own1', Infinity);
+  const before = Buffer.from('old\r\n');
+  const after = Buffer.from('new\r\nnext\r\n');
+  const snapshot = (raw, epoch) => ({session_id: 'own1', serial_epoch: epoch, serial_channels:
+    ['console', 'uart0'].map(channel => ({channel, transport: channel, bytes: raw.length}))});
+  const receipt = ({channel, offset}, raw, epoch) => ({
+    session_id: 'own1', channel, offset, next_offset: raw.length, serial_epoch: epoch,
+    data: raw.subarray(offset).toString(), data_base64: raw.subarray(offset).toString('base64'),
+  });
+
+  stream.update(snapshot(before, 1));
+  for (const channel of ['uart0', 'console']) {
+    stream.select(channel);
+    const request = stream.request();
+    stream.accept(request, receipt(request, before, 1));
+  }
+
+  const oldRequest = stream.request();
+  assert.equal(oldRequest.offset, before.length);
+  if (viaSnapshot) {
+    stream.update(snapshot(after, 2));
+  } else {
+    const reset = stream.accept(oldRequest, receipt(oldRequest, after, 2));
+    assert.equal(reset.reset, true);
+    stream.update(snapshot(before, 1)); // The snapshot can lag the serial page.
+  }
+  assert.equal(stream.view().text, '');
+  assert.equal(stream.accept(oldRequest, receipt(oldRequest, before, 1)), null);
+  const nextRequest = stream.request();
+  assert.equal(nextRequest.offset, 0);
+  const current = stream.accept(nextRequest, receipt(nextRequest, after, 2));
+  assert.equal(current.text, after.toString());
+  assert.deepEqual(Buffer.from(stream.slice(0, current.text.length).bytes), after);
+  assert.equal(stream.select('uart0').text, '');
+  assert.equal(stream.request().offset, 0);
+}
+console.log('PASS serial capture epoch clears all cached sources and rereads a regrown capture from byte zero');
+
 // Stream valid UTF-8 and escape malformed bytes regardless of the page boundary.
 {
   const raw = Buffer.from([0xe2, 0x3e, 0xc0, 0xaf, 0xe0, 0x9f, 0xff, 0xf0, 0x9f, 0x98, 0x80, 0xf4, 0x90, 0x80, 0xf0, 0x9f]);

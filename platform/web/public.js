@@ -382,7 +382,8 @@ function showSerialView(view) {
   state.serialSource = typeof source?.slice === 'function' ? source : null;
   $('serialCount').textContent = bytes(view.bytes);
   renderSerialChannelSelect($('serialChannel'), {view: () => view});
-  $('serialCopy').hidden = !view.text || !navigator.clipboard?.writeText || state.run?.kind !== 'service';
+  $('serialCopy').hidden = !view.text || state.run?.kind !== 'service'
+    || (!view.downloadable && !navigator.clipboard?.writeText);
   $('serialByteFormat').hidden = !view.escaped;
   state.serialDownload = view.downloadable ? state.run?.controller : null;
   $('serialDownload').hidden = !state.serialDownload;
@@ -2471,6 +2472,7 @@ async function startRun(audio) {
   $('serialCopy').hidden = $('serialDownload').hidden = true;
   $('serialByteFormat').hidden = true;
   message('serialDownloadStatus');
+  message('serialCopyStatus');
   state.serialDownload = null;
   state.serialSource = null;
   const consoleOption = document.createElement('option');
@@ -4158,48 +4160,43 @@ function serialTextOffset(output, node, offset) {
   }
   return null;
 }
-function serialClipboardItem(text, raw) {
-  const item = {'text/plain': new Blob([text], {type: 'text/plain'})};
-  if (raw) item['web application/octet-stream'] = new Blob([raw], {type: 'web application/octet-stream'});
-  return new ClipboardItem(item);
-}
-async function writeSerialClipboard(text, raw) {
-  if (raw && navigator.clipboard?.write && typeof ClipboardItem === 'function') {
-    try {
-      await navigator.clipboard.write([serialClipboardItem(text, raw)]);
-      return;
-    } catch {}
+async function copyRawSerial({text, bytes}) {
+  message('serialCopyStatus');
+  try {
+    if (!bytes?.length) throw new Error('无法确定所选内容的原始字节。');
+    await navigator.clipboard.write([new ClipboardItem({
+      'text/plain': new Blob([text], {type: 'text/plain'}),
+      'web application/octet-stream': new Blob([bytes], {type: 'web application/octet-stream'}),
+    })]);
+  } catch {
+    message('serialCopyStatus', '无法复制原始字节。请允许浏览器写入二进制剪贴板，或使用「下载原始日志」。');
   }
-  await navigator.clipboard?.writeText?.(text);
 }
 document.addEventListener('copy', event => {
   const selection = document.getSelection();
   const output = $('serialOutput');
   if (!selection?.rangeCount || selection.isCollapsed || !output.contains(selection.anchorNode)
-      || !output.contains(selection.focusNode) || !event.clipboardData) return;
+      || !output.contains(selection.focusNode)) return;
   const range = selection.getRangeAt(0);
-  // Chromium's rendered selection can omit the final newline of a <pre>.
-  let text = range.toString(), raw = null;
-  if (state.serialSource) {
+  const source = state.serialSource;
+  if (source?.view().downloadable) {
+    event.preventDefault();
     const start = serialTextOffset(output, range.startContainer, range.startOffset);
     const end = serialTextOffset(output, range.endContainer, range.endOffset);
-    if (start !== null && end !== null && end > start) {
-      const slice = state.serialSource.slice(start, end);
-      if (slice.bytes.length) {raw = slice.bytes; text = slice.text;}
-    }
-  }
-  event.clipboardData.setData('text/plain', text);
-  event.preventDefault();
-  if (raw && navigator.clipboard?.write && typeof ClipboardItem === 'function') {
-    // Chromium only preserves custom binary formats through the async Clipboard
-    // API; keep the synchronous text/plain fallback when that write is denied.
-    void navigator.clipboard.write([serialClipboardItem(text, raw)]).catch(() => {});
+    void copyRawSerial(start === null || end === null ? {} : source.slice(start, end));
+  } else if (event.clipboardData) {
+    // Chromium's rendered selection can omit the final newline of a <pre>.
+    event.clipboardData.setData('text/plain', range.toString());
+    event.preventDefault();
   }
 });
 $('serialCopy').addEventListener('click', () => {
-  const text = state.serial, source = state.serialSource;
-  const slice = source ? source.slice(0, text.length) : null;
-  void writeSerialClipboard(text, slice?.bytes.length ? slice.bytes : null).catch(error);
+  const source = state.serialSource;
+  if (source?.view().downloadable) {
+    void copyRawSerial(source.slice(0, state.serial.length));
+  } else {
+    void navigator.clipboard.writeText(state.serial).catch(error);
+  }
 });
 $('serialDownload').addEventListener('click', async () => {
   const controller = state.serialDownload;

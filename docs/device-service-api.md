@@ -4811,20 +4811,24 @@ advertises `merged: true` on the `console` entry.
 Set `raw=1` to also receive the exact chunk bytes as `data_base64`, including
 line endings and any bytes that are invalid UTF-8. The native workbench uses
 this field to decode UTF-8 across chunk boundaries, copy byte-exact selections
-and download the bytes loaded for the selected source. Valid UTF-8 stays
+and download the full capture for the selected source. Valid UTF-8 stays
 readable, a literal `⟦` is shown as `⟦⟦`, and malformed or incomplete trailing
 bytes are rendered as `⟦HH⟧` while remaining recoverable as their original
 bytes. In Chromium, selection Copy and the Copy button write the exact capture
 bytes for the selected range as a `web application/octet-stream` clipboard
-flavor alongside the readable `text/plain` rendering; download pages the raw
-receipts for the selected source. The default JSON text and byte cursors are
-the same with or without this option.
+flavor alongside the readable `text/plain` rendering. Byte-exact paste requires
+a reader that accepts the binary flavor. If binary clipboard writes are
+unavailable or denied, the workbench cancels Copy, shows an error, and directs
+the user to **下载原始日志** (Download raw log) for the full channel capture.
+The default JSON text and byte cursors are the same with or without this option.
 
 Every chunk and session snapshot carries `serial_epoch`, which increments
 whenever the capture is truncated or recreated (for example a legacy Tab5
-reset or relaunch). A paging download must verify that every page keeps the
-snapshot's epoch, and reject a missing or different epoch with an explicit
-error instead of returning bytes mixed from two capture generations.
+reset or relaunch). Live polling clears the old buffers and reads from byte
+zero when the capture epoch advances, including when the new log has already
+grown past the previous cursor. A paging download must verify that every page
+keeps the snapshot's epoch, and reject a missing or different epoch with an
+explicit error instead of returning bytes mixed from two capture generations.
 
 Every chunk echoes `channel` and `session_id`. Maintain offsets separately
 for each channel. Unknown channel names return `400 invalid_serial_channel`;
