@@ -42,7 +42,9 @@ def main():
         if digest(firmware) != base["sha256"]:
             raise ValueError(f"{device}: official base digest mismatch")
         prefix = f"DEVICE = {device!r}\n"
-        image, receipt = build_uiflow_source_image(firmware, 4 << 20, {"main.py": prefix + source})
+        # These pinned browser probes predate the native default Wi-Fi boot script.
+        files = {"boot.py": "_uiflow_run_main = True\n", "main.py": prefix + source}
+        image, receipt = build_uiflow_source_image(firmware, 4 << 20, files)
         (directory / "matrix.bin").write_bytes(image)
         (directory / "composition.json").write_text(json.dumps(receipt, indent=2) + "\n")
         print(f"{device}: {digest(image)}")

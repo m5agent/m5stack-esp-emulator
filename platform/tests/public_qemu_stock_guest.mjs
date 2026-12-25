@@ -1,5 +1,6 @@
 // Runs a pinned merged image through the actual workbench upload and input UI.
 import assert from 'node:assert/strict';
+import {selectPublicDevice} from './public_device_picker.mjs';
 import {createHash} from 'node:crypto';
 import {createServer} from 'node:http';
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
@@ -116,10 +117,7 @@ export async function runPublicStockGuest({device, board, firmware, testScript, 
         return shell;
       };
     },{origin,device,qemu});
-    const opener = page.locator('#openDevicePicker');
-    if (await opener.isVisible()) await opener.click();
-    else if (!await page.locator('#deviceLibrary').evaluate(el => el.open)) await page.locator('#deviceLibrarySummary').click();
-    await page.locator(`#deviceNav button[data-device-id="${device}"]`).click();
+    await selectPublicDevice(page, device);
     await page.waitForFunction(()=>!!globalThis.stockGuestShell,null,{timeout:45000});
     const canvas = page.locator(`[data-renderer="${device}-three"] .three-device-stage canvas`);
     await canvas.waitFor({timeout:45000});

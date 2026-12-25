@@ -1,6 +1,7 @@
 // Opt-in browser-WASM validation through the public model, UART and UIFlow API.
 // The page executes real firmware. This test does not use Device Service.
 import assert from 'node:assert/strict';
+import {selectPublicDevice} from './public_device_picker.mjs';
 import {createServer} from 'node:http';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {resolve,dirname,extname} from 'node:path';
@@ -152,10 +153,10 @@ try{
     };
   },{device,origin});
   if(device==='cores3'){
-    await ui.locator('button[data-device-id="atom-matrix"]').click();
+    await selectPublicDevice(ui, 'atom-matrix');
     await ui.waitForFunction(()=>document.querySelector('#deviceMount')?.dataset.deviceId==='atom-matrix');
   }
-  await ui.locator(`button[data-device-id="${device}"]`).click();
+  await selectPublicDevice(ui, device);
   await ui.waitForFunction(device=>globalThis.buttonShell?.device.id===device,device,{timeout:45000});
   if(!await ui.locator('#runtimeMode').isVisible())await ui.locator('.advanced-options > summary').click();
   await ui.locator('#runtimeMode').selectOption('browser');

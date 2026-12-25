@@ -1,5 +1,6 @@
 // Explicit browser guest acceptance: original StackChan API and Si12T I2C.
 import assert from 'node:assert/strict';
+import {selectPublicDevice} from './public_device_picker.mjs';
 import {createServer} from 'node:http';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {resolve,dirname,extname} from 'node:path';
@@ -87,7 +88,7 @@ try{
     const {PublicQemuRuntime}=await import(new URL('platform/web/public-qemu-runtime.js',origin)),start=PublicQemuRuntime.prototype.start;
     PublicQemuRuntime.prototype.start=function(...args){if(args[0].device==='stackchan')globalThis.bodyTouchRuntime=this;return start.apply(this,args);};
   },origin);
-  await page.locator('button[data-device-id="stackchan"]').click();
+  await selectPublicDevice(page, 'stackchan');
   await page.waitForFunction(()=>globalThis.bodyTouchShell?.device.id==='stackchan',{}, {timeout:45000});
   report.renderer=await page.evaluate(()=>{const gl=bodyTouchShell.viewer.renderer.getContext(),debug=gl.getExtension('WEBGL_debug_renderer_info');return gl.getParameter(debug?debug.UNMASKED_RENDERER_WEBGL:gl.RENDERER);});
   check('actual-hardware-angle-renderer',!/swiftshader|software/i.test(report.renderer),report.renderer);

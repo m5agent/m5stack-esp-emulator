@@ -1,5 +1,6 @@
 // StackChan on the public default engine, with the original UIFlow2 observers.
 import assert from 'node:assert/strict';
+import {selectPublicDevice} from './public_device_picker.mjs';
 import {createHash,randomUUID} from 'node:crypto';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
@@ -171,8 +172,7 @@ try {
           return shell;
         };
       },site.href);
-      await page.locator('#openDevicePicker').click({timeout});
-      await page.locator('#deviceNav button[data-device-id=stackchan]').click({timeout});
+      await selectPublicDevice(page, 'stackchan', {timeout});
       await page.waitForFunction(()=>globalThis.stackchanShell?.device.id==='stackchan',null,{timeout});
       assert.equal(await page.locator('#browserEngine').inputValue(),'esp32sim');
       const reference = page.locator('#referenceExample');

@@ -1,5 +1,6 @@
 // Opt-in real public-UI guest acceptance. Static hosting; no Device Service.
 import assert from 'node:assert/strict';
+import {selectPublicDevice} from './public_device_picker.mjs';
 import {createServer} from 'node:http';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {resolve,dirname,extname,basename} from 'node:path';
@@ -131,7 +132,7 @@ try{
     return {admission:profile.admission,publication_eligible:config.publication_eligible,profile};
   },{origin,device});
   await page.waitForFunction(()=>document.querySelector('#deviceMount')?.dataset.deviceId==='cores3',{}, {timeout:45000});
-  await page.locator(`[data-device-id="${device}"]`).click();
+  await selectPublicDevice(page, device);
   await page.waitForFunction(device=>globalThis.headlessShell?.device.id===device,device, {timeout:45000});
   report.webgl_renderer=await page.evaluate(()=>{
     const gl=headlessShell.viewer.renderer.getContext(),info=gl.getExtension('WEBGL_debug_renderer_info');

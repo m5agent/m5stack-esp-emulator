@@ -1,5 +1,6 @@
 // Explicit opt-in, real public-UI/browser-WASM programming acceptance.
 import assert from 'node:assert/strict';
+import {selectPublicDevice} from './public_device_picker.mjs';
 import {createServer} from 'node:http';
 import {readFile, writeFile, mkdir} from 'node:fs/promises';
 import {resolve, dirname, extname} from 'node:path';
@@ -169,7 +170,7 @@ try {
       finally { record.finished_at = new Date().toISOString(); }
     };
   }, {origin, device});
-  await ui.locator(`button[data-device-id="${device}"]`).click();
+  await selectPublicDevice(ui, device);
   await ui.waitForFunction(device => document.querySelector('#deviceMount')?.dataset.deviceId === device && globalThis.uiflowShell?.device.id === device, device, {timeout:45000});
   report.renderer = await ui.evaluate(() => { const gl = uiflowShell.viewer.renderer.getContext(), debug = gl.getExtension('WEBGL_debug_renderer_info'); return gl.getParameter(debug ? debug.UNMASKED_RENDERER_WEBGL : gl.RENDERER); });
   check('hardware-angle-renderer', !/swiftshader|software/i.test(report.renderer), report.renderer);

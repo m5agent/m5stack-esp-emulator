@@ -1,5 +1,6 @@
 // Opt-in real per-board browser guest. Static hosting only; no Device Service.
 import assert from 'node:assert/strict';
+import {selectPublicDevice} from './public_device_picker.mjs';
 import {createServer} from 'node:http';
 import {readFile, writeFile, mkdir} from 'node:fs/promises';
 import {resolve, dirname, extname, basename} from 'node:path';
@@ -175,14 +176,14 @@ try {
         renderer_fallback: !!document.querySelector(`#deviceMount [data-renderer-fallback="true"]`),
       }), device);
     };
-    await page.locator(`button[data-device-id="${device}"]`).click();
+    await selectPublicDevice(page, device);
     let publicShell;
     try { publicShell = await shellReady(); }
     catch (error) {
       report.model_shell_selection_retry = {first_error:error.message,
         dom_device:await page.evaluate(() => document.querySelector('#deviceMount')?.dataset.deviceId || null)};
       await page.waitForTimeout(1000);
-      await page.locator(`button[data-device-id="${device}"]`).click();
+      await selectPublicDevice(page, device);
       publicShell = await shellReady();
     }
     report.public_shell = publicShell;

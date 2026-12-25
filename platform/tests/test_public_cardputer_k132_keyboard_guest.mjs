@@ -1,5 +1,6 @@
 // Full K132 GPIO matrix scan on the exact browser MicroPython workbench image.
 import assert from 'node:assert/strict';
+import {selectPublicDevice} from './public_device_picker.mjs';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {join} from 'node:path';
@@ -72,7 +73,7 @@ try {
       };
     },site.href);
     try {
-      await page.locator('button[data-device-id=cardputer]').click();
+      await selectPublicDevice(page, 'cardputer');
       await page.waitForFunction(()=>globalThis.keyboardShell?.device.id==='cardputer');
       assert.equal(await page.locator('#browserEngine').inputValue(),engine);
       await page.locator('#referenceExample').selectOption('uiflow');

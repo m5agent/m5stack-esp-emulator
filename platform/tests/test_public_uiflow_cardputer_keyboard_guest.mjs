@@ -2,6 +2,7 @@
 // exported site and this lane's opt-in flag. This does not extend the old
 // eleven-key fixture's result or modify any existing publication gate.
 import assert from 'node:assert/strict';
+import {selectPublicDevice} from './public_device_picker.mjs';
 import {createServer} from 'node:http';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {resolve,dirname,extname} from 'node:path';
@@ -169,7 +170,7 @@ try{
       }catch(error){row.error=String(error?.message||error);throw error;}finally{row.finished=true;}
     };
   },{origin,device});
-  await ui.locator(`button[data-device-id="${device}"]`).click();
+  await selectPublicDevice(ui, device);
   await ui.waitForFunction(()=>globalThis.keyboardShell?.device.id==='cardputer-adv',{}, {timeout:45000});
   if(!await ui.locator('#runtimeMode').isVisible())await ui.locator('.advanced-options > summary').click();
   await ui.locator('#runtimeMode').selectOption('browser');
