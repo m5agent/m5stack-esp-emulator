@@ -2,7 +2,7 @@
 
 日期：`2026-12-11`
 
-2026-12-09 起，esp32sim 是 ESP 固件唯一推进的后端。QEMU（含 QEMU-WASM）和冻结 esp-emu 已退役。当前 Device Service 会话及 Preview 只准入 esp32sim。显式旧运行时和不支持的旧请求字段在租约分配前返回 409。历史回执保留原运行时。CardputerZero 仍是独立的 Linux ARM64 系统目标。
+2026-12-09 起，esp32sim 是 ESP 固件唯一推进的后端。2026-12-30 原生与浏览器同步到 `ae609f38`，两条路径均已通过 [AtomS3R-CAM 的 ESP-DL 图片自检](validation-ledger.md#2026-12-30-esp32sim-上游同步与-atoms3r-cam)。QEMU（含 QEMU-WASM）和冻结 esp-emu 已退役。当前 Device Service 会话及 Preview 只准入 esp32sim。显式旧运行时和不支持的旧请求字段在租约分配前返回 409。历史回执保留原运行时。CardputerZero 仍是独立的 Linux ARM64 系统目标。
 
 `RUNTIME-07`、`RUNTIME-08`、`RUNTIME-09`、`CORE2-02`、`UI-04` 的 QEMU-WASM IRQ 诊断和 Tab5 冻结 esp-emu 的 CLIC/DSI PHY 条件退出排期。原 FAIL 按后端保留。ADV 托管按键继续在 esp32sim 上独立验收。Tab5 DSI RX FIFO 已用原版 v2.5.4/v2.5.5 验证。[验证台账](validation-ledger.md#2026-12-09-tab5-原版-dsi-rx-fifo) · [缺口登记](runtime-model-gap-register.md) · [当前执行顺序](project-backlog.md#当前执行顺序)
 
