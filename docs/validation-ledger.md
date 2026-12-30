@@ -1,6 +1,6 @@
 # 验证证据台账
 
-日期：`2026-12-14`
+日期：`2026-12-30`
 
 Unit 历史原始归档未迁入精简源码分支。下方外部链接固定到旧提交，记录中的
 PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证据说明](evidence-retention.md)。
@@ -13,6 +13,31 @@ PASS 不代表本次检出重跑；材料、哈希和显式审计入口见[证�
 所有未明确标为 hardware validation 的结果都是 virtual-device validation。
 一次 PASS 只覆盖对应 commit、固件 SHA、runtime/profile、设备和检查项；
 不能把同 SoC 的另一台设备、另一个安全模式或物理 RF 行为自动视为通过。
+
+## 2026-12-30 esp32sim 上游同步与 AtomS3R-CAM
+
+Virtual-device validation。原生与浏览器锁定到
+[同一版 esp32sim](https://github.com/m5agent/esp32sim/commit/ae609f38055f7944609a2bb8a48d1eac38beb343)。
+本次分三批移植上游的指令与 UART 修复、JIT 与空闲调度、总线与外设模型，
+并保留分支已有的设备接线与服务补丁。未调整固件预期输出。
+
+[问题 #499](https://github.com/m5agent/m5stack-esp-emulator/issues/499)
+使用 AtomS3R-CAM 与 AtomCamJanken v0.7.6 合并镜像。
+原文件 SHA-256 为 `f2b72f338a43b0718ee51a773d20e7d9c631bd8985893a150c2b3d26816df6d6`，
+运行时 Flash SHA-256 为 `6c20eb1d56e2ebbcb0393f04dc5aa8d5d6bb37fb0c92fe6ffe5b97ac2904f507`。
+
+- 原生 Device Service 通过 `/api/v1` 上传、创建会话并读取串口。
+  服务补丁 SHA-256 为 `61b52cbb5f44e96c5c2f48bd98604ccd788772c754342b9046899565e59cabc7`，
+  S3 可执行文件 SHA-256 为 `f9eab1151c15a5d8067d0b372df51ef8899394bcef648d6cb3f764a1d5409a4a`。
+  读取证据 ZIP 后以 `purge=0` 停止会话，释放 Flash。
+- 独立导出站点使用 Chromium 内核浏览器 159.0.8154.113 的本地文件入口。
+  WASM SHA-256 为 `ff9dd1e47d958895d7f05c6352283733b85ef6d0487b7a068b63514a7347d796`。
+  启动后有 1 个运行时 Worker，收到相机数据。停止后 Worker 与 iframe 均为 0。
+
+两条路径均通过嵌入 JPEG 自检，串口输出 `SELFTEST category: one, score: 0.999965`，
+随后出现 `CAMERA_OK sensor_pid=0x9b`、`JANKEN ready` 与首条 `label=no_hand`。
+本次观察窗口未复现 `PC=0x42111473` 的 LoadProhibited。未验证真人手势、
+实际光学采集、长时间运行或物理时序。
 
 ## 2026-12-23 Device Service 会话所有权
 
